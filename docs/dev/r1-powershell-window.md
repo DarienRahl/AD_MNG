@@ -82,7 +82,8 @@ scope. `PowerShellSession.CreateAsync(options)` builds it on a pool thread: the 
 0.4 s, the second about 10 ms (measured, section 12.1), so the window shows "Starting PowerShell…" only once.
 
 - **Initial session state:** `InitialSessionState.CreateDefault()` (not `Create()`: it brings the formatting and type data, the
-  providers and the built-in variables) reduced to the window's allow-list of commands (4.6), then
+  providers and the built-in variables) - made one at a time in the process and made again when it came out without the engine's
+  providers or cmdlets (12.16) - reduced to the window's allow-list of commands (4.6), then
   - `LanguageMode = ConstrainedLanguage` (always the start mode, also without a lockdown);
   - `ExecutionPolicy = Restricted` **on Windows only** (`InitialSessionState.ExecutionPolicy` throws
     `PlatformNotSupportedException` on Linux and macOS – there is no execution policy there); script files are refused by
@@ -2042,3 +2043,47 @@ job, so its step "PowerShell engine tests (Linux)" runs them; the Windows job ha
   the version AD Manager ships and the engine's tests run. The two packages are the same code: the IL of every method of their
   `runtimes/win` and `runtimes/linux` assemblies (net10.0) is identical. A bump of either version (the central one or the
   PowerShell SDK's) compares them again or pins the directory tests to AD Manager's version.
+
+### 12.16 0.16.1 - the first default session states of a process (audit CI-E)
+
+An intermittent failure of the engine's tests under load (audit CI-E): `EnvironmentTests.A_session_applies_the_engines_environment_and_the_script_sees_it`
+got an empty output - a run that completed with neither output nor an error (`END:Completed/False`) - in 1 of 21 and 3 of 43 runs of
+a subset of five test classes under load at the time, always among the first four tests the runner started. Two other tests were
+seen failing once each without a record of what they got.
+
+- **Reproduced.** The probe's way (a child process that creates four sessions at the same moment, each running the test's line) gave
+  10 failing processes of 150 under load (busy loops beside the test runs, load average 16-22); the subset of the five classes gave
+  1 of 49. Instrumented, the failing run's pipeline wrote nothing at all: no text reached the host,
+  none was dropped. The session itself had no provider and no drive - `Get-PSDrive` listed nothing, `Get-ChildItem env:...` said
+  "Cannot find drive. A drive with the name 'env' does not exist", `Get-Location` failed, and the engine's own lookups threw
+  `ProviderNotFoundException` for `Microsoft.PowerShell.Core\FileSystem` - and `$env:NAME` of a missing drive is `$null` without an
+  error (`SessionStateInternal.GetVariableValueFromProvider` returns null when no drive is found), so the line printed nothing.
+- **The cause is the engine's.** `InitialSessionState.CreateDefault()` imports the core snap-in through
+  `PSSnapInHelpers.AnalyzePSSnapInAssembly`, which keeps what it found in two process-wide caches, `s_cmdletCache` and
+  `s_providerCache`. The first call of a process misses both, analyses the assembly and writes the cmdlets, then the providers; a
+  second call between those two writes finds the cmdlets, misses the providers and returns the cmdlets alone (`if (cmdlets != null ||
+  providers != null)` → "Returning cached cmdlet and provider entries"). Its state has every cmdlet and no provider. The other order
+  - the providers without the engine's cmdlets - is possible when the second call reads the cmdlet cache before the first writes it
+  and the provider cache after. Only the first default states of a process can meet it; the window's own commands come from
+  `AdmCommands` and are not affected. In the program it needs two sessions started at the same moment as the first of the process
+  (two connection windows opening their PowerShell windows at once): one of them would run without drives.
+- **The fix.** `PowerShellSession.CreateDefaultState` makes the default state under a lock of the process, so the first one fills
+  both caches before the next one reads them, and checks the state it got: the five providers every system has (`Alias`,
+  `Environment`, `FileSystem`, `Function`, `Variable`; the window drops `Function` later, 4.6) and the cmdlet `Out-Default`. A state
+  that lacks them - only code outside the lock could still meet the race, and nothing else in the program makes a default state - is
+  made again after 20 ms, three times at most; then the session does not start (`InvalidOperationException`: the window says that
+  PowerShell could not be started) rather than run without drives. The test seam `PowerShellSessionOptions.DefaultState` makes the
+  tests deterministic.
+- **Tests.** `DefaultSessionStateTests`: two sessions created at once make their default states one after the other; a state that
+  came out without the providers, or without the cmdlets, is made again and the session has its drives; one that stays incomplete is
+  an error of the start after three tries. All four failed before the fix. Against the real race, under the same load (busy loops and
+  a run of the test subset beside it, load average about 14), 150 processes of the probe with the fix interleaved with 150 without
+  it: 0 failed with the fix, 5 without. A plain SDK program (four threads, each `InitialSessionState.CreateDefault()`, a runspace and
+  `Get-PSDrive`) showed states with no provider in 4 of 150 fresh processes under load, so the race is the engine's; a draft issue for
+  PowerShell/PowerShell lies beside the one of 12.12 for the owner.
+- **Not explained here.** The two other failures seen once each - `PowerShellSessionTests.A_script_runs_and_its_output_streams_as_text_ending_with_the_end_item`
+  (empty output) and `StreamingAndSessionTests.Stop_cancels_the_read_at_the_directory_with_the_token_of_the_pipeline` - left no record
+  of what they got. A session without providers prints `'a'; 'b'; 1 + 2` and reads `Get-AdmUser` normally (checked with the
+  providers removed), so neither is the missing-provider case; one without the engine's cmdlets fails every formatted run (it has no
+  `Out-Default`), which the first of them may have been. They did not show in 12 runs of the whole suite and 49 runs of the subset
+  under load here.

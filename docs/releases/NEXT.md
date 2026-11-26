@@ -136,6 +136,13 @@
   osiągnięciu limitu nic więcej nie czyta i nie zgłasza nieprzeczytanych tożsamości jako nieznalezionych. `-SearchBase`,
   które nie jest nazwą wyróżniającą, jest błędem także obok tożsamości podanych jako nazwy wyróżniające (takie tożsamości
   nadal czyta się tam, gdzie są); dotąd polecenie przyjmowało je bez słowa.
+- **Okno PowerShell: dwa okna PowerShell uruchomione w tej samej chwili nie zostają już bez dysków.** Gdy dwa okna (na
+  przykład z dwóch okien połączenia) uruchamiały PowerShell jednocześnie jako pierwsze w programie, silnik PowerShell mógł
+  przygotować jedną z sesji bez dostawców: bez dysków `Env:`, `Variable:`, `Alias:` ani systemu plików, więc `$env:NAZWA` było
+  puste bez błędu, a `Get-Location` i `Get-ChildItem` kończyły się błędem. To wyścig w samym silniku (jego pamięć podręczna
+  poleceń i dostawców wypełnia się w dwóch krokach bez blokady). Teraz program przygotowuje sesje po kolei i sprawdza, czy
+  sesja ma dostawców i polecenia silnika; gdyby nie miała, przygotowuje ją ponownie, a w ostateczności okno mówi, że nie
+  udało się uruchomić PowerShella, zamiast działać bez dysków.
 
 ## AdMng Watchdog {{VERSION}}
 

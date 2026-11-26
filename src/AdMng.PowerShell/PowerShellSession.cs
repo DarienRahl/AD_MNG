@@ -33,9 +33,21 @@ public sealed class PowerShellSession : IPowerShellSession
     /// <summary>The most characters of text (2 MB) the output channel of a run holds before the pipeline waits for the window (audit PS-09).</summary>
     internal const int ChannelCharacterCapacity = 1 << 20;
 
+    /// <summary>How often a default session state is made before the session gives up (<see cref="CreateDefaultState"/>).</summary>
+    private const int DefaultStateAttempts = 3;
+
     private const int RunActive = 0;
     private const int RunFinished = 1;
     private const int RunLeft = 2;
+
+    /// <summary>The providers of the engine's default session state on every system (the window drops Function later, <see cref="CommandGuards"/>).</summary>
+    private static readonly string[] DefaultProviders = ["Alias", "Environment", "FileSystem", "Function", "Variable"];
+
+    /// <summary>One default session state at a time in the process (<see cref="CreateDefaultState"/>).</summary>
+    private static readonly object DefaultStateLock = new();
+
+    /// <summary>The wait before a default session state that came out incomplete is made again.</summary>
+    private static readonly TimeSpan DefaultStatePause = TimeSpan.FromMilliseconds(20);
 
     private readonly PowerShellSessionOptions _options;
     private readonly Version _version;
@@ -486,7 +498,7 @@ public sealed class PowerShellSession : IPowerShellSession
     /// </summary>
     private static InitialSessionState CreateInitialState(PowerShellSessionOptions options)
     {
-        var state = InitialSessionState.CreateDefault();
+        var state = CreateDefaultState(options.DefaultState ?? InitialSessionState.CreateDefault);
         state.LanguageMode = PSLanguageMode.ConstrainedLanguage;
         state.ThrowOnRunspaceOpenError = true;
 
@@ -517,6 +529,43 @@ public sealed class PowerShellSession : IPowerShellSession
 
         return state;
     }
+
+    /// <summary>
+    /// The engine's default session state, made one at a time in the process (audit CI-E). PowerShell 7.6 keeps what it finds in its
+    /// core assembly in two caches, the cmdlets and the providers, which the first default state of a process fills one after the other
+    /// without a lock (<c>PSSnapInHelpers.AnalyzePSSnapInAssembly</c>): a default state made at the same moment by another thread came
+    /// out with the cmdlets and none of the providers - no drive at all, <c>$env:NAME</c> silently empty, <c>Get-Location</c> failing -
+    /// or with the providers and none of the engine's cmdlets. Under the lock the first state fills both caches before the next one reads
+    /// them. A state that still lacks them (made by code outside the lock at that moment) is made again, a little later; after
+    /// <see cref="DefaultStateAttempts"/> the session does not start (<see cref="InvalidOperationException"/>) rather than run without drives.
+    /// </summary>
+    private static InitialSessionState CreateDefaultState(Func<InitialSessionState> create)
+    {
+        lock (DefaultStateLock)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var state = create();
+                if (HasTheEngineDefaults(state))
+                {
+                    return state;
+                }
+
+                if (attempt == DefaultStateAttempts)
+                {
+                    throw new InvalidOperationException(
+                        "The PowerShell engine made its default session state without its providers or its cmdlets, also when asked again.");
+                }
+
+                Thread.Sleep(DefaultStatePause);
+            }
+        }
+    }
+
+    /// <summary>Whether a default state has the engine's providers (the drives) and its cmdlets (<c>Out-Default</c> stands for them).</summary>
+    private static bool HasTheEngineDefaults(InitialSessionState state) =>
+        DefaultProviders.All(name => state.Providers[name].Count > 0)
+        && state.Commands["Out-Default"].Any(entry => entry is SessionStateCmdletEntry);
 
     /// <summary>
     /// A runspace of the window with its own host: made when the session starts and again when the session leaves a run that Stop could not

@@ -40,4 +40,7 @@ public sealed class PowerShellSessionOptions
 
     /// <summary>Test seam: called before each runspace of the session is made, with its number (1 is the first); what it throws is that runspace's failure.</summary>
     internal Action<int>? RunspaceCreating { get; init; }
+
+    /// <summary>Test seam: makes the engine's default session state of each runspace (<c>InitialSessionState.CreateDefault</c> unless a test injects another).</summary>
+    internal Func<InitialSessionState>? DefaultState { get; init; }
 }
