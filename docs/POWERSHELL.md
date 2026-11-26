@@ -350,7 +350,12 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
 - nie dodaje poleceń: lista wyżej jest ta sama. Zadanie, które kod .NET umieści w sesji (własne `ForEach-Object -Parallel
   -AsJob` silnika, osiągnięte przez .NET), jest zatrzymywane razem z poleceniem jak każde inne (gdy silnik otwiera akurat runspace
   dla jednego z jego zadań podrzędnych – gdy go otworzy), a jego zadania podrzędne, które czekały jeszcze na swoją kolej, już się
-  nie uruchamiają (poza tym, na które kolej przyjdzie akurat w tej chwili – jest zatrzymywane razem z resztą); wątek albo runspace,
+  nie uruchamiają (poza tym, na które kolej przyjdzie akurat w tej chwili – jest zatrzymywane razem z resztą). Zatrzymanie
+  zadania podrzędnego to zatrzymanie samego silnika PowerShella: gdy trafi na chwilę, w której silnik dopiero wczytuje moduł
+  pierwszego polecenia tego zadania (na przykład `Start-Sleep`), to polecenie kończy się błędem, a zadanie wykonuje jeszcze
+  następną instrukcję, zanim się zatrzyma – na przykład zapis pliku przez .NET. Okno tego nie zmienia; skrypt zadania, który po
+  zatrzymaniu nie może zrobić już nic, zaczyna się od `$ErrorActionPreference = 'Stop'` (taki błąd kończy wtedy cały skrypt).
+  Wątek albo runspace,
   który kod .NET utworzy sam, jest poza zasięgiem okna, jak reszta procesu – działa dalej po *Zatrzymaj* i po zamknięciu okna;
   blok skryptu, który taki licznik czasu albo wątek wywoła po zamknięciu okna, już się nie wykona (nie ma runspace'u), a jego błąd
   nie zamyka programu;

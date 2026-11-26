@@ -353,7 +353,11 @@ password box stops the command, as anywhere in the command line, and what you ty
 - it adds no command: the list above is the same. A job that .NET code puts into the session (the engine's own
   `ForEach-Object -Parallel -AsJob`, reached through .NET) is stopped with its command like any other (if the engine is just
   opening a runspace for one of its child jobs, once it has opened it), and its child jobs that were still waiting for their turn
-  no longer start (except one whose turn comes at that very moment – it is stopped with the rest); a thread or a runspace that
+  no longer start (except one whose turn comes at that very moment – it is stopped with the rest). Stopping a child job is the
+  PowerShell engine's own stop: when it comes while the engine is still loading the module of the child's first command (for
+  example `Start-Sleep`), that command ends with an error and the child still runs its next statement before it stops – a file
+  written through .NET, for example. The window does not change that; a job script that must do nothing more once it is stopped
+  starts with `$ErrorActionPreference = 'Stop'` (such an error then ends the whole script). A thread or a runspace that
   .NET code makes for itself is beyond the window's reach, like the rest of the process – it keeps running after *Stop* and after
   the window closes; a script block that such a timer or thread calls after the window closed no longer runs (there is no
   runspace), and its error does not close the program;

@@ -150,7 +150,9 @@ scope. `PowerShellSession.CreateAsync(options)` builds it on a pool thread: the 
   changes them, and without them the session waits until every child has started, so a throttled job runs on until its last child
   has a place). A parallel job that something else stopped first (trusted-mode code's own `StopJob`) is neither stopped again nor
   disposed. No child is stopped by itself. So a job ends with its command as soon as the engine has opened the runspace it was
-  opening, and its children that waited for a place do not start. A thread or a runspace that such code makes for itself is not a
+  opening, and its children that waited for a place do not start. A child that the stop reaches while the engine still loads the
+  module of its first command runs its next statement before it stops (12.12, "Left"); the window leaves that to the engine and the
+  guide says so (owner decision of 0.16.1). A thread or a runspace that such code makes for itself is not a
   job, and nothing in the window ends it (12.6 decision 6). A script block such code leaves as the callback of a timer or thread
   and that fires after its window closed finds no runspace and throws; the process's handler of unhandled exceptions (4.2) counts
   exactly that error as handled, so it ends the callback, not the program (12.8). The transcript of
@@ -1921,9 +1923,19 @@ runs on Linux; the WPF part only compiles here):
   every 100 ms and the job running. A child that the stop meets while the engine still loads the module of its first command (here
   `Start-Sleep`) gets a CommandNotFoundException - a statement-terminating error - and the engine runs its next statement before
   the stop ends the script: the engine's Stop for any script (11 of 60 rounds of three children stopped at once wrote their file; with
-  `$ErrorActionPreference = 'Stop'` in the job script, as the tests have it now, none of 100). The race is the engine's (`PSTaskPool`
-  orders neither `StopAll` nor `Dispose` against `GetRunspace`, and the work item catches nothing) and can be reported upstream; the
-  session's way round it rests on private members, which a test checks against the pinned version. Trusted-mode code that stops
+  `$ErrorActionPreference = 'Stop'` in the job script, as the tests have it now, none of 100; with the audit's original job script
+  `A_job_that_a_command_started_ends_with_the_command` saw the job still running after its command ended in 3 of 65 runs). The owner
+  decided in 0.16.1 (answer 4) to keep this Stop and document it rather than have the window wait for such a child and treat one that
+  runs on as left: the guide pair (chapter 7, the trusted mode) says that a child stopped while the module of its first command loads
+  runs its next statement - a write through .NET, for example - and that a job script that must do nothing after a stop starts with
+  `$ErrorActionPreference = 'Stop'`. The tests' job scripts keep that line for the same reason. The race is the engine's (`PSTaskPool`
+  orders neither `StopAll` nor `Dispose` against `GetRunspace`, and the work item catches nothing), not the window's: a plain SDK
+  runspace (`InitialSessionState.CreateDefault2()`, the default host) that stops or removes a throttled job at a random moment -
+  `1..20 | ForEach-Object -Parallel { Start-Sleep -Milliseconds 5 } -AsJob -ThrottleLimit 2`, then `Stop-Job` or `Remove-Job
+  -Force` alone - ended with the stack of the CI run within 40 rounds in each of 12 runs (0.16.1). An issue for
+  PowerShell/PowerShell with that repro is drafted for the owner to file (owner answer 15); its link belongs here and in the
+  remarks of `ParallelJobs` once it exists. The session's way round it rests on private members, which a test checks against the
+  pinned version. Trusted-mode code that stops
   such a job itself (`$job.StopJob()`) at that moment still ends the process - FullLanguage, decision 6 of 12.6 - and the session
   leaves a job stopped that way as it is.
 
