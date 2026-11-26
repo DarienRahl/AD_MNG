@@ -215,6 +215,26 @@ public sealed class GetAdmCommandsTests
         Assert.Contains("OU=Nope,DC=contoso,DC=test", missing.Errors, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An identity that is a distinguished name is read where it is and ignores <c>-SearchBase</c> (its help says so), but a search
+    /// base that is no distinguished name was then never checked: the command returned the object as if the parameter were right
+    /// (ps-commands report note). It is the same error as without an identity, before anything is read.
+    /// </summary>
+    [Fact]
+    public async Task A_search_base_that_is_not_a_dn_is_an_error_also_beside_identities_that_are_distinguished_names()
+    {
+        await using var harness = await ReadHarness.CreateAsync();
+        harness.Directory.ClearOperations();
+
+        var refused = await harness.RunAsync($"try {{ Get-AdmUser -Identity '{harness.Company.JanKowalski}' -SearchBase 'jan' }} catch {{ $_.FullyQualifiedErrorId.Split(',')[0] }}");
+        Assert.Empty(harness.Directory.Operations);
+        var applies = await harness.RunAsync($"Get-AdmUser -Identity '{harness.Company.JanKowalski}' -SearchBase '{harness.Company.GroupsOu}'");
+
+        Assert.Equal("AdmInvalidSearchBase", refused.Single().ToString());
+        Assert.Equal(["jan.kowalski"], applies.Texts("sAMAccountName"));
+        Assert.Equal(string.Empty, applies.Errors);
+    }
+
     [Fact]
     public async Task Get_AdmGroup_filters_by_scope_and_category_and_reads_by_sam_name()
     {

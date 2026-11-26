@@ -38,6 +38,12 @@ public sealed class GetAdmGroupMemberCommand : AdmReadCmdlet
                 throw new PipelineStoppedException();
             }
 
+            if (ResultSetFull)
+            {
+                // The command returned what -ResultSetSize allows over all its groups: the next group is not even looked up.
+                return;
+            }
+
             var identity = AdmIdentity.Parse(text);
             if (identity is null)
             {
@@ -60,7 +66,7 @@ public sealed class GetAdmGroupMemberCommand : AdmReadCmdlet
             var report = new AdmMemberReport();
             Stream(
                 context,
-                AdmGroupMembers.DirectAsync(context.Reader, groupDn, projection.Request, ExcludeGroups, ResultSetSize, report, StopToken),
+                AdmGroupMembers.DirectAsync(context.Reader, groupDn, projection.Request, ExcludeGroups, ResultSetLeft, report, StopToken),
                 projection,
                 groupDn);
             if (report.Missing > 0)

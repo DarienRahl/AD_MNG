@@ -20,6 +20,10 @@ public abstract class AdmReadCmdlet : AdmCmdlet
     private readonly HashSet<string> _reportedHidden = new(StringComparer.OrdinalIgnoreCase);
     private AdmObjectProjector? _projector;
 
+    // What the command has returned so far, over all its reads and pipeline input: -ResultSetSize counts the command, not each
+    // read (ps-commands report note: each identity and each group got the whole limit).
+    private int _returned;
+
     /// <summary>Attributes to return besides the defaults of the command; <c>*</c> returns everything the account may read.</summary>
     [Parameter]
     [ArgumentCompleter(typeof(AdmAttributeCompleter))]
@@ -30,14 +34,29 @@ public abstract class AdmReadCmdlet : AdmCmdlet
     [ValidateRange(1, 10000)]
     public int ResultPageSize { get; set; } = 500;
 
-    /// <summary>The most objects to return; 0 (the default) returns all.</summary>
+    /// <summary>
+    /// The most objects the command returns, over all its identities, groups and pipeline input; 0 (the default) returns all. Once the
+    /// command has returned them it reads nothing more: an identity it did not read is not reported as not found.
+    /// </summary>
     [Parameter]
     [ValidateRange(0, int.MaxValue)]
     public int ResultSetSize { get; set; }
 
-    /// <summary>Reads the objects of one search and writes them to the pipeline; returns how many were written and whether the directory failed the read.</summary>
+    /// <summary>True once the command has returned the <see cref="ResultSetSize"/> objects it may (never without a limit).</summary>
+    private protected bool ResultSetFull => ResultSetSize > 0 && _returned >= ResultSetSize;
+
+    /// <summary>What the command may still return - the size limit of its next read - or 0 for no limit.</summary>
+    private protected int ResultSetLeft => ResultSetSize == 0 ? 0 : Math.Max(ResultSetSize - _returned, 0);
+
+    /// <summary>
+    /// Reads the objects of one search and writes them to the pipeline; returns how many were written and whether the directory failed
+    /// the read. Nothing is read once the command has returned its <see cref="ResultSetSize"/> (<see cref="ResultSetFull"/>).
+    /// </summary>
     /// <param name="context">The window's services.</param>
-    /// <param name="search">The search; <see cref="DirectorySearch.PageSize"/> and <see cref="DirectorySearch.SizeLimit"/> are filled in here.</param>
+    /// <param name="search">
+    /// The search; <see cref="DirectorySearch.PageSize"/> and <see cref="DirectorySearch.SizeLimit"/> (what the command may still
+    /// return) are filled in here.
+    /// </param>
     /// <param name="projection">The attributes of the result objects.</param>
     /// <param name="target">What a directory error names (the identity or the search base).</param>
     /// <param name="missingBaseIsAnError">
@@ -46,16 +65,28 @@ public abstract class AdmReadCmdlet : AdmCmdlet
     /// </param>
     private protected AdmReadResult WriteSearch(IAdmWindowContext context, DirectorySearch search, AdmProjection projection, string? target, bool missingBaseIsAnError = true)
     {
-        var withLimits = search with { PageSize = ResultPageSize, SizeLimit = ResultSetSize };
+        if (ResultSetFull)
+        {
+            return new AdmReadResult(0, Failed: false);
+        }
+
+        var withLimits = search with { PageSize = ResultPageSize, SizeLimit = ResultSetLeft };
         return Stream(context, context.Reader.SearchAsync(withLimits, StopToken), projection, target, missingBaseIsAnError);
     }
 
     /// <summary>
     /// Writes the objects of <paramref name="source"/> projected as script objects; a directory error becomes an error record, and the
-    /// result says so (audit ps-commands-1: a caller that saw only "nothing written" also reported the object as not found).
+    /// result says so (audit ps-commands-1: a caller that saw only "nothing written" also reported the object as not found). Each
+    /// object counts against <see cref="ResultSetSize"/>; a source that is not a <see cref="WriteSearch"/> is limited by its caller
+    /// (<see cref="ResultSetLeft"/>), and nothing of it is read once the command has returned them all.
     /// </summary>
     private protected AdmReadResult Stream(IAdmWindowContext context, IAsyncEnumerable<DirectoryObject> source, AdmProjection projection, string? target, bool missingBaseIsAnError = true)
     {
+        if (ResultSetFull)
+        {
+            return new AdmReadResult(0, Failed: false);
+        }
+
         var projector = _projector ??= new AdmObjectProjector(context.Reader, context.KnownContainers);
         var reported = _reportedHidden;
         var written = 0;
@@ -74,6 +105,7 @@ public abstract class AdmReadCmdlet : AdmCmdlet
                     }
 
                     written++;
+                    _returned++;
                     return projected.Object;
                 });
         }
@@ -167,11 +199,24 @@ public abstract class AdmSearchCmdlet : AdmReadCmdlet
     /// </summary>
     private protected void ReadIdentities(IAdmWindowContext context, IEnumerable<string?> identities, ObjectKind kind, AdmProjection projection)
     {
+        // A distinguished name is read where it is and ignores -SearchBase, but a base that is no distinguished name is an error all the
+        // same, before anything is read (ps-commands report note: beside DN identities it was never checked).
+        if (SearchBase is not null)
+        {
+            ResolveBase(context);
+        }
+
         foreach (var text in identities)
         {
             if (StopToken.IsCancellationRequested)
             {
                 throw new PipelineStoppedException();
+            }
+
+            if (ResultSetFull)
+            {
+                // The command returned what -ResultSetSize allows: the rest is not read, so it is not "not found" either.
+                return;
             }
 
             var identity = AdmIdentity.Parse(text);

@@ -96,7 +96,10 @@ przyjmuje `*` jako wieloznacznik.
   jest błędem, zanim cokolwiek zostanie odczytane; `*` prosi o wszystko, co konto może czytać);
 - `-SearchBase 'OU=…'` i `-SearchScope Base|OneLevel|Subtree` (alias `-Scope`) – gdzie szukać; Tab uzupełnia konteksty nazw
   domeny i kontenery, które okno już zwróciło;
-- `-ResultPageSize` (1–10000, domyślnie 500) i `-ResultSetSize` (0 = wszystko) – rozmiar strony i limit wyniku.
+- `-ResultPageSize` (1–10000, domyślnie 500) i `-ResultSetSize` (0 = wszystko) – rozmiar strony i limit wyniku. Limit dotyczy
+  całego polecenia, a nie każdego odczytu: `'jan.kowalski', 'anna.nowak', 'piotr.zielinski' | Get-AdmUser -ResultSetSize 2`
+  zwraca dwa obiekty, a trzeciej tożsamości już nie czyta (i nie zgłasza jej jako nieznalezionej); tak samo dla grup
+  `Get-AdmGroupMember`.
 
 **`Get-AdmGroupMember`.** Bez `-Recursive`: bezpośredni członkowie (grupa dowolnej wielkości, także powyżej 1500 członków). Z
 `-Recursive`: ta sama lista co *Wszystkie (zagnieżdżone)* na stronie *Członkowie* programu – zagnieżdżenia oblicza kontroler

@@ -1203,7 +1203,7 @@ help in `Help/AdMng.PowerShell.dll-Help.xml`, and in Core `LdapFilter.Pattern` a
 | `Get-AdmComputer` | `Identity` (the account name with or without the `$`) or `Filter`: `-Name -SamAccountName -DnsHostName -OperatingSystem -Location -Description`, `-Enabled`, `-LdapFilter`. |
 | `Get-AdmGroupMember` | `-Identity` (a group), `-Recursive`, `-ExcludeGroups`; no `-SearchBase`. |
 | `Search-AdmObject` | `Name`: `-Name`; `Attribute`: `-Attribute`, `-Value` (both arrays: any attribute may match any value); `Filter`: `-Filter`; `-Match Exact\|StartsWith\|Contains\|EndsWith`, `-ObjectClass`. |
-| common | `-Properties`, `-ResultPageSize` (1–10000, default 500), `-ResultSetSize` (0 = all); with a base: `-SearchBase`, `-SearchScope Base\|OneLevel\|Subtree` (alias `-Scope`; `Get-AdmGroupMember` has no base). |
+| common | `-Properties`, `-ResultPageSize` (1–10000, default 500), `-ResultSetSize` (0 = all; the most objects of the whole command - over its identities, groups and pipeline input - which reads nothing once it has returned them, 0.16.1); with a base: `-SearchBase`, `-SearchScope Base\|OneLevel\|Subtree` (alias `-Scope`; `Get-AdmGroupMember` has no base). |
 
 **Decisions of part 2 that the later parts follow** (each with its reason):
 

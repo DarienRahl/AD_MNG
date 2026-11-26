@@ -96,6 +96,9 @@ with *and*) and takes `*` as a wildcard.
 - `-SearchBase 'OU=…'` and `-SearchScope Base|OneLevel|Subtree` (alias `-Scope`) – where to search; Tab completes the
   domain's naming contexts and the containers the window has already returned;
 - `-ResultPageSize` (1–10000, 500 by default) and `-ResultSetSize` (0 = all) – the size of a page and the limit of the result.
+  The limit is the whole command's, not each read's: `'jan.kowalski', 'anna.nowak', 'piotr.zielinski' | Get-AdmUser
+  -ResultSetSize 2` returns two objects and does not read the third identity at all (nor report it as not found); the same
+  for the groups of `Get-AdmGroupMember`.
 
 **`Get-AdmGroupMember`.** Without `-Recursive`: the direct members (a group of any size, also beyond 1,500 members).
 With `-Recursive`: the same list as *All (nested)* on the *Members* page of the program – the domain controller evaluates

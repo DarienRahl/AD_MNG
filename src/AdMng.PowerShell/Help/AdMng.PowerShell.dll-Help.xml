@@ -101,7 +101,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SearchBase</maml:name>
-        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase.</maml:para></maml:description>
+        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase; a -SearchBase that is no distinguished name is an error all the same.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>The domain</dev:defaultValue>
@@ -129,7 +129,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects to return. 0, the default, returns all of them.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all its identities, groups and pipeline input (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and what it did not read is not reported as not found.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -359,7 +359,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SearchBase</maml:name>
-        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase.</maml:para></maml:description>
+        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase; a -SearchBase that is no distinguished name is an error all the same.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>The domain</dev:defaultValue>
@@ -387,7 +387,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects to return. 0, the default, returns all of them.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all its identities, groups and pipeline input (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and what it did not read is not reported as not found.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -540,7 +540,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SearchBase</maml:name>
-        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase.</maml:para></maml:description>
+        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase; a -SearchBase that is no distinguished name is an error all the same.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>The domain</dev:defaultValue>
@@ -568,7 +568,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects to return. 0, the default, returns all of them.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all its identities, groups and pipeline input (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and what it did not read is not reported as not found.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -743,7 +743,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SearchBase</maml:name>
-        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase.</maml:para></maml:description>
+        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase; a -SearchBase that is no distinguished name is an error all the same.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>The domain</dev:defaultValue>
@@ -771,7 +771,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects to return. 0, the default, returns all of them.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all its identities, groups and pipeline input (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and what it did not read is not reported as not found.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -866,7 +866,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects to return. 0, the default, returns all of them.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all its identities, groups and pipeline input (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and what it did not read is not reported as not found.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -1022,7 +1022,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SearchBase</maml:name>
-        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase.</maml:para></maml:description>
+        <maml:description><maml:para>The distinguished name of the container to search in; the domain by default. Press Tab to complete the naming contexts and the containers this window has already shown. An identity that is a distinguished name is read where it is and ignores -SearchBase; a -SearchBase that is no distinguished name is an error all the same.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>The domain</dev:defaultValue>
@@ -1050,7 +1050,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects to return. 0, the default, returns all of them.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all its identities, groups and pipeline input (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and what it did not read is not reported as not found.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>

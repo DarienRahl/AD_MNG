@@ -133,6 +133,38 @@ public sealed class GroupMemberAndSearchTests
         Assert.Equal(4, nested.Objects.Count);
     }
 
+    /// <summary>
+    /// <c>-ResultSetSize</c> is the most objects the command returns, as its help says, not the most of each read (ps-commands report
+    /// note): with several identities, with identities and groups from the pipeline and with the nested members of several groups the
+    /// command ends its output at the limit. What it no longer read is neither read nor reported as not found.
+    /// </summary>
+    [Fact]
+    public async Task The_result_set_size_limits_what_the_whole_command_returns_not_each_read()
+    {
+        await using var harness = await ReadHarness.CreateAsync();
+
+        var identities = await harness.RunAsync("Get-AdmUser -Identity jan.kowalski, lukasz.wisniewski, grazyna.dabrowska -ResultSetSize 2");
+        var piped = await harness.RunAsync("'jan.kowalski', 'lukasz.wisniewski', 'grazyna.dabrowska', 'nobody' | Get-AdmUser -ResultSetSize 2");
+        var groups = await harness.RunAsync("'GG_Ksiegowosc', 'GG_IT' | Get-AdmGroupMember -ResultSetSize 4");
+        var nested = await harness.RunAsync("'DL_Wszyscy', 'GG_IT' | Get-AdmGroupMember -Recursive -ResultSetSize 5");
+        var all = await harness.RunAsync("'GG_Ksiegowosc', 'GG_IT' | Get-AdmGroupMember");
+        harness.Directory.ClearOperations();
+        var reads = await harness.RunAsync("'jan.kowalski', 'lukasz.wisniewski', 'grazyna.dabrowska' | Get-AdmUser -ResultSetSize 1");
+
+        Assert.Equal(["jan.kowalski", "lukasz.wisniewski"], identities.Texts("sAMAccountName"));
+        Assert.Equal(["jan.kowalski", "lukasz.wisniewski"], piped.Texts("sAMAccountName"));
+        Assert.Equal(all.Dns().Take(4), groups.Dns());
+        Assert.Equal(5, nested.Objects.Count);
+        Assert.True(all.Objects.Count > 4, $"{all.Objects.Count} members; the test needs more than the limit");
+        Assert.Equal(["jan.kowalski"], reads.Texts("sAMAccountName"));
+        Assert.Single(harness.Directory.Operations, o => o.Kind == FakeOperationKind.Search);
+        foreach (var result in new[] { identities, piped, groups, nested, reads })
+        {
+            Assert.Equal(string.Empty, result.Errors);
+            Assert.False(result.End.HadErrors);
+        }
+    }
+
     [Fact]
     public async Task Get_AdmGroupMember_for_a_missing_group_or_a_user_is_not_found_and_names_it()
     {
