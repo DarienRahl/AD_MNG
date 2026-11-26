@@ -123,6 +123,12 @@
   trybie mówią, że kod .NET działa w procesie programu i może sięgnąć do sesji katalogu okna i jej poświadczeń, a zamiast
   „dziennika audytu i wycofywania” nazywają to, czego zmiana z pominięciem planu nie ma, tak jak program: dziennik sesji i
   cofanie zmian (po angielsku *session log* i *Undo*).
+- **Okno PowerShell: alias albo funkcja o nazwie `Out-Default` nie wycisza już okna.** Okno kończy każde polecenie
+  poleceniem `Out-Default` i szukało go po nazwie, więc jeden wiersz w rodzaju `Set-Alias Out-Default Out-Null -Scope
+  Global` albo `function global:Out-Default { }` sprawiał, że żadne następne polecenie nie pokazywało w oknie wyników,
+  błędów ani tego, co wypisały programy konsolowe. Teraz okno zawsze kończy polecenie własnym `Out-Default` silnika
+  PowerShell, bez względu na aliasy i funkcje sesji; rejestrowanie modułów (zasady grupy) zapisuje polecenia okna tak jak
+  dotąd.
 
 ## AdMng Watchdog {{VERSION}}
 

@@ -150,6 +150,9 @@ public sealed class PowerShellSession : IPowerShellSession
         }
     }
 
+    /// <summary>For tests: the engine's <c>Out-Default</c> that ends the pipeline of the window's commands (null without a runspace).</summary>
+    internal CmdletInfo? OutDefault => CurrentEngine()?.OutDefault;
+
     /// <inheritdoc />
     public int OutputWidth
     {
@@ -539,7 +542,7 @@ public sealed class PowerShellSession : IPowerShellSession
             var setup = SetUp(runspace);
             WindowRegistry.Register(runspace, new WindowEntry(_options.Context, setup.Bridge));
             runspace.SessionStateProxy.LanguageMode = mode;
-            return new Engine(runspace, host, raw, setup.Jobs);
+            return new Engine(runspace, host, raw, setup.Jobs, setup.OutDefault);
         }
         catch
         {
@@ -886,10 +889,11 @@ public sealed class PowerShellSession : IPowerShellSession
             // Two details are for console programs (audit PS-06): the window's pass-through stands before Out-Default, so the engine
             // captures the output of a program last in the script instead of handing it the process's own standard output (in
             // AdMng.exe on Windows a hidden console); and the merge is the script's own (not "the unclaimed results" of Out-Default),
-            // which also takes in what such a program writes to its error output - the engine drops that otherwise.
+            // which also takes in what such a program writes to its error output - the engine drops that otherwise. Out-Default is the
+            // engine's cmdlet the set-up took from the session (audit PS-12), not a name the operator's alias or function could take.
             ps.Commands.Commands[0].MergeMyResults(PipelineResultTypes.Error, PipelineResultTypes.Output);
             ps.AddCommand(new CmdletInfo(WindowOutputCommand.Name, typeof(WindowOutputCommand)));
-            ps.AddCommand("Out-Default");
+            ps.AddCommand(engine.OutDefault);
 
             // Nothing is expected here; whatever still reaches the pipeline's own error stream is shown rather than lost.
             ps.Streams.Error.DataAdded += (_, e) => sink.Post(new PowerShellTextItem(PowerShellStream.Error, ps.Streams.Error[e.Index].ToString() + "\n"));
@@ -1181,8 +1185,11 @@ public sealed class PowerShellSession : IPowerShellSession
         public TaskCompletionSource Idle { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    /// <summary>A runspace of the window, its host, the host's raw user interface and its job repository.</summary>
-    private sealed record Engine(Runspace Runspace, WindowHost Host, WindowHostRawUserInterface Raw, JobRepository Jobs);
+    /// <summary>
+    /// A runspace of the window, its host, the host's raw user interface, its job repository and the engine's <c>Out-Default</c> that ends
+    /// the pipeline of each of its commands (<see cref="WindowSetup.OutDefault"/>).
+    /// </summary>
+    private sealed record Engine(Runspace Runspace, WindowHost Host, WindowHostRawUserInterface Raw, JobRepository Jobs, CmdletInfo OutDefault);
 
     private sealed class ActiveRun
     {

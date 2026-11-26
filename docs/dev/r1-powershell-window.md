@@ -94,7 +94,8 @@ scope. `PowerShellSession.CreateAsync(options)` builds it on a pool thread: the 
   - the commands of AD Manager (`AdmCommands.Entries`, 4.5) and the allow-list with its replacements and refusals (4.6).
 - **Set-up after `Open`:** the lookup hook that drops a script file (`ScriptFileGuard.DropScriptFiles` as the engine's
   `PostCommandLookupAction`), then `WindowSetupCommand` runs once, invoked through its `CmdletInfo` with the session briefly in
-  FullLanguage: it makes the bridge of the replacement commands (4.6) and hands over the session's job repository; the session is
+  FullLanguage: it makes the bridge of the replacement commands (4.6) and hands over the session's job repository and the engine's
+  `Out-Default` that ends every command of the window (4.4); the session is
   constrained again before anything of the operator runs, and the window's entry (context and bridge) goes into `WindowRegistry`.
 - **One run at a time.** `RunAsync` on a busy session throws `InvalidOperationException` (when the enumeration starts); the
   window's command is disabled while a run is active. Completion returns nothing and the language switch throws while a run
@@ -406,8 +407,16 @@ hidden console, so `whoami` showed nothing - and dropped what such a program wri
 the output as text, the error output as plain text in its place (as PowerShell 7 shows a captured error output; it does not make
 the run one with errors). Proven on Linux with `/bin/echo` and `/bin/sh -c '... 1>&2'`; the same tests use `cmd.exe /c` on
 Windows, where the engine still allocates its hidden console (`ConsoleVisibility.AllocateHiddenConsole`) but no longer hands it
-the output. The engine's own formatting therefore decides tables and lists (a
-header once, column widths from `OutputWidth`), and the text reaches the host as above; the objects are real objects up to
+the output. The `Out-Default` at the end is the engine's cmdlet as a command object, which the set-up (`WindowSetupCommand`, 4.1)
+takes from the new runspace's own command table before anything of the operator runs (`WindowSetup.OutDefault`), never a name the
+pipeline looks up (audit PS-12): `Set-Alias` and `New-Alias` are allowed (4.6) and so is a function, and one line such as
+`Set-Alias Out-Default Out-Null -Scope Global` or `function global:Out-Default { }` otherwise silenced every later command of the
+window - its results, its errors and the output of console programs. A name the operator gives `Out-Default` - also
+`Microsoft.PowerShell.Core\Out-Default` - applies to what the operator's own line calls by it. The command object is the one of the
+table (with its snap-in `Microsoft.PowerShell.Core`), so module logging sees it as before (4.2; checked with the window's session and
+a listener on `/dev/log`: with `ModuleNames` `*` each line still writes its 4103 with `CommandInvocation(Out-Default)` and the
+binding of what reached it, also after such an alias, where before it named `Out-Null`). The engine's own formatting therefore
+decides tables and lists (a header once, column widths from `OutputWidth`), and the text reaches the host as above; the objects are real objects up to
 `Out-Default`, so `Where-Object`, `Select-Object` and `Out-AdmGrid` in the pipeline work on them. The script runs in the
 global scope (variables stay between commands, like in a console). The channel is bounded by its number of items (4096) and
 by the size of the text it holds (1,048,576 characters, 2 MB; audit PS-09 - by the count alone, 4096 strings of 100,000
@@ -1777,7 +1786,8 @@ Audit findings PS-02 (high), W-10 and the session's part of PS-12, each reproduc
   open…": closing the window would take the scrollback and the history with a script's `exit`; the dead `ExitRequested` event is
   gone. `Clear-Host` / `cls` is a compiled command of the window (4.6) and clears the output like Ctrl+L, in the order of the output
   (`PowerShellClearItem`); the view no longer reads the last item of a list cleared meanwhile. A stopped run's `HadErrors` counts
-  only an error the command wrote, not the stop. Not changed here: `Out-Default` resolved by name, and the rest of W-05.
+  only an error the command wrote, not the stop. Not changed here: `Out-Default` resolved by name (done in 0.16.1, 4.4), and the
+  rest of W-05.
 - **Tests.** `TrustedModeOffTests` (16) and `SessionEndingTests` (10) in the engine; `PowerShellWindowTrustedModeTests` (9), the
   reason of the switch in six states, the start failure and the build without the engine before and after a switch to Polish, the
   clear and the exit line in the window's tests. Not seen on Windows: the switching state and the clear in the real window (the UI

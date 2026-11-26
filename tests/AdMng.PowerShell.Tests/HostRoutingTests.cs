@@ -103,6 +103,64 @@ public sealed class HostRoutingTests
         Assert.Equal(string.Empty, TestSessions.Text(items));
     }
 
+    /// <summary>
+    /// Audit PS-12: the window's pipeline ended in <c>Out-Default</c> looked up by its name, and <c>Set-Alias</c>, <c>New-Alias</c> and
+    /// a function are allowed, so one line such as <c>Set-Alias Out-Default Out-Null -Scope Global</c> silenced every later command of
+    /// the window - its results, its errors and the output of console programs. The window's pipeline ends in the engine's own
+    /// <c>Out-Default</c> whatever the session calls by that name, also by the module-qualified name and in the trusted mode; what the
+    /// operator's own line calls by the name is the operator's.
+    /// </summary>
+    [Theory]
+    [InlineData("Set-Alias Out-Default Out-Null -Scope Global", false)]
+    [InlineData("New-Alias Out-Default Out-Null", false)]
+    [InlineData("function global:Out-Default { }", false)]
+    [InlineData("function Out-Default { 'hijacked' }", false)]
+    [InlineData("Set-Alias 'Microsoft.PowerShell.Core\\Out-Default' Out-Null -Scope Global", false)]
+    [InlineData("function global:Microsoft.PowerShell.Core\\Out-Default { }", false)]
+    [InlineData("Set-Alias Out-Default Out-Null -Scope Global", true)]
+    [InlineData("function global:Out-Default { 'hijacked' }", true)]
+    public async Task What_the_session_calls_Out_Default_does_not_silence_the_window(string hijack, bool trusted)
+    {
+        await using var session = await TestSessions.CreateAsync();
+        if (trusted)
+        {
+            await session.SetLanguageModeAsync(PowerShellLanguageMode.Full, TestContext.Current.CancellationToken);
+        }
+
+        var defined = await TestSessions.RunAsync(session, hijack);
+        Assert.Equal(new PowerShellRunEndItem(PowerShellRunState.Completed, HadErrors: false), TestSessions.End(defined));
+        var native = OperatingSystem.IsWindows() ? "cmd.exe /c echo native" : "/bin/echo native";
+
+        var items = await TestSessions.RunAsync(session, $"2; Write-Error 'e1'; {native}");
+
+        Assert.Equal(["2", "native"], Lines(TestSessions.Text(items)));
+        Assert.Contains("e1", TestSessions.Text(items, PowerShellStream.Error), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The <c>Out-Default</c> the window ends its pipeline in is the cmdlet of the session's own command table, the one a lookup by name
+    /// gave before audit PS-12 - with its snap-in <c>Microsoft.PowerShell.Core</c>: module logging decides by that snap-in, so with the
+    /// policy's <c>ModuleNames</c> <c>*</c> every line still writes its event 4103 with what reaches <c>Out-Default</c>
+    /// (docs/dev/r1-powershell-window.md 4.2). A command object made by the window itself (<c>new CmdletInfo(...)</c>) has no snap-in
+    /// and would never log.
+    /// </summary>
+    [Fact]
+    public async Task The_windows_Out_Default_is_the_cmdlet_of_the_sessions_command_table_with_its_snap_in()
+    {
+        await using var session = await TestSessions.CreateAsync();
+        var listed = new List<PowerShellOutputItem>();
+        await foreach (var item in session.RunObjectsAsync("Get-Command Out-Default", TestContext.Current.CancellationToken))
+        {
+            listed.Add(item);
+        }
+
+        var outDefault = Assert.IsType<System.Management.Automation.CmdletInfo>(session.OutDefault);
+        Assert.Same(Assert.Single(listed.OfType<PowerShellObjectItem>()).Value is System.Management.Automation.PSObject { BaseObject: var command } ? command : null, outDefault);
+        Assert.Equal(typeof(Microsoft.PowerShell.Commands.OutDefaultCommand), outDefault.ImplementingType);
+        Assert.Equal("Microsoft.PowerShell.Core", outDefault.PSSnapIn?.Name);
+        Assert.Null(outDefault.Module);
+    }
+
     private static string[] Lines(string text) =>
         [.. text.Split('\n').Select(line => line.TrimEnd('\r', ' ')).Where(line => line.Length > 0)];
 
