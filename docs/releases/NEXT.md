@@ -129,8 +129,9 @@
   błędów ani tego, co wypisały programy konsolowe. Teraz okno zawsze kończy polecenie własnym `Out-Default` silnika
   PowerShell, bez względu na aliasy i funkcje sesji. Nie działa na nie też już wartość domyślna parametru: po wierszu
   `$PSDefaultParameterValues['Out-Default:Transcript'] = $true` (albo `'*:Transcript'`) żadne następne polecenie nie
-  pokazywało w oknie nic poza błędami. Rejestrowanie modułów (zasady grupy) zapisuje polecenia okna tak jak dotąd; przy
-  `Out-Default` zapisuje teraz także `Transcript` równe `False`.
+  pokazywało w oknie wyników ani tego, co wypisały programy konsolowe (widać było tylko błędy, ostrzeżenia, komunikaty
+  szczegółowe i informacyjne oraz to, co wypisał `Write-Host`). Rejestrowanie modułów (zasady grupy) zapisuje polecenia
+  okna tak jak dotąd; przy `Out-Default` zapisuje teraz także `Transcript` równe `False`.
 - **Okno PowerShell: `-ResultSetSize` ogranicza wynik całego polecenia.** Pomoc mówi „najwięcej obiektów do zwrócenia”, ale
   limit obowiązywał każdy odczyt osobno: `'jan.kowalski', 'anna.nowak', 'piotr.zielinski' | Get-AdmUser -ResultSetSize 2`
   zwracało trzy obiekty, a `Get-AdmGroupMember -ResultSetSize 10` dla kilku grup – do 10 członków każdej. Teraz polecenie

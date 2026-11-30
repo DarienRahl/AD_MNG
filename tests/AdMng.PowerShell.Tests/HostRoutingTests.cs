@@ -109,9 +109,10 @@ public sealed class HostRoutingTests
     /// the window - its results, its errors and the output of console programs. The window's pipeline ends in the engine's own
     /// <c>Out-Default</c> whatever the session calls by that name, also by the module-qualified name and in the trusted mode; what the
     /// operator's own line calls by the name is the operator's. The same holds for a default value of its <c>-Transcript</c>:
-    /// <c>$PSDefaultParameterValues['Out-Default:Transcript'] = $true</c> made the window's <c>Out-Default</c> send everything to the
-    /// transcript only (<c>Host.UI.SetTranscribeOnly()</c>), so only errors showed; the window binds the parameter to false, and a
-    /// bound parameter is never taken from the default values.
+    /// <c>$PSDefaultParameterValues['Out-Default:Transcript'] = $true</c> made the window's <c>Out-Default</c> send its output to the
+    /// transcript only (<c>Host.UI.SetTranscribeOnly()</c>), so results and the output of console programs showed nothing - only what
+    /// the host writes itself (errors, warnings, verbose and information messages, <c>Write-Host</c>) still showed; the window binds
+    /// the parameter to false, and a bound parameter is never taken from the default values.
     /// </summary>
     [Theory]
     [InlineData("Set-Alias Out-Default Out-Null -Scope Global", false)]
