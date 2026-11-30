@@ -730,6 +730,8 @@
     * The picture is an object icon (c:ObjectIconView: colour or monochrome style, as everywhere); the sentence wraps under the
       picture in the secondary text colour; the action is the link button of the status line (a real button with a command, in
       the tab order), shown only while it has a label and a command.
+    * FocusTarget names the list the control speaks for: when the action goes away while it has the focus (the control
+      collapses, or the action is taken away), the focus goes to the list, not to the window (0.16.1).
     * Element order = visual order = tab order: the one action.
   -->
   <Style x:Key="Ad.EmptyState" TargetType="{x:Type c:EmptyState}">
@@ -785,7 +787,7 @@
       IsActive to the "first read" state of its view model.
     * Collapsed while it is not active; the bars appear after Motion.WorkingDelay (IsShown), so a read that ends at once never
       flashes them. A calm static picture without motion; with motion the rows breathe (Motion.Pulse, only while visible and
-    while their window is not minimized).
+      while their window is not minimized).
     * Decorative: no element of the UI Automation tree, no focus, no pointer. Clipped to its bounds.
   -->
   <Style x:Key="Ad.Skeleton" TargetType="{x:Type c:Skeleton}">
