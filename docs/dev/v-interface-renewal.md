@@ -2596,8 +2596,9 @@ expressions).
   `StatusPill` 3 in 2 (`ReadinessView`, `WatchdogStatusView`); `EmptyState` 3 in 3 (`ObjectListView` – also the Find
   window's list –, `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 (`ObjectListView`); notes `Ad.Note.Info` 9
   in 9 views (11 in 11 at 0.16.1: the PowerShell window of R1 and the trigger of the bulk results), `Ad.Note.Attention` 55 in
-  39, `Ad.Note.Error` 8 in 7. In no view and so for every window: taskbar progress (`TaskbarProgress.Register()`) and the
-  close question (`WindowViewModelBase.CanCloseAsync`).
+  39, `Ad.Note.Error` 8 in 7. In no view, and so for every window: taskbar progress (`TaskbarProgress.Register()`, called
+  once by `AppHost.InitializeAsync`; it shows on the 18 windows that have a taskbar button, a dialog without one shows its
+  progress in its status line only) and the close question (`WindowViewModelBase.CanCloseAsync`).
 - *Strings and tests* (at the end of V2b-5b): 8,462 strings in each resx file (8,448 at the notes of 0.16.0: 17 added – the
   stopped sentence and its clause in three plural forms each, the four texts of the close question, the seven sentences and
   actions of the empty lists – and three removed); `AdMng.Core.Tests` 5,526 passed; `AdMng.Presentation.Tests` 3,666;
