@@ -320,6 +320,39 @@ public sealed class SkeletonUiTests
     });
 
     [Fact]
+    public Task WithMotion_TheRowsStopBreathing_WhileTheirWindowIsMinimized() => WpfTestHost.RunAsync(async () =>
+    {
+        using var motion = MotionScope.On();
+        var clock = new ManualStatusScheduler();
+        var skeleton = new Skeleton { Scheduler = clock, IsActive = true };
+        var window = ControlHost.Show(skeleton);
+        try
+        {
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            var rows = ControlHost.Part<Panel>(skeleton, Skeleton.RowsPartName);
+            clock.Advance(Assert.NotNull(Motion.TimeOf(Motion.WorkingDelayKey)));
+            window.UpdateLayout();
+            Assert.True(skeleton.IsPulsing);
+
+            // Minimized: nobody sees the rows (WPF does not hide them for that - their IsVisible stays as it was), so no clock runs.
+            window.WindowState = WindowState.Minimized;
+            await UiWait.UntilAsync(() => window.WindowState == WindowState.Minimized && !skeleton.IsPulsing, "the pulse stops in a minimized window");
+            Assert.True(skeleton.IsShown);
+            Assert.False(rows.HasAnimatedProperties);
+            ControlHost.AssertAtRest(rows);
+
+            // Restored: the rows breathe again, as long as the first read has no row.
+            window.WindowState = WindowState.Normal;
+            await UiWait.UntilAsync(() => window.WindowState == WindowState.Normal && skeleton.IsPulsing, "the pulse comes back with the window");
+            Assert.True(rows.HasAnimatedProperties);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public Task ASkeleton_IsDecorative_NotForTheKeyboard_NotForThePointer_NotForAScreenReader() => WpfTestHost.RunAsync(async () =>
     {
         var clock = new ManualStatusScheduler();

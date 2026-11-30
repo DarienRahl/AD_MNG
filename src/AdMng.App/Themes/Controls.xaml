@@ -784,7 +784,8 @@
       style Ad.Skeleton.Bar below. The host puts the control over the body of the list, under the column headers, and binds
       IsActive to the "first read" state of its view model.
     * Collapsed while it is not active; the bars appear after Motion.WorkingDelay (IsShown), so a read that ends at once never
-      flashes them. A calm static picture without motion; with motion the rows breathe (Motion.Pulse, only while visible).
+      flashes them. A calm static picture without motion; with motion the rows breathe (Motion.Pulse, only while visible and
+    while their window is not minimized).
     * Decorative: no element of the UI Automation tree, no focus, no pointer. Clipped to its bounds.
   -->
   <Style x:Key="Ad.Skeleton" TargetType="{x:Type c:Skeleton}">

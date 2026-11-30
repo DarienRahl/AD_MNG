@@ -20,7 +20,8 @@ namespace AdMng.App.Controls;
 /// that ends at once never flashes placeholder rows. <see cref="IsShown"/> is what is drawn; a test replaces
 /// <see cref="Scheduler"/> to move that time by hand.</para>
 /// <para>Without motion the placeholder rows are a calm static picture. With motion they breathe: the opacity of the bars goes
-/// down and up over <c>Motion.Shimmer</c> (<see cref="Motion.Pulse"/>) and only while they are visible. A bar has the style
+/// down and up over <c>Motion.Shimmer</c> (<see cref="Motion.Pulse"/>) and only while they are visible and their window is not
+/// minimized (a minimized window does not make its content invisible for WPF, so the control follows its window). A bar has the style
 /// <see cref="BarStyleKey"/> of Themes/Controls.xaml, whose Fluent brushes are dynamic resources, so a theme switch and High
 /// Contrast follow: the strong disabled fill (about 2.2:1 against the surface of a list in light and in dark) and a 1 px control
 /// stroke, which draws the bar in High Contrast, where every fill is the button face and so the window colour. The control is
@@ -73,6 +74,7 @@ public class Skeleton : Control
     private Panel? _rows;
     private IStatusScheduler? _scheduler;
     private IDisposable? _delay;
+    private Window? _window;
 
     static Skeleton()
     {
@@ -80,7 +82,12 @@ public class Skeleton : Control
         IsTabStopProperty.OverrideMetadata(typeof(Skeleton), new FrameworkPropertyMetadata(false));
     }
 
-    public Skeleton() => SetResourceReference(StyleProperty, StyleKey);
+    public Skeleton()
+    {
+        SetResourceReference(StyleProperty, StyleKey);
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
 
     public int RowCount
     {
@@ -174,7 +181,36 @@ public class Skeleton : Control
 
     private void OnRowsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdatePulse();
 
-    /// <summary>The breathing of the rows: only while they are drawn and visible (in a window nobody hides), and only with motion.</summary>
+    /// <summary>The control is in a window: it follows whether that window is minimized.</summary>
+    private void OnLoaded(object sender, RoutedEventArgs e) => Follow(Window.GetWindow(this));
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => Follow(null);
+
+    private void Follow(Window? window)
+    {
+        if (!ReferenceEquals(window, _window))
+        {
+            if (_window is not null)
+            {
+                _window.StateChanged -= OnWindowStateChanged;
+            }
+
+            _window = window;
+            if (_window is not null)
+            {
+                _window.StateChanged += OnWindowStateChanged;
+            }
+        }
+
+        UpdatePulse();
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e) => UpdatePulse();
+
+    /// <summary>
+    /// The breathing of the rows: only while they are drawn and visible (in a window nobody hides and nobody minimized), and only
+    /// with motion.
+    /// </summary>
     private void UpdatePulse()
     {
         if (_rows is null)
@@ -183,7 +219,7 @@ public class Skeleton : Control
             return;
         }
 
-        var shouldPulse = IsShown && _rows.IsVisible && Motion.IsEnabled;
+        var shouldPulse = IsShown && _rows.IsVisible && Motion.IsEnabled && _window is not { WindowState: WindowState.Minimized };
         if (shouldPulse != IsPulsing)
         {
             IsPulsing = Motion.Pulse(_rows, shouldPulse);
