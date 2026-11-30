@@ -4965,7 +4965,11 @@ of V2a, which replaced *What V2b-5 has to do*. Not in this increment: the PowerS
 releases.
 
 - **Decisions** (the owner's, given before V2b-5b; every later unit builds them as they stand; the reasons are those of the questions
-  in the list *What V2b-5 has to do*, which this block worked off, and of the owner's answers).
+  in the list *What V2b-5 has to do*, which this block worked off, and of the owner's answers). **Confirmed by the owner on 25 November
+  2026** (audit question REL-V2B5B-DECISIONS of 0.16.1: the six had been written down only by the model that built V2b-5b): all six
+  stand as written, with their costs - after Stop an account with hundreds of group steps still runs to its end, and *Stop and close*
+  can wait for a SYSVOL that does not answer (decision 1); the name a screen reader reads follows a changed summary about 800 ms late
+  (decision 2). Decision 4 was changed afterwards by the owner's answer to audit ACV-7 (*Changed in 0.16.1*, below).
   1. **The Stop of an execution finishes the object in progress.** Nothing new is started, but the object whose changes already began
      gets all its changes: no account with a new password and without its other settings. *Reason:* the operator presses Stop to
      keep what has not started from happening, not to leave one object broken - an account without "must change", a created
@@ -5541,7 +5545,8 @@ unchanged: the execution was always an activity of the connection that the windo
   CI: `DialogWindowTests.TheCloseQuestion_HasThreeButtons_OrTwo_EnterAndEscKeepTheWindow`, `CloseWhileWorkingUiTests` (labelled answers,
   Continue closes the real window and the connection toasts, the main window's one question), `MainWindowTests` and the smoke test (both
   dialogs in both language passes).
-- *Owner questions (deviations from the letter of D-A, to be signed off).* (1) The property sheet and New Object keep the `Wait` notice
+- *Deviations from the letter of D-A, signed off by the owner on 25 November 2026* (audit question D-A-DEVIATIONS of 0.16.1: all five
+  stand as built and as written here). (1) The property sheet and New Object keep the `Wait` notice
   instead of three answers: one object whose write cannot be stopped, follow-ups only in the window (the typed values kept on a refusal,
   the re-read, `ObjectChanged`, `CreatedDn` for the caller), and the save can last up to the request time-out (60 s) when the DC does not
   answer - during that time neither the sheet nor the main window can be closed. (2) The plan preview offers no background (its callers
