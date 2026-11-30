@@ -454,4 +454,50 @@ public sealed class WatchdogEventsStatusTests
         });
         h.AssertNoUiErrors();
     }
+
+    /// <summary>
+    /// The pane is not the only reader of single events: every status round of the visible tab reads the events still
+    /// waiting for attribution again (sample event 27). A round inside the pane's read does not take away why that read
+    /// failed, and its own failure says nothing anywhere. The sequence of the UI test
+    /// <c>TheDetailsPane_ShowsARing_WhileItsReadRuns_AndWhyItFailedIsANote</c>, with the round inside the held read: both
+    /// reads are held, then every read fails - a one-shot failure (<see cref="FakeWatchdogClient.FailNext"/>) could go to
+    /// either of them.
+    /// </summary>
+    [Fact]
+    public async Task AStatusRound_InsideTheReadOfTheDetails_LeavesWhyTheReadFailedInThePane_AndSaysNothing()
+    {
+        const string GetEvent = nameof(IWatchdogClient.GetEventAsync);
+        using var h = await WatchdogHarness.CreateAsync();
+        await h.Ui.RunAsync(async () =>
+        {
+            var tab = await h.OpenAsync(visible: true);
+            var feed = tab.Events;
+            await WatchdogTestWait.LongPollAsync(h);
+            var pending = feed.Items.Single(r => r.Id == SampleEvents.PendingAttributionId);
+            Assert.True(pending.IsActorPending);
+            Assert.NotSame(pending, feed.Items[0]);
+            var recorder = new StatusRecorder(feed.Status);
+            var rounds = feed.CompletedLateRefreshes;
+            var reads = h.Client.Calls.Count(GetEvent);
+
+            // The pane's read is held; the next status round reads the pending event and is held as well.
+            h.Client.Hold(GetEvent);
+            feed.SelectedItem = feed.Items[0];
+            Assert.True(feed.Details.IsLoading);
+            h.Time.Advance(WatchdogPoller.VisibleStatusInterval);
+            await h.Client.Calls.CallsAsync(GetEvent, reads + 2);
+
+            h.Client.FailWith(WatchdogClientErrorKind.Unreachable, GetEvent);
+            h.Client.Release(GetEvent);
+            await WatchdogTestWait.UntilAsync(h, () => !feed.Details.IsLoading && feed.CompletedLateRefreshes > rounds, "the end of both reads");
+
+            // The pane says why its read failed; the round's failure is informative only: the row still waits, no line.
+            Assert.NotNull(feed.Details.Error);
+            Assert.True(feed.Details.HasEvent);
+            Assert.Same(feed.Items[0], feed.SelectedItem);
+            Assert.True(pending.IsActorPending);
+            Assert.DoesNotContain(recorder.Plain, said => said.Kind is PageStatusKind.Working or PageStatusKind.Error or PageStatusKind.Attention);
+        });
+        h.AssertNoUiErrors();
+    }
 }

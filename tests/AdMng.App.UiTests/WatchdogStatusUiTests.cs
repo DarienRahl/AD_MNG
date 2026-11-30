@@ -324,7 +324,12 @@ public sealed class WatchdogStatusUiTests
         }
         finally
         {
-            client.FailNext(nameof(IWatchdogClient.GetEventAsync), new WatchdogClientException(WatchdogClientErrorKind.Unreachable, "down"));
+            // Every read of an event fails from here on, not only the next one: the pane is not the only reader. A status
+            // round of the visible tab (on the system clock here) reads the events still waiting for attribution again
+            // (sample event 27); held as well, or started after the release, it could take a one-shot failure meant for
+            // the pane - its own failure says nothing, and the pane's read then succeeded without a note (CI, 0.16.1).
+            // WatchdogEventsStatusTests.AStatusRound_InsideTheReadOfTheDetails_... runs this sequence on a fake clock.
+            client.FailWith(WatchdogClientErrorKind.Unreachable, nameof(IWatchdogClient.GetEventAsync));
             client.Release(nameof(IWatchdogClient.GetEventAsync));
         }
 
