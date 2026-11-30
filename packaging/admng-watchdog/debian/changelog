@@ -1,5 +1,25 @@
 admng-watchdog (@VERSION@) unstable; urgency=medium
 
+  * No change in what the service does and no database migration.
+  * Rebuilt for AD Manager 0.16.1, a fix release of 0.16.0 (the PowerShell
+    window, the Group Policy windows, the object list, the account and
+    computer reviews, the bulk account wizard and Korespondencja – AD Manager
+    features that do not use the service). The shared LDAP connection pool now
+    also turns a single request away from a connection that broke after the
+    request passed the connection's request gate, and sends it on another
+    connection to the same domain controller. On Linux a connection carries
+    one request at a time, and a request whose connection fails or that gets
+    no answer in time marks its connection broken before the next one can take
+    it, so the service meets that case only in a narrow race: when the late
+    answer to a search that exceeded its time limit arrives just as the
+    service drops that connection, a single-object read waiting for it now
+    goes out on another connection instead of the dropped one; a page of a
+    paged search still goes out on it, as before.
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Mon, 30 Nov 2026 11:24:38 +0000
+
+admng-watchdog (0.16.0-1) unstable; urgency=medium
+
   * The service no longer aborts with SIGABRT or SIGSEGV (exit code 134 or
     139: the .NET LDAP library freed the same memory twice) or hangs when
     it closes an LDAP session – on stop, restart or package upgrade, or
