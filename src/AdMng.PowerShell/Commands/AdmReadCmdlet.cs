@@ -36,7 +36,8 @@ public abstract class AdmReadCmdlet : AdmCmdlet
 
     /// <summary>
     /// The most objects the command returns, over all its identities, groups and pipeline input; 0 (the default) returns all. Once the
-    /// command has returned them it reads nothing more: an identity it did not read is not reported as not found.
+    /// command has returned them it reads nothing more: an identity after that point is not looked at, so it is reported neither as
+    /// not found nor as invalid.
     /// </summary>
     [Parameter]
     [ValidateRange(0, int.MaxValue)]

@@ -1236,7 +1236,7 @@ help in `Help/AdMng.PowerShell.dll-Help.xml`, and in Core `LdapFilter.Pattern` a
    (`AdmInvalidLdapFilter`), so it is an ordinary error record the script can catch.
 2. *An identity is classified, not guessed* (`AdmIdentity`): `<GUID=…>` / any GUID text → `objectGUID` (`EqualGuid`); `S-1-…` → `objectSid`
    (`EqualBinary`); a text with `=` that parses as a DN → read **where it is** (base scope; `-SearchBase` does not apply, as in the AD
-   module); anything else → `sAMAccountName` (and the user principal name for users and objects; the name with `$` for computers). The type
+   module, but one that is no DN is an error beside it too, 0.16.1); anything else → `sAMAccountName` (and the user principal name for users and objects; the name with `$` for computers). The type
    of the command is part of the filter, with the program's own indexed filters (`ObjectKind.ToLdapFilter`): `Get-AdmUser` is
    `sAMAccountType=805306368`, so unlike `Get-ADUser` it does not return computers. An identity that finds nothing (or finds an object of
    another type) is a non-terminating error `AdmObjectNotFound` (category ObjectNotFound) whose message holds the identity: `Cannot find a user

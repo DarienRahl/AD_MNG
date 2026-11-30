@@ -136,9 +136,9 @@
   limit obowiązywał każdy odczyt osobno: `'jan.kowalski', 'anna.nowak', 'piotr.zielinski' | Get-AdmUser -ResultSetSize 2`
   zwracało trzy obiekty, a `Get-AdmGroupMember -ResultSetSize 10` dla kilku grup – do 10 członków każdej. Teraz polecenie
   zwraca najwyżej tyle obiektów, ile podano, liczonych po wszystkich tożsamościach, grupach i danych z potoku, a po
-  osiągnięciu limitu nic więcej nie czyta i nie zgłasza nieprzeczytanych tożsamości jako nieznalezionych. `-SearchBase`,
-  które nie jest nazwą wyróżniającą, jest błędem także obok tożsamości podanych jako nazwy wyróżniające (takie tożsamości
-  nadal czyta się tam, gdzie są); dotąd polecenie przyjmowało je bez słowa.
+  osiągnięciu limitu nic więcej nie czyta i nie zgłasza dalszych tożsamości ani jako nieznalezionych, ani jako
+  nieprawidłowych. `-SearchBase`, które nie jest nazwą wyróżniającą, jest błędem także obok tożsamości podanych jako nazwy
+  wyróżniające (takie tożsamości nadal czyta się tam, gdzie są); dotąd polecenie przyjmowało je bez słowa.
 - **Okno PowerShell: dwa okna PowerShell uruchomione w tej samej chwili nie zostają już bez dysków.** Gdy dwa okna (na
   przykład z dwóch okien połączenia) uruchamiały PowerShell jednocześnie jako pierwsze w programie, silnik PowerShell mógł
   przygotować jedną z sesji bez dostawców: bez dysków `Env:`, `Variable:`, `Alias:` ani systemu plików, więc `$env:NAZWA` było

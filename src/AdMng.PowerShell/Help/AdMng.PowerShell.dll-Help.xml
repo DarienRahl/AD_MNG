@@ -129,7 +129,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects the command returns, counted over all its identities, given by -Identity or through the pipeline (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and an identity it did not read is not reported as not found.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the whole command returns: a search by filter stops there, and identities, given by -Identity or through the pipeline, share the limit (it is not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more: an identity after that point is not looked at, so it is reported neither as not found nor as invalid.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -387,7 +387,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects the command returns, counted over all its identities, given by -Identity or through the pipeline (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and an identity it did not read is not reported as not found.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the whole command returns: a search by filter stops there, and identities, given by -Identity or through the pipeline, share the limit (it is not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more: an identity after that point is not looked at, so it is reported neither as not found nor as invalid.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -568,7 +568,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects the command returns, counted over all its identities, given by -Identity or through the pipeline (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and an identity it did not read is not reported as not found.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the whole command returns: a search by filter stops there, and identities, given by -Identity or through the pipeline, share the limit (it is not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more: an identity after that point is not looked at, so it is reported neither as not found nor as invalid.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -771,7 +771,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects the command returns, counted over all its identities, given by -Identity or through the pipeline (not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and an identity it did not read is not reported as not found.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the whole command returns: a search by filter stops there, and identities, given by -Identity or through the pipeline, share the limit (it is not for each of them). 0, the default, returns all of them. Once the command has returned them it reads nothing more: an identity after that point is not looked at, so it is reported neither as not found nor as invalid.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>
@@ -866,7 +866,7 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ResultSetSize</maml:name>
-        <maml:description><maml:para>The most objects the command returns, counted over all the groups it is given, by -Identity or through the pipeline (not for each group). 0, the default, returns all of them. Once the command has returned them it reads nothing more, and a group it did not read is not reported as not found.</maml:para></maml:description>
+        <maml:description><maml:para>The most objects the command returns, counted over all the groups it is given, by -Identity or through the pipeline (not for each group). 0, the default, returns all of them. Once the command has returned them it reads nothing more: a group after that point is not looked at, so it is reported neither as not found nor as invalid.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type><maml:name>Int32</maml:name><maml:uri /></dev:type>
         <dev:defaultValue>0 (all)</dev:defaultValue>

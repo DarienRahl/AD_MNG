@@ -95,11 +95,12 @@ przyjmuje `*` jako wieloznacznik.
 - `-Properties nazwa1,nazwa2` – atrybuty zwracane oprócz zwykłych (nazwy ze schematu, uzupełniane klawiszem Tab; nieznana nazwa
   jest błędem, zanim cokolwiek zostanie odczytane; `*` prosi o wszystko, co konto może czytać);
 - `-SearchBase 'OU=…'` i `-SearchScope Base|OneLevel|Subtree` (alias `-Scope`) – gdzie szukać; Tab uzupełnia konteksty nazw
-  domeny i kontenery, które okno już zwróciło;
+  domeny i kontenery, które okno już zwróciło. Tożsamość podaną jako nazwa wyróżniająca czyta się tam, gdzie jest, ale
+  `-SearchBase`, które nie jest nazwą wyróżniającą, jest błędem także obok takich tożsamości;
 - `-ResultPageSize` (1–10000, domyślnie 500) i `-ResultSetSize` (0 = wszystko) – rozmiar strony i limit wyniku. Limit dotyczy
   całego polecenia, a nie każdego odczytu: `'jan.kowalski', 'anna.nowak', 'piotr.zielinski' | Get-AdmUser -ResultSetSize 2`
-  zwraca dwa obiekty, a trzeciej tożsamości już nie czyta (i nie zgłasza jej jako nieznalezionej); tak samo dla grup
-  `Get-AdmGroupMember`.
+  zwraca dwa obiekty, a trzeciej tożsamości już nie czyta (ani nie zgłasza jej jako nieznalezionej czy nieprawidłowej); tak
+  samo dla grup `Get-AdmGroupMember`.
 
 **`Get-AdmGroupMember`.** Bez `-Recursive`: bezpośredni członkowie (grupa dowolnej wielkości, także powyżej 1500 członków). Z
 `-Recursive`: ta sama lista co *Wszystkie (zagnieżdżone)* na stronie *Członkowie* programu – zagnieżdżenia oblicza kontroler
