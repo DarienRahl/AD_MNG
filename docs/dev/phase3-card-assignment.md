@@ -1,0 +1,845 @@
+# Phase 3 – assigning RFID cards to users (design)
+
+State: **planned**, not built. Written on 2026-11-30 against 0.16.1 (`55290cdf`) and revised the same day after two
+reviews (section 9 says what was changed and what was not). Nothing in this note has been seen on a screen or tried with
+a reader yet. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+[phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
+and GPOs, so the note does not use it.
+
+## 1. Goal and the owner's words
+
+Owner request (Polish, verbatim): *„dodać możliwość dodawania atrybutu np. przez skanowanie kart RFID Mifare 1K – mam
+czytnik, skanuję kartę po karcie i dodaje mi atrybut, który tam wybiorę”*, followed by *„i ma dodawać serial number”*.
+
+In English: let me add an attribute by scanning MIFARE Classic 1K cards. I have a reader, I scan one card after another,
+and each scan adds the attribute I choose. It should add the serial number.
+
+The reader is an **Elatec TWN4 MultiTech**. Its firmware can work in three ways: USB keyboard emulation (the default),
+a USB virtual COM port (CDC), or CCID/PC/SC. The output (hex or decimal, byte order, leading zeros, number of bits, a
+prefix or suffix, the final Enter) is set in Elatec's own tool. These TWN4 details come from general knowledge. They were
+not checked against Elatec's documentation (it cannot be reached from the development session); the pilot confirms them
+(unit 5).
+
+"Serial number" can mean two things, and the design covers both:
+- **The value** is the card's serial number: its UID. A MIFARE Classic 1K has a 4-byte NUID, and some have a 7-byte UID.
+- **The attribute** is chosen by the operator. The AD attribute `serialNumber` is the default whenever the schema allows
+  it on users. It does in AD and in the Samba lab, through `person`.
+
+The owner did not answer the follow-up questions; section 7 lists them with the recommended answers this note assumes.
+
+## 2. Decisions
+
+**D1. Entry point.** A new command, *Assign cards…* (*Przypisz karty…*), palette id `object.assignCards`, category
+Object, no shortcut.
+- It appears in the Action menu and in the object list's context menu, directly after `object.batchEdit`. That position
+  keeps the pinned `sendMessage`+1 = `correspondence` order intact.
+- It is enabled when connected and when the selection has at least one `User` or `InetOrgPerson`. One selected user is
+  enough: a single card goes through the same window.
+- Its `DisabledReason` reads: *Select one or more user accounts*.
+- Other selected kinds are left out. The window says how many were left out (a note).
+- It lives in its own partial, `ShellViewModel.Cards.cs`, built on the pattern of `ShellViewModel.Correspondence.cs`:
+  `CardsStateCommands` spliced into `StateCommands`, and `CardsCommandDescriptors()` spliced into the palette.
+- *Not taken:* a Tools-menu entry with no selection – the walk needs its people up front, and Ctrl+A in an OU already
+  selects a whole team. *Not advised either:* scanning into a field of the property sheet. That path has no format
+  conversion and no duplicate check, and OK writes at once without a preview (`PropertySheetViewModel.OkAsync` →
+  `ApplyChangesAsync` → `Coordinator.ExecutePlanAsync`, PropertySheetViewModel.cs:347). While a card window is open,
+  the guard (D5) keeps scans from saving there.
+
+**D2. Host: a fourth source mode of the batch editor.** The new mode is `BatchSourceMode.Cards`, opened by
+`BatchEditorRequest.Cards` (`CardAssignmentRequest`). Its first step, Edit, is the card walk. The walk is a hosted source
+view model, `CardAssignmentViewModel`, held in the same way as `CsvImportViewModel` and `BulkCreateViewModel`. The mode
+then gets everything that already exists, unchanged: the preview diff with include boxes and filters (the *Warnings*
+filter shows the walk's markers, D13), export and *Copy PowerShell*, typed confirmation above `ConfirmationThreshold`,
+`ExecutionStatus` with the three D-A answers, results, *Retry failed* (by `SourceRow`), *Undo*, session-ended handling,
+and `Dispose` dropping the values.
+
+The window title is *Assign cards – 12 people*, and `ChangeTitle` is *Assign cards (serialNumber)*. The mode branches
+are `WindowTitle`, `ChangeTitle`, `CanPreview`, `PreviewAsync`, `RetryFailedAsync`, `SourceStatus`, `Dispose` and
+`CanCloseCoreAsync`. The keyboard guard (D4, D5) is active on **every step** of a Cards-mode window, not only on Edit.
+
+**Dependency path.** `CardServices` (Presentation) holds `IScanFeedback` (D4) now and `ICardSourceFactory` (D17) later.
+The App registers it as a singleton: both parts are application-wide and stateless. A PC/SC context belongs to the
+source a window opens, and the window disposes it with the walk; the factory holds none. `DialogViewModelFactory`
+(scoped, one per connection window) gets an optional constructor argument `CardServices? cards = null`, like its
+`connector`. `CreateBatchEditor` (DialogViewModelFactory.cs:146) passes it to a new optional argument of
+`BatchEditorViewModel`, which hands it to `CardAssignmentViewModel`. Nothing is resolved from the root provider.
+`HostTests` checks the registration. `CardServices` is not scoped, so `ConnectionLifetimes` gets no entry. If a later
+source needs state per window, the window creates it from the factory and disposes it.
+
+*Not taken:*
+- (a) A separate collector window that hands off to the batch editor. That means two windows, two registrations and a
+  hand-off type for no gain.
+- (b) A self-contained window in the style of Reset Password. It would duplicate preview, results and undo.
+- (c) `ChangePlanPreviewViewModel`. It is built for GPOs: modal, no include boxes, no export, no retry, and only two
+  close answers.
+
+**D3. The walk.**
+- **Order.** People are walked in the order the list shows them. The Shell sorts the selected rows by their index in
+  `ObjectListViewModel.Items` (a virtual list uses the row index). `Selection` alone would give click order.
+- **Reading.** The batch editor's `LoadTargetsAsync` pattern reads, in parallel, each person's `displayName`/`cn`,
+  `sAMAccountName`, `department`, `title`, `objectGUID`, kind and the current values of the chosen attribute. Until that
+  is done, a scan is rejected: *Wait – the people are still being read*. The cards already assigned in the domain (D12)
+  are read next, in the background. Scanning does not wait for them.
+- **Layout.** The page shows the **current person** large: name, login, department, title, and the `thumbnailPhoto`
+  when there is one. Printed badges usually carry a photo. The photo is read for the current and the next person only
+  and kept in memory. The name scales with the system text size. Under it are the scan box and the **Last** line:
+  *Last: 04A1B2C3 → Jan Kowalski (3 of 50) · Undo (Ctrl+Z)*. The Last line stays until the next scan, and the row it
+  names is highlighted briefly. Beside them is a virtualized list of every person; each row has a state pill (text, not
+  only colour) and the card value. The options are not on the page; *Settings…* opens a pane (D8).
+- **Row states:** *Waiting*, *Has a card* (the attribute already has a value), *Scanned*, *Checking…* (the assigned
+  cards are still being read), *In use* (the card is on another object), *Already holds* (the scanned card is this
+  person's own, in any format), *Not checked* (reading the assigned cards failed), *Skipped*.
+- **Markers** shown next to the state: *Typed by hand*, *Replaced* (a scan of this walk was replaced), *Replaces
+  0A0B0C0D* or *2 cards* (D10), *Moved from Anna Nowak*, *Digits only* (D6), *Unusual length* (D7). Every marker also
+  goes to the plan as a warning (D13).
+- **The current person.** At the start it is the first *Waiting* row. After a good scan it is the next *Waiting* row
+  after it in list order, or else the first *Waiting* row from the top. When nobody is *Waiting*, **nobody is current**.
+  A scan is then rejected: *Nobody is waiting – press Preview, or make a person current*.
+- **A good scan** parses (D7), fits the attribute (D11) and is not used in this window. It assigns the card to the
+  current person and moves on, with the accepted tone and flash (D4). The directory check is a memory lookup (D12): it is
+  instant once the assigned cards are read.
+- **A rejected scan** does not move on. A note under the scan box says why, and the rejection tone and an error-colour
+  flash follow (D4).
+- **A repeated read** is the same UID as the last accepted card, read before any other card. It is dropped with a quiet
+  note, *Same card again – ignored*: no sound and no change. Readers resend while a card stays in the field.
+  *Undo last scan* clears this memory, so the card can then be scanned for the right person.
+- **The same card for a second person** in this window is rejected: *Already scanned for Anna Nowak*. The note has a
+  button, *Move it here* (Alt+M), which is never focused or default. It takes the card off Anna (her row goes back to
+  *Waiting*) and assigns it here, marked *Moved from Anna Nowak*.
+- **Undo last scan** (Ctrl+Z, or *Undo* in the Last line) removes the last assigned card and restores that row's earlier
+  state, including a scan it replaced. That person becomes current again. Undo can be repeated: the walk keeps its
+  assignments as a stack.
+- **Inspecting is not choosing.** A click selects a row and shows its details (current values; for *In use*, the
+  holder's name, DN, stored value and how it matched). Making a row current needs a deliberate action: a double-click,
+  Enter on the row, or *Make current* (Alt+C). *Previous person* (Alt+P) makes the previous row of the walk current.
+  *Skip* (Alt+S) marks the current row *Skipped* and moves on. *Remove card* on a row drops its scan (back to *Waiting*).
+- **Replacing a scan of this walk needs a confirmation.** A scan while the current person already has a card from this
+  walk is held. The note reads *Jan Kowalski already has 04A1B2C3 from this walk – replace it with 0BB2C3D4?* and has
+  *Replace* (Alt+R) and *Keep* (Alt+K). Other scans are rejected until it is answered. *Replace* marks the row
+  *Replaced*, and the summary counts replacements.
+- **People who already have a card** are skipped by default. The option *Also people who already have a card* (settings
+  pane) includes them. What a scan does to their values is set out in D10.
+- **Late conflicts.** A row scanned while the assigned cards were still being read can turn out to be *In use* when they
+  arrive. The window then plays the attention tone and shows a note that stays until dismissed: *The card of Jan
+  Kowalski (row 5) is already assigned to Anna Nowak – Go to row · Dismiss*. The summary counts it.
+- **Open holder.** The *In use* details offer *Open holder*, which opens the holder's property sheet. That window takes
+  the keyboard, so the walk shows *Paused* (D4), and the guard (D5) keeps scans out of the sheet.
+- **The end.** Preview stays enabled while at least one row is *Scanned*, *Checking…*, *Not checked* or *In use*. It
+  does not wait for running reads: the plan checks again (D12).
+- No button is `IsDefault`. The shortcuts are key bindings with Alt or Ctrl (a reader in keyboard mode sends no
+  modifiers), and no button has a plain-letter access key.
+
+**D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
+- **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
+  `InputManager.Current.PreProcessInput` while at least one card window is open. `CardScanInput` (App behaviour,
+  attached to the card **Window**, not to the step) manages the focus and the scan box. Both use the same classifier.
+- **Scanning state:** the Edit step is shown, the people are read, no question is pending, the settings pane and the
+  typed entry are closed, and the window is active. In this state:
+  - (a) The scan box gets the focus on `Loaded`, on `Window.Activated` and after every action.
+  - (b) **Any text input not aimed at the scan box is moved there.** This covers a button, the people list, the footer's
+    Back/Preview/Close (outside the step's root), the status line's buttons and an open context menu. The hook cancels
+    the input, appends it to the scan box and moves the focus there. Every later key of the line, Space included, then
+    lands in the scan box. So no Space or Enter of a scan reaches a button, check box, radio button or list.
+  - (c) Enter or Tab ends the line when the scan box holds text, and the key is handled.
+  - (d) An Enter or Tab with an empty box that comes within 150 ms of the previous line end is dropped. This covers
+    reader suffixes such as Enter+Tab or Tab+Enter, and repeats. Any other Enter, Tab or Space with an empty box goes
+    to the focused control, so a keyboard user can still press *Skip* with Space or move on with Tab.
+  - (e) The scan box has `InputMethod.IsInputMethodEnabled=False` and `IsUndoEnabled=False`, and it is cleared after
+    each line. The hook takes Ctrl+Z (*Undo last scan*) before the box sees it.
+  - (f) The characters come from text input, so they follow the keyboard layout, each with its
+    `TextCompositionEventArgs.Timestamp`. The behaviour then calls the view model's `SubmitLine(text, KeyTiming)`.
+- **Outside the scanning state** – on Preview or Results, with a question pending, with the settings pane or typed
+  entry open, or while the people are still being read – the card window is guarded as in D5. A scan-speed line and
+  its Enter or Tab are dropped, and nothing is pressed. A note says *A card was read while the window was not ready – it
+  was not used* (on the Preview step: *… go Back to assign more cards*). So a stray read can never press *Execute*,
+  which asks for no typed confirmation at or below `ConfirmationThreshold` (25) objects (BatchEditorViewModel.cs:559).
+- **No line end.** Some readers are set to send none. A scan-speed run of 8 or more characters followed by 1 s of
+  silence shows *The reader sends no line end*. A button on that note, *End lines after a pause*, turns on that option
+  (300 ms; off by default).
+- **Scan or typed?** A line of 4 or more characters whose largest gap between characters is at most the scan gap is a
+  *scan*; any other line is *typed*.
+  - The scan gap is 50 ms by default. The check scan (D6) sets it to 1.5 × the largest gap it measured, between 30 and
+    100 ms, and the settings keep it (a timing, not a card value). The live preview shows the largest gap of the last
+    line.
+  - Typed lines are accepted and marked *Typed by hand*.
+  - For the number printed on a card, *Type a number…* (Alt+T) opens a small entry with its own input format: Decimal
+    by default, in either byte order. The printed number seldom matches the reader's format. A line that reaches this
+    entry at scan speed is rejected: *This came from the reader – close the entry to scan*.
+- **Ready note.** It is a polite live region (D15): *Ready – scan the card of Jan Kowalski*. When scanning is not
+  possible it reads *Paused – this window does not have the keyboard*, *Paused – close the settings to scan* and so on.
+  Activating the window focuses the scan box, and typing anywhere in the window lands there (b), so the note needs no
+  button.
+- **Feedback.** `IScanFeedback` is a Presentation interface with an App implementation, inside `CardServices`.
+  - It plays *Accepted* (a short high tone), *Rejected* (a low tone) and *Attention* (two tones). The tones are WAV PCM
+    generated in memory at start, so no sound file is copied in. They play through `System.Media.SoundPlayer`, which is
+    part of the Windows desktop framework; unit 4 checks that no package is needed, and falls back to winmm `PlaySound`
+    otherwise.
+  - Not `SystemSounds`: they follow the Windows sound scheme, which is often "No sounds" on admin servers.
+  - Every tone has a visual twin: the scan box and the current-person panel flash in the accent or error colour, using
+    system colours in High Contrast. Over RDP without audio redirection the flash remains.
+  - Setting *Sounds*, on by default. The reader beeps on every read, so a beep without the program's tone means the
+    scan went somewhere else.
+- **Layout.** Hex parsing ignores case, so Caps Lock does no harm. The Polish layouts type digits and A–F unchanged.
+  AZERTY layouts break the digits (a documented limitation).
+
+**D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
+Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
+selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection first. While a card window is open,
+`CardScanGuard` (App, static) does the following:
+- **Hook.** It subscribes to `InputManager.Current.PreProcessInput` when the first card window opens and unsubscribes
+  when the last one closes. *Not taken:* `EventManager.RegisterClassHandler` on `Window`, which TaskbarProgress.cs:56
+  uses. A class handler cannot be removed, and popups (menus, drop-downs) do not tunnel through a `Window`.
+- **Detection.** This applies to every window other than a card window in its scanning state: other AD_MNG windows,
+  other connection windows, and the card window's own settings pane, typed entry and steps after Edit. The guard follows
+  each run of characters per target. When an Enter or Tab arrives within the scan gap after a run of at least 6
+  characters at scan speed, it **cancels the Enter or Tab** and the rest of the run. (In the card window itself, 4
+  characters are enough.) A fast typist does not keep up 6 keys under 50 ms. A Space inside such a run is cancelled only
+  when the focus is not a text field; in a text field it is harmless.
+- **Restore.** It undoes what the run changed where it can. A `TextBox` gets back its text and caret from a snapshot
+  taken at the run's first character, and a `ComboBox` gets back its selection. A `PasswordBox` is never read (rule 2),
+  and a list selection is left as it is; the note names both cases.
+- **Report.** The card window shows *A card was read into "<window title>" and was not used*, followed by *The field
+  was restored* or *Check that window*. It plays the attention tone and comes to the front.
+- **Memory.** The snapshot lives only for the run (under a second) and in memory only. Neither it nor a window title is
+  ever logged (rule 1).
+- **Other applications.** With keyboard emulation, scans into other applications cannot be stopped. The missing
+  accepted tone and the guide say so. Detecting them is section 6.
+
+**D6. The check scan and checks across scans.**
+- **When.** The walk starts with a check that assigns nothing when the input and output settings were never confirmed,
+  or have changed since the last confirmation. (The settings keep a copy of the confirmed choices, which are choices
+  only.) *Check the reader…* starts it at any time.
+- **The check.** The operator scans any card twice.
+  - The first read shows the raw text with invisible characters made visible (⏎ Enter, ⇥ Tab, · space, other control
+    characters by name), the byte count, the largest gap and every reading: hex or decimal input, either byte order,
+    with and without leading zeros.
+  - The second read must give the same text. Otherwise the note says *This card gives a different number on every read
+    (a random ID – phones, some DESFire cards) – it cannot be used*, or that the reader is unstable.
+  - The operator then picks one of three answers. *Use this format* on the reading that matches the number printed on
+    the card. *Keep my settings*. Or *Compare with a stored card*: pick a person whose row is *Has a card* and scan
+    their card. The window then lists which input and output settings reproduce one of their stored values exactly, and
+    offers them. This is the quickest way to match what the badge system already stores.
+  - A constant prefix or suffix the check finds, such as `x` before every UID, is offered as *Remove prefix "x"*.
+  - Confirming sets the format and the scan gap (D4), and the walk starts.
+- **Checks across scans** (`CardLineChecks`, Core, pure, over the walk's accepted and rejected lines):
+  - A digits-only line of a UID length in Hex mode is accepted and marked *Digits only*. A second such line in a row
+    stops the walk with a question: *Every scan so far is digits only – is the reader sending decimal? · It sends
+    decimal · It sends hex*. Scans are rejected until it is answered. Two random hex UIDs are both digits only about
+    once in 2 000. The question is not asked after a check scan has confirmed hex.
+  - 4- and 7-byte UIDs mixed in one walk give an attention note. The guide adds that a TWN4 output fixed at 32 bits cuts
+    7-byte UIDs.
+  - The same rejected non-hex prefix or suffix on 2 lines gives *Every scan starts with "x" – remove it in the reader's
+    settings, or set Remove prefix*.
+  - A line of 8 or 14 bytes gives *This looks like two cards joined – does the reader send a line end?*
+
+**D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
+**Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
+- **Hex.** The parser removes the separators space, `:` and `-`, then requires 1–20 hex digits (case ignored). An odd
+  count gets one leading zero.
+- **Decimal.** The parser requires 1–25 digits and a value below 2^80. It returns the **smallest of 4, 7 or 10 bytes**
+  that holds the value. 4294967295 gives 4 bytes, and 4294967296 gives 7.
+- **Only 4, 7 or 10 bytes are accepted** by default. Any other count is rejected: *5 bytes – not a MIFARE UID length;
+  check the reader's output settings*. The option *Accept other lengths* is off by default; when it is on, such a row is
+  marked *Unusual length* and gets a plan warning.
+  - In Hex mode a digits-only line of 9 or 10 characters is rejected with its own note: *10 digits – this looks like a
+    decimal number · Read input as decimal*. Of random 4-byte UIDs sent in decimal, about 77 % have 10 digits and 21 %
+    have 9, so a decimal reader in Hex mode is caught at its first scan almost every time. The 2 % with 8 digits are
+    caught by the digits-only check (D6).
+  - A 125 kHz EM4102 badge (5 bytes; the MultiTech also reads that band) is rejected in the same way. So is a hex reader
+    that drops leading zeros and sends 3 bytes.
+- In Decimal mode a line with A–F is rejected, and the note offers *Read input as hex*.
+- **Not parsed in v1:** Wiegand facility code + card number formats. For those the operator uses the output *As sent*
+  (D8).
+
+**D8. Output formats and the settings pane** (`CardUidFormatter`, Core, pure). The output settings are:
+- **Encoding:** hex upper (the default), hex lower, decimal, or *As sent*.
+- **Byte order:** *As read* (the default) or *Reversed*. It applies to hex and decimal.
+- **Hex separator:** none (the default), `:`, space or `-`.
+- **Decimal leading zeros:** none (the default), *full width* (10 digits for 4 bytes, 17 for 7, 25 for 10), or a fixed
+  width of 1–64. A value longer than a fixed width is rejected, never cut.
+- *As sent* writes the line unchanged after the prefix and suffix are removed: no parsing, only the character rules of
+  D11. It is the escape hatch for a reader that is already set up exactly as the door system expects.
+
+The examples below assume the reader sends hex in card order.
+
+| Setting | UID `04 A1 B2 C3` (4-byte NUID) | UID `04 52 6F 1A 2B 3C 80` (7-byte) |
+|---|---|---|
+| Hex upper, as read | `04A1B2C3` | `04526F1A2B3C80` |
+| Hex lower | `04a1b2c3` | `04526f1a2b3c80` |
+| Hex upper, separator `:` | `04:A1:B2:C3` | `04:52:6F:1A:2B:3C:80` |
+| Hex upper, reversed | `C3B2A104` | `803C2B1A6F5204` |
+| Decimal, as read | `77705923` | `1216537040731264` |
+| Decimal, as read, full width | `0077705923` | `01216537040731264` |
+| Decimal, reversed (the number many access systems print on the card) | `3283263748` | `36094952843727364` |
+
+- **Live preview.** It shows the raw text of the last scan, its bytes, the value in the chosen format and the largest
+  gap. It also lists the other formats, so the operator can match the number printed on a card. It lives in memory only.
+- **The settings pane.** *Settings…* (Alt+O) opens a pane over the step. It holds the attribute (D9), *Also people who
+  already have a card*, the input (Hex/Decimal, prefix and suffix, *Accept other lengths*, *End lines after a pause*),
+  the output, the typed entry's format and *Sounds*.
+  - While the pane is open the walk is paused (D4). The choices are a draft with **Apply** and **Cancel**.
+  - Once cards are scanned, Apply says what it will do: *Apply – 30 scanned cards will be shown in the new format*, or
+    *Apply – the current values are read again and 30 scanned cards are checked again*.
+  - The pane's lists keep type-to-find. A scan that lands in the pane is undone by the guard (D5), and its Enter never
+    reaches Apply.
+- **After Apply** every scanned row is re-rendered (rows keep their bytes and raw text) and checked again against the
+  in-memory index (D12). There is no directory traffic unless the attribute changed (D9).
+
+**D9. Attribute choice (schema-driven).** The list is built from `ISchemaCatalog.GetAllowedAttributes` over the class
+chains of the selected kinds (`AttributeOption.ClassesOf`).
+- **It keeps** attributes with a string syntax (Unicode, CaseIgnore, CaseExact, Printable, IA5, and NumericString while
+  the encoding is decimal) that are not read-only, not binary, not linked, not DN-syntax, and not in `Excluded`.
+- **It also drops:**
+  - `sAMAccountName`, `userPrincipalName`, `mail`, `proxyAddresses` and `displayName`: identities, not card fields;
+  - `description`: multi-valued in the schema but single-valued on SAM objects (CreationValues.cs:359), so a second value
+    would fail at execution;
+  - every secret or confidential attribute (`SecretAttributes.IsSecret` with the session's schema). Their values would
+    show in the rows, the live preview and the conflict notes, and holders whose values the operator cannot read would
+    look free (D12).
+- **Group "Suggested":** `serialNumber`, `employeeNumber`, `employeeID`, then `extensionAttribute1–15` and
+  `msDS-cloudExtensionAttribute1–20` where the schema has them. Group "Other text attributes" holds the rest.
+- **Default:** the attribute remembered in the settings, if it is still valid; otherwise `serialNumber`, if it is
+  allowed; otherwise `employeeNumber`.
+- Each entry shows its display name, LDAP name, single/multi, and the length limit.
+- **Notes under the picker:**
+  - For `employeeID` or `employeeNumber`: *Also used as an HR number: CSV import key, match attribute of the bulk
+    creation wizard; the Watchdog reports its changes*.
+  - When the first person's `allowedAttributesEffective` lacks the attribute (one read): *Your account may not write it
+    on Jan Kowalski – the preview checks everyone*.
+- **Applying another attribute** re-reads the current values and the assigned cards (D12). It cancels the earlier read,
+  and the latest read wins.
+- New: `Attr.SerialNumber`, and a `DisplayNames.CommonAttributes` fallback (*Serial number* / *Numer seryjny*). The lab
+  has no display specifier for `serialNumber`.
+
+**D10. What a card does to the person's values.** There is no window-wide Add/Replace switch; each row decides. "The same
+card" means the same UID in any format (D12).
+
+| The person holds | Single-valued attribute | Multi-valued attribute (`serialNumber`) |
+|---|---|---|
+| nothing | the card | the card |
+| other values | the card replaces them; the row shows *current → new* | the card **replaces** them (default; the row shows *Replaces 0A0B0C0D*), or is added by the row action *Keep the old card too* (marker *2 cards*) |
+| the same card | no change (*Already holds*, stored as …); the row action *Store in the chosen format* rewrites it | the same; the rewrite swaps only that value |
+
+- **Replace by default** because including people who already have a card is mostly a re-issue. A lost card must stop
+  working, and a badge system that syncs from AD would otherwise still accept it.
+- *Not taken:* Add by default for multi-valued attributes (the first draft) – it keeps lost cards valid. Also not taken:
+  replace only, with no *Keep the old card too* (what the CSV planner does) – it rules out a deliberate second card.
+
+**D11. Value checks per scan.** Before a value is assigned it must meet `rangeLower`/`rangeUpper` and the syntax's
+characters. The check is done by one public Core function, `ValueRules.Validate(AttributeDefinition, string)`:
+- PrintableString: the strict X.680 set (letters, digits, space, `' ( ) + , - . / : = ?`). The set is the one the
+  attribute editor already enforces: `AttributeFormatter.IsPrintableStringCharacter` (now private,
+  AttributeFormatter.cs:626) moves into `ValueRules`, and both call it, so there is no third copy.
+- NumericString: digits and space. IA5: ASCII. Unicode: no control characters.
+
+The walk and the card planner (D13) both call it, so they cannot disagree. `PlanValidation.ValidateValue` keeps its
+present ASCII check for PrintableString. Tightening it would change CSV import, batch edit and `ChangePlanner` on the
+unverified claim that AD rejects such values (section 6). Card values in hex or decimal, with the separators space, `:`
+and `-`, are always in the strict set, so the rule matters only for *As sent*. Example: with `employeeID` (upper bound
+16) the 7-byte UID in decimal at full width (17 digits) or reversed is rejected, with the note *17 characters –
+employeeID takes at most 16; choose hex or another attribute*.
+
+**D12. Duplicate check: an in-memory index of the cards already assigned.** The plan is the final word (rule 5).
+- **One read.** A paged subtree search from `DefaultNamingContext` on the window's session (rule 4) with
+  `(&(objectCategory=person)(<attribute>=*))`, built with `LdapFilter`. It reads `objectGUID`, the DN,
+  `displayName`/`cn` and the attribute. `objectCategory` is indexed, so the DC walks persons only. Computers
+  (`objectCategory=computer`) are not read; their `serialNumber` often holds hardware serials. The read runs after the
+  people (D3), after an attribute change, on Retry, and after Back from the results. It is a status-line operation with
+  Stop (D15).
+- **Readings.** `CardValueReadings` (Core, pure) turns each stored value into the UIDs it could mean:
+  - separators (space, `:`, `-`, `.`) are removed, and case is ignored;
+  - a **hex reading** when every character is a hex digit. An odd count gets a leading zero. Fewer than 4 bytes are
+    left-padded to 4, 5–6 to 7, and 8–9 to 10, which covers a writer that dropped leading zeros;
+  - a **decimal reading** when every character is a digit: a value below 2^80, in the smallest of 4, 7 or 10 bytes;
+  - each reading in both byte orders.
+
+  `CardHolderIndex` keys every reading by its bytes and maps it to the holder's GUID, name and DN, the stored value and
+  the reading. It covers any separator, case and padding, whatever the window's own settings are.
+- **Per scan** the check is a dictionary lookup of the scanned bytes: instant, with no directory traffic and no queue.
+  - A hit on another object makes the row *In use*. The note gives the holder, the stored value and the reading that
+    matched: *This card is assigned to Anna Nowak (serialNumber, stored as 3283263748 – decimal, reversed)*.
+  - A hit on the person themself, matched by `objectGUID`, makes the row *Already holds* (D10).
+  - While the index is still being read, the row is *Checking…*. If the read fails, the row is *Not checked*, and the
+    status line shows the failure with Retry.
+- **Ambiguity.** A digits-only stored value has both a hex and a decimal reading, and every UID reversed is also a valid
+  UID. So a different card can match. Example: UID `77 70 59 23` stored as hex `77705923` equals the decimal reading of
+  `04 A1 B2 C3`. With random UIDs this is rare – well under one scan in 100 000 with 10 000 stored 4-byte cards. The note
+  shows the stored value and which reading matched, so the operator can tell. There is no override in v1 (section 6);
+  the guide documents the case.
+- **At plan time** the planner (D13) reads the index again in the same way, and that check is authoritative. *In use*
+  rows are passed to the planner, not dropped silently, and the preview shows them as errors (stored value and reading
+  in the text).
+- **Limits:**
+  - replication: a card written on another DC moments ago may not be visible yet;
+  - two card windows do not see each other's scans, and two plans made before either is written both pass;
+  - one domain (rule 4); `serialNumber` is not in the GC;
+  - persons only, and only values the operator may read;
+  - a card moved within one batch is *In use*. If A gets a new card and A's old card is scanned for B, the check sees
+    the directory before the batch. The operator writes this batch, then runs again for B; the walk says so when the
+    holder is a row of this walk whose card is being replaced.
+- **Memory.** The index holds one entry per holder. It is dropped on `Dispose` and when the session ends, and never
+  logged.
+- *Not taken:*
+  - Per-scan searches ORing the encodings of the UID (the first draft). Each was an unindexed full-domain search; 300
+    cards at plan time meant 84 searches (`LookupBatchSize` 50, PlanValidation.cs:18) for every Preview and Retry; and it
+    still missed other separators and dropped leading zeros.
+  - Searching the other candidate attributes too.
+
+**D13. The change plan: a new Core planner, `IValueAssignmentPlanner`.** The planner takes "one value per object".
+
+```csharp
+namespace AdMng.Core.Batch;
+public enum ValueAssignmentKind { Replace, Add, Rewrite }
+public sealed record ValueAssignment(Guid ObjectGuid, string DistinguishedName, string Value, int SourceRow)
+{
+    public ValueAssignmentKind Kind { get; init; } = ValueAssignmentKind.Replace;
+    public string? RewriteOf { get; init; }                         // Rewrite: the stored value of the same card to swap
+    public IReadOnlyList<string> WarningCodes { get; init; } = [];  // walk markers (CardIssueCodes); never a value
+    public override string ToString() => $"ValueAssignment {{ Row = {SourceRow}, Kind = {Kind} }}";
+}
+public sealed record ValueKey(string Key, string Reading);         // Reading: e.g. "hex", "decimal-reversed"
+public interface IValueKeyer                                        // what counts as "the same value"
+{
+    IReadOnlyCollection<ValueKey> KeysOf(string value);             // CardUidKeyer: D12 readings; ExactValueKeyer: matching rule
+}
+public sealed record ValueAssignmentRequest(string Attribute, IReadOnlyList<ValueAssignment> Assignments)
+{
+    public string Title { get; init; } = string.Empty;
+    public ObjectKind[] Kinds { get; init; } = [ObjectKind.User, ObjectKind.InetOrgPerson];
+    public IValueKeyer? Uniqueness { get; init; }                   // null = no uniqueness check
+    public string UniquenessScope { get; init; } = LdapFilter.Equal("objectCategory", "person");
+}
+public interface IValueAssignmentPlanner
+{
+    Task<ChangePlan> PlanAsync(IDirectorySession session, ValueAssignmentRequest request, PlanningOptions? options,
+        IProgress<int>? progress, CancellationToken cancellationToken);
+}
+```
+
+- **Lookup.** Objects are resolved by `objectGUID`, with the batched binary-filter lookup of the CSV planner. That lookup
+  is extracted from `CsvImportPlanner.KeyResolver` into `Planning/ObjectKeyResolver.cs`, with no change for CSV. A rename
+  or move between reading the people and planning does not matter.
+  - A GUID that is not found gives `NotFound`.
+  - Another kind gives `InvalidValue`: *not a user*.
+  - The same GUID twice gives `DuplicateInBatch`.
+- **Per assignment.** The planner reads the current values V and uses the keyer:
+  - If V already holds the value, or a value with a shared key, then: a `Rewrite` whose `RewriteOf` is in V swaps that
+    one value (a no-op if the two are equal ordinally). Anything else is a no-op with `Info` `AlreadyHolds` (argument:
+    the stored value). This rule is the same for single- and multi-valued attributes, and it is the walk's rule (D10),
+    so the preview cannot contradict the walk. `AttributeEdit.Add` (AttributeEdit.cs:58), which compares exact strings,
+    is not used here.
+  - Otherwise `Replace` gives [value]. `Add` gives V + [value], with `Warning` `SecondValue` when V is not empty. A
+    `Rewrite` whose `RewriteOf` is gone gives the error `Changed`: *The stored value changed since the walk read it – go
+    Back*.
+  - Every result is emitted as **one `Replace` change of the whole value set** (old V → new set), including Add.
+- **Why `Replace` of the whole set.** The executor sends `Replace` as a compare-and-swap (`OptimisticConcurrency`: a
+  strict delete of the old values and an add of the new set). If a value it read was changed or removed meanwhile, or
+  the same card was added meanwhile (attributeOrValueExists), the step fails as a conflict, and *Retry failed* re-plans
+  it. It never reports success over someone else's change. `AddValues` is not used: it goes with the permissive control
+  (BatchExecutor.cs:740). A card that someone else added meanwhile would count as written, and Undo's `RemoveValues`
+  (RollbackPlanner.cs:287) would then remove their value.
+- **Validation.** The values are taken **verbatim**: no trimming, no formula-protection removal, no `|` splitting. Then
+  come `ValueRules` (D11), `PlanValidation.ValidateAttributeChangesAsync` (schema, single-valued, length, `NotWritable`
+  from `allowedAttributesEffective`) and the AdminSDHolder warning.
+- **Uniqueness** (when `Uniqueness` is set). One paged search, `(&<scope>(<attribute>=*))`, and the keys of every stored
+  value.
+  - A key shared with an assignment's value on another object gives the error `InUse`, or `InUseOtherFormat` when the
+    match came through another reading. The arguments are the holder's name and DN and the stored value; the value is
+    left out for a secret attribute.
+  - "Another object" is decided by `objectGUID`, not by DN as PlanValidation.cs:267 does.
+  - A key shared by two assignments gives `DuplicateInBatch`. No-op assignments are not counted.
+- **Warnings.** Each of `WarningCodes` becomes `ValidationIssue(Warning, code)` with no arguments. It is localized
+  through `Issue.<Code>` (`DisplayNames.IssueText`). So *Typed by hand*, *Replaced*, *Moved*, *Digits only*, *Unusual
+  length* and *2 cards* show in the preview's Warnings filter, the last place where 50 rows are checked.
+- **The plan.** `ObjectPlan.SourceRow` is the person's index in the walk. `ChangePlan.Title` is `request.Title`, so the
+  rollback plan is titled *Rollback: Assign cards (serialNumber)*. The planner is registered next to `ICsvImportPlanner`
+  (`ServiceCollectionExtensions` `TryAddSingleton`, `AppHost`) and added to `BatchEngines`.
+- **Why a new planner:** Phase 3's spreadsheet editor needs exactly this ("one value per object, into the preview").
+- *Not taken:*
+  - An in-memory `CsvTable` through `ICsvImportPlanner`. It is hard-titled *CSV import*, replaces multi-valued
+    attributes, trims and strips cells, and checks uniqueness only for `sAMAccountName`/UPN/`mail`.
+  - Calling `IChangePlanner` once per person and merging the plans. That loses the batch-wide checks.
+  - A list of equivalent strings per assignment (the first draft). It fed only the uniqueness search, and not the
+    planner's own check of what the person already holds.
+
+**D14. Execution, audit, undo, close, session end.** Through the batch editor unchanged: `Coordinator.ExecutePlanAsync(
+plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
+- **Executor:** every step is a compare-and-swap (D13). Stop finishes the object in progress. Each step goes to the
+  in-memory `IAuditLog`.
+- **Undo:** `IRollbackPlanner` turns each `Replace` back into the old values. When the person had no value before, that
+  is a `Clear` of exactly the card. Both are compare-and-swap, so Undo fails rather than remove a value someone else
+  wrote since. Values that others added meanwhile stay.
+- **Close:** D-A as the batch editor in edit mode – **three** answers (*Stop and close*, *Close and continue in the
+  background*, *Don't close*); nothing must stay with the window. While a scanned row was not executed,
+  `CanCloseCoreAsync` asks *Discard 7 scanned cards that were not written?* (`ConfirmAsync`, destructive, on the pattern
+  of the generated passwords, `BatchEditorViewModel.cs:378`). The question offers *Export the list first*.
+- **Session ended:** the rows stay visible and scanning stops. The guard stays on, so stray reads still go nowhere.
+  *Export the list…* writes the names, logins and card values as an operator export; the export dialog says that the
+  file holds card values. This rescues the work of a long walk. The values are dropped on `Dispose`.
+- **After the results** *Back* returns to the walk, which re-reads the current values and the assigned cards. Executed
+  cards are then *Has a card*.
+
+**D15. Status line and announcements (V2).** The window keeps its one line.
+- **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is
+  shown, like `CsvImport.Status`.
+- **At rest** it says `SetIdle` *12 people: 7 cards scanned, 1 needs attention, 4 left*, with plural forms through
+  `PageStatusText`. It adds *3 selected objects are not users* when that applies.
+- **Reading** is `Status.Begin(L.Cards.Reading)` with its token: first *Reading 12 of 300*, then *Reading the cards
+  already assigned (serialNumber) – 3 200 read*. Stop gives control back at once, and a failure gives
+  `PageStatusText.Failure` with Retry.
+- **Planning and execution** use the batch editor's own line, unchanged.
+- **Per-scan feedback is not a status operation**; it would flash every two seconds. It is the row pill, the Last line
+  and the notes under the scan box:
+  - a rejection or conflict: `Ad.Note.Error`, assertive live region;
+  - *Digits only*, a late conflict, a stray scan, the question: `Ad.Note.Attention`, assertive;
+  - the ready note: `Ad.Note.Info`, polite.
+  
+  WPF raises no live-region event by itself, so the code-behind announces them as LogonHoursWindow.xaml.cs:65 does.
+- `PageStatusLog` carries keys, counts and codes only – **never a card value, a name or a window title** (rule 1).
+- Tests use `StatusRecorder`/`Said`, `HeldDirectoryCall` and `TestWindowHost` (`v2-status-controls.md`).
+
+**D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
+- **What it keeps:**
+  - the attribute name and *Also people who already have a card*;
+  - the input: Hex/Decimal, prefix and suffix, *Accept other lengths*, *End lines after a pause*;
+  - the output: encoding, byte order, separator, padding and fixed width;
+  - the typed entry's format, *Sounds*, the scan gap and the confirmed choices (D6).
+  - Later it will also keep the source kind, the PC/SC reader name and the COM port.
+- **Never:** a scan, a UID, the last preview, a DN-to-card pair, a photo or a window title.
+
+**D17. Card sources later: `ICardSource` (Core, no Windows types).** The view model reads every source in the same way.
+Keyboard emulation is a `KeyboardCardSource` (Presentation), fed by `SubmitLine` through a `Channel`.
+
+```csharp
+namespace AdMng.Core.Cards;
+public interface ICardSource : IAsyncDisposable
+{
+    CardSourceKind Kind { get; }            // Keyboard, SmartCard, SerialPort
+    string Name { get; }                    // "Keyboard", "Elatec TWN4 CCID 0", "COM5" - never a card value
+    IAsyncEnumerable<CardRead> ReadAsync(CancellationToken cancellationToken);
+}
+public sealed record CardRead(string RawText, CardUid? Uid, CardReadOrigin Origin, DateTimeOffset At)
+{
+    public override string ToString() => $"CardRead {{ Origin = {Origin}, Length = {RawText.Length} }}";
+}
+public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort }
+```
+
+- A later stage (6) adds `src/AdMng.CardReaders` (net10.0, Windows only at run time, used by the App only, never shipped
+  with the Watchdog), on the pattern of `AdMng.EventLogs`.
+  - **PC/SC** uses `winscard.dll` through `[LibraryImport]`: `SCardEstablishContext`, `SCardListReaders`,
+    `SCardGetStatusChange` (with `\\?PnP?\Notification`), `SCardConnect` and `SCardTransmit` `FF CA 00 00 00` (the UID in
+    card order, then `90 00`). Stop is `SCardCancel`. This source gives exact bytes in card order and has no focus,
+    layout or timing problems. It needs the TWN4 CCID firmware.
+  - **COM** uses `System.IO.Ports`, which is already a transitive dependency at 10.0.15. A direct `PackageVersion`
+    entry at 10.0.15 or later is needed. It reads lines ending in CR, and its lines go through the same parser as D7.
+  - An `ICardSourceFactory` (in `CardServices`, D2) lists the sources. The settings keep the source kind and the reader
+    or port name.
+- **RDP.** Remote Desktop redirects smart-card readers (PC/SC) by default, while keyboard timing over RDP is unreliable.
+  If the operators work through a jump host, the PC/SC source should come next (section 7, question 4).
+
+## 3. Rules 1–6
+
+1. **Nothing on disk.** The UIDs, rows, assigned-card index, photos and preview live in the view model only. The
+   guard's text snapshot (D5) lives for under a second. They are dropped on `Dispose`. When the session ends, the rows
+   stay readable in memory until the window closes, as previews and results already do. The settings hold choices and a
+   timing only (D16). The diagnostic log gets templates without arguments that hold values. Exports happen only on the
+   operator's command (the list, the preview or results export, *Copy PowerShell*). The audit log and the PowerShell
+   history stay in memory.
+2. **Passwords.** There are none, and the guard never reads a `PasswordBox`. Records that carry card values override
+   `ToString()` all the same: `CardRead`, `CardUid`, `ValueAssignment`, `CardAssignmentRequest` (a count only).
+3. **Escaping.** Every filter is built with `LdapFilter` (`Equal`, `Present`, `And`), and GUIDs use `EqualGuid` or the
+   binary-filter helper. A value never goes into a filter or DN by concatenation. The per-scan check uses no filter at all.
+4. **One DC per session.** The people read, the assigned-card read, the photos, the plan and the execution all use the
+   window's `RequireSession()`. There is no GC and no second DC. Replication lag is documented.
+5. **Every write through the change-plan pipeline.** There is one `ChangePlan` per Preview, from
+   `IValueAssignmentPlanner`, then `IBatchExecutor` through the coordinator, with preview, validation, audit and undo.
+   The guard (D5) keeps scans from reaching the windows that write without a preview.
+6. **UI never blocks.** Reads and planning are async with tokens, and Stop works at once. The people list is
+   virtualized. Parsing, formatting, the index lookup and the guard's checks are pure and synchronous (microseconds).
+
+## 4. Strings, docs and NEXT.md
+
+- **Strings.** Every visible string goes into `Strings.resx` and `Strings.pl.resx` through `L.Cards`: the command, the
+  window title, the step texts, states, markers, notes, questions, actions, the format names and examples, the settings
+  labels, the check scan, the close question, and the new `Issue.<Code>` texts (`InUse`, `InUseOtherFormat`,
+  `AlreadyHolds`, `SecondValue`, `Changed`, and the walk's warning codes). Polish: *Przypisz karty…*, *Przypisywanie
+  kart – 12 osób*, *Gotowy – zeskanuj kartę: Jan Kowalski*.
+- **The guide pair**, `docs/KARTY.md` and `docs/en/CARDS.md`, gets a new `DOC_NAMES` entry in
+  `tools/docs/check_docs.py` and a new entry in the list at the top of `CLAUDE.md`. It covers:
+  - the flow: the check scan, the walk, Undo last scan, Replace, the preview;
+  - setting up the TWN4: keyboard firmware, a line end, hex, card order, no prefix, and the number of bits (a fixed
+    32-bit output cuts 7-byte UIDs); a table mapping the TWN4 output settings to the program's settings;
+  - matching the number printed on a card, and *Compare with a stored card*;
+  - keeping the card stack away from the reader. The TWN4 reads through several centimetres, so the second card of a
+    stack can be read and assigned to the wrong person; the window only finds out when that card is scanned again;
+  - the keyboard: the card window must be in front. Scans into other AD_MNG windows are stopped (D5); scans into other
+    applications are not, and a missing program tone tells. Over RDP keyboard timing is unreliable (D17);
+  - what the duplicate check covers: one attribute, persons, one domain, only values the operator may read, the
+    ambiguity of digits-only values (D12), replication, two windows at once;
+  - security: a MIFARE Classic UID can be copied onto "magic" cards, so a door system should not trust the UID alone.
+    Readability is worded as *"in a default domain, every authenticated user can read `serialNumber`, through the
+    inherited read permissions (for example of Pre-Windows 2000 Compatible Access)"* – the lab first reads
+    `serialNumber`'s `PropertySetGuid` (unit 1) before the guide says anything about property sets. The Watchdog
+    reports changes of `employeeID`/`employeeNumber`, not of `serialNumber`.
+- **README pair.** One bullet in *Everyday administration* / *Codzienna administracja*, linking to the guide (Polish to
+  `README.pl.md` and `docs/KARTY.md`).
+- **PILOT pair.** A scenario in 3.1 of `docs/en/PILOT.md` / `docs/PILOTAZ.md`:
+  - 10 users with a TWN4 in keyboard mode, starting with the check scan and *Compare with a stored card*;
+  - a duplicate check against a card already stored in reversed decimal and in lower case;
+  - Undo last scan, a repeated read, a stray read with a property sheet open, a stray read on the Preview step;
+  - undo of the batch;
+  - the RDP timing (the *Typed by hand* marker and the learned scan gap);
+  - whether `serialNumber` equality matching is case-sensitive on Windows AD (informational: nothing depends on it now);
+  - the time of the assigned-card read on the largest domain available.
+- **`docs/releases/NEXT.md`.**
+  - A section *Nowe: Przypisywanie kart RFID*, with **Gdzie:** (Action menu and list context menu → *Przypisz karty…*)
+    and the abilities (unit 4).
+  - *Znane ograniczenia* (unit 5): keyboard emulation only; the card window must be in front; scans into other
+    applications cannot be stopped; the check covers one domain, persons and replication; digits-only values can match
+    in two readings; no Wiegand formats; nothing seen with a real reader in CI.
+- **`docs/dev/README.md`.** A row in *Planned*, moved to *Built* with an as-built block at the end of the build.
+
+## 5. Tests
+
+- **Core (Linux).**
+  - `CardUidParserTests`: separators, case, odd length; prefix and suffix removed, and a line without them rejected;
+    4/7/10 bytes accepted, 3/5/8/14 rejected (8 and 14 with the "two cards joined" hint), *Accept other lengths*; the
+    decimal boundaries 4294967295/4294967296, 2^56−1/2^56 and 2^80; **a decimal reader in Hex mode** (8 digits accepted
+    as *Digits only*, 9 and 10 rejected with the decimal hint); A–F in Decimal mode; empty line.
+  - `CardUidFormatterTests`: the D8 table exactly, fixed width, *As sent*.
+  - `CardValueReadingsTests` and `CardHolderIndexTests`: a value stored in lower case, `04-A1-B2-C3` while the setting is
+    `:`, `4A1B2C3` (dropped zero), `A1B2C3` for `00 A1 B2 C3`, reversed decimal, padded decimal; the ambiguity example
+    (`77705923`) reported with its stored value and reading; a self hit by GUID.
+  - `CardLineChecksTests`: two digits-only lines in a row, mixed lengths, a common prefix, a joined line.
+  - `ValueRulesTests`: strict PrintableString (the `AttributeFormatter` tests stay green on the shared set),
+    NumericString, length. A CSV planner test with a non-strict ASCII PrintableString value stays green, since
+    `PlanValidation` is unchanged.
+  - `ValueAssignmentPlannerTests` on `FakeDirectorySession` with Polish names. `FakeSchema.Create(…, cards: true)` is
+    opt-in (`serialNumber`: PrintableString, multi-valued, 1..64, on `person`), and `caseExactSerialNumber: true` makes
+    the fake match it case-exactly, which proves that nothing relies on LDAP equality matching. The cases:
+    - replace single-valued, and replace multi-valued (the default);
+    - Add keeps the other values and warns `SecondValue`;
+    - **Add with the same card stored as reversed decimal → no-op `AlreadyHolds`**, and the same for Replace;
+    - Rewrite swaps only that value; Rewrite with `RewriteOf` gone → `Changed`;
+    - every result is one `Replace` carrying the old values;
+    - `InUse` through a value stored in lower case or with another separator; `InUseOtherFormat` for the ambiguity
+      example; a self hit by GUID after a rename; `DuplicateInBatch` by key; a card moved within the batch is `InUse`
+      on B;
+    - `TooLong` for `employeeID` (17 digits), `NotWritable` (helpdesk), a contact GUID rejected;
+    - `SourceRow`, `Title`, verbatim values;
+    - warning codes become `Warning` issues with no arguments; for a secret attribute in generic use, no issue
+      argument carries the value.
+  - Executor and rollback: a compare-and-swap of a whole set fails as a conflict when the same card was added
+    meanwhile, and does not succeed silently; Undo after another operator added a value keeps that value; Undo of a
+    first card is a `Clear` of exactly the card.
+  - The CSV planner tests stay green after the `ObjectKeyResolver` extraction.
+- **Lab (Samba, `ADMNG_TEST_LDAP_*`).** `SchemaTests`: `serialNumber` allowed on user, multi-valued, upper bound 64;
+  record `IsIndexed` and `PropertySetGuid`. Write a `serialNumber` in lower case; the presence search under
+  `(objectCategory=person)` finds it; record the equality-match case behaviour in the as-built part; clean up. A planner
+  round trip with undo.
+- **Presentation (Linux).** `CardAssignmentViewModelTests` with the fake directory and a fake `IScanFeedback`:
+  - list order kept; reading with Stop and Retry; scans rejected while reading;
+  - a scan assigns and moves on, with the Last line and the accepted tone;
+  - a repeated read is ignored silently – but not after another card, and not after Undo;
+  - Undo last scan: a stack, restores a replaced scan, makes the person current;
+  - after the end nobody is current and a scan is rejected;
+  - a click selects without making current; Make current, Enter and double-click do make current; Previous; Skip;
+    Remove card;
+  - a scan on a person with a scan from this walk is held until *Replace* or *Keep*, other scans are rejected
+    meanwhile, and *Replaced* is counted;
+  - *Move it here*;
+  - *In use* from the index, with stored value and reading; *Checking…* turning *In use* with the late-conflict note
+    and the attention tone; an index failure gives *Not checked* and Retry;
+  - people with a card skipped by default; when included: Replace by default, *Keep the old card too*, *Already holds*
+    and *Store in the chosen format*;
+  - a value too long rejected; scan versus typed by timing, including the learned gap; the typed entry with its own
+    format, and a scan-speed line into it rejected;
+  - the check scan: two different reads → random ID; *Compare with a stored card* picks the reproducing setting; the
+    prefix offer; the confirmed choices saved, and no check when they are unchanged;
+  - the digits-only question;
+  - the settings pane: draft, Apply with the count text, Cancel; a format change re-renders with no directory call
+    (`HeldDirectoryCall` sees none); an attribute change reads again;
+  - a stray-scan report gives the note and the tone and changes no row; the markers reach `WarningCodes`;
+  - the settings JSON holds no scanned text; the summary and its `PageStatusLog` hold no value, name or title
+    (`StatusRecorder`);
+  - the close question with unsaved scans; session ended keeps the rows and offers *Export the list…*.
+
+  The batch editor in Cards mode: preview → execute → results → retry the failed rows (`HeldDirectoryCall`) → undo; D-A
+  with three answers (`BatchEditorStatusTests` pattern). Shell (unit 4): the command is enabled only with users, keeps
+  the list order and is in the palette.
+- **UI (Windows CI, `ADMNG_UI_TESTS=1`).** `CardAssignmentWindowTests`:
+  - The command opens the window (Owner, `ConnectionChrome`) with the focus on the scan box. A simulated
+    `TextComposition` + Enter assigns.
+  - A scan-speed line `04 A1 B2 C3` + Enter with the focus on *Skip*, the people list, the footer's *Close* or
+    *Preview*, or an open context menu: the line is assigned, the Space stays in the line, and nothing is pressed,
+    toggled or closed.
+  - An isolated Space on a focused button still presses it.
+  - An Enter+Tab suffix: the Tab is dropped and the focus stays.
+  - Ctrl+Z undoes the last scan.
+  - On the Preview step a scan-speed line + Enter with `ExecuteButton` focused executes nothing and shows the note.
+  - The settings pane is open: a scan's fields are restored and Apply is not pressed.
+  - The process guard: a scan-speed line + Enter into an open property sheet field restores the field and does not
+    press OK, and the card window comes to the front with the note. Into the main list: no property sheet opens.
+  - The IME is off; the ready note follows activation; the live region is raised.
+
+  Also `XamlSourceTests` (the view list, Tr keys in both languages, the one `PageStatus` line) and `HostTests`
+  (`CardServices` registered). `SmokeTest.RenderToolWindows` renders the batch editor in Cards mode with 2 users, the
+  settings pane and the check scan.
+
+## 6. Not in the first version
+
+- The PC/SC and COM sources (`src/AdMng.CardReaders`, D17). A later stage, with its own plan, once the owner says which
+  TWN4 firmware the organization uses (section 7, question 4).
+- Detecting reads made while another application is in front (Raw Input, `RIDEV_INPUTSINK`). It needs Win32 HID code
+  and identification of the reader, and it does not work over RDP, where the keystrokes arrive synthesized. The
+  program's tone (D4) is the v1 signal.
+- Random-ID detection during the walk (first byte `08` in card order). Keyboard emulation does not reveal the card
+  order reliably; PC/SC does. v1 has the double read of the check scan (D6).
+- An override for the ambiguous matches of D12, and *Move the card from its holder*: one plan that removes the card
+  from the other object and assigns it here. Today the operator opens the holder and removes it there.
+- Loading an exported list back into a new card window (D14).
+- Tightening `PlanValidation`'s PrintableString check for every planner (D11), after the lab and the pilot show what AD
+  rejects; it would need its own `NEXT.md` line.
+- *Who has this card?*: scan to find the holder, for example as a Find dialog field.
+- Lost-card removal by scanning (today: the batch editor's *Remove values* operation).
+- Cards for computers or contacts. `serialNumber` is allowed on them, but v1 offers users only.
+- Picking people inside the window (search) instead of from the list selection.
+- Duplicate search over all candidate attributes and forest-wide.
+- Wiegand and facility-code formats.
+- Adding `serialNumber` to the attributes the Watchdog watches.
+
+## 7. Open questions for the owner (with the answers this note assumes)
+
+The owner did not answer the follow-up questions. Each answer below is the recommended one and is what the note builds;
+the owner may change any of them.
+
+1. **Which attribute does the door or badge system read?** Recommended: `serialNumber`, from *„i ma dodawać serial
+   number”*. If the badge system reads another attribute (`employeeID`, an `extensionAttribute`), that becomes the
+   remembered default.
+2. **In which format does the badge system store or expect the number?** Recommended: if any card is already in AD, let
+   *Compare with a stored card* (D6) find the format. If none is, use hex upper, card order, no separator.
+3. **When a person already has a card, should the new one replace it or be added?** Recommended: replace by default (a
+   lost card must stop working), with *Keep the old card too* per row (D10).
+4. **Keyboard mode on a local PC, or PC/SC because the operators work over RDP or a jump host?** Recommended: keyboard
+   emulation for v1 on a local workstation. If the work is done over RDP, schedule the PC/SC source next (D17), since
+   RDP redirects smart-card readers and keyboard timing over RDP is unreliable.
+5. **May a number be typed by hand?** Recommended: yes, through *Type a number…*, marked and warned in the preview. The
+   alternative is to forbid typed lines.
+6. **Users only, or also contacts or computers?** Recommended: users (and inetOrgPerson) only in v1.
+
+## 8. Build plan
+
+Each unit ends with 0 warnings, green tests and `tools/release/release.sh check` passing. Nothing is user-visible before
+unit 4, which adds the menus and the palette entry and the first `NEXT.md` paragraph.
+
+**Unit 1 – Core: card values, the assigned-card index and the per-object value planner.**
+- *Files:* `src/AdMng.Core/Cards/*`: `CardUid`, `CardUidParser` (4/7/10 rule, prefix and suffix), `CardInputFormat`,
+  `CardOutputFormat`, `CardUidFormatter`, `CardValueReadings`, `CardHolderIndex`, `CardLineChecks`, `CardUidKeyer`,
+  `CardIssueCodes`, `CardRead`, `ICardSource`.
+- `src/AdMng.Core/Schema/ValueRules.cs`, with the strict PrintableString set moved out of `AttributeFormatter`.
+- `src/AdMng.Core/Batch/ValueAssignment.cs` and `ValueAssignmentPlanner.cs` (kinds, keyer, whole-set `Replace`, GUID
+  self-match, warning codes); `ExactValueKeyer`; `Batch/Planning/ObjectKeyResolver.cs` (extracted from
+  `CsvImportPlanner`).
+- The new issue codes; `Attr.SerialNumber`; registration in `ServiceCollectionExtensions` and `AppHost`;
+  `BatchEngines`; `tests/AdMng.Testing/FakeSchema.Cards.cs` (with the case-exact option).
+- *Tests:* the Core and lab tests of 5. *Windows CI only:* nothing beyond the usual full run.
+
+**Unit 2 – Presentation: the walk.**
+- *Files:* `BatchEditing/Cards/*`: `CardAssignmentViewModel` (current person, Last line, undo stack, replace question,
+  repeated reads, end state, late conflicts, check scan, checks across scans, index read, settings draft and Apply,
+  photo, stray-scan report), `CardPersonRowViewModel`, `KeyboardCardSource`, `KeyboardLineClassifier` (learned gap),
+  `KeyTiming`, `CardAssignmentRequest`, `IScanFeedback`, `CardServices`.
+- `Settings/CardAssignmentSettings.cs` on `AppSettings`; `Localization/L.Cards.cs` with the en/pl strings and the
+  `Issue.<Code>` texts; the `DisplayNames` fallback.
+- *Tests:* the Presentation walk tests of 5. *Windows CI only:* nothing – there is no view yet.
+
+**Unit 3 – Presentation: the walk inside the batch editor.**
+- *Files:* `BatchSourceMode.Cards`, `BatchEditorRequest.Cards` and the mode branches of `BatchEditorViewModel` (D2);
+  the optional `CardServices` argument of `DialogViewModelFactory` and `BatchEditorViewModel`; session end (rows kept,
+  *Export the list…*); the close question with *Export the list first*.
+- *Tests:* the Cards-mode batch editor tests of 5 (preview → execute → results → retry → undo, D-A). `ConnectionLifetimes`
+  gets no entry, because no scoped service is added. *Windows CI only:* nothing.
+
+**Unit 4 – App: the card step, the keyboard and the guard.**
+- *Files:* the card step in `Views/BatchEditorWindow.xaml` (current person with photo, scan box, Last line, notes as
+  live regions, people list with pills, buttons), the settings pane, the check scan view and the typed entry.
+- `Behaviors/CardScanInput.cs` (D4) and `Services/CardScanGuard.cs` (D5: `InputManager` hook, restore, report).
+- `Services/ScanFeedback.cs` (generated tones, `SoundPlayer`, flash hook) and the `CardServices` registration in
+  `AppHost`.
+- `Shell/ShellViewModel.Cards.cs` (command, state commands, palette descriptor);
+  `b:CommandMenu.Id="object.assignCards"` in the Action menu (`MainWindow.xaml`) and the list context menu
+  (`ObjectListView.xaml`); `SmokeTest`; `NEXT.md` *Nowe: Przypisywanie kart RFID*.
+- *Tests:* the UI tests of 5, `XamlSourceTests`, `HostTests`, and the Shell tests (Presentation).
+- *Windows CI only:* all of the WPF part. That covers focus and redirection on the real input stack, the `InputManager`
+  hook across windows and popups, Enter never pressing a button, restore in another window, the IME off, the tones, the
+  live regions, and rendering in light, dark and High Contrast.
+
+**Unit 5 – Docs and closing.**
+- *Files:* the guide pair `docs/KARTY.md` / `docs/en/CARDS.md` (with the `DOC_NAMES` entry and the `CLAUDE.md` list);
+  the README pair bullet; the PILOT pair scenario; the `NEXT.md` known limitations; the `docs/dev/README.md` row; the
+  as-built part of this note (with the lab's `PropertySetGuid`, `IsIndexed` and case results).
+- *Tests:* `tools/release/release.sh check`.
+- *Only the pilot confirms* (no CI can): the TWN4 output and timing in keyboard mode, also over RDP; the numbers printed
+  on real cards against D8; the check scan and *Compare with a stored card* on real data; `serialNumber` matching on
+  Windows AD; the time of the assigned-card read on a large domain.
+
+## 9. Review
+
+Two reviews of the first draft were taken into this revision.
+
+**The blocking points, and where they are resolved:**
+- Scans pressing buttons through Space, empty-buffer Enter, other text fields, and the Preview step (`ExecuteButton`
+  below the threshold). Resolved by D4: one hook, input moved to the scan box from any element, the guard on every
+  step. The settings moved into a pane with Apply (D8), and the Add/Replace radio is gone (D10).
+- The same card on the person in another encoding (walk, planner and validation disagreed). Resolved by D10 and D13:
+  one keyer rule for walk and planner, `AlreadyHolds` or an explicit Rewrite, and self hits by `objectGUID`.
+- Hex mode accepting decimal lines and odd lengths. Resolved by D7 (only 4/7/10 bytes, the decimal hint) and D6 (the
+  check scan, the digits-only question).
+- Scans saving into other AD_MNG windows, and *Open* taking the keyboard. Resolved by D5 (the process-wide guard with
+  restore) and D3 (*Open holder* pauses the walk); the property-sheet advice was removed from D1.
+- Silent replacement and no undo of a scan. Resolved by D3: nobody current after the end, a click only inspects,
+  Replace needs a confirmation, and *Undo last scan* is a stack.
+
+**Improvements adopted:**
+- the in-memory index of assigned cards instead of per-scan filters (D12);
+- the stored value and the reading in conflict notes, and the ambiguity documented;
+- Replace by default for people with a card;
+- secret, confidential and `description` attributes dropped from the picker;
+- no global PrintableString tightening; the shared strict set comes from `AttributeFormatter`;
+- whole-set compare-and-swap, so Undo never removes another operator's value; the in-batch move documented;
+- repeated reads ignored;
+- the case-exact fake and the extra tests;
+- the dependency path through `DialogViewModelFactory`;
+- the security wording;
+- the Last line;
+- the program's own tones and flash;
+- the check scan with *Compare with a stored card*;
+- the settings locked behind Apply with a count;
+- the checks across scans; the suffix swallowing; the window-level attachment;
+- plan warnings from the walk's markers;
+- late-conflict alerts;
+- *Keep the old card too*;
+- the typed entry with its own format and the learned scan gap;
+- live regions, pills with text, scalable text, type-to-find kept;
+- the RDP note; the photo; the card-stack warning;
+- the walk kept after the session ends, with an export.
+
+**Not adopted, and why:**
+- *Backspace in an empty scan box as Undo last scan.* An extra Backspace while correcting a typed number would undo a
+  scan. Ctrl+Z and the button are enough.
+- *Scanning the same new card again to confirm a replacement.* A second read of the same card is exactly the repeated
+  read the walk ignores. Only the *Replace* button confirms.
+- *A test scan at the start of every session.* It runs only while the settings are unconfirmed, and on demand. The
+  checks across scans (D6) and the length rule (D7) catch a reconfigured reader, and a scan per window adds up for
+  daily use.
+- *Making the "click here before scanning" note a focusable control.* It is a live region. Activating the window
+  focuses the scan box, and typing anywhere in the window lands there, so there is nothing for a button to do.
+- *Random-ID rejection by the first byte, with a new "card order" input setting.* Keyboard emulation does not reveal
+  the card order reliably. The double read of the check scan finds random IDs without it (section 6).
+- *Raw Input detection of reads into other applications.* Deferred to section 6: Win32 HID code, and it is blind over
+  RDP.
+- *An override for ambiguous conflicts.* With random UIDs they are very rare, and the note shows what is needed to
+  decide (section 6).
+- *`EventManager.RegisterClassHandler` for the guard* (suggested). `InputManager.PreProcessInput` does the same job; it
+  can be unsubscribed and it also sees popups.
