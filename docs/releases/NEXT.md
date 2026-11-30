@@ -3,9 +3,22 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: która to wersja zapoznawcza i co w niej najważniejsze (pogrubione nazwy funkcji) -->
+Wersja poprawkowa **AD Manager {{VERSION}}** – poprawki wersji 0.16.0, bez nowych funkcji. Poprawione są **okno
+PowerShell** (`Out-AdmGrid` otwiera najwyżej 10 okien siatki naraz, Ctrl+C przy pytaniu o hasło zatrzymuje polecenie,
+alias `Out-Default` nie wycisza już okna, `-ResultSetSize` ogranicza wynik całego polecenia, dwa okna uruchomione w tej
+samej chwili nie zostają bez dysków), **okna zasad grupy** (kopia zapasowa, aktualizacja szablonów ADMX, porównanie
+dwóch GPO), **lista obiektów i puste listy**, **przeglądy kont i komputerów** z oknem *Zdalne akcje*, **kreator
+zakładania kont** oraz **wiadomości do użytkowników i Korespondencja** – najczęściej to, co okno mówi po zatrzymaniu
+albo błędzie. Zapis i odczyt obiektu nie wychodzą już **połączeniem z kontrolerem domeny, które właśnie się zerwało**, a
+notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerShell. AdMng Watchdog działa bez zmian.
 
-> **Wersja zapoznawcza ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
+> **Wersja zapoznawcza ({{VERSION}}).** Poprawki przeszły testy jednostkowe, testy modeli widoku na fałszywym katalogu,
+> testy interfejsu na Windows (prawdziwe okna, także okno PowerShell z prawdziwym silnikiem nad fałszywym katalogiem),
+> testy integracyjne na kontrolerze Samba AD, testy silnika PowerShell na Linuksie i Windows oraz test dymny
+> opublikowanego `AdMng.exe`. **Na prawdziwej domenie Windows Server nie były jeszcze uruchamiane i nikt ich jeszcze nie
+> obejrzał na ekranie** – Ctrl+C i Ctrl+Z w oknie PowerShell, fokus po działaniu pustej listy i wygląd uwagi
+> o replikacji w wynikach kreatora sprawdziły tylko testy interfejsu na Windows. Nie sprawdzono ich też z prawdziwym
+> czytnikiem ekranu (Narrator, NVDA).
 > Lista kontrolna pilotażu ma nowy rozdział 3.8 – scenariusze I1–I8 odnowy interfejsu (wygląd, animacje, wiersz stanu,
 > puste listy, pasek zadań, czytnik ekranu):
 > [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
@@ -13,10 +26,6 @@
 ## Pobieranie
 
 {{DOWNLOADS}}
-
-## Nowe: <!-- TODO: nazwa funkcji -->
-
-<!-- TODO: **Gdzie:** wejścia w interfejsie, potem lista najważniejszych możliwości i link do instrukcji w docs/ (z tagiem v{{VERSION}}) -->
 
 ## Inne zmiany
 
@@ -31,6 +40,21 @@
   strona przechodzi wtedy na inne połączenie, gdy serwer to połączenie zerwał; kolejna strona – i pierwsza, gdy
   połączenie przestało odpowiadać – może w tym samym wyścigu jeszcze zakończyć wyszukiwanie błędem. Był to rzadki wyścig,
   możliwy przy kilku operacjach naraz w jednym oknie.
+- **Lista obiektów: pusty kontener z tekstem filtra, ponowiony pierwszy odczyt i *Wyczyść filtr* dużego kontenera.**
+  Gdy w kontenerze bez obiektów wpisano tekst szybkiego filtra, lista mówiła *Żaden obiekt nie pasuje do filtra.* z
+  działaniem *Wyczyść filtr*, choć tekst niczego nie ukrywał – a *Wyczyść filtr* prowadził tylko do drugiego zdania;
+  teraz mówi *Brak elementów do pokazania w tym widoku.* z *Odśwież* (gotowy szybki filtr, np. *Włączone*, nadal liczy
+  się jako filtr, bo filtruje na serwerze). Gdy pierwszy odczyt kontenera nie udał się albo zatrzymano go przed pierwszym
+  obiektem, *Ponów* lub *Odśwież* w wierszu stanu – albo ponowne otwarcie tego samego kontenera – pokazywały pustą
+  listę; teraz pokazują szare wiersze zastępcze pierwszego odczytu, dopóki nie przyjdą obiekty. *Wyczyść filtr* na
+  bardzo dużym kontenerze (lista wirtualna VLV, gdzie tekst filtruje na serwerze) z włączonym gotowym szybkim filtrem i
+  tekstem czytał kontener dwa razy – drugi raz po chwili, gdy minęło opóźnienie wpisywanego tekstu; teraz czyta go raz,
+  od razu, także gdy włączony był sam tekst.
+- **Puste listy: po działaniu wybranym klawiaturą fokus zostaje na liście.** Gdy lista obiektów (także w oknie *Znajdź*),
+  lista obiektów zasad grupy albo lista szablonów certyfikatów nie miała wierszy, a operator przeszedł klawiszem Tab do
+  działania pustej listy (*Wyczyść filtr*, *Wyczyść wyszukiwanie*, *Wyczyść filtry*, *Odśwież*) i nacisnął Enter, napis
+  pustej listy znikał razem z przyciskiem, a fokus klawiatury trafiał do okna – kolejny Tab zaczynał od pierwszego
+  elementu okna. Teraz fokus przechodzi na listę, więc strzałki i Tab działają od niej.
 - **Dokładne ostatnie logowanie znowu mówi, dlaczego kontrolera domeny nie udało się odczytać.** W *Przeglądzie kont*
   (karta *Stan kont*) i w *Przeglądzie komputerów* wynik odczytu ze wszystkich kontrolerów domeny wymieniał tylko nazwy
   kontrolerów, z których nie udało się odczytać – jako „Brak odpowiedzi: dc02.contoso.test.”, także gdy kontroler
@@ -51,12 +75,21 @@
   *Anuluj* przycisku *Sprawdź ponownie*), ponowne wyliczenie, które czekało na tę zmianę, zaczynało się chwilę później i
   przykrywało uwagę o zatrzymaniu. Teraz *Zatrzymaj* odwołuje je razem ze sprawdzaniem: krok mówi, że sprawdzanie
   zatrzymano, a *Podgląd* i tak wylicza wiersze jeszcze raz, z tą zmianą. Był to rzadki przypadek.
+- **Uwaga o replikacji w wynikach kreatora zakładania kont wygląda jak informacja.** Od 0.16.0 miała ikonę informacji,
+  ale w kolorze ostrzeżenia, jak ikony pozostałych uwag nad wynikami (zatrzymanie po pierwszym koncie, konta zostawione
+  wyłączone, UPN w innej domenie lasu), więc jednocześnie informowała i ostrzegała. Teraz jest zwykłą uwagą
+  informacyjną – ikona i tekst w szarym kolorze tekstu pomocniczego, jak inne uwagi informacyjne – a pozostałe uwagi
+  zostają ostrzeżeniami.
 - **Okna *Przywróć z kopii zapasowej* i *Importuj ustawienia* nie mówią już „Brak kopii zapasowych w folderze” o
   folderze, którego nie odczytały.** Gdy folderu z kopiami nie udało się odczytać, a potem zatrzymano (*Zatrzymaj*)
   odczyt kolejnego folderu – np. na udziale, który nie odpowiada – wiersz stanu po zamknięciu komunikatu o zatrzymaniu
   podawał, że w folderze nie ma kopii, a powód pustej listy znikał. Teraz zatrzymany odczyt zostawia listę i jej powód
   tak, jak były: wiersz znowu mówi, dlaczego listy nie wczytano, z przyciskiem *Ponów*, a liczbę kopii w folderze
   podaje dopiero po odczycie, który się udał.
+- **Kopia zapasowa GPO odmienia liczbę GPO.** Zatrzymana albo nieudana kopia jednego GPO – w oknie *Kopia zapasowa
+  obiektów zasad grupy* i w kopii przed usunięciem GPO (*Utwórz kopię zapasową przed usunięciem*) – mówiła „zapisano 0 z
+  1 obiektów GPO” i „Nie udało się utworzyć kopii zapasowych 1 z 1 obiektów GPO” – teraz „z 1 obiektu GPO” (po angielsku
+  „0 of 1 GPO was written”, „1 of 1 GPO”).
 - **Okno *Aktualizacja szablonów ADMX* nie zostaje już z paczką bez plików i bez *Ponów*.** Gdy po zmianie wybranych
   języków paczki albo opcji *Zastąp stare szablony z tą samą przestrzenią nazw* trwało porównanie z magazynem
   centralnym, a operator w tym czasie wczytał inną paczkę (plik, folder, szablony tego komputera, pobranie), wczytywanie
@@ -73,16 +106,6 @@
   folderu), nie był nigdzie zgłaszany. Teraz mówi o nim powiadomienie, a wiersz stanu zostaje przy trwającym porównaniu
   i jego *Zatrzymaj*. Uwaga nad wierszami o tym, czego nie porównano (SYSVOL niedostępny), znikała, gdy *Odśwież*
   zatrzymano albo się nie udało, choć wiersze poprzedniego porównania zostawały – teraz zostaje razem z nimi.
-- **Lista obiektów: pusty kontener z tekstem filtra, ponowiony pierwszy odczyt i *Wyczyść filtr* dużego kontenera.**
-  Gdy w kontenerze bez obiektów wpisano tekst szybkiego filtra, lista mówiła *Żaden obiekt nie pasuje do filtra.* z
-  działaniem *Wyczyść filtr*, choć tekst niczego nie ukrywał – a *Wyczyść filtr* prowadził tylko do drugiego zdania;
-  teraz mówi *Brak elementów do pokazania w tym widoku.* z *Odśwież* (gotowy szybki filtr, np. *Włączone*, nadal liczy
-  się jako filtr, bo filtruje na serwerze). Gdy pierwszy odczyt kontenera nie udał się albo zatrzymano go przed pierwszym
-  obiektem, *Ponów* lub *Odśwież* w wierszu stanu – albo ponowne otwarcie tego samego kontenera – pokazywały pustą
-  listę; teraz pokazują szare wiersze zastępcze pierwszego odczytu, dopóki nie przyjdą obiekty. *Wyczyść filtr* na
-  bardzo dużym kontenerze (lista wirtualna VLV, gdzie tekst filtruje na serwerze) z włączonym gotowym szybkim filtrem i
-  tekstem czytał kontener dwa razy – drugi raz po chwili, gdy minęło opóźnienie wpisywanego tekstu; teraz czyta go raz,
-  od razu, także gdy włączony był sam tekst.
 - **Okno *Wyślij wiadomość do użytkowników*: wybór z paska transportu czeka, aż okno skończy pracę.** Gdy wiadomości nie
   pasowały do transportu (np. AdMng Watchdog nie przyjmuje obrazów), pasek nad przyciskiem *Wyślij* oferuje *Wyślij
   bezpośrednio przez SMTP* i *Wyślij bez obrazów*. Gdy po tym ponownie wybrano *Przygotuj podgląd*, pasek – dotyczący
@@ -90,10 +113,6 @@
   przez SMTP* przerywał bez słowa przygotowywanie nowego podglądu i wysyłał wiadomości poprzedniego. Teraz oba przyciski
   znikają z paska, dopóki okno przygotowuje podgląd; nowy podgląd zamyka pasek, a przy ponownym *Wyślij* pasek wraca,
   jeśli wiadomości nadal nie pasują.
-- **Kopia zapasowa GPO odmienia liczbę GPO.** Zatrzymana albo nieudana kopia jednego GPO – w oknie *Kopia zapasowa
-  obiektów zasad grupy* i w kopii przed usunięciem GPO (*Utwórz kopię zapasową przed usunięciem*) – mówiła „zapisano 0 z
-  1 obiektów GPO” i „Nie udało się utworzyć kopii zapasowych 1 z 1 obiektów GPO” – teraz „z 1 obiektu GPO” (po angielsku
-  „0 of 1 GPO was written”, „1 of 1 GPO”).
 - **Korespondencja: dwa okna, które wysyłają naraz, nie kończą się błędem zapisu „Już wysłane”.** Gdy dwa okna połączenia
   jednego programu wysyłały w tym samym czasie, jedno z nich mogło czekać na zapis do dziennika *Już wysłane* dłużej niż
   15 s i zgłosić błąd, bo drugie zajmowało plik raz po raz. Teraz okna jednego programu zapisują po kolei, w kolejności,
@@ -109,16 +128,6 @@
   „Wyślij”, …”, jak pozostałe okna programu, a nazwy przycisków (*Wyślij*, *Utwórz wersje robocze*, *Test do siebie*,
   *Ponów nieudane*, *Ponów*) i pola *Pomijaj już wysłane* biorą z tych samych tekstów co okno. Zatrzymane wczytywanie
   jednego pliku odbiorców mówi „po 0 z 1 pliku”, a nie „po 0 z 1 plików” (po angielsku „after 0 of 1 file”).
-- **Uwaga o replikacji w wynikach kreatora zakładania kont wygląda jak informacja.** Od 0.16.0 miała ikonę informacji,
-  ale w kolorze ostrzeżenia, jak ikony pozostałych uwag nad wynikami (zatrzymanie po pierwszym koncie, konta zostawione
-  wyłączone, UPN w innej domenie lasu), więc jednocześnie informowała i ostrzegała. Teraz jest zwykłą uwagą
-  informacyjną – ikona i tekst w szarym kolorze tekstu pomocniczego, jak inne uwagi informacyjne – a pozostałe uwagi
-  zostają ostrzeżeniami.
-- **Puste listy: po działaniu wybranym klawiaturą fokus zostaje na liście.** Gdy lista obiektów (także w oknie *Znajdź*),
-  lista obiektów zasad grupy albo lista szablonów certyfikatów nie miała wierszy, a operator przeszedł klawiszem Tab do
-  działania pustej listy (*Wyczyść filtr*, *Wyczyść wyszukiwanie*, *Wyczyść filtry*, *Odśwież*) i nacisnął Enter, napis
-  pustej listy znikał razem z przyciskiem, a fokus klawiatury trafiał do okna – kolejny Tab zaczynał od pierwszego
-  elementu okna. Teraz fokus przechodzi na listę, więc strzałki i Tab działają od niej.
 - **Okno PowerShell: `Out-AdmGrid` otwiera najwyżej 10 okien siatki naraz.** Każde wywołanie otwierało nowe okno, więc
   pętla w rodzaju `foreach ($u in Get-AdmUser) { $u | Out-AdmGrid }` otwierała okno dla każdego obiektu. Teraz, tak jak
   `Open-AdmObject` otwiera najwyżej 10 okien, naraz otwartych jest najwyżej 10 okien siatki: wywołanie, gdy 10 jest
@@ -173,24 +182,67 @@
 
 ## AdMng Watchdog {{VERSION}}
 
-- Bez zmian w działaniu usługi i bez migracji bazy.
+- Bez zmian w działaniu usługi i bez migracji bazy. Pakiet jest zbudowany ponownie ze wspólną biblioteką LDAP, w której
+  pojedyncza operacja nie wychodzi już połączeniem, o którym program wie, że się zerwało (pierwszy punkt *Innych
+  zmian*). Usługi ten wyścig nie dotyczy: na Linuksie jedno połączenie prowadzi naraz tylko jedno żądanie, a usługa
+  wysyła połączeniami z puli wyłącznie wyszukiwania – wyszukiwanie, które się nie udało albo nie dostało odpowiedzi
+  w czasie, oznacza swoje połączenie jako zerwane, zanim może nim wyjść następne żądanie.
 
 ## Aktualizacja z {{PREVIOUS}}
 
 - **AD Manager:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **AdMng Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
+- **AdMng Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu – poprawka wspólnej biblioteki LDAP nie
+  zmienia tego, co robi usługa); pakiet {{VERSION}} można zainstalować
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
-- **Powrót do {{PREVIOUS}}:** bez ograniczeń (starsza wersja pomija nowe ustawienia).
+- **Powrót do {{PREVIOUS}}:** bez ograniczeń (ta wersja nie dodaje ustawień).
 
 ## Znane ograniczenia
 
-<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
+- **Nie sprawdzone na prawdziwej domenie Windows Server ani na ekranie:** poprawki tej wersji sprawdzały testy
+  automatyczne. Ctrl+C przy pytaniu o hasło i Ctrl+Z w oknie PowerShell, fokus po działaniu pustej listy wybranym
+  klawiaturą i wygląd uwagi o replikacji w wynikach kreatora sprawdziły tylko testy interfejsu na Windows; nikt ich nie
+  oglądał na ekranie ani nie słuchał z czytnikiem ekranu. Pilotaż: rozdział 3.8 (I1–I8) i scenariusze okna PowerShell
+  PW1–PW12.
+- **Połączenie z kontrolerem domeny, które właśnie się zerwało:** poprawkę sprawdzają testy jednostkowe, które zrywają
+  połączenie dokładnie w tej chwili; samego wyścigu nie odtworzono na prawdziwym kontrolerze domeny. Wyszukiwanie
+  stronicowane może w tym wyścigu nadal zakończyć się błędem (zob. *Inne zmiany*).
+- **Korespondencja:** po kolei zapisują do dziennika *Już wysłane* tylko okna jednego programu. Dwa osobno uruchomione
+  programy AD Manager, które wysyłają w tej samej chwili, czekają na siebie jak dotąd tylko przez blokadę pliku
+  dziennika – najwyżej 15 s, potem wysyłka zgłasza błąd zapisu.
+- **Błędy samego silnika PowerShell 7.6:** przygotowanie dwóch pierwszych sesji naraz (zob. *Inne zmiany*) i zatrzymanie
+  zadania `ForEach-Object -Parallel -AsJob` (tryb zaufany) w chwili, gdy silnik otwiera runspace jednego z jego zadań
+  podrzędnych, to wyścigi w silniku, nie w oknie. Program omija je po swojej stronie, ale kod .NET trybu zaufanego,
+  który sam zatrzyma takie zadanie w tej chwili, nadal może zakończyć program. Opisy obu błędów dla projektu PowerShell
+  są przygotowane, ale jeszcze nie zgłoszone. Zadanie podrzędne zatrzymane, gdy silnik wczytuje moduł jego pierwszego
+  polecenia, wykonuje jeszcze następną instrukcję (instrukcja okna, rozdział 7).
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 
 ## Co dalej
 
-<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
+Pilotaż według listy kontrolnej [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md),
+także jej nowego rozdziału 3.8. Dalej **szkielet strony** (V3: nagłówek strony, karta paska narzędzi, pasek listy),
+**wystawianie certyfikatów** z szablonów urzędu (P2), **powłoka** (V4: pasek tytułu z wyszukiwaniem, obszary, strona
+startowa) i **DNS i DHCP** (ścieżka N). AdMng Watchdog na razie nie dostaje nowych funkcji – wrócimy do niego później.
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "AD Manager {{VERSION}} (preview) adds ...", links to docs/en with the tag v{{VERSION}} -->
+AD Manager {{VERSION}} (preview) is a fix release of 0.16.0 with no new feature. In the **PowerShell window**
+`Out-AdmGrid` opens at most 10 grid windows at a time, Ctrl+C at a password question stops the command, Ctrl+Z no longer
+brings back a line that ran, an alias or function named `Out-Default` or a default value of its `-Transcript` no longer
+silences the window, `-ResultSetSize` limits what the whole command returns, and two windows started at the same moment
+no longer get a session without drives
+([POWERSHELL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/POWERSHELL.md)). The 0.16.0 notes named
+only transcription as a record of the secrets the window's results can show; module logging can record them too, and
+the window's note on module logging now says so. The **Group Policy windows** (GPO backup, the ADMX central store
+update, the comparison of two GPOs –
+[GROUP-POLICY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-POLICY.md)), the **object list**
+and empty lists, the **account and computer reviews** – each domain controller that could not be read is named with
+the reason – and the remote actions window
+([COMPUTERS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/COMPUTERS.md)), the bulk account
+wizard, the message window and **Korespondencja**
+([CORRESPONDENCE.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CORRESPONDENCE.md)) are fixed,
+mostly in what they say after a stop or a failure. A single write or read of one object no longer goes out on a
+connection to the domain controller that the program already knows has broken. AdMng Watchdog is unchanged: the package
+is rebuilt, and the shared LDAP fix does not change what the service does. Not yet piloted on a real Windows Server
+domain; the fixes were checked by automated tests, not by eye or with a real screen reader
+([PILOT.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PILOT.md)).
