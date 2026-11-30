@@ -4855,6 +4855,8 @@ the developer page (item 8), the checks, and what nobody has seen on a screen.
     of an activity in `Views/MainWindow.xaml` (the list `ProgressBarsOfARow`, "file: count"; its own UI rule in
     `MainWindowFeedbackUiTests` stays as it was). The comment of the test says what else holds: a view that tried to use a style that is
     gone fails at run time as a missing `StaticResource` when it is loaded, and the rule shows the same mistake on the source first.
+    (Since 0.16.1 - audit ACV-6 - the rule is `NoXamlFile_HasAProgressBarThatSaysStatus` and no longer reads comments; that the two
+    styles are gone is `ControlStyleUiTests` at run time, and a view that names one fails `EveryAdResourceKeyUsedInXaml_IsDefined`.)
     The two lists (`PagesWithAStatusLine`, `ConvertedViewsWithoutAStatusLine`) and their other rules stay (one status line named
     `PageStatus` over `Status.Current` and `Status.CloseCommand`; a view with a line must be on the first list; never on both); only
     the banner and progress-bar asserts they repeated moved into the new rule, and the test of the second list is renamed
@@ -5399,7 +5401,8 @@ releases.
     `ObjectListEmptyStateUiTests` (5), `ObjectListEmptyStateTests` (10, Presentation), `StatusPillKindTests` (3) and two source rules. Unit 4:
     `RunningWorkTests` (14), `TaskbarProgressTrackerTests` (13), `ShellRunningWorkTests` (5), `TaskbarProgressUiTests` (3) and
     `CloseWhileWorkingUiTests` (3). Unit 5: `XamlSourceTests.TheHeaderOfControlsXaml_NamesEveryControlOfOurs` (the header comment of
-    `Controls.xaml` names every control that has a style, the ring, and the glyph property of a note).
+    `Controls.xaml` names every control that has a style, the ring, and the glyph property of a note; removed in 0.16.1 - a test of prose,
+    audit ACV-6 - for `ControlStyleUiTests.EveryControlOfOurs_ThatDeclaresAStyleKey_TakesThatStyleByItself`, found by reflection).
   - *The lessons of the Windows runs*, each of which cost a run and is written next to the test that learned it. A press is not a call - the
     Invoke pattern posts the click at `Input` priority, so a test that presses Stop waits for the effect before it releases the held call
     (*The delay before "Working"*). A transient state is looked for only while the call is held, and the working look is 150 ms late, so a

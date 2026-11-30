@@ -16,7 +16,8 @@ namespace AdMng.App.UiTests;
 /// the one source of motion (design note 5.3, rule 6): no XAML file writes a storyboard, an animation or a visual
 /// state, and durations and easings are entries of Themes/Motion.xaml only. And the one place of feedback (stage V2,
 /// design note 6.1 and goal G2): a page that was converted says its status through one status line named PageStatus,
-/// and no XAML file names a banner of before stage V2 or says a status in a progress bar (V2b-5a).
+/// and no XAML file says a status in a progress bar (V2b-5a). What is about the running application rather than the
+/// markup - the controls take their styles, the banner styles of before are gone - is <c>ControlStyleUiTests</c>.
 /// </summary>
 public sealed partial class XamlSourceTests
 {
@@ -130,8 +131,7 @@ public sealed partial class XamlSourceTests
     /// the tab has one line, and the pages it hosts say their reads, saves and tests there. The two small windows of the
     /// correspondence window: a read-only report and a prompt for text - they start no operation.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
-    /// <see cref="NoXamlFile_MentionsABannerOfBefore_OrHasAProgressBarThatSaysStatus"/> the banners and the progress bars
-    /// - as it does for every view.
+    /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
     private static readonly string[] ConvertedViewsWithoutAStatusLine =
     [
@@ -335,7 +335,8 @@ public sealed partial class XamlSourceTests
 
             // Exactly one status line, with the fixed name of design note 6.1, over the status holder of the page. (That
             // the page says what happened in no other place - no banner, no progress bar - is the rule of
-            // NoXamlFile_MentionsABannerOfBefore_OrHasAProgressBarThatSaysStatus, which holds for every view.)
+            // NoXamlFile_HasAProgressBarThatSaysStatus and of EveryAdResourceKeyUsedInXaml_IsDefined - the banner styles of before
+            // are no resources any more, ControlStyleUiTests - which hold for every view.)
             AssertOneStatusLine(page, xaml!);
         }
 
@@ -375,22 +376,16 @@ public sealed partial class XamlSourceTests
     }
 
     /// <summary>
-    /// The banners of before stage V2 are gone for good (V2b-5a). <c>Ad.ErrorBar</c> and <c>Ad.WarningBar</c> are no
-    /// entries of Themes/Controls.xaml any more, so no XAML file of the application names them - not in a comment either,
-    /// there is nothing a comment could still point at. This is the rule that used to be written twice, for the views of
-    /// the two lists, as "no <c>Ad.ErrorBar</c>, no <c>Ad.WarningBar</c>"; now it holds for every file at once, and the UI
-    /// tests no longer look up the two styles to compare them with the style of a border (a lookup of a key that is not
-    /// there throws). A view that tried to use one anyway would not get this far: a <c>{StaticResource Ad.ErrorBar}</c>
-    /// that finds nothing fails when the view is loaded - at run time, on Windows, as a missing StaticResource - and this
-    /// test shows the same mistake on the source, before that.
-    /// Nor does a status come as a progress bar: a page says what it is doing in its status line (the ring and the part
+    /// A status does not come as a progress bar: a page says what it is doing in its status line (the ring and the part
     /// done are the line's) and its "busy" as a <c>ProgressRing</c>. The only <c>ProgressBar</c> of the application is the
     /// bar of one activity in the list of background operations of the main window - how far one item of a list is stays
     /// in its row (design note 6.7); its own rule is <c>MainWindowFeedbackUiTests</c>. A new row with a bar is a
-    /// deliberate edit of <see cref="ProgressBarsOfARow"/>.
+    /// deliberate edit of <see cref="ProgressBarsOfARow"/>. (The banners of before stage V2 are gone since V2b-5a: their
+    /// styles are no resources of the application - <c>ControlStyleUiTests</c> asserts it at run time - so a view that names
+    /// one fails <see cref="EveryAdResourceKeyUsedInXaml_IsDefined"/>, and when it is loaded as a missing StaticResource.)
     /// </summary>
     [Fact]
-    public void NoXamlFile_MentionsABannerOfBefore_OrHasAProgressBarThatSaysStatus()
+    public void NoXamlFile_HasAProgressBarThatSaysStatus()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
         var files = XamlFiles()
@@ -399,9 +394,6 @@ public sealed partial class XamlSourceTests
         Assert.True(files.Count > 50, $"only {files.Count} XAML files found");
         Assert.Contains(files, file => file.Name == "Themes/Controls.xaml");
 
-        // The raw text, comments included: the styles do not exist, so nothing may still speak of them.
-        Assert.Equal([], files.Where(file => OldBanner().IsMatch(file.Text)).Select(file => file.Name));
-
         // A progress bar in an element (a comment may name one): only the rows that are listed, as many as listed.
         var bars = files
             .Select(file => (file.Name, Count: ProgressBarElement().Matches(WithoutComments(file.Text)).Count))
@@ -409,30 +401,6 @@ public sealed partial class XamlSourceTests
             .Select(file => $"{file.Name}: {file.Count}")
             .Order(StringComparer.Ordinal);
         Assert.Equal(ProgressBarsOfARow, bars);
-    }
-
-    /// <summary>
-    /// The header comment of Themes/Controls.xaml is where whoever writes a view learns which control says what (design note
-    /// 6.7, docs/dev/v2-status-controls.md): it names every control of ours that has a style of its own - each of them declares
-    /// a <c>StyleKey</c> - and the progress ring, which has none. A control that is added without a line there fails this test
-    /// (V2b-5b: the header describes all six controls).
-    /// </summary>
-    [Fact]
-    public void TheHeaderOfControlsXaml_NamesEveryControlOfOurs()
-    {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
-        var text = File.ReadAllText(Path.Combine(SourceDirectory(), "Themes", "Controls.xaml"));
-        var header = text[..text.IndexOf("-->", StringComparison.Ordinal)];
-        var controls = typeof(AdMng.App.Controls.StatusLine).Assembly.GetTypes()
-            .Where(type => type.Namespace == "AdMng.App.Controls"
-                && type.GetField("StyleKey", BindingFlags.Public | BindingFlags.Static) is { IsLiteral: true })
-            .Select(type => type.Name)
-            .Append(nameof(AdMng.App.Controls.ProgressRing))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        Assert.Equal(["ActionButton", "EmptyState", "ProgressRing", "Skeleton", "StatusLine", "StatusPill"], controls);
-        Assert.Equal([], controls.Where(name => !header.Contains($"c:{name}", StringComparison.Ordinal)));
     }
 
     /// <summary>
@@ -586,10 +554,6 @@ public sealed partial class XamlSourceTests
 
     [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
     private static partial Regex XmlComment();
-
-    /// <summary>The key of one of the two banner styles of before stage V2 (gone since V2b-5a).</summary>
-    [GeneratedRegex(@"Ad\.(?:Error|Warning)Bar")]
-    private static partial Regex OldBanner();
 
     /// <summary>A progress bar as an element, with or without a namespace prefix.</summary>
     [GeneratedRegex(@"<(?:\w+:)?ProgressBar\b")]

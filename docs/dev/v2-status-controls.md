@@ -10,7 +10,8 @@ as-built blocks disagree, the blocks win.
 
 The one rule behind all of it: **a page says what it did or is doing in one place, its status line.** Nothing of it is a banner, a
 progress bar under the header, a text in the footer or a toast of the same window. There are no banner styles any more
-(`Themes/Controls.xaml` lost them in V2b-5a), and `XamlSourceTests` fails a view that names one.
+(`Themes/Controls.xaml` lost them in V2b-5a): `ControlStyleUiTests` asserts that they are no resources, and `XamlSourceTests` fails a view
+that names one as a key that is not defined.
 
 ## The pieces
 
@@ -297,9 +298,10 @@ Presentation tests run on Linux and are the bulk: the view models run against th
   `UiWait.DriveModalAsync` to see that it comes after the window closed and is not owned by it) and `DialogWindowTests` (the
   three-button dialog).
 - **Source rules** (`XamlSourceTests`, they run on Windows CI; prove a new one on Linux with a throwaway script that repeats its
-  expression): the two lists above; `NoXamlFile_MentionsABannerOfBefore_OrHasAProgressBarThatSaysStatus` (no XAML file names a banner
-  style, and the only `ProgressBar` is the row of an activity: `ProgressBarsOfARow`); every `Ad.*` key that is used is defined; the closed
-  set of Fluent brush keys; no storyboard, duration or easing outside `Themes/Motion.xaml`.
+  expression): the two lists above; `NoXamlFile_HasAProgressBarThatSaysStatus` (the only `ProgressBar` is the row of an activity:
+  `ProgressBarsOfARow`); every `Ad.*` key that is used is defined; the closed set of Fluent brush keys; no storyboard, duration or easing
+  outside `Themes/Motion.xaml`. What is about the running application is asserted at run time, not on the text (0.16.1):
+  `ControlStyleUiTests` - every control of ours with a `StyleKey` takes that style by itself, and the two banner styles are no resources.
 
 ## What is settled, and what is still the owner's
 
