@@ -36,6 +36,11 @@ public interface IStatusScheduler
 /// for an empty summary, or when <c>mayAnnounceSummary</c> says no (the page is not in front, the window is not
 /// active). What the line says as a new message (a result, "Working" once it is shown, the summary after an operation)
 /// is announced at once by the caller, as before; here such a message only cancels a summary that waits.</para>
+/// <para><b>Nothing to cancel from outside.</b> A line that leaves the screen (its window closes, its tab is unloaded) lets
+/// what waits run out: both times are one-shot and short (the delay, the quiet time), and what they do touches only the line
+/// - a line that is not visible or whose window is not active announces nothing. Cancelling them when the line is unloaded
+/// would leave a line that is loaded again (a tab chosen again) showing the summary while its page works, so there is no
+/// such call.</para>
 /// </remarks>
 public sealed class StatusFlow
 {
@@ -121,13 +126,6 @@ public sealed class StatusFlow
         }
 
         Present(status);
-    }
-
-    /// <summary>Cancels what waits (the delay, the quiet time); the line keeps what it shows.</summary>
-    public void Cancel()
-    {
-        CancelDelay();
-        CancelThrottle();
     }
 
     private void OnDelayElapsed()

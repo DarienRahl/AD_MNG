@@ -5100,7 +5100,8 @@ releases.
   - *New tests.* `StatusFlowTests` (17, pure logic, they run on Linux too - proved through a scratch project that compiled the same files;
     since 0.16.1 they are in `AdMng.Presentation.Tests` and the manual clock in `tests/AdMng.Testing/Feedback`, linked into both test projects):
     the delay at the millisecond (149 ms not yet, 150 ms shown), an operation that ends within it as a result or as the summary, two
-    Working statuses, the stages of a shown operation, the operation after a result, no token, `Cancel`; with the fix of ACV-1 five
+    Working statuses, the stages of a shown operation, the operation after a result, no token, `Cancel` (removed in 0.16.1 with its test:
+    nothing called it, audit ACV-4); with the fix of ACV-1 five
     more (22): an error, a done and an attention that end an operation within the delay as the message shown, a state that lasts and is
     back as the same object, and the same message without an operation in between or as the summary, which stay quiet.
     `StatusLineTimingUiTests`: the same through the real control and its parts, the empty band and the content under it at each step, the

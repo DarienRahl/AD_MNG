@@ -235,23 +235,6 @@ public sealed class StatusFlowTests
         }
     }
 
-    [Fact]
-    public void CancelDropsWhatWaits_AndTheLineKeepsWhatItShows()
-    {
-        var h = new Harness();
-        h.Flow.Set(PageStatus.Idle("1 found"));
-        h.Flow.Set(PageStatus.Idle("2 found"));
-        h.Flow.Set(Working());
-        Assert.True(h.Flow.IsWaiting);
-        Assert.True(h.Flow.IsAnnouncing);
-
-        h.Flow.Cancel();
-        Assert.False(h.Flow.IsWaiting);
-        Assert.False(h.Flow.IsAnnouncing);
-        Assert.Equal(0, h.Clock.Pending);
-        Assert.Equal("2 found", h.Flow.Shown.Message);
-    }
-
     // ---- The announcement of a summary ----------------------------------------------------------------------------
 
     [Fact]
