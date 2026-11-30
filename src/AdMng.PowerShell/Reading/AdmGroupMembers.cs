@@ -28,7 +28,7 @@ internal sealed class AdmMemberReport
 }
 
 /// <summary>
-/// The members of a group, read the way the program's Members page reads them (docs/dev/r1-powershell-window.md 12.2): the direct
+/// The members of a group, read the way the program's Members page reads them (docs/dev/r1-powershell-window.md 12.0, part 2): the direct
 /// members are the values of <c>member</c> (ranged retrieval completes a list beyond 1500 values), looked up in batches with one
 /// OR search per <see cref="BatchSize"/> DNs; the nested members are the one search the program's "All (nested)" list sends -
 /// <c>(memberOf:1.2.840.113556.1.4.1941:=group)</c>, the nesting evaluated by the domain controller (cycles included), not by

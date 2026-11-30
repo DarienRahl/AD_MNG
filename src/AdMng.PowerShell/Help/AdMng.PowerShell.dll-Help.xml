@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The help of the commands of the AD Manager PowerShell window (R1, docs/dev/r1-powershell-window.md 12.2): MAML, English only (the engine's help is its own language). Every parameter of a command has a description here and every command an example: a test (CommandHelpTests) fails when one is missing. -->
+<!-- The help of the commands of the AD Manager PowerShell window (R1, docs/dev/r1-powershell-window.md 12.0, part 2): MAML, English only (the engine's help is its own language). Every parameter of a command has a description here and every command an example: a test (CommandHelpTests) fails when one is missing. -->
 <helpItems schema="maml" xmlns="http://msh">
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
     <command:details>

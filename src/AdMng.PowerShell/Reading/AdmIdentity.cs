@@ -19,7 +19,7 @@ internal enum AdmIdentityKind
     Account,
 }
 
-/// <summary>An <c>-Identity</c> value, classified: a DN, a GUID, a SID or an account name (docs/dev/r1-powershell-window.md 12.2).</summary>
+/// <summary>An <c>-Identity</c> value, classified: a DN, a GUID, a SID or an account name (docs/dev/r1-powershell-window.md 12.0, part 2).</summary>
 internal sealed record AdmIdentity(string Text, AdmIdentityKind Kind, string Value, byte[]? SidBytes = null, Guid? ObjectGuid = null)
 {
     /// <summary>Classifies <paramref name="text"/>; null for an empty text.</summary>

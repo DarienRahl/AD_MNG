@@ -8,7 +8,7 @@ using AdMng.PowerShell.Reading;
 namespace AdMng.PowerShell.Commands;
 
 /// <summary>
-/// Base of AD Manager's read commands (docs/dev/r1-powershell-window.md 12.2): reads only through the window's directory
+/// Base of AD Manager's read commands (docs/dev/r1-powershell-window.md 12.0, part 2): reads only through the window's directory
 /// (<see cref="IAdmWindowContext.Reader"/>, one DC - there is no <c>-Server</c> and no <c>-Credential</c>), on the pipeline thread
 /// with the stop token of the pipeline, one object at a time (nothing is collected: a consumer that stops after 50 results stops
 /// the read), every filter built by <see cref="AdmFilterBuilder"/> from <see cref="LdapFilter"/>.

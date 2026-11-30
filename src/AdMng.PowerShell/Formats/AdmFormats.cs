@@ -4,7 +4,7 @@ using System.Management.Automation.Runspaces;
 namespace AdMng.PowerShell.Formats;
 
 /// <summary>
-/// The default display of the objects the read commands return (docs/dev/r1-powershell-window.md 12.2): one short table per
+/// The default display of the objects the read commands return (docs/dev/r1-powershell-window.md 12.0, part 2): one short table per
 /// type name (<c>AdMng.User</c>, <c>AdMng.Computer</c>, <c>AdMng.Group</c>, <c>AdMng.Object</c>), registered in memory in the
 /// initial session state - no format file is written or read. The distinguished name is always the last column, so the window
 /// can make it a link ("Open in the program"); the other columns have fixed widths so the distinguished name gets the rest of the line.

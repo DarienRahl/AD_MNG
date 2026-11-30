@@ -13,7 +13,7 @@ namespace AdMng.PowerShell.Reading;
 /// set, a time), but typed:
 /// a number stays a number, a date is a <see cref="DateTime"/> (local time, the way the program shows it), a boolean is a
 /// <see cref="bool"/>, a multi-valued attribute is an array. FILETIME 0 and the "never" sentinels are <c>$null</c> (the
-/// program shows "never"). docs/dev/r1-powershell-window.md 12.2 has the table.
+/// program shows "never"). The table is in docs/dev/r1-powershell-window.md 12.0, part 2.
 /// </summary>
 internal static class AdmValueConverter
 {

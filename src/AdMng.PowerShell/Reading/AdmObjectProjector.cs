@@ -11,7 +11,7 @@ namespace AdMng.PowerShell.Reading;
 internal sealed record AdmProjected(PSObject Object, IReadOnlyList<string> HiddenAttributes);
 
 /// <summary>
-/// Turns a <see cref="DirectoryObject"/> into the typed object a script gets (docs/dev/r1-powershell-window.md 12.2): a
+/// Turns a <see cref="DirectoryObject"/> into the typed object a script gets (docs/dev/r1-powershell-window.md 12.0, part 2): a
 /// <c>PSObject</c> with the type names <c>AdMng.User</c> / <c>AdMng.Group</c> / <c>AdMng.Computer</c> / <c>AdMng.Object</c>
 /// (the format data of <see cref="Formats.AdmFormats"/> keys on them), the properties <c>DistinguishedName</c>, <c>Name</c> and
 /// <c>ObjectKind</c> on every object, the attributes under their LDAP names with the values of <see cref="AdmValueConverter"/>, and

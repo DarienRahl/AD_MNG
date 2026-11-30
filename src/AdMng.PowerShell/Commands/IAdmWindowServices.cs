@@ -3,7 +3,7 @@ using AdMng.Core.PowerShell;
 namespace AdMng.PowerShell.Commands;
 
 /// <summary>
-/// What the window's three commands call back into (docs/dev/r1-powershell-window.md 4.10 and 12.4): <c>Out-AdmGrid</c> shows its
+/// What the window's three commands call back into (docs/dev/r1-powershell-window.md 4.10 and 12.0, part 4): <c>Out-AdmGrid</c> shows its
 /// objects in a grid of the program, <c>Open-AdmObject</c> opens an object's properties, <c>Export-AdmList</c> writes a CSV file.
 /// The engine knows no WPF and no dialog: the program implements this over its own window services, and a test implements it with
 /// a recorder. A command calls it on the pipeline thread and waits for the task there (never the UI thread), with the stop token

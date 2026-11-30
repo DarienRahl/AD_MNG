@@ -9,7 +9,7 @@ namespace AdMng.PowerShell.Tables;
 
 /// <summary>
 /// Turns the objects of a pipeline into the plain table <c>Out-AdmGrid</c> and <c>Export-AdmList</c> hand to the window
-/// (docs/dev/r1-powershell-window.md 12.4): the columns are the properties of the objects (in the order they were first seen, the
+/// (docs/dev/r1-powershell-window.md 12.0, part 4): the columns are the properties of the objects (in the order they were first seen, the
 /// <c>DistinguishedName</c> first), every value is the text the grid shows, and a <c>PSObject</c> is dropped as soon as its
 /// row is made - no engine object ever reaches the UI thread. Built on the pipeline thread, in memory only.
 /// </summary>

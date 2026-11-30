@@ -11,7 +11,7 @@ disagree, "as built" wins.
 R1 is built in five parts (the workflow's units), all five done: **1** decisions on paper and the engine, **2** the read commands,
 **3** the window's view model, the line editor's model and the policy model, **4** the WPF window, registration, UI tests and
 the Windows decisions (single file, publish layout), **5** documentation for the operator and the closing checks (the readiness item
-was optional and is not built). Section 8 says which part was planned to build which file; **section 12.0 is the whole of R1 as built, in one text**.
+was optional and is not built). Section 8 is the tree of files as built; **section 12.0 is the whole of R1 as built, in one text**.
 
 ## 1. Decisions at a glance
 
@@ -79,7 +79,7 @@ reaches the Watchdog build output; a check of the Watchdog publish layout stays 
 `PowerShellSession : IPowerShellSession` owns one runspace, one host and one context. It is created by the factory in the
 connection's DI scope (`IPowerShellSessionFactory`, App; part 3 defines the contract, part 4 implements it) and disposed by the
 scope. `PowerShellSession.CreateAsync(options)` builds it on a pool thread: the first runspace of a process costs about
-0.4 s, the second about 10 ms (measured, section 12.1), so the window shows "Starting PowerShell…" only once.
+0.4 s, the second about 10 ms (measured, 12.0, part 1), so the window shows "Starting PowerShell…" only once.
 
 - **Initial session state:** `InitialSessionState.CreateDefault()` (not `Create()`: it brings the formatting and type data, the
   providers and the built-in variables) - made one at a time in the process and made again when it came out without the engine's
@@ -648,7 +648,7 @@ Get-AdmUser jan | Out-AdmGrid                              ->  OutAdmGridCommand
 
 ## 5. The read commands (part 2)
 
-The table is the plan; what was built, with the parameters it has, is section 12.2 (it wins: `-SizeLimit` became `-ResultSetSize` and
+The table is the plan; what was built, with the parameters it has, is 12.0, part 2 (it wins: `-SizeLimit` became `-ResultSetSize` and
 `-ResultPageSize`, there is no `-Raw` and no `.Attributes`, `-Scope` is an alias of `-SearchScope`).
 
 | Command | Parameters (besides the common `-Properties`, `-SizeLimit`, `-Raw`) | What it does |
@@ -670,7 +670,7 @@ are the program's names with the raw attribute values available through `.Attrib
 
 ## 6. Presentation (part 3)
 
-This is the plan; what was built is section 12.3 and it wins (the policy types are in Presentation, not Core; the raw reads are
+This is the plan; what was built is 12.0, part 3, and it wins (the policy types are in Presentation, not Core; the raw reads are
 `IPowerShellPolicySource`, not `IPowerShellPolicyRegistry`; the real engine is not used in the Presentation tests).
 
 `PowerShellWindowViewModel` (one per window, created by the connection's `IDialogViewModelFactory`, tested on Linux against a fake
@@ -710,7 +710,7 @@ This is the plan; what was built is section 12.3 and it wins (the policy types a
 - **A place for the pending plan** (R2): a `PendingPlanState` property of the view model with its own area in the window
   (collapsed, empty) so that R2 adds the panel without changing the layout.
 - the policy note: `PowerShellPolicies` from `PowerShellPolicyReader` over an `IPowerShellPolicySource` (the raw reads; the Windows implementation is in `AdMng.App`, the fake in the tests) and
-  `PowerShellPolicyNotes.For(policies)` (section 12.3 has the keys, the order and the text);
+  `PowerShellPolicyNotes.For(policies)` (12.0, part 3, has the keys, the order and the text);
 - the command descriptor `tools.powershell` (`Ctrl+Shift+P`, category Tools) with the palette entry, and the window title
   "PowerShell – domain – DC – account" (plus "– Trusted mode" while on).
 - strings in `Strings.resx` / `Strings.pl.resx` with `L.PowerShell.*` constants, following the wording rules of
@@ -718,7 +718,7 @@ This is the plan; what was built is section 12.3 and it wins (the policy types a
 
 ## 7. The window (part 4)
 
-This is the plan; what was built is section 12.4 and it wins (the editor is a `UserControl` over a `TextBox` with a coloured layer, not a
+This is the plan; what was built is 12.0, part 4, and it wins (the editor is a `UserControl` over a `TextBox` with a coloured layer, not a
 `Control` with a template of its own; the engine's files are not published in a folder - the single file runs it; `Out-AdmGrid` opens a
 grid window of its own instead of the main window's object list).
 
@@ -743,22 +743,29 @@ grid window of its own instead of the main window's object list).
 - Every consumer of the engine (the App, the tests) imports `src/AdMng.PowerShell/PowerShellEngineConsumer.props`, which
   excludes the non-OSI `sni.dll` packages (ADR-0010, "Package licenses").
 
-## 8. File and class plan
+## 8. The files as built
 
-This is the plan of the parts; the files that exist are in the records of 12.1-12.4 and the totals in 12.0 (the App's editor is `PowerShellEditor.xaml` and the Windows policy reader `WindowsPowerShellPolicySource`, for instance).
+The plan of the parts named files that were never made under those names (the DN completer is
+`Completion/AdmContainerCompleter.cs`, the reading code lives in `Reading/` and not in `Directory/`, the Windows reader of the
+policies is `WindowsPowerShellPolicySource.cs`, and there is no `IPowerShellPolicyRegistry`, `ShowGrid` or `ChooseSavePath`). This is
+the tree as it is in 0.16.1; 12.0 says which part made what and why.
 
-| Part | Project | Files (new unless marked) |
+| Where | Files | What they are |
 |---|---|---|
-| 1 | docs | `docs/adr/0010-…`, `docs/en/adr/0010-…`, this note, `docs/dev/README.md`, the README pair (Track R "Decided"), `CLAUDE.md` layout rows |
-| 1 | `AdMng.Core` | `PowerShell/PowerShellEnums.cs`, `PowerShellOutputItem.cs` (items), `PowerShellCompletion.cs`, `IPowerShellSession.cs` |
-| 1 | `AdMng.PowerShell` | `AdMng.PowerShell.csproj`, `PowerShellEngineConsumer.props`, `PowerShellEnvironment.cs`, `PowerShellSession.cs`, `PowerShellSessionOptions.cs`, `IPowerShellLockdownProbe.cs`, `ErrorText.cs`, `Hosting/OutputSink.cs`, `WindowHost.cs`, `WindowHostUserInterface.cs`, `WindowHostRawUserInterface.cs`, `Commands/AdmCmdlet.cs`, `IAdmWindowContext.cs`, `AdmWindowContext.cs`, `AdmCommands.cs`, `GetAdmVersionCommand.cs`, `Guards/CommandGuards.cs`, `Input/PowerShellHistoryPolicy.cs`, `Input/PowerShellSyntax.cs`; `Directory.Packages.props`, `AdMng.slnx` (changed) |
-| 1 | `tests/AdMng.PowerShell.Tests` | `PowerShellSessionTests`, `LanguageModeTests`, `HostRoutingTests`, `GuardTests`, `EnvironmentTests`, `HistoryPolicyTests`, `SyntaxTests`, `CompletionTests`, `CommandCatalogTests`, `PackageLicenseTests`, `NoFilesTests` (+ `ChildProcess`, `TempFolder`), `TestSupport`, `TestCommands` |
-| 1 | `tests/AdMng.PowerShell.Probe` | `Program.cs` – the child process of the file tests (a console program, referenced by the tests, which start it) |
-| 2 | `AdMng.PowerShell` | `Commands/Get*Command.cs`, `SearchAdmObjectCommand.cs`, `OpenAdmObjectCommand.cs`, `OutAdmGridCommand.cs`, `ExportAdmListCommand.cs`, `Directory/AdmFilterBuilder.cs`, `AdmObjectProjector.cs`, `AdmAttributeCompleter.cs`, `AdmDnCompleter.cs`, `Commands/IAdmWindowServices.cs` |
-| 3 | `AdMng.Core` | `PowerShell/PowerShellGridTable.cs` (the plain table of `Out-AdmGrid` / `Export-AdmList`) |
-| 3 | `AdMng.Presentation` | `PowerShell/PowerShellWindowViewModel.cs` (+ `.Run.cs`, `.Mode.cs`), `PowerShellInputModel.cs`, `PowerShellInputHistory.cs`, `PowerShellOutputDocument.cs`, `PowerShellDnLinkFinder.cs`, `PowerShellPromptState.cs` (+ the pending plan state), `PowerShellPolicies.cs`, `IPowerShellPolicyReader.cs` (+ `IPowerShellPolicySource`, `PowerShellPolicyKeys`), `PowerShellPolicyReader.cs`, `PowerShellPolicyNote.cs`, `IPowerShellSessionFactory.cs`, `IPowerShellWindowActions.cs`, `PowerShellServices.cs`, `PowerShellServiceCollectionExtensions.cs`, `Localization/L.PowerShell.cs`, `Dialogs/DialogViewModelFactory.cs` (`CreatePowerShell`), `ServiceCollectionExtensions.cs`, `Resources/Strings*.resx` (block "R1 PowerShell window") |
-| 4 | `AdMng.App` | `PowerShell/PowerShellWindow.xaml(.cs)`, `PowerShellEditor.cs`, `PowerShellSessionFactory.cs`, `WindowsPowerShellPolicyRegistry.cs`, `AppHost.cs`, `Services/DialogService.cs`, `SmokeTest.cs` (changed), `AdMng.App.csproj` (reference), `tests/AdMng.App.UiTests/PowerShell*` |
-| 5 | docs | `docs/POWERSHELL.md` + `docs/en/POWERSHELL.md` (the operator's guide: commands, the window, the policies, the trusted mode, what is on disk), `docs/releases/NEXT.md`, the readiness item (if small), the closing checks |
+| `src/AdMng.Core/PowerShell` | `IPowerShellSession.cs`, `PowerShellOutputItem.cs`, `PowerShellCompletion.cs`, `PowerShellEnums.cs`, `PowerShellGridTable.cs`, `PowerShellGridLimitException.cs`, `PowerShellSessionUnavailableException.cs` | The contracts the window shares with the engine, no PowerShell type: the session, the output items, completion, syntax spans and the enums, the plain table of `Out-AdmGrid` / `Export-AdmList`, the refusal of an eleventh grid window, a session that has no runspace any more |
+| `src/AdMng.PowerShell` | `AdMng.PowerShell.csproj`, `PowerShellEngineConsumer.props`, `PowerShellEnvironment.cs`, `PowerShellSession.cs`, `PowerShellSessionOptions.cs`, `IPowerShellLockdownProbe.cs`, `ErrorText.cs`, `ParallelJobs.cs` | The engine project (App only): what every consumer imports (the `sni` exclusions), the environment set before the engine's first use (`EngineHome`), the session (runspace, pipeline thread, output channel, Stop, the new runspace), its options (the test seam `ExtraCommands`), the lockdown probe, the text of an exception, the end of a `ForEach-Object -Parallel -AsJob` job the trusted mode left (12.12) |
+| `…/Commands` | `AdmCmdlet.cs`, `AdmReadCmdlet.cs`, `AdmTableCmdlet.cs`, `AdmCommands.cs`, `IAdmWindowContext.cs`, `AdmWindowContext.cs`, `IAdmWindowServices.cs`, `AdmKnownContainers.cs`; `GetAdmVersionCommand.cs`, `GetAdmObjectCommand.cs`, `GetAdmUserCommand.cs`, `GetAdmGroupCommand.cs`, `GetAdmComputerCommand.cs`, `GetAdmGroupMemberCommand.cs`, `SearchAdmObjectCommand.cs`, `OutAdmGridCommand.cs`, `OpenAdmObjectCommand.cs`, `ExportAdmListCommand.cs` | The bases (waiting and writing on the pipeline thread; the read commands; the commands that make a table), the catalog, the window context a command reaches (the read-only reader, the known containers, the window services) and the ten commands |
+| `…/Reading` | `AdmIdentity.cs`, `AdmFilterBuilder.cs`, `AdmSearchPlan.cs`, `AdmProjection.cs`, `AdmObjectProjector.cs`, `AdmValueConverter.cs`, `AdmGroupMembers.cs`, `AdmErrors.cs`, `AdmText.cs` | How the commands read: identities, filters through `LdapFilter`, what to ask for, the typed object, the typed values, the members of a group, the error records, the texts in the window's language |
+| `…/Completion` | `AdmCompletionContext.cs`, `AdmAttributeCompleter.cs`, `AdmContainerCompleter.cs` | How a completer finds its window; the attribute names of the schema; the naming contexts and the containers the window's commands returned (`-SearchBase`) |
+| `…/Guards` | `CommandGuards.cs`, `InputGuard.cs`, `ScriptFileGuard.cs`, `ReplacementCommands.cs` | The allow-list and the refusals (4.6); what is refused from the text (`using module`, `&`, `>`); no script file runs; the engine's cmdlets with fewer parameters |
+| `…/Hosting` | `WindowHost.cs`, `WindowHostUserInterface.cs`, `WindowHostRawUserInterface.cs`, `OutputSink.cs`, `WindowRegistry.cs`, `WindowOutputCommand.cs`, `WindowClearHostCommand.cs` | The host (4.3), the bounded output channel, the registry by which a command finds its window, `Write-AdmWindowOutput` between a script and `Out-Default` (4.4), the window's `Clear-Host` |
+| `…/Input` | `InputParser.cs`, `PowerShellHistoryPolicy.cs`, `PowerShellSyntax.cs` | The one parse of what was typed, which lines the history keeps, the highlighting (4.9) |
+| `…/Formats`, `…/Tables`, `…/Help`, `…/Resources` | `AdmFormats.cs`, `AdmTableBuilder.cs`, `AdMng.PowerShell.dll-Help.xml`, `CommandStrings.resx`, `CommandStrings.pl.resx` | The default display (in memory), the rows of a table, the MAML help (copied beside the dll), the commands' texts in both languages |
+| `src/AdMng.Presentation/PowerShell` | `PowerShellWindowViewModel.cs` (+ `.Run.cs`, `.Mode.cs`), `PowerShellInputModel.cs`, `PowerShellInputHistory.cs`, `PowerShellOutputDocument.cs`, `PowerShellDnLinkFinder.cs`, `PowerShellPromptState.cs`, `PowerShellPolicies.cs`, `IPowerShellPolicyReader.cs`, `PowerShellPolicyReader.cs`, `PowerShellPolicyUnreadableException.cs`, `PowerShellPolicyNote.cs`, `IPowerShellSessionFactory.cs`, `IPowerShellWindowActions.cs`, `PowerShellWindowActions.cs`, `PowerShellGridViewModel.cs`, `PowerShellServices.cs`, `PowerShellServiceCollectionExtensions.cs` | The window's view model (runs, the language mode), the editor's model and history, the scrollback and its links, a pending question, the policy model, reader and note (`IPowerShellPolicySource` and `PowerShellPolicyKeys` are in `IPowerShellPolicyReader.cs`), the session factory, the window actions and the grid's view model, the scoped services; also `Localization/L.PowerShell.cs` and the block "R1 PowerShell window" of `Resources/Strings*.resx` |
+| `src/AdMng.App/PowerShell` | `PowerShellWindow.xaml(.cs)`, `PowerShellEditor.xaml(.cs)`, `PowerShellEditorText.cs`, `PowerShellRuns.cs`, `StateCheckBox.cs`, `PowerShellGridWindow.xaml(.cs)`, `PowerShellSessionFactory.cs`, `WindowsPowerShellPolicySource.cs` | The window, the line editor and its text conversion, the pieces of a line, the trusted-mode switch, the grid window, the engine session of a window, the Windows source of the policies; also `SmokeTest.PowerShell.cs`, `powershell.config.json`, the registrations in `AppHost.cs`, `Services/DialogService.cs` and `Services/ToolWindows.cs` |
+| `tests/AdMng.PowerShell.Tests` | 25 files at the top (session, environment, language mode, host routing, guards, input guard, escapes, regex limit, history policy, syntax, completion, catalog, help, package licences, no files, engine boundary, script block logging, session commands, session ending, trusted mode off, default session state; `ChildProcess`, `ProcessStart`, `TestSupport`, `TestCommands`), `Reading/` (the read and window commands, with `ReadHarness`), `Lab/` (`PowerShellReadLabTests` with `PowerShellLabFixture`, 12.15) | The engine's tests, Linux and Windows (9) |
+| `tests/AdMng.PowerShell.Probe` | `Program.cs`, `EngineFolders.cs`, `ParallelJobChild.cs`, `ParallelRunspaceGate.cs`, `ScriptBlockLoggingProbe.cs` | The child process of the tests that need an environment set before the runtime starts ("no files", the parallel job, script block logging) |
+| `tests/AdMng.Presentation.Tests/PowerShell`, `tests/AdMng.App.UiTests/PowerShell`, `tests/AdMng.Core.Tests/PowerShell` | the view model, editor, scrollback, link finder, policy, actions, grid, registration and rules tests with `FakePowerShellSession` and `PowerShellHarness`; `PowerShellWindowUiTests`, `PowerShellEditorPartsTests`, `WindowsPowerShellPolicySourceTests`; `PowerShellGridTableTests` | The window's tests (Linux; Windows CI for the UI) |
 
 ## 9. Tests per layer
 
@@ -839,8 +846,8 @@ This is the plan of the parts; the files that exist are in the records of 12.1-1
   `LOCALAPPDATA`, `APPDATA`, `USERPROFILE`, `TEMP`, `TMP`, `TMPDIR` and `XDG_*` pointing at an empty folder and telemetry
   switched **on** in its environment runs two sessions, a script touching the formatter, module discovery, completion, syntax and
   the history policy, and the folder holds no file afterwards; the child reports the folders of its engine and the test asserts
-  that it watches each (on Windows also a snapshot of the user's own folders of the engine; 12.1, "What could not be verified on
-  Linux"); a **positive control** (an ordinary runspace of the SDK, both systems) leaves a file of the probe in the engine's cache
+  that it watches each (on Windows also a snapshot of the user's own folders of the engine; 12.0, part 1, *The "no files"
+  test*); a **positive control** (an ordinary runspace of the SDK, both systems) leaves a file of the probe in the engine's cache
   folder and, where the engine sends telemetry, `telemetry.uuid` (12.14), and the test must see them; the opt-in **module analysis cache proof** (`ADMNG_POWERSHELL_SLOW_TESTS=1`,
   about 40 s; set in the Windows CI job since the audit). The probe is not an xunit run on purpose (the first version started this
   test assembly as the child and took 18.6 s on the Windows runner). Its `Get-Module -ListAvailable` fails at once in the window,
@@ -917,15 +924,17 @@ What was open when the design was written and what became of it (the state at th
 
 ## 12. R1 as built
 
-Section 12.0 reads the whole of R1 as one text. Sections 12.1 to 12.4 are the records the four parts wrote when they were done (the source comments cite them by number), and 12.5 records part 5. Where a
-record says "not yet" or ends with a question, 12.0 says what became of it. 12.6 records the repair of the engine's security composition after the audit of R1, 12.7, 12.8 and 12.9 what three red teams found after it, 12.10, 12.11 and 12.13 the fixes of further findings of the audit, and 12.12 the fix of a parallel job that ended the process in CI; where they differ from 12.0-12.5, they win. The blocks win over the design above.
+Section 12.0 is the whole of R1 as built: what exists, how it works, the decisions of the five parts that built it (their records were
+the sections 12.1 to 12.5 until 0.16.1, audit DLR-10; they are folded into 12.0, and the source comments cite them as "12.0, part N"), the
+decisions that bind R2 and R3, the counts, what could not be verified and what is open. 12.6 records the repair of the engine's security
+composition after the audit of R1, 12.7, 12.8 and 12.9 what three red teams found after it, 12.10, 12.11 and 12.13 the fixes of further
+findings of the audit, 12.12 the fix of a parallel job that ended the process in CI, 12.14 to 12.16 the Windows CI of the audit fixes and
+two changes of 0.16.1; where they differ from 12.0, they win. The blocks win over the design above.
 
 ### 12.0 R1 in one text
 
-R1 is built. **Nobody has seen the window on a screen.** Sections 12.1 to 12.4 are the records the four parts wrote when they were
-done (the source comments cite them by number); this block is the whole in one text: what exists, how it works, the decisions that
-bind R2 and R3, the counts, what could not be verified and what is open. Where a record below says "not yet" or ends with a
-question, this block says what became of it.
+R1 is built. **Nobody has seen the window on a screen.** This block is the whole in one text; where a part's record said "not yet" or
+ended with a question, it says what became of it.
 
 **What exists.** *Tools > PowerShell...*, **Ctrl+Shift+P** and the command palette entry `tools.powershell` open one PowerShell window
 per connection window (a singleton per scope, key `tools:powershell`). It runs an embedded PowerShell 7.6.10
@@ -959,7 +968,7 @@ lines (one string changed in each language, one test) and this block.
 **How a command runs.** The editor model asks the engine (through `IPowerShellSession`, which names no PowerShell type) to tokenize,
 complete, decide whether the input is complete and whether a line may enter the history. *Enter* on a complete input makes the view
 model begin an operation on the status line (`OperationWrites.Other`) and call `RunAsync(script)`. On the session's pipeline thread the script
-runs as `script | Out-Default`, error stream merged, in the global scope of the window's runspace; AD Manager's commands read through the
+runs as `script | Write-AdmWindowOutput | Out-Default` (4.4), error stream merged, in the global scope of the window's runspace; AD Manager's commands read through the
 `ReadOnlyDirectoryReader` of the window's session (async, one object at a time, the pipeline's `StopToken`), the host turns everything written
 into items of a bounded channel (4096), `PumpAsync` hands them to the UI thread in batches, and `PowerShellOutputDocument` keeps the last 20,000 lines
 and finds the distinguished names. `Out-AdmGrid`, `Open-AdmObject` and `Export-AdmList` call back into the window through `IAdmWindowServices` (an adapter over
@@ -969,10 +978,10 @@ has the picture.
 
 **Decisions that bind R2 and R3** (each is detailed in the part that made it):
 
-1. *Contracts in Core, the engine App-only* (12.1 decision 1): `AdMng.Presentation` never references an engine project, the Watchdog package never has one
+1. *Contracts in Core, the engine App-only* (part 1, decision 1): `AdMng.Presentation` never references an engine project, the Watchdog package never has one
    (`EngineBoundaryTests` in source, a CI step on the publish output), and every consumer of the engine imports `PowerShellEngineConsumer.props` (the non-OSI `sni` packages).
-2. *The window context reaches a command through the window registry of its runspace* (12.6; until the audit through the host's `PrivateData`, 12.1 decision 2) and holds a
-   `ReadOnlyDirectoryReader` (12.1 decision 3). A command cannot write or reach the connector's credential. **R2's writes must come to a command the same way - a separate object of the context
+2. *The window context reaches a command through the window registry of its runspace* (12.6; until the audit through the host's `PrivateData`, part 1, decision 2) and holds a
+   `ReadOnlyDirectoryReader` (part 1, decision 3). A command cannot write or reach the connector's credential. **R2's writes must come to a command the same way - a separate object of the context
    that adds operations to the window's pending plan - never the session.**
 3. *The catalog is the one list* (`AdmCommands.Catalog`); `CommandCatalogTests` pins the ten names and allows the verbs Get, Search, Out, Open and Export, and the same test checks that
    there is no `AD:` drive and no `*-AD*` command. R2 changes the list and the verb test together; R3 flips the `AD:` assertion. `PowerShellRulesTests` pins that the window's presentation code names no
@@ -983,120 +992,31 @@ has the picture.
    fills it, replaces the `Import-Module` refusal by a command that checks it and decides what `InputGuard` does with `using module` of an allowed module. `Get-Credential` is refused and R1
    creates no `PSCredential`: R3's credential for the `ActiveDirectory` module is a decision the README still lists. A new command of R2 or R3 goes into the catalog or the allow-list, and
    the list in the test changes with it.
-6. *The formatted mode is text* (12.1 decision 4): the window shows the engine's formatting, so it has lines, not objects; the objects are real up to `Out-Default`. A count of objects needs a
+6. *The formatted mode is text* (part 1, decision 4): the window shows the engine's formatting, so it has lines, not objects; the objects are real up to `Out-Default`. A count of objects needs a
    field on `PowerShellRunEndItem` (open point below).
-7. *Read semantics R3 maps to* (12.2): identities are classified, the type of the command is part of the filter, values are typed by the program's own formatter, secrets are masked as the Attribute
+7. *Read semantics R3 maps to* (part 2): identities are classified, the type of the command is part of the filter, values are typed by the program's own formatter, secrets are masked as the Attribute
    Editor does and `Search-AdmObject` refuses to compare them, nested membership is the program's own query and **includes the nested groups** (`-ExcludeGroups` is what the AD module's `-Recursive`
    maps to), every filter is built by `AdmFilterBuilder` from `LdapFilter` (rule 3).
-8. *Status line, close question and notes* (12.3): a command is an operation with `OperationWrites.Other` (R2 sets `writes:` where the plan executes); the policy and trusted-mode notes are
+8. *Status line, close question and notes* (part 3): a command is an operation with `OperationWrites.Other` (R2 sets `writes:` where the plan executes); the policy and trusted-mode notes are
    one method (`UpdateLasting`) and a command's result covers them until it is closed; the policy note is in four places (status line, layout, first lines, the log copy as a mask).
 9. *The reserved place of the plan* is `PowerShellPendingPlanState` (`PendingPlan.IsVisible`, a collapsed `Border` named `PendingPlanArea` in `PowerShellWindow.xaml`): R2 fills it without changing the layout.
-10. *The editor is a `TextBox` that draws no text over a `TextBlock` that draws it in colours* (12.4 decision 2); newlines are `\r\n` in the box and `\n` in the model (`PowerShellEditorText`).
-11. *`Out-AdmGrid` is a window of its own* (12.4 decision 8), built from the object list's column, sort and density pieces; it is not `ObjectListViewModel`.
-12. *Published layout* (12.4 decision 1, ADR-0010): the single-file `AdMng.exe` runs the engine (no folder fallback was needed); `powershell.config.json` and `AdMng.PowerShell.dll-Help.xml` sit beside it
+10. *The editor is a `TextBox` that draws no text over a `TextBlock` that draws it in colours* (part 4, decision 2); newlines are `\r\n` in the box and `\n` in the model (`PowerShellEditorText`).
+11. *`Out-AdmGrid` is a window of its own* (part 4, decision 8), built from the object list's column, sort and density pieces; it is not `ObjectListViewModel`.
+12. *Published layout* (part 4, decision 1, ADR-0010): the single-file `AdMng.exe` runs the engine (no folder fallback was needed); `powershell.config.json` and `AdMng.PowerShell.dll-Help.xml` sit beside it
     (`ExcludeFromSingleFile`); the engine falls back to the program folder as `$PSHOME`; the help file is found through `AppContext.BaseDirectory`.
-13. *Nothing on disk* (12.1, 4.2): the engine's environment is set before its first use and a probe program shows that no file appears where its engine keeps files (on Linux observed; on Windows
+13. *Nothing on disk* (part 1, 4.2): the engine's environment is set before its first use and a probe program shows that no file appears where its engine keeps files (on Linux observed; on Windows
     not yet seen to pass; there the engine's AppLocker check writes and deletes two test files in `%TEMP%`); the only writes of the window are operator-requested exports.
 14. *A test seam:* `PowerShellSessionOptions.ExtraCommands` (internal) registers test-only commands outside the catalog.
 
-**Counts** (recounted by a script that reads the catalog, the git diff of the tests and both resx files; results of a local run on Linux):
+#### Part 1 – decisions and the engine
 
-| What | Number |
-|---|---|
-| Commands in the catalog | 10: 6 `Get-` (`Get-AdmVersion` among them), `Search-`, `Out-`, `Open-`, `Export-`; no write verb |
-| Strings | 92 keys in each of `Strings.resx` and `Strings.pl.resx`: 75 `PowerShell.*`, 16 `PowerShellGrid.*`, 1 `Commands.PowerShell`; 91 constants in `L.PowerShell.cs` |
-| Engine tests (`AdMng.PowerShell.Tests`, Linux and Windows) | 239 at the end of R1: 237 passed, 2 skipped by design on each platform (Linux: the Windows-only execution-policy test and the opt-in 40 s cache proof; Windows: the Unix-only positive control and the same opt-in proof). 373 after the repair of 12.6: on Linux 370 passed and 3 skipped (the two above and the Windows-only authorization-manager test). 426 after 12.7 (+11 `RegexLimitTests`, +41 `HistoryPolicyTests` cases, +1 `EscapeTests`): on Linux 423 passed, the same 3 skipped. 461 after 12.8 (+25 `HistoryPolicyTests` cases, +4 `RegexLimitTests`, +4 `PowerShellSessionTests`, +2 `EscapeTests`): on Linux 458 passed, the same 3 skipped. 497 after 12.9 (+21 `HistoryPolicyTests` cases, +11 `InputGuardTests`, +3 `EscapeTests`, +1 `SyntaxTests`): on Linux 494 passed, the same 3 skipped. 523 after 12.10 (+16 `TrustedModeOffTests`, +10 `SessionEndingTests`). 611 after 12.11 (+45 `HistoryPolicyTests` cases, +8 `HostRoutingTests`, +7 `CommandTextTests`, +6 `PowerShellSessionTests`, +3 `CompletionTests`, the rest in the read and window command tests): on Linux 608 passed, the same 3 skipped. 617 after 12.12 (+6 `EscapeTests`): on Linux 614 passed, the same 3 skipped. 618 after 12.13 (+1 `ScriptBlockLoggingTests`; the test of the shipped file in `EngineBoundaryTests` changed, not added): on Linux 615 passed, the same 3 skipped |
-| Presentation tests (Linux) | 253 in `AdMng.Presentation.Tests.PowerShell` (one of them is part 5's test that the window's first lines name the guide), +1 in `ShellViewModelTests`; the project has 3,920. 256 after 12.8 (+3 `PowerShellWindowRunTests`: a run the engine left); the project has 3,952 |
-| Core tests (Linux) | 8 of `PowerShellGridTableTests`, 10 cases of `LdapFilter.Pattern` / `EqualBinary`; the project has 5,544 |
-| Lab tests against Samba | 5 (`PowerShellReadLabTests`), skipped without `ADMNG_TEST_LDAP_*`, run by the CI lab job |
-| UI tests (Windows only) | 25 test methods (+6 data rows): 20 of the window, 5 of the editor's parts; the lists of `XamlSourceTests`, `HostTests`, `DesignTokenTests` |
-| Published app | `SmokeTest.PowerShell.cs`: a runspace, `1 + 1`, `Get-AdmVersion`, the ten commands, `Import-Module` refused, the help of a command, since 12.6 the number of the session's commands against the allow-list and the window's `ForEach-Object`, and since 12.7 the time limit of regular expressions (in effect, and a backtracking match caught); both windows rendered in both languages |
-| Sizes (`-r win-x64 --self-contained -p:PublishSingleFile=true`, MB = 10^6 bytes) | `AdMng.exe` 143.5 -> 181.9 MB (+38.4 MB; CI prints 173.5, which is MiB); publish folder 164.7 -> 204.3 MB (+39.6 MB); CI artifact 68.8 -> 82.4 MB (+13.6 MB); the base is the commit of 0.16.0 |
-
-**Checks at the end of R1.** `dotnet build AdMng.slnx -c Release`: 0 warnings, 0 errors. `dotnet test` of `AdMng.PowerShell.Tests`, `AdMng.Presentation.Tests` and `AdMng.Core.Tests`: all pass (numbers above).
-`tools/release/release.sh check`, `python3 tools/icon/build-icon-set.py --check` and `python3 tools/docs/check_docs.py`: OK. The last Windows CI run before part 5 (run 43927187726, head `75b100af`) was green on every job, including
-the published-app smoke test that starts the engine and the two CI steps that check the published layout (no `sni*.dll`, the config and help files present) and the Watchdog package (no engine).
-*After the audit (W-12, DLR-3):* the smoke test asserted neither `$PSHOME` nor which config file is in effect, never ran the policy reads, and `release.yml` had none of the two layout checks while
-its zip takes only the top-level files of the publish folder (no `runtimes\` sub folders) - a layout no test ran. Now the smoke test asserts that `$PSHOME` is the folder the program reads the
-engine's configuration from (`PowerShellEnvironment.EngineHome`) and, in the single file, the folder of `AdMng.exe` with its `powershell.config.json`; it reads the policies once with
-`WindowsPowerShellPolicySource` (must not throw) and, over a user's file simulated in memory that turns the three logs on, the program's file must decide each of them unless a Group Policy
-does (since D-B the transcription and the module logging, and never script block logging, 12.13). `release.yml` runs the layout check after the publish, smoke-tests the **unpacked zip** (with the layout check of the files that ship) and checks the `admng-watchdog` .deb for the engine;
-the CI's Linux package job runs that .deb check too. `IPowerShellWindowActions` is in the per-connection list of `HostTests`. The release workflow was not run (release 0.16.0 is on hold).
-
-**What could not be verified, and why it should still be right.**
-
-- *Nobody has seen the window.* The coloured layer under the transparent box (alignment with the caret), the selection and caret in every theme, High Contrast (the colours collapse to the text colour), the
-  completion popup near the edge of the screen, 125-200 % scaling, the narrow widths of the grid window, the width of the output in characters with a scroll bar, a screen reader (the completion list is not announced).
-  The UI tests drive the real window over the real engine and a fake directory and found one binding error; a person has not looked.
-- *Policies under a real GPO.* The registry keys and the rules come from the engine's decompiled code (`Utils.GetPolicySetting`, audit W-02) and the documented templates, and the reader's rules are tested on Linux;
-  the Windows source is tested against a throwaway key of the current user (`WindowsPowerShellPolicySourceTests`, Windows CI). Whether the note matches what the engine records under a real GPO has not been seen.
-- *WDAC / AppLocker.* The lockdown probe is `SystemPolicy.GetSystemLockdownPolicy()` and its mapping is tested with a fake; the engine under a real lockdown has not been run.
-- *`PSModuleAnalysisCachePath` = `NUL\ModuleAnalysisCache` on Windows* (a relative path there, 4.2). The opt-in 40 s proof (`ADMNG_POWERSHELL_SLOW_TESTS=1`) was run on Linux only at first; the Windows CI job sets it since the audit,
-  and it passed there from the CI of 151aff46 on; auto-loading is off, which stops the cache being written by discovery, and the path is the second line of defence.
-- *The "no files" test on Windows.* Its first Windows run (CI of 5cfead9c) failed its positive control, which showed that the test had not watched where the child's known-folder answers point; the
-  test now asks the child's engine for its folders and asserts that it watches each (12.1, "What could not be verified on Linux"); the window's test passed on Windows from the CI of 151aff46 on, and its positive control expected a file that the Windows engine does not write on the runner (12.14).
-- *A real Windows Server AD.* The commands ran over `FakeDirectorySession` and the Samba lab; the lab has no Windows-only behaviour (a hidden attribute, ranged retrieval differences, the DC's computed `msDS-User-Account-Control-Computed`).
-- *Running `AdMng.exe` as a person would.* The CI starts it with `--smoke-test` and the UI tests; the first runspace took 523-791 ms there and the second 9-12 ms.
-
-**Deviations from the owner's brief** (the owner delegated the decisions D1-D9; these are the places where the build differs from the text, with the reason):
-
-1. *No object items in the formatted mode and no "N objects"* - the window shows the engine's formatted text (the console model); `PowerShellRunEndItem` carries `HadErrors`, not a count (12.1, 12.3).
-2. *"All MIT" became "all OSI-approved"* - four `sni` packages (Microsoft .NET Library licence) are excluded with a test; a script in the trusted mode that uses `System.Data.SqlClient` finds no `sni.dll` (ADR-0010).
-3. *The size*: `AdMng.exe` grew by +38.4 MB uncompressed (the README's 19 / 54 MB were estimates; an empty program measured +17.0 / +48.4 MB, part 1).
-4. *`Out-AdmGrid` opens a window of its own*, not the program's object list (D6; 12.4 decision 8).
-5. *The policy types are in Presentation*, not Core (12.3 decision 1); the raw reader interface is `IPowerShellPolicySource`.
-6. *A weaker script-file guard on Linux* (12.6): a script file called by name or path is not found there either, but the engine asks no authorization manager on Linux, so one obtained
-   as a command object from `Get-Command` inside a script block runs (the window is Windows only).
-7. *`Get-AdmGroupMember -Recursive` includes the nested groups* (the program's *All (nested)* list) instead of the leaves `Get-ADGroupMember -Recursive` returns; `-ExcludeGroups` gives that.
-8. *The operator-readable secrets are shown* (the clear-text LAPS password, a BitLocker recovery password): "as the Attribute Editor" was read literally; the guide and the policy note warn.
-9. *The editor is a `UserControl`* with a `TextBox` for editing (12.4 deviation 2), and the monospace font is a new design token `Ad.Font.Mono`.
-10. *Extra commands and parameters beyond D4:* `Get-AdmVersion`, `-ExcludeGroups`, `-ObjectClass`, `-Match`, the identity forms `<GUID=...>` and `<SID=...>`.
-11. *Parts of the README's "Security and data" are promises of later stages*: the window rejecting `Start-Transcript` without `-Path` was not built in R1; it was built after the audit (12.6).
-
-**Open for R2** (writes through the change plan):
-
-- the write commands (`Set-AdmObject`, `New-AdmUser`, ... the names the README reserves) as commands of the catalog that add operations to the window's pending plan, with the object of the context that carries them (decision 2);
-- the panel in `PendingPlanArea` (count, *Preview...*, *Execute*, *Clear*) and `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan` (the last only opens the preview); execution through `IChangePlanner` / `IBatchExecutor` with audit, report, retry and rollback, and `writes:` set on the status line;
-- passwords in write commands only as `SecureString` or generated by the program; a warning before `-AsPlainText` (the history already refuses such a line);
-- copying an operation from the history of equivalent PowerShell commands into the window;
-- `CommandCatalogTests` (names, verbs), `PowerShellRulesTests` (no write API in the presentation code) and `EngineBoundaryTests` change together with the commands.
-
-**Open for R3** (RSAT modules):
-
-- `CommandGuards.AllowedModules` and the `Import-Module` command; the `ActiveDirectory` and `GroupPolicy` modules pointed at the window's DC (`$PSDefaultParameterValues`), the read-only `AD:` drive, the translated write commands and the refusals;
-- the two README questions: which RSAT write commands to translate, and the window's credential for the `ActiveDirectory` module (a `PSCredential` in a script's reach reveals the password in every language mode);
-- ADWS exists only on Windows Server (the Samba lab has none), the `GroupPolicy` module and the Windows PowerShell compatibility layer (`powershell.config.json` already sets `DisableImplicitWinCompat`);
-- snippets saved in the settings (only code typed by the operator); track C reuses the same engine.
-
-**Open in R1 itself** (small, none blocks R2):
-
-- the stage S readiness item for the PowerShell policies and the language mode: not built; `PowerShellPolicyReader` over `WindowsPowerShellPolicySource` and `PowerShellPolicyNotes` are ready to be reused, and it is a new row with its strings and a test;
-- "N objects" in the status line (an engine count), `LockedOut` with the domain's lockout duration, members by primary group in `Get-AdmGroupMember`;
-- the completion list is not announced to a screen reader; `Out-AdmGrid` has no `-PassThru` / `-Wait`; whether the grid should become a tab of the main window;
-- the Windows checks listed above (policies under a real GPO, WDAC, the `NUL` cache path);
-
-**Questions that remain for the owner.**
-
-1. Should a person look at the window on Windows (light, dark, High Contrast, 125-200 % scaling, a screen reader) before it is announced in a release? The release draft says nobody has.
-2. Is an all-users `powershell.config.json` beside `AdMng.exe` acceptable to the operators' security teams? It turns off the transcription and the module logging that a user's file turned on; a computer policy still wins and the window says so. Script block logging it leaves to Windows and Group Policy (D-B, 12.13).
-3. Should the behaviour under a real WDAC / AppLocker and a real recording GPO get a pilot on a managed machine before R2 adds writes?
-4. Should `sni.dll` be offered in some OSI-compatible way for trusted-mode scripts that need SqlClient, or is the documented limit enough?
-5. Should the operator-readable secrets (LAPS, BitLocker) be masked in the window too (one line in `AdmValueConverter`; the Attribute Editor would then differ), or is the warning enough?
-6. `Start-Transcript` without `-Path` is refused since 12.6, and with `-Path` it writes the named file (the README: "transcription only to an explicitly specified file"), while every
-   other file writer except `Export-AdmList` is gone from the window. Should transcription to a named file stay, or be refused like the others?
-7. The flaky connector timeout and DNS tests of the Windows runner (fixed twice in the CI history by widening bounds) may need a shared helper.
-
-### 12.1 Part 1 – decisions and the engine
-
-**What exists.** The decisions D1–D9 on paper (ADR-0010 in Polish and English, this note, the README pair's "Decided" section,
-the index, the `CLAUDE.md` layout rows) and the engine: `src/AdMng.PowerShell` (`PowerShellSession` with the custom host, the
-output channel and the stop logic; `PowerShellEnvironment`; the lockdown probe; `AdmCmdlet`, `AdmWindowContext`, `AdmCommands`,
-`Get-AdmVersion`; `CommandGuards`; `PowerShellHistoryPolicy`; `PowerShellSyntax`; completion), the contracts in
-`src/AdMng.Core/PowerShell` (`IPowerShellSession`, the output items, completion, syntax spans, the enums), the package
-(`Microsoft.PowerShell.SDK` 7.6.10 in `Directory.Packages.props`, with the four excluded `sni` packages and
-`PowerShellEngineConsumer.props`) and `tests/AdMng.PowerShell.Tests` (128 tests: 126 run, 2 skipped by design – the Windows
-execution policy and the opt-in 40 s cache proof) with the child-process program `tests/AdMng.PowerShell.Probe`. At that time nothing was visible to the operator (`AdMng.App` did not reference the
-engine until part 4, and there was no release note); 12.0 has the whole.
+The decisions D1–D9 on paper (ADR-0010 in Polish and English, this note, the README pair, the index, the `CLAUDE.md` layout rows)
+and the engine: `src/AdMng.PowerShell` (the session with the custom host, the output channel and the stop logic; the environment; the
+lockdown probe; `AdmCmdlet`, `AdmWindowContext`, `AdmCommands`, `Get-AdmVersion`; the guards; the history policy; the syntax;
+completion), the contracts in `src/AdMng.Core/PowerShell` (new Core code the task did not name), the package
+(`Microsoft.PowerShell.SDK` 7.6.10 in `Directory.Packages.props`, the four excluded `sni` packages and `PowerShellEngineConsumer.props`)
+and `tests/AdMng.PowerShell.Tests` with the child-process program `tests/AdMng.PowerShell.Probe` (one more project: a child process is
+the only way to set `HOME` and the like before the runtime starts). Nothing was visible to the operator until part 4.
 
 **Decisions of part 1 that the later parts follow** (each with its reason):
 
@@ -1108,7 +1028,8 @@ engine until part 4, and there was no release note); 12.0 has the whole.
    object has no public member (a test asserts `Get-Member` shows none). No static registry, no variable.
 3. *The context holds a `ReadOnlyDirectoryReader`* (built by `AdmWindowContext`, so the engine decides it, not the caller):
    there is no write method and no cast back to the session.
-4. *The formatted mode is `script | Out-Default` with the error stream merged into it*, like the console host; text arrives
+4. *The formatted mode is `script | Out-Default` with the error stream merged into it* (since the audit, PS-06,
+   `script | Write-AdmWindowOutput | Out-Default`, 4.4), like the console host; text arrives
    through the host's `Write*` methods. The information stream needs no item of its own (`Write-Information` and `Write-Host`
    both arrive as Output text; overriding `WriteInformation` duplicated every `Write-Host`).
 5. *Object mode* (`RunObjectsAsync`) is on the session class, not on the Core interface: it serves the tests of part 2 and
@@ -1138,76 +1059,51 @@ engine until part 4, and there was no release note); 12.0 has the whole.
 | `[pscustomobject]@{}` and any method call on a non-core type fail in ConstrainedLanguage in 7.6.10. | The guide of part 5. |
 | `Get-Process`, `Get-ChildItem`, `Format-*`, `Out-String`, `Select-Object` calculated properties, `New-Object PSObject -Property` work in ConstrainedLanguage. | The guide. |
 
-**Checks run.** Linux: `dotnet build AdMng.slnx -c Release` – 0 warnings, 0 errors; `dotnet test tests/AdMng.PowerShell.Tests` –
-126 passed, 2 skipped (128); the opt-in cache proof passed (41 s: the control's cache file appeared, the window's session wrote
-none); a mutation check (the file-completion filter removed) made the completion test fail; `release.sh check`,
-`build-icon-set.py --check` and `check_docs.py` – OK. **The first Windows CI run** of the engine tests (128 passed, 2 skipped,
-2 failed) found two mistakes of the tests, not of the engine: the pipe test listed `\\.\pipe\PSHost.*` of every process on
-the runner (the `pwsh` that runs the CI step has one) – it now counts only the pipes with its own process id – and the
-PSReadLine test counted the modules *available* on disk (the runner has PSReadLine installed: listing it is fine, loading it is
-what is refused). The same run showed that the "no files" test started the test assembly as its child process and took 18.6 s (the slowest test of
-the whole run); with the small `AdMng.PowerShell.Probe` program it still took 29.5 s in one run and timed out at 120 s in another
-run of the same commit: the cause is `Get-Module -ListAvailable`, which on a Windows runner analyses the hundreds of modules of
-the image (and writes to folders the test cannot watch anyway), so the probe skips that listing on Windows. The engine tests
-themselves (session, host, language mode, guards, completion, catalog, `sni`, the "no files" child) passed on Windows at their
-first run.
-The result of the last Windows run is recorded in the report of the part.
+**The first Windows run** of the engine tests found two mistakes of the tests, not of the engine: the pipe test now counts only the
+`\\.\pipe\PSHost.*` pipes with its own process id (the `pwsh` of the CI step has one), and the PSReadLine test asserts that the module
+is not loaded (the runner has it installed: listing it is fine). The probe skips `Get-Module -ListAvailable` on Windows: on a runner it
+analyses the hundreds of modules of the image (29.5 s in one run, a 120 s time-out in another) and writes to folders the test cannot
+watch anyway.
 
-**What could not be verified on Linux, and why it should still be right.**
+**The "no files" test, as it is after the audit (TI-1, W-11).**
 
-- *Windows behaviour of the engine setup:* `PSModuleAnalysisCachePath=NUL\ModuleAnalysisCache` (the engine swallows an unwritable path on Linux; the
-  proof test runs in the Windows CI job since the audit, `ADMNG_POWERSHELL_SLOW_TESTS=1`, and passed there from the CI of 151aff46 on), `InitialSessionState.ExecutionPolicy =
-  Restricted` and whether it is the process environment variable `PSExecutionPolicyPreference` (a Windows-only test asserts
-  `Get-ExecutionPolicy` is `Restricted`), the STA apartment with `ReuseThread`, the absence of `\\.\pipe\PSHost.*` (the Linux run
-  cannot show the pipe exists in the first place – a plain runspace creates none there; the Windows run is the proof), and the
-  real `SystemPolicy` probe under WDAC/AppLocker (the engine's own behaviour under lockdown is the README's "to be confirmed on
-  a machine with WDAC").
-- *The "no files" test on Windows* only watched what an environment variable moves (`TEMP`, `TMP`); the engine's files there go
-  to known folders (`%LOCALAPPDATA%`), which a variable does not redirect, and its positive control was skipped - so the Windows
-  run passed whatever the engine did (audit TI-1). *After the audit:* the child reports where its engine keeps files of its own -
-  the engine's `Platform.CacheDirectory` (`telemetry.uuid`, the module analysis cache, startup data) and `Platform.ConfigDirectory`
-  (the user's `powershell.config.json`, profiles, modules), read from the engine itself, on Windows also Windows PowerShell's
-  `%LOCALAPPDATA%\Microsoft\Windows\PowerShell` (its module analysis cache), `%APPDATA%\Microsoft\Windows\PowerShell`
-  (PSReadLine) and `Documents\WindowsPowerShell`, found as the engine finds a folder (`DoNotVerify`), and the temporary folder
-  (`tests/AdMng.PowerShell.Probe/EngineFolders.cs`) - and the test asserts that it watches each of them: below the child's folder,
-  or, on Windows, in a snapshot (length, time written) of the user's own folders of the same kinds taken before and after the run,
-  which must show no new or changed file; the temporary folder must be the child's. A `FileSystemWatcher` on the child's folder
-  catches a file made and deleted during the run, and on Windows the only ones allowed are the two
-  `__PSScriptPolicyTest_<random>.ps1` / `.psm1` of the engine's AppLocker check (`SystemPolicy.GetAppLockerPolicy`, decompiled
-  7.6.10: written with a comment line and deleted at once, once per process; audit W-11). The positive control is the same on both
-  systems: an ordinary runspace of the SDK, telemetry on, whose first command writes the engine's `telemetry.uuid` into the engine's
-  cache folder when the engine sends telemetry (on Windows only when Windows' diagnostic data setting allows it too, 12.14), where the
-  probe also writes a file of its own; what was written must be seen where the test watches (`telemetry.uuid` only when it is new
-  there), and the test removes what the control made in a real folder. The first Windows run of the control (CI of
-  5cfead9c) failed: it wrote its file into the folder `[Environment]::GetFolderPath('LocalApplicationData')` named in the child,
-  and the snapshot of the user's real folder did not see it - so the child's variables do move at least that answer of the
-  known-folder API (probably through `USERPROFILE`, or .NET's fallback to `LOCALAPPDATA` when the folder is missing; not looked
-  into further), and the test now assumes neither and asks the engine. The collection runs alone. On Linux every folder the child
-  reports is below its folder; the watcher sees only the runtime's diagnostic socket and debug pipes, gone by the end, and what
-  stays is one empty folder, `powershell` (the engine's cache folder, made at its start - a folder, no file). On Windows the
-  window's test, with the snapshot of the user's folders, passed from the CI of 151aff46 on (the test prints the child's folders);
-  the control failed there only on `telemetry.uuid` (12.14).
-- *Whether the engine reads `PowerShellPolicies` from `powershell.config.json` on Windows* next to the registry; the D7 reader
-  will read both, so the note is right either way.
-- *The single-file layout:* where `$PSHOME` points and whether the four modules are found (part 4) - settled in 12.4 decision 1: the single file runs the engine and `$PSHOME` is the program folder.
+*Before the audit* the test on Windows only watched what an environment variable moves (`TEMP`, `TMP`); the engine's files there go
+to known folders (`%LOCALAPPDATA%`), which a variable does not redirect, and its positive control was skipped - so the Windows
+run passed whatever the engine did (audit TI-1). *After the audit:* the child reports where its engine keeps files of its own -
+the engine's `Platform.CacheDirectory` (`telemetry.uuid`, the module analysis cache, startup data) and `Platform.ConfigDirectory`
+(the user's `powershell.config.json`, profiles, modules), read from the engine itself, on Windows also Windows PowerShell's
+`%LOCALAPPDATA%\Microsoft\Windows\PowerShell` (its module analysis cache), `%APPDATA%\Microsoft\Windows\PowerShell`
+(PSReadLine) and `Documents\WindowsPowerShell`, found as the engine finds a folder (`DoNotVerify`), and the temporary folder
+(`tests/AdMng.PowerShell.Probe/EngineFolders.cs`) - and the test asserts that it watches each of them: below the child's folder,
+or, on Windows, in a snapshot (length, time written) of the user's own folders of the same kinds taken before and after the run,
+which must show no new or changed file; the temporary folder must be the child's. A `FileSystemWatcher` on the child's folder
+catches a file made and deleted during the run, and on Windows the only ones allowed are the two
+`__PSScriptPolicyTest_<random>.ps1` / `.psm1` of the engine's AppLocker check (`SystemPolicy.GetAppLockerPolicy`, decompiled
+7.6.10: written with a comment line and deleted at once, once per process; audit W-11). The positive control is the same on both
+systems: an ordinary runspace of the SDK, telemetry on, whose first command writes the engine's `telemetry.uuid` into the engine's
+cache folder when the engine sends telemetry (on Windows only when Windows' diagnostic data setting allows it too, 12.14), where the
+probe also writes a file of its own; what was written must be seen where the test watches (`telemetry.uuid` only when it is new
+there), and the test removes what the control made in a real folder. The first Windows run of the control (CI of
+5cfead9c) failed: it wrote its file into the folder `[Environment]::GetFolderPath('LocalApplicationData')` named in the child,
+and the snapshot of the user's real folder did not see it - so the child's variables do move at least that answer of the
+known-folder API (probably through `USERPROFILE`, or .NET's fallback to `LOCALAPPDATA` when the folder is missing; not looked
+into further), and the test now assumes neither and asks the engine. The collection runs alone. On Linux every folder the child
+reports is below its folder; the watcher sees only the runtime's diagnostic socket and debug pipes, gone by the end, and what
+stays is one empty folder, `powershell` (the engine's cache folder, made at its start - a folder, no file). On Windows the
+window's test, with the snapshot of the user's folders, passed from the CI of 151aff46 on (the test prints the child's folders);
+the control failed there only on `telemetry.uuid` (12.14).
 
-**Deviations from the task text.** (1) No `Object` item in the formatted mode: results are shown as the engine's formatted
-text (the console model); an `Object` item exists in object mode only (decision 5). (2) The end item carries `HadErrors`
-instead of an error count. (3) The 85-package license check found four packages (`sni`) that are not OSI approved – excluded,
-with a test, instead of "all MIT" (ADR-0010 "Package licenses"). (4) The README's 19 / 54 MB measured as +17 / +48 MB.
-(5) `AdMng.Core/PowerShell` (the contracts) is new Core code, not named in the task. (6) The tests start a probe program of their own (`tests/AdMng.PowerShell.Probe`, one more project in the solution); a child
-process is the only way to set `HOME` and the like before the runtime starts.
+What else part 1 could not see on Linux (the Windows CI job is the proof): `InitialSessionState.ExecutionPolicy = Restricted` (a
+Windows-only test asserts `Get-ExecutionPolicy`), the STA apartment with `ReuseThread`, the absence of `\\.\pipe\PSHost.*` (a plain
+runspace creates none on Linux), the `NUL\ModuleAnalysisCache` path (12.0, *What could not be verified*) and the real `SystemPolicy`
+probe under WDAC / AppLocker.
 
-**Open questions for the next parts, and what became of them.** Where the grid takes its columns from: the grid is a window of its own built from the object list's column, sort and density pieces (12.4 decision 8). How the window shows a
-stream's text: lines with a glyph column for errors, warnings and notes and the theme's colours (12.4 decision 6). Whether `Out-AdmGrid` posts a table through the context or calls a window service: a window service,
-`IAdmWindowServices`, adapted over `PowerShellWindowActions` (12.4 decisions 9 and 10). Whether the stage S readiness item fits: not built (12.0).
-
-### 12.2 Part 2 – the read commands
+#### Part 2 – the read commands
 
 **What exists.** `Get-AdmObject`, `Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`, `Get-AdmGroupMember` and `Search-AdmObject`
 in `src/AdMng.PowerShell/Commands/` (plain `PSCmdlet`s over `AdmReadCmdlet` / `AdmSearchCmdlet`, registered in `AdmCommands.Catalog`),
 the reading code in `Reading/` (`AdmIdentity`, `AdmFilterBuilder`, `AdmProjection`, `AdmObjectProjector`, `AdmValueConverter`,
-`AdmGroupMembers`, `AdmSearchPlan`, `AdmErrors`), the completers in `Completion/`, the default display in `Formats/AdmFormats.cs`, the
+`AdmGroupMembers`, `AdmSearchPlan`, `AdmErrors`; `AdmText` since the audit), the completers in `Completion/`, the default display in `Formats/AdmFormats.cs`, the
 help in `Help/AdMng.PowerShell.dll-Help.xml`, and in Core `LdapFilter.Pattern` and `LdapFilter.EqualBinary`. `Out-AdmGrid`,
 `Open-AdmObject` and `Export-AdmList` are part 4 (they need the window). No command writes (D9): the catalog test lists exactly
 `Get-AdmVersion` and these six, its verb check allows only `Get`, `Search`, `Out`, `Open` and `Export`.
@@ -1325,31 +1221,21 @@ help in `Help/AdMng.PowerShell.dll-Help.xml`, and in Core `LdapFilter.Pattern` a
     example, when a parameter has no description or when the help lists a parameter the command does not have. The XML is the source (it was generated once from
     the commands' metadata and written by hand after that). In a **single-file** `AdMng.exe` `Assembly.Location` is empty, the file is not found and `Get-Help` falls back to the
     engine's generated syntax without descriptions and examples – part 4 decides whether the publish layout puts the file beside `AdMng.exe` (then
-    `HelpFilePath` must look in `AppContext.BaseDirectory`) - it does, and it does (12.4 decision 1).
+    `HelpFilePath` must look in `AppContext.BaseDirectory`) - it does, and it does (part 4, decision 1).
 14. *The engine project references no new package and the lab tests reference the engine:* `tests/AdMng.Directory.IntegrationTests` got a project reference
     to `AdMng.PowerShell` and the `PowerShellEngineConsumer.props` import (the lab job restores the PowerShell SDK too). 12.15 moved the lab
     tests to `AdMng.PowerShell.Tests/Lab` and dropped the reference.
 
-**Tests** (all on Linux): `AdMng.PowerShell.Tests` – `Reading/GetAdmCommandsTests` (identities of every kind, filters, properties, errors, pipeline, language mode),
-`GroupMemberAndSearchTests` (direct, nested, cycle, ranged, a hostile-value table), `ValueComparisonTests` (**1000 generated objects, every attribute
-compared with `AttributeFormatter` / `SecretAttributes`**: more than 15,000 values; it also runs in another time zone – a mutation to UTC dates fails it),
-`StreamingAndSessionTests` (lazy 100,000-object reader, stop, one session, no write, no `-Server`/`-Credential`), `ErrorsDisplayAndCompletionTests`, and
-`CommandHelpTests`; `AdMng.Core.Tests` – `LdapFilter.Pattern`/`EqualBinary`; `AdMng.Directory.IntegrationTests/Integration/PowerShellReadLabTests` (in `AdMng.PowerShell.Tests/Lab` since 12.15) against the
-Samba lab (the administrator with typed values, a filter compared with a session search, an escaped value `Łukasz (Kraków)*\` among decoys, nested groups with a cycle, a missing object
-and a missing base). Mutation checks done: unescaped filter values (10 of 20 fail), a command that buffers the result set (3 of 8 fail), dates in UTC (1 of 6 fails
-in another time zone).
+**Tests** (Linux): `Reading/GetAdmCommandsTests`, `GroupMemberAndSearchTests` (direct, nested, cycle, ranged, a hostile-value
+table), `ValueComparisonTests` (**1000 generated objects, every attribute compared with `AttributeFormatter` / `SecretAttributes`**,
+more than 15,000 values, also in another time zone), `StreamingAndSessionTests`, `ErrorsDisplayAndCompletionTests`, `CommandHelpTests`;
+`LdapFilter.Pattern` / `EqualBinary` in `AdMng.Core.Tests`; the five lab tests `PowerShellReadLabTests` against Samba (since 12.15 in
+`AdMng.PowerShell.Tests/Lab`): the administrator with typed values, a filter compared with a session search, an escaped value
+`Łukasz (Kraków)*\` among decoys, nested groups with a cycle, a missing object and a missing base. Only Windows shows the table of a
+long DN, the `TimeZoneInfo.Local` conversions on Windows and the completer's nested pipeline in the STA runspace (the completion test
+runs in the Windows job).
 
-**What could not be verified on Linux, and why it should still be right.** The Windows run of the new tests is the last push's CI run (recorded in the report of the
-part). Things only Windows can show: the table of a long DN (`…` is the engine's own ellipsis, the same on both systems); `TimeZoneInfo.Local` conversions (the same
-call as the program's formatter); the help file when the engine runs from a published folder (above); and the completer's nested pipeline in the STA runspace of Windows
-(the engine's `ThreadOptions = ReuseThread` is the same on both systems; the completion test runs in the Windows job).
-
-**Open questions for the next parts, and what became of them.** (1) Part 3: the DN link finder and the `…` of a cut table (decision 10) - settled in 12.3 decision 12. (2) Part 4: where the help file goes in the
-published layout (decision 13) - beside `AdMng.exe` (12.4 decision 1); whether `Out-AdmGrid` takes its columns from the objects' properties (`DistinguishedName` is the first one on every object, the attribute
-properties follow in request order) - it does (12.4 decision 9). (3) Whether `LockedOut` should use the domain's lockout duration like the list (it needs a read of the domain head; the
-DC's computed flag is used when it is returned) - still open (12.0). (4) `Get-AdmGroupMember` does not list the members whose primary group it is (as the Members tab does not) - kept, open for the owner (12.0).
-
-### 12.3 Part 3 - the window's view model, the line editor's model and the policies
+#### Part 3 – the window's view model, the line editor's model and the policies
 
 **What exists.** Everything of the window that is not WPF, in `src/AdMng.Presentation/PowerShell/` (namespace
 `AdMng.Presentation.PowerShell`), tested on Linux with a fake engine session (220 tests in `tests/AdMng.Presentation.Tests/PowerShell`, 8 more of the grid table in `tests/AdMng.Core.Tests/PowerShell`):
@@ -1365,40 +1251,22 @@ DC's computed flag is used when it is returned) - still open (12.0). (4) `Get-Ad
 | `IPowerShellWindowActions` (+ `AdMng.Core.PowerShell.PowerShellGridTable`) | What `Out-AdmGrid`, `Open-AdmObject` and `Export-AdmList` call back into (App implements). |
 | `PowerShellServices`, `AddAdMngPowerShell()`, `IDialogViewModelFactory.CreatePowerShell()` | The scoped services of a window and its creation. |
 
-**What part 4 implements and binds** (the whole list; nothing else of the window is missing):
+How part 4 binds it: the factory builds the engine session from a `PowerShellSessionRequest` (the directory session becomes `new
+AdmWindowContext(request.Directory, request.ApplicationVersion)`, `Culture` and `OutputWidth` go to the options, the real lockdown probe
+is the default); `AddAdMngPowerShell()` (called by `AddAdMngPresentation`) builds `PowerShellServices` from whatever is registered, so a
+host that registers nothing still works – the window says "This installation has no PowerShell engine."; the three window commands call
+`IPowerShellWindowActions` through the engine's `IAdmWindowServices` **on the pipeline thread** with the pipeline's token
+(`ShowInGridAsync` with a `PowerShellGridTable`, `OpenObjectAsync` with a DN, `ExportListAsync` with a path or `null` for *Save As* – the
+host writes CSV through `ICsvCodec.Write(..., protectFormulas: true)` and `CsvFiles.WriteAsync`, delimiter
+`CsvFiles.ListSeparator(regional culture)` when none is given); the view binds the action button (`Command="{Binding RunCommand}"`,
+`CancelCommand="{Binding StopCommand}"`, `IsRunning="{Binding IsRunning}"`, `IsCancelling="{Binding Status.IsCancelling}"`),
+`Output.Lines` (`Kind` chooses the colour and the glyph, a run with `IsLink` executes `OpenObjectCommand`, `DroppedNote` above the
+list), the switch (`IsChecked` one way from `IsTrustedMode`, `ToggleTrustedModeCommand`, `TrustedModeDisabledReason` as its tool tip),
+the empty `PendingPlan` area and `SetOutputWidth(characters)`.
 
-1. *Register* `IPowerShellSessionFactory` (creates the engine's `PowerShellSession` from a `PowerShellSessionRequest`: the directory session
-   becomes `new AdmWindowContext(request.Directory, request.ApplicationVersion)`, `Culture` and `OutputWidth` go to the options, the real lockdown probe is the default),
-   `IPowerShellPolicySource` (the registry and the files, below) and `IPowerShellWindowActions` (scoped: it needs the window's dialogs and
-   the grid). `AddAdMngPowerShell()` (called by `AddAdMngPresentation`) builds `PowerShellServices` from whatever is registered, so a host that registers
-   nothing still works - the window says "This installation has no PowerShell engine."
-2. *Open the window:* add `IDialogService.ShowPowerShellAsync()` (and the fakes in both test projects) that calls `IDialogViewModelFactory.CreatePowerShell()`, hosts the
-   result as every `IWindowViewModel` (the window calls `InitializeAsync()` after it is shown and `CanCloseAsync()` before it closes),
-   `services.AddWindow<PowerShellWindowViewModel, PowerShellWindow>()`, `SmokeTest`, the command descriptor `tools.powershell` (Ctrl+Shift+P)
-   and the menu entry. The window is **not** opened by anything in this part: no `IDialogService` member exists yet.
-3. *The engine adapter of the three commands:* the engine's own interface of window services (the plan of 4.10, `IAdmWindowServices`, part 4 defines it in `AdMng.PowerShell` next
-   to `IAdmWindowContext`) is an adapter over `IPowerShellWindowActions`; `Out-AdmGrid` builds a `PowerShellGridTable` from the objects (columns from
-   their properties - `DistinguishedName` first, then the attributes in request order - cells as the text the window shows, `null` for no value, the
-   column named `DistinguishedName` as `distinguishedNameColumn`) and calls `ShowInGridAsync`; the host turns the table into the rows of the program's
-   object list. `Open-AdmObject` calls `OpenObjectAsync` (a DN, or an `objectGUID` the host resolves through the window's session; `NotFound` is an error
-   record of the command). `Export-AdmList` calls `ExportListAsync` (a path, or `null` for *Save As*; the host writes CSV through `ICsvCodec.Write(..., protectFormulas: true)` and
-   `CsvFiles.WriteAsync`, delimiter `CsvFiles.ListSeparator(regional culture)` when none is given; it returns the path or `null` when the operator cancelled).
-   All three are called **on the pipeline thread** with the pipeline's token and waited for there.
-4. *The view:* the `c:StatusLine` named `PageStatus` bound to `Status.Current` as the V2 guide says (the file goes on `PagesWithAStatusLine`); the action button
-   (`Command="{Binding RunCommand}"`, `CancelCommand="{Binding StopCommand}"`, `IsRunning="{Binding IsRunning}"`, `IsCancelling="{Binding Status.IsCancelling}"`);
-   `Output.Lines` as the scrollback (`Kind` chooses the colour and the glyph: `Error`, `Warning`, `PolicyNote` use the status line's glyphs; `Runs` are the pieces, a run with
-   `IsLink` is a link that executes `OpenObjectCommand` with its `DistinguishedName`, tool tip `L.PowerShell.OpenLinkTip`; `DroppedNote` is shown above the list while it is not null; follow the end
-   of the list while the operator has not scrolled up); the editor (below); the switch of the trusted mode (`IsChecked` one way from `IsTrustedMode`, `Command="{Binding ToggleTrustedModeCommand}"`,
-   `TrustedModeDisabledReason` as its tool tip, label `L.PowerShell.TrustedSwitch`); the empty `PendingPlan` area (`IsVisible`); `SetOutputWidth(characters)` when the output area is resized.
-   The strings that only the view needs (the labels of the buttons, the placeholder, automation names) are part 4's, in the same block of the resx files.
-5. *The editor control* forwards keys to `PowerShellInputModel` and draws it: edits -> `SetText(text, caret)`; Enter -> `SubmitCommand`; Shift+Enter -> `Input.InsertNewLine()`; Tab -> `await Input.CompleteAsync()`;
-   Shift+Tab -> `Input.CompletePrevious()`; Esc -> `CloseCompletion()` or `CancelSearch()`; Up / Down -> `MoveUp()` / `MoveDown()` (a key they refuse goes on to the control); Ctrl+R -> `BeginSearch()`,
-   then the characters typed go to `SetSearchQuery(...)` while `IsSearching`; Ctrl+C -> copy with a selection, else `StopCommand`; Ctrl+L -> `ClearCommand`. It draws `Spans` (kinds of `PowerShellSyntaxKind`),
-   dots while `IsSecret`, `InputPrompt` before the text, the list of `Completions` with `SelectedCompletionIndex`, and `SearchQuery` / `SearchMatch` / `SearchFailed` while `IsSearching`.
-6. *The Windows source of the policies* (`IPowerShellPolicySource`) - the keys, exactly (`PowerShellPolicyKeys` has them as constants; `HKLM` is `PowerShellPolicyScope.Computer`, `HKCU` is `User`):
+**The Windows source of the policies** (`IPowerShellPolicySource`) – the keys, exactly (`PowerShellPolicyKeys` has them as constants;
+`HKLM` is `PowerShellPolicyScope.Computer`, `HKCU` is `User`):
 
-| What | Where | Value |
-|---|---|---|
 | What | The policy's own PowerShell 7 key (`HKLM`, then `HKCU`) | Read instead while its `UseWindowsPowerShellPolicySetting` is non-zero | Values |
 |---|---|---|---|
 | Execution policy | `Software\Policies\Microsoft\PowerShellCore` | `Software\Policies\Microsoft\Windows\PowerShell` | `EnableScripts` `REG_DWORD` 0/1 (0 = scripts off), `ExecutionPolicy` `REG_SZ` |
@@ -1408,16 +1276,16 @@ DC's computed flag is used when it is returned) - still open (12.0). (4) `Get-Ad
 | The config files | `ReadConfigFile(Computer)`: `powershell.config.json` in the folder of `System.Management.Automation.dll` (the engine's all-users file, the one the publish places: `Transcription` and `ModuleLogging` off, no `ScriptBlockLogging` since D-B); `ReadConfigFile(User)`: `<Documents>\PowerShell\powershell.config.json` | – | the text, or `null`; the reader converts `PowerShellPolicies` as the engine's Newtonsoft.Json does (sections `ScriptExecution`, `Transcription`, `ScriptBlockLogging`, `ModuleLogging` with the value names above, and the three the window does not show) |
 | The lockdown | `GetLockdownState()` | – | `SystemPolicy.GetSystemLockdownPolicy()` mapped to `PowerShellLockdownState` (the engine's `SystemPolicyLockdownProbe` already does it) |
 
-   The switch is a value **of each policy's own key in each hive** - the execution policy's is in the root key, transcription's in `PowerShellCore\Transcription` - not one switch of all of them
-   (audit W-02: the first reader read it once, from the root key of either hive, and swapped every policy of both hives). The rules, from the decompiled `Utils.GetPolicySettingFromGPOImpl` and
-   `TrySetPolicySettingsFromRegistryKey` of `System.Management.Automation.dll` 7.6.10 (`PowerShellPolicyReader`, tested by `PowerShellPolicyEngineRulesTests` and `PowerShellPolicyReaderTests`):
-   per policy and per hive in the order `HKLM`, `HKCU`; a non-zero `UseWindowsPowerShellPolicySetting` (any `REG_DWORD`; another type makes the engine's cast fail, so the window says it
-   could not tell) reads the Windows PowerShell key of that policy instead, and an absent Windows PowerShell key sets nothing in that hive; a switch value counts only as the `REG_DWORD` 0 or 1, a text as a
-   `REG_SZ` / `REG_EXPAND_SZ` (shown unexpanded); the **first hive whose key sets any value of the policy decides the whole policy**; only then the all-users file, then the user's - the first file
-   that has the section decides it (also an empty one), and a file whose `PowerShellPolicies` the engine cannot convert as a whole sets nothing. The execution policy is the engine's machine policy
-   (`HKLM`, then the all-users file) before its user policy (`HKCU`, then the user's file), and a place that sets neither `EnableScripts` 0 nor 1 with a name defines none. The engine reads each policy
-   once per process (its caches are static), the window when it opens. The source (`IPowerShellPolicySource`) returns raw values - `null` for an absent key or value - and throws
-   `PowerShellPolicyUnreadableException` for a real failure; which type is a setting is the reader's rule.
+The switch is a value **of each policy's own key in each hive** - the execution policy's is in the root key, transcription's in `PowerShellCore\Transcription` - not one switch of all of them
+(audit W-02: the first reader read it once, from the root key of either hive, and swapped every policy of both hives). The rules, from the decompiled `Utils.GetPolicySettingFromGPOImpl` and
+`TrySetPolicySettingsFromRegistryKey` of `System.Management.Automation.dll` 7.6.10 (`PowerShellPolicyReader`, tested by `PowerShellPolicyEngineRulesTests` and `PowerShellPolicyReaderTests`):
+per policy and per hive in the order `HKLM`, `HKCU`; a non-zero `UseWindowsPowerShellPolicySetting` (any `REG_DWORD`; another type makes the engine's cast fail, so the window says it
+could not tell) reads the Windows PowerShell key of that policy instead, and an absent Windows PowerShell key sets nothing in that hive; a switch value counts only as the `REG_DWORD` 0 or 1, a text as a
+`REG_SZ` / `REG_EXPAND_SZ` (shown unexpanded); the **first hive whose key sets any value of the policy decides the whole policy**; only then the all-users file, then the user's - the first file
+that has the section decides it (also an empty one), and a file whose `PowerShellPolicies` the engine cannot convert as a whole sets nothing. The execution policy is the engine's machine policy
+(`HKLM`, then the all-users file) before its user policy (`HKCU`, then the user's file), and a place that sets neither `EnableScripts` 0 nor 1 with a name defines none. The engine reads each policy
+once per process (its caches are static), the window when it opens. The source (`IPowerShellPolicySource`) returns raw values - `null` for an absent key or value - and throws
+`PowerShellPolicyUnreadableException` for a real failure; which type is a setting is the reader's rule.
 
 **Decisions of part 3 that the later parts follow** (each with its reason):
 
@@ -1451,25 +1319,16 @@ DC's computed flag is used when it is returned) - still open (12.0). (4) `Get-Ad
 13. *`PowerShellGridTable` is in Core* (the engine builds it, the window shows it): cells are text (`null` = no value), the column names are unique ignoring case, rows have one cell per column, the DN column is named; its `ToString()` shows only the counts. `IPowerShellWindowActions` is in Presentation (the engine reaches it through part 4's adapter).
 14. *`PowerShellSessionRequest` carries the window's `IDirectorySession`* - the factory builds the read-only context from it (D8, rule 4); the request's `ToString()` names nothing.
 
-**Tests.** `AdMng.Presentation.Tests` (Linux, 220 new): `PowerShellPolicyReaderTests` (each hive, the switch of each policy, the Windows PowerShell keys, both config files, precedence, off beats on, comments and case in the file, a file that is not usable, the lockdown; after the audit with `PowerShellPolicyEngineRulesTests`, the engine's rules and the auditor's scenarios A-D),
-`PowerShellPolicyNoteTests` (each setting, several, both languages, the log copy), `PowerShellWindowRunTests` (the echo, streaming and the status sequence with and without Stop, in both languages, a result of 100,000 lines, a line shown as soon as it is written, errors, a failed command, progress,
-the close question with No and Yes, disposal during a run, the questions of a command, the history rules, Enter, the width), `PowerShellWindowStatusTests` (title, summary, starting, a failed or missing engine, a disconnected window, the end of the session, every combination of the notes, the trusted mode with its
-confirmation, a lockdown from the session or the policies, a refusal by the engine), `PowerShellInputModelTests`, `PowerShellInputHistoryTests`, `PowerShellOutputDocumentTests`, `PowerShellDnLinkFinderTests`, `PowerShellWindowActionsTests` (the contract through a fake, the actions of a host that gave none; the table itself is `AdMng.Core.Tests` `PowerShellGridTableTests`),
-`PowerShellRegistrationTests` (scoped, built from the host's registrations, a window from the factory), `PowerShellRulesTests` (Presentation does not reference the engine; the window's code names no file write, registry, settings or write API). `ConnectionLifetimes` has `PowerShellServices`.
-Mutation checks done: the close question without `OperationWrites.Other` (1 test fails), the computer and user policy layers swapped (1 fails), the ellipsis rule of the finder removed (4 fail).
-The tests use a fake `IPowerShellSession` whose "pipeline" has a thread of its own and a channel, like the engine, so a command that blocks on a question does not block the reader; there is no real-engine test in `AdMng.Presentation.Tests` (it would add the PowerShell SDK to the test project; the engine has its own tests, and the window talks to it through `IPowerShellSession`).
+**Tests** (Linux): `PowerShellPolicyReaderTests` and `PowerShellPolicyEngineRulesTests` (the engine's rules and the auditor's
+scenarios A–D), `PowerShellPolicyNoteTests`, `PowerShellWindowRunTests`, `PowerShellWindowStatusTests`, `PowerShellInputModelTests`,
+`PowerShellInputHistoryTests`, `PowerShellOutputDocumentTests`, `PowerShellDnLinkFinderTests`, `PowerShellWindowActionsTests`,
+`PowerShellRegistrationTests`, `PowerShellRulesTests` (Presentation does not reference the engine; the window's code names no file
+write, registry, settings or write API); `PowerShellGridTableTests` in `AdMng.Core.Tests`; `ConnectionLifetimes` has
+`PowerShellServices`. The tests use a fake `IPowerShellSession` whose "pipeline" has a thread of its own and a channel, like the
+engine, so a command that blocks on a question does not block the reader; there is no real-engine test in `AdMng.Presentation.Tests`
+(it would add the PowerShell SDK to the test project).
 
-**What could not be verified on Linux, and why it should still be right.** How the view draws any of it (nobody has looked; part 4 writes the view against the properties above); the Windows source of the policies (the keys come from the engine's metadata and the documented templates, the rules are tested here); whether the engine's `Write-Progress`, `Read-Host` and `-Confirm`
-arrive as the items the fake streams (part 1 tests them against the real host); the timing of the UI-thread hand-over under the real `Dispatcher` (the logic is the same as the list loads', and the Windows UI test of part 4 holds a command and watches the line).
-
-**Open questions for the next parts, and what became of them.**
-1. *"N objects" in the status line* needs a count from the engine (`PowerShellRunEndItem` has none); the line says lines of output meanwhile. A proposal: the engine counts what reaches `Out-Default`, or the commands report what they wrote through the context.
-2. *`UseWindowsPowerShellPolicySetting`:* answered from the decompiled engine after the audit (W-02): a value of each policy's own key in each hive, and the Windows PowerShell key of that policy replaces the PowerShell 7 one of the same hive. A comparison under a real GPO is a pilot item.
-3. *The default actions in Presentation:* `IPowerShellWindowActions` is only a contract; the logic that does not need WPF - the GUID lookup of `Open-AdmObject`, *Save As* and the CSV file of `Export-AdmList` - could be a Presentation class with a Linux test (it needs one new member, "show a table in the grid", from the host); part 4 decides - decided: `PowerShellWindowActions` is a Presentation class (12.4 decision 10).
-4. *Where the policy note lives:* as the lasting state of the status line it is covered by every command's result until the result is closed (V2 behaviour). If the owner prefers it always visible, it is `PolicyNoteText` - a note (`Ad.Note.Attention`) in the window's layout costs the view one line, and the view model needs nothing - part 4 built that note in the layout (12.4 decision 6).
-5. *The stage S readiness item* can reuse `PowerShellPolicyReader` and `PowerShellPolicyNotes` as they are.
-
-### 12.4 Part 4 - the window, the grid, the engine in the program
+#### Part 4 – the window, the grid, the engine in the program
 
 **What exists.** In `AdMng.App` (`src/AdMng.App/PowerShell/`): `PowerShellWindow` (+ `PowerShellWindowViewModel` of part 3), `PowerShellEditor`
 (a `UserControl`; the text conversion in `PowerShellEditorText`), `PowerShellRuns` (the pieces of a line as `Run`s and links),
@@ -1535,7 +1394,7 @@ a window) and `WindowsPowerShellPolicySource` (the registry and the two config f
    opens. `Export-AdmList` takes `-Path` literally (brackets are no wildcard), refuses a path outside the file system, an existing file without `-Force` and a delimiter that is not one visible character; without
    `-Path` it asks in *Save As*, and when nobody chose a file it writes nothing and says so (a warning). The host writes the file (`PowerShellWindowActions`, `CsvFiles.WriteAsync`; the one place besides the grid that
    writes - `PowerShellRulesTests` pins it).
-10. *`PowerShellWindowActions` is a Presentation class* (the open question 3 of part 3): the actions need no WPF, so they are tested on Linux; the host registers it scoped (`AppHost`) because it needs the connection's dialogs
+10. *`PowerShellWindowActions` is a Presentation class* (part 3 had left it open): the actions need no WPF, so they are tested on Linux; the host registers it scoped (`AppHost`) because it needs the connection's dialogs
     and files. The factory adapts it to the engine's `IAdmWindowServices`.
 11. *The policies of the workstation* are read by `WindowsPowerShellPolicySource` through the keys of `PowerShellPolicyKeys`: only reads (`RegistryKey.OpenSubKey(writable: false)`), an absent key or value is "not set", a key that cannot be read is an
     exception that the window says it could not tell (never "nothing is recorded"), strings are not expanded. After the audit (W-01): the values are read with `GetValue(name, null, DoNotExpandEnvironmentNames)` and
@@ -1551,34 +1410,21 @@ a window) and `WindowsPowerShellPolicySource` (the registry and the two config f
 (5) no write command: `CommandCatalogTests` (ten commands). (6) the environment: part 1; `powershell.config.json`: `EngineBoundaryTests`. (7) the window opens from the menu, the palette and `Ctrl+Shift+P`, belongs to its connection, shows domain, DC and account, and its
 runspace is disposed with the scope: `PowerShell_IsOfferedWhileConnected...` (Linux), `TheWindow_OpensFromTheConnection...` and `AnIdleWindow_ClosesWithoutAQuestion...` (Windows). (8) the single file: the CI step of the smoke test.
 
-**Tests.** `AdMng.PowerShell.Tests`: `WindowCommandsTests` (24: grid table, cell text, identities, the 10-window limit, escaping, export path rules, stop through the call into the window, Constrained), `EngineBoundaryTests`, the catalog and help tests
-for the three commands. `AdMng.Presentation.Tests`: `PowerShellGridViewModelTests` (17), `PowerShellWindowActionsHostTests` (7), `PowerShellWindowCopyTests`, the highlighting and `AcceptCompletionAt` tests of the input model, the
-shell test of the command, the rule that only two files write. `AdMng.App.UiTests` (Windows): `PowerShellWindowUiTests` (the window over the real engine and the fake directory: open, run, the editor's colours, completion, Enter and Shift+Enter, history, Stop of a held command, the
-error glyph, a distinguished name as a link, `Open-AdmObject`, `Out-AdmGrid`, `Export-AdmList`, the policy note, a lockdown, the trusted mode, closing), `PowerShellEditorPartsTests`, the lists of `XamlSourceTests`, `HostTests`, `DesignTokenTests`; the smoke test
-renders both windows in both languages and starts the engine in the published file.
+**Tests.** `WindowCommandsTests` and `EngineBoundaryTests` (engine), `PowerShellGridViewModelTests`,
+`PowerShellWindowActionsHostTests`, `PowerShellWindowCopyTests` (Presentation), `PowerShellWindowUiTests` (the window over the real
+engine and the fake directory), `PowerShellEditorPartsTests`, the lists of `XamlSourceTests`, `HostTests`, `DesignTokenTests`; the
+smoke test renders both windows in both languages and starts the engine in the published file. `PowerShellRuns` finds the commands of
+a link by the inheritance of an attached property through the list – a Windows UI test clicks a link, but a right-click menu is only
+checked for its entries.
 
-**What could not be verified here, and why it should still be right.** *Nobody has seen any of the window on a screen.* In particular: the alignment of the coloured layer and the caret of the box (placed from `GetRectFromCharacterIndex(0)`; if the box
-internals disagree by a pixel the caret is a pixel off the text, nothing more); that a transparent `Foreground` keeps the caret and the selection visible in every theme (the caret brush is set, the selection is the system's); the look in High Contrast (the colours collapse to the text colour);
-the popup of completions near the screen edge; how a screen reader reads the window (the list of completions is not announced - the box keeps the focus); the grid window's columns at narrow widths; the width of the output in characters for a window with a scroll bar. The Windows behaviour of
-policies under a real GPO and of the engine under WDAC / AppLocker (the keys come from the engine's metadata and the templates; the rules are tested). `PowerShellRuns` finds the commands of a link by the inheritance of an attached property through the list - a Windows UI test clicks a link, but
-a right-click menu is only checked for its entries.
-
-**Deviations from the task text.** (1) `Out-AdmGrid` shows a window of its own, not "the program's object list grid" (decision 8). (2) The editor is a `UserControl`, not a `Control` with a style in `Themes/Controls.xaml` (that file's test wants every control with a `StyleKey` named in its header; a
-`UserControl` has none, and the template is in its own XAML). (3) The monospace font is a new token `Ad.Font.Mono` (the token test lists the tokens on purpose). (4) `Open-AdmObject` resolves the identity in the engine (the host gets a DN) instead of the host resolving a GUID. (5) The status line
-has no "N objects" (unit 3). (6) The policy note is in four places (decision 6). (7) The Windows PowerShell policy keys and JSON policies on Windows are still the reader's best reading of the engine (unit 3).
-
-**Open questions.** (1) The completion list is not announced to a screen reader (no UI Automation event is raised for the selected match). (2) Should the grid of `Out-AdmGrid` become a tab of the main window? A window per call is `Out-GridView`'s model, a tab would need `IShellDocument`. (3) Should `Out-AdmGrid` accept `-PassThru`
-and `-Wait` like `Out-GridView`? (4) `LockedOut` ignores the domain's lockout duration (part 2) - the grid shows what the command returned. (5) The stage S readiness item for the policies and the lockdown is not built (the reader is ready: `PowerShellPolicyReader` over `WindowsPowerShellPolicySource`); the readiness
-check's shape (a list of facts of this computer, each with a state and a way to fix it) would make it a small addition, but it is a new row, its strings and a test of its own, and nobody asked for it in this part - left for part 5 or the owner.
-
-### 12.5 Part 5 - the guide, the status, the recount
+#### Part 5 – the guide, the status, the recount
 
 **What exists.** The operator's guide as a Polish / English pair (`docs/POWERSHELL.md`, `docs/en/POWERSHELL.md`: twelve chapters - the window and how to open it, the commands with an example each, escaping, results and the
 grid, exporting, history, the language modes and the trusted mode, what Group Policy logging does, what it does not do yet, keyboard, troubleshooting, limits and the pilot; the transcripts in it are real runs of the commands over the
 test directory); the guide's name in the window's first lines (`PowerShell.Welcome.Help`, both languages), because the other windows name their guide in plain text where they need to (the readiness check and some
 error messages: `docs/en/COMPUTERS.md`) and there is no other link mechanism before the page header of track V3; the Features entry, the roadmap row and the stage line of Track R in the README pair (heading `Track R - PowerShell window 🟡 (R1: 🟡)`
 with its anchors), `ROADMAP` and `GOALS` in both languages, the pilot scenarios PW1-PW10 (`PILOT.md` / `PILOTAZ.md` 3.7), the English-name list of `CLAUDE.md` (`POWERSHELL.md` = `POWERSHELL.md`), the release draft (`docs/releases/NEXT.md`, one set for R1 with the measured sizes) and
-this block of the design note (12.0 as the one text, the open questions of 12.1-12.4 closed or carried).
+this block of the design note (12.0 as the one text, the open questions of the parts closed or carried).
 
 **Decisions of part 5.**
 
@@ -1592,6 +1438,94 @@ this block of the design note (12.0 as the one text, the open questions of 12.1-
 
 **What could not be verified.** The guide's Polish text was written by the engineer of this part and read for diacritics and terms against `Strings.pl.resx`, not by a native editor; the "real session" in it comes from the test directory
 (`contoso.test`, the sample company), not from a domain.
+
+**Counts** (recounted by a script that reads the catalog, the git diff of the tests and both resx files; results of a local run on Linux):
+
+| What | Number |
+|---|---|
+| Commands in the catalog | 10: 6 `Get-` (`Get-AdmVersion` among them), `Search-`, `Out-`, `Open-`, `Export-`; no write verb |
+| Strings | 92 keys in each of `Strings.resx` and `Strings.pl.resx`: 75 `PowerShell.*`, 16 `PowerShellGrid.*`, 1 `Commands.PowerShell`; 91 constants in `L.PowerShell.cs` |
+| Engine tests (`AdMng.PowerShell.Tests`, Linux and Windows) | 239 at the end of R1: 237 passed, 2 skipped by design on each platform (Linux: the Windows-only execution-policy test and the opt-in 40 s cache proof; Windows: the Unix-only positive control and the same opt-in proof). 373 after the repair of 12.6: on Linux 370 passed and 3 skipped (the two above and the Windows-only authorization-manager test). 426 after 12.7 (+11 `RegexLimitTests`, +41 `HistoryPolicyTests` cases, +1 `EscapeTests`): on Linux 423 passed, the same 3 skipped. 461 after 12.8 (+25 `HistoryPolicyTests` cases, +4 `RegexLimitTests`, +4 `PowerShellSessionTests`, +2 `EscapeTests`): on Linux 458 passed, the same 3 skipped. 497 after 12.9 (+21 `HistoryPolicyTests` cases, +11 `InputGuardTests`, +3 `EscapeTests`, +1 `SyntaxTests`): on Linux 494 passed, the same 3 skipped. 523 after 12.10 (+16 `TrustedModeOffTests`, +10 `SessionEndingTests`). 611 after 12.11 (+45 `HistoryPolicyTests` cases, +8 `HostRoutingTests`, +7 `CommandTextTests`, +6 `PowerShellSessionTests`, +3 `CompletionTests`, the rest in the read and window command tests): on Linux 608 passed, the same 3 skipped. 617 after 12.12 (+6 `EscapeTests`): on Linux 614 passed, the same 3 skipped. 618 after 12.13 (+1 `ScriptBlockLoggingTests`; the test of the shipped file in `EngineBoundaryTests` changed, not added): on Linux 615 passed, the same 3 skipped |
+| Presentation tests (Linux) | 253 in `AdMng.Presentation.Tests.PowerShell` (one of them is part 5's test that the window's first lines name the guide), +1 in `ShellViewModelTests`; the project has 3,920. 256 after 12.8 (+3 `PowerShellWindowRunTests`: a run the engine left); the project has 3,952 |
+| Core tests (Linux) | 8 of `PowerShellGridTableTests`, 10 cases of `LdapFilter.Pattern` / `EqualBinary`; the project has 5,544 |
+| Lab tests against Samba | 5 (`PowerShellReadLabTests`), skipped without `ADMNG_TEST_LDAP_*`, run by the CI lab job |
+| UI tests (Windows only) | 25 test methods (+6 data rows): 20 of the window, 5 of the editor's parts; the lists of `XamlSourceTests`, `HostTests`, `DesignTokenTests` |
+| Published app | `SmokeTest.PowerShell.cs`: a runspace, `1 + 1`, `Get-AdmVersion`, the ten commands, `Import-Module` refused, the help of a command, since 12.6 the number of the session's commands against the allow-list and the window's `ForEach-Object`, and since 12.7 the time limit of regular expressions (in effect, and a backtracking match caught); both windows rendered in both languages |
+| Sizes (`-r win-x64 --self-contained -p:PublishSingleFile=true`, MB = 10^6 bytes) | `AdMng.exe` 143.5 -> 181.9 MB (+38.4 MB; CI prints 173.5, which is MiB); publish folder 164.7 -> 204.3 MB (+39.6 MB); CI artifact 68.8 -> 82.4 MB (+13.6 MB); the base is the commit of 0.16.0 |
+
+**Checks at the end of R1.** `dotnet build AdMng.slnx -c Release`: 0 warnings, 0 errors. `dotnet test` of `AdMng.PowerShell.Tests`, `AdMng.Presentation.Tests` and `AdMng.Core.Tests`: all pass (numbers above).
+`tools/release/release.sh check`, `python3 tools/icon/build-icon-set.py --check` and `python3 tools/docs/check_docs.py`: OK. The last Windows CI run before part 5 (run 43927187726, head `75b100af`) was green on every job, including
+the published-app smoke test that starts the engine and the two CI steps that check the published layout (no `sni*.dll`, the config and help files present) and the Watchdog package (no engine).
+*After the audit (W-12, DLR-3):* the smoke test asserted neither `$PSHOME` nor which config file is in effect, never ran the policy reads, and `release.yml` had none of the two layout checks while
+its zip takes only the top-level files of the publish folder (no `runtimes\` sub folders) - a layout no test ran. Now the smoke test asserts that `$PSHOME` is the folder the program reads the
+engine's configuration from (`PowerShellEnvironment.EngineHome`) and, in the single file, the folder of `AdMng.exe` with its `powershell.config.json`; it reads the policies once with
+`WindowsPowerShellPolicySource` (must not throw) and, over a user's file simulated in memory that turns the three logs on, the program's file must decide each of them unless a Group Policy
+does (since D-B the transcription and the module logging, and never script block logging, 12.13). `release.yml` runs the layout check after the publish, smoke-tests the **unpacked zip** (with the layout check of the files that ship) and checks the `admng-watchdog` .deb for the engine;
+the CI's Linux package job runs that .deb check too. `IPowerShellWindowActions` is in the per-connection list of `HostTests`. The release workflow was not run (release 0.16.0 is on hold).
+
+**What could not be verified, and why it should still be right.**
+
+- *Nobody has seen the window.* The coloured layer under the transparent box (alignment with the caret), the selection and caret in every theme, High Contrast (the colours collapse to the text colour), the
+  completion popup near the edge of the screen, 125-200 % scaling, the narrow widths of the grid window, the width of the output in characters with a scroll bar, a screen reader (the completion list is not announced).
+  The UI tests drive the real window over the real engine and a fake directory and found one binding error; a person has not looked.
+- *Policies under a real GPO.* The registry keys and the rules come from the engine's decompiled code (`Utils.GetPolicySetting`, audit W-02) and the documented templates, and the reader's rules are tested on Linux;
+  the Windows source is tested against a throwaway key of the current user (`WindowsPowerShellPolicySourceTests`, Windows CI). Whether the note matches what the engine records under a real GPO has not been seen.
+- *WDAC / AppLocker.* The lockdown probe is `SystemPolicy.GetSystemLockdownPolicy()` and its mapping is tested with a fake; the engine under a real lockdown has not been run.
+- *`PSModuleAnalysisCachePath` = `NUL\ModuleAnalysisCache` on Windows* (a relative path there, 4.2). The opt-in 40 s proof (`ADMNG_POWERSHELL_SLOW_TESTS=1`) was run on Linux only at first; the Windows CI job sets it since the audit,
+  and it passed there from the CI of 151aff46 on; auto-loading is off, which stops the cache being written by discovery, and the path is the second line of defence.
+- *The "no files" test on Windows.* Its first Windows run (CI of 5cfead9c) failed its positive control, which showed that the test had not watched where the child's known-folder answers point; the
+  test now asks the child's engine for its folders and asserts that it watches each (part 1, *The "no files" test*); the window's test passed on Windows from the CI of 151aff46 on, and its positive control expected a file that the Windows engine does not write on the runner (12.14).
+- *A real Windows Server AD.* The commands ran over `FakeDirectorySession` and the Samba lab; the lab has no Windows-only behaviour (a hidden attribute, ranged retrieval differences, the DC's computed `msDS-User-Account-Control-Computed`).
+- *Running `AdMng.exe` as a person would.* The CI starts it with `--smoke-test` and the UI tests; the first runspace took 523-791 ms there and the second 9-12 ms.
+
+**Deviations from the owner's brief** (the owner delegated the decisions D1-D9; these are the places where the build differs from the text, with the reason):
+
+1. *No object items in the formatted mode and no "N objects"* - the window shows the engine's formatted text (the console model); `PowerShellRunEndItem` carries `HadErrors`, not a count (parts 1 and 3).
+2. *"All MIT" became "all OSI-approved"* - four `sni` packages (Microsoft .NET Library licence) are excluded with a test; a script in the trusted mode that uses `System.Data.SqlClient` finds no `sni.dll` (ADR-0010).
+3. *The size*: `AdMng.exe` grew by +38.4 MB uncompressed (the README's 19 / 54 MB were estimates; an empty program measured +17.0 / +48.4 MB, part 1).
+4. *`Out-AdmGrid` opens a window of its own*, not the program's object list (D6; part 4, decision 8).
+5. *The policy types are in Presentation*, not Core (part 3, decision 1); the raw reader interface is `IPowerShellPolicySource`.
+6. *A weaker script-file guard on Linux* (12.6): a script file called by name or path is not found there either, but the engine asks no authorization manager on Linux, so one obtained
+   as a command object from `Get-Command` inside a script block runs (the window is Windows only).
+7. *`Get-AdmGroupMember -Recursive` includes the nested groups* (the program's *All (nested)* list) instead of the leaves `Get-ADGroupMember -Recursive` returns; `-ExcludeGroups` gives that.
+8. *The operator-readable secrets are shown* (the clear-text LAPS password, a BitLocker recovery password): "as the Attribute Editor" was read literally; the guide and the policy note warn.
+9. *The editor is a `UserControl`* with a `TextBox` for editing (part 4, decision 2), and the monospace font is a new design token `Ad.Font.Mono`.
+10. *Extra commands and parameters beyond D4:* `Get-AdmVersion`, `-ExcludeGroups`, `-ObjectClass`, `-Match`, the identity forms `<GUID=...>` and `<SID=...>`.
+11. *Parts of the README's "Security and data" are promises of later stages*: the window rejecting `Start-Transcript` without `-Path` was not built in R1; it was built after the audit (12.6).
+12. *`Open-AdmObject` resolves the identity in the engine* (the host gets a DN and never reads the directory) instead of the host resolving a GUID (part 4, decision 9).
+
+**Open for R2** (writes through the change plan):
+
+- the write commands (`Set-AdmObject`, `New-AdmUser`, ... the names the README reserves) as commands of the catalog that add operations to the window's pending plan, with the object of the context that carries them (decision 2);
+- the panel in `PendingPlanArea` (count, *Preview...*, *Execute*, *Clear*) and `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan` (the last only opens the preview); execution through `IChangePlanner` / `IBatchExecutor` with audit, report, retry and rollback, and `writes:` set on the status line;
+- passwords in write commands only as `SecureString` or generated by the program; a warning before `-AsPlainText` (the history already refuses such a line);
+- copying an operation from the history of equivalent PowerShell commands into the window;
+- `CommandCatalogTests` (names, verbs), `PowerShellRulesTests` (no write API in the presentation code) and `EngineBoundaryTests` change together with the commands.
+
+**Open for R3** (RSAT modules):
+
+- `CommandGuards.AllowedModules` and the `Import-Module` command; the `ActiveDirectory` and `GroupPolicy` modules pointed at the window's DC (`$PSDefaultParameterValues`), the read-only `AD:` drive, the translated write commands and the refusals;
+- the two README questions: which RSAT write commands to translate, and the window's credential for the `ActiveDirectory` module (a `PSCredential` in a script's reach reveals the password in every language mode);
+- ADWS exists only on Windows Server (the Samba lab has none), the `GroupPolicy` module and the Windows PowerShell compatibility layer (`powershell.config.json` already sets `DisableImplicitWinCompat`);
+- snippets saved in the settings (only code typed by the operator); track C reuses the same engine.
+
+**Open in R1 itself** (small, none blocks R2):
+
+- the stage S readiness item for the PowerShell policies and the language mode: not built; `PowerShellPolicyReader` over `WindowsPowerShellPolicySource` and `PowerShellPolicyNotes` are ready to be reused, and it is a new row with its strings and a test;
+- "N objects" in the status line (an engine count), `LockedOut` with the domain's lockout duration, members by primary group in `Get-AdmGroupMember`;
+- the completion list is not announced to a screen reader; `Out-AdmGrid` has no `-PassThru` / `-Wait`; whether the grid should become a tab of the main window;
+- the Windows checks listed above (policies under a real GPO, WDAC, the `NUL` cache path);
+
+**Questions that remain for the owner.**
+
+1. Should a person look at the window on Windows (light, dark, High Contrast, 125-200 % scaling, a screen reader) before it is announced in a release? The release draft says nobody has.
+2. Is an all-users `powershell.config.json` beside `AdMng.exe` acceptable to the operators' security teams? It turns off the transcription and the module logging that a user's file turned on; a computer policy still wins and the window says so. Script block logging it leaves to Windows and Group Policy (D-B, 12.13).
+3. Should the behaviour under a real WDAC / AppLocker and a real recording GPO get a pilot on a managed machine before R2 adds writes?
+4. Should `sni.dll` be offered in some OSI-compatible way for trusted-mode scripts that need SqlClient, or is the documented limit enough?
+5. Should the operator-readable secrets (LAPS, BitLocker) be masked in the window too (one line in `AdmValueConverter`; the Attribute Editor would then differ), or is the warning enough?
+6. `Start-Transcript` without `-Path` is refused since 12.6, and with `-Path` it writes the named file (the README: "transcription only to an explicitly specified file"), while every
+   other file writer except `Export-AdmList` is gone from the window. Should transcription to a named file stay, or be refused like the others?
+7. The flaky connector timeout and DNS tests of the Windows runner (fixed twice in the CI history by widening bounds) may need a shared helper.
 
 ### 12.6 After the audit of R1 - the engine's security composition
 
@@ -1833,7 +1767,7 @@ runs on Linux; the WPF part only compiles here):
   question keeps the command typed ahead and gives it back; the first empty answer to a choice asked over such text asks again
   (W-09). The view model no longer makes up an end item (PS-07).
 - **Commands.** A failed read by identity is one error, not also "not found" (ps-commands-1). Every object carries its command's type
-  name first, so mixed results are one table (ps-commands-2, 12.2 decision 10). A cell shows three levels of lists (ps-commands-3: an
+  name first, so mixed results are one table (ps-commands-2, 12.0, part 2, decision 10). A cell shows three levels of lists (ps-commands-3: an
   array that contains itself ended the program), and a null element is an empty row (-6). The "shown once" error is shown once per
   command (-7). The messages of the commands are a resx pair of the engine (`Resources/CommandStrings(.pl).resx`, `AdmText`, the
   culture of the session's host); the help, the engine's messages and the window's refusals of the session stay English (-8). The
@@ -2041,7 +1975,7 @@ that counted on how the runner behaves. What failed, and what became of it:
 
 ### 12.15 0.16.1 - the lab tests of the read commands among the engine's tests
 
-`PowerShellReadLabTests` (the five lab tests of 12.2, unchanged in what they assert) moved from
+`PowerShellReadLabTests` (the five lab tests of 12.0, part 2, unchanged in what they assert) moved from
 `tests/AdMng.Directory.IntegrationTests/Integration` to `tests/AdMng.PowerShell.Tests/Lab` (audit note
 note-directory-it-powershell-ref): the tests of the directory library carried the whole engine for this one class. They no longer
 reference `AdMng.PowerShell` or import `PowerShellEngineConsumer.props`; the engine's tests reference `AdMng.Directory` for the

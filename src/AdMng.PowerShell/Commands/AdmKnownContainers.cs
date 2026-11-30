@@ -2,7 +2,7 @@ namespace AdMng.PowerShell.Commands;
 
 /// <summary>
 /// The containers (OUs, containers, the domain) that this window's commands have already returned, kept in memory so that
-/// <c>-SearchBase</c> can complete them (docs/dev/r1-powershell-window.md 12.2): a completion never reads the directory.
+/// <c>-SearchBase</c> can complete them (docs/dev/r1-powershell-window.md 12.0, part 2): a completion never reads the directory.
 /// A bounded list owned by one window and gone with it; it is not written anywhere (CLAUDE.md rule 1) and holds only the
 /// distinguished names the window showed as results.
 /// </summary>

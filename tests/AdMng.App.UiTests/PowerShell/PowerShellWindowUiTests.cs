@@ -20,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace AdMng.App.UiTests.PowerShell;
 
 /// <summary>
-/// The PowerShell window (track R, stage R1; docs/dev/r1-powershell-window.md 7 and 12.4), through the real window, the real engine
+/// The PowerShell window (track R, stage R1; docs/dev/r1-powershell-window.md 7 and 12.0, part 4), through the real window, the real engine
 /// (a runspace of the test process) and the fake directory: it opens from the connection window and runs a command, its status line
 /// says what the command does and Stop stops it, a distinguished name in the output opens the object, <c>Out-AdmGrid</c> fills the grid,
 /// <c>Export-AdmList</c> writes only where it is told to, the policies of the workstation are said before the first command, and
