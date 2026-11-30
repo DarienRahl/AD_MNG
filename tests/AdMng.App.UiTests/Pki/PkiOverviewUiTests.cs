@@ -173,8 +173,8 @@ public sealed class PkiOverviewUiTests
         Assert.True(state.TranslatePoint(new System.Windows.Point(state.ActualWidth / 2, 0), view.TemplatesList).X <= view.TemplatesList.ActualWidth, "the empty state is not over the list");
         Assert.Same(view.TemplatesList, state.FocusTarget);
 
-        // The action, with the focus on it: the filters are gone, the templates are back, and the empty state with them - the focus
-        // is in the list, not on the window.
+        // The action, with the window's (logical) focus on it - the keyboard path is EmptyStateUiTests': the filters are gone, the
+        // templates are back, and the empty state with them - the focus is in the list, not on the window.
         var scope = System.Windows.Input.FocusManager.GetFocusScope(action);
         System.Windows.Input.FocusManager.SetFocusedElement(scope, action);
         ControlHost.Press(action);

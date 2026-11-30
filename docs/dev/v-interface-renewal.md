@@ -1308,6 +1308,11 @@ controls that show it, and two pilot pages. Everything else keeps its banners un
       closed set (4; withdrawn in 0.16.1, see *The glyph of a note*); the delay of about 150 ms before "Working" (5); `StatusPill`,
       `EmptyState` and `Skeleton`, each with a first use, taskbar progress and the close question of a running write (6).
     - **Still to do** (decided, not built): a mark in the tab header of a page that failed while it was not shown (6.7).
+    - **Still to do** (found in the review of 0.16.1, rare): `EmptyState` passes the focus on with `target.Focus()` also when only the
+      window's focus was on its action and the keyboard focus is in a menu or a tool bar (a focus scope of its own) - a list that fills in
+      the background then takes the keyboard focus out of the menu. Fix: `Focus()` only when the keyboard focus is on the action,
+      `FocusManager.SetFocusedElement` otherwise, with a `ToolBar` case in `EmptyStateUiTests`. (It also focuses the `ListView` itself,
+      where `ObjectListView.FocusList` would focus the selected row.)
     - **Still the owner's - from V2b-5b.** Questions the four units left, to be answered after the screens were seen; none of them blocks
       R1 or V3:
       1. *Sequential plans.* "Finish the object" is not "finish the action": a new Group Policy object is the container with its files, the
@@ -5386,7 +5391,8 @@ releases.
     once per row at run time): `StatusLine` 45 in 45 views; `ActionButton` 62 in 32 views (the most in `CorrespondenceWindow` 8,
     `RemoteComputerWindow` 6, `ComputerReviewWindow` 4); `ProgressRing` 5 in 4 views; `StatusPill` 3 in 2 views (`ReadinessView` - areas and
     checks - and `WatchdogStatusView`); `EmptyState` 3 in 3 views (`ObjectListView`, which is also the list of the Find window,
-    `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 in 1 view (`ObjectListView`); notes: `Ad.Note.Info` 9 uses in 9 views,
+    `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 in 1 view (`ObjectListView`); notes: `Ad.Note.Info` 9 uses in 9 views
+    (11 in 11 at 0.16.1: the PowerShell window of R1 and the trigger of the bulk results added one each),
     `Ad.Note.Attention` 55 in 39 and `Ad.Note.Error` 8 in 7 - 72 in all; `c:AdNote.Icon` 1 (the replication note of the bulk results;
     since 0.16.1 an `Ad.Note.Info` set by a trigger). Not in any view, and so for every window: taskbar progress
     (`TaskbarProgress.Register()`, called once by `AppHost.InitializeAsync`; it shows on the 18 windows that have a taskbar button, a

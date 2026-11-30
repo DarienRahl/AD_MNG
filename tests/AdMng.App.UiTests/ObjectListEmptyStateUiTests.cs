@@ -89,8 +89,8 @@ public sealed class ObjectListEmptyStateUiTests
         Assert.Single(UiWait.Descendants<TextBlock>(view), text => text.IsVisible && text.Text == state.Message);
         Assert.Same(view.ListControl, state.FocusTarget);
 
-        // The action, with the focus on it: the filter is gone from the box and the rows are back - and the empty state with them,
-        // and the focus is in the list, not on the window.
+        // The action, with the window's (logical) focus on it - the keyboard path is EmptyStateUiTests': the filter is gone from the
+        // box and the rows are back - and the empty state with them, and the focus is in the list, not on the window.
         var scope = FocusManager.GetFocusScope(action);
         FocusManager.SetFocusedElement(scope, action);
         ControlHost.Press(action);
