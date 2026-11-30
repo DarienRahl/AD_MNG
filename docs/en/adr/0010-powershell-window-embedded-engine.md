@@ -4,7 +4,8 @@
 
 - Status: **Accepted** (2026-11-16). Decisions of the project owner, to whom the team delegated the matters of the "To be
   agreed with the team" section of track R and the names of the commands. They concern stage R1 and bind stages R2 and
-  R3; in the README of track R the settled entries moved to the section "Decided"
+  R3; in the README of track R the settled entries moved to the section "Decided". The owner confirmed on 2026-11-25
+  that decisions D1–D9 below are his (audit question PS-11(g) of version 0.16.1)
 - Date: 2026-11-16
 - Applies to: track R in the [README](../../../README.md#track-r--powershell-window--r1-); rules 1–6 of `CLAUDE.md` stay
   unchanged (the PowerShell window works within them and is no exception to any)

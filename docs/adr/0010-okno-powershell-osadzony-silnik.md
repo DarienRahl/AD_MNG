@@ -4,7 +4,8 @@
 
 - Status: **przyjęta** (2026-11-16). Decyzje właściciela projektu, któremu zespół przekazał sprawy z sekcji „Do ustalenia
   z zespołem” ścieżki R oraz nazwy poleceń. Dotyczą etapu R1 i wiążą etapy R2 i R3; w README ścieżki R rozstrzygnięte
-  wpisy przeszły do sekcji „Ustalone”
+  wpisy przeszły do sekcji „Ustalone”. Właściciel potwierdził 2026-11-25, że decyzje D1–D9 niżej są jego decyzjami
+  (pytanie PS-11(g) z audytu wersji 0.16.1)
 - Data: 2026-11-16
 - Dotyczy: ścieżka R w [README](../../README.pl.md#ścieżka-r--okno-powershell--r1-); zasady 1–6 z `CLAUDE.md` pozostają bez
   zmian (okno PowerShell działa w ich granicach, nie jest wyjątkiem od żadnej z nich)
