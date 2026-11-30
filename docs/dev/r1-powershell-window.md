@@ -460,8 +460,8 @@ public abstract class AdmCmdlet : PSCmdlet
 }
 ```
 
-`IAdmWindowContext` is what a command may use: `IDirectoryReader Reader` and `string ApplicationVersion`; part 2 adds the
-window services (`OpenObject(dn)`, the grid, a save-path chooser) and R2 the pending plan. The program builds the context as
+`IAdmWindowContext` is what a command may use: `IDirectoryReader Reader` and `string ApplicationVersion`; in the plan part 2 adds the
+window services (`OpenObject(dn)`, the grid, a save-path chooser; as built part 4 defined them, `IAdmWindowServices`, 4.10) and R2 the pending plan. The program builds the context as
 `new AdmWindowContext(session, version)`, which wraps the session in a `ReadOnlyDirectoryReader` (searches, base reads, ranged
 values, `Info`, `Schema` – no write method, and it cannot be cast back to the session, so no path to the connector's
 credential; CLAUDE.md rules 2, 4, 5). Commands are tested without WPF and without a directory: a `PowerShellSession` is
@@ -639,11 +639,11 @@ Get-AdmUser jan | Out-AdmGrid                              ->  OutAdmGridCommand
 - **The grid** is not fed from the output items: `Out-AdmGrid` is a command inside the pipeline, so it sees the real objects
   (`Where-Object`, `Select-Object` and `Sort-Object` before it work). It turns them into plain data **on the pipeline thread**
   (no `PSObject` crosses to the UI thread; values the grid cannot show as such become their string form, `DistinguishedName`
-  values stay recognisable so *Open in the program* works in the grid too) and calls the window service. The service is part 2's
-  interface in the engine (`IAdmWindowServices`: in the plan `OpenObject(dn)`, `ShowGrid(table, title)`, `ChooseSavePath(...)`; as built
+  values stay recognisable so *Open in the program* works in the grid too) and calls the window service. The service is an
+  interface in the engine (`IAdmWindowServices`, in the plan part 2's, as built part 4's: in the plan `OpenObject(dn)`, `ShowGrid(table, title)`, `ChooseSavePath(...)`; as built
   `OpenObjectAsync(dn, token)`, `ShowGridAsync(table, token)` and `ExportListAsync(table, path, delimiter, token)`, which asks *Save As*
-  itself when no path is given), carried by the context like the reader; part 3's view model implements what is UI-independent and part 4's App implements the rest (opening the
-  object list grid, the *Save As* dialog). The grid's own sorting, filters, copying and CSV export (with formula protection) then
+  itself when no path is given), carried by the context like the reader; part 3's view model implements what is UI-independent and part 4's App implements the rest (in the plan opening the
+  object list grid – as built `Out-AdmGrid` opens a grid window of its own, 12.0 –, the *Save As* dialog). The grid's own sorting, filters, copying and CSV export (with formula protection) then
   work as for any list; nothing is written unless the operator exports (rule 1).
 - **Cancellation** flows the other way: Stop (the button, Ctrl+C, a closed window, the token of `RunAsync`) → `RequestStop` →
   `PowerShell.BeginStop` → the engine calls `StopProcessing` on the running commands → `AdmCmdlet.StopToken` is cancelled → the
@@ -768,9 +768,9 @@ the tree as it is in 0.16.1; 12.0 says which part made what and why.
 | `…/Formats`, `…/Tables`, `…/Help`, `…/Resources` | `AdmFormats.cs`, `AdmTableBuilder.cs`, `AdMng.PowerShell.dll-Help.xml`, `CommandStrings.resx`, `CommandStrings.pl.resx` | The default display (in memory), the rows of a table, the MAML help (copied beside the dll), the commands' texts in both languages |
 | `src/AdMng.Presentation/PowerShell` | `PowerShellWindowViewModel.cs` (+ `.Run.cs`, `.Mode.cs`), `PowerShellInputModel.cs`, `PowerShellInputHistory.cs`, `PowerShellOutputDocument.cs`, `PowerShellDnLinkFinder.cs`, `PowerShellPromptState.cs`, `PowerShellPolicies.cs`, `IPowerShellPolicyReader.cs`, `PowerShellPolicyReader.cs`, `PowerShellPolicyUnreadableException.cs`, `PowerShellPolicyNote.cs`, `IPowerShellSessionFactory.cs`, `IPowerShellWindowActions.cs`, `PowerShellWindowActions.cs`, `PowerShellGridViewModel.cs`, `PowerShellServices.cs`, `PowerShellServiceCollectionExtensions.cs` | The window's view model (runs, the language mode), the editor's model and history, the scrollback and its links, a pending question, the policy model, reader and note (`IPowerShellPolicySource` and `PowerShellPolicyKeys` are in `IPowerShellPolicyReader.cs`), the session factory, the window actions and the grid's view model, the scoped services; also `Localization/L.PowerShell.cs` and the block "R1 PowerShell window" of `Resources/Strings*.resx` |
 | `src/AdMng.App/PowerShell` | `PowerShellWindow.xaml(.cs)`, `PowerShellEditor.xaml(.cs)`, `PowerShellEditorText.cs`, `PowerShellRuns.cs`, `StateCheckBox.cs`, `PowerShellGridWindow.xaml(.cs)`, `PowerShellSessionFactory.cs`, `WindowsPowerShellPolicySource.cs` | The window, the line editor and its text conversion, the pieces of a line, the trusted-mode switch, the grid window, the engine session of a window, the Windows source of the policies; also `SmokeTest.PowerShell.cs`, `powershell.config.json`, the registrations in `AppHost.cs`, `Services/DialogService.cs` and `Services/ToolWindows.cs` |
-| `tests/AdMng.PowerShell.Tests` | 25 files at the top (session, environment, language mode, host routing, guards, input guard, escapes, regex limit, history policy, syntax, completion, catalog, help, package licences, no files, engine boundary, script block logging, session commands, session ending, trusted mode off, default session state; `ChildProcess`, `ProcessStart`, `TestSupport`, `TestCommands`), `Reading/` (the read and window commands, with `ReadHarness`), `Lab/` (`PowerShellReadLabTests` with `PowerShellLabFixture`, 12.15) | The engine's tests, Linux and Windows (9) |
+| `tests/AdMng.PowerShell.Tests` | 25 files at the top (session, environment, language mode, host routing, guards, input guard, escapes, regex limit, history policy, syntax, completion, catalog, help, package licences, no files, engine boundary, script block logging, session commands, session ending, trusted mode off, default session state; `ChildProcess`, `ProcessStart`, `TestSupport`, `TestCommands`), `Reading/` (the read and window commands, with `ReadHarness`), `Lab/` (`PowerShellReadLabTests` with `PowerShellLabFixture`, 12.15) | The engine's tests, Linux and Windows (section 9) |
 | `tests/AdMng.PowerShell.Probe` | `Program.cs`, `EngineFolders.cs`, `ParallelJobChild.cs`, `ParallelRunspaceGate.cs`, `ScriptBlockLoggingProbe.cs` | The child process of the tests that need an environment set before the runtime starts ("no files", the parallel job, script block logging) |
-| `tests/AdMng.Presentation.Tests/PowerShell`, `tests/AdMng.App.UiTests/PowerShell`, `tests/AdMng.Core.Tests/PowerShell` | the view model, editor, scrollback, link finder, policy, actions, grid, registration and rules tests with `FakePowerShellSession` and `PowerShellHarness`; `PowerShellWindowUiTests`, `PowerShellEditorPartsTests`, `WindowsPowerShellPolicySourceTests`; `PowerShellGridTableTests` | The window's tests (Linux; Windows CI for the UI) |
+| `tests/AdMng.Presentation.Tests/PowerShell`, `tests/AdMng.App.UiTests/PowerShell`, `tests/AdMng.Core.Tests/PowerShell` | the view model (run, status, trusted mode – `PowerShellWindowTrustedModeTests` –, copy – `PowerShellWindowCopyTests`), editor, scrollback, link finder, policy (with `PowerShellPolicyDoubles`), actions, grid, registration and rules tests with `FakePowerShellSession`, `PowerShellHarness` and `PowerShellWindowTestSupport`; `PowerShellWindowUiTests`, `PowerShellEditorPartsTests`, `WindowsPowerShellPolicySourceTests` with `PowerShellUiSupport`; `PowerShellGridTableTests` | The window's tests (Linux; Windows CI for the UI) |
 
 ## 9. Tests per layer
 
@@ -1010,7 +1010,7 @@ has the picture.
 12. *Published layout* (part 4, decision 1, ADR-0010): the single-file `AdMng.exe` runs the engine (no folder fallback was needed); `powershell.config.json` and `AdMng.PowerShell.dll-Help.xml` sit beside it
     (`ExcludeFromSingleFile`); the engine falls back to the program folder as `$PSHOME`; the help file is found through `AppContext.BaseDirectory`.
 13. *Nothing on disk* (part 1, 4.2): the engine's environment is set before its first use and a probe program shows that no file appears where its engine keeps files (on Linux observed; on Windows
-    not yet seen to pass; there the engine's AppLocker check writes and deletes two test files in `%TEMP%`); the only writes of the window are operator-requested exports.
+    passing since the CI of 151aff46; there the engine's AppLocker check writes and deletes two test files in `%TEMP%`); the only writes of the window are operator-requested exports.
 14. *A test seam:* `PowerShellSessionOptions.ExtraCommands` (internal) registers test-only commands outside the catalog.
 
 **Counts** (recounted by a script that reads the catalog, the git diff of the tests and both resx files; results of a local run on Linux):
@@ -1063,9 +1063,10 @@ the CI's Linux package job runs that .deb check too. `IPowerShellWindowActions` 
    as a command object from `Get-Command` inside a script block runs (the window is Windows only).
 7. *`Get-AdmGroupMember -Recursive` includes the nested groups* (the program's *All (nested)* list) instead of the leaves `Get-ADGroupMember -Recursive` returns; `-ExcludeGroups` gives that.
 8. *The operator-readable secrets are shown* (the clear-text LAPS password, a BitLocker recovery password): "as the Attribute Editor" was read literally; the guide and the policy note warn.
-9. *The editor is a `UserControl`* with a `TextBox` for editing (part 4, decision 2), not a `Control` with a style in `Themes/Controls.xaml`: that
-   file's test wants every control with a `StyleKey` named in its header, and a `UserControl` has none (its template is in its own XAML). The
-   monospace font is a new design token `Ad.Font.Mono` (the token test lists the tokens on purpose).
+9. *The editor is a `UserControl`* with a `TextBox` for editing (part 4, decision 2), not a `Control` with a style in `Themes/Controls.xaml`: at
+   the time that file's header test wanted every control with a `StyleKey` named in its header, and a `UserControl` has none (its template is in its
+   own XAML; since 0.16.1, audit ACV-6, `ControlStyleUiTests` checks instead that a control that declares a `StyleKey` takes that style, and a
+   `UserControl` declares none). The monospace font is a new design token `Ad.Font.Mono` (the token test lists the tokens on purpose).
 10. *Extra commands and parameters beyond D4:* `Get-AdmVersion`, `-ExcludeGroups`, `-ObjectClass`, `-Match`, the identity forms `<GUID=...>` and `<SID=...>`.
 11. *Parts of the README's "Security and data" are promises of later stages*: the window rejecting `Start-Transcript` without `-Path` was not built in R1; it was built after the audit (12.6).
 12. *`Open-AdmObject` resolves the identity in the engine* (the host gets a DN and never reads the directory) instead of the host resolving a GUID (part 4, decision 9).
@@ -1191,8 +1192,8 @@ stays is one empty folder, `powershell` (the engine's cache folder, made at its 
 window's test, with the snapshot of the user's folders, passed from the CI of 151aff46 on (the test prints the child's folders);
 the control failed there only on `telemetry.uuid` (12.14).
 
-What else part 1 could not see on Linux (the Windows CI job is the proof): `InitialSessionState.ExecutionPolicy = Restricted` (a
-Windows-only test asserts `Get-ExecutionPolicy`), the STA apartment with `ReuseThread`, the absence of `\\.\pipe\PSHost.*` (a plain
+What else part 1 could not see on Linux (the Windows CI job is the proof): `InitialSessionState.ExecutionPolicy = Restricted` and
+whether it acts as the process variable `PSExecutionPolicyPreference` (a Windows-only test asserts `Get-ExecutionPolicy`), the STA apartment with `ReuseThread`, the absence of `\\.\pipe\PSHost.*` (a plain
 runspace creates none on Linux), the `NUL\ModuleAnalysisCache` path (12.0, *What could not be verified*) and the real `SystemPolicy`
 probe under WDAC / AppLocker.
 
