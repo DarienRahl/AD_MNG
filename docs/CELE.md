@@ -70,7 +70,7 @@ tak żeby każde nowe okno powstawało już w nowym stylu i niczego nie trzeba b
 | Kolejność | Funkcja | Odnowa interfejsu |
 |---|---|---|
 | 1 | – | V1 – wygląd: tokeny, nowe ikony, pierwsze animacje |
-| 2 | R1 – okno PowerShell | V2 – linia stanu, przycisk akcji z anulowaniem |
+| 2 | R1 – okno PowerShell | V2 – wiersz stanu, przycisk akcji z anulowaniem |
 | 3 | – | V3 – szkielet strony: nagłówek, karta paska narzędzi, pasek listy |
 | 4 | P2 – wystawianie certyfikatów | – |
 | 5 | – | V4 – powłoka: pasek tytułu z wyszukiwaniem, obszary, strona startowa |
@@ -79,9 +79,10 @@ tak żeby każde nowe okno powstawało już w nowym stylu i niczego nie trzeba b
 
 Właściciel zdecydował 10 listopada 2026: aplikację WPF rozwijamy w miejscu (bez powłoki w WinUI 3 – zob.
 [decyzję technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), drzewo zostaje główną
-nawigacją z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 są zbudowane (V2 – linia stanu,
-przycisk akcji z anulowaniem, etykiety stanu, puste listy i postęp na pasku zadań – oraz R1 – okno PowerShell z poleceniami
-odczytu – nie były jeszcze oglądane na ekranie), więc w tabeli czekają V3 i P2. Dalsza kolejność w tabeli pozostaje propozycją.
+nawigacją z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 są zbudowane (V2 – wiersz stanu,
+przycisk akcji z anulowaniem, plakietki stanu, puste listy i postęp na pasku zadań – oraz R1 – okno PowerShell z
+poleceniami odczytu – nie były jeszcze oglądane na ekranie), więc w tabeli czekają V3 i P2. Dalsza kolejność w tabeli
+pozostaje propozycją.
 
 ## Droga do wersji 1.0 (propozycja)
 
