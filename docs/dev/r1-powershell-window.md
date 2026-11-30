@@ -630,6 +630,8 @@ Get-AdmUser jan | Out-AdmGrid                              ->  OutAdmGridCommand
                                                                   anything else as its string form)
                                                                -> IAdmWindowContext window service ShowGrid(table, title)  -> view model -> the window opens the
                                                                   program's object list grid with that table as its source
+                                                                  (the plan; as built ShowGridAsync(table, token) opens a grid
+                                                                  window of its own, 12.0, part 4)
 ```
 
 - **Text** reaches the window through the host (4.3, 4.4): the pipeline thread posts items into the bounded channel, the view model
@@ -638,8 +640,9 @@ Get-AdmUser jan | Out-AdmGrid                              ->  OutAdmGridCommand
   (`Where-Object`, `Select-Object` and `Sort-Object` before it work). It turns them into plain data **on the pipeline thread**
   (no `PSObject` crosses to the UI thread; values the grid cannot show as such become their string form, `DistinguishedName`
   values stay recognisable so *Open in the program* works in the grid too) and calls the window service. The service is part 2's
-  interface in the engine (`IAdmWindowServices`: `OpenObject(dn)`, `ShowGrid(table, title)`, `ChooseSavePath(...)`), carried by the
-  context like the reader; part 3's view model implements what is UI-independent and part 4's App implements the rest (opening the
+  interface in the engine (`IAdmWindowServices`: in the plan `OpenObject(dn)`, `ShowGrid(table, title)`, `ChooseSavePath(...)`; as built
+  `OpenObjectAsync(dn, token)`, `ShowGridAsync(table, token)` and `ExportListAsync(table, path, delimiter, token)`, which asks *Save As*
+  itself when no path is given), carried by the context like the reader; part 3's view model implements what is UI-independent and part 4's App implements the rest (opening the
   object list grid, the *Save As* dialog). The grid's own sorting, filters, copying and CSV export (with formula protection) then
   work as for any list; nothing is written unless the operator exports (rule 1).
 - **Cancellation** flows the other way: Stop (the button, Ctrl+C, a closed window, the token of `RunAsync`) → `RequestStop` →
@@ -733,7 +736,8 @@ grid window of its own instead of the main window's object list).
 - The shortcut `Ctrl+Shift+P` and the menu entry *Tools → PowerShell…*; the descriptor is in `ShellViewModel.Palette.cs`
   (the command palette and the key binding come from the same descriptor).
 - `PowerShellSessionFactory` (App) creates the engine session for the connection scope with the real lockdown probe and the
-  window services; `WindowsPowerShellPolicyRegistry` reads the registry; both are registered scoped or as singletons that
+  window services; `WindowsPowerShellPolicySource` (the plan's `WindowsPowerShellPolicyRegistry`) reads the registry and the two
+  `powershell.config.json` files; both are registered scoped or as singletons that
   hold no connection.
 - The Windows decisions (D1): the published single-file `AdMng.exe --smoke-test` creates a session and runs a script. If it
   fails, the build publishes the engine's files in a folder beside `AdMng.exe` (`PublishSingleFile` with the engine's
@@ -747,7 +751,8 @@ grid window of its own instead of the main window's object list).
 
 The plan of the parts named files that were never made under those names (the DN completer is
 `Completion/AdmContainerCompleter.cs`, the reading code lives in `Reading/` and not in `Directory/`, the Windows reader of the
-policies is `WindowsPowerShellPolicySource.cs`, and there is no `IPowerShellPolicyRegistry`, `ShowGrid` or `ChooseSavePath`). This is
+policies is `WindowsPowerShellPolicySource.cs`, there is no `IPowerShellPolicyRegistry`, and the plan's `ShowGrid(table, title)` and
+`ChooseSavePath(...)` are `ShowGridAsync(table, token)` and `ExportListAsync` of `IAdmWindowServices`). This is
 the tree as it is in 0.16.1; 12.0 says which part made what and why.
 
 | Where | Files | What they are |
@@ -1058,7 +1063,9 @@ the CI's Linux package job runs that .deb check too. `IPowerShellWindowActions` 
    as a command object from `Get-Command` inside a script block runs (the window is Windows only).
 7. *`Get-AdmGroupMember -Recursive` includes the nested groups* (the program's *All (nested)* list) instead of the leaves `Get-ADGroupMember -Recursive` returns; `-ExcludeGroups` gives that.
 8. *The operator-readable secrets are shown* (the clear-text LAPS password, a BitLocker recovery password): "as the Attribute Editor" was read literally; the guide and the policy note warn.
-9. *The editor is a `UserControl`* with a `TextBox` for editing (part 4, decision 2), and the monospace font is a new design token `Ad.Font.Mono`.
+9. *The editor is a `UserControl`* with a `TextBox` for editing (part 4, decision 2), not a `Control` with a style in `Themes/Controls.xaml`: that
+   file's test wants every control with a `StyleKey` named in its header, and a `UserControl` has none (its template is in its own XAML). The
+   monospace font is a new design token `Ad.Font.Mono` (the token test lists the tokens on purpose).
 10. *Extra commands and parameters beyond D4:* `Get-AdmVersion`, `-ExcludeGroups`, `-ObjectClass`, `-Match`, the identity forms `<GUID=...>` and `<SID=...>`.
 11. *Parts of the README's "Security and data" are promises of later stages*: the window rejecting `Start-Transcript` without `-Path` was not built in R1; it was built after the audit (12.6).
 12. *`Open-AdmObject` resolves the identity in the engine* (the host gets a DN and never reads the directory) instead of the host resolving a GUID (part 4, decision 9).
@@ -1196,8 +1203,8 @@ in `src/AdMng.PowerShell/Commands/` (plain `PSCmdlet`s over `AdmReadCmdlet` / `A
 the reading code in `Reading/` (`AdmIdentity`, `AdmFilterBuilder`, `AdmProjection`, `AdmObjectProjector`, `AdmValueConverter`,
 `AdmGroupMembers`, `AdmSearchPlan`, `AdmErrors`; `AdmText` since the audit), the completers in `Completion/`, the default display in `Formats/AdmFormats.cs`, the
 help in `Help/AdMng.PowerShell.dll-Help.xml`, and in Core `LdapFilter.Pattern` and `LdapFilter.EqualBinary`. `Out-AdmGrid`,
-`Open-AdmObject` and `Export-AdmList` are part 4 (they need the window). No command writes (D9): the catalog test lists exactly
-`Get-AdmVersion` and these six, its verb check allows only `Get`, `Search`, `Out`, `Open` and `Export`.
+`Open-AdmObject` and `Export-AdmList` are part 4 (they need the window). No command writes (D9): the catalog test then listed exactly
+`Get-AdmVersion` and these six (ten commands since part 4), its verb check allows only `Get`, `Search`, `Out`, `Open` and `Export`.
 
 **Parameters** (all read through the window's reader only; there is no `-Server`, no `-Credential`, no `-ComputerName`):
 

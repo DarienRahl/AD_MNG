@@ -1160,8 +1160,8 @@ repeated here.
     the line, or a fourth line.
   - *A window without a session:* the lasting "session ended" takes the place of the summary and covers what the page in front
     says, so counts that are still true (the session log, the report of a send; in the message window the counts of the
-    preview and the report, and what the editor says about a paste) are not shown. To be decided with the rest of "what a
-    window without a session still does".
+    preview and the report) are not shown, nor is what the editor says about a paste (the remarks of the paste under the
+    content still are). To be decided with the rest of "what a window without a session still does".
   - *A failed read in the tree* is said by the line of the container picker only for the selected container; a container
     opened with its expander alone, and every container of the main window's tree, says it with a glyph in its row.
   - *Tab order:* in the dialog-like windows and the dialogs the status line is declared after the footer (as in the Find
@@ -1517,9 +1517,9 @@ and "Stopping…" states that last until the test releases it.
   picture and buttons in the first line); the note next to the old validation texts; the nested list's button
   ("Odśwież" grows to the width of "Zatrzymywanie…"); the time of day in the summary, now in two README pictures.
 - *Batch editor, plan preview, main window:* the line between the step strip and the content (empty at rest in the CSV
-  mode before a file was chosen); the footers without their texts; *Podgląd* / *Wykonaj* as wide as "Zatrzymywanie…";
+  mode before a file was chosen, and in step 1 of the create mode); the footers without their texts; *Podgląd* / *Wykonaj* as wide as "Zatrzymywanie…";
   the card of the executing step without its bars; the three notes next to their content and the note in the narrow
-  details pane; the 14 px rings in the search box and the status bar; a long execution result wrapped above the
+  details pane (the shield is gone); the 14 px rings in the search box and the status bar; a long execution result wrapped above the
   results.
 - *Recycle Bin, account review, comparison:* the line above the forest note, and that note without its card;
   *Refresh* with glyph and text next to the icon button that clears the filters; *Compare* and *Exact last logon (all
@@ -2240,21 +2240,22 @@ Presentation: `BulkCreate/BulkSourceStatusTests`, `BulkRulesStatusTests`, `BulkC
   summary; *Sprawdzenie* with two action buttons next to *Następny błąd* and *Kopiuj wiersze z błędami* ("Sprawdź ponownie"
   is wider than "Zatrzymywanie…", "Numeruj od nowa" is not), the scope of the check under the filter row; the reading
   warnings in one note with its own 88 px scroll; the repeated-paste note with three buttons that wraps in a narrow window;
-  long results (a long file name, the stopped-check sentence of about 150 characters, the stale sentence); the stale state
+  the note of *Nazwy i opcje* above the sections; long results (a long file name, the stopped-check sentence of about 150 characters, the stale sentence); the stale state
   for the 300 ms between *Back* and the recompute; the profile answers at the top while the buttons are at the bottom.
   `40-bulk-create-data.png` to `43-bulk-create-check.png` are made but not committed.
 - *Computer review (unit 2):* the line in a window 36 px higher, empty before the first check; the four action buttons may
   wrap their row in a narrow window; the long results (the exact last logon with the controllers, the skipped subnets) wrap
   to three lines and push the list down.
 - *Remote window (unit 2):* the six start buttons wrap onto a second row; "not known whether the computer got the request" is
-  its longest sentence; the restart dialog's note where a hand-made caution glyph was.
+  its longest sentence; the action log under it is unchanged and still says "Cancelled."; the restart dialog's note where a
+  hand-made caution glyph was.
 - *Event logs (unit 2):* the run button as wide as "Zatrzymywanie…", the small "Load channels" button may be cut in Polish;
   the sources not read are on the screen twice, once as a count and once as rows.
 - *Readiness (unit 2):* the ring shows how many areas are done; "Check again" is one link for two causes; the long summary is
   cut in a narrow tab.
 - *PKI (unit 3):* the long overview and readiness summaries cut in a narrow tab; the report's header with four buttons in a
   wrapping row, the review's accent *Sprawdź ponownie* without *Anuluj*; the health tab without its bold summary and HTTP
-  sentence; switching tabs changes the line's text without the entrance motion when the key is the same; the notes where
+  sentence, the LDAPS tab with only the note about the KDC column under its button; switching tabs changes the line's text without the entrance motion when the key is the same; the notes where
   cards were; long results (about 150 characters) moving the tabs.
 - *Watchdog (unit 4):* the card without the state word and its colours; a connected tab says no "Połączono" (an empty band
   under the card while nothing is read); the connection error of about 200 characters wraps to three lines; the rollout
@@ -2312,7 +2313,7 @@ with its tests, not "lost its last user".
 | The view model reads it itself (the text it hands to the line, or logic) | `ErrorText`, `StatusText` of the Connect window and "Change domain controller"; `Error` of "Reset Password", "New Object" and the wizard's steps; `TestResultText`, `RichStatusText`, `Error` of the message window; `TestResult`, `TestSucceeded`, `OutlookAccountsText` of the settings; `TestResult` of the filter builder and the view editor (with `Views.Testing`, `Views.TestResult`); `StatusText` of the object picker (with `Picker.Found`, `Picker.TooMany`); `ConflictNote` of the two editors; `HealthStatusText`, `IsCheckingHealth` of a GPO; `OptionsError` of the wizard's rules step, `TotalRows` and `IsStale` of its check; `ProgressText`, `LastRunText`, `WasCancelled`, `IsStale` of readiness; `Error`, `StatusText`, `SelectionText`, `IsReading`, `AsOf` of the computer review; `ConnectionText` (it *is* the summary) and `Error` of the remote window; `LoadedText`, `ProgressText`, `IsSupported`, `NotSupportedText`, `Error` of the event log documents; `ProgressText`, `SummaryText`, `LastRunText`, `HealthSummaryText`, `LoadedText`, `Error` of the PKI documents; `Error`, `Message`, `PreviewError`, `ActionMessage`, `StateText`, `ConnectionMessage`, `HasConflict` of the Watchdog pages and tab; `StatusText`, `Error`, `ProgressText`, `SummaryText` of the Korespondencja window and its pages; of the V2b-1 windows: `Error`, `StatusText`, `SelectionText`, `IsLoading`, `IsBusy`, `PreviewSummary` of the Recycle Bin, `Error`, `StatusText`, `SelectionText`, `IsRunning`, `IsReadingDomainControllers` of the account review, `ErrorText`, `IsRunning` of the comparison, `LoadError`, `ApplyError`, `Error`, `IsLoading`, `IsDeleted`, `IsOutdated` of the property sheet and `IsNestedLoading` of its membership pages (the window's code-behind reads it), `Error`, `TargetSummary`, `IsLoadingTargets`, `PreviewSummary`, `ResultSummary` of the batch editor |
 | The contract of the shell | `StatusText` and `SelectionText` of the documents (the shell reads them for a tab without a line; `ShellViewModel.StatusBarText` is tested) |
 | Tests use them as their oracle and the line is another holder or a hop away | `FooterText` of the account review; `Summary` of the plan preview; `StatusText` (also the accessible name of the list of candidates) and `IsNestedLoading` of the comparison of objects; `ReadAtText`, `CountStatusText` of the PKI documents (`AssertNotSaidTwice` looks for them on the screen); `BannerMessage` of the Watchdog tab; `SummaryText` of the delivery test; `SessionEndedMessage` (the base class builds `SessionEndedStatus` from it) |
-| Commands that are the Stop of a line | `Cancel()` and `CancelCommand` of the three reading Group Policy documents (settings search, cleanup, diagnostics), the mailboxes page and the PKI security review; `StopCommand` of the send page, the Recycle Bin and the account review; `CancelSendCommand` of the message window; `TestCancelCommand` of the two editors; `ConnectCancelCommand` (the window's `Closing` handler calls it); `PreviewCancelCommand` and `CancelExecutionCommand` of the batch editor |
+| Commands that are the Stop of a line | `Cancel()` and `CancelCommand` of the three reading Group Policy documents (settings search, cleanup, diagnostics), the mailboxes page and the PKI security review; `StopCommand` of the send page, the Recycle Bin and the account review; `CancelSendCommand` of the message window; `TestCancelCommand` of the filter builder and the view editor; `ConnectCancelCommand` (the window's `Closing` handler calls it); `PreviewCancelCommand` and `CancelExecutionCommand` of the batch editor |
 
 Removed in 0.16.1, because no view bound them (the tests read `Status`): audit BCER-5 – `Cancel()` / `CancelCommand` of
 the event log documents and readiness, `StopCommand` of the wizard's check step, the computer review and the remote window;
@@ -2551,7 +2552,7 @@ operation.
   the text of the line and one sentence of what the stop does (`CloseWork.StopChanges`, `StopMessages`, `StopOther`;
   several writes are one question with the strongest sentence). *Stop* is the holder's own Stop – the line says
   "Stopping…", the token is cancelled, `ExecutionStatus` stops the activity – and the window closes **after the operation
-  ended** (`OperationScope.Ended`), never in the middle of a step; *Don't close* keeps the window and the operation (the
+  ended** (`OperationScope.Finished`), never in the middle of a step; *Don't close* keeps the window and the operation (the
   third answer of an execution, and the labelled buttons, came with D-A, below). A write that was stopped already is not
   asked about again: the window waits for its end. The windows that refused to close silently before (New Object, the
   property sheet while it applies, the store update) now say why. **A write that cannot be stopped** is no question: the
