@@ -1370,7 +1370,10 @@ differs from sections 1–13 or goes beyond them.
   `IsKnown`; AdMng.Outlook's codes come from it. `MessageTemplateImage.IsValidUpTo(long)`.
 - **Journal:** every file operation of every instance and process holds **`journal.lock`** (empty file opened with
   `FileShare.None`, an exclusive `flock` on Linux; 15 s timeout, retries every 5–25 ms) – .NET's `FileMode.Append` seeks
-  instead of `O_APPEND`, so concurrent writers overwrote each other. Appends still use `FileShare.ReadWrite` and flush at
+  instead of `O_APPEND`, so concurrent writers overwrote each other. The instances of one process (one per connection
+  window) take turns in the order they came first (`CorrespondenceJournal.ProcessQueue`, a ticket lock per lock file;
+  0.16.1): with only the polling, one instance whose threads appended back to back kept the file longer than the timeout
+  from the other on a slow Windows runner (CI of d9f35f11). Appends still use `FileShare.ReadWrite` and flush at
   once. The new key is protected before an old journal is moved aside (a host without a protector never moves it); an
   unreadable key also renames a journal that holds only its header. Added: `LockFileName`, `LockTimeout`, `LockPath`,
   `IsLoaded`; `AppendAsync` throws `InvalidOperationException` when the journal is not loaded. The section 2 amendment

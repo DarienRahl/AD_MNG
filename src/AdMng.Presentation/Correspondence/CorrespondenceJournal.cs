@@ -273,18 +273,33 @@ public sealed class CorrespondenceJournal
         }
     }
 
-    /// <summary>Runs <paramref name="action"/> while holding <see cref="LockFileName"/> (see <see cref="AcquireLock"/>).</summary>
+    /// <summary>
+    /// Runs <paramref name="action"/> while holding <see cref="LockFileName"/> (see <see cref="AcquireLock"/>). The
+    /// instances of one process for the same folder (one per connection window) take turns first, in the order they came
+    /// (<see cref="ProcessQueue"/>), and only the one whose turn it is waits for the file: without that, an instance whose
+    /// threads append back to back could take the file again before the other instance's poll came round, and keep it
+    /// longer than <see cref="LockTimeout"/>.
+    /// </summary>
     private T Locked<T>(Func<T> action)
     {
-        using var held = AcquireLock();
-        return action();
+        var queue = ProcessQueue.For(LockPath);
+        queue.Enter();
+        try
+        {
+            using var held = AcquireLock();
+            return action();
+        }
+        finally
+        {
+            queue.Exit();
+        }
     }
 
-    private void Locked(Action action)
+    private void Locked(Action action) => Locked(() =>
     {
-        using var held = AcquireLock();
         action();
-    }
+        return true;
+    });
 
     /// <summary>
     /// Opens <see cref="LockFileName"/> exclusively (FileShare.None: a share mode on Windows, an exclusive <c>flock</c> on
@@ -633,6 +648,59 @@ public sealed class CorrespondenceJournal
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // A stray temporary file is harmless; the next rewrite uses another name.
+        }
+    }
+    /// <summary>
+    /// A first-come, first-served turn (a ticket lock) shared by every instance of this process that uses one lock file:
+    /// the file lock arbitrates between processes, this queue between the windows of one process.
+    /// </summary>
+    internal sealed class ProcessQueue
+    {
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ProcessQueue> Queues =
+            new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+        private readonly object _sync = new();
+
+        private long _next;
+
+        private long _serving;
+
+        /// <summary>How many callers have come so far (the next ticket); for the tests.</summary>
+        internal long Issued
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _next;
+                }
+            }
+        }
+
+        /// <summary>The queue of the lock file at <paramref name="lockPath"/> (one per full path in this process).</summary>
+        public static ProcessQueue For(string lockPath) => Queues.GetOrAdd(Path.GetFullPath(lockPath), _ => new ProcessQueue());
+
+        /// <summary>Waits until every caller that came earlier has called <see cref="Exit"/>.</summary>
+        public void Enter()
+        {
+            lock (_sync)
+            {
+                var ticket = _next++;
+                while (ticket != _serving)
+                {
+                    Monitor.Wait(_sync);
+                }
+            }
+        }
+
+        /// <summary>Gives the turn to the next caller.</summary>
+        public void Exit()
+        {
+            lock (_sync)
+            {
+                _serving++;
+                Monitor.PulseAll(_sync);
+            }
         }
     }
 }
