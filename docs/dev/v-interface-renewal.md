@@ -1320,8 +1320,8 @@ controls that show it, and two pilot pages. Everything else keeps its banners un
       4. *The selection in the announced summary.* The summary of the object list and of the search tab carries "· N selected", so a
          selection that changes the text is announced after the quiet time (with the arrow keys in a list the selected row is read by the
          list anyway). Should only the count of the list be told? To be decided after use with a screen reader.
-      5. *The replication note* of the results of the bulk wizard wears the caution colour with the information glyph, as the owner asked;
-         the quieter alternative is the style `Ad.Note.Info`, which needs no property.
+      5. *The replication note* of the results of the bulk wizard - **decided in 0.16.1** (the owner's answer to audit ACV-7): it is an
+         `Ad.Note.Info`, glyph and colour (its style switched by a data trigger); `c:AdNote.Icon` is removed.
       6. *Other empty lists.* The event logs, the failed logons, the PKI security review, the Group Policy diagnostics and the clean-up keep
          the `ListNote` that names the filters that hide the rows: should each become an `EmptyState` with an action of its own? And is the
          sentence of the `EmptyState` enough in the Find window, where the list has no line of its own and the line of the window says

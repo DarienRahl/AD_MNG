@@ -313,13 +313,14 @@ hosts has the line of its host; a family of documents shares the holder of its b
 a quick action never ends an operation of its page; the coverage of a run is said in the line for what it could not read and stays in rows
 and notes for the rest. And, by the owner's decisions of V2b-5b: Stop finishes the object in progress; a delay of about 150 ms before
 "Working" is shown; a changed summary is announced politely and throttled; the status line keeps its band of 28 px when it has nothing to
-say; a note may choose its glyph from the closed set of four; the taskbar button of a window shows what its line says; a window closed
-while an operation writes asks one question.
+say; a note's glyph and colour are those of its style (the glyph property of V2b-5b was withdrawn in 0.16.1, ACV-7); the taskbar button
+of a window shows what its line says; a window closed while an operation writes asks one question.
 
-**Built in V2b-5b** (the owner decided them and the units built them; *V2b-5b as built* in the design note): in unit 1 the Stop that finishes
-the object in progress; in unit 2 the delay before "Working", the throttled announcement of a summary and the glyph of a note; in unit 3
-`StatusPill`, `EmptyState` (the answer for lists without rows; the 28 px band of a line with nothing to say **stays** - owner's decision of
-V2b-5b) and `Skeleton`, each with its first use; in unit 4 the progress of the taskbar button of every window that has one (18 of the 41 windows; a dialog without a button shows its progress in its line only) and the one close question of a
+**Built in V2b-5b** (the owner decided them and the units built them; *V2b-5b as built* in the design note): in unit 1 the Stop that
+finishes the object in progress; in unit 2 the delay before "Working", the throttled announcement of a summary and the glyph of a note
+(withdrawn in 0.16.1); in unit 3 `StatusPill`, `EmptyState` (the answer for lists without rows; the 28 px band of a line with nothing to say
+**stays** - owner's decision of V2b-5b) and `Skeleton`, each with its first use; in unit 4 the progress of the taskbar button of every
+window that has one (18 of the 41 windows; a dialog without a button shows its progress in its line only) and the one close question of a
 window that writes (`OperationWrites`, `RunningWork`). Unit 5 recounted the stage: no banner, 45 views with a line, 29 converted views
 without one (*Counts* in *V2b-5b as built*).
 
