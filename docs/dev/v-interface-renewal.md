@@ -5382,8 +5382,8 @@ releases.
     `RemoteComputerWindow` 6, `ComputerReviewWindow` 4); `ProgressRing` 5 in 4 views; `StatusPill` 3 in 2 views (`ReadinessView` - areas and
     checks - and `WatchdogStatusView`); `EmptyState` 3 in 3 views (`ObjectListView`, which is also the list of the Find window,
     `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 in 1 view (`ObjectListView`); notes: `Ad.Note.Info` 9 uses in 9 views,
-    `Ad.Note.Attention` 55 in 39 and `Ad.Note.Error` 8 in 7 - 72 in all; `c:AdNote.Icon` 1 (the replication note of the bulk results; since 0.16.1 an `Ad.Note.Info` set by a trigger). Not
-    in any view, and so for every window: taskbar progress (`TaskbarProgress.Register()`, called once by `AppHost.InitializeAsync`; it
+    `Ad.Note.Attention` 55 in 39 and `Ad.Note.Error` 8 in 7 - 72 in all; `c:AdNote.Icon` 1 (the replication note of the bulk results;
+    since 0.16.1 an `Ad.Note.Info` set by a trigger). Not in any view, and so for every window: taskbar progress (`TaskbarProgress.Register()`, called once by `AppHost.InitializeAsync`; it
     shows on the 18 windows that have a taskbar button, a dialog without one shows its progress in its status line only) and the close
     question (`WindowViewModelBase.CanCloseAsync`).
   - *Strings and tests.* 8,462 strings in each resx file (8,448 at the notes of 0.16.0: 17 keys added - the stopped sentence in three plural
