@@ -1032,11 +1032,11 @@ the first four places that move. No structure change, no element renamed.
 view, by area) and V2b-5a and V2b-5b (the old banners removed, then the owner's decisions built: the Stop that finishes the object in
 progress, the delay before "Working", the throttled announcement of a summary, the glyph of a note, the status pill, the empty state and
 the skeleton, taskbar progress and the close question; the glyph of a note was withdrawn again in 0.16.1). Every item of the scope
-below exists and has a use. The figures are in *Counts*
-of *V2b-5b as built*; what is still open - the owner's questions and one thing to do - is *What is still open after V2* in the block of
-V2a. The exit criteria are met as the as-built blocks define them (every page that has something to say has exactly one line, counted by
-a source test; an operation shows its state within the 150 ms of the line and the button that started it at once), and **by tests, not by
-looking: nothing of the stage was seen on a screen** (*Not seen on a screen yet* in *V2b-5b as built*).
+below exists and has a use. The figures are in *Counts* of *V2b-5b as built*; what is still open - the owner's questions and one thing
+to do - is *What is still open after V2* in the block of V2a. The exit criteria are met as the as-built blocks define them (every page
+that has something to say has exactly one line, counted by a source test; an operation shows its state within the 150 ms of the line and
+the button that started it at once), and **by tests, not by looking: nothing of the stage was seen on a screen** (*Not seen on a screen
+yet* in *V2b-5b as built*).
 
 - **Scope:** `PageStatus` and `OperationScope` in Presentation (with the session-log copy and the value-free log
   template); controls `StatusLine`, `ActionButton`, `StatusPill`, `EmptyState`, `Skeleton`; taskbar progress; the
@@ -5106,9 +5106,9 @@ releases.
     since 0.16.1 they are in `AdMng.Presentation.Tests` and the manual clock in `tests/AdMng.Testing/Feedback`, linked into both test projects):
     the delay at the millisecond (149 ms not yet, 150 ms shown), an operation that ends within it as a result or as the summary, two
     Working statuses, the stages of a shown operation, the operation after a result, no token, `Cancel` (removed in 0.16.1 with its test:
-    nothing called it, audit ACV-4); with the fix of ACV-1 five
-    more (22): an error, a done and an attention that end an operation within the delay as the message shown, a state that lasts and is
-    back as the same object, and the same message without an operation in between or as the summary, which stay quiet.
+    nothing called it, audit ACV-4); with the fix of ACV-1 five more (22; 21 since 0.16.1): an error, a done and an attention that end an
+    operation within the delay as the message shown, a state that lasts and is back as the same object, and the same message without an
+    operation in between or as the summary, which stay quiet.
     `StatusLineTimingUiTests`: the same through the real control and its parts, the empty band and the content under it at each step, the
     entrance of the working look (motion on) played when it is shown and not before, the same error after a Retry within the delay entering
     (motion on) and told again, assertively, and "done" twice told again, politely (ACV-1; run by the Windows job), and one test over the
@@ -5142,14 +5142,19 @@ releases.
     operator types, the count changes with every query, and a screen reader says it once after the typing stops. The selection of a row adds
     "· 1 selected" to the same summary, so a change of the selection that changes that text is announced after the quiet time as well (whether the
     selection belongs in it is a question of *What is still open after V2*).
-- **The glyph of a note (decision 4, unit 2).** `c:AdNote.Icon` (`Controls/AdNote.cs`), an attached property on a note, names one icon
-  of the closed set of the four status icons - `AppIcons.StatusInfo`, `StatusOk`, `StatusWarning`, `StatusError`, the ones the status line
-  shows (`StatusLine.IconOf`; a test asserts that the two agree) - and puts its glyph in place of the glyph of the style. The colour, the
-  size, the text and the template stay those of the style: the severity chooses the colour and the weight of the sentence, the icon its shape.
-  The style carries its glyph in `Tag`; the property sets `Tag` as a local value and clears it again when it is set to null or to a key outside
-  the set, so the default is the glyph of the style and no existing note changed. The set is closed: `EveryNoteIconUsedInXaml_IsAnIconOfTheClosedSet`
-  reads every value written in XAML (the attribute and the setter form; a mention it cannot read fails the count) and fails a key that is
-  not in `AppIcons.All` and in the set - proved with a throwaway script over the real XAML files.
+- **The glyph of a note (decision 4, unit 2).** *Removed in 0.16.1* (the owner's answer to audit ACV-7: no information glyph in the caution
+  colour). `AdNote`, its source rule and its tests are gone; the data trigger of `BulkResultsView` sets the `Style` of the replication note
+  to `Ad.Note.Info` (its glyph and its colour), and `BulkCreateStatusUiTests` asserts the style, the glyph, the colours and that no note
+  sets a `Tag` of its own. `NoteUiTests` keeps one check that each note style has the glyph the status line shows for its severity. What
+  follows is the block as built in V2b-5b. `c:AdNote.Icon` (`Controls/AdNote.cs`), an attached property on a note, names one icon of the
+  closed set of the four status icons - `AppIcons.StatusInfo`, `StatusOk`, `StatusWarning`, `StatusError`, the ones the status line shows
+  (`StatusLine.IconOf`; a test asserts that the two agree) - and puts its glyph in place of the glyph of the style. The colour, the size,
+  the text and the template stay those of the style: the severity chooses the colour and the weight of the sentence, the icon its shape. The
+  style carries its glyph in `Tag`; the property sets `Tag` as a local value and clears it again when it is set to null or to a key outside
+  the set, so the default is the glyph of the style and no existing note changed. The set is closed:
+  `EveryNoteIconUsedInXaml_IsAnIconOfTheClosedSet` reads every value written in XAML (the attribute and the setter form; a mention it cannot
+  read fails the count) and fails a key that is not in `AppIcons.All` and in the set - proved with a throwaway script over the real XAML
+  files.
   - *The two cases of the owner.* **The replication note of the bulk creation results** is information: `BulkCreateViewModel.ResultNotes` is
     now a list of `BulkResultNote(Text, IsInformation)` (strings before), the replication note is the one with `IsInformation`, and the item
     template of `BulkResultsView` sets `c:AdNote.Icon` to the information icon with a data trigger on it. It keeps the style of an attention
@@ -5157,10 +5162,6 @@ releases.
     UPN hint) keep the caution glyph. `BulkResultNote.ToString()` names the kind and never the sentence, which may name a domain controller (the
     records of that namespace print no value - a contract test). **The protected account** of the details pane (`adminCount=1`,
     `ProtectedNote`) is a warning and stays one: `Ad.Note.Attention`, the warning glyph, untouched. No other note was changed.
-  - *Removed in 0.16.1* (the owner's answer to audit ACV-7: no information glyph in the caution colour). `AdNote`, its source rule and its
-    tests are gone; the data trigger of `BulkResultsView` sets the `Style` of the replication note to `Ad.Note.Info` (its glyph and its
-    colour), and `BulkCreateStatusUiTests` asserts the style, the glyph, the colours and that no note sets a `Tag` of its own. `NoteUiTests`
-    keeps one check that each note style has the glyph the status line shows for its severity. What follows is the block as built.
   - *Tests.* `NoteUiTests` - each style with each icon of the set (glyph, `Tag`, colour, size and room unchanged), the information glyph on a
     note of attention, a key outside the set and `null` back to the glyph of the style, and the set against the status line;
     `BulkCreateStatusUiTests` - every note of the results has the glyph its `IsInformation` says and the caution colour;
@@ -5192,9 +5193,12 @@ releases.
   - *`EmptyState`* (`Icon` - an `ObjectIcon`, drawn by `ObjectIconView` at 48 px -, `Message`, `ActionText`, `ActionCommand`,
     `ActionParameter`). Collapsed while `Message` is empty (a style trigger on `HasMessage`), centred in its host, at most 420 px wide, the
     sentence wrapped in the secondary text colour, the action the `Ad.LinkButton` of the status line (a real button in the tab order, shown only
-    with a label *and* a command). For a screen reader a group named by its sentence (control and content element only while it has one). The state
-    of a list is one value, `Presentation/Feedback/EmptyListState` (`Message`, `Icon`, at most one `PageStatusAction`; `EmptyListState.None`), that
-    the view binds one way - the view needs no visibility and no trigger of its own. *The rule of when a list is empty* (a view model computes
+    with a label *and* a command). For a screen reader a group named by its sentence (control and content element only while it has one).
+    Since 0.16.1 each use names its list as `FocusTarget`: when the action goes away while it has the focus (the control collapses, or the
+    action is taken away), the focus goes to the list - the keyboard focus, or the window's focus in a window that is not active - and not to
+    the window, whose next Tab would start at its first control (audit ACV-3). The state of a list is one value,
+    `Presentation/Feedback/EmptyListState` (`Message`, `Icon`, at most one `PageStatusAction`; `EmptyListState.None`), that the view binds
+    one way - the view needs no visibility and no trigger of its own. *The rule of when a list is empty* (a view model computes
     it, tested on Linux): the read of the shown list **ended well** (a flag set when the load completes and cleared when a load begins, a
     stop or a failure leaves it off), nothing is loading, there is no error and there are no rows - so "could not be read" is the status
     line's error, a stopped read is the line's attention, and the first read is the skeleton's. *Uses:* the object list of the main window and of the Find
@@ -5229,7 +5233,8 @@ releases.
     placeholder rows, as it never flashes "Working". Without motion the rows stand still; with motion `Motion.Pulse` runs one opacity animation
     on the host of the rows (down to 0.55 and back over `Motion.Shimmer`, 1.6 s each way), only while the control is shown *and* visible, and
     takes it off when it is hidden - no clock for a list that has its rows. (A minimized window does not make its content invisible for WPF, so
-    the clock ran on there; since 0.16.1 the control follows `StateChanged` of its window and the pulse stops while it is minimized.) It is decorative: no peer, no focus, no pointer. *Use:* the object
+    the clock ran on there; since 0.16.1 the control follows `StateChanged` of its window and the pulse stops while it is minimized.) It is
+    decorative: no peer, no focus, no pointer. *Use:* the object
     list puts it in the grid cell of the list under the column headers (a top margin of 29 px: the 28 px header and the 1 px border), 12
     rows of the list's own height (26 px), `IsActive` bound to `ObjectListViewModel.ShowsSkeleton` - loading, the **first read of a location
     that is not the one shown** (a different kind, base, scope, filter, view or search text; set when a location is shown, cleared when a read
@@ -5383,9 +5388,9 @@ releases.
     checks - and `WatchdogStatusView`); `EmptyState` 3 in 3 views (`ObjectListView`, which is also the list of the Find window,
     `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 in 1 view (`ObjectListView`); notes: `Ad.Note.Info` 9 uses in 9 views,
     `Ad.Note.Attention` 55 in 39 and `Ad.Note.Error` 8 in 7 - 72 in all; `c:AdNote.Icon` 1 (the replication note of the bulk results;
-    since 0.16.1 an `Ad.Note.Info` set by a trigger). Not in any view, and so for every window: taskbar progress (`TaskbarProgress.Register()`, called once by `AppHost.InitializeAsync`; it
-    shows on the 18 windows that have a taskbar button, a dialog without one shows its progress in its status line only) and the close
-    question (`WindowViewModelBase.CanCloseAsync`).
+    since 0.16.1 an `Ad.Note.Info` set by a trigger). Not in any view, and so for every window: taskbar progress
+    (`TaskbarProgress.Register()`, called once by `AppHost.InitializeAsync`; it shows on the 18 windows that have a taskbar button, a
+    dialog without one shows its progress in its status line only) and the close question (`WindowViewModelBase.CanCloseAsync`).
   - *Strings and tests.* 8,462 strings in each resx file (8,448 at the notes of 0.16.0: 17 keys added - the stopped sentence in three plural
     forms and its finished clause in three, the four texts of the close question and the seven sentences and actions of the empty lists -
     and three removed: the old stopped sentence and the two old close questions of Korespondencja and of the e-mail messages window). `AdMng.Core.Tests` 5,526 passed (2,705 test methods before the increment, 2,717 now);

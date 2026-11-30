@@ -295,8 +295,9 @@ Presentation tests run on Linux and are the bulk: the view models run against th
   `TaskbarProgressUiTests` (`TaskbarClock` moves the delay; assert `Window.TaskbarItemInfo`), `CloseWhileWorkingUiTests` (the real
   lifecycle: `window.Close()`, `ScriptedDialogService.CloseAnswers`, `CloseQuestions` and `InfoMessages`; wait for the model to say
   "Stopping…" before releasing the held write; one test keeps the real `DialogService` and drives its failure dialog with
-  `UiWait.DriveModalAsync` to see that it comes after the window closed and is not owned by it) and `DialogWindowTests` (the
-  three-button dialog).
+  `UiWait.DriveModalAsync` to see that it comes after the window closed and is not owned by it; since 0.16.1 two tests with a held write
+  close through the window's own Close button and Esc - the access key of its `IsCancel` button - in a window of each host: the Recycle
+  Bin, `WindowViewModelLifecycle`, and the password reset, `WindowViewModelHost`) and `DialogWindowTests` (the three-button dialog).
 - **Source rules** (`XamlSourceTests`, they run on Windows CI; prove a new one on Linux with a throwaway script that repeats its
   expression): the two lists above; `NoXamlFile_HasAProgressBarThatSaysStatus` (the only `ProgressBar` is the row of an activity:
   `ProgressBarsOfARow`); every `Ad.*` key that is used is defined; the closed set of Fluent brush keys; no storyboard, duration or easing
