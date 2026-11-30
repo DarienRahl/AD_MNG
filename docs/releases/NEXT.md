@@ -10,7 +10,8 @@ samej chwili nie zostają bez dysków), **okna zasad grupy** (kopia zapasowa, ak
 dwóch GPO), **lista obiektów i puste listy**, **przeglądy kont i komputerów** z oknem *Zdalne akcje*, **kreator
 zakładania kont** oraz **wiadomości do użytkowników i Korespondencja** – najczęściej to, co okno mówi po zatrzymaniu
 albo błędzie. Zapis i odczyt obiektu nie wychodzą już **połączeniem z kontrolerem domeny, które właśnie się zerwało**, a
-notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerShell. AdMng Watchdog działa bez zmian.
+notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerShell. AdMng Watchdog działa bez zmian
+(zob. jego rozdział niżej).
 
 > **Wersja zapoznawcza ({{VERSION}}).** Poprawki przeszły testy jednostkowe, testy modeli widoku na fałszywym katalogu,
 > testy interfejsu na Windows (prawdziwe okna, także okno PowerShell z prawdziwym silnikiem nad fałszywym katalogiem),
@@ -184,15 +185,18 @@ notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerSh
 
 - Bez zmian w działaniu usługi i bez migracji bazy. Pakiet jest zbudowany ponownie ze wspólną biblioteką LDAP, w której
   pojedyncza operacja nie wychodzi już połączeniem, o którym program wie, że się zerwało (pierwszy punkt *Innych
-  zmian*). Usługi ten wyścig nie dotyczy: na Linuksie jedno połączenie prowadzi naraz tylko jedno żądanie, a usługa
-  wysyła połączeniami z puli wyłącznie wyszukiwania – wyszukiwanie, które się nie udało albo nie dostało odpowiedzi
-  w czasie, oznacza swoje połączenie jako zerwane, zanim może nim wyjść następne żądanie.
+  zmian*). W usłudze ten wyścig jest prawie nieosiągalny: na Linuksie jedno połączenie prowadzi naraz tylko jedno
+  żądanie, a żądanie, przy którym połączenie się zerwało albo które nie dostało odpowiedzi w czasie, oznacza swoje
+  połączenie jako zerwane, zanim może nim wyjść następne – z jednym wyjątkiem: gdy spóźniona odpowiedź na wyszukiwanie,
+  które przekroczyło limit czasu (60 s), nadejdzie akurat wtedy, gdy usługa porzuca to połączenie. Odczyt, który wtedy
+  czekał na to połączenie, wychodzi teraz innym połączeniem z tym samym kontrolerem domeny, a nie porzuconym.
+  Aktualizacja nie jest potrzebna.
 
 ## Aktualizacja z {{PREVIOUS}}
 
 - **AD Manager:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **AdMng Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu – poprawka wspólnej biblioteki LDAP nie
-  zmienia tego, co robi usługa); pakiet {{VERSION}} można zainstalować
+- **AdMng Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu – poprawka wspólnej biblioteki LDAP dotyczy
+  usługi tylko w wąskim wyścigu opisanym wyżej); pakiet {{VERSION}} można zainstalować
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
 - **Powrót do {{PREVIOUS}}:** bez ograniczeń (ta wersja nie dodaje ustawień).
 
@@ -242,7 +246,8 @@ the reason – and the remote actions window
 wizard, the message window and **Korespondencja**
 ([CORRESPONDENCE.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CORRESPONDENCE.md)) are fixed,
 mostly in what they say after a stop or a failure. A single write or read of one object no longer goes out on a
-connection to the domain controller that the program already knows has broken. AdMng Watchdog is unchanged: the package
-is rebuilt, and the shared LDAP fix does not change what the service does. Not yet piloted on a real Windows Server
-domain; the fixes were checked by automated tests, not by eye or with a real screen reader
+connection to the domain controller that the program already knows has broken. AdMng Watchdog is unchanged apart from
+that: the package is rebuilt, and in the service the shared LDAP fix matters only in a narrow race after a search timed
+out, when a read waiting for that connection now takes another one; no update is needed. Not yet piloted on a real
+Windows Server domain; the fixes were checked by automated tests, not by eye or with a real screen reader
 ([PILOT.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PILOT.md)).
