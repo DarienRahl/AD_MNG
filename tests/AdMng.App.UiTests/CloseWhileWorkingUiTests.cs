@@ -1,3 +1,5 @@
+using System.Windows;
+using System.Windows.Input;
 using AdMng.App.Controls;
 using AdMng.App.Infrastructure;
 using AdMng.App.Services;
@@ -26,13 +28,16 @@ namespace AdMng.App.UiTests;
 /// it, Stop and close stops it and the window closes after the object in progress was finished, Close and continue in the background
 /// closes it at once and the connection says how the execution ended; a window that only reads closes at once; a window whose write
 /// cannot be stopped says it is still working and stays; the main window asks one question, never offers the background, and waits
-/// for what it stopped. A slow domain controller is a call the test holds without blocking a thread and lets go when it has looked;
-/// every state that is asserted lasts until the test changes it.
+/// for what it stopped. The window's own Close button and Esc ask the same question as the title bar, in a window of either host
+/// (<c>WindowViewModelLifecycle</c>, <c>WindowViewModelHost</c>). A slow domain controller is a call the test holds without blocking a
+/// thread and lets go when it has looked; every state that is asserted lasts until the test changes it.
 /// </summary>
 [Collection(UiTestCollection.Name)]
 public sealed class CloseWhileWorkingUiTests
 {
     private static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(60);
+
+    private const string Typed = "Nowe!Haslo2026";
 
     [Fact]
     public Task ClosingAnExecutingWindow_AsksFirst_NoKeepsIt_YesStopsAndClosesAfterTheObjectInProgressWasFinished() => WpfTestHost.RunAsync(async () =>
@@ -378,6 +383,140 @@ public sealed class CloseWhileWorkingUiTests
         context.AssertHealthy();
     });
 
+    [Fact]
+    public Task TheRecycleBin_ItsCloseButtonAndEsc_AskLikeTheTitleBar_DontCloseKeepsTheRestore_StopFinishesTheObjectInProgress() =>
+        WpfTestHost.RunAsync(async () =>
+    {
+        // A window of WindowViewModelLifecycle. Its Close button is the window's Cancel (IsCancel), so Esc presses it too; both go
+        // through the view model's CloseCommand - a command that closed the window directly closed over a running restore without
+        // a word while the title bar asked.
+        var dialogs = new ScriptedDialogService { ConfirmAnswer = true };
+        await using var context = await CreateContextAsync(dialogs);
+        var session = context.Directory.Session;
+        await session.DeleteAsync(context.Company.JanKowalski, subtree: false, CancellationToken.None);
+        await session.DeleteAsync(context.Company.Laptop, subtree: false, CancellationToken.None);
+        var bin = context.Services.GetRequiredService<IDialogViewModelFactory>().CreateRecycleBin();
+        var window = (RecycleBinWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(bin);
+        UiTestSupport.ShowOffScreen(window);
+        await UiWait.InitializedAsync(window.Initialization);
+        await bin.Loading;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+        bin.SelectedItems = bin.Items.ToList();
+        await bin.RestoreCommand.ExecuteAsync(null);
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+
+        // One object after another; the restore of the first one waits for the test.
+        var restore = new Gate();
+        session.BeforeOperationAsync = operation => operation.Kind == FakeOperationKind.RestoreDeleted ? restore.PassAsync() : Task.CompletedTask;
+        Task restoring;
+        try
+        {
+            restoring = bin.ConfirmRestoreCommand.ExecuteAsync(null);
+            await UiWait.UntilAsync(() => restore.Reached.Task.IsCompleted && bin.Status.IsWorking, "the first restore is held");
+            Assert.True(bin.Status.Operation is { IsWrite: true, CanCancel: true });
+
+            // The Close button, pressed like the operator: the question of the title bar; Don't close keeps the window and the restore.
+            dialogs.CloseAnswers.Enqueue(CloseAnswer.KeepOpen);
+            ControlHost.Press(window.CloseButton);
+            await UiWait.UntilAsync(() => dialogs.CloseQuestions.Count == 1, "the Close button asks");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(dialogs.CloseQuestions[0].CanContinue);
+            Assert.True(window.IsVisible);
+            Assert.False(closed);
+            Assert.False(bin.Status.IsCancelling);
+            Assert.True(bin.Status.IsWorking);
+
+            // Esc: the same question again; Stop and close stops the restore, and the window waits for the object in progress.
+            dialogs.CloseAnswers.Enqueue(CloseAnswer.StopAndClose);
+            PressEscape(window);
+            await UiWait.UntilAsync(() => dialogs.CloseQuestions.Count == 2 && bin.Status.IsCancelling, "Esc asks, and the restore is stopping");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(window.IsVisible);
+            Assert.False(closed);
+            Assert.DoesNotContain(session.Operations, operation => operation.Kind == FakeOperationKind.RestoreDeleted);
+        }
+        finally
+        {
+            restore.Release();
+        }
+
+        await UiWait.UntilAsync(() => closed, "the window closed after the restore stopped");
+        try
+        {
+            await restoring.WaitAsync(HoldLimit);
+        }
+        catch (OperationCanceledException)
+        {
+            // However the command reports a stopped restore, it ends once the held call let go.
+        }
+
+        // The object whose restore was on its way was finished; the other one was not started.
+        Assert.Single(session.Operations, operation => operation.Kind == FakeOperationKind.RestoreDeleted);
+        Assert.Equal(2, dialogs.CloseQuestions.Count);
+        Assert.True(bin.IsDisposed);
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task TheResetPasswordWindow_EscAndItsCloseButton_AskLikeTheTitleBar_ContinueInTheBackgroundClosesAndTheResetGoesOn() =>
+        WpfTestHost.RunAsync(async () =>
+    {
+        // A window of WindowViewModelHost; its Close button (IsCancel, so also Esc) runs CancelCommand.
+        var dialogs = new ScriptedDialogService();
+        await using var context = await CreateContextAsync(dialogs);
+        var dialog = context.Services.GetRequiredService<IDialogViewModelFactory>().CreateResetPassword([context.Company.ZanetaSzymanska]);
+        var window = (ResetPasswordWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(dialog);
+        UiTestSupport.ShowOffScreen(window);
+        await UiWait.InitializedAsync(window.Initialization);
+        await UiTestSupport.WaitForIdleAsync();
+        var session = context.Directory.Session;
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+        window.PasswordBox.Password = Typed;
+        window.ConfirmPasswordBox.Password = Typed;
+
+        // The write of the password waits for the test (the check of the accounts before it does not).
+        var write = new Gate();
+        session.BeforeOperationAsync = operation => operation.Kind == FakeOperationKind.ResetPassword ? write.PassAsync() : Task.CompletedTask;
+        try
+        {
+            ControlHost.Press(window.ResetButton);
+            await UiWait.UntilAsync(() => write.Reached.Task.IsCompleted && dialog.Status.IsWorking, "the password is being written");
+            Assert.True(dialog.Status.Operation is { IsWrite: true, CanCancel: true });
+
+            // Esc: the question of the title bar - a typed password exists outside the window, so the reset may go on without it.
+            // Don't close keeps the window, and the write goes on.
+            dialogs.CloseAnswers.Enqueue(CloseAnswer.KeepOpen);
+            PressEscape(window);
+            await UiWait.UntilAsync(() => dialogs.CloseQuestions.Count == 1, "Esc asks");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(dialogs.CloseQuestions[0].CanContinue);
+            Assert.True(window.IsVisible);
+            Assert.False(closed);
+            Assert.False(dialog.Status.IsCancelling);
+            Assert.True(dialog.Status.IsWorking);
+
+            // The Close button: the question again; Close and continue in the background closes the window at once - while the
+            // write is still held - and the reset goes on without it.
+            dialogs.CloseAnswers.Enqueue(CloseAnswer.CloseAndContinue);
+            ControlHost.Press(window.CloseButton);
+            await UiWait.UntilAsync(() => closed, "the window closed at once");
+            Assert.Equal(2, dialogs.CloseQuestions.Count);
+            Assert.True(dialog.IsDisposed);
+            Assert.DoesNotContain(session.Operations, operation => operation.Kind == FakeOperationKind.ResetPassword);
+        }
+        finally
+        {
+            write.Release();
+        }
+
+        await UiWait.UntilAsync(() => session.PasswordResets.Count == 1, "the password was reset without the window");
+        Assert.Equal(Typed, Assert.Single(session.PasswordResets).Password);
+        context.AssertHealthy();
+    });
+
     // ---- Helpers ------------------------------------------------------------------------------------------------
 
     /// <summary>A connected test host whose confirmations are the test's, and whose batches run one object after another.</summary>
@@ -397,6 +536,18 @@ public sealed class CloseWhileWorkingUiTests
         await UiWait.InitializedAsync(window.Initialization);
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         return (window, editor);
+    }
+
+    /// <summary>
+    /// Esc, as WPF delivers it when nothing in the window takes the key: the access key of the window's Cancel button
+    /// (<c>IsCancel</c>), which presses it.
+    /// </summary>
+    private static void PressEscape(Window window)
+    {
+        var source = Assert.IsAssignableFrom<PresentationSource>(PresentationSource.FromVisual(window));
+
+        // (The result says whether another element has the same key, not whether one took it: the question it brings is asserted.)
+        AccessKeyManager.ProcessKey(source, "\u001b", false);
     }
 
     /// <summary>A call that waits for the test: it says it arrived, and goes on when the test releases it (and every later one goes on at once).</summary>
