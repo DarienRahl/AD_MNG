@@ -1318,7 +1318,7 @@ At the end of V2a the XAML had 43 uses of `Ad.ErrorBar` and 58 of `Ad.WarningBar
 
 **Left: no `Ad.ErrorBar`, no `Ad.WarningBar` and no status progress bar in any view.** The two style definitions went
 in V2b-5a; the one progress bar of the row of an activity in `MainWindow.xaml` stays. Of the 72 banners sorted up to
-V2b-2, 37 were status, 34 notes and one both (of 33 error bars 27 status and 6 notes – findings of a check that runs
+V2b-3, 37 were status, 34 notes and one both (of 33 error bars 27 status and 6 notes – findings of a check that runs
 while the operator types; of 39 warning bars 10 status, 28 notes, one both). The per-view lists of `XamlSourceTests`
 (`PagesWithAStatusLine`, `ConvertedViewsWithoutAStatusLine`) hold each other out; the final figures are *Counts* in
 *V2b-5b as built*. Document tabs dropped out of `StatusBarText` as they were converted (the ten Group Policy documents
@@ -2597,7 +2597,7 @@ expressions).
   `StatusPill` 3 in 2 (`ReadinessView`, `WatchdogStatusView`); `EmptyState` 3 in 3 (`ObjectListView` – also the Find
   window's list –, `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 (`ObjectListView`); notes `Ad.Note.Info` 9
   in 9 views (11 in 11 at 0.16.1: the PowerShell window of R1 and the trigger of the bulk results), `Ad.Note.Attention` 55 in
-  39, `Ad.Note.Error` 8 in 7. In no view, and so for every window: taskbar progress (`TaskbarProgress.Register()`, called
+  39, `Ad.Note.Error` 8 in 7. In no view, because they are set up once for all windows: taskbar progress (`TaskbarProgress.Register()`, called
   once by `AppHost.InitializeAsync`; it shows on the 18 windows that have a taskbar button, a dialog without one shows its
   progress in its status line only) and the close question (`WindowViewModelBase.CanCloseAsync`).
 - *Strings and tests* (at the end of V2b-5b): 8,462 strings in each resx file (8,448 at the notes of 0.16.0: 17 added – the
