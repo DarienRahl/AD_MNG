@@ -103,6 +103,10 @@
   „Wyślij”, …”, jak pozostałe okna programu, a nazwy przycisków (*Wyślij*, *Utwórz wersje robocze*, *Test do siebie*,
   *Ponów nieudane*, *Ponów*) i pola *Pomijaj już wysłane* biorą z tych samych tekstów co okno. Zatrzymane wczytywanie
   jednego pliku odbiorców mówi „po 0 z 1 pliku”, a nie „po 0 z 1 plików” (po angielsku „after 0 of 1 file”).
+- **Uwaga o replikacji w wynikach kreatora zakładania kont wygląda jak informacja.** Od 0.16.0 miała ikonę informacji,
+  ale tekst i ikonę w kolorze ostrzeżenia, jak pozostałe uwagi nad wynikami (zatrzymanie po pierwszym koncie, konta
+  zostawione wyłączone, UPN w innej domenie lasu), więc jednocześnie informowała i ostrzegała. Teraz jest zwykłą uwagą
+  informacyjną – ikona i tekst w kolorze informacji – a pozostałe uwagi zostają ostrzeżeniami.
 - **Okno PowerShell: `Out-AdmGrid` otwiera najwyżej 10 okien siatki naraz.** Każde wywołanie otwierało nowe okno, więc
   pętla w rodzaju `foreach ($u in Get-AdmUser) { $u | Out-AdmGrid }` otwierała okno dla każdego obiektu. Teraz, tak jak
   `Open-AdmObject` otwiera najwyżej 10 okien, naraz otwartych jest najwyżej 10 okien siatki: wywołanie, gdy 10 jest

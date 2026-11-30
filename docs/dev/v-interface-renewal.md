@@ -1031,7 +1031,8 @@ the first four places that move. No structure change, no element renamed.
 **Built.** Stage V2 is built and closed: V2a (the model and the controls, two pilot pages), V2b-1 to V2b-4 (the sweep over every
 view, by area) and V2b-5a and V2b-5b (the old banners removed, then the owner's decisions built: the Stop that finishes the object in
 progress, the delay before "Working", the throttled announcement of a summary, the glyph of a note, the status pill, the empty state and
-the skeleton, taskbar progress and the close question). Every item of the scope below exists and has a use. The figures are in *Counts*
+the skeleton, taskbar progress and the close question; the glyph of a note was withdrawn again in 0.16.1). Every item of the scope
+below exists and has a use. The figures are in *Counts*
 of *V2b-5b as built*; what is still open - the owner's questions and one thing to do - is *What is still open after V2* in the block of
 V2a. The exit criteria are met as the as-built blocks define them (every page that has something to say has exactly one line, counted by
 a source test; an operation shows its state within the 150 ms of the line and the button that started it at once), and **by tests, not by
@@ -1304,8 +1305,8 @@ controls that show it, and two pilot pages. Everything else keeps its banners un
       because the owner's priority is that content does not move when an operation starts or ends, and a list without rows is answered by
       `EmptyState` in the list (decision 3 of V2b-5b; the question was open since V2b-1 in every view with a line). The Stop of an execution
       finishes the object in progress (1); a changed summary is announced politely and throttled (2); a note may choose its glyph from the
-      closed set (4); the delay of about 150 ms before "Working" (5); `StatusPill`, `EmptyState` and `Skeleton`, each with a first use,
-      taskbar progress and the close question of a running write (6).
+      closed set (4; withdrawn in 0.16.1, see *The glyph of a note*); the delay of about 150 ms before "Working" (5); `StatusPill`,
+      `EmptyState` and `Skeleton`, each with a first use, taskbar progress and the close question of a running write (6).
     - **Still to do** (decided, not built): a mark in the tab header of a page that failed while it was not shown (6.7).
     - **Still the owner's - from V2b-5b.** Questions the four units left, to be answered after the screens were seen; none of them blocks
       R1 or V3:
@@ -4974,6 +4975,8 @@ releases.
   4. **A note may choose its glyph from the closed icon set.** *Reason:* the severity decides the colour and the role, the subject
      decides the picture; one glyph per severity made the replication note of the bulk wizard (information) show the caution glyph, and
      the protected account is a warning. The set stays closed - no note takes a picture that is not in `Icons.xaml`.
+     *Changed in 0.16.1 (the owner's answer to audit ACV-7):* the glyph and the colour of a note come together - an information glyph in the
+     caution colour told two severities at once. `c:AdNote.Icon` is removed; the replication note is an `Ad.Note.Info`.
   5. **A delay of about 150 ms before "Working" is shown.** *Reason:* an operation that ends at once - the read of nested membership
      after a comparison, the reads of the tabs of the property sheet, "preparing the changes…" before a preview - must not flash a
      status line and a ring. 150 ms keeps goal G3 (an operation shows "in progress" within 200 ms).
@@ -5152,6 +5155,10 @@ releases.
     UPN hint) keep the caution glyph. `BulkResultNote.ToString()` names the kind and never the sentence, which may name a domain controller (the
     records of that namespace print no value - a contract test). **The protected account** of the details pane (`adminCount=1`,
     `ProtectedNote`) is a warning and stays one: `Ad.Note.Attention`, the warning glyph, untouched. No other note was changed.
+  - *Removed in 0.16.1* (the owner's answer to audit ACV-7: no information glyph in the caution colour). `AdNote`, its source rule and its
+    tests are gone; the data trigger of `BulkResultsView` sets the `Style` of the replication note to `Ad.Note.Info` (its glyph and its
+    colour), and `BulkCreateStatusUiTests` asserts the style, the glyph, the colours and that no note sets a `Tag` of its own. `NoteUiTests`
+    keeps one check that each note style has the glyph the status line shows for its severity. What follows is the block as built.
   - *Tests.* `NoteUiTests` - each style with each icon of the set (glyph, `Tag`, colour, size and room unchanged), the information glyph on a
     note of attention, a key outside the set and `null` back to the glyph of the style, and the set against the status line;
     `BulkCreateStatusUiTests` - every note of the results has the glyph its `IsInformation` says and the caution colour;
@@ -5372,7 +5379,7 @@ releases.
     `RemoteComputerWindow` 6, `ComputerReviewWindow` 4); `ProgressRing` 5 in 4 views; `StatusPill` 3 in 2 views (`ReadinessView` - areas and
     checks - and `WatchdogStatusView`); `EmptyState` 3 in 3 views (`ObjectListView`, which is also the list of the Find window,
     `GroupPolicyObjectsView`, `PkiTemplatesView`); `Skeleton` 1 in 1 view (`ObjectListView`); notes: `Ad.Note.Info` 9 uses in 9 views,
-    `Ad.Note.Attention` 55 in 39 and `Ad.Note.Error` 8 in 7 - 72 in all; `c:AdNote.Icon` 1 (the replication note of the bulk results). Not
+    `Ad.Note.Attention` 55 in 39 and `Ad.Note.Error` 8 in 7 - 72 in all; `c:AdNote.Icon` 1 (the replication note of the bulk results; since 0.16.1 an `Ad.Note.Info` set by a trigger). Not
     in any view, and so for every window: taskbar progress (`TaskbarProgress.Register()`, called once by `AppHost.InitializeAsync`; it
     shows on the 18 windows that have a taskbar button, a dialog without one shows its progress in its status line only) and the close
     question (`WindowViewModelBase.CanCloseAsync`).

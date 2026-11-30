@@ -287,6 +287,7 @@ public sealed class BulkCreateStatusUiTests
         await UiTestSupport.WaitForIdleAsync();
         var bulk = editor.BulkCreate!;
         var attention = Application.Current.FindResource("Ad.Note.Attention");
+        var information = Application.Current.FindResource("Ad.Note.Info");
 
         // The problems that concern every row are a note above the grid.
         bulk.ShowSample(BulkCreateSamples.Computation(sample.NewEmployeesOu, sample.GroupNew), BulkCreateSamples.Plan());
@@ -302,21 +303,33 @@ public sealed class BulkCreateStatusUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         var results = Assert.Single(BatchEditorWindowTests.Descendants<BulkResultsView>(window));
         Assert.NotEmpty(bulk.ResultNotes);
-        var notes = UiWait.Descendants<ContentControl>(results.ResultNotesList).Where(c => ReferenceEquals(c.Style, attention)).ToList();
+        var notes = UiWait.Descendants<ContentControl>(results.ResultNotesList)
+            .Where(c => ReferenceEquals(c.Style, attention) || ReferenceEquals(c.Style, information))
+            .ToList();
         Assert.Equal(bulk.ResultNotes.Count, notes.Count);
         Assert.Equal(
             bulk.ResultNotes.Select(note => note.Text),
             notes.Select(note => Assert.IsType<TextBlock>(note.Content).Text));
 
-        // They share the look of an attention, except for one thing: the replication note informs and does not warn, so
-        // it has the information glyph - in the caution colour of its style - and every other note keeps the caution glyph.
+        // They are cautions, except the replication note, which informs and does not warn: it is an information note - the
+        // glyph and the colour of information (the owner's answer of 0.16.1: no information glyph in the caution colour) -
+        // and any other note is an attention, with the caution glyph in the caution colour. None sets a glyph of its own.
         Assert.Contains(bulk.ResultNotes, note => note.IsInformation);
         for (var i = 0; i < notes.Count; i++)
         {
-            var expected = bulk.ResultNotes[i].IsInformation ? Glyphs.Info : Glyphs.Warning;
-            Assert.Equal(expected, ControlHost.Part<TextBlock>(notes[i], "PART_Glyph").Text);
+            var isInformation = bulk.ResultNotes[i].IsInformation;
+            var glyph = ControlHost.Part<TextBlock>(notes[i], "PART_Glyph");
+            var expected = isInformation ? Glyphs.Info : Glyphs.Warning;
+            Assert.Same(isInformation ? information : attention, notes[i].Style);
+            Assert.Equal(expected, glyph.Text);
             Assert.Equal(expected, Assert.IsType<string>(notes[i].Tag));
-            Assert.Equal(ControlHost.ThemeColor(notes[i], "SystemFillColorCautionBrush"), ControlHost.ColorOf(ControlHost.Part<TextBlock>(notes[i], "PART_Glyph").Foreground));
+            Assert.Equal(BaseValueSource.Style, DependencyPropertyHelper.GetValueSource(notes[i], FrameworkElement.TagProperty).BaseValueSource);
+            Assert.Equal(
+                ControlHost.ThemeColor(notes[i], isInformation ? "TextFillColorSecondaryBrush" : "SystemFillColorCautionBrush"),
+                ControlHost.ColorOf(glyph.Foreground));
+            Assert.Equal(
+                ControlHost.ThemeColor(notes[i], isInformation ? "TextFillColorSecondaryBrush" : "TextFillColorPrimaryBrush"),
+                ControlHost.ColorOf(notes[i].Foreground));
         }
 
         AssertNoOldFeedback(window);

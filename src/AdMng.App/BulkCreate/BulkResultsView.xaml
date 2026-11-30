@@ -8,7 +8,6 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:bc="clr-namespace:AdMng.Presentation.BulkCreate;assembly=AdMng.Presentation"
-             xmlns:c="clr-namespace:AdMng.App.Controls"
              xmlns:conv="clr-namespace:AdMng.App.Converters"
              xmlns:corebatch="clr-namespace:AdMng.Core.Batch;assembly=AdMng.Core"
              xmlns:l="clr-namespace:AdMng.App.Localization"
@@ -36,8 +35,8 @@
 
     <!--
       Canary stop, replication, accounts left disabled, the forest UPN hint: how the results below are to be read - notes, true for as
-      long as the results are shown. How the execution ended is said by the status line of the window. They share the look of an
-      attention (the caution colour); the replication note informs and does not warn, so it takes the information glyph.
+      long as the results are shown. How the execution ended is said by the status line of the window. They are attentions (the
+      caution glyph and colour); the replication note informs and does not warn, so it is an information note - glyph and colour.
     -->
     <ItemsControl x:Name="ResultNotesList"
                   DockPanel.Dock="Top"
@@ -51,7 +50,7 @@
           </ContentControl>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsInformation, Mode=OneWay}" Value="True">
-              <Setter TargetName="ResultNote" Property="c:AdNote.Icon" Value="{x:Static c:AppIcons.StatusInfo}" />
+              <Setter TargetName="ResultNote" Property="Style" Value="{StaticResource Ad.Note.Info}" />
             </DataTrigger>
           </DataTemplate.Triggers>
         </DataTemplate>
