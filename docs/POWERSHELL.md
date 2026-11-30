@@ -355,10 +355,9 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
   pierwszego polecenia tego zadania (na przykład `Start-Sleep`), to polecenie kończy się błędem, a zadanie wykonuje jeszcze
   następną instrukcję, zanim się zatrzyma – na przykład zapis pliku przez .NET. Okno tego nie zmienia; skrypt zadania, który po
   zatrzymaniu nie może zrobić już nic, zaczyna się od `$ErrorActionPreference = 'Stop'` (taki błąd kończy wtedy cały skrypt).
-  Wątek albo runspace,
-  który kod .NET utworzy sam, jest poza zasięgiem okna, jak reszta procesu – działa dalej po *Zatrzymaj* i po zamknięciu okna;
-  blok skryptu, który taki licznik czasu albo wątek wywoła po zamknięciu okna, już się nie wykona (nie ma runspace'u), a jego błąd
-  nie zamyka programu;
+  Wątek albo runspace, który kod .NET utworzy sam, jest poza zasięgiem okna, jak reszta procesu – działa dalej po *Zatrzymaj* i
+  po zamknięciu okna; blok skryptu, który taki licznik czasu albo wątek wywoła po zamknięciu okna, już się nie wykona (nie ma
+  runspace'u), a jego błąd nie zamyka programu;
 - dopóki jest włączony, tytuł okna ma dopisek *– tryb zaufany* i trwa uwaga, która mówi to samo;
 - jego **wyłączenie** nie pyta, ale uruchamia w oknie **nową sesję PowerShell** w ConstrainedLanguage. Przez ułamek sekundy, gdy
   powstaje, wiersz stanu mówi *Wyłączanie trybu zaufanego: uruchamianie nowej sesji PowerShell…*, a polecenia, Tab i przełącznik

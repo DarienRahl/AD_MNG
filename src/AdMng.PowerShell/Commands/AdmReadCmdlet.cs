@@ -45,7 +45,10 @@ public abstract class AdmReadCmdlet : AdmCmdlet
     /// <summary>True once the command has returned the <see cref="ResultSetSize"/> objects it may (never without a limit).</summary>
     private protected bool ResultSetFull => ResultSetSize > 0 && _returned >= ResultSetSize;
 
-    /// <summary>What the command may still return - the size limit of its next read - or 0 for no limit.</summary>
+    /// <summary>
+    /// What the command may still return - the size limit of its next read - or 0 for no limit. It is 0 also once the command is full,
+    /// so a caller checks <see cref="ResultSetFull"/> first and reads nothing then; a read with this 0 would read everything.
+    /// </summary>
     private protected int ResultSetLeft => ResultSetSize == 0 ? 0 : Math.Max(ResultSetSize - _returned, 0);
 
     /// <summary>
