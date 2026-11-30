@@ -81,12 +81,16 @@ kontroler domeny…*, rozłączenie i zamknięcie okna usuwają odczyt z pamięc
 **Wiersz stanu.** Każdy z czterech dokumentów ma pod nagłówkiem jeden wiersz stanu. W spoczynku podaje podsumowanie (co
 odczytano, kiedy i skąd, zaznaczony wiersz). Podczas odczytu mówi, co się czyta i na jakim etapie (*obiekty AD CS:
 1 204*, *konta: 500*), i ma przycisk *Zatrzymaj*; przycisk, który odczyt rozpoczął (*Odśwież*, *Sprawdź ponownie*,
-*Odczytaj ponownie*), jest na ten czas przyciskiem *Anuluj*. Odczyt zatrzymany albo nieudany zostaje w wierszu jako stan
-karty – z przyciskiem *Odśwież* albo *Ponów* – dopóki dokument nie zostanie odczytany ponownie. Sprawdzenie adresów HTTP
-(3.6), sprawdzenie certyfikatów LDAPS (3.7, 6) i sprawdzenie przeglądu bezpieczeństwa (5) mówią o sobie tak samo: etap,
-*Zatrzymaj* i – gdy się nie uda albo zostanie zatrzymane – wynik w wierszu. Zdania prawdziwe dla zawartości, dopóki jest
-pokazywana (uwagi z odczytu, urząd poza NTAuth, szablon bez ocenionych praw, zakres przeglądu), są uwagami obok niej, a
-nie komunikatami wiersza.
+*Odczytaj ponownie*), jest na ten czas przyciskiem *Anuluj*. Odczyt nieudany zostaje w wierszu jako stan karty – błąd z
+przyczyną i przyciskiem *Ponów* – a zatrzymany jako uwaga, że karta może nie pokazywać wszystkiego (przegląd
+bezpieczeństwa: że pokazuje wyniki wcześniejszego sprawdzenia – rozdział 5), z tym samym przyciskiem, który odczyt
+rozpoczął (*Odśwież*, *Sprawdź ponownie*, *Odczytaj ponownie*); stan trwa, dopóki dokument nie zostanie odczytany
+ponownie. Sprawdzenie adresów HTTP (3.6), sprawdzenie certyfikatów LDAPS (3.7, 6) i sprawdzenie przeglądu bezpieczeństwa
+(5) mówią o sobie tak samo: etap, *Zatrzymaj* i – gdy się nie uda albo zostanie zatrzymane – wynik w wierszu. Zdania
+prawdziwe dla zawartości, dopóki jest pokazywana (uwagi z odczytu, urząd poza NTAuth, szablon bez ocenionych praw,
+zakres przeglądu), są uwagami obok niej, a nie komunikatami wiersza. Zatrzymane sprawdzenie adresów HTTP albo
+certyfikatów LDAPS nie zmienia wyników i proponuje swój przycisk (*Sprawdź adresy HTTP*, *Sprawdź certyfikaty LDAPS*);
+nieudane – *Ponów*.
 
 ## 3. Przegląd „Usługi kluczy publicznych”
 
@@ -264,7 +268,10 @@ zaznaczonego szablonu ma części *Ogólne* (OID szablonu, zasady aplikacji, roz
 (`pKIExtendedKeyUsage`), zasady wymagane w podpisie autoryzowanym, dostawcy usług kryptograficznych), *Flagi*, *Kto może
 się zarejestrować* i *Kto może zmienić szablon*. *Kopiuj szczegóły* kopiuje opis szablonu do schowka, *Odśwież* (F5)
 czyta ponownie. Liczenie kont jest etapem odczytu (*liczenie kont: 500*) i można je zatrzymać; gdy się nie powiedzie,
-wiersz stanu mówi, że lista pokazuje, kto może się zarejestrować, ale nie liczbę kont, i oferuje *Ponów*.
+wiersz stanu mówi, że lista pokazuje, kto może się zarejestrować, ale nie liczbę kont, i oferuje *Ponów*. Lista bez
+wierszy mówi dlaczego: *Żaden szablon nie pasuje do filtrów.* z działaniem *Wyczyść filtry* (wyszukiwanie i pole
+*Tylko szablony niewystawiane przez żaden urząd*), a w lesie bez szablonów *Nie znaleziono żadnych szablonów
+certyfikatów.* z działaniem *Odśwież*.
 
 ### 4.1 Flagi
 
@@ -306,10 +313,10 @@ Każdy podmiot ma **klasę**, od której zależy ocena w przeglądzie bezpiecze�
 | *Konto lub grupa spoza Tier 0* | każdy inny podmiot |
 
 Nazwa konta albo grupy z przyciskiem *Otwórz* otwiera jej kartę właściwości (wszyscy członkowie grupy są na jej karcie
-*Członkowie*). Przy szerokiej grupie widać tylko liczbę (*Szeroka grupa: ma je praktycznie każde konto.*). Podmiot z
-innej domeny lasu ma *liczba nieznana (inna domena)*. Szablon, którego deskryptora nie dało się odczytać, ma komunikat
-*Nie można odczytać deskryptora zabezpieczeń szablonu – jego prawa nie zostały ocenione (nigdy nie są traktowane jako
-bezpieczne).*
+*Członkowie*). Przy szerokiej grupie widać tylko liczbę (*Szeroka grupa: należy do niej praktycznie każde konto.*).
+Podmiot z innej domeny lasu ma *liczba nieznana (inna domena)*. Szablon, którego deskryptora nie dało się odczytać, ma
+komunikat *Nie można odczytać deskryptora zabezpieczeń szablonu – jego prawa nie zostały ocenione (nigdy nie są
+traktowane jako bezpieczne).*
 
 ### 4.3 Porównanie i eksport
 
@@ -582,8 +589,9 @@ certyfikatów urzędów odczytanych z AD i nie sięga do adresów AIA ani do mag
 - Na dysk trafiają wyłącznie **eksporty, o które poprosi operator**, do wskazanego przez niego pliku: CSV i HTML
   szablonów oraz przeglądu bezpieczeństwa, CSV raportu gotowości, `.cer` z karty *Opublikowane certyfikaty*. Raporty
   HTML mają stopkę o danych z katalogu.
-- W ustawieniach są tylko dwa progi i przełącznik węzła. Dokumenty PKI nie zapisują nic własnego w dziennikach
-  diagnostycznych, a typy P1 wypisują (`ToString()`) tylko rodzaje i liczby – nigdy podmiotu, odcisku palca, DN, adresu
+- W ustawieniach są tylko dwa progi i przełącznik węzła. Do dziennika diagnostycznego dokumenty PKI zapisują tylko
+  kopię komunikatów swojego wiersza stanu – klucz komunikatu, liczby i kod wyniku, bez nazw urzędów, szablonów, kont
+  i certyfikatów – a typy P1 wypisują (`ToString()`) tylko rodzaje i liczby – nigdy podmiotu, odcisku palca, DN, adresu
   URL ani numeru seryjnego.
 - P1 niczego nie wysyła do usługi AdMng Watchdog.
 

@@ -83,18 +83,21 @@ disconnecting and closing the window drop the read from memory.
 **Status line.** Each of the four documents has one status line under its header. At rest it gives the summary (what was
 read, when and from where, the selected row). While a read runs it says what is being read and at which stage (*AD CS
 objects: 1,204*, *accounts: 500*) and has a *Stop* button; the button that started the read (*Refresh*, *Check again*,
-*Read again*) is its *Cancel* meanwhile. A read that was stopped or failed stays on the line as the state of the tab – with
-*Refresh* or *Retry* – until the document is read again. The check of the HTTP URLs (3.6), the check of the LDAPS
-certificates (3.7, 6) and the check of the security review (5) say it the same way: the stage, *Stop* and – when it fails
-or is stopped – the result on the line. Sentences that are true of the content for as long as it is shown (the notes of
-the read, a CA outside NTAuth, a template whose rights were not evaluated, the scope of the review) are notes next to it,
-not the line.
+*Read again*) is its *Cancel* meanwhile. A read that failed stays on the line as the state of the tab – an error with
+the reason and *Retry* – and one that was stopped as an attention that the tab may not show everything (the security
+review: that it shows the results of the earlier check – chapter 5), with the same button that started the read
+(*Refresh*, *Check again*, *Read again*); the state lasts until the document is read again. The check of the HTTP URLs
+(3.6), the check of the LDAPS certificates (3.7, 6) and the check of the security review (5) say it the same way: the
+stage, *Stop* and – when it fails or is stopped – the result on the line. Sentences that are true of the content for as
+long as it is shown (the notes of the read, a CA outside NTAuth, a template whose rights were not evaluated, the scope
+of the review) are notes next to it, not the line. A stopped check of the HTTP URLs or of the LDAPS certificates changes
+no result and offers its own button (*Check HTTP URLs*, *Check LDAPS certificates*); a failed one offers *Retry*.
 
 ## 3. The "Public Key Services" overview
-
-The status line under the header gives a summary (e.g. *2 enterprise CAs · 26 templates · 1 trusted root CAs · 1 NTAuth
-certificates*) and where and when the data was read (*read from dc01.contoso.test, 10/13/2026 2:00 PM*). The overview reads with one
-paged search of `CN=Public Key Services,CN=Services,CN=Configuration,…` including the security descriptors. *Refresh*
+ The status line under the header gives a summary (e.g. *Enterprise CAs: 2 · templates: 26 · trusted root CAs: 1 ·
+NTAuth certificates: 1*) and where and when the data was read (*read from dc01.contoso.test, 10/13/2026 2:00 PM*). The
+overview reads with one paged search of `CN=Public Key Services,CN=Services,CN=Configuration,…` including the security
+descriptors. *Refresh*
 (F5) reads again.
 
 The **What the read observed** panel says what the read could not see – AD silently leaves out the objects the account
@@ -263,7 +266,9 @@ The details pane of the selected template has the parts *General*
 carry, cryptographic providers), *Flags*, *Who can enroll* and *Who can change the template*. *Copy details* copies the
 template's description to the clipboard, *Refresh* (F5) reads again. The count of the accounts is a stage of the read
 (*counting the accounts: 500*) and can be stopped; when it fails, the line says that the list shows who may enroll but not
-how many accounts that is, and offers *Retry*.
+how many accounts that is, and offers *Retry*. A list without rows says why: *No template matches the filters.* with the
+action *Clear the filters* (the search and *Only templates no CA issues*), and in a forest without templates *No
+certificate templates were found.* with the action *Refresh*.
 
 ### 4.1 Flags
 
@@ -304,7 +309,7 @@ Every trustee has a **class**, which decides the assessment in the security revi
 | *Account or group outside Tier 0* | every other trustee |
 
 The name of an account or group with the *Open* button opens its property sheet (all members of a group are on its
-*Members* tab). A broad group shows the count only (*A broad group: practically every account holds it.*). A trustee
+*Members* tab). A broad group shows the count only (*Broad group: practically every account belongs to it.*). A trustee
 from another domain of the forest has *count unknown (another domain)*. A template whose descriptor could not be read
 shows *The template's security descriptor could not be read: its rights are not evaluated (never treated as safe).*
 
@@ -581,9 +586,10 @@ CA certificates read from AD and reaches neither the AIA URLs nor the Windows ce
 - Only the **exports the operator asks for** reach the disk, in the file the operator picks: CSV and HTML of the
   templates and of the security review, CSV of the readiness report, `.cer` from the *Published Certificates* tab. The
   HTML reports have a footer about the directory data.
-- The settings hold only the two thresholds and the node toggle. The PKI documents write nothing of their own to the
-  diagnostic logs, and the P1 types print (`ToString()`) only kinds and counts – never a subject, thumbprint, DN, URL or
-  serial number.
+- The settings hold only the two thresholds and the node toggle. To the diagnostic log the PKI documents write only the
+  copy of the messages of their status line – the message key, counts and the result code, without the names of CAs,
+  templates, accounts and certificates – and the P1 types print (`ToString()`) only kinds and counts – never a subject,
+  thumbprint, DN, URL or serial number.
 - P1 sends nothing to the AdMng Watchdog service.
 
 ## 11. Limitations and pilot

@@ -98,9 +98,9 @@ Outlooka uruchomionego przez Ciebie AD Manager nie zamyka.
 | *Członkowie grupy…* | członkowie wybranej grupy, także zagnieżdżeni i konta, dla których jest grupą podstawową (np. *Domain Users*; użytkownicy i kontakty, do 10 000) |
 | *Właściciele skrzynek…* | zakładka *Skrzynki* (rozdział 8) |
 
-Powtórzone adresy są usuwane – także względem odbiorców wczytanych wcześniej. Wiersz stanu podsumowuje każde
-wczytanie, np. *Wczytano plik: 120 nowych, 3 powtórzone, 2 błędne adresy* (a przy kilku plikach – też te, których nie udało
-się wczytać, i dlaczego); wczytywanie plików i odczyt z katalogu można zatrzymać.
+Powtórzone adresy są usuwane – także względem odbiorców wczytanych wcześniej. Wiersz stanu podsumowuje każde wczytanie,
+np. *Wczytano plik „odbiorcy.xlsx” (Excel): 120 nowych, 3 powtórzone, 2 błędne adresy* (a przy kilku plikach – też te,
+których nie udało się wczytać, i dlaczego); wczytywanie plików i odczyt z katalogu można zatrzymać.
 
 **Jak czytane są pliki i tabele:**
 
@@ -430,7 +430,7 @@ da się cofnąć. Powyżej 20 wiadomości trzeba wpisać ich liczbę.
 **W trakcie** wiersz stanu pokazuje postęp i czas do końca (*Wysyłam wiadomości: 12 z 95 · zostało ok. 4 min…*), a
 przycisk, którym zaczęto (*Wyślij*, *Utwórz wersje robocze*, *Test do siebie* albo *Ponów nieudane*), jest *Anuluj* –
 tak samo jak *Zatrzymaj* w wierszu przerywa po bieżącej wiadomości. Okno mówi „Zatrzymywanie…” od razu, a kończy po
-wiadomości, która już idzie do Outlooka; wynik (*Wysyłka przerwana: udane 1, błędy 0, niewysłane 2.* i co nacisnąć, żeby
+wiadomości, która już idzie do Outlooka; wynik (*Wysyłka przerwana: udane 1, błędy 0, niewysłane 2.* i co wybrać, żeby
 wysłać resztę) zostaje w wierszu, dopóki go nie zamkniesz. Liczniki *wysłane*, *błędy* i *pominięte*, a lista *Do kogo
 poszło* – wynik każdej wiadomości; kolumna *Status* listy odbiorców pokazuje *wysłano*, *wersja robocza*, *test wysłany*
 albo *błąd – …*. Okno przez cały czas odpowiada: rozmowa z Outlookiem idzie osobnym wątkiem, więc *Zatrzymaj*,

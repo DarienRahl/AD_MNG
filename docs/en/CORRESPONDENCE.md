@@ -100,8 +100,8 @@ An Outlook that AD Manager had to start runs without a window until AD Manager i
 | *Mailbox owners…* | the *Mailboxes* tab (chapter 8) |
 
 Repeated addresses are removed – also against the recipients loaded earlier. The status line summarizes every load, e.g.
-*Read the file: 120 new, 3 duplicates, 2 invalid addresses* (and with several files also the ones that could not be read,
-and why); loading files and reading the directory can be stopped.
+*Read the file “recipients.xlsx” (Excel): 120 new, 3 duplicates, 2 invalid addresses* (and with several files also the
+ones that could not be read, and why); loading files and reading the directory can be stopped.
 
 **How files and tables are read:**
 
