@@ -1032,7 +1032,7 @@ the first four places that move. No structure change, no element renamed.
 view, by area) and V2b-5a and V2b-5b (the old banners removed, then the owner's decisions built: the Stop that finishes the object in
 progress, the delay before "Working", the throttled announcement of a summary, the glyph of a note, the status pill, the empty state and
 the skeleton, taskbar progress and the close question; the glyph of a note was withdrawn again in 0.16.1). Every item of the scope
-below exists and has a use. The figures are in *Counts* of *V2b-5b as built*; what is still open - the owner's questions and one thing
+below exists and has a use. The figures are in *Counts* of *V2b-5b as built*; what is still open - the owner's questions and two things
 to do - is *What is still open after V2* in the block of V2a. The exit criteria are met as the as-built blocks define them (every page
 that has something to say has exactly one line, counted by a source test; an operation shows its state within the 150 ms of the line and
 the button that started it at once), and **by tests, not by looking: nothing of the stage was seen on a screen** (*Not seen on a screen
@@ -4960,7 +4960,7 @@ its reason); one section for every decision as it was built - *The Stop of an ex
 *The announcement of a summary*, *The glyph of a note* and *The band stays* (decisions 5, 2, 4 and 3, unit 2); *The status pill, the empty
 state and the skeleton* (decision 6, unit 3); *Taskbar progress and the close question* (decision 6, unit 4); then **Counts** (what the stage
 came to, recounted by a script in unit 5), **Tests** (what the increment added or changed, and what the Windows runs taught) and **Not seen
-on a screen yet**. What is still open - the owner's questions that remain and one thing to do - is *What is still open after V2* in the block
+on a screen yet**. What is still open - the owner's questions that remain and two things to do - is *What is still open after V2* in the block
 of V2a, which replaced *What V2b-5 has to do*. Not in this increment: the PowerShell window (R1), the page skeleton (V3) and anything about
 releases.
 
