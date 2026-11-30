@@ -1947,9 +1947,11 @@ runs on Linux; the WPF part only compiles here):
   orders neither `StopAll` nor `Dispose` against `GetRunspace`, and the work item catches nothing), not the window's: a plain SDK
   runspace (`InitialSessionState.CreateDefault2()`, the default host) that stops or removes a throttled job at a random moment -
   `1..20 | ForEach-Object -Parallel { Start-Sleep -Milliseconds 5 } -AsJob -ThrottleLimit 2`, then `Stop-Job` or `Remove-Job
-  -Force` alone - ended with the stack of the CI run within 40 rounds in each of 12 runs (0.16.1). An issue for
-  PowerShell/PowerShell with that repro is drafted for the owner to file (owner answer 15); its link belongs here and in the
-  remarks of `ParallelJobs` once it exists. The session's way round it rests on private members, which a test checks against the
+  -Force` alone - ended with the stack of the CI run under CPU load (four busy loops on the 4 cores) in every run: 12 of 12, and
+  5 of 5 again in the verification, at rounds 4 to 29. Idle it is much rarer: 1 crash in 10 runs of 300 to 1000 rounds (0.16.1).
+  An issue for PowerShell/PowerShell with that repro, the load included, is drafted outside the repository for the owner to file
+  (owner answer 15); its link goes here and in the remarks of `ParallelJobs` once it is filed. The session's way round it rests on
+  private members, which a test checks against the
   pinned version. Trusted-mode code that stops
   such a job itself (`$job.StopJob()`) at that moment still ends the process - FullLanguage, decision 6 of 12.6 - and the session
   leaves a job stopped that way as it is.
@@ -2079,25 +2081,32 @@ seen failing once each without a record of what they got.
   providers != null)` → "Returning cached cmdlet and provider entries"). Its state has every cmdlet and no provider. The other order
   - the providers without the engine's cmdlets - is possible when the second call reads the cmdlet cache before the first writes it
   and the provider cache after. Only the first default states of a process can meet it; the window's own commands come from
-  `AdmCommands` and are not affected. In the program it needs two sessions started at the same moment as the first of the process
-  (two connection windows opening their PowerShell windows at once): one of them would run without drives.
+  `AdmCommands` and are not affected. Two paths of the engine fill the same caches without the window's lock, and neither can meet
+  the race in the window today: the import of a binary module (`InitialSessionState.ImportCmdletsFromAssembly`, decompiled 7.6.10),
+  which no command of the window reaches - `Import-Module` loads only the modules of `CommandGuards.AllowedModules`, empty in R1 -
+  and the default state the engine makes for each runspace of a `ForEach-Object -Parallel` pool (below). In the program it needs
+  two sessions started at the same moment as the first of the process (two connection windows opening their PowerShell windows at
+  once): one of them would run without drives.
 - **The fix.** `PowerShellSession.CreateDefaultState` makes the default state under a lock of the process, so the first one fills
   both caches before the next one reads them, and checks the state it got: the five providers every system has (`Alias`,
   `Environment`, `FileSystem`, `Function`, `Variable`; the window drops `Function` later, 4.6) and the cmdlet `Out-Default`. A state
-  that lacks them - only code outside the lock could still meet the race, and nothing else in the program makes a default state - is
-  made again after 20 ms, three times at most; then the session does not start (`InvalidOperationException`: the window says that
-  PowerShell could not be started) rather than run without drives. The test seam `PowerShellSessionOptions.DefaultState` makes the
-  tests deterministic.
+  that lacks them - only code outside the lock could still meet the race - is made again after 20 ms, three times at most; then
+  the session does not start (`InvalidOperationException`: the window says that PowerShell could not be started) rather than run
+  without drives. The test seam `PowerShellSessionOptions.DefaultState` makes the
+  tests deterministic. The program makes no other default state, but the engine does, outside the lock: `PSTaskPool.GetRunspace`
+  calls `InitialSessionState.CreateDefault2()` for every child of a `ForEach-Object -Parallel` job, which trusted-mode .NET code can
+  start (4.1). That is harmless only because such a job comes after the window's first state, which has already filled both caches.
 - **Tests.** `DefaultSessionStateTests`: two sessions created at once make their default states one after the other; a state that
   came out without the providers, or without the cmdlets, is made again and the session has its drives; one that stays incomplete is
   an error of the start after three tries. All four failed before the fix. Against the real race, under the same load (busy loops and
   a run of the test subset beside it, load average about 14), 150 processes of the probe with the fix interleaved with 150 without
   it: 0 failed with the fix, 5 without. A plain SDK program (four threads, each `InitialSessionState.CreateDefault()`, a runspace and
-  `Get-PSDrive`) showed states with no provider in 4 of 150 fresh processes under load, so the race is the engine's; a draft issue for
-  PowerShell/PowerShell lies beside the one of 12.12 for the owner.
+  `Get-PSDrive`) showed states with no provider in 4 of 150 fresh processes under load, so the race is the engine's; an issue for
+  PowerShell/PowerShell is drafted outside the repository for the owner (not committed); its link goes here if it is filed.
 - **Not explained here.** The two other failures seen once each - `PowerShellSessionTests.A_script_runs_and_its_output_streams_as_text_ending_with_the_end_item`
   (empty output) and `StreamingAndSessionTests.Stop_cancels_the_read_at_the_directory_with_the_token_of_the_pipeline` - left no record
   of what they got. A session without providers prints `'a'; 'b'; 1 + 2` and reads `Get-AdmUser` normally (checked with the
   providers removed), so neither is the missing-provider case; one without the engine's cmdlets fails every formatted run (it has no
-  `Out-Default`), which the first of them may have been. They did not show in 12 runs of the whole suite and 49 runs of the subset
-  under load here.
+  `Out-Default`), which the first of them may have been. They did not show in 12 runs of the whole suite and 70 runs of the subset
+  under load here. They stay open: if either comes back in the CI, the detailed console logger of the engine's test steps shows
+  its assertion message - what it got - and the tests that had ended, to start from.
