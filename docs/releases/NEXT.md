@@ -104,9 +104,10 @@
   *Ponów nieudane*, *Ponów*) i pola *Pomijaj już wysłane* biorą z tych samych tekstów co okno. Zatrzymane wczytywanie
   jednego pliku odbiorców mówi „po 0 z 1 pliku”, a nie „po 0 z 1 plików” (po angielsku „after 0 of 1 file”).
 - **Uwaga o replikacji w wynikach kreatora zakładania kont wygląda jak informacja.** Od 0.16.0 miała ikonę informacji,
-  ale tekst i ikonę w kolorze ostrzeżenia, jak pozostałe uwagi nad wynikami (zatrzymanie po pierwszym koncie, konta
-  zostawione wyłączone, UPN w innej domenie lasu), więc jednocześnie informowała i ostrzegała. Teraz jest zwykłą uwagą
-  informacyjną – ikona i tekst w kolorze informacji – a pozostałe uwagi zostają ostrzeżeniami.
+  ale w kolorze ostrzeżenia, jak ikony pozostałych uwag nad wynikami (zatrzymanie po pierwszym koncie, konta zostawione
+  wyłączone, UPN w innej domenie lasu), więc jednocześnie informowała i ostrzegała. Teraz jest zwykłą uwagą
+  informacyjną – ikona i tekst w szarym kolorze tekstu pomocniczego, jak inne uwagi informacyjne – a pozostałe uwagi
+  zostają ostrzeżeniami.
 - **Puste listy: po działaniu wybranym klawiaturą fokus zostaje na liście.** Gdy lista obiektów (także w oknie *Znajdź*),
   lista obiektów zasad grupy albo lista szablonów certyfikatów nie miała wierszy, a operator przeszedł klawiszem Tab do
   działania pustej listy (*Wyczyść filtr*, *Wyczyść wyszukiwanie*, *Wyczyść filtry*, *Odśwież*) i nacisnął Enter, napis
