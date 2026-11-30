@@ -1,11 +1,13 @@
-using AdMng.App.Controls;
+using AdMng.Presentation.Feedback;
 
-namespace AdMng.App.UiTests.Infrastructure;
+namespace AdMng.Testing.Feedback;
 
 /// <summary>
 /// A clock that only moves when the test says so (the <see cref="IStatusScheduler"/> of a status line under test): the
 /// delay before "Working" and the throttle of the summary are then asserted at the millisecond, without a single wait.
-/// It uses no WPF type, so the tests of <see cref="StatusFlow"/> need no UI thread.
+/// It uses no WPF type, so the tests of <see cref="StatusFlow"/> need no UI thread and run on every system. This file lives
+/// in <c>AdMng.Testing</c> but is compiled into the projects that reference <c>AdMng.Presentation</c> (the Presentation
+/// tests and the UI tests link it): <c>AdMng.Testing</c> references Core only, and it uses the <c>Assert</c> of xUnit.
 /// </summary>
 internal sealed class ManualStatusScheduler : IStatusScheduler
 {

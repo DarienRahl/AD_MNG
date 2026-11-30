@@ -1,15 +1,14 @@
-using AdMng.App.Controls;
-using AdMng.App.UiTests.Infrastructure;
 using AdMng.Presentation.Feedback;
+using AdMng.Testing.Feedback;
 
-namespace AdMng.App.UiTests;
+namespace AdMng.Presentation.Tests.Feedback;
 
 /// <summary>
 /// The time logic of the status line (track V, stage V2b-5b; design note docs/dev/v-interface-renewal.md "V2b-5b as
 /// built"): the delay before "Working" is shown and the polite, throttled announcement of a changed summary. The logic
 /// is <see cref="StatusFlow"/> - no WPF type, no UI thread - driven by a clock the test moves by hand
-/// (<see cref="ManualStatusScheduler"/>), so every assertion is about a millisecond and nothing waits. The control that
-/// uses it is covered in <c>StatusLineTimingUiTests</c>.
+/// (<see cref="ManualStatusScheduler"/>), so every assertion is about a millisecond and nothing waits - on every system. The
+/// control that uses it, <c>StatusLine</c> of the WPF shell, is covered in <c>StatusLineTimingUiTests</c> (Windows).
 /// </summary>
 public sealed class StatusFlowTests
 {

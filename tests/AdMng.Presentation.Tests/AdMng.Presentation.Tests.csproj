@@ -22,5 +22,7 @@
   <ItemGroup>
     <!-- P1: the HTTP probe fake of AdMng.Testing (a Presentation interface; that library references Core only). -->
     <Compile Include="..\AdMng.Testing\Pki\FakePkiHealthProbe.cs" Link="Pki\FakePkiHealthProbe.cs" />
+    <!-- V2b-5b: the manual clock of the status line's time logic (StatusFlow), shared with the UI tests. -->
+    <Compile Include="..\AdMng.Testing\Feedback\ManualStatusScheduler.cs" Link="Feedback\ManualStatusScheduler.cs" />
   </ItemGroup>
 </Project>

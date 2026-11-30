@@ -1,12 +1,12 @@
-using AdMng.Presentation.Feedback;
-
-namespace AdMng.App.Controls;
+namespace AdMng.Presentation.Feedback;
 
 /// <summary>
 /// The one clock of the status line (track V, stage V2b-5b): a one-shot timer on the UI thread. It is an interface so
-/// that a test can replace it and make the delay and the throttle of <see cref="StatusFlow"/> deterministic.
+/// that a test can replace it and make the delay and the throttle of <see cref="StatusFlow"/> deterministic. The
+/// application's clock is a dispatcher timer of the line (<c>DispatcherStatusScheduler</c> in the WPF shell); the delay
+/// of the placeholder rows (<c>Skeleton</c>) uses the same clock.
 /// </summary>
-internal interface IStatusScheduler
+public interface IStatusScheduler
 {
     /// <summary>Runs <paramref name="callback"/> once, on the UI thread, after <paramref name="delay"/>.</summary>
     /// <returns>A handle; disposing it before the time has come cancels the call (disposing it afterwards does nothing).</returns>
@@ -16,8 +16,8 @@ internal interface IStatusScheduler
 /// <summary>
 /// When what a page says reaches the screen and the screen reader (design note docs/dev/v-interface-renewal.md, "V2b-5b
 /// as built"): the logic of <c>StatusLine</c> that has to do with time, without a single WPF type, so a test
-/// drives it with a manual clock. The page's status is the model and is never delayed - the holder says "Working" at
-/// once - only what the line <em>shows</em> is.
+/// drives it with a manual clock - on every system, it lives here and not in the WPF shell. The page's status is the
+/// model and is never delayed - the holder says "Working" at once - only what the line <em>shows</em> is.
 /// </summary>
 /// <remarks>
 /// <para><b>The delay before "Working"</b> (owner's decision 5): a status that is a running operation, arriving while
@@ -37,7 +37,7 @@ internal interface IStatusScheduler
 /// active). What the line says as a new message (a result, "Working" once it is shown, the summary after an operation)
 /// is announced at once by the caller, as before; here such a message only cancels a summary that waits.</para>
 /// </remarks>
-internal sealed class StatusFlow
+public sealed class StatusFlow
 {
     private readonly Func<TimeSpan?> _workingDelay;
     private readonly Func<TimeSpan?> _summaryThrottle;

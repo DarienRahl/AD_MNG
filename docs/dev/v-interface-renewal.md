@@ -5048,7 +5048,8 @@ releases.
     about the three are in *What is still open after V2*.
 
 - **The delay before "Working" (decision 5, unit 2).** The line shows a running operation only after `Motion.WorkingDelay`.
-  - *Where it lives.* The logic is `StatusFlow` (`Controls/StatusFlow.cs`): no WPF type, a clock behind the one-method interface
+  - *Where it lives.* The logic is `StatusFlow` (`Controls/StatusFlow.cs`; since 0.16.1 `Presentation/Feedback/StatusFlow.cs`, so the
+    Presentation tests run it on every system - a note of the 0.16.1 audit): no WPF type, a clock behind the one-method interface
     `IStatusScheduler` (`DispatcherStatusScheduler` in the application - a `DispatcherTimer` of the line's dispatcher at normal
     priority, so a busy thread does not postpone it; `ManualStatusScheduler` in the tests). `StatusLine` owns one flow and only puts what
     it decides on the screen. The token is `Motion.WorkingDelay`, 150 ms, in `Themes/Motion.xaml` - the one owner of durations
@@ -5096,7 +5097,8 @@ releases.
     client does, so it ends without a release) and releases it afterwards in the `finally`; every other test that presses Stop or Cancel
     of a held call already waits for "Stopping…" before it releases (checked by listing every release that follows a press without an
     `await` in between: this was the only one).
-  - *New tests.* `StatusFlowTests` (17, pure logic, they run on Linux too - proved through a scratch project that compiled the same files):
+  - *New tests.* `StatusFlowTests` (17, pure logic, they run on Linux too - proved through a scratch project that compiled the same files;
+    since 0.16.1 they are in `AdMng.Presentation.Tests` and the manual clock in `tests/AdMng.Testing/Feedback`, linked into both test projects):
     the delay at the millisecond (149 ms not yet, 150 ms shown), an operation that ends within it as a result or as the summary, two
     Working statuses, the stages of a shown operation, the operation after a result, no token, `Cancel`; with the fix of ACV-1 five
     more (22): an error, a done and an attention that end an operation within the delay as the message shown, a state that lasts and is

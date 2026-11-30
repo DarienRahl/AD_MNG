@@ -241,8 +241,9 @@ Presentation tests run on Linux and are the bulk: the view models run against th
 - **Assert** the kind, the text, the log copy (`status.Log.ToString()`: the key and counts, never a name) and the action in both
   languages, Stop with a held call, a replaced operation that says nothing, the end of the session (also during an operation), closing
   the window during an operation, and that no log copy carries a value.
-- **The time of the line:** `StatusFlowTests` (no WPF type, runs on Linux through a scratch project that links the file and the tests)
-  and `StatusLineTimingUiTests`; both drive the line with a `ManualStatusScheduler` (`StatusLine.Scheduler`, `MayAnnounceSummary`,
+- **The time of the line:** `StatusFlowTests` (`StatusFlow` and `IStatusScheduler` are `Presentation/Feedback/StatusFlow.cs`, no WPF
+  type: the tests are in `AdMng.Presentation.Tests` and run on Linux and Windows) and `StatusLineTimingUiTests`; both drive the line with
+  a `ManualStatusScheduler` (`tests/AdMng.Testing/Feedback`, linked into both test projects; `StatusLine.Scheduler`, `MayAnnounceSummary`,
   `Announced`, `Announcements` are the internal seams) so the delay and the quiet time are asserted at the millisecond without a wait.
   A test of a page does not need them: it waits for what it looks at.
 - **UI tests** (Windows CI only, written without a screen; properties, resources and view model state, never pixels): one file per

@@ -7,6 +7,7 @@ using AdMng.App.UiTests.Infrastructure;
 using AdMng.App.Views;
 using AdMng.Presentation.Lists;
 using AdMng.Testing;
+using AdMng.Testing.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AdMng.App.UiTests;

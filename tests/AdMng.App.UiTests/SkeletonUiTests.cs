@@ -6,6 +6,7 @@ using AdMng.App.Behaviors;
 using AdMng.App.Controls;
 using AdMng.App.Infrastructure;
 using AdMng.App.UiTests.Infrastructure;
+using AdMng.Testing.Feedback;
 
 namespace AdMng.App.UiTests;
 

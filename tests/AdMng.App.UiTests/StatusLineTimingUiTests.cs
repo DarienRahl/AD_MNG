@@ -11,6 +11,7 @@ using AdMng.App.Infrastructure;
 using AdMng.App.Services;
 using AdMng.App.UiTests.Infrastructure;
 using AdMng.Presentation.Feedback;
+using AdMng.Testing.Feedback;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AdMng.App.UiTests;
@@ -19,7 +20,7 @@ namespace AdMng.App.UiTests;
 /// The time of the status line (track V, stage V2b-5b; docs/dev/v-interface-renewal.md "V2b-5b as built"): the delay
 /// before "Working" is shown (owner's decision 5) and the polite, throttled announcement of a summary that only changes
 /// its text (decision 2), through the real control in a shown window. The logic itself is asserted at the millisecond in
-/// <see cref="StatusFlowTests"/>; here the control is driven by a clock the test moves (<see cref="ManualStatusScheduler"/>),
+/// <c>StatusFlowTests</c> of the Presentation tests (they run on Linux too); here the control is driven by a clock the test moves (<see cref="ManualStatusScheduler"/>),
 /// except for one test that runs the real clock over a held operation. The status line keeps its band of 28 px whatever
 /// it shows (decision 3), which these tests assert at every step.
 /// </summary>
