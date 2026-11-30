@@ -1950,7 +1950,7 @@ runs on Linux; the WPF part only compiles here):
   runspace (`InitialSessionState.CreateDefault2()`, the default host) that stops or removes a throttled job at a random moment -
   `1..20 | ForEach-Object -Parallel { Start-Sleep -Milliseconds 5 } -AsJob -ThrottleLimit 2`, then `Stop-Job` or `Remove-Job
   -Force` alone - ended with the stack of the CI run under CPU load (four busy loops on the 4 cores) in every run: 12 of 12, and
-  5 of 5 again in the verification, at rounds 4 to 29. Idle it is much rarer: 1 crash in 10 runs of 300 to 1000 rounds (0.16.1).
+  5 of 5 again in the verification, at rounds 4 to 29. Idle it is much rarer: 1 crash in 9 runs of 300 to 1000 rounds (0.16.1).
   An issue for PowerShell/PowerShell with that repro, the load included, is drafted outside the repository for the owner to file
   (owner answer 15); its link goes here and in the remarks of `ParallelJobs` once it is filed. The session's way round it rests on
   private members, which a test checks against the
@@ -2076,9 +2076,10 @@ seen failing once each without a record of what they got.
   "Cannot find drive. A drive with the name 'env' does not exist", `Get-Location` failed, and the engine's own lookups threw
   `ProviderNotFoundException` for `Microsoft.PowerShell.Core\FileSystem` - and `$env:NAME` of a missing drive is `$null` without an
   error (`SessionStateInternal.GetVariableValueFromProvider` returns null when no drive is found), so the line printed nothing.
-- **The cause is the engine's.** `InitialSessionState.CreateDefault()` imports the core snap-in through
-  `PSSnapInHelpers.AnalyzePSSnapInAssembly`, which keeps what it found in two process-wide caches, `s_cmdletCache` and
-  `s_providerCache`. The first call of a process misses both, analyses the assembly and writes the cmdlets, then the providers; a
+- **The cause is the engine's.** `InitialSessionState.CreateDefault()` imports the engine's snap-ins - the core one and the others
+  (on Linux `Microsoft.PowerShell.Host`, `.Utility`, `.Management` and `.Security`; on Windows more, among them
+  `Microsoft.WSMan.Management`) - each through `PSSnapInHelpers.AnalyzePSSnapInAssembly`, which keeps what it found in two
+  process-wide caches, `s_cmdletCache` and `s_providerCache`. The first call of a process misses both, analyses the assembly and writes the cmdlets, then the providers; a
   second call between those two writes finds the cmdlets, misses the providers and returns the cmdlets alone (`if (cmdlets != null ||
   providers != null)` → "Returning cached cmdlet and provider entries"). Its state has every cmdlet and no provider. The other order
   - the providers without the engine's cmdlets - is possible when the second call reads the cmdlet cache before the first writes it
@@ -2094,7 +2095,9 @@ seen failing once each without a record of what they got.
   `Environment`, `FileSystem`, `Function`, `Variable`; the window drops `Function` later, 4.6) and the cmdlet `Out-Default`. A state
   that lacks them - only code outside the lock could still meet the race - is made again after 20 ms, three times at most; then
   the session does not start (`InvalidOperationException`: the window says that PowerShell could not be started) rather than run
-  without drives. The test seam `PowerShellSessionOptions.DefaultState` makes the
+  without drives. The lock covers every snap-in the default state imports, the check only the core one: a state that lost what
+  another snap-in brings (on Windows the `Certificate` provider of `Microsoft.PowerShell.Security`, the `WSMan` provider) would
+  pass it. The test seam `PowerShellSessionOptions.DefaultState` makes the
   tests deterministic. The program makes no other default state, but the engine does, outside the lock: `PSTaskPool.GetRunspace`
   calls `InitialSessionState.CreateDefault2()` for every child of a `ForEach-Object -Parallel` job, which trusted-mode .NET code can
   start (4.1). That is harmless only because such a job comes after the window's first state, which has already filled both caches.
