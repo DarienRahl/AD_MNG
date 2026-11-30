@@ -20,7 +20,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 
 | Document | Track | State |
 |---|---|---|
-| [v-interface-renewal.md](v-interface-renewal.md) | V – interface renewal (look, motion, icons) | V1 and V2 built (as-built notes V1a–V1c and V2a–V2b-5b in section 8; nothing of V2 seen on a screen yet), V3–V7 planned; decisions for the owner in section 9; clickable prototype: [prototypes/interface-renewal.html](prototypes/interface-renewal.html) |
+| [v-interface-renewal.md](v-interface-renewal.md) | V – interface renewal (look, motion, icons) | V1 and V2 built (as-built notes V1a–V1c, V2a–V2b-5b and the D-A repair in section 8, each under headings of its own; nothing of V2 seen on a screen yet), V3–V7 planned; decisions for the owner in section 9; clickable prototype: [prototypes/interface-renewal.html](prototypes/interface-renewal.html) |
 | [ideas-logontracer.md](ideas-logontracer.md) | E – event logs | ideas for later review |
 
 ## Design notes of what is built
