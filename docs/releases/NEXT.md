@@ -6,7 +6,9 @@
 <!-- TODO: wstęp – jeden akapit: która to wersja zapoznawcza i co w niej najważniejsze (pogrubione nazwy funkcji) -->
 
 > **Wersja zapoznawcza ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
-> Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
+> Lista kontrolna pilotażu ma nowy rozdział 3.8 – scenariusze I1–I8 odnowy interfejsu (wygląd, animacje, wiersz stanu,
+> puste listy, pasek zadań, czytnik ekranu):
+> [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
 
