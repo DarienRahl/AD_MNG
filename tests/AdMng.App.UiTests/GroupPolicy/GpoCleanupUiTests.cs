@@ -6,6 +6,7 @@ using AdMng.App.Infrastructure;
 using AdMng.App.UiTests.Infrastructure;
 using AdMng.App.Views;
 using AdMng.Core.GroupPolicy.Cleanup;
+using AdMng.Presentation.Feedback;
 using AdMng.Presentation.GroupPolicy;
 using AdMng.Presentation.GroupPolicy.Cleanup;
 using AdMng.Presentation.Navigation;
@@ -67,7 +68,11 @@ public sealed class GpoCleanupUiTests
         Assert.Equal(Enum.GetValues<GpoCleanupKind>().Length, view.ChipsList.Items.Count);
         Assert.Single(UiWait.Descendants<PaneSplitter>(view));
         Assert.True(view.DetailsEmptyText.IsVisible);
-        Assert.Null(document.Status.Lasting); // nothing changed after the analysis: the status line has no state to say
+        // Nothing changed after the analysis: the status line has no state to say - it shows the summary of the document.
+        Assert.Equal(PageStatusKind.Idle, view.PageStatus.Kind);
+        Assert.False(string.IsNullOrEmpty(view.PageStatus.Message));
+        Assert.False(view.PageStatus.HasAction);
+        Assert.False(view.PageStatus.CanClose);
 
         // Headers wider than their texts (nothing trimmed).
         var gridView = (GridView)view.ProposalsList.View;
@@ -114,7 +119,8 @@ public sealed class GpoCleanupUiTests
         document.ClearFiltersCommand.Execute(null);
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Equal(document.Rows.Count, view.ProposalsList.Items.Count);
-        Assert.False(document.Status.IsWorking);
+        Assert.Equal(PageStatusKind.Idle, view.PageStatus.Kind); // the line shows no operation, nor one that waits to be shown
+        Assert.False(view.PageStatus.IsWaitingForWorking);
         context.AssertHealthy();
     });
 }

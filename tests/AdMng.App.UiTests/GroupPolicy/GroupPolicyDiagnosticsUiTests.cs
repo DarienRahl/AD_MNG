@@ -6,6 +6,7 @@ using AdMng.App.Infrastructure;
 using AdMng.App.UiTests.Infrastructure;
 using AdMng.App.Views;
 using AdMng.Core.GroupPolicy.Diagnostics;
+using AdMng.Presentation.Feedback;
 using AdMng.Presentation.GroupPolicy;
 using AdMng.Presentation.GroupPolicy.Diagnostics;
 using AdMng.Presentation.Navigation;
@@ -109,7 +110,9 @@ public sealed class GroupPolicyDiagnosticsUiTests
         Assert.False(view.NotesBar.IsVisible);
         Assert.Contains(document.Rows, r => r.Code == GpoFindingCodes.AccountPolicyBelowDomain && r.GpoText == "Stacje robocze – Zasady haseł");
         Assert.Equal(document.Rows.Count, view.FindingsList.Items.Count);
-        Assert.False(document.Status.IsWorking);
+        Assert.Equal(PageStatusKind.Idle, view.PageStatus.Kind); // the full check ended: the line shows the summary again
+        Assert.False(view.PageStatus.IsWaitingForWorking);
+        Assert.False(string.IsNullOrEmpty(view.PageStatus.Message));
         context.AssertHealthy();
     });
 }

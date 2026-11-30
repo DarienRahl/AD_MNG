@@ -172,7 +172,8 @@ public sealed class GroupPolicyWindowTests
                 Assert.Equal("Do zapisania: 1, bez zmian: 2, pominięte: 0", w.PageStatus.Message); // the summary moved from the footer to the line
                 Assert.Equal(PageStatusKind.Idle, w.PageStatus.Kind);
                 Assert.False(w.PackageIssuesExpander.IsVisible); // the package skips nothing
-                Assert.False(w.ViewModel.Status.IsWorking);
+                Assert.False(w.PageStatus.IsWorking); // the comparison ended: no operation on the line, nor one that waits to be shown
+                Assert.False(w.PageStatus.IsWaitingForWorking);
 
                 // The store exists: a backup folder is required before the update (the box is checked by default).
                 Assert.True(w.MakeBackupBox.IsChecked);
