@@ -10,8 +10,8 @@ samej chwili nie zostają bez dysków), **okna zasad grupy** (kopia zapasowa, ak
 dwóch GPO), **lista obiektów i puste listy**, **przeglądy kont i komputerów** z oknem *Zdalne akcje*, **kreator
 zakładania kont** oraz **wiadomości do użytkowników i Korespondencja** – najczęściej to, co okno mówi po zatrzymaniu
 albo błędzie. Zapis i odczyt obiektu nie wychodzą już **połączeniem z kontrolerem domeny, które właśnie się zerwało**, a
-notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerShell. AdMng Watchdog działa bez zmian
-(zob. jego rozdział niżej).
+notatki prostują dwa miejsca notatek wersji 0.16.0: ostrzeżenie o sekretach w wynikach okna PowerShell i cztery cytaty
+komunikatów. AdMng Watchdog działa bez zmian (zob. jego rozdział niżej).
 
 > **Wersja zapoznawcza ({{VERSION}}).** Poprawki przeszły testy jednostkowe, testy modeli widoku na fałszywym katalogu,
 > testy interfejsu na Windows (prawdziwe okna, także okno PowerShell z prawdziwym silnikiem nad fałszywym katalogiem),
@@ -157,6 +157,13 @@ notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerSh
   w 0.16.0; poprawione jest ostrzeżenie, a uwaga okna o rejestrowaniu modułów mówi to teraz z góry (wyżej). Gdy zasady
   włączają transkrypcję albo rejestrowanie modułów, nie oglądaj w oknie wrażliwych atrybutów (haseł LAPS, haseł
   odzyskiwania BitLockera) – tak jak radzi rozdział 8 instrukcji okna (POWERSHELL.md).
+- **Sprostowanie do notatek 0.16.0: cytaty komunikatów.** Notatki wersji 0.16.0 cytowały cztery komunikaty inaczej, niż
+  brzmią w programie: odświeżenie zasad w oknie *Zdalne akcje* kończy się komunikatem „KRK-PC101: zasady odświeżone
+  (zasady komputera przetworzono …)”, a nie „KRK-PC101: zasady grupy odświeżone”; podpowiedź o wygenerowanym kluczu
+  podpisu webhooka mówi „Po zapisaniu konfiguracji nie będzie już widoczny.”, a nie „pokazany tylko raz”; uwaga dla roli
+  Viewer brzmi „Wymaga roli administratora Watchdog”, a nie „Wymaga roli administratora”; wynik aktualizacji magazynu
+  centralnego kończy się zdaniem „Kopię zapasową zapisano w …”, a nie „Kopia zapasowa zapisana w …”. Program działał tak
+  samo w 0.16.0; poprawione są tylko cytaty.
 - **Okno PowerShell: alias albo funkcja o nazwie `Out-Default` nie wycisza już okna.** Okno kończy każde polecenie
   poleceniem `Out-Default` i szukało go po nazwie, więc jeden wiersz w rodzaju `Set-Alias Out-Default Out-Null -Scope
   Global` albo `function global:Out-Default { }` sprawiał, że żadne następne polecenie nie pokazywało w oknie wyników,
@@ -188,9 +195,9 @@ notatki prostują ostrzeżenie wersji 0.16.0 o sekretach w wynikach okna PowerSh
   zmian*). W usłudze ten wyścig jest prawie nieosiągalny: na Linuksie jedno połączenie prowadzi naraz tylko jedno
   żądanie, a żądanie, przy którym połączenie się zerwało albo które nie dostało odpowiedzi w czasie, oznacza swoje
   połączenie jako zerwane, zanim może nim wyjść następne – z jednym wyjątkiem: gdy spóźniona odpowiedź na wyszukiwanie,
-  które przekroczyło limit czasu (60 s), nadejdzie akurat wtedy, gdy usługa porzuca to połączenie. Odczyt, który wtedy
-  czekał na to połączenie, wychodzi teraz innym połączeniem z tym samym kontrolerem domeny, a nie porzuconym.
-  Aktualizacja nie jest potrzebna.
+  które przekroczyło limit czasu, nadejdzie akurat wtedy, gdy usługa porzuca to połączenie. Odczyt jednego obiektu, który
+  wtedy czekał na to połączenie, wychodzi teraz innym połączeniem z tym samym kontrolerem domeny, a nie porzuconym; strona
+  wyszukiwania stronicowanego wychodzi nim jak dotąd. Aktualizacja nie jest potrzebna.
 
 ## Aktualizacja z {{PREVIOUS}}
 
@@ -237,17 +244,18 @@ silences the window, `-ResultSetSize` limits what the whole command returns, and
 no longer get a session without drives
 ([POWERSHELL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/POWERSHELL.md)). The 0.16.0 notes named
 only transcription as a record of the secrets the window's results can show; module logging can record them too, and
-the window's note on module logging now says so. The **Group Policy windows** (GPO backup, the ADMX central store
-update, the comparison of two GPOs –
-[GROUP-POLICY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-POLICY.md)), the **object list**
-and empty lists, the **account and computer reviews** – each domain controller that could not be read is named with
-the reason – and the remote actions window
+the window's note on module logging now says so. Four messages that the 0.16.0 notes quoted differently from the program
+are quoted correctly here. The **Group Policy windows** (GPO backup, the ADMX central store update, the comparison of
+two GPOs – [GROUP-POLICY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-POLICY.md)), the
+**object list** and empty lists, the **account and computer reviews** – each domain controller that could not be read
+is named with the reason – and the remote actions window
 ([COMPUTERS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/COMPUTERS.md)), the bulk account
 wizard, the message window and **Korespondencja**
 ([CORRESPONDENCE.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CORRESPONDENCE.md)) are fixed,
 mostly in what they say after a stop or a failure. A single write or read of one object no longer goes out on a
 connection to the domain controller that the program already knows has broken. AdMng Watchdog is unchanged apart from
 that: the package is rebuilt, and in the service the shared LDAP fix matters only in a narrow race after a search timed
-out, when a read waiting for that connection now takes another one; no update is needed. Not yet piloted on a real
-Windows Server domain; the fixes were checked by automated tests, not by eye or with a real screen reader
+out, when a single-object read waiting for that connection now takes another one (a paged search still uses it, as
+before); no update is needed. Not yet piloted on a real Windows Server domain; the fixes were checked by automated
+tests, not by eye or with a real screen reader
 ([PILOT.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PILOT.md)).
