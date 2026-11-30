@@ -137,6 +137,14 @@
   trybie mówią, że kod .NET działa w procesie programu i może sięgnąć do sesji katalogu okna i jej poświadczeń, a zamiast
   „dziennika audytu i wycofywania” nazywają to, czego zmiana z pominięciem planu nie ma, tak jak program: dziennik sesji i
   cofanie zmian (po angielsku *session log* i *Undo*).
+- **Sprostowanie do notatek 0.16.0: sekrety z wyników okna PowerShell może zapisać także rejestrowanie modułów.** Notatki
+  wersji 0.16.0 (*Zasady PowerShella tego komputera*) mówiły, że wyniki okna pokazują te same sekrety, które pokazuje
+  Edytor atrybutów (np. hasło LAPS jawnym tekstem), więc przy włączonej transkrypcji trafią one do transkrypcji. Nie
+  tylko tam: rejestrowanie modułów włączone zasadą grupy zapisuje w dzienniku zdarzeń *PowerShellCore/Operational*
+  szczegóły poleceń (zdarzenie 4103), wśród których mogą być ich wyniki – także te sekrety. Program działał tak samo
+  w 0.16.0; poprawione jest ostrzeżenie, a uwaga okna o rejestrowaniu modułów mówi to teraz z góry (wyżej). Gdy zasady
+  włączają transkrypcję albo rejestrowanie modułów, nie oglądaj w oknie wrażliwych atrybutów (haseł LAPS, haseł
+  odzyskiwania BitLockera) – tak jak radzi rozdział 8 instrukcji okna (POWERSHELL.md).
 - **Okno PowerShell: alias albo funkcja o nazwie `Out-Default` nie wycisza już okna.** Okno kończy każde polecenie
   poleceniem `Out-Default` i szukało go po nazwie, więc jeden wiersz w rodzaju `Set-Alias Out-Default Out-Null -Scope
   Global` albo `function global:Out-Default { }` sprawiał, że żadne następne polecenie nie pokazywało w oknie wyników,
