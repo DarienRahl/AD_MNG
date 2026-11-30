@@ -108,7 +108,10 @@ public sealed class HostRoutingTests
     /// a function are allowed, so one line such as <c>Set-Alias Out-Default Out-Null -Scope Global</c> silenced every later command of
     /// the window - its results, its errors and the output of console programs. The window's pipeline ends in the engine's own
     /// <c>Out-Default</c> whatever the session calls by that name, also by the module-qualified name and in the trusted mode; what the
-    /// operator's own line calls by the name is the operator's.
+    /// operator's own line calls by the name is the operator's. The same holds for a default value of its <c>-Transcript</c>:
+    /// <c>$PSDefaultParameterValues['Out-Default:Transcript'] = $true</c> made the window's <c>Out-Default</c> send everything to the
+    /// transcript only (<c>Host.UI.SetTranscribeOnly()</c>), so only errors showed; the window binds the parameter to false, and a
+    /// bound parameter is never taken from the default values.
     /// </summary>
     [Theory]
     [InlineData("Set-Alias Out-Default Out-Null -Scope Global", false)]
@@ -119,6 +122,9 @@ public sealed class HostRoutingTests
     [InlineData("function global:Microsoft.PowerShell.Core\\Out-Default { }", false)]
     [InlineData("Set-Alias Out-Default Out-Null -Scope Global", true)]
     [InlineData("function global:Out-Default { 'hijacked' }", true)]
+    [InlineData("$PSDefaultParameterValues['Out-Default:Transcript'] = $true", false)]
+    [InlineData("$PSDefaultParameterValues['*:Transcript'] = $true", false)]
+    [InlineData("$PSDefaultParameterValues['Out-Default:Transcript'] = $true", true)]
     public async Task What_the_session_calls_Out_Default_does_not_silence_the_window(string hijack, bool trusted)
     {
         await using var session = await TestSessions.CreateAsync();

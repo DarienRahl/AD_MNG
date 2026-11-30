@@ -314,7 +314,8 @@ reasons in the code:
   `Get-AdmUser … | Select-Object Name` writes `CommandInvocation(Get-AdmUser)` beside `Select-Object`'s parameters; a parameter
   binding is written only for a command that logs itself or while the host is transcribing. Every line typed in the window ends in
   `Out-Default` of the snap-in `Microsoft.PowerShell.Core`, so with `ModuleNames` `*` every line writes a 4103 with what reaches
-  `Out-Default` (all seen on Linux, where the engine writes these events to syslog, 12.13);
+  `Out-Default` and its `-Transcript`, which the window binds to false (4.4) (all seen on Linux, where the engine writes these
+  events to syslog, 12.13);
 - an event that names its host names the window's host (`WindowHost.Name`, *AD Manager PowerShell*) and the program's command
   line; 40961 (`PSEtwLog.LogConsoleStartup`, which only `UnmanagedPSEntry.Start` of the console host calls) and 40962
   (`ConsoleHost.cs`) come from the console host, which the program does not run, and 53504
@@ -415,10 +416,23 @@ takes from the new runspace's own command table before anything of the operator 
 pipeline looks up (audit PS-12): `Set-Alias` and `New-Alias` are allowed (4.6) and so is a function, and one line such as
 `Set-Alias Out-Default Out-Null -Scope Global` or `function global:Out-Default { }` otherwise silenced every later command of the
 window - its results, its errors and the output of console programs. A name the operator gives `Out-Default` - also
-`Microsoft.PowerShell.Core\Out-Default` - applies to what the operator's own line calls by it. The command object is the one of the
+`Microsoft.PowerShell.Core\Out-Default` - applies to what the operator's own line calls by it. The window also binds that
+`Out-Default`'s `-Transcript` to false, because a parameter given with a command is never taken from `$PSDefaultParameterValues`:
+otherwise `$PSDefaultParameterValues['Out-Default:Transcript'] = $true` (or `'*:Transcript'`) - an index assignment the default
+mode allows, and one it does not let the operator remove (`.Remove()`, `.Clear()` and `= @{}` are refused there; only another
+assignment such as `= $false` undid it) - made every later `Out-Default` of the window call
+`Host.UI.SetTranscribeOnly()` (`OutDefaultCommand.BeginProcessing`, decompiled 7.6.10), so its results, `Out-Host`, `Out-String`
+and console programs showed nothing and only errors reached the window. So a default value for `-Transcript` does not reach the
+window's `Out-Default` either. Default values for its other parameters and for the pass-through's still reach them, as they reach
+every command: one for a parameter that takes pipeline input (`'*:InputObject'`) makes every pipeline of the session -
+`1..2 | Select-Object -First 1` as well as the window's own - answer each object with a binding error (shown, not silent), as in
+any PowerShell session, and `$PSDefaultParameterValues['Disabled'] = $true`, also allowed, turns all default values off (checked
+with the window's session; default values of the common parameters - `OutVariable`, `OutBuffer`, `ErrorAction` and the other
+preferences - silenced nothing, a large `OutBuffer` only holds the text back until the command ends). The command object is the one of the
 table (with its snap-in `Microsoft.PowerShell.Core`), so module logging sees it as before (4.2; checked with the window's session and
-a listener on `/dev/log`: with `ModuleNames` `*` each line still writes its 4103 with `CommandInvocation(Out-Default)` and the
-binding of what reached it, also after such an alias, where before it named `Out-Null`). The engine's own formatting therefore
+a listener on `/dev/log`: with `ModuleNames` `*` each line still writes its 4103 with `CommandInvocation(Out-Default)`, the
+window's binding `name="Transcript"; value="False"` and the binding of what reached it, also after such an alias, where before it
+named `Out-Null`, and after such a default value, where before it said `value="True"` and the window showed nothing). The engine's own formatting therefore
 decides tables and lists (a header once, column widths from `OutputWidth`), and the text reaches the host as above; the objects are real objects up to
 `Out-Default`, so `Where-Object`, `Select-Object` and `Out-AdmGrid` in the pipeline work on them. The script runs in the
 global scope (variables stay between commands, like in a console). The channel is bounded by its number of items (4096) and
