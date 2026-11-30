@@ -199,12 +199,14 @@
       <!--
         A list that was read and has no GPO says why, with the next step (stage V2b-5b): "no GPO matches the search" with
         "Clear the search", or "this domain has no Group Policy objects" with Refresh. It replaces the text this list had for
-        the first case. Not while the list is read and not when it could not be read - the status line says that.
+        the first case. Not while the list is read and not when it could not be read - the status line says that. Its action,
+        pressed with the keyboard, leaves the focus in the list when the empty state goes away (FocusTarget).
       -->
       <c:EmptyState x:Name="EmptyList"
                     ActionCommand="{Binding EmptyState.ActionCommand, Mode=OneWay}"
                     ActionParameter="{Binding EmptyState.ActionParameter, Mode=OneWay}"
                     ActionText="{Binding EmptyState.ActionText, Mode=OneWay}"
+                    FocusTarget="{Binding ElementName=GpoList, Mode=OneWay}"
                     Icon="{Binding EmptyState.Icon, Mode=OneWay}"
                     Message="{Binding EmptyState.Message, Mode=OneWay}" />
     </Grid>

@@ -419,12 +419,14 @@
       <!--
         A list that was read and shows no template says why, with the next step (stage V2b-5b): "no template matches the
         filters" with "Clear the filters", or "no certificate templates were found" with Refresh. Not while the list is read
-        and not when it could not be read - the status line says that.
+        and not when it could not be read - the status line says that. Its action, pressed with the keyboard, leaves the focus in
+        the list when the empty state goes away (FocusTarget).
       -->
       <c:EmptyState x:Name="EmptyList"
                     ActionCommand="{Binding EmptyState.ActionCommand, Mode=OneWay}"
                     ActionParameter="{Binding EmptyState.ActionParameter, Mode=OneWay}"
                     ActionText="{Binding EmptyState.ActionText, Mode=OneWay}"
+                    FocusTarget="{Binding ElementName=TemplatesList, Mode=OneWay}"
                     Icon="{Binding EmptyState.Icon, Mode=OneWay}"
                     Message="{Binding EmptyState.Message, Mode=OneWay}" />
 

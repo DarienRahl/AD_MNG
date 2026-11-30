@@ -107,6 +107,11 @@
   ale tekst i ikonę w kolorze ostrzeżenia, jak pozostałe uwagi nad wynikami (zatrzymanie po pierwszym koncie, konta
   zostawione wyłączone, UPN w innej domenie lasu), więc jednocześnie informowała i ostrzegała. Teraz jest zwykłą uwagą
   informacyjną – ikona i tekst w kolorze informacji – a pozostałe uwagi zostają ostrzeżeniami.
+- **Puste listy: po działaniu wybranym klawiaturą fokus zostaje na liście.** Gdy lista obiektów (także w oknie *Znajdź*),
+  lista obiektów zasad grupy albo lista szablonów certyfikatów nie miała wierszy, a operator przeszedł klawiszem Tab do
+  działania pustej listy (*Wyczyść filtr*, *Wyczyść wyszukiwanie*, *Wyczyść filtry*, *Odśwież*) i nacisnął Enter, napis
+  pustej listy znikał razem z przyciskiem, a fokus klawiatury trafiał do okna – kolejny Tab zaczynał od pierwszego
+  elementu okna. Teraz fokus przechodzi na listę, więc strzałki i Tab działają od niej.
 - **Okno PowerShell: `Out-AdmGrid` otwiera najwyżej 10 okien siatki naraz.** Każde wywołanie otwierało nowe okno, więc
   pętla w rodzaju `foreach ($u in Get-AdmUser) { $u | Out-AdmGrid }` otwierała okno dla każdego obiektu. Teraz, tak jak
   `Open-AdmObject` otwiera najwyżej 10 okien, naraz otwartych jest najwyżej 10 okien siatki: wywołanie, gdy 10 jest

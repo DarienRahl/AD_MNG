@@ -210,9 +210,14 @@ public sealed class GroupPolicyEditingUiTests
         Assert.Equal("Żaden GPO nie pasuje do wyszukiwania.", list.EmptyList.Message);
         Assert.Equal("Wyczyść wyszukiwanie", ControlHost.Part<Button>(list.EmptyList, EmptyState.ActionPartName).Content);
         Assert.Single(UiWait.Descendants<TextBlock>(list), text => text.IsVisible && text.Text == list.EmptyList.Message);
-        ControlHost.Press(ControlHost.Part<Button>(list.EmptyList, EmptyState.ActionPartName));
+        Assert.Same(list.GpoList, list.EmptyList.FocusTarget);
+        var clearSearch = ControlHost.Part<Button>(list.EmptyList, EmptyState.ActionPartName);
+        var focusScope = FocusManager.GetFocusScope(clearSearch);
+        FocusManager.SetFocusedElement(focusScope, clearSearch);
+        ControlHost.Press(clearSearch);
         await UiWait.UntilAsync(() => objects.SearchText.Length == 0 && list.GpoList.Items.Count == 7, "the search is cleared by the empty state");
         Assert.Equal(Visibility.Collapsed, list.EmptyList.Visibility);
+        Assert.Same(list.GpoList, FocusManager.GetFocusedElement(focusScope)); // the focus stays in the list, not on the window
         objects.SearchText = string.Empty;
 
         var scope = Assert.IsType<GroupPolicyScopeDocumentViewModel>(shell.OpenGroupPolicyDocument(

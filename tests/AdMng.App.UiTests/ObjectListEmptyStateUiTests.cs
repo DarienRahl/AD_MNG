@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using AdMng.App.Behaviors;
 using AdMng.App.Controls;
 using AdMng.App.Infrastructure;
@@ -86,13 +87,18 @@ public sealed class ObjectListEmptyStateUiTests
         Assert.Same(document.ClearFiltersCommand, action.Command);
         Assert.True(action.IsVisible);
         Assert.Single(UiWait.Descendants<TextBlock>(view), text => text.IsVisible && text.Text == state.Message);
+        Assert.Same(view.ListControl, state.FocusTarget);
 
-        // The action: the filter is gone from the box and the rows are back - and the empty state with them.
+        // The action, with the focus on it: the filter is gone from the box and the rows are back - and the empty state with them,
+        // and the focus is in the list, not on the window.
+        var scope = FocusManager.GetFocusScope(action);
+        FocusManager.SetFocusedElement(scope, action);
         ControlHost.Press(action);
         await UiWait.UntilAsync(() => document.QuickFilterText.Length == 0 && view.ListControl.Items.Count == all, "the filter is cleared");
         await UiWait.UntilAsync(() => !state.IsVisible, "the empty state is gone");
         Assert.Equal(string.Empty, view.QuickFilterBox.Text);
         Assert.False(state.HasMessage);
+        Assert.Same(view.ListControl, FocusManager.GetFocusedElement(scope));
         context.AssertHealthy();
     });
 

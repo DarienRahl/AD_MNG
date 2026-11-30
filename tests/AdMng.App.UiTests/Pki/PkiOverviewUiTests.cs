@@ -171,12 +171,17 @@ public sealed class PkiOverviewUiTests
         Assert.Same(document.ClearFiltersCommand, action.Command);
         Assert.Single(UiWait.Descendants<TextBlock>(view), text => text.IsVisible && text.Text == state.Message);
         Assert.True(state.TranslatePoint(new System.Windows.Point(state.ActualWidth / 2, 0), view.TemplatesList).X <= view.TemplatesList.ActualWidth, "the empty state is not over the list");
+        Assert.Same(view.TemplatesList, state.FocusTarget);
 
-        // The action: the filters are gone, the templates are back, and the empty state with them.
+        // The action, with the focus on it: the filters are gone, the templates are back, and the empty state with them - the focus
+        // is in the list, not on the window.
+        var scope = System.Windows.Input.FocusManager.GetFocusScope(action);
+        System.Windows.Input.FocusManager.SetFocusedElement(scope, action);
         ControlHost.Press(action);
         await UiWait.UntilAsync(() => document.SearchText.Length == 0 && view.TemplatesList.Items.Count == PublicKeyTemplates.All.Count, "the filters are cleared");
         await UiWait.UntilAsync(() => !state.IsVisible, "the empty state is gone");
         Assert.Equal(string.Empty, view.SearchBox.Text);
+        Assert.Same(view.TemplatesList, System.Windows.Input.FocusManager.GetFocusedElement(scope));
         context.AssertHealthy();
     });
 

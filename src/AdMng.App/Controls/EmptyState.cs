@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using AdMng.Presentation.Icons;
 
 namespace AdMng.App.Controls;
@@ -22,6 +23,10 @@ namespace AdMng.App.Controls;
 /// <see cref="ObjectIcon"/> (the list's own picture, or the magnifier of "nothing matches"), drawn by
 /// <see cref="ObjectIconView"/> in the colour or the monochrome style; the action is the link button of the status line, a real
 /// button with a command, in the tab order. For a screen reader the control is a group named by its sentence.</para>
+/// <para>The action usually makes the control go away - "Clear the filter" brings the rows back, "Refresh" starts a read - and the
+/// button that has the keyboard focus goes with it. Nothing between it and the window can take the focus, so WPF would give it to
+/// the window and the next Tab would start at its first control. The host names where the focus goes instead,
+/// <see cref="FocusTarget"/> - the list the control speaks for: <c>FocusTarget="{Binding ElementName=List}"</c>.</para>
 /// </remarks>
 public class EmptyState : Control
 {
@@ -50,6 +55,13 @@ public class EmptyState : Control
     /// <summary>The parameter of the command, if it takes one.</summary>
     public static readonly DependencyProperty ActionParameterProperty = DependencyProperty.Register(
         nameof(ActionParameter), typeof(object), typeof(EmptyState), new PropertyMetadata(null));
+
+    /// <summary>
+    /// Where the focus goes when the action goes away - the control collapses, or the action is taken away - while the focus is on
+    /// it: the list the control speaks for. None: WPF's own fallback, the window.
+    /// </summary>
+    public static readonly DependencyProperty FocusTargetProperty = DependencyProperty.Register(
+        nameof(FocusTarget), typeof(UIElement), typeof(EmptyState), new PropertyMetadata(null));
 
     private static readonly DependencyPropertyKey HasMessagePropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(HasMessage), typeof(bool), typeof(EmptyState), new PropertyMetadata(false));
@@ -102,6 +114,12 @@ public class EmptyState : Control
         set => SetValue(ActionParameterProperty, value);
     }
 
+    public UIElement? FocusTarget
+    {
+        get => (UIElement?)GetValue(FocusTargetProperty);
+        set => SetValue(FocusTargetProperty, value);
+    }
+
     public bool HasMessage => (bool)GetValue(HasMessageProperty);
 
     public bool HasAction => (bool)GetValue(HasActionProperty);
@@ -110,13 +128,43 @@ public class EmptyState : Control
 
     private static object CoerceText(DependencyObject d, object? value) => value as string ?? string.Empty;
 
-    private static void OnMessageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        d.SetValue(HasMessagePropertyKey, ((string)e.NewValue).Length > 0);
+    private static void OnMessageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var state = (EmptyState)d;
+        var heldFocus = state.HoldsFocus();
+        state.SetValue(HasMessagePropertyKey, ((string)e.NewValue).Length > 0);
+        state.PassFocusOn(heldFocus);
+    }
 
     private static void OnActionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var state = (EmptyState)d;
+        var heldFocus = state.HoldsFocus();
         state.SetValue(HasActionPropertyKey, state.ActionText.Length > 0 && state.ActionCommand is not null);
+        state.PassFocusOn(heldFocus);
+    }
+
+    /// <summary>
+    /// The focus is on the action: the keyboard focus, or - in a window that is not active - the focus of the window, which it gives
+    /// back to the keyboard when it is activated again.
+    /// </summary>
+    private bool HoldsFocus() =>
+        IsKeyboardFocusWithin
+        || (FocusManager.GetFocusedElement(FocusManager.GetFocusScope(this)) is Visual focused && IsAncestorOf(focused));
+
+    /// <summary>The action went away with the focus on it: the focus goes to <see cref="FocusTarget"/>, not to the window.</summary>
+    private void PassFocusOn(bool heldFocus)
+    {
+        if (!heldFocus || (HasMessage && HasAction) || FocusTarget is not { Focusable: true, IsEnabled: true, IsVisible: true } target)
+        {
+            return;
+        }
+
+        if (!target.Focus())
+        {
+            // The window does not hold the keyboard focus: the focus it gives back when it is activated, which is still the action.
+            FocusManager.SetFocusedElement(FocusManager.GetFocusScope(target), target);
+        }
     }
 
     /// <summary>The control as a group named by its sentence; its children are the sentence and the action.</summary>

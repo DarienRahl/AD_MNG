@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using AdMng.App.Controls;
 using AdMng.App.Infrastructure;
@@ -138,6 +139,69 @@ public sealed class EmptyStateUiTests
             Assert.False(action.IsEnabled);
             Assert.Throws<System.Windows.Automation.ElementNotEnabledException>(() => ControlHost.Press(action));
             Assert.Single(seen);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task TheAction_PressedWithTheKeyboard_LeavesTheFocusInTheList_WhenItGoesAway(bool sentenceGoes) => WpfTestHost.RunAsync(async () =>
+    {
+        // "Clear the filter" brings the rows back - the empty state has nothing more to say and collapses with its focused
+        // button; or a command takes the action away while the sentence stays. Either way the focus would fall to the window
+        // (no ancestor up to it can take it) and the next Tab would start at its first control: it goes to the list instead.
+        var list = new ListBox { Width = 300, Height = 80, ItemsSource = new[] { "Kraków", "Łódź", "Gdańsk" } };
+        EmptyState? state = null;
+        var command = new RelayCommand(() =>
+        {
+            if (sentenceGoes)
+            {
+                state!.Message = string.Empty;
+            }
+            else
+            {
+                state!.ActionText = string.Empty;
+            }
+        });
+        state = new EmptyState { Message = NoMatch, ActionText = "Wyczyść filtr", ActionCommand = command, FocusTarget = list };
+        var other = new Button { Content = "Inny" };
+        var window = ControlHost.Show(list, state, other);
+        try
+        {
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            var action = ControlHost.Part<Button>(state, EmptyState.ActionPartName);
+            var scope = FocusManager.GetFocusScope(action);
+            Assert.Same(window, scope);
+
+            // The operator tabs to the action - the focus of the window, and the keyboard focus where the off-screen window can
+            // hold it (an interactive desktop) - and presses Enter.
+            FocusManager.SetFocusedElement(scope, action);
+            Keyboard.Focus(action);
+            var keyboard = action.IsKeyboardFocused;
+            action.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(action)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+
+            Assert.False(action.IsVisible);
+            Assert.Equal(sentenceGoes, !state.IsVisible);
+            Assert.Same(list, FocusManager.GetFocusedElement(scope));
+            if (keyboard)
+            {
+                Assert.True(list.IsKeyboardFocusWithin);
+            }
+
+            // Only the focus that was on the action moves: an action that goes while the operator is elsewhere leaves it there.
+            state.Message = NoMatch;
+            state.ActionText = "Wyczyść filtr";
+            window.UpdateLayout();
+            FocusManager.SetFocusedElement(scope, other);
+            Keyboard.Focus(other);
+            command.Execute(null);
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.Same(other, FocusManager.GetFocusedElement(scope));
         }
         finally
         {
