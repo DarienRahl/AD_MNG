@@ -261,7 +261,8 @@ Presentation tests run on Linux and are the bulk: the view models run against th
     The button of an operation (`ActionButton`) is not delayed. A control test of the line itself sets `Scheduler` to a
     `ManualStatusScheduler` and advances it by `Motion.TimeOf(Motion.WorkingDelayKey)` after a status that is Working.
   - **"Stopping..." lasts until the test lets the held call go.** A hold that ends when the call is cancelled makes "Stopping..." vanish
-    before the test looks (the remote fake has `HoldUntilReleased`, off by default). Hold a read only on a pool thread (`HeldRead`): a
+    before the test looks (the remote fake holds its next call with `HoldNextOperation`; with `HeldIgnoresCancellation`, off by default,
+    that call does not hear its token until `ReleaseHeld`). Hold a read only on a pool thread (`HeldRead`): a
     call held on the UI thread holds the test.
   - **Unsaved edits.** A UI test of an editor must not end with unsaved edits: the main window asks before it closes, and that question
     outlives the test. Discard through the real confirmation as the last step.
