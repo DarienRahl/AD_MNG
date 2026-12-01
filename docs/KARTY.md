@@ -167,8 +167,10 @@ w dowolnym formacie (rozdział 8):
 
 ### Osoby, które mają już kartę
 
-Domyślnie są **pomijane**: ich wiersze mają stan *Ma kartę* i nigdy nie są bieżące. Z *Także osoby, które mają już kartę*
-(*Ustawienia…*) czekają jak inni, a wtedy:
+Domyślnie są **pomijane**: ich wiersze mają stan *Ma kartę* i przejście samo do nich nie przechodzi. *Ustaw jako
+bieżącą*, dwukrotne kliknięcie, Enter na wierszu albo *Poprzednia osoba* mogą jednak ustawić taką osobę jako bieżącą,
+a skan zastępuje wtedy jej kartę jak w tabeli poniżej, tak jak przy włączonej opcji. Z *Także osoby, które mają już
+kartę* (*Ustawienia…*) czekają jak inni. Skan daje, zależnie od tego, co osoba ma:
 
 | Osoba ma | Atrybut jednowartościowy | Atrybut wielowartościowy (`serialNumber`) |
 |---|---|---|

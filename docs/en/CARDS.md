@@ -163,8 +163,10 @@ scan against them at once – in any format (chapter 8):
 
 ### People who already have a card
 
-They are **skipped** by default: their rows are *Has a card* and they are never current. With *Also people who already
-have a card* (*Settings…*) they wait like the others, and then:
+They are **skipped** by default: their rows are *Has a card* and the walk never moves to them by itself. *Make current*, a
+double-click, Enter on the row or *Previous person* can still make one current, and a scan then replaces their card as
+in the table below, as with the option on. With *Also people who already have a card* (*Settings…*) they wait like the
+others. A scan gives, by what the person holds:
 
 | The person holds | Single-valued attribute | Multi-valued attribute (`serialNumber`) |
 |---|---|---|
