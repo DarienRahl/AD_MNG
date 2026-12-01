@@ -852,6 +852,9 @@ public interface IValueAssignmentPlanner
 - *As built (unit 2a):* `SourceRow` is the row's `Number` (1-based, like `ObjectPlan.SourceRow` and the bulk planner;
   the preview shows *#N* and hides 0); unit 3's *Retry failed*, the close question and Back match it to the row's `Number`
   (`ValueAssignment.SourceRow` = `ObjectPlan.SourceRow`).
+- *As built (unit 5):* a different value another operator added meanwhile is no conflict: the strict delete names only
+  the values the plan read, so the step succeeds and that value stays next to the card (in a multi-valued attribute;
+  `ValueAssignmentExecutionTests.AWholeSetSwap_KeepsADifferentValueAddedMeanwhile_NextToTheCard`). The guide says so.
 
 **D14. Execution, audit, undo, close, session end.** Through the batch editor unchanged: `Coordinator.ExecutePlanAsync(
 plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
@@ -1514,7 +1517,7 @@ sees its reversed decimal as *Already holds* and undoes.
 
 **Tests** (test methods counted with a grep of `[Fact]` and `[Theory]` on 2026-12-01). Core, on Linux: `CardUidParserTests`
 12, `CardUidFormatterTests` 5, `CardValueReadingsTests` 9, `CardHolderIndexTests` 11, `CardLineChecksTests` 9,
-`ValueRulesTests` 8, `ValueAssignmentPlannerTests` 35, `ValueAssignmentExecutionTests` 5 – 94. Presentation, on Linux:
+`ValueRulesTests` 8, `ValueAssignmentPlannerTests` 35, `ValueAssignmentExecutionTests` 6 – 95. Presentation, on Linux:
 `CardAssignmentViewModelTests` 33, `CardAssignmentIndexTests` 20, `CardAssignmentSettingsPaneTests` 27,
 `CardAssignmentCheckScanTests` 38, `CardAssignmentEntryTests` 31, `CardPersonRowViewModelTests` 32, `CardWalkTextTests` 20,
 `KeyboardCardSourceTests` 8, `CardAssignmentRequestTests` 6, `CardAssignmentSettingsTests` 15, `CardBatchEditorTests` 24,

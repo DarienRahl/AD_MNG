@@ -184,9 +184,10 @@ system that takes its cards from AD would otherwise still let it in.
   (*Typed by hand – check the number.*, *Digits only – check that the reader sends hex.* and the others; *2 cards* is the
   warning that the attribute keeps its other values; *Replaces* shows as before → after).
 - **Execute.** Above the confirmation threshold of the settings (*Ask for confirmation above (objects)*, 25 by default)
-  you confirm by typing. Each person's write replaces the attribute's whole value set only if the values have not changed
-  since the plan read them: a value someone changed or added meanwhile makes the write fail as a conflict instead of
-  overwriting it, and **Retry failed** plans it again.
+  you confirm by typing. Each person's write is a compare-and-swap of the values the plan read: if one of them was
+  changed or removed meanwhile, or the card itself was added meanwhile in the same form, the write fails as a conflict
+  instead of overwriting anything, and **Retry failed** plans it again. A different value someone added meanwhile to a
+  multi-valued attribute (`serialNumber`) is not removed – it stays next to the card, and the write succeeds.
 - **Undo** in the results takes the cards back, under the same condition: it fails rather than remove a value someone else
   wrote since; values others added stay.
 - **Back** from the results returns to the walk, which reads the current values and the assigned cards again: the written

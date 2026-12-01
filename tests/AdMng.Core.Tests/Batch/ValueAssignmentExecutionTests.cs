@@ -75,6 +75,24 @@ public class ValueAssignmentExecutionTests
         Assert.Equal(["0E0F1011"], Cards());
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("0A0B0C0D")]
+    public async Task AWholeSetSwap_KeepsADifferentValueAddedMeanwhile_NextToTheCard(string? oldCard)
+    {
+        // The strict delete names only the values the plan read: another value is not a conflict and stays (the guide says so).
+        string[] before = oldCard is null ? [] : [oldCard];
+        Session.SetValues(Jan, Attr.SerialNumber, before);
+        var plan = await PlanAsync("04A1B2C3");
+        Session.SetValues(Jan, Attr.SerialNumber, [.. before, "0BB2C3D4"]);
+
+        var result = await ExecuteAsync(plan);
+
+        Assert.Equal(1, result.SucceededCount);
+        Assert.Equal(0, result.FailedCount);
+        Assert.Equal(["04A1B2C3", "0BB2C3D4"], Cards().Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task UndoOfAFirstCard_IsAClearOfExactlyTheCard_AndKeepsAValueAnotherOperatorAdded()
     {

@@ -189,9 +189,11 @@ kontroli dostępu, który bierze karty z AD, nadal by ją wpuszczał.
   czy czytnik wysyła zapis szesnastkowy.* i pozostałe; *2 karty* to ostrzeżenie, że atrybut zachowuje pozostałe wartości;
   *Zastępuje* widać jako „przed → po”).
 - **Wykonaj.** Powyżej progu potwierdzenia z ustawień (*Pytaj o potwierdzenie powyżej (obiektów)*, domyślnie 25)
-  potwierdzasz wpisaniem. Zapis u każdej osoby zastępuje cały zbiór wartości atrybutu tylko wtedy, gdy wartości nie
-  zmieniły się od odczytu planu: wartość, którą ktoś w międzyczasie zmienił albo dodał, sprawia, że zapis kończy się
-  konfliktem zamiast ją nadpisać, a **Ponów nieudane** planuje go ponownie.
+  potwierdzasz wpisaniem. Zapis u każdej osoby to porównanie i zamiana wartości odczytanych przez plan: jeśli któraś z
+  nich została w międzyczasie zmieniona albo usunięta albo ktoś w międzyczasie dodał tę samą kartę w tej samej postaci,
+  zapis kończy się konfliktem i niczego nie nadpisuje, a **Ponów nieudane** planuje go ponownie. Inna wartość, którą
+  ktoś w międzyczasie dodał do atrybutu wielowartościowego (`serialNumber`), nie jest usuwana – zostaje obok karty, a
+  zapis się udaje.
 - **Cofnij** w wynikach zdejmuje karty pod tym samym warunkiem: woli się nie udać, niż usunąć wartość, którą ktoś zapisał
   później; wartości dodane przez innych zostają.
 - **Wstecz** z wyników wraca do przejścia, które ponownie odczytuje bieżące wartości i karty już przypisane: zapisane
