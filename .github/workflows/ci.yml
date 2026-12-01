@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    # "screenshots" only holds the pictures committed by earlier CI runs (no longer updated).
-    branches: ["**", "!screenshots"]
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -201,7 +200,8 @@ jobs:
         # Renders the UI (English by default) over the sample company (tests/AdMng.App.UiTests/ScreenshotTests.cs) into
         # PNG files and manifest.json. Only on request (Run workflow with "screenshots" or "update_readme_screenshots"),
         # not on every push: the pictures are large. Releases render their own for major versions (release.yml).
-        if: github.event_name == 'workflow_dispatch' && (inputs.screenshots || inputs.update_readme_screenshots)
+        # Also after a red test step, when the build succeeded: the job "readme-screenshots" needs these pictures.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.screenshots || inputs.update_readme_screenshots) }}
         shell: pwsh
         run: |
           dotnet test tests/AdMng.App.UiTests -c Release --no-build --filter "FullyQualifiedName~AdMng.App.UiTests.ScreenshotTests" --logger "console;verbosity=normal"
@@ -401,7 +401,8 @@ jobs:
           # The pictures README.md and README.pl.md show; keep this list in step with them.
           files=(01-main-window.png 02-main-window-dark.png 05-batch-editor-preview.png 06-recycle-bin.png 07-find.png
                  10-watchdog-event-details.png 17-account-review.png 19-privileged-access.png 22-computers.png
-                 23-group-policy.png 29-administrative-templates.png 32-lockout-source.png)
+                 23-group-policy.png 29-administrative-templates.png 32-lockout-source.png 36-pki-overview.png
+                 44-powershell.png)
           sudo apt-get install -y -qq optipng > /dev/null
           target=docs/assets/screenshots
           mkdir -p "$target"
