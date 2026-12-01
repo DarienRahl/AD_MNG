@@ -55,7 +55,7 @@ dokumentacją Elateca; potwierdzi je pilotaż (rozdział 10). Co każde ustawien
 | Odwrócona kolejność bajtów | *Kolejność bajtów*: *Odwrócona* zapisuje z powrotem kolejność karty; *Tak jak odczytano* zapisuje odwrócony numer | sprawdzanie duplikatów znajduje kartę w obu kolejnościach (rozdział 8) |
 | Cały UID (zalecany) | – | długości 4, 7 i 10 bajtów są przyjmowane; inne są odrzucane (*Liczba bajtów: 5 – to nie jest długość UID karty MIFARE; sprawdź ustawienia wyjścia czytnika*), chyba że włączysz *Akceptuj inne długości* |
 | Stałe 32 bity | – | obcinają 7-bajtowe UID; okno ostrzega, gdy w jednym przejściu są karty 4- i 7-bajtowe |
-| Zapis szesnastkowy bez zer wiodących | – | jedna brakująca cyfra zero jest uzupełniana (`4A1B2C3` jest czytane jako `04A1B2C3`), ale UID, który zaczyna się bajtem `00`, przychodzi za krótki (4-bajtowy jako 3 bajty) i jest odrzucany – zostaw zera wiodące |
+| Zapis szesnastkowy bez zer wiodących | – | jedna brakująca cyfra zero jest uzupełniana (`4A1B2C3` jest czytane jako `04A1B2C3`), ale UID, który zaczyna się bajtem `00`, przychodzi za krótki (4-bajtowy jako 3 bajty) i jest odrzucany – chyba że włączysz *Akceptuj inne długości*, wtedy zostaje zapisany za krótki, a wiersz dostaje znacznik *Nietypowa długość*; zostaw zera wiodące |
 | Przedrostek albo przyrostek (np. `ID:`) | *Przedrostek do usunięcia*, *Przyrostek do usunięcia* | dokładny tekst, najwyżej 16 znaków; wiersz bez niego jest odrzucany. Lepiej: bez przedrostka w czytniku |
 | Enter (zalecany) albo Tab po numerze | – | Enter albo Tab, który przychodzi w ciągu 150 ms (przyrostek w rodzaju Enter+Tab), jest pomijany |
 | Bez końca wiersza | *Kończ wiersz po przerwie* | 300 ms ciszy kończy wiersz; bez tego okno mówi *Czytnik nie wysyła końca wiersza* |

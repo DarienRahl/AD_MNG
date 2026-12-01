@@ -56,7 +56,7 @@ program (*Settings…*, chapter 5):
 | Reversed byte order | *Byte order*: *Reversed* stores the card's order again; *As read* stores the reversed number | the duplicate check finds a card in either order (chapter 8) |
 | The whole UID (recommended) | – | 4, 7 and 10 bytes are accepted; other lengths are rejected (*5 bytes – not a MIFARE UID length; check the reader's output settings*) unless *Accept other lengths* is on |
 | A fixed 32-bit output | – | cuts 7-byte UIDs; the window warns when cards of 4 and 7 bytes are mixed in one walk |
-| Hex without leading zeros | – | one missing zero digit is put back (`4A1B2C3` is read as `04A1B2C3`), but a UID that starts with the byte `00` comes up short (a 4-byte UID as 3 bytes) and is rejected – keep the leading zeros |
+| Hex without leading zeros | – | one missing zero digit is put back (`4A1B2C3` is read as `04A1B2C3`), but a UID that starts with the byte `00` comes up short (a 4-byte UID as 3 bytes) and is rejected – unless *Accept other lengths* is on, which stores it short and marks the row *Unusual length*; keep the leading zeros |
 | A prefix or suffix (e.g. `ID:`) | *Prefix to remove*, *Suffix to remove* | exact text, at most 16 characters; a line without it is rejected. Better: no prefix in the reader |
 | Enter (recommended) or Tab after the number | – | an Enter or Tab that follows within 150 ms (a suffix such as Enter+Tab) is dropped |
 | No line end | *End lines after a pause* | 300 ms of silence ends the line; without it the window says *The reader sends no line end* |
