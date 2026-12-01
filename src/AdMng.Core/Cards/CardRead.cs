@@ -36,7 +36,8 @@ public sealed record CardRead(string RawText, CardUid? Uid, CardReadOrigin Origi
 {
     /// <summary>
     /// The largest gap between two characters of a keyboard line (D4: it decided scan or typed; the live preview and the
-    /// check scan show it, and the check scan learns the scan gap from it); null for a source without keys.
+    /// check scan show it, and the check scan learns the scan gap from it); null for a source without keys and for a keyboard
+    /// line that did not come key by key.
     /// </summary>
     public TimeSpan? LargestKeyGap { get; init; }
 

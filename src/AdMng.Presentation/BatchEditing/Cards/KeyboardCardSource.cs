@@ -43,8 +43,9 @@ public sealed class KeyboardCardSource : ICardSource
 
     /// <summary>
     /// Queues one line of the scan box (the line end removed, nothing else changed): <see cref="CardReadOrigin.KeyboardScan"/>
-    /// or <see cref="CardReadOrigin.KeyboardTyped"/> by <see cref="Classifier"/>, with its largest gap. False for an empty
-    /// line and once the source is disposed.
+    /// or <see cref="CardReadOrigin.KeyboardTyped"/> by <see cref="Classifier"/>, with its largest gap (none for a line that
+    /// did not come key by key: a timestamp count other than the character count). False for an empty line and once the
+    /// source is disposed.
     /// </summary>
     public bool Submit(string text, KeyTiming timing)
     {
@@ -58,7 +59,7 @@ public sealed class KeyboardCardSource : ICardSource
         var origin = Classifier.Classify(text, timing) == KeyLineKind.Scan ? CardReadOrigin.KeyboardScan : CardReadOrigin.KeyboardTyped;
         return _reads.Writer.TryWrite(new CardRead(text, null, origin, _time.GetUtcNow())
         {
-            LargestKeyGap = TimeSpan.FromMilliseconds(timing.LargestGap),
+            LargestKeyGap = timing.Count == text.Length ? TimeSpan.FromMilliseconds(timing.LargestGap) : null,
         });
     }
 

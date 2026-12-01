@@ -146,8 +146,11 @@ public sealed class CardAssignmentSettings
     /// <summary>The copy of <see cref="Format"/> the last check scan confirmed (D6); null = never confirmed.</summary>
     public CardFormatSettings? Confirmed { get; set; }
 
-    /// <summary>The input of <em>Type a number…</em>: decimal by default (the number printed on a card, D4).</summary>
-    [JsonConverter(typeof(TolerantEnumJsonConverter<CardInputEncoding>))]
+    /// <summary>
+    /// The input of <em>Type a number…</em>: decimal by default (the number printed on a card, D4); an unknown or missing
+    /// value in the file reads as decimal too, not as the enum's first member.
+    /// </summary>
+    [JsonConverter(typeof(TypedEncodingJsonConverter))]
     public CardInputEncoding TypedEncoding { get; set; } = CardInputEncoding.Decimal;
 
     /// <summary>The byte order of a typed number (the printed number is often the reversed one).</summary>
@@ -204,4 +207,16 @@ public sealed class CardAssignmentSettings
         name is { Length: > 0 and <= MaxAttributeLength }
         && char.IsAsciiLetter(name[0])
         && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+}
+
+/// <summary>
+/// Reads <see cref="CardAssignmentSettings.TypedEncoding"/> tolerantly with its own default: an unknown or missing value is
+/// <see cref="CardInputEncoding.Decimal"/> (D4), not <see cref="CardInputEncoding.Hex"/>, the enum's first member.
+/// </summary>
+public sealed class TypedEncodingJsonConverter : TolerantEnumJsonConverter<CardInputEncoding>
+{
+    public TypedEncodingJsonConverter()
+        : base(CardInputEncoding.Decimal)
+    {
+    }
 }

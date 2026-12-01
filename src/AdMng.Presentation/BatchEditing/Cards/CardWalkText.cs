@@ -110,7 +110,8 @@ public static class CardWalkText
         ArgumentNullException.ThrowIfNull(marker);
         return marker.Kind switch
         {
-            CardMarkerKind.Cards => Count(localizer, int.Parse(marker.Argument, NumberStyles.Integer, CultureInfo.InvariantCulture),
+            CardMarkerKind.Cards => Count(localizer,
+                int.TryParse(marker.Argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out var cards) ? cards : 0,
                 L.Cards.MarkerCardsOne, L.Cards.MarkerCardsFew, L.Cards.MarkerCardsMany),
             CardMarkerKind.Replaces or CardMarkerKind.MovedFrom => localizer.Format(MarkerKey(marker.Kind), marker.Argument),
             _ => localizer[MarkerKey(marker.Kind)],

@@ -140,6 +140,14 @@ public sealed class CardWalkTextTests
     }
 
     [Fact]
+    public void ACardsMarker_WithoutItsCount_DoesNotThrow()
+    {
+        // The record's default argument is empty: the marker reads "0 cards" rather than failing in the view's binding.
+        Assert.Equal("0 cards", CardWalkText.MarkerText(English, new CardMarker(CardMarkerKind.Cards)));
+        Assert.Equal("3 cards", CardWalkText.MarkerText(English, new CardMarker(CardMarkerKind.Cards, "3")));
+    }
+
+    [Fact]
     public void SerialNumber_HasAFallbackName()
     {
         // The lab has no display specifier for serialNumber (D9).

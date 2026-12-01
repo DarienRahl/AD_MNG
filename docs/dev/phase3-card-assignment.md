@@ -138,14 +138,21 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   modifiers), and no button has a plain-letter access key.
 - *As built (unit 2a):* `CardPersonRowViewModel` decides *Already holds* from the person's own current values with
   `CardUidKeyer` (the planner's rule, D13), before the duplicate check; the walk passes only other holders (by
-  `objectGUID`) to the row's `Check`. With *Store in the chosen format* the row is a change again: its state follows the
-  check and the card column shows *stored → new*. A person who cannot be read is `Skipped` with the pill word *Not
-  found* (no ninth state). `Assign` resets the two row actions and an earlier *Skip*; *Skip* keeps the card for
-  `Unskip`. *Replaces 0A0B0C0D* sends no warning code (the preview's before → after shows it, and `CardIssueCodes` has
-  none), like *2 cards*, which counts the cards ("5 cards"). *Already holds* rows still go to the planner, which makes
-  them a no-op with its own note. `AwaitsCard(includePeopleWithCard)` is what the current-person rule counts as
+  `objectGUID`) to the row's `Check`. With *Store in the chosen format* the row is a change again while the stored text
+  differs from the new value: its state follows the check and the card column shows *stored → new*. After an *Apply*
+  that renders the card as the stored text, or values read again that hold it, `StoreInChosenFormat` reads false and the
+  row is *Already holds* with no rewrite of a value into itself (the choice is kept for a later format; set where it does
+  not apply, it is ignored). The card column of an *Already holds* row shows the stored value. A person who cannot be
+  read is `Skipped` with the pill word *Not found* (no ninth state). `Assign` resets the two row actions and an earlier
+  *Skip*; *Skip* keeps the card for `Unskip`. The row raises a change of every choice (`KeepOldCard`,
+  `StoreInChosenFormat`, `Skipped`, `Replaced`, `MovedFrom`, `IsMissing`) with its derived texts. *Replaces 0A0B0C0D*
+  sends no warning code (the preview's before → after shows it, and `CardIssueCodes` has none), like *2 cards*, which
+  counts the cards ("5 cards"). *Already holds* rows still go to the planner, which makes them a no-op with its own
+  note. `AwaitsCard(includePeopleWithCard)` is what the current-person rule counts as
   *Waiting*. `CardScan` keeps the raw line, the bytes (none for *As sent*) and the value; `Rerender` changes the value
-  only, and `Capture`/`Restore` are the snapshots of *Undo last scan*.
+  only, and `Capture`/`Restore` are the snapshots of *Undo last scan*. `Restore` puts the `Check` back as captured, so a
+  snapshot taken while the index was still read says *Checking…*: unit 2b's *Undo last scan* checks the restored card
+  against the index again.
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -200,13 +207,14 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
 - **Layout.** Hex parsing ignores case, so Caps Lock does no harm. The Polish layouts type digits and A–F unchanged.
   AZERTY layouts break the digits (a documented limitation).
 - *As built (unit 2a):* `KeyTiming` holds one `TextCompositionEventArgs.Timestamp` per character (milliseconds;
-  differences unchecked, so the tick-count wrap does not matter, and a step back is no gap). A line with fewer
-  timestamps than characters (pasted, composed) is *typed*. The learned gap rounds 1.5 × up. `KeyboardLineClassifier`
-  also holds the other thresholds of D4 and D5 (a 6-character guard run, the 150 ms echo, 8 characters and 1 s of
-  silence, the 300 ms pause), so the behaviour, the guard and the walk share them. The live preview and the check scan
-  need each read's largest gap, which `CardRead` (D17) did not carry, so Core's `CardRead` got `LargestKeyGap`
-  (`TimeSpan?`, null for a source without keys; `ToString` unchanged). `KeyboardCardSource.Submit` classifies with its
-  `Classifier` (replaced after a check scan) and queues the read; `DisposeAsync` drops what is still queued.
+  differences unchecked, so the tick-count wrap does not matter, and a step back is no gap). A line with a timestamp
+  count other than its character count (pasted, composed, corrected) is *typed* and has no largest gap. The learned gap
+  rounds 1.5 × up. `KeyboardLineClassifier` also holds the other thresholds of D4 and D5 (a 6-character guard run, the
+  150 ms echo, 8 characters and 1 s of silence, the 300 ms pause), so the behaviour, the guard and the walk share them.
+  The live preview and the check scan need each read's largest gap, which `CardRead` (D17) did not carry, so Core's
+  `CardRead` got `LargestKeyGap` (`TimeSpan?`, null for a source without keys and for a line that did not come key by
+  key; `ToString` unchanged). `KeyboardCardSource.Submit` classifies with its `Classifier` (replaced after a check scan)
+  and queues the read; `DisposeAsync` drops what is still queued.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -364,7 +372,9 @@ chains of the selected kinds (`AttributeOption.ClassesOf`).
   through `person` (and `device`, `server`), searchFlags 0 (`IsIndexed` false), no `attributeSecurityGUID`
   (`PropertySetGuid` none) and not in the GC (`SchemaTests`).
 - *As built (unit 2a):* `Attr.SerialNumber` is in `DisplayNames.CommonAttributes` (*Serial number* / *Numer seryjny*) –
-  the one effect seen before unit 4: where the forest has no display specifier for it, the attribute's name reads so.
+  the two effects seen before unit 4: where the forest has no display specifier for it, the attribute's name reads so,
+  and the column chooser, which offers `CommonAttributes` when there is no schema (or it yields no attribute), now
+  offers *Serial number* among them (ColumnChooserViewModel.cs:49–51).
   `DisplayNames.IssueText` names the reading token of `InUseOtherFormat` in the UI language
   (`CardWalkText.ReadingName`; a token this version does not know is shown as it is). The picker is unit 2b.
 
@@ -609,7 +619,9 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
 - *As built (unit 2a):* `AppSettings.CardAssignment`: `Attribute`, `IncludePeopleWithCard`, `Format`
   (`CardFormatSettings`: the input and output of D8), `Confirmed` (a copy of `Format`, null until the first check scan;
   *End lines after a pause* counts as an input choice, as D8 lists it), `TypedEncoding`/`TypedByteOrder`, `Sounds` and
-  `ScanGap`. The enums are read tolerantly (an unknown name gives the default instead of a corrupt file).
+  `ScanGap`. The enums are read tolerantly (an unknown name, a null or an undefined number gives the default instead of
+  a corrupt file: the first member, which is the default, and for `TypedEncoding` decimal through
+  `TypedEncodingJsonConverter`).
   `Normalize`: the attribute must be an LDAP descriptor (else `serialNumber`), the prefix and suffix lose control
   characters and are cut at 16 characters, the fixed width and the gap (30–100 ms) are clamped. A test lists every
   property, so nothing that holds scanned text can be added unseen.

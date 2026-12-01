@@ -29,10 +29,14 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     [
         nameof(State), nameof(StateText), nameof(PillKind), nameof(CardText), nameof(Markers), nameof(MarkerTexts),
         nameof(MarkersText), nameof(NeedsAttention), nameof(StoredAs), nameof(OtherValues), nameof(CanKeepOldCard),
-        nameof(CanStoreInChosenFormat), nameof(HasScan),
+        nameof(CanStoreInChosenFormat), nameof(HasScan), nameof(KeepOldCard), nameof(StoreInChosenFormat), nameof(Skipped),
+        nameof(Replaced), nameof(MovedFrom), nameof(IsMissing),
     ];
 
     private readonly ILocalizer _localizer;
+
+    // The operator's choice; it takes effect only while it applies (StoreInChosenFormat).
+    private bool _storeInChosenFormat;
 
     /// <param name="localizer">The texts of the window.</param>
     /// <param name="index">The person's position in the walk (0-based, list order): the plan's <c>SourceRow</c>.</param>
@@ -100,8 +104,13 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     /// <summary><em>Keep the old card too</em> (D10): the card is added to the other values (multi-valued attributes only).</summary>
     public bool KeepOldCard { get; private set; }
 
-    /// <summary><em>Store in the chosen format</em> (D10): the person's own card is rewritten in the walk's format.</summary>
-    public bool StoreInChosenFormat { get; private set; }
+    /// <summary>
+    /// <em>Store in the chosen format</em> (D10): the person's own card is rewritten in the walk's format. True only while it
+    /// applies (<see cref="CanStoreInChosenFormat"/>): after an <em>Apply</em> that renders the card as the stored text, or a
+    /// read that finds the new text stored, the row already holds the card and asks for no rewrite of a value into itself (a
+    /// no-op for the planner, D13). The choice is kept and counts again once the stored text differs from the value.
+    /// </summary>
+    public bool StoreInChosenFormat => _storeInChosenFormat && CanStoreInChosenFormat;
 
     /// <summary>The person the next scan is for (the walk keeps one current row at most).</summary>
     [ObservableProperty]
@@ -157,7 +166,8 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
 
     /// <summary>
     /// The card column: the value to store; <em>current → new</em> when it replaces the one value of a single-valued
-    /// attribute or rewrites the person's own card; the current values for <em>Has a card</em>.
+    /// attribute or rewrites the person's own card; the stored value for <em>Already holds</em> (no change, D10); the current
+    /// values for <em>Has a card</em>.
     /// </summary>
     public string CardText
     {
@@ -168,12 +178,12 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
                 return string.Join(", ", CurrentValues);
             }
 
-            if (StoreInChosenFormat && StoredAs is { } stored && !string.Equals(stored, scan.Value, StringComparison.Ordinal))
+            if (StoredAs is { } stored)
             {
-                return _localizer.Format(L.Cards.ValueChange, stored, scan.Value);
+                return StoreInChosenFormat ? _localizer.Format(L.Cards.ValueChange, stored, scan.Value) : stored;
             }
 
-            return IsSingleValued && StoredAs is null && OtherValues is [var current, ..]
+            return IsSingleValued && OtherValues is [var current, ..]
                 ? _localizer.Format(L.Cards.ValueChange, current, scan.Value)
                 : scan.Value;
         }
@@ -291,7 +301,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Replaced = replaced;
         MovedFrom = movedFrom;
         KeepOldCard = false;
-        StoreInChosenFormat = false;
+        _storeInChosenFormat = false;
         Skipped = false;
         Changed();
     }
@@ -322,7 +332,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Replaced = false;
         MovedFrom = null;
         KeepOldCard = false;
-        StoreInChosenFormat = false;
+        _storeInChosenFormat = false;
         Changed();
     }
 
@@ -347,15 +357,15 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Changed();
     }
 
-    /// <summary><em>Store in the chosen format</em> (only where <see cref="CanStoreInChosenFormat"/>).</summary>
+    /// <summary><em>Store in the chosen format</em> (only where <see cref="CanStoreInChosenFormat"/>; elsewhere ignored).</summary>
     public void SetStoreInChosenFormat(bool store)
     {
-        StoreInChosenFormat = store;
+        _storeInChosenFormat = store && CanStoreInChosenFormat;
         Changed();
     }
 
     /// <summary>What <em>Undo last scan</em> needs to put the row back (D3).</summary>
-    public CardRowSnapshot Capture() => new(Scan, Check, Skipped, Replaced, MovedFrom, KeepOldCard, StoreInChosenFormat);
+    public CardRowSnapshot Capture() => new(Scan, Check, Skipped, Replaced, MovedFrom, KeepOldCard, _storeInChosenFormat);
 
     /// <summary>Puts the row back as it was when <paramref name="snapshot"/> was taken (the values read stay).</summary>
     public void Restore(CardRowSnapshot snapshot)
@@ -367,7 +377,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Replaced = snapshot.Replaced;
         MovedFrom = snapshot.MovedFrom;
         KeepOldCard = snapshot.KeepOldCard;
-        StoreInChosenFormat = snapshot.StoreInChosenFormat;
+        _storeInChosenFormat = snapshot.StoreInChosenFormat;
         Changed();
     }
 

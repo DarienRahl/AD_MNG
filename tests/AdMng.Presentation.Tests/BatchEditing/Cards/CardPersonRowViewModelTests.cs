@@ -6,6 +6,7 @@ using AdMng.Core.Model;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
+using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.BatchEditing.Cards;
 
@@ -192,6 +193,7 @@ public sealed class CardPersonRowViewModelTests
         Assert.Equal("Already holds", row.StateText);
         Assert.Equal(StatusPillKind.Info, row.PillKind);
         Assert.Equal("3283263748", row.StoredAs);
+        Assert.Equal("3283263748", row.CardText);
         Assert.True(row.CanStoreInChosenFormat);
         Assert.False(row.CanKeepOldCard);
         Assert.Empty(row.Markers);
@@ -398,6 +400,98 @@ public sealed class CardPersonRowViewModelTests
     }
 
     [Fact]
+    public void StoreInTheChosenFormat_NoLongerApplies_WhenApplyRendersTheStoredText()
+    {
+        // D10, D13: the stored text is now the value to store, so there is nothing to rewrite - the row already holds the card
+        // and asks for no rewrite of a value into itself (which the planner would make a no-op behind a Scanned row).
+        var row = Jan(["3283263748"]);
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        row.SetStoreInChosenFormat(true);
+        Assert.Equal(CardRowState.Scanned, row.State);
+
+        row.Rerender("3283263748");
+
+        Assert.False(row.CanStoreInChosenFormat);
+        Assert.False(row.StoreInChosenFormat);
+        Assert.Equal(CardRowState.AlreadyHolds, row.State);
+        Assert.Equal("3283263748", row.CardText);
+        var assignment = row.ToAssignment()!;
+        Assert.NotEqual(ValueAssignmentKind.Rewrite, assignment.Kind);
+        Assert.Null(assignment.RewriteOf);
+
+        // The operator's choice stays: a format that renders the card differently again makes the row a rewrite again.
+        row.Rerender("04A1B2C3");
+
+        Assert.True(row.StoreInChosenFormat);
+        Assert.Equal(CardRowState.Scanned, row.State);
+        Assert.Equal(ValueAssignmentKind.Rewrite, row.ToAssignment()!.Kind);
+    }
+
+    [Fact]
+    public void StoreInTheChosenFormat_NoLongerApplies_WhenTheValuesReadAgainHoldTheNewText()
+    {
+        var row = Jan(["3283263748"]);
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        row.SetStoreInChosenFormat(true);
+
+        row.SetCurrentValues(["04A1B2C3"], singleValued: false);
+
+        Assert.False(row.StoreInChosenFormat);
+        Assert.Equal(CardRowState.AlreadyHolds, row.State);
+        Assert.NotEqual(ValueAssignmentKind.Rewrite, row.ToAssignment()!.Kind);
+    }
+
+    [Fact]
+    public void StoreInTheChosenFormat_IsIgnored_WhereItDoesNotApply()
+    {
+        // The toggle is hidden there; a call anyway must not come back as a rewrite after a later Apply.
+        var row = Jan(["04A1B2C3"]);
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+
+        row.SetStoreInChosenFormat(true);
+
+        Assert.False(row.StoreInChosenFormat);
+        Assert.Equal(CardRowState.AlreadyHolds, row.State);
+        Assert.Equal(ValueAssignmentKind.Replace, row.ToAssignment()!.Kind);
+
+        row.Rerender("3283263748");
+
+        Assert.True(row.CanStoreInChosenFormat);
+        Assert.False(row.StoreInChosenFormat);
+        Assert.Equal(CardRowState.AlreadyHolds, row.State);
+    }
+
+    [Fact]
+    public async Task TheRow_AndThePlanner_AgreeOnStoreInTheChosenFormat_AcrossApply()
+    {
+        // D13: the preview cannot contradict the walk - the row is a change exactly when the planner plans one.
+        var builder = new FakeDirectoryBuilder(schema: FakeSchema.Create(cards: true));
+        var company = builder.AddSampleCompany();
+        builder.Session.SetValues(company.JanKowalski, Core.ActiveDirectory.Attr.SerialNumber, "3283263748");
+        var guid = Guid.Parse(Assert.Single(builder.Session.GetValues(company.JanKowalski, Core.ActiveDirectory.Attr.ObjectGuid)));
+        var row = new CardPersonRowViewModel(English, 0, company.JanKowalski);
+        row.SetPerson(new CardPersonInfo(guid, ObjectKind.User, company.JanKowalski, "Jan Kowalski"));
+        row.SetCurrentValues(["3283263748"], singleValued: false);
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        row.SetStoreInChosenFormat(true);
+        var planner = new ValueAssignmentPlanner(TimeProvider.System);
+        Task<ChangePlan> PlanAsync() => planner.PlanAsync(builder.Session,
+            new ValueAssignmentRequest(Core.ActiveDirectory.Attr.SerialNumber, [row.ToAssignment()!]) { Uniqueness = CardUidKeyer.Instance },
+            null, null, TestContext.Current.CancellationToken);
+
+        var rewrite = await PlanAsync();
+        Assert.Equal(CardRowState.Scanned, row.State);
+        Assert.Equal(1, rewrite.ExecutableCount);
+
+        row.Rerender("3283263748");
+        var noOp = await PlanAsync();
+
+        Assert.Equal(CardRowState.AlreadyHolds, row.State);
+        Assert.Equal(0, noOp.ExecutableCount);
+        Assert.Contains(noOp.Objects.SelectMany(o => o.Issues.Concat(o.Changes.SelectMany(c => c.Issues))), i => i.Code == IssueCodes.AlreadyHolds);
+    }
+
+    [Fact]
     public void NewCurrentValues_DecideTheStateAgain()
     {
         // After Back from the results (D14) the values are read again: the executed card is then held.
@@ -427,6 +521,43 @@ public sealed class CardPersonRowViewModelTests
         row.RefreshTexts();
         Assert.Contains(nameof(CardPersonRowViewModel.StateText), raised);
         Assert.Contains(nameof(CardPersonRowViewModel.MarkersText), raised);
+    }
+
+    [Fact]
+    public void TheRowsChoices_AreObservable()
+    {
+        // D10: a view bound to Keep the old card too, Store in the chosen format and the markers must follow Undo last scan,
+        // a new scan, Skip and Remove card.
+        var row = Jan(["0A0B0C0D"]);
+        var raised = new List<string?>();
+        ((INotifyPropertyChanged)row).PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        var before = row.Capture();
+        row.SetKeepOldCard(true);
+        Assert.Contains(nameof(CardPersonRowViewModel.KeepOldCard), raised);
+
+        raised.Clear();
+        row.Restore(before);
+        Assert.False(row.KeepOldCard);
+        Assert.Contains(nameof(CardPersonRowViewModel.KeepOldCard), raised);
+        Assert.Contains(nameof(CardPersonRowViewModel.StoreInChosenFormat), raised);
+        Assert.Contains(nameof(CardPersonRowViewModel.Replaced), raised);
+        Assert.Contains(nameof(CardPersonRowViewModel.MovedFrom), raised);
+
+        raised.Clear();
+        row.Skip();
+        Assert.Contains(nameof(CardPersonRowViewModel.Skipped), raised);
+
+        raised.Clear();
+        row.MarkNotFound();
+        Assert.Contains(nameof(CardPersonRowViewModel.IsMissing), raised);
+
+        var holds = Jan(["3283263748"]);
+        holds.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        raised.Clear();
+        ((INotifyPropertyChanged)holds).PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        holds.SetStoreInChosenFormat(true);
+        Assert.Contains(nameof(CardPersonRowViewModel.StoreInChosenFormat), raised);
     }
 
     [Fact]

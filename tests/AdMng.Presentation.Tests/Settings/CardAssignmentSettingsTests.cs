@@ -254,6 +254,35 @@ public sealed class CardAssignmentSettingsTests
         Assert.False(settings.CardAssignment.Sounds);
     }
 
+    [Theory]
+    [InlineData("\"Octal\"")]
+    [InlineData("null")]
+    [InlineData("7")]
+    [InlineData("true")]
+    public void AnUnknownTypedEncoding_ReadsAsDecimal_ItsDefault(string value)
+    {
+        // D4: the typed entry is decimal by default (the number printed on a card), not the enum's first member (hex).
+        var json = $$"""{ "cardAssignment": { "typedEncoding": {{value}} } }""";
+
+        var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonSettingsStore.SerializerOptions)!;
+        settings.Normalize();
+
+        Assert.Equal(CardInputEncoding.Decimal, settings.CardAssignment.TypedEncoding);
+    }
+
+    [Fact]
+    public void TheTypedEncoding_IsWrittenByName_AndReadBack()
+    {
+        var settings = new AppSettings();
+        settings.CardAssignment.TypedEncoding = CardInputEncoding.Hex;
+
+        var json = JsonSettingsStore.Serialize(settings);
+        var read = JsonSerializer.Deserialize<AppSettings>(json, JsonSettingsStore.SerializerOptions)!;
+
+        Assert.Contains("\"typedEncoding\": \"Hex\"", json, StringComparison.Ordinal);
+        Assert.Equal(CardInputEncoding.Hex, read.CardAssignment.TypedEncoding);
+    }
+
     [Fact]
     public void TheSettings_HaveChoicesOnly()
     {
