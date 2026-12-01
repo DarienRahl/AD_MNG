@@ -54,7 +54,7 @@ Enter the results in the table in chapter 5. *Compare with* – the Microsoft to
 | A4 | Helpdesk account: fields without permissions | read-only fields, understandable messages (access denied, password policy) | ADUC |
 | A5 | Bulk editing of 50 accounts with preview, execution and *Undo* | changes as in the preview, rollback restores the state | PowerShell |
 | A6 | AD Recycle Bin: deleting and restoring an account and an OU with its subtree | objects and memberships come back | ADAC |
-| A7 | "No directory data on disk": after the work, review `%APPDATA%\AdMng` and `%TEMP%` | only settings, profiles without passwords, view definitions | – |
+| A7 | "No directory data on disk": after the work, review `%APPDATA%\AdMng` and `%TEMP%` | only settings (profiles without passwords, view definitions, message templates and their images) and the Correspondence journal (address hashes, times, subjects) | – |
 | A8 | *Multiple accounts…* in a test OU: about 20 rows pasted from Excel (mobile phone, given name, surname, department, e-mail), the *Numbered accounts (kd201…)* profile, the UPN suffix, a group; *Check*, *Preview*, *Execute*, *Copy table with passwords…*; logon with one account on the test workstation; finally *Undo* | numbers from the first free one, UPNs and attributes as in the *Check* step, accounts enabled with a forced password change and the group membership; the first logon forces a password change; the undo deletes all created accounts (with the AD Recycle Bin enabled they go to the Recycle Bin) | ADUC, `Get-ADUser -Properties *` |
 | A9 | The same sheet in the wizard opened with an account that has delegated account creation in the OU but no right to reset passwords | the execution stops after the first account (*Stopped after the first account…*), that account stays disabled and without groups, the other rows are not run | ADUC |
 | A10 | Closing a window during an execution: the batch editor with 300 objects (e.g. the description), three times – *Stop and close*, *Close and continue in the background*, *Don't close*; then the main window closed while an execution runs in the background, and *Disconnect* while one runs in the background | *Stop and close*: the object in progress finished, the window closes after the end, then a yellow notification of the main window "Executing “…” in … was stopped: N of 300 objects done, failed: 0, …" (with failures a dialog with their reasons instead; no notification of the editor with its counts); *background*: the window goes at once, the row in the list of background operations runs to its end, a notification of the main window (failures – a dialog with their reasons); *Don't close*: nothing changes; the main window asks once, lists the background execution, offers no background and closes after the objects in progress ended; *Disconnect* waits for their end; every change in the session log | session log, `Get-ADUser -Properties description` |
@@ -222,5 +222,6 @@ organization's rules.
 | A1 | | | | |
 | … | | | | |
 
-The pilot ends when all A, G, E and P scenarios (and the Watchdog and Correspondence checklists, if used) have the
-result "match" or reported and fixed differences; the version can then be considered stable.
+The pilot ends when all A, G, E, P, PW and I scenarios (A12–A17 only with a card reader) and the computer checklist of
+section 3.2 (and the Watchdog and Correspondence checklists, if used) have the result "match" or reported and fixed
+differences; the version can then be considered stable.

@@ -12,10 +12,11 @@ first runs everything in a **test** domain and only then in production.
   The guide for the Windows service (gMSA, PowerShell script, HTTP.sys, DPAPI-NG) applies only to release 0.2.0 and is
   available in [`WATCHDOG.md` from version 0.2.0](https://github.com/DarienRahl/AD_MNG/blob/v0.2.0/docs/WATCHDOG.md);
   from release 0.3.0 the service runs on Linux only.
-- **Version.** This guide describes release **0.3.0**: the packages `admng-watchdog` (one for Debian 12 and 13, with the
-  `admng-watchdog-keytab` tool) and `admng-openwec` (separate builds for Debian 12 and 13) and AD Manager 0.3.0 (the
-  certificate confirmation window, new sections of the Status tab, the "Sources and retention" subtab). You download the
-  files from the [v0.3.0 release](https://github.com/DarienRahl/AD_MNG/releases/tag/v0.3.0) (3.1). This is a **preview
+- **Version.** This guide was written for release **0.3.0** and describes how it works; the `admng-watchdog` package
+  (one for Debian 12 and 13, with the `admng-watchdog-keytab` tool) and the `admng-openwec` packages (separate builds
+  for Debian 12 and 13) are in every later release. Install the newest release from
+  [Releases](https://github.com/DarienRahl/AD_MNG/releases) (3.1) – e.g. 0.16.0 removes a crash of the service when it
+  closes an LDAP connection – and AD Manager from the same release on the admin workstation. This is a **preview
   version**: the packages passed installation tests on Debian 12 and 13 and tests in the Samba AD lab (password change
   and keytab, LDAP with GSSAPI encryption, API with Kerberos, OpenWEC, SYSVOL reading), but they have **not yet passed a
   pilot on Windows Server 2025 and 2022 domain controllers** – that is chapter 7. Start with a test domain.
@@ -529,8 +530,9 @@ On Windows 11 install RSAT (on Windows Server: `Install-WindowsFeature RSAT-AD-P
     ForEach-Object { Add-WindowsCapability -Online -Name $_ }
 ```
 
-Install AD Manager 0.3.0 (the archive `AdMng-0.3.0-win-x64.zip` from the v0.3.0 release – older versions do not have the
-Watchdog certificate confirmation window). Log on to the workstation with the account `CONTOSO\adm-jan`.
+Install AD Manager from the same release as the Watchdog packages (the archive `AdMng-<version>-win-x64.zip`; versions
+older than 0.3.0 do not have the Watchdog certificate confirmation window). Log on to the workstation with the account
+`CONTOSO\adm-jan`.
 
 **Verification:** `Get-ADDomain` works on the workstation; `nltest /sc_query:contoso.com` – `Trusted DC Connection Status
 Status = 0 0x0 NERR_Success`; after `ipconfig /registerdns` the command `Resolve-DnsName 10.0.20.15` (on a flat network:
@@ -2057,20 +2059,21 @@ Expected: on Debian 13 `systemd-creds has-tpm2` answers `yes` (code 0) with a `+
 command prints `4`. When installing (below), the `admng-watchdog` package will use the "TPM2 + host key" variant if the
 machine has a TPM, and if that fails – the host key alone, and it will print which variant it used and why.
 
-**AdMng Watchdog packages.** From the [v0.3.0 release](https://github.com/DarienRahl/AD_MNG/releases/tag/v0.3.0)
+**AdMng Watchdog packages.** From the [newest release](https://github.com/DarienRahl/AD_MNG/releases)
 download the service package, the OpenWEC package for your Debian version and the checksum list – on the server (the
 root account may connect to the Internet, also after the firewall from 3.3 is enabled) or on the PAW and then on with
 `scp`. For Debian 12 put `deb12` instead of `deb13` in the OpenWEC package name:
 
 ```bash
-install -d -m 0755 /var/tmp/admng-0.3.0 && cd /var/tmp/admng-0.3.0
-u=https://github.com/DarienRahl/AD_MNG/releases/download/v0.3.0
+v=0.16.1   # number of the newest release
+install -d -m 0755 /var/tmp/admng-$v && cd /var/tmp/admng-$v
+u=https://github.com/DarienRahl/AD_MNG/releases/download/v$v
 curl -fsSLO "$u/SHA256SUMS.txt"
-curl -fsSLO "$u/admng-watchdog_0.3.0-1_amd64.deb"
+curl -fsSLO "$u/admng-watchdog_${v}-1_amd64.deb"
 curl -fsSLO "$u/admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb"
 sha256sum --ignore-missing -c SHA256SUMS.txt
-apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb ./admng-watchdog_0.3.0-1_amd64.deb
-cd / && rm -r /var/tmp/admng-0.3.0
+apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb ./admng-watchdog_${v}-1_amd64.deb
+cd / && rm -r /var/tmp/admng-$v
 ```
 
 Expected: `sha256sum` prints `OK` for both packages (on `FAILED` install nothing – download the files again); `apt`
@@ -2088,10 +2091,10 @@ The packages create the system accounts `admng-watchdog` and `openwec` (without 
 (keytab readers: both services), directories with owners and modes (5.1) and configuration files with example names:
 `/etc/admng-watchdog/appsettings.json`, `krb5.conf`, `ldap.conf`, `smb-client.conf` and `/etc/openwec.conf.toml` (3.5,
 4.3, 5.2). The `admng-watchdog` and `openwecd` services are enabled but will not start until there is a keytab (3.6);
-only two timers already run: the service account password change (does nothing until there is a keytab) and the
-cleanup of OpenWEC files. **Check:** `dpkg -l admng-watchdog admng-openwec` – both in state `ii`, version `0.3.0-1` and
-`0.3.0+git20260908.86de07f-1~deb13` (the files in the release have `.` and `-` in their names instead of `+` and `~`,
-because GitHub changes file names with such characters; the package version does not change).
+only two timers already run: the service account password change (does nothing until there is a keytab) and the cleanup
+of OpenWEC files. **Check:** `dpkg -l admng-watchdog admng-openwec` – both in state `ii`, version `<version>-1` (e.g.
+`0.16.1-1`) and `0.3.0+git20260908.86de07f-1~deb13` (the files in the release have `.` and `-` in their names instead of
+`+` and `~`, because GitHub changes file names with such characters; the package version does not change).
 
 ### 3.2 Administrator accounts and SSH
 
@@ -3269,10 +3272,10 @@ DNS queries of this account), and events from the DCs keep arriving (the line co
 
 ### 5.1 What the package installed
 
-The package `admng-watchdog_0.3.0-1_amd64.deb` (3.1; a single `amd64` package for Debian 12 and 13; dependencies: ASP.NET
-Core Runtime 10.0 ≥ 10.0.13, `admng-openwec`, the MIT Kerberos and SASL GSSAPI libraries, `libldap`, `smbclient`,
-`openssl`, systemd ≥ 252; recommended: `chrony`, `krb5-user`, `nftables`, the tpm2-tss libraries; conflicts with
-`gss-ntlmssp`):
+The package `admng-watchdog_<version>-1_amd64.deb` (3.1; a single `amd64` package for Debian 12 and 13; dependencies:
+ASP.NET Core Runtime 10.0 ≥ 10.0.13, `admng-openwec`, the MIT Kerberos and SASL GSSAPI libraries, `libldap`,
+`smbclient`, `openssl`, systemd ≥ 252; recommended: `chrony`, `krb5-user`, `nftables`, the tpm2-tss libraries; conflicts
+with `gss-ntlmssp`):
 
 - creates the system account `admng-watchdog` (no shell) and the group `admng-keytab` (members: `admng-watchdog`,
   `openwec`);

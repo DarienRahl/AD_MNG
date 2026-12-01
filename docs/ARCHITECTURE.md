@@ -55,6 +55,17 @@ nawigacji i sieci, z treścią i obrazami z pamięci, a bez środowiska WebView2
 trzecim sposobem wysyłki jest klasyczny Outlook operatora (`OutlookUserMessageTransport` w `AdMng.Outlook`, rozdział
 [Korespondencja (U5)](#korespondencja-u5)).
 
+**Okno PowerShell (ścieżka R, etap R1).** `AdMng.PowerShell` (net10.0) osadza PowerShell 7
+(`Microsoft.PowerShell.SDK`): jeden runspace na okno połączenia z własnym hostem, domyślnie ConstrainedLanguage (tryb
+zaufany, FullLanguage, włącza operator po potwierdzeniu; przy zasadach WDAC lub AppLocker przełącznik jest wyłączony),
+polecenia `…-Adm…` – w R1 tylko odczyty – które czytają katalog przez `IDirectorySession` okna (ten sam DC,
+poświadczenia tylko w pamięci), strażnicy poleceń, podpowiadanie i historia tylko w pamięci. Przed pierwszym użyciem
+silnika projekt ustawia jego środowisko tak, żeby silnik nie zapisywał własnych plików (na Windows sprawdzenie
+AppLockera tworzy w `%TEMP%` dwa pliki `__PSScriptPolicyTest_*` i od razu je usuwa – bez danych katalogu). Model
+widoku okna zna silnik tylko przez kontrakty `AdMng.Core/PowerShell`, bez typów PowerShell. Z projektu korzysta tylko
+`AdMng.App`; nie ma go w pakiecie Watchdoga. Decyzja: [ADR-0010](adr/0010-okno-powershell-osadzony-silnik.md), projekt:
+[dev/r1-powershell-window.md](dev/r1-powershell-window.md), instrukcja: [POWERSHELL.md](POWERSHELL.md).
+
 ## Sesja katalogu
 
 - `IDirectoryConnector.ConnectAsync` lokalizuje DC (DsGetDcName z uwzględnieniem lokacji albo DC wskazany ręcznie),
@@ -201,6 +212,18 @@ nazwą jest pomijany). Tabela, wyliczenia, plany, wyniki i hasła żyją tylko w
 nazewnictwa w ustawieniach to wzorce i opcje.
 Opis dla użytkownika: [ZAKLADANIE-KONT.md](ZAKLADANIE-KONT.md); projekt:
 [dev/phase3-bulk-create.md](dev/phase3-bulk-create.md).
+
+**Przypisywanie kart RFID (faza 3) w potoku zmian.** Zbudowane po wersji 0.16.1, wejdzie do następnego wydania.
+*Przypisz karty…* to czwarty tryb edytora zbiorczego (`BatchSourceMode.Cards`); jego pierwszy krok, *Skanowanie kart*,
+to przejście przez osoby (`CardAssignmentViewModel`, `CardWalkView`). `AdMng.Core/Cards` rozbiera, formatuje
+i porównuje numery kart (`CardUidParser`, `CardUidFormatter`, `CardUidKeyer` – ta sama karta w każdym formacie),
+a karty już przypisane to jeden stronicowany odczyt przez sesję okna do indeksu w pamięci (`CardHolderIndex`).
+*Podgląd* planuje przejście przez `IValueAssignmentPlanner` (`Replace` całego zbioru jako porównanie-z-zamianą, obiekty
+po `objectGUID`); resztę edytor zbiorczy robi bez zmian: wykonanie, *Ponów nieudane*, *Cofnij*. Klawiaturę obsługują
+`CardScanInput` w oknie i `CardScanGuard` – jeden zaczep procesu `InputManager.PreProcessInput`, który zatrzymuje wiersz
+z czytnika w każdym innym oknie programu. Numery kart, zdjęcia i osoby żyją tylko w modelach okna (zasada 1); ustawienia
+(`CardAssignmentSettings`) zapamiętują tylko wybory i przerwę między znakami odczytu. Opis dla użytkownika:
+[KARTY.md](KARTY.md); projekt: [dev/phase3-card-assignment.md](dev/phase3-card-assignment.md).
 
 ### Zasady grupy (K2)
 
@@ -386,6 +409,12 @@ z treścią sprzed edycji jako warunkiem (konflikt) i `SetGpoVersion` części k
   systemu Windows „Efekty animacji” i akceleracja sprzętowa; wyłączone w testach UI, na zrzutach i w teście dymnym).
   Porusza się tylko przezroczystość i przekształcenie renderowania, nic nie opóźnia wejścia i nic nie rusza się przy
   odświeżaniu na żywo.
+- **Wiersz stanu i komunikaty (etap V2;** [dev/v2-status-controls.md](dev/v2-status-controls.md)**):** każda strona
+  i każde okno mówi w jednym miejscu, co robi i co się stało – w wierszu stanu (`StatusLine` nad `PageStatusHolder`
+  modelu widoku: podsumowanie, *Trwa* z postępem i *Zatrzymaj*, wynik, uwaga, błąd z *Ponów*), bez kolorowych ramek.
+  Przycisk, który uruchamia operację, sam staje się jej *Anuluj* (`ActionButton`). Do tego plakietki stanu
+  (`StatusPill`), puste listy z jednym działaniem (`EmptyState`), szare wiersze zastępcze przy pierwszym odczycie
+  (`Skeleton`) i postęp na przycisku okna na pasku zadań.
 
 ## Komputery (K1)
 
@@ -641,6 +670,9 @@ Zasady, które odróżniają usługę od reszty rozwiązania:
 | Integracyjne | `AdMng.Directory.IntegrationTests` | Samba AD DC z `tools/testlab` (lokalnie i w CI na Ubuntu) |
 | PKI (P1) | `AdMng.Core.Tests/Pki`, `AdMng.Presentation.Tests/Pki`, `AdMng.Directory.IntegrationTests/Pki` | próbka PKI fałszywego katalogu (celowo podatne szablony i bezpieczne odpowiedniki), certyfikaty i listy CRL generowane w testach ze stałymi datami, sonda TLS na serwerze TLS w procesie (Linux i Windows); laboratorium Samba – tylko puste kontenery PKI i sonda LDAPS |
 | Outlook (U5) | `AdMng.Outlook.Tests` | fałszywy model obiektowy Outlooka w CLR: kolejność kroków budowania wiadomości, obrazki `cid:`, klasyfikacja błędów, wątek STA, pliki tymczasowe, głosy, transport U1 (Linux i Windows); prawdziwy Outlook – tylko pilotaż |
+| Interfejs (WPF) | `AdMng.App.UiTests` | prawdziwe okna poza ekranem w wątku STA, nasłuch błędów powiązań, zrzuty ekranu do README; tylko w CI Windows (`ADMNG_UI_TESTS=1`) |
+| Okno PowerShell (R1) | `AdMng.PowerShell.Tests`, `AdMng.PowerShell.Probe` | prawdziwy silnik PowerShell na Linuksie i Windows: sesja, tryb języka, strażnicy, podpowiadanie, zasady historii, test „żadnych plików” w procesie potomnym; `Lab/` – polecenia odczytu na kontrolerze Samba |
+| Zdalne akcje, dzienniki zdarzeń, SMTP | `AdMng.Remote.Tests`, `AdMng.EventLogs.Tests`, `AdMng.Mail.Tests` | mapowanie CIM i klasyfikacja błędów, zapytania i strumieniowanie dzienników, transport SMTP na serwerach testowych w procesie (Mailpit z `ADMNG_TEST_SMTP_*`) |
 | Dymne UI | CI Windows | `AdMng.exe --smoke-test` tworzy wszystkie widoki z danymi testowymi |
 | Watchdog – silnik | `AdMng.Watchdog.Core.Tests` | `FakeDirectorySession` z emulacją USN, metadanych i kontrolera; zarejestrowane zdarzenia 47xx/5136; fałszywy zegar |
 | Watchdog – usługa | `AdMng.Watchdog.Service.Tests` | host w procesie (`WebApplicationFactory`), SQLite w folderze tymczasowym, odbiorniki SMTP/HTTP, testy higieny dzienników, odczyt plików OpenWEC z awarią na każdym kroku, rozbiór listingu smbclient, role z `tokenGroups`; testy tylko-Windows w CI Windows |

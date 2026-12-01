@@ -3,7 +3,7 @@
 # Roadmapa AD Manager
 
 Roadmapa jest na stronie głównej projektu – w sekcji [Roadmapa w README](../README.pl.md#-roadmapa): diagram i przegląd
-faz, szczegóły każdej fazy i ścieżki równoległej, znane ograniczenia, pokrycie według typów obiektów i decyzje do
+faz, szczegóły każdej fazy i każdej ścieżki równoległej, znane ograniczenia, pokrycie według typów obiektów i decyzje do
 podjęcia z zespołem. Ten plik zostaje tylko po to, żeby dawne odnośniki dalej prowadziły we właściwe miejsce.
 Do czego służy projekt i proponowane cele najbliższych wydań: [CELE.md](CELE.md).
 
@@ -12,9 +12,9 @@ Do czego służy projekt i proponowane cele najbliższych wydań: [CELE.md](CELE
 | ✅ | [Faza 0 – Fundamenty](../README.pl.md#faza-0--fundamenty-) |
 | 🟡 | [Faza 1 – MVP: codzienna praca zamiast ADUC](../README.pl.md#faza-1--mvp-codzienna-praca-zamiast-aduc-) |
 | 🟡 | [Faza 2 – Edycja zbiorcza v1 (kluczowa)](../README.pl.md#faza-2--edycja-zbiorcza-v1-kluczowa-) |
-| ⬜ (zakładanie wielu kont, F3: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; instrukcja: [ZAKLADANIE-KONT.md](ZAKLADANIE-KONT.md)) | [Faza 3 – Edycja zbiorcza v2 i zakładanie kont](../README.pl.md#faza-3--edycja-zbiorcza-v2-i-zakładanie-kont--zakładanie-wielu-kont-) |
-| ⬜ (Kosz AD: 🟡; wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) | [Faza 4 – Kosz AD, widoki i raporty](../README.pl.md#faza-4--kosz-ad-widoki-i-raporty--kosz-ad-) |
-| ⬜ | [Faza 5 – Helpdesk+ i bezpieczeństwo](../README.pl.md#faza-5--helpdesk-i-bezpieczeństwo-) |
+| ⬜ (zakładanie wielu kont, F3: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; instrukcja: [ZAKLADANIE-KONT.md](ZAKLADANIE-KONT.md); karta Adresy e-mail: ✅; przypisywanie kart RFID: 🟡 zbudowane do następnego wydania, jeszcze nie wypróbowane z prawdziwym czytnikiem; instrukcja: [KARTY.md](KARTY.md)) | [Faza 3 – Edycja zbiorcza v2 i zakładanie kont](../README.pl.md#faza-3--edycja-zbiorcza-v2-i-zakładanie-kont--zakładanie-wielu-kont-) |
+| ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) | [Faza 4 – Kosz AD, widoki i raporty](../README.pl.md#faza-4--kosz-ad-widoki-i-raporty--kosz-ad-) |
+| ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) | [Faza 5 – Helpdesk+ i bezpieczeństwo](../README.pl.md#faza-5--helpdesk-i-bezpieczeństwo-) |
 | ⬜ | [Faza 6 – Delegacja i zarządzanie](../README.pl.md#faza-6--delegacja-i-zarządzanie-) |
 | ⬜ | [Faza 7 – Wdrożenie i dodatki](../README.pl.md#faza-7--wdrożenie-i-dodatki-) |
 | 🟡 | [AdMng Watchdog – monitor zmian w AD](../README.pl.md#admng-watchdog--monitor-zmian-w-ad-) |

@@ -51,27 +51,32 @@ The exact wording, with the few exceptions, is in the [developer notes](../../CL
 
 ## Where we are
 
-Version **0.15.0**, the sixteenth release. In order: the console (0.1.0), AdMng Watchdog (0.2.0) and its Linux
-service with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and
-several domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through
-Outlook (0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO
-security settings (0.10.0), GPO readability and diagnostics (0.11.0), event logs (0.12.0), stabilization and pilot
-readiness (0.13.0), GPO search, copying and cleanup (0.14.0), creating multiple accounts from Excel and the read-only
-AD CS overview (0.15.0).
+Version **0.16.1**, the eighteenth release. In order: the console (0.1.0), AdMng Watchdog (0.2.0) and its Linux service
+with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and several
+domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through Outlook
+(0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO security
+settings (0.10.0), GPO readability and diagnostics (0.11.0), event logs (0.12.0), stabilization and pilot readiness
+(0.13.0), GPO search, copying and cleanup (0.14.0), creating multiple accounts from Excel and the read-only AD CS
+overview (0.15.0), the interface renewal (stages V1 and V2) and the PowerShell window with read commands (0.16.0), and
+a fix release with no new features (0.16.1). Since then, assigning RFID cards to users (phase 3) has been built; it is
+not released yet and comes in the next release.
 
-On the [roadmap](../../README.md#-roadmap) phase 0 is done; phases 1 and 2 and the tracks W, U, K, E, P1 and R1 are
-implemented and marked 🟡, because they wait for a pilot on Windows Server AD. The releases are not signed yet.
+On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
+Server AD – are phases 1 and 2, creating multiple accounts from phase 3, the AD Recycle Bin from phase 4, the tracks
+W, U, K and E, the stages P1 and R1, stages V1 and V2 of the interface renewal and stage S (stabilization and pilot
+readiness). The releases are not signed yet.
 
 ## Goals of the next releases (proposal)
 
-The agreed feature order is **R1** (PowerShell window, reads) → **P2** (issuing certificates) → **N** (DNS and DHCP).
-The proposal is to weave the stages of the interface renewal ([track V](../dev/v-interface-renewal.md#8-stages))
-between them, so that every new window is built in the new style and nothing is restyled twice:
+The agreed feature order is **R1** (PowerShell window, reads – released in 0.16.0) → **P2** (issuing certificates) →
+**N** (DNS and DHCP). The proposal is to weave the stages of the interface renewal
+([track V](../dev/v-interface-renewal.md#8-stages)) between them, so that every new window is built in the new style and
+nothing is restyled twice:
 
 | Order | Feature | Interface renewal |
 |---|---|---|
-| 1 | – | V1 – look: tokens, new icons, first motion |
-| 2 | R1 – PowerShell window | V2 – status line, cancellable action button |
+| 1 (released in 0.16.0) | – | V1 – look: tokens, new icons, first motion |
+| 2 (released in 0.16.0) | R1 – PowerShell window | V2 – status line, cancellable action button |
 | 3 | – | V3 – page skeleton: header, toolbar card, list toolbar |
 | 4 | P2 – issuing certificates | – |
 | 5 | – | V4 – shell: title bar with search, areas, home page |
@@ -80,9 +85,10 @@ between them, so that every new window is built in the new style and nothing is 
 
 The owner decided on 10 November 2026: the WPF app is evolved in place (no WinUI 3 shell – see the
 [technology decision](../dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), the tree stays the
-main navigation with a narrow area strip next to it, and stage V1 comes before R1. Stages V1, V2 and R1 are built (V2 – the
-status line, the cancellable action button, status pills, empty lists and progress on the taskbar – and R1 – the
-PowerShell window with the read commands – were not seen on a screen yet), so V3 and P2 are next in the table. The rest of the order in the table stays a proposal.
+main navigation with a narrow area strip next to it, and stage V1 comes before R1. Stages V1, V2 and R1 shipped in
+0.16.0, with fixes in 0.16.1. Nobody has looked at them on a screen yet; pilot scenarios I1–I8 and PW1–PW12 cover that.
+V3 and P2 are next, then V4 and N; the rest of the order in the table stays a proposal. Outside this order, assigning
+RFID cards to users (phase 3, [CARDS.md](CARDS.md)) was built after 0.16.1; it comes in the next release.
 
 ## The road to 1.0 (proposal)
 

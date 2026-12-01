@@ -25,6 +25,9 @@ The commit contains everything the manual release had in two commits:
 The notes have no marker: the workflow releases the pushed commit itself. Commit trailers come from the environment
 variable `ADMNG_COMMIT_TRAILERS` (one per line); without it there are none.
 
+When views changed, refresh the README pictures in the two-step path; refreshed before `release.sh`, they show the
+previous version number.
+
 ## The two-step path
 
 Use it when a green CI run (integration tests against the Samba lab, the Debian packages) is wanted before anything is
@@ -41,6 +44,14 @@ git push
 `publish` finds the commit "Prepare X.Y.Z" in the history and writes it into the first line of the notes
 (`<!-- release-commit: <sha> -->`). If CI needed a fix after the Prepare commit, release the fixed commit with
 `release.sh publish --commit <rev>`.
+
+If views changed since the README pictures were last rendered (compare
+`git log -1 --format=%cs -- docs/assets/screenshots` with
+`git log --oneline --since=<that date> -- 'src/AdMng.App/*.xaml'`), wait after the Prepare push until its CI run has
+finished – a manual run on the same branch cancels a running push run – then run *Actions → CI → Run workflow* on the
+branch with *Also commit the README pictures* ticked, and wait for its commit (and pull it) before `publish`.
+`VersionPrefix` is the new version by then, so the status bar in the pictures shows the number the badge names. For a
+release mostly about the look, put `<!-- screenshots -->` into `NEXT.md` so the release carries the full set.
 
 ## The draft: docs/releases/NEXT.md
 
@@ -120,4 +131,5 @@ library only); `release.sh` runs them before every commit it makes and the CI jo
   "AdMng Watchdog" and "Aktualizacja z" of the notes in that case;
 - pre-releases with a suffix (`1.0.0-rc.1`) and the first stable release (the preview-release sentence leaves the
   READMEs): edit the files by hand, the workflow accepts such tags as before;
-- README pictures (the CI job `readme-screenshots`) and publishing a draft the workflow could not publish.
+- starting the README pictures job (`readme-screenshots`, see [The two-step path](#the-two-step-path)) and publishing
+  a draft the workflow could not publish.

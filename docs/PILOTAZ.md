@@ -54,7 +54,7 @@ Wpisujcie wynik w tabeli z rozdziału 5. *Porównaj z* – narzędzie Microsoftu
 | A4 | Konto helpdesku: pola bez uprawnień | pola tylko do odczytu, zrozumiałe komunikaty (odmowa dostępu, zasady haseł) | ADUC |
 | A5 | Edycja zbiorcza 50 kont z podglądem, wykonaniem i *Cofnij* | zmiany jak w podglądzie, cofnięcie przywraca stan | PowerShell |
 | A6 | Kosz AD: usunięcie i przywrócenie konta i OU z poddrzewem | obiekty i członkostwa wracają | ADAC |
-| A7 | „Żadnych danych katalogu na dysku”: po pracy przejrzyjcie `%APPDATA%\AdMng` i `%TEMP%` | tylko ustawienia, profile bez haseł, definicje widoków | – |
+| A7 | „Żadnych danych katalogu na dysku”: po pracy przejrzyjcie `%APPDATA%\AdMng` i `%TEMP%` | tylko ustawienia (profile bez haseł, definicje widoków, szablony wiadomości i ich obrazki) i dziennik Korespondencji (skróty adresów, czasy, tematy) | – |
 | A8 | *Wiele kont…* w OU testowej: wklejenie z Excela ok. 20 wierszy (*Telefon komórkowy, Imię, Nazwisko, Dział, E-mail*), profil *Konta numerowane (kd201…)*, sufiks UPN, grupa; *Sprawdzenie*, *Podgląd*, *Wykonaj*, *Kopiuj tabelę z hasłami…*; logowanie jednym kontem na stacji testowej; na koniec *Cofnij* | numery od pierwszego wolnego, UPN i atrybuty jak w kroku *Sprawdzenie*, konta włączone z wymuszoną zmianą hasła i członkostwem; pierwsze logowanie wymusza zmianę hasła; cofnięcie usuwa wszystkie utworzone konta (przy włączonym Koszu AD trafiają do Kosza) | ADUC, `Get-ADUser -Properties *` |
 | A9 | Ten sam arkusz w kreatorze otwartym kontem z delegowanym tworzeniem kont w OU, ale bez prawa resetu hasła | wykonanie zatrzymuje się po pierwszym koncie (*Wstrzymano po pierwszym koncie…*), konto zostaje wyłączone i bez grup, pozostałe wiersze niewykonane | ADUC |
 | A10 | Zamknięcie okna w trakcie wykonania: edytor zbiorczy z 300 obiektami (np. opis), trzy razy – *Zatrzymaj i zamknij*, *Zamknij i kontynuuj w tle*, *Nie zamykaj*; potem okno główne zamknięte, gdy wykonanie trwa w tle, i *Rozłącz*, gdy trwa w tle | *Zatrzymaj i zamknij*: obiekt w toku dokończony, okno zamyka się po końcu, potem żółte powiadomienie okna głównego „Wykonywanie „…” w domenie … zatrzymano: wykonano N z 300 obiektów, niepowodzenia: 0, …” (przy niepowodzeniach zamiast niego okno z przyczynami; powiadomienia edytora z liczbami nie ma); *w tle*: okno znika od razu, wiersz na liście operacji w tle dochodzi do końca, powiadomienie okna głównego (niepowodzenia – okno z przyczynami); *Nie zamykaj*: nic się nie zmienia; okno główne pyta raz, wymienia wykonanie w tle, nie proponuje tła i zamyka się po końcu obiektów w toku; *Rozłącz* czeka na ich koniec; każda zmiana w dzienniku sesji | dziennik sesji, `Get-ADUser -Properties description` |
@@ -220,5 +220,6 @@ narzędzie Microsoftu. Zrzuty ekranu i eksporty z nazwami z katalogu przekazujci
 | A1 | | | | |
 | … | | | | |
 
-Pilotaż kończy się, gdy wszystkie scenariusze A, G, E i P (oraz listy Watchdoga i Korespondencji, jeśli są używane)
-mają wynik „zgodne” albo zgłoszone i poprawione różnice; wtedy wersję można uznać za stabilną.
+Pilotaż kończy się, gdy wszystkie scenariusze A, G, E, P, PW i I (A12–A17 tylko z czytnikiem kart) oraz lista kontrolna
+komputerów z rozdziału 3.2 (a także listy Watchdoga i Korespondencji, jeśli są używane) mają wynik „zgodne” albo
+zgłoszone i poprawione różnice; wtedy wersję można uznać za stabilną.

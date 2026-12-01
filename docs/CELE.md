@@ -50,27 +50,32 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 ## Gdzie jesteśmy
 
-Wersja **0.15.0**, szesnaste wydanie. Po kolei: konsola (0.1.0), AdMng Watchdog (0.2.0) i jego usługa dla Linuksa
+Wersja **0.16.1**, osiemnaste wydanie. Po kolei: konsola (0.1.0), AdMng Watchdog (0.2.0) i jego usługa dla Linuksa
 z pakietami Debiana (0.3.0), przegląd kont i wiadomości e-mail do użytkowników (0.4.0), uprawnienia kont i kilka domen
 w osobnych oknach (0.5.0), komputery i zasady grupy w drzewie (0.6.0), Korespondencja przez Outlooka (0.7.0, 0.9.1),
 edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0), ustawienia zabezpieczeń GPO (0.10.0),
 czytelność i diagnostyka GPO (0.11.0), dzienniki zdarzeń (0.12.0), stabilizacja i gotowość do pilotażu (0.13.0),
 wyszukiwanie, kopiowanie i porządki w GPO (0.14.0), zakładanie wielu kont z Excela i przegląd AD CS tylko do odczytu
-(0.15.0).
+(0.15.0), odnowa interfejsu (etapy V1 i V2) i okno PowerShell z poleceniami odczytu (0.16.0) oraz wydanie poprawkowe
+bez nowych funkcji (0.16.1). Od tamtej pory powstało przypisywanie kart RFID użytkownikom (faza 3); jeszcze go nie
+wydano – wejdzie do następnej wersji.
 
-Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona; fazy 1 i 2 oraz ścieżki W, U, K, E, P1 i R1 są
-zaimplementowane i oznaczone 🟡, bo czekają na pilotaż na Windows Server AD. Wydania nie są jeszcze podpisane.
+Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż
+na Windows Server AD – są fazy 1 i 2, zakładanie wielu kont z fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1
+i R1, etapy V1 i V2 odnowy interfejsu oraz etap S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze
+podpisane.
 
 ## Cele najbliższych wydań (propozycja)
 
-Uzgodniona kolejność funkcji to **R1** (okno PowerShell, odczyty) → **P2** (wystawianie certyfikatów) → **N** (DNS
-i DHCP). Propozycja: wpleść między nie etapy odnowy interfejsu ([ścieżka V](dev/v-interface-renewal.md#8-stages)),
-tak żeby każde nowe okno powstawało już w nowym stylu i niczego nie trzeba było przerabiać dwa razy:
+Uzgodniona kolejność funkcji to **R1** (okno PowerShell, odczyty – wydane w 0.16.0) → **P2** (wystawianie
+certyfikatów) → **N** (DNS i DHCP). Propozycja: wpleść między nie etapy odnowy interfejsu
+([ścieżka V](dev/v-interface-renewal.md#8-stages)), tak żeby każde nowe okno powstawało już w nowym stylu i niczego nie
+trzeba było przerabiać dwa razy:
 
 | Kolejność | Funkcja | Odnowa interfejsu |
 |---|---|---|
-| 1 | – | V1 – wygląd: tokeny, nowe ikony, pierwsze animacje |
-| 2 | R1 – okno PowerShell | V2 – wiersz stanu, przycisk akcji z anulowaniem |
+| 1 (wydane w 0.16.0) | – | V1 – wygląd: tokeny, nowe ikony, pierwsze animacje |
+| 2 (wydane w 0.16.0) | R1 – okno PowerShell | V2 – wiersz stanu, przycisk akcji z anulowaniem |
 | 3 | – | V3 – szkielet strony: nagłówek, karta paska narzędzi, pasek listy |
 | 4 | P2 – wystawianie certyfikatów | – |
 | 5 | – | V4 – powłoka: pasek tytułu z wyszukiwaniem, obszary, strona startowa |
@@ -79,10 +84,10 @@ tak żeby każde nowe okno powstawało już w nowym stylu i niczego nie trzeba b
 
 Właściciel zdecydował 10 listopada 2026: aplikację WPF rozwijamy w miejscu (bez powłoki w WinUI 3 – zob.
 [decyzję technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), drzewo zostaje główną
-nawigacją z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 są zbudowane (V2 – wiersz stanu,
-przycisk akcji z anulowaniem, plakietki stanu, puste listy i postęp na pasku zadań – oraz R1 – okno PowerShell z
-poleceniami odczytu – nie były jeszcze oglądane na ekranie), więc w tabeli czekają V3 i P2. Dalsza kolejność w tabeli
-pozostaje propozycją.
+nawigacją z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 weszły do wersji 0.16.0, a ich
+poprawki – do 0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu.
+Następne są V3 i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością po wersji 0.16.1
+powstało przypisywanie kart RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)); wejdzie do następnej wersji.
 
 ## Droga do wersji 1.0 (propozycja)
 

@@ -55,6 +55,18 @@ navigation or network, with content and images from memory, and without the WebV
 the third way of sending is the operator's classic Outlook (`OutlookUserMessageTransport` in `AdMng.Outlook`, chapter
 [Correspondence (U5)](#correspondence-u5)).
 
+**PowerShell window (track R, stage R1).** `AdMng.PowerShell` (net10.0) embeds PowerShell 7
+(`Microsoft.PowerShell.SDK`): one runspace per connection window with a custom host, ConstrainedLanguage by default
+(the operator turns on the trusted mode, FullLanguage, after a confirmation; under WDAC or AppLocker policies its
+switch is disabled), the `…-Adm…` commands – reads only in R1 – that read the directory through the window's
+`IDirectorySession` (the same DC, credentials in memory only), command guards, and completion and history in memory
+only. Before the engine's first use the project sets the engine's environment so that the engine writes no files of
+its own (on Windows the engine's AppLocker check creates two `__PSScriptPolicyTest_*` files in `%TEMP%` and deletes
+them at once – no directory data). The window's view model reaches the engine only through the contracts in
+`AdMng.Core/PowerShell`, with no PowerShell types. Only `AdMng.App` uses the project, and it is not in the Watchdog
+package. Decision: [ADR-0010](adr/0010-powershell-window-embedded-engine.md), design:
+[dev/r1-powershell-window.md](../dev/r1-powershell-window.md), guide: [POWERSHELL.md](POWERSHELL.md).
+
 ## Directory session
 
 - `IDirectoryConnector.ConnectAsync` locates a DC (DsGetDcName with site awareness, or a manually specified DC),
@@ -204,6 +216,18 @@ skipped). The table, the computed rows, plans, results and passwords live only i
 2); the naming profiles in the settings are patterns and options.
 User description: [CREATING-ACCOUNTS.md](CREATING-ACCOUNTS.md); design:
 [dev/phase3-bulk-create.md](../dev/phase3-bulk-create.md).
+
+**Assigning RFID cards (phase 3) in the change pipeline.** Built after 0.16.1 for the next release. *Assign cards…* is
+the fourth mode of the bulk editor (`BatchSourceMode.Cards`); its first step, *Scan the cards*, is the walk
+(`CardAssignmentViewModel`, `CardWalkView`). `AdMng.Core/Cards` parses, formats and compares card numbers
+(`CardUidParser`, `CardUidFormatter`, `CardUidKeyer` – the same card in any format), and the cards already assigned are
+one paged read on the window's session into an in-memory index (`CardHolderIndex`). *Preview* plans the walk with
+`IValueAssignmentPlanner` (a whole-set `Replace` as a compare-and-swap, objects by `objectGUID`); the bulk editor does
+the rest unchanged: execution, *Retry failed*, *Undo*. The keyboard is handled by `CardScanInput` on the window and by
+`CardScanGuard`, one `InputManager.PreProcessInput` hook of the process that stops a reader's line in any other window
+of the program. Card numbers, photos and the people live only in the window's view models (rule 1); the settings
+(`CardAssignmentSettings`) keep choices and the scan gap only. User description: [CARDS.md](CARDS.md); design:
+[dev/phase3-card-assignment.md](../dev/phase3-card-assignment.md).
 
 ### Group Policy (K2)
 
@@ -389,6 +413,12 @@ with the pre-edit content as a precondition (conflict) and `SetGpoVersion` of th
   durations of `Themes/Motion.xaml`, behind one switch (`MotionService`: the setting, the Windows "Animation
   effects" setting and hardware acceleration; off in UI tests, screenshots and the smoke test). Only opacity and a
   render transform move, nothing delays input, and nothing moves on a live refresh.
+- **Status line and feedback (stage V2;** [dev/v2-status-controls.md](../dev/v2-status-controls.md)**):** every page
+  and window says in one place what it is doing and what happened: its status line (`StatusLine` over the view
+  model's `PageStatusHolder`: the summary, *Working* with progress and *Stop*, a result, a note, an error with
+  *Retry*), with no coloured banners. The button that starts an operation becomes its own *Cancel* (`ActionButton`).
+  The stage also adds status pills (`StatusPill`), empty lists with one action (`EmptyState`), grey placeholder rows on
+  a first read (`Skeleton`) and progress on the window's taskbar button.
 
 ## Computers (K1)
 
@@ -645,6 +675,9 @@ Principles that distinguish the service from the rest of the solution:
 | Integration | `AdMng.Directory.IntegrationTests` | Samba AD DC from `tools/testlab` (locally and in CI on Ubuntu) |
 | PKI (P1) | `AdMng.Core.Tests/Pki`, `AdMng.Presentation.Tests/Pki`, `AdMng.Directory.IntegrationTests/Pki` | the fake directory's PKI sample (deliberately vulnerable templates and safe look-alikes), certificates and CRLs generated in the tests with fixed dates, the TLS probe against an in-process TLS server (Linux and Windows); the Samba lab – only empty PKI containers and the LDAPS probe |
 | Outlook (U5) | `AdMng.Outlook.Tests` | a fake Outlook object model in the CLR: order of message-building steps, `cid:` images, error classification, the STA thread, temporary files, votes, the U1 transport (Linux and Windows); real Outlook – only the pilot |
+| UI (WPF) | `AdMng.App.UiTests` | real windows off-screen on an STA thread, a binding-error listener, the README screenshots; Windows CI only (`ADMNG_UI_TESTS=1`) |
+| PowerShell window (R1) | `AdMng.PowerShell.Tests`, `AdMng.PowerShell.Probe` | the real PowerShell engine on Linux and Windows: session, language mode, guards, completion, history policy, the "no files" test in a child process; `Lab/` – the read commands against the Samba DC |
+| Remote actions, event logs, SMTP | `AdMng.Remote.Tests`, `AdMng.EventLogs.Tests`, `AdMng.Mail.Tests` | CIM mapping and error classification, event log queries and streaming, the SMTP transport against in-process test servers (Mailpit with `ADMNG_TEST_SMTP_*`) |
 | UI smoke | Windows CI | `AdMng.exe --smoke-test` creates all views with test data |
 | Watchdog – engine | `AdMng.Watchdog.Core.Tests` | `FakeDirectorySession` with USN, metadata and controller emulation; recorded 47xx/5136 events; a fake clock |
 | Watchdog – service | `AdMng.Watchdog.Service.Tests` | an in-process host (`WebApplicationFactory`), SQLite in a temporary folder, SMTP/HTTP sinks, log hygiene tests, reading OpenWEC files with a failure at every step, parsing the smbclient listing, roles from `tokenGroups`; Windows-only tests in Windows CI |
