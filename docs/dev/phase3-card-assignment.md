@@ -1520,13 +1520,14 @@ sees its reversed decimal as *Already holds* and undoes.
 `ValueRulesTests` 8, `ValueAssignmentPlannerTests` 35, `ValueAssignmentExecutionTests` 6 – 95. Presentation, on Linux:
 `CardAssignmentViewModelTests` 33, `CardAssignmentIndexTests` 20, `CardAssignmentSettingsPaneTests` 27,
 `CardAssignmentCheckScanTests` 38, `CardAssignmentEntryTests` 31, `CardPersonRowViewModelTests` 32, `CardWalkTextTests` 20,
-`KeyboardCardSourceTests` 8, `CardAssignmentRequestTests` 6, `CardAssignmentSettingsTests` 15, `CardBatchEditorTests` 24,
-`AssignCardsTests` 5 – 259. Lab: `CardAssignmentLabTests` 2 and the `serialNumber` case of `SchemaTests`. Windows CI only:
-`CardAssignmentWindowTests` 5, `CardScanInputTests` 12, `StrayScanRunsTests` 6, `ScanFeedbackTests` 4, the card cases of
-`HostTests`, `XamlSourceTests` and `DialogWindowTests`, and the smoke test (the card window with its behaviour and the
-guard). Everything of the WPF part – focus and redirection on the real input stack, the hook across windows and popups,
-Enter never pressing a button, the restore in another window, the IME, the tones, the live regions, the themes – is
-checked by the Windows CI only, with a reader simulated key by key (`SimulatedKeyboard`).
+`KeyboardCardSourceTests` 8, `KeyboardLineClassifierTests` 16, `CardAssignmentRequestTests` 6,
+`CardAssignmentSettingsTests` 15, `CardBatchEditorTests` 24, `AssignCardsTests` 5 – 275. Lab: `CardAssignmentLabTests` 2
+and the `serialNumber` case of `SchemaTests`. Windows CI only: `CardAssignmentWindowTests` 5, `CardScanInputTests` 12,
+`StrayScanRunsTests` 6, `ScanFeedbackTests` 4, the card cases of `HostTests`, `XamlSourceTests` and `DialogWindowTests`,
+and the smoke test (the card window with its behaviour and the guard). Everything of the WPF part – focus and redirection
+on the real input stack, the hook across windows and popups, Enter never pressing a button, the restore in another
+window, the IME, the tones, the live regions, the themes – is checked by the Windows CI only, with a reader simulated key
+by key (`SimulatedKeyboard`).
 
 **The docs.** The guide pair `docs/KARTY.md` / `docs/en/CARDS.md`, the README bullet, the pilot scenarios A12–A17
 (`docs/PILOTAZ.md` / `docs/en/PILOT.md`, 3.1) and the `NEXT.md` section *Nowe: Przypisywanie kart RFID* with its known

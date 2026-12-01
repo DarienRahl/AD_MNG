@@ -73,8 +73,8 @@ Belgian) turn the digits into other characters – use another layout while you 
 ### The check scan
 
 The first time, and whenever the input or output settings changed since they were last confirmed, the window starts with
-**Check the reader**: *Scan any card twice. Nothing is assigned.* *Check the reader…* in the step's toolbar starts it at
-any time.
+**Check the reader**: *Scan any card twice. Nothing is assigned.* *Check the reader…* in the step's toolbar starts it
+whenever no question, settings pane or typed entry is open.
 
 1. **The first read** shows the raw text (spaces as `·`), the number of bytes, the largest gap between two characters and
    the *Possible readings*: hex and decimal input, each in the order read and reversed, decimal with and without leading
@@ -120,8 +120,8 @@ status line says *12 people: 7 cards scanned, 1 needs attention, 4 left*.
   made current deliberately: a double-click, Enter on the row or *Make current* (Alt+C). *Previous person* (Alt+P) makes
   the row before the current one current, *Skip* (Alt+S) marks the current row *Skipped* and moves on, and *Remove card*
   in the details drops the row's card of this walk.
-- No button of the window is the default button, and every shortcut has Ctrl or Alt: a reader in keyboard mode sends no
-  modifier, so a scan cannot press anything.
+- No button of the window is the default button, and every shortcut that can act while scanning has Ctrl or Alt: a reader
+  in keyboard mode sends no modifier, so a scan cannot press anything.
 
 ### Corrections
 
@@ -238,8 +238,8 @@ whose row is *Has a card* – include one such person in the selection when you 
 2. Scan that person's card.
 3. The window lists every setting that reproduces one of their stored values exactly: hex in both letter cases, both
    byte orders and every separator, decimal in both orders with and without leading zeros and at the stored value's own
-   width, and *As sent* – for hex and for decimal input (*These settings reproduce a stored value of Jan Kowalski:*). Press
-   *Use this format* on one of them, then *Confirm and start*.
+   width – each for hex and for decimal input – and *As sent* (*These settings reproduce a stored value of Jan
+   Kowalski:*). Press *Use this format* on one of them, then *Confirm and start*.
 4. *No setting reproduces a stored value of Jan Kowalski – check that it is their card, or use As sent* means the stored
    value is not this card in any format of the program.
 
@@ -341,8 +341,8 @@ The window and the preview compare the card with the values of **the chosen attr
 
 - **other attributes** – a card stored in `employeeID` is not found while you assign `serialNumber`;
 - **computers and other objects** – a computer's `serialNumber` often holds the hardware's serial number;
-- **other domains of the forest** – the check reads one domain through the window's domain controller (`serialNumber` is
-  not in the global catalog);
+- **other domains of the forest** – the check reads one domain through the window's domain controller (in the Samba lab
+  `serialNumber` is not in the global catalog);
 - **values your account may not read** – their holder looks free;
 - **replication** – a card written on another domain controller moments ago may not be there yet;
 - **two card windows at once** – they do not see each other's scans, and two plans made before either is written both

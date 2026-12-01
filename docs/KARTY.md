@@ -73,7 +73,7 @@ względu na wielkość liter, więc Caps Lock nie szkodzi, a polskie układy wpi
 
 Za pierwszym razem i zawsze, gdy ustawienia wejścia albo wyjścia zmieniły się od ostatniego potwierdzenia, okno zaczyna
 od **Sprawdzenia czytnika**: *Zeskanuj dowolną kartę dwa razy. Nic nie zostanie przypisane.* *Sprawdź czytnik…* na pasku
-kroku uruchamia je w każdej chwili.
+kroku uruchamia je zawsze, gdy nie jest otwarte pytanie, panel ustawień ani pole wpisywania.
 
 1. **Pierwszy odczyt** pokazuje surowy tekst (spacje jako `·`), liczbę bajtów, największy odstęp między dwoma znakami i
    *Możliwe odczytania*: wejście szesnastkowe i dziesiętne, każde w kolejności odczytu i odwróconej, dziesiętnie z zerami
@@ -120,8 +120,8 @@ gdy jest) – pod nią pole skanowania (*Numer karty*), notatkę *Gotowy – zes
   właściciela). Bieżącą osobę ustawia się świadomie: dwukrotnym kliknięciem, Enterem na wierszu albo *Ustaw jako bieżącą*
   (Alt+C). *Poprzednia osoba* (Alt+P) ustawia jako bieżący wiersz przed bieżącym, *Pomiń* (Alt+S) oznacza bieżący wiersz
   jako *Pominięto* i przechodzi dalej, a *Usuń kartę* w szczegółach zdejmuje z wiersza kartę z tego przejścia.
-- Żaden przycisk okna nie jest domyślny, a każdy skrót ma Ctrl albo Alt: czytnik w trybie klawiatury nie wysyła
-  modyfikatorów, więc skan niczego nie naciśnie.
+- Żaden przycisk okna nie jest domyślny, a każdy skrót, który może zadziałać podczas skanowania, ma Ctrl albo Alt: czytnik
+  w trybie klawiatury nie wysyła modyfikatorów, więc skan niczego nie naciśnie.
 
 ### Poprawki
 
@@ -245,9 +245,9 @@ osoba z tego przejścia, której wiersz ma stan *Ma kartę* – zaznacz jedną t
 2. Zeskanuj kartę tej osoby.
 3. Okno wymienia każde ustawienie, które dokładnie odtwarza jedną z jej zapisanych wartości: szesnastkowo w obu
    wielkościach liter, w obu kolejnościach bajtów i z każdym separatorem, dziesiętnie w obu kolejnościach z zerami
-   wiodącymi i bez nich oraz w szerokości samej zapisanej wartości, a także *Tak jak wysłano* – dla wejścia szesnastkowego
-   i dziesiętnego (*Te ustawienia odtwarzają zapisaną wartość osoby Jan Kowalski:*). Naciśnij *Użyj tego formatu* przy
-   jednym z nich, a potem *Potwierdź i zacznij*.
+   wiodącymi i bez nich oraz w szerokości samej zapisanej wartości – każde dla wejścia szesnastkowego i dziesiętnego – a
+   także *Tak jak wysłano* (*Te ustawienia odtwarzają zapisaną wartość osoby Jan Kowalski:*). Naciśnij *Użyj tego
+   formatu* przy jednym z nich, a potem *Potwierdź i zacznij*.
 4. *Żadne ustawienie nie odtwarza zapisanej wartości osoby Jan Kowalski – sprawdź, czy to jej karta, albo użyj zapisu
    „Tak jak wysłano”* oznacza, że zapisana wartość nie jest tą kartą w żadnym formacie programu.
 
@@ -354,8 +354,8 @@ kontaktów) **domeny okna**, w dowolnym formacie: szesnastkowo w obu wielkościa
 
 - **innych atrybutów** – karta zapisana w `employeeID` nie zostanie znaleziona, gdy przypisujesz `serialNumber`;
 - **komputerów i innych obiektów** – `serialNumber` komputera często zawiera numer seryjny sprzętu;
-- **innych domen lasu** – sprawdzanie czyta jedną domenę przez kontroler domeny okna (`serialNumber` nie ma w wykazie
-  globalnym);
+- **innych domen lasu** – sprawdzanie czyta jedną domenę przez kontroler domeny okna (w laboratorium Samba
+  `serialNumber` nie ma w wykazie globalnym);
 - **wartości, których Twoje konto nie może odczytać** – ich właściciel wygląda na wolnego;
 - **replikacji** – karty zapisanej przed chwilą na innym kontrolerze domeny może jeszcze nie być;
 - **dwóch okien z kartami jednocześnie** – nie widzą swoich skanów, a dwa plany zrobione, zanim którykolwiek został
