@@ -105,7 +105,9 @@ public sealed record CardCheck(CardCheckKind Kind, CardHolderMatch? Holder = nul
 /// chosen format. After <em>Apply</em> (D8) only <see cref="Value"/> changes; the bytes and the raw text stay.
 /// </summary>
 /// <param name="RawText">The line (the line end removed).</param>
-/// <param name="Uid">The bytes; null for a reader's line under the output <em>As sent</em>, which does not parse.</param>
+/// <param name="Uid">The bytes; null for a reader's line under the output <em>As sent</em>, which does not parse, and for a
+/// <see cref="DigitsOnly"/> card that <em>It sends decimal</em> could not read again in a step of <em>Undo last scan</em> (Undo
+/// reads it, D6).</param>
 /// <param name="Value">The value to store.</param>
 /// <param name="Origin">How the line arrived.</param>
 /// <remarks>A card value lives in memory only and is dropped with the window (rule 1): <see cref="ToString"/> names lengths only.</remarks>

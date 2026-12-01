@@ -557,7 +557,9 @@ public sealed partial class CardAssignmentViewModel
     /// card included), checked again and shown in the current format; that person is current again (D3). A restored card that
     /// no longer fits the current format (an <em>Apply</em> and <em>It sends decimal</em> checked the cards on the rows, not
     /// this one) is removed, and the note names it and the reason with the rejection tone – as <em>It sends decimal</em> does
-    /// for the rows (D6, D8).
+    /// for the rows (D6, D8). A digits-only card that <em>It sends decimal</em> could not read again (kept without bytes) is
+    /// read in the input of this moment and keeps the bytes and the markers of that reading, as a scan does, so a later input
+    /// change keeps it as every other card (D8).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanUndoLastScan))]
     private void UndoLastScan()
@@ -583,10 +585,26 @@ public sealed partial class CardAssignmentViewModel
                 continue;
             }
 
-            var rendered = Render(scan.RawText, scan.Uid, scan.EntryInput ?? format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+            var input = scan.EntryInput ?? format.ToInputFormat();
+            var rendered = Render(scan.RawText, scan.Uid, input, format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
             if (rendered.Value is { } value)
             {
-                row.Rerender(value);
+                if (scan is { Uid: null, DigitsOnly: true })
+                {
+                    // Read in the input of this moment (none under As sent): the bytes and the markers of that reading.
+                    row.Rescan(scan with
+                    {
+                        Uid = rendered.Uid,
+                        Value = value,
+                        DigitsOnly = rendered.Parsed?.DigitsOnly == true && input.Encoding == CardInputEncoding.Hex,
+                        UnusualLength = rendered.Parsed?.UnusualLength == true,
+                    });
+                }
+                else
+                {
+                    row.Rerender(value);
+                }
+
                 row.SetCheck(CheckOf(row, value));
             }
             else

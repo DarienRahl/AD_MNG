@@ -1597,11 +1597,17 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>
     /// The rows of a card plan that are a no-op (D13: the person already holds the card, in any format) are not cards the window
-    /// has yet to write (D14), as long as the row keeps that card for that attribute; any other outcome of a later plan of the row
-    /// counts it again.
+    /// has yet to write (D14), as long as the row keeps that card for that attribute (the row's choices, <em>Keep the old card
+    /// too</em> and <em>Store in the chosen format</em>, are not compared); any other outcome of a later plan of the row counts it
+    /// again. Nothing once the window is closed (<see cref="Dispose(bool)"/> cleared them).
     /// </summary>
     private void NoteHeldCards(ValueAssignmentRequest request, ChangePlan plan)
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         var objects = plan.Objects.Where(o => o.SourceRow is not null).GroupBy(o => o.SourceRow!.Value).ToDictionary(g => g.Key, g => g.First());
         foreach (var assignment in request.Assignments)
         {

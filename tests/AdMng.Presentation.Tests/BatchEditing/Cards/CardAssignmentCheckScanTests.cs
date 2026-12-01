@@ -515,6 +515,114 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task ItSendsDecimal_ThenUndo_ACardOfAStepReadAgainByUndo_KeepsTheBytesItRead()
+    {
+        // As above, but a fixed width of 10 lets Undo bring 10000000 back, read as decimal (2157352960). It keeps the bytes Undo
+        // read, so an input change back to hex leaves it as it is, as it does every other card (D8) – never the hex reading of
+        // its raw text (0000000016), which is another card.
+        using var w = await ReadAsDecimalThenUndoAsync("10000000", acceptOtherLengths: false, pane => pane.FixedWidth = 10);
+
+        Assert.Equal("2157352960", w.Jan.Scan?.Value);
+        Assert.NotNull(w.Jan.Scan?.Uid);
+        Assert.Null(w.Walk.Note);
+
+        await ApplyAsync(w, pane => pane.InputEncoding = CardInputEncoding.Hex);
+
+        Assert.Equal("2157352960", w.Jan.Scan?.Value);
+        Assert.Equal(["2157352960"], w.Walk.BuildAssignmentRequest().Assignments.Select(a => a.Value));
+    }
+
+    [Fact]
+    public async Task ItSendsDecimal_ThenUndo_ACardOfAStepReadAgainByUndo_HasTheMarkersOfThatReading()
+    {
+        // With other lengths accepted, 100000 read as hex is 3 bytes (Unusual length, Digits only); read as decimal it is
+        // 4 bytes, 00 01 86 A0 reversed = 2693136640 – 10 digits, too wide for 9. Undo reads it at a width of 10 as decimal:
+        // neither marker is left of the hex reading.
+        using var w = await ReadAsDecimalThenUndoAsync("100000", acceptOtherLengths: true, pane => pane.FixedWidth = 10);
+
+        Assert.Equal("2693136640", w.Jan.Scan?.Value);
+        Assert.Equal(4, w.Jan.Scan?.Uid?.Length);
+        Assert.False(w.Jan.Scan?.DigitsOnly);
+        Assert.False(w.Jan.Scan?.UnusualLength);
+        Assert.DoesNotContain("Unusual length", w.Jan.MarkerTexts);
+        Assert.DoesNotContain("Digits only", w.Jan.MarkerTexts);
+    }
+
+    [Fact]
+    public async Task ItSendsDecimal_ThenTheInputBackToHex_ThenUndo_ReadsTheCardAsHex_WithItsMarkers()
+    {
+        // The input is hex again when Undo brings 100000 back: it is read in the input of that moment, as hex (10 00 00 reversed
+        // is 16), with Digits only and Unusual length as for a scan, and it keeps those bytes through a later input change (D8).
+        using var w = await ReadAsDecimalThenUndoAsync("100000", acceptOtherLengths: true, pane =>
+        {
+            pane.FixedWidth = 10;
+            pane.InputEncoding = CardInputEncoding.Hex;
+        });
+
+        Assert.Equal("0000000016", w.Jan.Scan?.Value);
+        Assert.True(w.Jan.Scan?.DigitsOnly);
+        Assert.True(w.Jan.Scan?.UnusualLength);
+        Assert.Contains("Digits only", w.Jan.MarkerTexts);
+        Assert.Contains("Unusual length", w.Jan.MarkerTexts);
+
+        await ApplyAsync(w, pane => pane.InputEncoding = CardInputEncoding.Decimal);
+
+        Assert.Equal("0000000016", w.Jan.Scan?.Value);
+    }
+
+    /// <summary>
+    /// Decimal output, reversed, at a fixed width of 9: <paramref name="first"/> for Jan, replaced by 0BB2C300 (so only the step
+    /// Undo keeps holds it), two digits-only cards, <em>It sends decimal</em> – too wide for 9 read as decimal, the step keeps
+    /// the card without bytes – then <paramref name="change"/> applied in the settings pane and Undo three times.
+    /// </summary>
+    private static async Task<CardWalkHarness> ReadAsDecimalThenUndoAsync(string first, bool acceptOtherLengths, Action<CardSettingsDraftViewModel> change)
+    {
+        var w = await CardWalkHarness.CreateAsync(settings: s =>
+        {
+            s.Format.OutputEncoding = CardOutputEncoding.Decimal;
+            s.Format.ByteOrder = CardByteOrder.Reversed;
+            s.Format.Padding = CardDecimalPadding.Fixed;
+            s.Format.FixedWidth = 9;
+            s.Format.AcceptOtherLengths = acceptOtherLengths;
+        });
+        try
+        {
+            w.Scan(first);
+            Assert.Equal("000000016", w.Jan.Scan?.Value);
+            w.Walk.MakeCurrentCommand.Execute(w.Jan);
+            w.Scan("0BB2C300");
+            w.Walk.ReplaceCommand.Execute(null);
+            w.Scan("00000512");
+            w.Scan("00000513");
+            Assert.NotNull(w.Walk.Question);
+            await w.Walk.SendsDecimalCommand.ExecuteAsync(null);
+            await ApplyAsync(w, change);
+
+            w.Walk.UndoLastScanCommand.Execute(null);
+            w.Walk.UndoLastScanCommand.Execute(null);
+            w.Walk.UndoLastScanCommand.Execute(null);
+
+            Assert.Same(w.Jan, w.Walk.CurrentRow);
+            Assert.True(w.Jan.HasScan);
+            return w;
+        }
+        catch
+        {
+            w.Dispose();
+            throw;
+        }
+    }
+
+    private static async Task ApplyAsync(CardWalkHarness w, Action<CardSettingsDraftViewModel> change)
+    {
+        w.Walk.OpenSettingsCommand.Execute(null);
+        change(w.Walk.SettingsPane!);
+        Assert.Null(w.Walk.SettingsPane!.Error);
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        Assert.Null(w.Walk.SettingsPane);
+    }
+
+    [Fact]
     public async Task ItSendsDecimal_ChangesTheRows_BeforeTheSaveIsAwaited()
     {
         // The store holds the save as a slow disk would: the rows must already be read as decimal while it is awaited, so a

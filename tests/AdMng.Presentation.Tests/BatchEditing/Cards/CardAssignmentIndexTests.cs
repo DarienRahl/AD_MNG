@@ -190,6 +190,33 @@ public sealed class CardAssignmentIndexTests
     }
 
     [Fact]
+    public async Task AFailedReadOfThePeople_FollowsTheLanguage_WithItsRetry()
+    {
+        // The lasting failure of a read is built again in a new UI language, its error and Retry included (D15).
+        using var w = await CardWalkHarness.CreateAsync(initialize: false);
+        w.Session.BeforeOperation = op =>
+        {
+            if (IsPeopleRead(op))
+            {
+                throw new DirectoryException(DirectoryErrorKind.ServerUnavailable, "The server is down.");
+            }
+        };
+        await w.InitializeAsync();
+        Assert.Equal(PageStatusKind.Error, w.Walk.Status.Current.Kind);
+        Assert.StartsWith("Could not read the people", w.Walk.Status.Current.Message, StringComparison.Ordinal);
+
+        w.Harness.Localizer.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("pl-PL"));
+
+        var status = w.Walk.Status.Current;
+        Assert.Equal(PageStatusKind.Error, status.Kind);
+        Assert.StartsWith("Nie udało się odczytać osób", status.Message, StringComparison.Ordinal);
+        Assert.Contains("Wybierz Ponów, aby spróbować ponownie.", status.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Press Retry", status.Message, StringComparison.Ordinal);
+        Assert.Equal("Ponów", status.Action?.Label);
+        Assert.Same(w.Walk.RetryReadCommand, status.Action?.Command);
+    }
+
+    [Fact]
     public async Task StoppingTheIndexRead_GivesNotChecked_AndRetry()
     {
         using var w = await CardWalkHarness.CreateAsync(initialize: false);
