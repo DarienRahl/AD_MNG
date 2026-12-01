@@ -99,7 +99,9 @@ public class CsvImportPlannerTests
         Assert.Equal(3, searches.Count);
         Assert.Equal([50, 50, 20], searches.Select(s => s.Search!.Filter.Split("(employeeID=").Length - 1));
         Assert.Equal(120, plan.ExecutableCount);
-        Assert.Equal(120, progress.Values.Max());
+
+        // Every row is counted once and the counts arrive in order, so the last report is the total.
+        Assert.Equal(Enumerable.Range(1, 120), progress.Values);
     }
 
     [Fact]
@@ -345,5 +347,21 @@ public class CsvImportPlannerTests
         var table = Table("login;a;b\njan.kowalski;x;y\n");
 
         await Assert.ThrowsAsync<ArgumentException>(() => PlanAsync(table, Mapping("login", Attr.SamAccountName, ("a", Attr.Title), ("b", "TITLE"))));
+    }
+
+    [Fact]
+    public async Task APrintableStringValue_OutsideTheStrictSet_ButAscii_IsStillAccepted()
+    {
+        // The card walk checks PrintableString strictly (ValueRules, docs/dev/phase3-card-assignment.md D11);
+        // PlanValidation keeps its ASCII check for CSV import, batch edit and ChangePlanner.
+        var builder = new FakeDirectoryBuilder(timeProvider: _time, schema: FakeSchema.Create(cards: true));
+        builder.AddSampleCompany();
+        var table = Table("login;serial\njan.kowalski;AB_12*\n");
+
+        var plan = await new CsvImportPlanner(_time).PlanAsync(builder.Session, table, Mapping("login", Attr.SamAccountName, ("serial", Attr.SerialNumber)), null, null, Ct);
+
+        var jan = Assert.Single(plan.Objects);
+        Assert.False(jan.HasErrors);
+        Assert.Equal(["AB_12*"], Change(jan, Attr.SerialNumber).NewValues);
     }
 }

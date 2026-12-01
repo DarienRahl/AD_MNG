@@ -12,11 +12,12 @@ uruchamia całość w domenie **testowej**, a dopiero potem w produkcji.
   Instrukcja usługi Windows (gMSA, skrypt PowerShell, HTTP.sys, DPAPI-NG) dotyczy tylko wydania 0.2.0 i jest dostępna
   w [`WATCHDOG.md` z wersji 0.2.0](https://github.com/DarienRahl/AD_MNG/blob/v0.2.0/docs/WATCHDOG.md); od wydania
   0.3.0 usługa działa wyłącznie na Linuksie.
-- **Wersja.** Instrukcja opisuje wydanie **0.3.0**: pakiety `admng-watchdog` (jeden dla Debiana 12 i 13, z narzędziem
-  `admng-watchdog-keytab`) i `admng-openwec` (osobne kompilacje dla Debiana 12 i 13) oraz AD Manager 0.3.0 (okno
-  potwierdzenia certyfikatu, nowe sekcje zakładki Stan, podzakładka „Źródła i retencja”). Pliki pobierzesz z
-  [wydania v0.3.0](https://github.com/DarienRahl/AD_MNG/releases/tag/v0.3.0) (3.1). To **wersja zapoznawcza**: pakiety
-  przeszły testy instalacji na Debianie 12 i 13 oraz testy w laboratorium Samba AD (zmiana hasła i keytab, LDAP
+- **Wersja.** Instrukcja powstała dla wydania **0.3.0** i opisuje jego działanie; pakiety `admng-watchdog` (jeden dla
+  Debiana 12 i 13, z narzędziem `admng-watchdog-keytab`) i `admng-openwec` (osobne kompilacje dla Debiana 12 i 13) są
+  w każdym kolejnym wydaniu. Instaluj najnowsze wydanie ze strony
+  [Releases](https://github.com/DarienRahl/AD_MNG/releases) (3.1) – np. 0.16.0 usuwa awaryjne zakończenie usługi przy
+  zamykaniu połączenia LDAP – a na stacji administratora AD Managera z tego samego wydania. To **wersja zapoznawcza**:
+  pakiety przeszły testy instalacji na Debianie 12 i 13 oraz testy w laboratorium Samba AD (zmiana hasła i keytab, LDAP
   z szyfrowaniem GSSAPI, API z Kerberosem, OpenWEC, odczyt SYSVOL), ale **nie przeszły jeszcze pilotażu na kontrolerach
   Windows Server 2025 i 2022** – to rozdz. 7. Zacznij od domeny testowej.
 
@@ -519,8 +520,8 @@ Na Windows 11 doinstaluj RSAT (na Windows Server: `Install-WindowsFeature RSAT-A
     ForEach-Object { Add-WindowsCapability -Online -Name $_ }
 ```
 
-Zainstaluj AD Manager 0.3.0 (archiwum `AdMng-0.3.0-win-x64.zip` z wydania v0.3.0 – starsze wersje nie mają okna
-potwierdzenia certyfikatu Watchdoga). Loguj się na stacji kontem `CONTOSO\adm-jan`.
+Zainstaluj AD Managera z tego samego wydania co pakiety Watchdoga (archiwum `AdMng-<wersja>-win-x64.zip`; wersje starsze
+niż 0.3.0 nie mają okna potwierdzenia certyfikatu Watchdoga). Loguj się na stacji kontem `CONTOSO\adm-jan`.
 
 **Sprawdzenie:** `Get-ADDomain` działa na stacji; `nltest /sc_query:contoso.com` – `Trusted DC Connection Status
 Status = 0 0x0 NERR_Success`; po `ipconfig /registerdns` polecenie `Resolve-DnsName 10.0.20.15` (w sieci płaskiej:
@@ -2023,20 +2024,21 @@ Oczekiwane: na Debianie 13 `systemd-creds has-tpm2` odpowiada `yes` (kod 0) z wi
 ostatnie polecenie wypisuje `4`. Pakiet `admng-watchdog` przy instalacji (niżej) użyje wariantu „TPM2 + klucz hosta”,
 gdy maszyna ma TPM, a gdy to się nie uda – samego klucza hosta, i wypisze, którego wariantu użył i dlaczego.
 
-**Pakiety AdMng Watchdog.** Pobierz z [wydania v0.3.0](https://github.com/DarienRahl/AD_MNG/releases/tag/v0.3.0) pakiet
+**Pakiety AdMng Watchdog.** Pobierz z [najnowszego wydania](https://github.com/DarienRahl/AD_MNG/releases) pakiet
 usługi, pakiet OpenWEC dla swojej wersji Debiana i listę sum kontrolnych – na serwerze (konto root może łączyć się
 z Internetem, także po włączeniu zapory z 3.3) albo na PAW i dalej przez `scp`. Dla Debiana 12 w nazwie pakietu
 OpenWEC zamiast `deb13` wpisz `deb12`:
 
 ```bash
-install -d -m 0755 /var/tmp/admng-0.3.0 && cd /var/tmp/admng-0.3.0
-u=https://github.com/DarienRahl/AD_MNG/releases/download/v0.3.0
+v=0.16.1   # numer najnowszego wydania
+install -d -m 0755 /var/tmp/admng-$v && cd /var/tmp/admng-$v
+u=https://github.com/DarienRahl/AD_MNG/releases/download/v$v
 curl -fsSLO "$u/SHA256SUMS.txt"
-curl -fsSLO "$u/admng-watchdog_0.3.0-1_amd64.deb"
+curl -fsSLO "$u/admng-watchdog_${v}-1_amd64.deb"
 curl -fsSLO "$u/admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb"
 sha256sum --ignore-missing -c SHA256SUMS.txt
-apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb ./admng-watchdog_0.3.0-1_amd64.deb
-cd / && rm -r /var/tmp/admng-0.3.0
+apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb ./admng-watchdog_${v}-1_amd64.deb
+cd / && rm -r /var/tmp/admng-$v
 ```
 
 Oczekiwane: `sha256sum` wypisuje `OK` przy obu pakietach (przy `FAILED` niczego nie instaluj – pobierz pliki ponownie);
@@ -2053,8 +2055,8 @@ obie usługi), katalogi z właścicielami i trybami (5.1) oraz pliki konfiguracj
 `/etc/admng-watchdog/appsettings.json`, `krb5.conf`, `ldap.conf`, `smb-client.conf` i `/etc/openwec.conf.toml` (3.5,
 4.3, 5.2). Usługi `admng-watchdog` i `openwecd` są włączone, ale nie wystartują, dopóki nie ma keytabu (3.6); działają
 już tylko dwa timery: zmiana hasła konta usługi (do czasu keytabu niczego nie robi) i porządkowanie plików OpenWEC.
-**Sprawdzenie:** `dpkg -l admng-watchdog admng-openwec` – oba w stanie `ii`, wersja `0.3.0-1` i
-`0.3.0+git20260908.86de07f-1~deb13` (pliki w wydaniu mają w nazwie `.` i `-` zamiast `+` i `~`, bo GitHub zmienia
+**Sprawdzenie:** `dpkg -l admng-watchdog admng-openwec` – oba w stanie `ii`, wersja `<wersja>-1` (np. `0.16.1-1`)
+i `0.3.0+git20260908.86de07f-1~deb13` (pliki w wydaniu mają w nazwie `.` i `-` zamiast `+` i `~`, bo GitHub zmienia
 nazwy plików z takimi znakami; wersja pakietu się nie zmienia).
 
 ### 3.2 Konta administratorów i SSH
@@ -3208,7 +3210,7 @@ także zapytania DNS tego konta), a zdarzenia z DC nadal przychodzą (liczba wie
 
 ### 5.1 Co zainstalował pakiet
 
-Pakiet `admng-watchdog_0.3.0-1_amd64.deb` (3.1; jeden pakiet `amd64` dla Debiana 12 i 13; zależności: ASP.NET Core
+Pakiet `admng-watchdog_<wersja>-1_amd64.deb` (3.1; jeden pakiet `amd64` dla Debiana 12 i 13; zależności: ASP.NET Core
 Runtime 10.0 ≥ 10.0.13, `admng-openwec`, biblioteki MIT Kerberos i SASL GSSAPI, `libldap`, `smbclient`, `openssl`,
 systemd ≥ 252; zalecane: `chrony`, `krb5-user`, `nftables`, biblioteki tpm2-tss; konflikt z `gss-ntlmssp`):
 

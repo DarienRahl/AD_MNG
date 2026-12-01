@@ -10,18 +10,41 @@ public static partial class FakeSchema
 {
     public const string DefaultSchemaNamingContext = "CN=Schema,CN=Configuration,DC=contoso,DC=test";
 
-    public static SchemaCatalog Create(string schemaNamingContext = DefaultSchemaNamingContext) =>
-        CreateCore(schemaNamingContext, mailboxes: true);
+    /// <param name="schemaNamingContext">The schema naming context.</param>
+    /// <param name="bulkCreate">Adds the attributes of the bulk creation wizard (<c>FakeSchema.BulkCreate.cs</c>; opt-in).</param>
+    /// <param name="cards">Adds <c>serialNumber</c> on person for the card walk (<c>FakeSchema.Cards.cs</c>; opt-in).</param>
+    /// <param name="caseExactSerialNumber">With <paramref name="cards"/>: <c>serialNumber</c> is matched case-exactly.</param>
+    public static SchemaCatalog Create(
+        string schemaNamingContext = DefaultSchemaNamingContext,
+        bool bulkCreate = false,
+        bool cards = false,
+        bool caseExactSerialNumber = false) =>
+        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber);
 
-    private static SchemaCatalog CreateCore(string schemaNamingContext, bool mailboxes)
+    private static SchemaCatalog CreateCore(
+        string schemaNamingContext,
+        bool mailboxes,
+        bool bulkCreate = false,
+        bool cards = false,
+        bool caseExactSerialNumber = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaNamingContext);
         var attributes = CreateAttributes();
         attributes.AddRange(CreateWatchdogAttributes());
         attributes.AddRange(CreateGroupPolicyAttributes());
+        attributes.AddRange(CreatePublicKeyAttributes());
+        if (bulkCreate) { attributes.AddRange(CreateBulkCreateAttributes()); }
         var classes = CreateClasses(schemaNamingContext);
         ExtendForWatchdog(classes, schemaNamingContext);
         ExtendForGroupPolicy(classes, schemaNamingContext);
+        ExtendForPublicKey(classes, schemaNamingContext);
+        if (bulkCreate) { ExtendForBulkCreate(classes, schemaNamingContext); }
+        if (cards)
+        {
+            attributes.AddRange(CreateCardAttributes(caseExactSerialNumber));
+            ExtendForCards(classes);
+        }
+
         if (mailboxes)
         {
             attributes.AddRange(CreateMailboxAttributes());

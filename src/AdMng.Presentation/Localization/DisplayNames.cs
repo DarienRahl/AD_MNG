@@ -30,7 +30,7 @@ public static partial class DisplayNames
         Attr.HomeDirectory, Attr.HomeDrive, Attr.MemberOf, Attr.Member, Attr.GroupType, Attr.ManagedBy,
         Attr.DnsHostName, Attr.OperatingSystem, Attr.OperatingSystemVersion, Attr.Location, Attr.WhenCreated,
         Attr.WhenChanged, Attr.CanonicalName, Attr.DistinguishedName, Attr.ObjectClass, Attr.ObjectGuid, Attr.ObjectSid,
-        Attr.ProxyAddresses, Attr.ServicePrincipalName, Attr.AdminCount, Attr.PasswordExpiryComputed,
+        Attr.ProxyAddresses, Attr.ServicePrincipalName, Attr.AdminCount, Attr.PasswordExpiryComputed, Attr.SerialNumber,
     ];
 
     public static string ObjectKindKey(ObjectKind kind) => $"ObjectKind.{kind}";
@@ -51,6 +51,12 @@ public static partial class DisplayNames
     public static string AttributeKey(string ldapName) => $"Attribute.{ldapName}";
 
     public static string ThemeKey(ThemePreference theme) => $"Theme.{theme}";
+
+    public static string IconStyleKey(IconStylePreference style) => $"IconStyle.{style}";
+
+    public static string WindowBackgroundKey(WindowBackgroundPreference background) => $"WindowBackground.{background}";
+
+    public static string MotionKey(MotionPreference motion) => $"Motion.{motion}";
 
     /// <summary>"Connections.Color.Blue": the name of a connection colour (connect dialog, badge tool tip).</summary>
     public static string ConnectionColorKey(Connections.ConnectionColor color) => $"Connections.Color.{color}";
@@ -149,10 +155,24 @@ public static partial class DisplayNames
             return issue.Message;
         }
 
+        // F3 (docs/dev/phase3-bulk-create.md 2.5): {0} = the attribute's display name, {1}… = the arguments; missing
+        // arguments render empty (no text of 2.9 has more than 8 placeholders).
+        if (Core.Batch.Creation.BulkCreateIssueCodes.AttributeAndArguments.Contains(issue.Code))
+        {
+            var arguments = new object?[Math.Max(9, issue.Arguments.Count + 1)];
+            arguments[0] = issue.Attribute is null ? string.Empty : localizer.AttributeName(issue.Attribute, schema);
+            for (var i = 1; i < arguments.Length; i++)
+            {
+                arguments[i] = i - 1 < issue.Arguments.Count ? issue.Arguments[i - 1] : string.Empty;
+            }
+
+            return localizer.Format(key, arguments);
+        }
+
         var template = localizer[key];
         if (issue.Arguments.Count > 0 && template.Contains("{0}", StringComparison.Ordinal))
         {
-            return localizer.Format(key, [.. issue.Arguments]);
+            return localizer.Format(key, [.. LocalizedArguments(localizer, issue)]);
         }
 
         if (issue.Attribute is null)
@@ -163,4 +183,13 @@ public static partial class DisplayNames
 
         return localizer.Format(key, localizer.AttributeName(issue.Attribute, schema));
     }
+
+    /// <summary>
+    /// The arguments of an issue as its text shows them: the reading token of <see cref="IssueCodes.InUseOtherFormat"/>
+    /// (<c>decimal-reversed</c>, its fourth argument; docs/dev/phase3-card-assignment.md D13) in the UI language.
+    /// </summary>
+    private static IEnumerable<object?> LocalizedArguments(ILocalizer localizer, ValidationIssue issue) =>
+        issue.Code == IssueCodes.InUseOtherFormat
+            ? issue.Arguments.Select((argument, i) => i == 3 ? BatchEditing.Cards.CardWalkText.ReadingName(localizer, argument) : (object?)argument)
+            : issue.Arguments;
 }

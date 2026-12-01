@@ -771,7 +771,9 @@ All in `AdMng.Presentation.Correspondence`; `CorrespondenceViewModel : WindowVie
 - Pages: `Outlook` (`OutlookConnectionViewModel`), `Mailboxes` (`MailboxOwnersPageViewModel`), `Recipients` (`RecipientsPageViewModel`), `Message` (`MessagePageViewModel`), `Preview` (`PreviewPageViewModel`), `Send` (`SendPageViewModel`), `Responses` (`ResponsesPageViewModel`).
 - Commands: `ShowMailboxesCommand`, `HelpCommand` (report dialog with the Polish help text), `CloseCommand`.
 - `InitializeAsync`: load settings into pages, journal, signatures, template draft; apply the request (DNs → recipients from AD, or mailbox scope = selection + switch to Mailboxes); connect Outlook in the background (no modal error; status only).
-- `CanCloseAsync`: while sending asks to stop; saves `LastDraft` and options.
+- `CanCloseAsync` (the base class, V2b-5b): while sending asks the one question of every window that writes (`RunningWork`; *Stop and
+  close* is the Stop of the holder and the window closes after the run ended, *Don't close* keeps it - also when the send page is not
+  in front, `IHasPageStatusParts`; a send never continues in the background); then `CanCloseCoreAsync` saves `LastDraft` and options.
 - `OnSessionEnded`: AD actions disabled (`Recipients.CanUseDirectory=false`), Outlook sending continues to work.
 
 **`OutlookConnectionViewModel`**: `State` (`OutlookState { Unknown, Connecting, Connected, NotInstalled, Failed, NotSupported }`), `StateText` ("Outlook: połączono (2 konta)" …), `Accounts` (`ObservableCollection<OutlookAccount>`), `SelectedAccount` (after connecting: the account of the settings when the profile has it, else the profile's default – the current user's, else the first – so never empty while connected; that default is not saved as the operator's choice), `OnBehalfOf`, `Session` (internal), `ConnectCommand`, `CheckCommand` ("Sprawdź Outlooka" → diagnostics report incl. journal folder path, Downloads folder, signatures folder), `EnsureConnectedAsync()`; failures show the localized code text (`Correspondence.Outlook.{code}`).
@@ -1368,7 +1370,10 @@ differs from sections 1–13 or goes beyond them.
   `IsKnown`; AdMng.Outlook's codes come from it. `MessageTemplateImage.IsValidUpTo(long)`.
 - **Journal:** every file operation of every instance and process holds **`journal.lock`** (empty file opened with
   `FileShare.None`, an exclusive `flock` on Linux; 15 s timeout, retries every 5–25 ms) – .NET's `FileMode.Append` seeks
-  instead of `O_APPEND`, so concurrent writers overwrote each other. Appends still use `FileShare.ReadWrite` and flush at
+  instead of `O_APPEND`, so concurrent writers overwrote each other. The instances of one process (one per connection
+  window) take turns in the order they came first (`CorrespondenceJournal.ProcessQueue`, a ticket lock per lock file;
+  0.16.1): with only the polling, one instance whose threads appended back to back kept the file longer than the timeout
+  from the other on a slow Windows runner (CI of d9f35f11). Appends still use `FileShare.ReadWrite` and flush at
   once. The new key is protected before an old journal is moved aside (a host without a protector never moves it); an
   unreadable key also renames a journal that holds only its header. Added: `LockFileName`, `LockTimeout`, `LockPath`,
   `IsLoaded`; `AppendAsync` throws `InvalidOperationException` when the journal is not loaded. The section 2 amendment

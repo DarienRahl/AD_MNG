@@ -3,6 +3,7 @@ using AdMng.Core.Messaging;
 using AdMng.Watchdog.Contracts.Api;
 using AdMng.Watchdog.Testing.Certificates;
 using AdMng.Watchdog.Testing.Smtp;
+using MailKit.Security;
 using MimeKit;
 using static AdMng.Mail.Tests.MailTestData;
 
@@ -179,6 +180,25 @@ public class SmtpTransportTests
     }
 
     [Fact]
+    public async Task AReplyThatDoesNotComeOverTls_IsATimeout_NotAnInterruptedConnection()
+    {
+        // Over TLS the read timeout of MailKit's stream reaches the transport wrapped by SslStream (IOException). Only the
+        // unanswered command has the short timeout: the connection and its handshake are made with MailKit's own.
+        await using var server = new ScriptedSmtpServer(new ScriptedSmtpOptions { StartTlsCertificate = TestCertificates.Localhost });
+        server.Script = line => line.StartsWith("NOOP", StringComparison.OrdinalIgnoreCase) ? ScriptedSmtpServer.NoReply : null;
+        await server.StartAsync();
+        var certificate = new SmtpCertificatePolicy(SmtpCertificateCheck.PinnedSha256, TestCertificates.Sha256(TestCertificates.Localhost));
+        using var client = new EnvelopeSmtpClient { ServerCertificateValidationCallback = certificate.Validate };
+        await client.ConnectAsync("127.0.0.1", server.Port, SecureSocketOptions.StartTls, Token);
+        Assert.True(client.IsSecure);
+        client.Timeout = 1000;
+
+        var failure = SmtpFailureClassifier.Classify(await Assert.ThrowsAnyAsync<Exception>(() => client.NoOpAsync(Token)));
+
+        Assert.Equal((UserMessageDeliveryOutcome.Transient, "timeout"), (failure.Outcome, failure.Code));
+    }
+
+    [Fact]
     public void Classifier_UsesTheWatchdogCodesAndHints()
     {
         Assert.Equal(UserMessageDeliveryOutcome.Transient, SmtpFailureClassifier.ClassifyReply(421, "4.4.2 Timeout").Outcome);
@@ -187,5 +207,7 @@ public class SmtpTransportTests
         Assert.Equal(DeliveryHints.DirectSendRejected, SmtpFailureClassifier.ClassifyReply(550, "5.7.68 TenantInboundAttribution").Hint);
         Assert.Equal(UserMessageDeliveryOutcome.AuthenticationFailed, SmtpFailureClassifier.ClassifyAuthentication(504, "5.5.4 Unrecognized").Outcome);
         Assert.Equal("timeout", SmtpFailureClassifier.Classify(new TimeoutException()).Code);
+        Assert.Equal("timeout", SmtpFailureClassifier.Classify(new IOException("The read operation failed, see inner exception.", new TimeoutException())).Code);
+        Assert.Equal("io", SmtpFailureClassifier.Classify(new IOException("Unable to read data from the transport connection.")).Code);
     }
 }

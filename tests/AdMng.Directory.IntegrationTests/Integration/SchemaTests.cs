@@ -80,4 +80,31 @@ public sealed class SchemaTests(LabFixture lab)
         // Unknown attributes fall back to the LDAP name.
         Assert.Equal("noSuchAttributeXyz", schema.GetDisplayName("noSuchAttributeXyz", english));
     }
+
+    /// <summary>
+    /// The default attribute of the card walk (docs/dev/phase3-card-assignment.md D9, unit 1 as built): what the Samba lab
+    /// says about serialNumber. The guide speaks of property sets only after this read.
+    /// </summary>
+    [Fact]
+    public void SerialNumber_IsAMultiValuedPrintableString_AllowedOnUsers()
+    {
+        LabSettings.RequireLab();
+        var schema = lab.Admin.Schema;
+
+        var serial = schema.FindAttribute(Attr.SerialNumber);
+        Assert.NotNull(serial);
+        Assert.Equal(AttributeSyntax.PrintableString, serial.Syntax);
+        Assert.False(serial.IsSingleValued);
+        Assert.Equal(1, serial.RangeLower);
+        Assert.Equal(64, serial.RangeUpper);
+        Assert.False(serial.IsReadOnly);
+        Assert.False(serial.IsConfidential);
+        Assert.Contains(Attr.SerialNumber, schema.GetAllowedAttributes([ObjectClasses.User]), StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(Attr.SerialNumber, schema.GetAllowedAttributes(["inetOrgPerson"]), StringComparer.OrdinalIgnoreCase);
+
+        // Recorded facts of the lab: not indexed (searchFlags 0), in no property set (no attributeSecurityGUID), not in the GC.
+        Assert.False(serial.IsIndexed);
+        Assert.Null(serial.PropertySetGuid);
+        Assert.False(serial.IsInGlobalCatalog);
+    }
 }

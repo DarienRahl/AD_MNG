@@ -326,6 +326,45 @@ public sealed class CorrespondenceJournalTests : IDisposable
     }
 
     [Fact]
+    public void TheWindowsOfOneProcess_TakeTheJournalInTheOrderTheyCame()
+    {
+        // Two windows (instances) of one process: on a slow Windows runner the threads of one instance took the lock file
+        // back to back while the other instance's poll slept, until LockTimeout (CI of d9f35f11). The process queue in front
+        // of the file gives the turns in the order the callers came.
+        var queue = CorrespondenceJournal.ProcessQueue.For(Path.Combine(_journal.Folder, "queue-test.lock"));
+        var order = new List<int>();
+        queue.Enter();
+        var waiting = new List<Thread>();
+        for (var i = 1; i <= 5; i++)
+        {
+            var caller = i;
+            var issued = queue.Issued;
+            var thread = new Thread(() =>
+            {
+                queue.Enter();
+                lock (order)
+                {
+                    order.Add(caller);
+                }
+
+                queue.Exit();
+            }) { IsBackground = true };
+            thread.Start();
+            Assert.True(SpinWait.SpinUntil(() => queue.Issued == issued + 1, TimeSpan.FromSeconds(10)), $"caller {caller} came");
+            waiting.Add(thread);
+        }
+
+        Assert.Empty(order);
+        queue.Exit();
+        foreach (var thread in waiting)
+        {
+            Assert.True(thread.Join(TimeSpan.FromSeconds(10)));
+        }
+
+        Assert.Equal([1, 2, 3, 4, 5], order);
+    }
+
+    [Fact]
     public async Task ConcurrentAppends_FromSeveralWindowsAndThreads_AreAllKept()
     {
         await _journal.LoadAsync(Year, Ct);

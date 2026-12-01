@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -10,6 +11,7 @@ using AdMng.App.Infrastructure;
 using AdMng.App.Localization;
 using AdMng.App.Services;
 using AdMng.Presentation.BatchEditing;
+using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Localization;
 
 namespace AdMng.App.Views;
@@ -17,7 +19,8 @@ namespace AdMng.App.Views;
 /// <summary>
 /// Batch editor and CSV import (<see cref="BatchEditorViewModel"/>). Code-behind only where XAML cannot reach: the
 /// "Add operation" menu, the password boxes of password-reset operations (handed over as <see cref="PasswordBoxInput"/>),
-/// the CSV preview columns (one per column of the file) and Space to include/exclude the selected preview rows.
+/// the CSV preview columns (one per column of the file), Space to include/exclude the selected preview rows, and in Cards mode
+/// the live region of the card note on the steps after Edit (the keyboard of the card window is <see cref="Behaviors.CardScanInput"/>).
 /// </summary>
 public partial class BatchEditorWindow : Window, IDialogResultWindow
 {
@@ -37,6 +40,11 @@ public partial class BatchEditorWindow : Window, IDialogResultWindow
             csv.PropertyChanged += OnCsvImportChanged;
             BuildCsvPreviewColumns();
         }
+
+        if (viewModel.Cards is { } walk)
+        {
+            walk.PropertyChanged += OnCardsChanged;
+        }
     }
 
     public BatchEditorViewModel ViewModel { get; }
@@ -47,12 +55,20 @@ public partial class BatchEditorWindow : Window, IDialogResultWindow
     /// <summary>Completes when the view model finished loading (targets, samples, pre-planned preview).</summary>
     public Task Initialization => _lifecycle.Initialization;
 
+    /// <summary>How often the card note of the steps after Edit was announced (tests; counted also without a screen reader).</summary>
+    internal int CardsNoteAnnouncements { get; private set; }
+
     protected override void OnClosed(EventArgs e)
     {
         ViewModel.Operations.CollectionChanged -= OnOperationsChanged;
         if (ViewModel.CsvImport is { } csv)
         {
             csv.PropertyChanged -= OnCsvImportChanged;
+        }
+
+        if (ViewModel.Cards is { } walk)
+        {
+            walk.PropertyChanged -= OnCardsChanged;
         }
 
         // The boxes are gone with the window: the operations must not keep reading them.
@@ -177,6 +193,40 @@ public partial class BatchEditorWindow : Window, IDialogResultWindow
                 Header = new TextBlock { Text = headers[i], TextTrimming = TextTrimming.CharacterEllipsis },
                 DisplayMemberBinding = new Binding($"{nameof(CsvPreviewRow.Cells)}[{i}]") { Mode = BindingMode.OneWay },
             });
+        }
+    }
+
+    // ---- Cards mode -------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The walk's note on the steps after Edit (a card read there, D4) is a live region WPF does not announce by itself: it is
+    /// announced once the layout has shown it, as the card step announces its own notes.
+    /// </summary>
+    private void OnCardsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CardAssignmentViewModel.Note) && ViewModel.Cards?.Note is not null && !ViewModel.IsEditStep)
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, AnnounceCardsStepNote);
+        }
+    }
+
+    private void AnnounceCardsStepNote()
+    {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        UpdateLayout();
+        if (!CardsStepNoteText.IsVisible)
+        {
+            return;
+        }
+
+        CardsNoteAnnouncements++;
+        if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+        {
+            UIElementAutomationPeer.CreatePeerForElement(CardsStepNoteText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
     }
 

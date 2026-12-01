@@ -1,5 +1,63 @@
 admng-watchdog (@VERSION@) unstable; urgency=medium
 
+  * No change in what the service does and no database migration.
+  * Rebuilt for AD Manager 0.16.1, a fix release of 0.16.0 (the PowerShell
+    window, the Group Policy windows, the object list, the account and
+    computer reviews, the bulk account wizard and Korespondencja – AD Manager
+    features that do not use the service). The shared LDAP connection pool now
+    also turns a single request away from a connection that broke after the
+    request passed the connection's request gate, and sends it on another
+    connection to the same domain controller. On Linux a connection carries
+    one request at a time, and a request whose connection fails or that gets
+    no answer in time marks its connection broken before the next one can take
+    it, so the service meets that case only in a narrow race: when the late
+    answer to a search that exceeded its time limit arrives just as the
+    service drops that connection, a single-object read waiting for it now
+    goes out on another connection instead of the dropped one; a page of a
+    paged search still goes out on it, as before.
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Mon, 30 Nov 2026 11:24:38 +0000
+
+admng-watchdog (0.16.0-1) unstable; urgency=medium
+
+  * The service no longer aborts with SIGABRT or SIGSEGV (exit code 134 or
+    139: the .NET LDAP library freed the same memory twice) or hangs when
+    it closes an LDAP session – on stop, restart or package upgrade, or
+    after a transient domain controller error – while another job is
+    receiving a search result. A connection is now closed only after the
+    request running on it has ended. No database migration.
+  * A signal that interrupts libldap's wait for an answer no longer ends
+    the LDAP connection with "server down" (LDAP 81); the wait goes on.
+  * Rebuilt for AD Manager 0.16.0 (the interface renewal and the read-only
+    PowerShell window – AD Manager features that do not use the service).
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Wed, 25 Nov 2026 12:00:00 +0000
+
+admng-watchdog (0.15.0-1) unstable; urgency=medium
+
+  * No change in how the service works and no database migration.
+  * Rebuilt for AD Manager 0.15.0 (creating multiple accounts from a pasted
+    sheet and the read-only AD CS overview – AD Manager features that do not
+    use the service). The certificate template flag names in change
+    notifications now come from the shared AD CS flag table; the names and
+    their order are unchanged.
+  * debian/copyright declares the Apache-2.0 license of the project.
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Tue, 10 Nov 2026 09:00:00 +0000
+
+admng-watchdog (0.14.0-1) unstable; urgency=medium
+
+  * No change in how the service works and no database migration.
+  * Rebuilt for AD Manager 0.14.0 (GPO settings search, copying settings
+    and the GPO cleanup advisor – AD Manager features that do not use the
+    service). The shared Group Policy Preferences parser now enumerates
+    items through one method; the content snapshots it produces are
+    unchanged.
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Mon, 09 Nov 2026 08:00:00 +0000
+
+admng-watchdog (0.13.0-1) unstable; urgency=medium
+
   * No change in how the service works and no database migration.
   * Rebuilt for AD Manager 0.13.0 (stabilization and pilot readiness: the
     environment readiness check and the problem report are AD Manager

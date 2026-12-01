@@ -100,8 +100,34 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
     public Task<bool> ConfirmAsync(string title, string message, bool destructive) =>
         ShowMessageAsync(MessageDialogViewModel.Confirmation(title, message, destructive, _localizer));
 
+    /// <remarks>After <see cref="MarkClosed"/> nothing is shown and the answer is No.</remarks>
+    public async Task<ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive)
+    {
+        var dialog = MessageDialogViewModel.ConfirmationWithAlternative(title, message, alternative, destructive, _localizer);
+        return ConfirmAnswerOf(await ShowMessageAsync(dialog).ConfigureAwait(true), dialog.Answer);
+    }
+
+    /// <summary>
+    /// The answer of a confirmation with an alternative (<see cref="MessageDialogViewModel.ConfirmationWithAlternative"/>):
+    /// No when the dialog closed without confirming (No, Enter, Esc, the title bar's close button), Alternative for its third
+    /// button, otherwise Yes.
+    /// </summary>
+    /// <param name="confirmed">A confirming button closed the dialog (its result is true).</param>
+    /// <param name="answer">Which one: the third button is <see cref="CloseAnswer.CloseAndContinue"/>.</param>
+    internal static ConfirmAnswer ConfirmAnswerOf(bool confirmed, CloseAnswer answer) =>
+        !confirmed ? ConfirmAnswer.No
+        : answer == CloseAnswer.CloseAndContinue ? ConfirmAnswer.Alternative
+        : ConfirmAnswer.Yes;
+
     public Task<bool> ConfirmTypedAsync(string title, string message, string expectedText) =>
         ShowMessageAsync(MessageDialogViewModel.TypedConfirmation(title, message, expectedText, _localizer));
+
+    /// <remarks>After <see cref="MarkClosed"/> nothing is shown and the answer is "Don't close".</remarks>
+    public async Task<CloseAnswer> AskCloseAsync(string title, string message, bool canContinue)
+    {
+        var dialog = MessageDialogViewModel.CloseQuestion(title, message, canContinue, _localizer);
+        return await ShowMessageAsync(dialog).ConfigureAwait(true) ? dialog.Answer : CloseAnswer.KeepOpen;
+    }
 
     // ---- Dialogs of this wave ---------------------------------------------------------------------------------
 
@@ -261,6 +287,34 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
     });
 
     public Task ShowSettingsAsync() => OnUiThreadAsync(_tools.ShowSettings);
+
+    // ---- PowerShell, track R, stage R1 (modeless; the window is one per connection window, a grid is one per Out-AdmGrid) ----
+    public Task ShowPowerShellAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowPowerShell();
+        return true;
+    });
+
+    public async Task ShowPowerShellGridAsync(Core.PowerShell.PowerShellGridTable table, Action? closed = null)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var shown = await OnUiThreadAsync(() =>
+        {
+            var window = _tools.ShowPowerShellGrid(table);
+            if (closed is not null)
+            {
+                // The PowerShell window counts its open grids (at most ten at a time): a closed grid frees its place.
+                window.Closed += (_, _) => closed();
+            }
+
+            return true;
+        }).ConfigureAwait(true);
+        if (!shown)
+        {
+            // The connection window is closing and no grid was shown: nothing holds a place.
+            closed?.Invoke();
+        }
+    }
 
     // ---- Problem report, Pomoc → Zgłoś problem… (modeless, one window) ----
     public Task ShowProblemReportAsync() => OnUiThreadAsync(() =>

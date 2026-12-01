@@ -22,7 +22,12 @@ internal static class MailTestData
         Language = MessageLanguage.Polish,
     };
 
-    /// <summary>STARTTLS required, the pinned test certificate of 127.0.0.1, no authentication.</summary>
+    /// <summary>
+    /// STARTTLS required, the pinned test certificate of 127.0.0.1, no authentication, the product's timeout (60 s). No test
+    /// here is about the timeout. With 10 s the first TLS connection of the process failed on the Windows runner (four test
+    /// projects side by side on four processors, run 46613558397) in the read of the reply to the EHLO after STARTTLS - the
+    /// read that also waits for the server to finish its TLS 1.3 handshake (on Windows Schannel's work in LSASS).
+    /// </summary>
     public static DirectSmtpOptions Options(int port, SmtpTlsMode tls = SmtpTlsMode.StartTlsRequired, SmtpAuthentication auth = SmtpAuthentication.None) => new()
     {
         Host = "127.0.0.1",
@@ -33,6 +38,6 @@ internal static class MailTestData
         Authentication = auth,
         UserName = auth == SmtpAuthentication.Basic ? "helpdesk" : null,
         LocalDomain = "admng.contoso.test",
-        Timeout = TimeSpan.FromSeconds(10),
+        Timeout = TimeSpan.FromSeconds(60),
     };
 }

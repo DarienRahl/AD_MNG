@@ -138,7 +138,9 @@ still never an attachment), the HTML is checked by the shared sanitizer and may 
   app registration and token cache and does not fit cleanly – Exchange Online goes through the Watchdog (U1b).
 * *Testuj połączenie*: connect, TLS, EHLO capabilities, authentication – result with stage, code and hint.
 * Failures are classified like the Watchdog's `SmtpErrorClassifier` (same codes `smtp.<status>[.<enhanced>]`, `auth`,
-  `tls`, `timeout`, `socket.*`, `io`, and the same hint keys incl. 5.7.139 / 5.7.30 / 5.7.68).
+  `tls`, `timeout`, `socket.*`, `io`, and the same hint keys incl. 5.7.139 / 5.7.30 / 5.7.68). One difference: a reply
+  that does not come over STARTTLS or implicit TLS is `timeout` too – SslStream hands MailKit's read timeout on as an
+  `IOException` around the `TimeoutException`, which the service still reports as `io`.
 
 ## 7. Transport contract (for U1b)
 
@@ -190,7 +192,9 @@ mode, inputs, recipients list with *Dodaj…* / *Usuń*, library menu: save as, 
 (filter, list with include check boxes, details of the selected message, *Wyślij wiadomość testową do mnie*,
 *Wyślij*), **Wysyłka / raport** (progress, *Przerwij*, report list, *Ponów nieudane*, *Eksportuj CSV…*). The SMTP
 password box appears only when the authentication needs it and no password is cached. Closing the window while sending
-asks to stop.
+asks the one question of every window that writes (V2b-5b, `RunningWork`, labelled answers since D-A): *Stop and close* stops the run
+after the message it is at and the window closes after the run ended; *Don't close* keeps both (a send never continues in the
+background).
 
 Settings window: a new tab *Wiadomości e-mail* (sender, reply-to, CC, test address, language, rate, daily limit,
 threshold, allowed domains, transport choice, SMTP host/port/TLS/certificate/authentication/user name, test buttons).

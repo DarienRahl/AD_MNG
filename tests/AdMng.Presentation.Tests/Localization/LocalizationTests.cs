@@ -59,12 +59,16 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<ObjectKind>().Select(DisplayNames.ObjectKindKey));
         keys.AddRange(Enum.GetValues<DirectoryErrorKind>().Select(DisplayNames.ErrorKindKey));
         keys.AddRange(typeof(IssueCodes).GetFields().Where(f => f.IsLiteral).Select(f => DisplayNames.IssueKey((string)f.GetRawConstantValue()!)));
+        keys.AddRange(Core.Cards.CardIssueCodes.All.Select(DisplayNames.IssueKey));
         keys.AddRange(Enum.GetValues<IssueSeverity>().Select(DisplayNames.IssueSeverityKey));
         keys.AddRange(DisplayNames.UacFlags.Select(DisplayNames.UacFlagKey));
         keys.AddRange(Enum.GetValues<GroupScope>().Select(DisplayNames.GroupScopeKey));
         keys.AddRange(DisplayNames.NamedGroupScopes.SelectMany(s => new[] { DisplayNames.GroupTypeKey(true, s), DisplayNames.GroupTypeKey(false, s) }));
         keys.AddRange(DisplayNames.CommonAttributes.Select(DisplayNames.AttributeKey));
         keys.AddRange(Enum.GetValues<ThemePreference>().Select(DisplayNames.ThemeKey));
+        keys.AddRange(Enum.GetValues<IconStylePreference>().Select(DisplayNames.IconStyleKey));
+        keys.AddRange(Enum.GetValues<WindowBackgroundPreference>().Select(DisplayNames.WindowBackgroundKey));
+        keys.AddRange(Enum.GetValues<MotionPreference>().Select(DisplayNames.MotionKey));
         keys.AddRange(Enum.GetValues<AuthenticationMode>().Select(DisplayNames.AuthenticationKey));
         keys.AddRange(Enum.GetValues<TransportSecurity>().Select(DisplayNames.SecurityKey));
         keys.AddRange(Enum.GetValues<SearchScope>().Select(DisplayNames.ScopeKey));

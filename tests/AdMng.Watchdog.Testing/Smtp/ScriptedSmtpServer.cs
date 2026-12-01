@@ -10,12 +10,16 @@ namespace AdMng.Watchdog.Testing.Smtp;
 /// A raw, scriptable SMTP server on 127.0.0.1 for the error and protocol paths a real server library hides (spec 22.2):
 /// scripted replies per command (421/451/452, 535 5.7.139, 550 5.7.68, 552 …), XOAUTH2 (the AUTH payload is recorded),
 /// servers without 8BITMIME. <see cref="Script"/> gets every command line (and <see cref="EndOfData"/> after a DATA body)
-/// and returns a reply to override the default, or null. Everything stays in memory.
+/// and returns a reply to override the default, <see cref="NoReply"/>, or null. Everything stays in memory.
 /// </summary>
 public sealed class ScriptedSmtpServer : IAsyncDisposable
 {
     /// <summary>Passed to the script after the DATA body was received.</summary>
     public const string EndOfData = "<END-OF-DATA>";
+
+    /// <summary>Returned by the script for a command line: the server sends nothing and reads the next line (a server that
+    /// stopped answering).</summary>
+    public const string NoReply = "<NO-REPLY>";
 
     private readonly ScriptedSmtpOptions _options;
     private readonly Lock _gate = new();
@@ -143,6 +147,11 @@ public sealed class ScriptedSmtpServer : IAsyncDisposable
             var verb = line.Split(' ', 2)[0].ToUpperInvariant();
             if (Script(line) is { } scripted)
             {
+                if (scripted == NoReply)
+                {
+                    continue;
+                }
+
                 await WriteAsync(stream, scripted, cancellationToken).ConfigureAwait(false);
                 if (verb == "QUIT" || scripted.StartsWith("421", StringComparison.Ordinal))
                 {

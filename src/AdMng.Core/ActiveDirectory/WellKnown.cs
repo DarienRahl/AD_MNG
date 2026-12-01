@@ -81,6 +81,9 @@ public static class Attr
     public const string EmployeeType = "employeeType";
     public const string ThumbnailPhoto = "thumbnailPhoto";
 
+    /// <summary>Multi-valued PrintableString (1..64) on person: the default attribute of the card walk (docs/dev/phase3-card-assignment.md D9).</summary>
+    public const string SerialNumber = "serialNumber";
+
     // Account (ADUC Account / Profile tabs)
     public const string UserAccountControl = "userAccountControl";
     public const string UserAccountControlComputed = "msDS-User-Account-Control-Computed";

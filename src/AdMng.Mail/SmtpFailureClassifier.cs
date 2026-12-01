@@ -26,6 +26,9 @@ public static partial class SmtpFailureClassifier
         return exception switch
         {
             TimeoutException => new UserMessageDelivery(UserMessageDeliveryOutcome.Transient, "timeout"),
+            // Over STARTTLS or implicit TLS the timeout of MailKit's stream reaches here wrapped by SslStream ("The read
+            // operation failed"): the server stopped answering, the connection was not interrupted.
+            IOException { InnerException: TimeoutException } => new UserMessageDelivery(UserMessageDeliveryOutcome.Transient, "timeout"),
             SmtpCommandException command => ClassifyReply((int)command.StatusCode, command.Message),
             SslHandshakeException => new UserMessageDelivery(UserMessageDeliveryOutcome.TransportFailed, "tls", Hint: certificateHint ?? DeliveryHints.CertificateUntrusted),
             System.Security.Authentication.AuthenticationException => new UserMessageDelivery(UserMessageDeliveryOutcome.TransportFailed, "tls", Hint: certificateHint ?? DeliveryHints.CertificateUntrusted),
