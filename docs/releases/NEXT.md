@@ -81,10 +81,10 @@ Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/do
   obok starej. Karta, którą osoba już ma w innym formacie, jest *Już ma*; *Zapisz w wybranym formacie* przepisuje ją.
 - **Zapis, cofnięcie, zamknięcie.** *Podgląd* pokazuje zmiany z uwagami w filtrze *Ostrzeżenia*, potem *Wykonaj*, *Ponów
   nieudane* i *Cofnij* całej partii jak w edytorze zbiorczym – każdy zapis tylko wtedy, gdy wartości odczytane przez plan
-  się nie zmieniły (inna wartość, którą ktoś w międzyczasie dodał, zostaje obok karty). Zamknięcie okna z kartami, które
-  nie zostały zapisane, pyta (*Najpierw wyeksportuj listę*); *Eksportuj listę…* zapisuje nazwiska, loginy i niezapisane
-  numery kart do pliku CSV (plik zawiera numery kart – chroń go jak dane systemu kontroli dostępu). Po zakończeniu sesji
-  okna osoby i skany zostają widoczne do eksportu.
+  się nie zmieniły (w atrybucie wielowartościowym, np. `serialNumber`, inna wartość, którą ktoś w międzyczasie dodał,
+  zostaje obok karty). Zamknięcie okna z kartami, które nie zostały zapisane, pyta (*Najpierw wyeksportuj listę*);
+  *Eksportuj listę…* zapisuje nazwiska, loginy i niezapisane numery kart do pliku CSV (plik zawiera numery kart – chroń
+  go jak dane systemu kontroli dostępu). Po zakończeniu sesji okna osoby i skany zostają widoczne do eksportu.
 - **Nic nie trafia na dysk** poza plikiem, który sam wyeksportujesz. Numery kart, zdjęcia i lista osób istnieją tylko w
   pamięci okna i znikają z nim; ustawienia zapamiętują wyłącznie wybory – atrybut, formaty, dźwięki, przerwę między
   znakami odczytu – nigdy numerów kart.

@@ -1117,15 +1117,15 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   the pilot. "Persons" is spelled out as users, inetOrgPerson and contacts (`objectCategory=person`, D12). The security
   wording is section 4's, followed by the lab's findings (no property set, not indexed, not in the GC) as not yet
   confirmed on Windows AD. `DOC_NAMES` has the pair; the entry in the list at the top of `CLAUDE.md` was left to the owner
-  (this unit did not change `CLAUDE.md`). The README pair has its bullet after *Mail (Exchange)*. The PILOT pair got a
-  card reader row in its environment table and the scenarios A12–A17 in 3.1 – the check scan with *Compare with a
-  stored card* and ten users (A12), the duplicate check (A13), the corrections and stray reads (A14), the undo of the
-  batch (A15), the RDP timing (A16), the read time (A17) – followed by a block of what only Windows domain controllers
-  settle: who can read `serialNumber` and its property set, the case of its equality matching (the informational item
-  above), the TWN4 setting names. `NEXT.md`: the guide
-  link replaced unit 4a's TODO, and four bullets under *Znane ograniczenia* cover the list above; the section's general
-  TODO stays for the release, which may bring other features. `docs/dev/README.md` lists this note under the notes of
-  what is built.
+  (this unit did not change `CLAUDE.md`). The README pair has its bullet after *Mail (Exchange)* and a row in its
+  *Documentation* table. The PILOT pair got a card reader row in its environment table and the scenarios A12–A17 in 3.1
+  – the check scan with *Compare with a stored card* and ten users (A12), the duplicate check (A13), the corrections and
+  stray reads (A14), the undo of the batch (A15), the RDP timing (A16), the read time (A17) – followed by a block of what
+  only Windows domain controllers and the reader settle: who can read `serialNumber` and its property set, the case of
+  its equality matching (the informational item above), and the TWN4 setting names in Elatec's tool. `NEXT.md`: the
+  guide link replaced unit 4a's TODO, and four bullets under *Znane ograniczenia* cover the list above; the section's
+  general TODO stays for the release, which may bring other features. `docs/dev/README.md` lists this note under the
+  notes of what is built.
 
 ## 5. Tests
 

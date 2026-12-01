@@ -84,8 +84,8 @@ Samba lab with one domain in the forest cannot settle this; details:
 - an OU administrator with delegated permissions but without the right to reset passwords – the stop after the first
   account (scenario A9).
 
-**Assigning cards – to be confirmed on Windows domain controllers** (A12–A17 need a card reader; the Samba lab cannot
-settle this; details: [CARDS.md, chapter 10](CARDS.md#10-limitations-and-pilot)):
+**Assigning cards – to be confirmed on Windows domain controllers and with the reader** (A12–A17 need a card reader;
+the Samba lab cannot settle this; details: [CARDS.md, chapter 10](CARDS.md#10-limitations-and-pilot)):
 
 - who can read `serialNumber`: `Get-ADUser <account> -Properties serialNumber` with an ordinary user account, and whether
   the attribute belongs to a property set (`attributeSecurityGUID` of `CN=Serial-Number` in the schema); in the Samba lab

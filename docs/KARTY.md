@@ -55,7 +55,7 @@ dokumentacją Elateca; potwierdzi je pilotaż (rozdział 10). Co każde ustawien
 | Odwrócona kolejność bajtów | *Kolejność bajtów*: *Odwrócona* zapisuje z powrotem kolejność karty; *Tak jak odczytano* zapisuje odwrócony numer | sprawdzanie duplikatów znajduje kartę w obu kolejnościach (rozdział 8) |
 | Cały UID (zalecany) | – | długości 4, 7 i 10 bajtów są przyjmowane; inne są odrzucane (*Liczba bajtów: 5 – to nie jest długość UID karty MIFARE; sprawdź ustawienia wyjścia czytnika*), chyba że włączysz *Akceptuj inne długości* |
 | Stałe 32 bity | – | obcinają 7-bajtowe UID; okno ostrzega, gdy w jednym przejściu są karty 4- i 7-bajtowe |
-| Zapis szesnastkowy bez zer wiodących | – | czytnik, który wysyła 3 bajty, jest odrzucany – zostaw zera wiodące |
+| Zapis szesnastkowy bez zer wiodących | – | jedna brakująca cyfra zero jest uzupełniana (`4A1B2C3` jest czytane jako `04A1B2C3`), ale UID, który zaczyna się bajtem `00`, przychodzi za krótki (4-bajtowy jako 3 bajty) i jest odrzucany – zostaw zera wiodące |
 | Przedrostek albo przyrostek (np. `ID:`) | *Przedrostek do usunięcia*, *Przyrostek do usunięcia* | dokładny tekst, najwyżej 16 znaków; wiersz bez niego jest odrzucany. Lepiej: bez przedrostka w czytniku |
 | Enter (zalecany) albo Tab po numerze | – | Enter albo Tab, który przychodzi w ciągu 150 ms (przyrostek w rodzaju Enter+Tab), jest pomijany |
 | Bez końca wiersza | *Kończ wiersz po przerwie* | 300 ms ciszy kończy wiersz; bez tego okno mówi *Czytnik nie wysyła końca wiersza* |
@@ -93,7 +93,7 @@ kroku uruchamia je zawsze, gdy nie jest otwarte pytanie, panel ustawień ani pol
 
 Po lewej okno pokazuje duże **bieżącą osobę** – nazwisko, nazwę logowania, dział, stanowisko i zdjęcie (`thumbnailPhoto`,
 gdy jest) – pod nią pole skanowania (*Numer karty*), notatkę *Gotowy – zeskanuj kartę: Jan Kowalski* i wiersz
-**Ostatnia: 04A1B2C3 → Jan Kowalski (3 z 50)** z poleceniem *Cofnij*. Po prawej jest lista *Osoby* (*Lp.*, *Stan*,
+**Ostatnia: 04A1B2C3 → Jan Kowalski (3 z 12)** z poleceniem *Cofnij*. Po prawej jest lista *Osoby* (*Lp.*, *Stan*,
 *Osoba*, *Nazwa logowania*, *Dział*, *Karta*, *Uwagi*), a pod nią szczegóły zaznaczonego wiersza. Wiersz stanu mówi
 *12 osób: 7 zeskanowanych kart, 1 wymaga uwagi, 4 pozostały*.
 
@@ -195,7 +195,7 @@ kontroli dostępu, który bierze karty z AD, nadal by ją wpuszczał.
   nich została w międzyczasie zmieniona albo usunięta albo ktoś w międzyczasie dodał tę samą kartę w tej samej postaci,
   zapis kończy się konfliktem i niczego nie nadpisuje, a **Ponów nieudane** planuje go ponownie. Inna wartość, którą
   ktoś w międzyczasie dodał do atrybutu wielowartościowego (`serialNumber`), nie jest usuwana – zostaje obok karty, a
-  zapis się udaje.
+  zapis się udaje; w atrybucie jednowartościowym taka wartość kończy zapis konfliktem.
 - **Cofnij** w wynikach zdejmuje karty pod tym samym warunkiem: woli się nie udać, niż usunąć wartość, którą ktoś zapisał
   później; wartości dodane przez innych zostają.
 - **Wstecz** z wyników wraca do przejścia, które ponownie odczytuje bieżące wartości i karty już przypisane: zapisane

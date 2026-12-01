@@ -82,8 +82,8 @@ domeną w lesie tego nie rozstrzygną; szczegóły:
 - logowanie nowym kontem przez inny kontroler przed zakończeniem replikacji;
 - administrator OU z delegowanymi uprawnieniami bez prawa resetu hasła – zatrzymanie po pierwszym koncie (scenariusz A9).
 
-**Przypisywanie kart – do potwierdzenia na kontrolerach Windows** (A12–A17 wymagają czytnika kart; laboratorium Samba
-tego nie rozstrzygnie; szczegóły: [KARTY.md, rozdział 10](KARTY.md#10-ograniczenia-i-pilotaż)):
+**Przypisywanie kart – do potwierdzenia na kontrolerach Windows i z czytnikiem** (A12–A17 wymagają czytnika kart;
+laboratorium Samba tego nie rozstrzygnie; szczegóły: [KARTY.md, rozdział 10](KARTY.md#10-ograniczenia-i-pilotaż)):
 
 - kto może odczytać `serialNumber`: `Get-ADUser <konto> -Properties serialNumber` zwykłym kontem użytkownika, i czy
   atrybut należy do zestawu właściwości (`attributeSecurityGUID` obiektu `CN=Serial-Number` w schemacie); w laboratorium

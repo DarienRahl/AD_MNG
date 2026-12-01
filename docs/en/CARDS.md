@@ -56,7 +56,7 @@ program (*Settings…*, chapter 5):
 | Reversed byte order | *Byte order*: *Reversed* stores the card's order again; *As read* stores the reversed number | the duplicate check finds a card in either order (chapter 8) |
 | The whole UID (recommended) | – | 4, 7 and 10 bytes are accepted; other lengths are rejected (*5 bytes – not a MIFARE UID length; check the reader's output settings*) unless *Accept other lengths* is on |
 | A fixed 32-bit output | – | cuts 7-byte UIDs; the window warns when cards of 4 and 7 bytes are mixed in one walk |
-| Hex without leading zeros | – | a reader that sends 3 bytes is rejected – keep the leading zeros |
+| Hex without leading zeros | – | one missing zero digit is put back (`4A1B2C3` is read as `04A1B2C3`), but a UID that starts with the byte `00` comes up short (a 4-byte UID as 3 bytes) and is rejected – keep the leading zeros |
 | A prefix or suffix (e.g. `ID:`) | *Prefix to remove*, *Suffix to remove* | exact text, at most 16 characters; a line without it is rejected. Better: no prefix in the reader |
 | Enter (recommended) or Tab after the number | – | an Enter or Tab that follows within 150 ms (a suffix such as Enter+Tab) is dropped |
 | No line end | *End lines after a pause* | 300 ms of silence ends the line; without it the window says *The reader sends no line end* |
@@ -94,7 +94,7 @@ whenever no question, settings pane or typed entry is open.
 
 On the left the window shows the **current person** large – name, logon name, department, job title and the photo
 (`thumbnailPhoto`, when there is one) – then the scan box (*Card number*), the note *Ready – scan the card of Jan
-Kowalski* and the line **Last: 04A1B2C3 → Jan Kowalski (3 of 50)** with *Undo*. On the right is the list of *People*
+Kowalski* and the line **Last: 04A1B2C3 → Jan Kowalski (3 of 12)** with *Undo*. On the right is the list of *People*
 (*No.*, *State*, *Person*, *Logon name*, *Department*, *Card*, *Notes*) and, under it, the details of the selected row. The
 status line says *12 people: 7 cards scanned, 1 needs attention, 4 left*.
 
@@ -189,7 +189,8 @@ system that takes its cards from AD would otherwise still let it in.
   you confirm by typing. Each person's write is a compare-and-swap of the values the plan read: if one of them was
   changed or removed meanwhile, or the card itself was added meanwhile in the same form, the write fails as a conflict
   instead of overwriting anything, and **Retry failed** plans it again. A different value someone added meanwhile to a
-  multi-valued attribute (`serialNumber`) is not removed – it stays next to the card, and the write succeeds.
+  multi-valued attribute (`serialNumber`) is not removed – it stays next to the card, and the write succeeds; in a
+  single-valued attribute such a value makes the write fail as a conflict.
 - **Undo** in the results takes the cards back, under the same condition: it fails rather than remove a value someone else
   wrote since; values others added stay.
 - **Back** from the results returns to the walk, which reads the current values and the assigned cards again: the written
