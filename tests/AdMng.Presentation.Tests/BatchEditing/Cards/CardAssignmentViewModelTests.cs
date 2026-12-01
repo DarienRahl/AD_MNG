@@ -390,6 +390,31 @@ public sealed class CardAssignmentViewModelTests
     }
 
     [Fact]
+    public async Task MoveItHere_EndsWithAnotherCurrentPerson_OrWithTheHoldersCard()
+    {
+        // The offer is for the person current when it was made, and moves the card the holder has then.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Scan(CardB);
+        w.Scan(CardA);
+
+        w.Walk.MakeCurrentCommand.Execute(w.Grazyna);
+
+        Assert.False(w.Walk.MoveItHereCommand.CanExecute(null));
+        Assert.Null(w.Walk.Note);
+        w.Walk.MakeCurrentCommand.Execute(w.Malgorzata);
+        w.Scan(CardA);
+        Assert.True(w.Walk.MoveItHereCommand.CanExecute(null));
+
+        w.Walk.RemoveCardCommand.Execute(w.Jan);
+
+        Assert.False(w.Walk.MoveItHereCommand.CanExecute(null));
+        w.Walk.MoveItHereCommand.Execute(null);
+        Assert.False(w.Malgorzata.HasScan);
+        Assert.False(w.Jan.HasScan);
+    }
+
+    [Fact]
     public async Task ALineAtTypingSpeed_IsAccepted_AndMarkedTypedByHand()
     {
         using var w = await CardWalkHarness.CreateAsync();

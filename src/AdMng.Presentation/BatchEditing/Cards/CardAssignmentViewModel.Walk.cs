@@ -84,6 +84,7 @@ public sealed partial class CardAssignmentViewModel
             return;
         }
 
+        _pendingMove = null;
         if (otherWindowTitle is null)
         {
             var key = IsShown ? L.Cards.StrayNotReady : L.Cards.StrayOnPreview;
@@ -119,6 +120,7 @@ public sealed partial class CardAssignmentViewModel
             return;
         }
 
+        _pendingMove = null;
         Note = new CardWalkNote(CardNoteKind.Attention, L.Cards.NoLineEnd, _localizer[L.Cards.NoLineEnd])
         {
             Actions = [new CardNoteAction(_localizer[L.Cards.EndLinesAfterPause], EndLinesAfterPauseCommand)],
@@ -179,10 +181,11 @@ public sealed partial class CardAssignmentViewModel
     }
 
     /// <summary>
-    /// One line of the walk (D3): rejected while the people are read or a question is open, dropped quietly when it repeats
-    /// the last card, rejected when it does not parse (D7), does not fit the attribute (D11), nobody is current or another
-    /// person of this walk has the card (with <em>Move it here</em>); held for the Replace question when the current person
-    /// has a card of this walk; else assigned to the current person, and the walk moves on.
+    /// One line of the walk (D3): reported as a stray scan while the window is not ready for it (D4, D5), rejected while the
+    /// people are read or a question is open, dropped quietly when it repeats the last card, rejected when it does not parse
+    /// (D7), does not fit the attribute (D11), nobody is current or another person of this walk has the card (with <em>Move
+    /// it here</em>); held for the Replace question when the current person has a card of this walk; else assigned to the
+    /// current person, and the walk moves on.
     /// </summary>
     private LineResult ProcessLine(string raw, CardReadOrigin origin, CardInputFormat input, bool typedEntry)
     {
@@ -194,6 +197,14 @@ public sealed partial class CardAssignmentViewModel
         if (IsSessionEnded)
         {
             Reject(new CardWalkNote(CardNoteKind.Attention, L.Cards.SessionEndedNote, _localizer[L.Cards.SessionEndedNote]));
+            return LineResult.Rejected;
+        }
+
+        // A line the window was not ready for (the settings pane or the typed entry open, another step shown) is reported
+        // before anything else looks at it – a resent card or a pending question included – and changes nothing of the walk.
+        if (!typedEntry && (IsSettingsOpen || IsTypedEntryOpen || !IsShown))
+        {
+            ReportStrayScan();
             return LineResult.Rejected;
         }
 
@@ -226,16 +237,10 @@ public sealed partial class CardAssignmentViewModel
             return LineResult.Rejected;
         }
 
-        if (!typedEntry && (IsSettingsOpen || IsTypedEntryOpen || !IsShown))
-        {
-            ReportStrayScan();
-            return LineResult.Rejected;
-        }
-
         var findings = !typedEntry && outcome.Parsed is { } parsed ? RecordLine(parsed, input.Encoding) : [];
         if (scan is null)
         {
-            Reject(WithFindings(outcome.Rejection!, findings));
+            Reject(WithFindings(raw, outcome.Rejection!, findings));
             return LineResult.Rejected;
         }
 
@@ -374,8 +379,12 @@ public sealed partial class CardAssignmentViewModel
         return accepted.Count < 2 ? (0, 0) : (accepted[0].ByteCount, accepted[^1].ByteCount);
     }
 
-    /// <summary>A rejection with the findings of the checks across scans appended, and their offers (<em>Remove prefix</em>).</summary>
-    private CardWalkNote WithFindings(CardWalkNote rejection, IReadOnlyList<CardLineFinding> findings)
+    /// <summary>
+    /// A rejection of <paramref name="raw"/> with the findings of the checks across scans appended, and their offers
+    /// (<em>Remove prefix</em>, <em>Remove suffix</em>): a repeated foreign run is offered as the reader's whole affix it
+    /// belongs to (<see cref="ReaderAffix"/>), and named so in the note; with none, the note has no button.
+    /// </summary>
+    private CardWalkNote WithFindings(string raw, CardWalkNote rejection, IReadOnlyList<CardLineFinding> findings)
     {
         if (findings.Count == 0)
         {
@@ -383,23 +392,46 @@ public sealed partial class CardAssignmentViewModel
         }
 
         var actions = rejection.Actions.ToList();
+        var shown = new List<CardLineFinding>();
         foreach (var finding in findings)
         {
-            if (finding.Issue == CardLineIssue.RepeatedPrefix)
+            if (ReaderAffix(raw, finding) is not { } affix)
             {
-                actions.Add(new CardNoteAction(_localizer.Format(L.Cards.RemovePrefix, finding.Affix), RemovePrefixCommand, finding.Affix));
+                shown.Add(finding);
+                continue;
             }
-            else if (finding.Issue == CardLineIssue.RepeatedSuffix)
-            {
-                actions.Add(new CardNoteAction(_localizer.Format(L.Cards.RemoveSuffix, finding.Affix), RemoveSuffixCommand, finding.Affix));
-            }
+
+            shown.Add(finding with { Affix = affix });
+            actions.Add(finding.Issue == CardLineIssue.RepeatedPrefix
+                ? new CardNoteAction(_localizer.Format(L.Cards.RemovePrefix, affix), RemovePrefixCommand, affix)
+                : new CardNoteAction(_localizer.Format(L.Cards.RemoveSuffix, affix), RemoveSuffixCommand, affix));
         }
 
         return rejection with
         {
-            Text = string.Join(" · ", [rejection.Text, .. findings.Select(FindingText)]),
+            Text = string.Join(" · ", [rejection.Text, .. shown.Select(FindingText)]),
             Actions = actions,
         };
+    }
+
+    /// <summary>
+    /// The reader's prefix (or suffix) a repeated foreign run of <paramref name="finding"/> belongs to (D6): the one the check
+    /// scan finds (<see cref="CardCheckScanViewModel.FindAffixes"/>) when it starts (or ends) with that run, so its removal
+    /// leaves a card – <c>ID:</c> for the foreign <c>I</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> belong to hex
+    /// input. Null for another finding and when no such affix exists (<c>ID04A1B2C3</c>): removing the bare run would make
+    /// every later scan fail.
+    /// </summary>
+    private string? ReaderAffix(string raw, CardLineFinding finding)
+    {
+        if (finding.Issue is not (CardLineIssue.RepeatedPrefix or CardLineIssue.RepeatedSuffix))
+        {
+            return null;
+        }
+
+        var (prefix, suffix) = CardCheckScanViewModel.FindAffixes(raw, CardSettings.Format);
+        return finding.Issue == CardLineIssue.RepeatedPrefix
+            ? prefix.Length > 0 && prefix.StartsWith(finding.Affix, StringComparison.Ordinal) ? prefix : null
+            : suffix.Length > 0 && suffix.EndsWith(finding.Affix, StringComparison.Ordinal) ? suffix : null;
     }
 
     /// <summary>Two values are the same card when they share a key of <see cref="CardUidKeyer"/> – the planner's rule (D13).</summary>
@@ -620,6 +652,11 @@ public sealed partial class CardAssignmentViewModel
             CloseReplaceQuestion();
         }
 
+        if (_pendingMove?.From == row)
+        {
+            DropMoveOffer();
+        }
+
         row.RemoveCard();
         _lateCandidates.Remove(row);
         if (CurrentRow is null)
@@ -642,8 +679,13 @@ public sealed partial class CardAssignmentViewModel
         }
 
         _pendingMove = null;
-        Assign(move.To, move.Scan, replaced: move.To.HasScan, from: move.From);
-        AfterAssign(move.To, move.Scan, []);
+        if (InCurrentFormat(move.Scan) is not { } scan)
+        {
+            return;
+        }
+
+        Assign(move.To, scan, replaced: move.To.HasScan, from: move.From);
+        AfterAssign(move.To, scan, []);
     }
 
     private bool CanMoveItHere() => _pendingMove is not null && !_disposed && !IsSessionEnded;
@@ -658,8 +700,44 @@ public sealed partial class CardAssignmentViewModel
         }
 
         CloseReplaceQuestion();
-        Assign(pending.Row, pending.Scan, replaced: true, from: null);
-        AfterAssign(pending.Row, pending.Scan, []);
+        if (InCurrentFormat(pending.Scan) is not { } scan)
+        {
+            return;
+        }
+
+        Assign(pending.Row, scan, replaced: true, from: null);
+        AfterAssign(pending.Row, scan, []);
+    }
+
+    /// <summary>
+    /// A card held by <em>Move it here</em> or the Replace question, rendered again in the walk's format before it is assigned
+    /// (from its bytes, else its raw text; D8, D16): a held card never brings back a format the walk has left. Null, with the
+    /// rejection, when it no longer fits.
+    /// </summary>
+    private CardScan? InCurrentFormat(CardScan scan)
+    {
+        var format = CardSettings.Format;
+        var rendered = Render(scan.RawText, scan.Uid, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+        if (rendered.Value is { } value)
+        {
+            return scan with { Value = value };
+        }
+
+        Reject(rendered.Rejection!);
+        return null;
+    }
+
+    /// <summary>
+    /// Drops the <em>Move it here</em> offer and its note: the offer holds a card in the format of its line for the person
+    /// current then, so it ends with an Apply, a check, a format offer, another note or another current person.
+    /// </summary>
+    private void DropMoveOffer()
+    {
+        _pendingMove = null;
+        if (Note?.Key == L.Cards.AlreadyScannedFor)
+        {
+            Note = null;
+        }
     }
 
     /// <summary><em>Keep</em> (Alt+K): the held card is dropped, the person keeps the card of this walk.</summary>

@@ -538,7 +538,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         {
             SetCurrent(NextAwaiting(missing));
         }
-        else
+        else if (!MoveOnFromCurrentWithCard())
         {
             LoadPhotos();
         }
@@ -773,6 +773,12 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
     private void SetCurrent(CardPersonRowViewModel? row)
     {
+        // The Move it here offer is for the person current when it was made.
+        if (!ReferenceEquals(CurrentRow, row))
+        {
+            DropMoveOffer();
+        }
+
         if (CurrentRow is { } previous && !ReferenceEquals(previous, row))
         {
             previous.IsCurrent = false;
@@ -785,6 +791,21 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
         CurrentRow = row;
         LoadPhotos();
+    }
+
+    /// <summary>
+    /// The current person has no card of this walk and no longer waits – their values were read again and hold a card, or
+    /// people with a card are left out again – so the walk moves on to the next person waiting (D3). True when it moved.
+    /// </summary>
+    private bool MoveOnFromCurrentWithCard()
+    {
+        if (CurrentRow is not { HasScan: false } current || current.AwaitsCard(IncludePeopleWithCard))
+        {
+            return false;
+        }
+
+        SetCurrent(NextAwaiting(current));
+        return true;
     }
 
     /// <summary>
@@ -968,9 +989,21 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     }
 
     /// <summary>One step of <em>Undo last scan</em>: the rows it touched as they were before, the row it assigned and the card.</summary>
-    private sealed record CardUndoEntry(IReadOnlyList<(CardPersonRowViewModel Row, CardRowSnapshot Before)> Rows, CardPersonRowViewModel Target, CardScan Scan);
+    private sealed record CardUndoEntry(IReadOnlyList<(CardPersonRowViewModel Row, CardRowSnapshot Before)> Rows, CardPersonRowViewModel Target, CardScan Scan)
+    {
+        /// <summary>Counts only (rule 1).</summary>
+        public override string ToString() => $"CardUndoEntry {{ Rows = {Rows.Count} }}";
+    }
 
-    private sealed record PendingMove(CardPersonRowViewModel From, CardPersonRowViewModel To, CardScan Scan);
+    private sealed record PendingMove(CardPersonRowViewModel From, CardPersonRowViewModel To, CardScan Scan)
+    {
+        /// <summary>The row numbers only (rule 1).</summary>
+        public override string ToString() => $"PendingMove {{ From = {From.Number}, To = {To.Number} }}";
+    }
 
-    private sealed record PendingReplace(CardPersonRowViewModel Row, CardScan Scan);
+    private sealed record PendingReplace(CardPersonRowViewModel Row, CardScan Scan)
+    {
+        /// <summary>The row number only (rule 1).</summary>
+        public override string ToString() => $"PendingReplace {{ Row = {Row.Number} }}";
+    }
 }

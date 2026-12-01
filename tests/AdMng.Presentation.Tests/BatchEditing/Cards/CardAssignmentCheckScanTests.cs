@@ -82,6 +82,21 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task KeepMySettings_ThenADifferentSecondRead_CannotBeConfirmed()
+    {
+        using var w = await CardWalkHarness.CreateAsync(confirmed: false);
+        w.Scan("08A1B2C3");
+        w.Walk.KeepMySettingsCommand.Execute(null);
+        Assert.True(w.Walk.ConfirmCheckCommand.CanExecute(null));
+
+        w.Scan("08F4E5D6");
+
+        Assert.NotNull(w.Walk.CheckScan!.Problem);
+        Assert.False(w.Walk.CheckScan.KeepsSettings);
+        Assert.False(w.Walk.ConfirmCheckCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task TwoReadsOfDifferentLength_MeanAnUnstableReader()
     {
         using var w = await CardWalkHarness.CreateAsync(confirmed: false);
@@ -271,6 +286,52 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task ItSendsDecimal_AlsoReadsAgainTheDigitsOnlyCardsThatUndoBringsBack_AfterMoveItHere()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("12345678");
+        w.Scan("0BB2C3D4");
+        w.Scan("12345678");
+        w.Walk.MoveItHereCommand.Execute(null);
+        Assert.Equal("12345678", w.Malgorzata.Scan?.Value);
+        w.Scan("23456789");
+        Assert.NotNull(w.Walk.Question);
+
+        w.Walk.SendsDecimalCommand.Execute(null);
+
+        Assert.Equal("00BC614E", w.Malgorzata.Scan?.Value);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        Assert.Equal("00BC614E", w.Jan.Scan?.Value);
+        Assert.DoesNotContain("Digits only", w.Jan.MarkerTexts);
+        Assert.False(w.Malgorzata.HasScan);
+        Assert.Equal(["00BC614E", "0BB2C3D4"], w.Walk.BuildAssignmentRequest().Assignments.Select(a => a.Value));
+    }
+
+    [Fact]
+    public async Task ItSendsDecimal_AlsoReadsAgainTheDigitsOnlyCardsThatUndoBringsBack_AfterReplace()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("12345678");
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Scan("0BB2C3D4");
+        w.Walk.ReplaceCommand.Execute(null);
+        w.Scan("23456789");
+        w.Scan("34567890");
+        Assert.NotNull(w.Walk.Question);
+
+        w.Walk.SendsDecimalCommand.Execute(null);
+
+        Assert.Equal("0165EC15", w.Lukasz.Scan?.Value);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        Assert.Equal("00BC614E", w.Jan.Scan?.Value);
+        Assert.DoesNotContain("Digits only", w.Jan.MarkerTexts);
+        Assert.Equal("Last: 00BC614E → Jan Kowalski (1 of 4)", w.Walk.LastText);
+    }
+
+    [Fact]
     public async Task ItSendsHex_KeepsTheScans_AndIsNotAskedAgain()
     {
         using var w = await CardWalkHarness.CreateAsync();
@@ -317,6 +378,37 @@ public sealed class CardAssignmentCheckScanTests
         Assert.Equal("x", w.Settings.Format.Prefix);
         w.Scan("x" + CardA);
         Assert.Equal(CardA, w.Jan.Scan?.Value);
+    }
+
+    [Fact]
+    public async Task AReaderPrefixWithHexCharacters_IsOfferedWhole()
+    {
+        // "ID:" before every UID: only "I" is foreign to hex input, but the offer is the reader's whole prefix (D6).
+        using var w = await CardWalkHarness.CreateAsync();
+
+        w.Scan("ID:" + CardA);
+        w.Scan("ID:0BB2C3D4");
+
+        Assert.Contains("Every scan starts with “ID:” – remove it in the reader's settings, or set Remove prefix", w.Walk.Note?.Text, StringComparison.Ordinal);
+        var offer = Assert.Single(w.Walk.Note!.Actions);
+        Assert.Equal("Remove prefix “ID:”", offer.Label);
+        offer.Command.Execute(offer.Parameter);
+        Assert.Equal("ID:", w.Settings.Format.Prefix);
+        w.Scan("ID:" + CardA);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+    }
+
+    [Fact]
+    public async Task AForeignPrefixWhoseRemovalLeavesNoCard_IsNotOffered()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+
+        w.Scan("ID" + CardA);
+        w.Scan("ID0BB2C3D4");
+
+        Assert.Contains("Every scan starts with", w.Walk.Note?.Text, StringComparison.Ordinal);
+        Assert.Empty(w.Walk.Note!.Actions);
+        Assert.Equal(string.Empty, w.Settings.Format.Prefix);
     }
 
     [Fact]

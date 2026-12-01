@@ -162,16 +162,23 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   in the domain is a good scan by the definition above: it is assigned (row *In use*), the note under the scan box is the
   error note of D12 and the tone is *Attention*, and the walk moves on. The repeated-read memory also covers the card the
   Replace question holds and the card the current person already has from this walk (both dropped quietly); any other
-  line, a rejected one included, clears it. *Keep* leaves the person current; *Make current*, *Skip* and *Undo* drop a
-  pending Replace question. *Move it here* takes the card to the person it was scanned for, marked *Replaced* too when
-  that person had a card of this walk. *Remove card* is not a step of *Undo last scan*. *Undo* re-renders every restored
+  line the walk takes, a rejected one included, clears it (a stray line, D5, does not). *Keep* leaves the person current;
+  *Make current*, *Skip* and *Undo* drop a pending Replace question. *Move it here* takes the card to the person it was
+  scanned for, marked *Replaced* too when that person had a card of this walk. The offer lives with its note: another
+  note, another current person, *Remove card* on the holder, an *Apply*, a check scan or a format offer drops it. While a
+  question is pending, the settings pane, the check scan and the typed entry do not open, so the Replace question never
+  holds a card across a change of format; *Replace* and *Move it here* still render the held card again in the current
+  format before they assign it. *Remove card* is not a step of *Undo last scan*. *Undo* re-renders every restored
   scan in the current format and checks it against the index again; a scan that no longer renders is dropped. The Last line
   is the newest step of the undo stack (after Undo, the one before; none when the stack is empty), and its row stays
   `IsHighlighted` until the next scan – the view makes the highlight brief. Late conflicts are announced only for rows
   scanned while the index was being read (`LateConflicts`, one note per row, *Go to row* selects it); rows checked again
   after an *Apply* are not announced. *Previous person* takes the row before the current one, or the last row when nobody
   is current. While the people (or, after another attribute, their values) are read again, `ArePeopleRead` is false and a
-  scan is rejected, so a failed re-read is retried with the people.
+  scan is rejected, so a failed re-read is retried with the people. When the values are read again, or an *Apply* turns
+  *Also people who already have a card* off, a current person who has no card of this walk and no longer waits gives way
+  to the next person waiting (none when nobody waits); a person made current deliberately stays current through any other
+  *Apply*.
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -271,7 +278,10 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
 - *As built (unit 2b):* the report entry point is `ReportStrayScan(otherWindowTitle, CardStrayOutcome)`: no title is this
   window outside the scanning state (*… go Back to assign more cards* while the Edit step is not shown); with a title the
   two sentences are joined with a full stop. A line that reaches the walk while the settings pane or the typed entry is
-  open, or while another step is shown, is reported the same way.
+  open, or while another step is shown, is reported the same way, before the repeated-read and question checks (a reader
+  that resends the last card on the Preview step gets this note and the attention tone); it changes no row and clears only
+  the *Move it here* offer, whose note it replaces. While the people are read on the Edit step, and with a question
+  pending there, a line keeps its own rejection (*Wait – the people are still being read*, *Answer the question first*).
 
 **D6. The check scan and checks across scans.**
 - **When.** The walk starts with a check that assigns nothing when the input and output settings were never confirmed,
@@ -309,7 +319,7 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   when the accepted lengths first differ (any two lengths, not only 4 and 7). The joined-cards finding comes for a line
   of 8 or 14 bytes, accepted or not.
 - *As built (unit 2b):* `CardCheckScanViewModel`. A second read of the same length as the first but another text is the
-  random ID; another length is the unstable reader; either starts the check over. The readings are hex and decimal input,
+  random ID; another length is the unstable reader; either starts the check over and drops an earlier *Keep my settings*. The readings are hex and decimal input,
   each with hex as read and reversed and decimal as read and reversed, with and without leading zeros, one entry per value
   and input. The prefix and suffix are the settings' ones when the line has them; else the shortest foreign run (D6
   unit 1) – or a cut that ends with a separator up to four characters further, so `ID:04A1B2C3` gives `ID:` – whose
@@ -321,7 +331,12 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   *As sent*, for hex and decimal input, that gives a stored value exactly. Once the two reads agree, a resend of the last
   read is ignored. "A check scan has confirmed hex" means in this window: a check with reads confirmed with hex input, or
   *It sends hex* was answered; a walk that starts without a check (confirmed in an earlier window) asks the digits-only
-  question. *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text.
+  question. *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text:
+  those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading) and the last
+  card of the repeated-read memory. The walk's *Remove prefix* / *Remove suffix* offer is the reader's whole affix the
+  check scan would find on the rejected line (`FindAffixes`), named so in the note, and only when it starts (or ends) with
+  the repeated foreign run: two `ID:04A1B2C3`-style lines offer *Remove prefix "ID:"*; two `ID04A1B2C3`-style lines get
+  the note with no button.
 
 **D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
 **Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
@@ -394,7 +409,8 @@ The examples below assume the reader sends hex in card order.
 - *As built (unit 2b):* `CardSettingsDraftViewModel` is the draft. Apply says *Apply* alone while the draft changes nothing
   the scanned cards show (the attribute and the input and output, `SameChoicesAs`). A draft that a scanned card does not
   fit (D11, a fixed width, a missing prefix for *As sent*) shows the reason of the first such card and Apply is disabled,
-  so no card is ever dropped by an Apply; *Confirm and start* of the check works the same way. The live preview is
+  so no card is ever dropped by an Apply; *Confirm and start* of the check refuses such a format when it is pressed (the
+  note names the first card that does not fit, with the rejection tone, and the check stays open). The live preview is
   `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
 

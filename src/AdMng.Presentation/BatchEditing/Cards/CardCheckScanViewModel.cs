@@ -499,6 +499,7 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
         Problem = _localizer[first.Length == line.Length ? L.Cards.CheckRandomId : L.Cards.CheckUnstable];
         Readings = [];
         Chosen = null;
+        KeepsSettings = false;
         Stage = CardCheckStage.First;
         return false;
     }

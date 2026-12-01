@@ -2,6 +2,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Cards;
 using AdMng.Core.Directory;
 using AdMng.Presentation.BatchEditing.Cards;
+using AdMng.Presentation.Localization;
 using AdMng.Presentation.Tests.GroupPolicy;
 using AdMng.Testing;
 
@@ -120,7 +121,26 @@ public sealed class CardAssignmentSettingsPaneTests
     }
 
     [Fact]
-    public async Task Apply_OfAFormat_ChecksTheCardsAgainstTheIndexInMemory()
+    public async Task Apply_OfAFormat_ChecksTheCardsScannedBefore_AgainstTheIndexInMemory()
+    {
+        // "x04A1B2C3" as sent is a text no one holds; with the prefix removed it is the card Paweł holds.
+        using var w = await CardWalkHarness.CreateAsync(
+            settings: s => s.Format.OutputEncoding = CardOutputEncoding.AsSent,
+            seed: h => CardWalkHarness.Cards(h, h.Company.PawelLewandowski, CardA));
+        w.Scan("x" + CardA);
+        Assert.Equal(CardRowState.Scanned, w.Jan.State);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.SettingsPane!.Prefix = "x";
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.Equal(CardRowState.InUse, w.Jan.State);
+        Assert.Equal("Paweł Lewandowski", w.Jan.Check.Holder!.Holder.Name);
+    }
+
+    [Fact]
+    public async Task AScanAfterApplyOfAPrefix_IsCheckedAgainstTheIndexInMemory()
     {
         using var w = await CardWalkHarness.CreateAsync(seed: h => CardWalkHarness.Cards(h, h.Company.PawelLewandowski, "3283263748"));
         w.Walk.OpenSettingsCommand.Execute(null);
@@ -252,5 +272,110 @@ public sealed class CardAssignmentSettingsPaneTests
         w.Walk.MakeCurrentCommand.Execute(w.Jan);
         w.Scan(CardA);
         Assert.Equal(CardA, w.Jan.Scan?.Value);
+    }
+
+    [Fact]
+    public async Task Apply_DropsTheOfferToMoveACard_ThatWasReadInTheOldFormat()
+    {
+        // The card held for "Move it here" has the value of the old format: after Apply the offer and its note are gone, so
+        // the plan never holds two formats (D8, D16).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Scan(CardB);
+        w.Scan(CardA);
+        Assert.Equal(L.Cards.AlreadyScannedFor, w.Walk.Note?.Key);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.SettingsPane!.OutputEncoding = CardOutputEncoding.Decimal;
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.Null(w.Walk.Note);
+        Assert.False(w.Walk.MoveItHereCommand.CanExecute(null));
+        w.Walk.MoveItHereCommand.Execute(null);
+        Assert.Equal(["77705923", "196264916"], w.Walk.BuildAssignmentRequest().Assignments.Select(a => a.Value));
+        Assert.False(w.Malgorzata.HasScan);
+    }
+
+    [Fact]
+    public async Task TheSettingsTheCheckAndTheTypedEntry_DoNotOpen_WhileAQuestionHoldsACard()
+    {
+        // The Replace question holds a card in the walk's format: it is answered before the format can change (D4, D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.PreviousCommand.Execute(null);
+        w.Scan(CardB);
+        Assert.NotNull(w.Walk.Question);
+
+        Assert.False(w.Walk.OpenSettingsCommand.CanExecute(null));
+        Assert.False(w.Walk.CheckReaderCommand.CanExecute(null));
+        Assert.False(w.Walk.OpenTypedEntryCommand.CanExecute(null));
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.CheckReaderCommand.Execute(null);
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+        Assert.Null(w.Walk.SettingsPane);
+        Assert.Null(w.Walk.CheckScan);
+        Assert.False(w.Walk.IsTypedEntryOpen);
+
+        w.Walk.ReplaceCommand.Execute(null);
+
+        Assert.Equal(CardB, w.Jan.Scan?.Value);
+        Assert.True(w.Walk.OpenSettingsCommand.CanExecute(null));
+        Assert.True(w.Walk.CheckReaderCommand.CanExecute(null));
+        Assert.True(w.Walk.OpenTypedEntryCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Apply_OfAnotherAttribute_MovesOnFromACurrentPersonWhoNowHasACard()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: h => h.Session.SetValues(h.Company.JanKowalski, Attr.EmployeeNumber, "E-100"));
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeNumber);
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.Equal(CardRowState.HasCard, w.Jan.State);
+        Assert.Same(w.Lukasz, w.Walk.CurrentRow);
+        Assert.False(w.Jan.IsCurrent);
+        Assert.Equal("Ready – scan the card of Łukasz Wiśniewski", w.Walk.ReadyText);
+        w.Scan(CardA);
+        Assert.Equal(CardA, w.Lukasz.Scan?.Value);
+        Assert.False(w.Jan.HasScan);
+    }
+
+    [Fact]
+    public async Task Apply_ThatLeavesOutPeopleWithACardAgain_MovesOnFromTheCurrentOne()
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            settings: s => s.IncludePeopleWithCard = true,
+            seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.SettingsPane!.IncludePeopleWithCard = false;
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.Same(w.Lukasz, w.Walk.CurrentRow);
+        Assert.Equal("4 people: 0 cards scanned, 3 left", w.Walk.Status.Current.Message);
+        w.Scan(CardA);
+        Assert.Equal(CardA, w.Lukasz.Scan?.Value);
+        Assert.Equal(["0A0B0C0D"], w.Jan.CurrentValues);
+        Assert.False(w.Jan.HasScan);
+    }
+
+    [Fact]
+    public async Task Apply_OfAFormat_LeavesADeliberatelyCurrentPersonWithACardCurrent()
+    {
+        // Only a change of "Also people who already have a card" moves on: Make current of a person with a card stays.
+        using var w = await CardWalkHarness.CreateAsync(seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.SettingsPane!.OutputEncoding = CardOutputEncoding.HexLower;
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
     }
 }

@@ -106,6 +106,53 @@ public sealed class CardAssignmentEntryTests
     }
 
     [Fact]
+    public async Task ARepeatedReadOnThePreview_IsAStrayScan()
+    {
+        // A reader that resends the last card while the Preview is shown gets the stray note and the attention tone, not
+        // "Same card again" (D4).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.IsShown = false;
+
+        w.Scan(CardA);
+
+        Assert.Equal(L.Cards.StrayOnPreview, w.Walk.Note?.Key);
+        Assert.Equal([ScanTone.Accepted, ScanTone.Attention], w.Feedback.Tones);
+        Assert.Equal([CardA, null, null, null], w.Walk.Rows.Select(r => r.Scan?.Value));
+    }
+
+    [Fact]
+    public async Task ALineWithAQuestionPending_OnThePreview_IsAStrayScan()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.PreviousCommand.Execute(null);
+        w.Scan(CardB);
+        Assert.NotNull(w.Walk.Question);
+        w.Walk.IsShown = false;
+
+        w.Scan("0CC3D4E5");
+
+        Assert.Equal(L.Cards.StrayOnPreview, w.Walk.Note?.Key);
+        Assert.Equal(ScanTone.Attention, w.Feedback.Tones[^1]);
+        Assert.NotNull(w.Walk.Question);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+    }
+
+    [Fact]
+    public async Task ARepeatedReadWhileTheSettingsAreOpen_IsAStrayScan()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.OpenSettingsCommand.Execute(null);
+
+        w.Scan(CardA);
+
+        Assert.Equal(L.Cards.StrayNotReady, w.Walk.Note?.Key);
+        Assert.Equal([ScanTone.Accepted, ScanTone.Attention], w.Feedback.Tones);
+    }
+
+    [Fact]
     public async Task AReaderWithoutLineEnd_IsReported_WithTheOfferToEndLinesAfterAPause()
     {
         using var w = await CardWalkHarness.CreateAsync();

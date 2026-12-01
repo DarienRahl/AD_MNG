@@ -15,10 +15,18 @@ public sealed partial class CardAssignmentViewModel
 {
     // ---- The settings pane (D8, D9) ----------------------------------------------------------------------
 
-    /// <summary><em>Settings…</em> (Alt+O): the pane over the step with a draft of the choices; the walk is paused.</summary>
+    /// <summary>
+    /// <em>Settings…</em> (Alt+O): the pane over the step with a draft of the choices; the walk is paused. Not while a question
+    /// is pending: the Replace question holds a card in the walk's format.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanOpenSettings))]
     private void OpenSettings()
     {
+        if (!CanOpenSettings())
+        {
+            return;
+        }
+
         var pane = new CardSettingsDraftViewModel(
             _localizer, CardSettings, Attribute, decimalOutput => CardAttributeChoices.Build(Schema, _localizer, decimalOutput));
         pane.PropertyChanged += OnPaneChanged;
@@ -27,7 +35,8 @@ public sealed partial class CardAssignmentViewModel
         Refresh();
     }
 
-    private bool CanOpenSettings() => !_disposed && !IsSessionEnded && !IsSettingsOpen && CheckScan is null && !IsTypedEntryOpen;
+    private bool CanOpenSettings() =>
+        !_disposed && !IsSessionEnded && !IsSettingsOpen && CheckScan is null && !IsTypedEntryOpen && Question is null;
 
     /// <summary>
     /// <em>Apply</em>: the choices are saved, every scanned card is shown in the new format and checked again in memory; another
@@ -45,10 +54,12 @@ public sealed partial class CardAssignmentViewModel
         var attribute = pane.AttributeName;
         var attributeChanged = !string.Equals(attribute, Attribute, StringComparison.OrdinalIgnoreCase);
         var include = pane.IncludePeopleWithCard;
+        var includeChanged = include != IncludePeopleWithCard;
         var typedEncoding = pane.TypedEncoding;
         var typedOrder = pane.TypedByteOrder;
         var sounds = pane.Sounds;
         CloseSettingsPane();
+        DropMoveOffer();
         await SaveSettingsAsync(settings =>
         {
             settings.Attribute = attribute;
@@ -79,6 +90,10 @@ public sealed partial class CardAssignmentViewModel
             if (CurrentRow is null)
             {
                 SetCurrent(NextAwaiting(null));
+            }
+            else if (includeChanged)
+            {
+                MoveOnFromCurrentWithCard();
             }
         }
 
@@ -209,6 +224,7 @@ public sealed partial class CardAssignmentViewModel
             return false;
         }
 
+        _pendingMove = null;
         await SaveSettingsAsync(settings => settings.Format = format.Clone()).ConfigureAwait(true);
         if (_disposed)
         {
@@ -246,7 +262,8 @@ public sealed partial class CardAssignmentViewModel
 
     /// <summary>
     /// <em>It sends decimal</em>: the input becomes decimal, and the digits-only cards of the walk – read as hex – are read
-    /// again from their raw text as decimal.
+    /// again from their raw text as decimal: those on the rows, those <em>Undo last scan</em> keeps to bring back, and the
+    /// last card of the repeated-read memory.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanAnswerDigits))]
     private async Task SendsDecimalAsync()
@@ -266,11 +283,10 @@ public sealed partial class CardAssignmentViewModel
                 continue;
             }
 
-            var rendered = Render(scan.RawText, null, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
-            if (rendered.Value is { } value)
+            if (ReadAsDecimal(scan, format) is { } again)
             {
-                row.Rescan(scan with { Uid = rendered.Uid, Value = value, DigitsOnly = false, UnusualLength = rendered.Parsed?.UnusualLength == true });
-                row.SetCheck(CheckOf(row, value));
+                row.Rescan(again);
+                row.SetCheck(CheckOf(row, again.Value));
             }
             else
             {
@@ -278,8 +294,38 @@ public sealed partial class CardAssignmentViewModel
             }
         }
 
+        for (var i = 0; i < _undo.Count; i++)
+        {
+            var entry = _undo[i];
+            _undo[i] = entry with
+            {
+                Rows = [.. entry.Rows.Select(r => (r.Row, ReadAsDecimal(r.Before, format)))],
+                Scan = entry.Scan is { DigitsOnly: true } assigned ? ReadAsDecimal(assigned, format) ?? assigned : entry.Scan,
+            };
+        }
+
+        if (_lastAccepted is { DigitsOnly: true } last)
+        {
+            _lastAccepted = ReadAsDecimal(last, format);
+        }
+
         Refresh();
     }
+
+    /// <summary>A digits-only card read again from its raw text in <paramref name="format"/> (decimal input), or null when it no longer fits.</summary>
+    private CardScan? ReadAsDecimal(CardScan scan, CardFormatSettings format)
+    {
+        var rendered = Render(scan.RawText, null, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+        return rendered.Value is { } value
+            ? scan with { Uid = rendered.Uid, Value = value, DigitsOnly = false, UnusualLength = rendered.Parsed?.UnusualLength == true }
+            : null;
+    }
+
+    /// <summary>A snapshot of <em>Undo last scan</em> with its digits-only card read again (dropped, as on a row, when it no longer fits).</summary>
+    private CardRowSnapshot ReadAsDecimal(CardRowSnapshot before, CardFormatSettings format) =>
+        before.Scan is not { DigitsOnly: true } scan ? before
+        : ReadAsDecimal(scan, format) is { } again ? before with { Scan = again }
+        : new CardRowSnapshot(null, CardCheck.Pending, before.Skipped, Replaced: false, MovedFrom: null, KeepOldCard: false, StoreInChosenFormat: false);
 
     /// <summary><em>It sends hex</em>: the scans stay, and the question is not asked again in this window.</summary>
     [RelayCommand(CanExecute = nameof(CanAnswerDigits))]
@@ -298,16 +344,22 @@ public sealed partial class CardAssignmentViewModel
     private CardCheckScanViewModel NewCheck() =>
         new(_localizer, CardSettings.Format, () => [.. Rows.Where(r => r.IsRead && !r.IsMissing && r.CurrentValues.Count > 0)]);
 
-    /// <summary><em>Check the reader…</em>: a check scan that assigns nothing, at any time.</summary>
+    /// <summary><em>Check the reader…</em>: a check scan that assigns nothing, at any time but while a question is pending.</summary>
     [RelayCommand(CanExecute = nameof(CanCheckReader))]
     private void CheckReader()
     {
+        if (!CanCheckReader())
+        {
+            return;
+        }
+
+        _pendingMove = null;
         CheckScan = NewCheck();
         Note = null;
         Refresh();
     }
 
-    private bool CanCheckReader() => !_disposed && !IsSessionEnded && !IsSettingsOpen && !IsTypedEntryOpen;
+    private bool CanCheckReader() => !_disposed && !IsSessionEnded && !IsSettingsOpen && !IsTypedEntryOpen && Question is null;
 
     /// <summary><em>Use this format</em> on a reading (or a setting that reproduces a stored card).</summary>
     [RelayCommand]
@@ -378,6 +430,7 @@ public sealed partial class CardAssignmentViewModel
 
         _source.Classifier = CardSettings.Classifier();
         _hexConfirmed |= hexConfirmed;
+        _pendingMove = null;
         CheckScan = null;
         RenderAll(format, AttributeDefinition, Attribute, apply: true);
         RecheckAll();
@@ -398,6 +451,11 @@ public sealed partial class CardAssignmentViewModel
     [RelayCommand(CanExecute = nameof(CanOpenTypedEntry))]
     private void OpenTypedEntry()
     {
+        if (!CanOpenTypedEntry())
+        {
+            return;
+        }
+
         TypedEncoding = CardSettings.TypedEncoding;
         TypedByteOrder = CardSettings.TypedByteOrder;
         TypedText = string.Empty;
@@ -405,7 +463,8 @@ public sealed partial class CardAssignmentViewModel
         Refresh();
     }
 
-    private bool CanOpenTypedEntry() => !_disposed && !IsSessionEnded && !IsTypedEntryOpen && !IsSettingsOpen && CheckScan is null && ArePeopleRead;
+    private bool CanOpenTypedEntry() =>
+        !_disposed && !IsSessionEnded && !IsTypedEntryOpen && !IsSettingsOpen && CheckScan is null && ArePeopleRead && Question is null;
 
     /// <summary>Closes the entry: the walk scans again.</summary>
     [RelayCommand]
