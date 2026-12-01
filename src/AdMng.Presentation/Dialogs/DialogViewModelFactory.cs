@@ -127,7 +127,8 @@ public sealed class DialogViewModelFactory(
     Comparison.IObjectComparisonLauncher? comparison = null,
     EventLogs.EventLogLauncher? eventLogs = null,
     Diagnostics.ProblemReportServices? problemReport = null,
-    PowerShell.PowerShellServices? powerShell = null) : IDialogViewModelFactory
+    PowerShell.PowerShellServices? powerShell = null,
+    BatchEditing.Cards.CardServices? cards = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
@@ -143,7 +144,7 @@ public sealed class DialogViewModelFactory(
             EventLogLauncher = eventLogs,
         };
 
-    public BatchEditorViewModel CreateBatchEditor(BatchEditorRequest request) => new(services, engines, request, connector);
+    public BatchEditorViewModel CreateBatchEditor(BatchEditorRequest request) => new(services, engines, request, connector, cards);
 
     public ResetPasswordViewModel CreateResetPassword(IReadOnlyList<string> distinguishedNames) =>
         new(services, engines.Planner, engines.Reports, distinguishedNames);

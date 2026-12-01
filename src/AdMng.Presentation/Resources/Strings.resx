@@ -26519,6 +26519,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="Cards.SessionEndedNote" xml:space="preserve">
     <value>The session of this window ended – scanning stopped. Export the list to keep the scanned cards.</value>
   </data>
+  <data name="Cards.ExportColumnCard" xml:space="preserve">
+    <value>Card ({0})</value>
+  </data>
   <data name="Cards.State.Waiting" xml:space="preserve">
     <value>Waiting</value>
   </data>

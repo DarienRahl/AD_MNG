@@ -1,10 +1,11 @@
 # Phase 3 – assigning RFID cards to users (design)
 
-State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on) and unit
-2b (the walk view model, `CardAssignmentViewModel`) built on 2026-12-01; units 3–5 not yet. Written on 2026-11-30 against 0.16.1
+State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on), unit
+2b (the walk view model, `CardAssignmentViewModel`) and unit 3 (the walk inside the batch editor) built on 2026-12-01; units
+4–5 not yet. Written on 2026-11-30 against 0.16.1
 (`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in
 this note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open,
-the decision ends with an *As built (unit 1)*, *As built (unit 2a)* or *As built (unit 2b)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+the decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)* or *As built (unit 3)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
 [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
 and GPOs, so the note does not use it.
 
@@ -80,6 +81,18 @@ source needs state per window, the window creates it from the factory and dispos
 
 *As built (unit 2a):* `CardServices` holds `Feedback` only; `SilentScanFeedback` plays nothing (tests, hosts without
 sound). Its App registration (unit 4) and the factory argument (unit 3) are not built yet.
+
+*As built (unit 3):* `BatchEditorRequest.Cards` (a `CardAssignmentRequest`) opens `BatchSourceMode.Cards`; it wins over
+`TargetDns` and `Operations` (both ignored, as in create mode), and `Create` wins over it. `DialogViewModelFactory` takes
+`CardServices? cards = null` after its other optional arguments and hands it to `BatchEditorViewModel` (a new last optional
+argument), which creates the walk with it and with the window's pinned session (`() => Session`, null once it ended, rule 4).
+Until unit 4 registers `CardServices`, DI fills the argument with null and the walk is silent. The mode branches: `WindowTitle`
+and `ChangeTitle` are the walk's, `SourceStatus` is its `Status`, `CanPreview` its `CanPreview`, `InitializeAsync` reads its
+people, Preview plans `BuildAssignmentRequest()` with `BatchEngines.ValueAssignment` (`PlanningOptions` with the window's
+`BatchMaxParallelism`, uniqueness on) as `PlanSource.Cards`, *Retry failed* plans the walk's assignments whose `SourceRow`
+failed, *Undo* is the rollback plan of every mode, the walk's `IsShown` follows the Edit step, `OnSessionEnded` calls its
+`EndSession()`, and `Dispose` disposes it. The App gets one method more on its dialog service for D14
+(`ConfirmWithAlternativeAsync`), and no XAML.
 
 **D3. The walk.**
 - **Order.** People are walked in the order the list shows them. The Shell sorts the selected rows by their index in
@@ -724,6 +737,32 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   awaits the read of its values, `Attribute` is already the new one but `ArePeopleRead` stays false, and the rows keep the
   current values, *Has a card* and *Keep the old card too* judged against the old attribute; the export must not present
   them as values of the new one.
+- *As built (unit 3):*
+  - **The close question.** `IDialogService.ConfirmAsync` has two answers, so the question is a new
+    `ConfirmWithAlternativeAsync(title, message, alternative, destructive)` → `ConfirmAnswer` (*Yes*, the alternative,
+    *No*; destructive: Enter and Esc decline, a dialog that cannot be shown answers *No*). The App shows it with the
+    message dialog's existing third button. *Export the list first* exports, and the window closes only when the file
+    was written; a cancelled save keeps it open.
+  - **What counts as not written.** The walk's `CardsToWrite`: a card of this walk on a person found and not skipped, unless
+    the person already holds it. The batch editor takes out the rows an execution of this window wrote (`SourceRow` of a
+    succeeded or partly succeeded object; a succeeded undo puts them back) and the rows of the plan being executed. So
+    during an execution the question asks only about the cards outside its plan: *Close and continue in the background*
+    writes the others, and *Stop and close* leaves the cards it did not reach unwritten without the question – the D-A
+    question named the run, and the stop is that answer.
+  - **The session ended during *Apply* of another attribute.** The walk keeps the attribute whose values the rows hold
+    (set when a read of the people ends). While it is not `Attribute`, *Already holds* is not trusted: the question counts
+    those cards, and the export lists them. The export has no column that depends on the values (no current values, state,
+    *Keep the old card too* or markers), so nothing in it is judged against the old attribute.
+  - ***Export the list…*** is a command of the batch editor (`ExportCardListCommand`). It is enabled whenever there are cards
+    not written, not only after the session ended. The file has the people list's own headers *Person* and *Logon name* and
+    *Card (serialNumber)* (`Cards.ExportColumnCard`, with the walk's attribute). Each row has the name, the login and the
+    value as the walk would write it. The file name is `cards-yyyyMMdd-HHmm.csv`, and formulas are protected as in every
+    export. The save dialog has room for its title only, so the note that the file holds card values follows in the
+    notification of the saved file, as the Readiness export's note does.
+  - **Back after an execution.** The walk's `DropWrittenCards` removes the scans of the written rows, the steps of *Undo
+    last scan* that touched them, and the Replace question, the *Move it here* offer and the late-conflict notes about
+    them. Then `ReadAgainAsync()` runs. Back from a preview with no execution since reads nothing. After the session ended,
+    Back changes no row, and the written rows stay out of the question and the export.
 
 **D15. Status line and announcements (V2).** The window keeps its one line.
 - **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is
@@ -947,6 +986,16 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   missing line end, D10 through the walk, the summary and its log, Sounds, the session end, Dispose, `ToString`), over
   `CardWalkHarness` (`B2Harness` with the cards schema). The close question and *Export the list…* are tested with the
   batch editor (unit 3).
+
+  *As built (unit 3):* `CardBatchEditorTests` over `CardEditorHarness`, an editor made by a `DialogViewModelFactory` with
+  `CardServices`. It covers the mode, the factory with and without `CardServices`, and preview → execute → results → undo
+  (the Warnings filter, a line on the Preview step, the rollback). *Retry failed* plans only the failed row while a
+  `HeldDirectoryCall` holds its lookup. Back after the results drops the written cards and reads again; Back with no
+  execution does not. The close question has its answers (*No*, the export cancelled, *Yes*, *Export the list first*), and
+  *Already holds* and skipped rows are not counted. The session end keeps the rows and the export works; a session that ends
+  during *Apply* of another attribute counts and exports under that attribute. D-A has its three answers (*Close and
+  continue in the background* with a card outside the plan, *Stop and close*, *Don't close*), and `Dispose` drops the walk.
+  *Windows CI only:* `DialogWindowTests.TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline`.
 
   The batch editor in Cards mode: preview → execute → results → retry the failed rows (`HeldDirectoryCall`) → undo; D-A
   with three answers (`BatchEditorStatusTests` pattern). Shell (unit 4): the command is enabled only with users, keeps

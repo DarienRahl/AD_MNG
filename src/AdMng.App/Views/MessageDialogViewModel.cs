@@ -58,7 +58,10 @@ public sealed partial class MessageDialogViewModel : ObservableObject
 
     public bool HasCancel => CancelText is not null;
 
-    /// <summary>Text of the third button of a close question ("Close and continue in the background"); null without one.</summary>
+    /// <summary>
+    /// Text of the third button: "Close and continue in the background" of a close question, or the alternative of a
+    /// confirmation (<see cref="ConfirmationWithAlternative"/>); null without one.
+    /// </summary>
     public string? ContinueText { get; private init; }
 
     public bool HasContinue => ContinueText is not null;
@@ -66,7 +69,10 @@ public sealed partial class MessageDialogViewModel : ObservableObject
     /// <summary>True for the close question of a window that works: Enter and Esc both mean "Don't close".</summary>
     public bool IsCloseQuestion { get; private init; }
 
-    /// <summary>The answer to a close question (<see cref="CloseAnswer.KeepOpen"/> until a button other than "Don't close" was pressed).</summary>
+    /// <summary>
+    /// The answer to a close question (<see cref="CloseAnswer.KeepOpen"/> until a button other than "Don't close" was pressed);
+    /// for a confirmation with an alternative, <see cref="CloseAnswer.CloseAndContinue"/> is its third button.
+    /// </summary>
     public CloseAnswer Answer { get; private set; }
 
     /// <summary>The confirm button performs a destructive action (red, and Enter/Esc both decline).</summary>
@@ -110,6 +116,20 @@ public sealed partial class MessageDialogViewModel : ObservableObject
         };
 
     /// <summary>
+    /// Yes/No with a third, labelled button between them (<paramref name="alternative"/>, e.g. "Export the list first"); a
+    /// destructive one makes Enter and Esc decline, as <see cref="Confirmation"/> does.
+    /// </summary>
+    public static MessageDialogViewModel ConfirmationWithAlternative(string title, string message, string alternative, bool destructive, ILocalizer localizer)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alternative);
+        return new(title, message, destructive ? MessageKind.Warning : MessageKind.Question, Text(localizer, L.Common.Yes), Text(localizer, L.Common.No))
+        {
+            IsDestructive = destructive,
+            ContinueText = alternative,
+        };
+    }
+
+    /// <summary>
     /// The close question of a window that works: "Stop and close" (destructive), "Close and continue in the background" when
     /// <paramref name="canContinue"/>, and "Don't close" (Enter and Esc).
     /// </summary>
@@ -138,7 +158,7 @@ public sealed partial class MessageDialogViewModel : ObservableObject
         CloseRequested?.Invoke(this, true);
     }
 
-    /// <summary>"Close and continue in the background" of a close question.</summary>
+    /// <summary>"Close and continue in the background" of a close question, or the alternative of a confirmation.</summary>
     [RelayCommand]
     private void Continue()
     {

@@ -21,6 +21,13 @@ public interface IDialogService
     Task<bool> ConfirmAsync(string title, string message, bool destructive);
 
     /// <summary>
+    /// Yes/No confirmation with a third, labelled answer between them (<paramref name="alternative"/>, e.g. "Export the list
+    /// first"). <paramref name="destructive"/> as in <see cref="ConfirmAsync"/>: Yes is styled as dangerous, and Enter and Esc
+    /// decline. A dialog that cannot be shown answers <see cref="ConfirmAnswer.No"/>.
+    /// </summary>
+    Task<ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive);
+
+    /// <summary>
     /// Confirmation that requires the operator to type <paramref name="expectedText"/> (e.g. the number of objects)
     /// before the confirm button is enabled. Used for large or risky operations.
     /// </summary>
@@ -137,6 +144,19 @@ public enum CloseAnswer
     CloseAndContinue,
 }
 
+/// <summary>The answer to <see cref="IDialogService.ConfirmWithAlternativeAsync"/>.</summary>
+public enum ConfirmAnswer
+{
+    /// <summary>"No" (also Esc, Enter of a destructive question, and a dialog that could not be shown).</summary>
+    No,
+
+    /// <summary>"Yes".</summary>
+    Yes,
+
+    /// <summary>The third, labelled answer.</summary>
+    Alternative,
+}
+
 /// <summary>What the batch editor should open with.</summary>
 /// <param name="TargetDns">Objects the operations apply to.</param>
 public sealed record BatchEditorRequest(IReadOnlyList<string> TargetDns)
@@ -155,6 +175,12 @@ public sealed record BatchEditorRequest(IReadOnlyList<string> TargetDns)
     /// (docs/dev/phase3-bulk-create.md 2.6); <see cref="TargetDns"/> and <see cref="Operations"/> are ignored then.
     /// </summary>
     public BulkCreateRequest? Create { get; init; }
+
+    /// <summary>
+    /// Opens the batch editor in Cards mode – <em>Assign cards…</em>, the card walk of docs/dev/phase3-card-assignment.md (D2)
+    /// as its first step; <see cref="TargetDns"/> and <see cref="Operations"/> are ignored then (the people are the request's).
+    /// </summary>
+    public BatchEditing.Cards.CardAssignmentRequest? Cards { get; init; }
 }
 
 /// <summary>What the bulk creation wizard opens with (docs/dev/phase3-bulk-create.md 2.6).</summary>

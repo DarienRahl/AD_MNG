@@ -7,6 +7,7 @@ using AdMng.Core.Batch;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Core.Templates;
+using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.BulkCreate;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
@@ -50,6 +51,12 @@ public enum BatchSourceMode
     /// docs/dev/phase3-bulk-create.md 2.6): pasted or loaded rows create new objects in one container.
     /// </summary>
     Create,
+
+    /// <summary>
+    /// <em>Assign cards…</em> (<see cref="BatchEditorRequest.Cards"/>, docs/dev/phase3-card-assignment.md D2): the first step is
+    /// the card walk (<see cref="Cards.CardAssignmentViewModel"/>), and each scanned card is one value of one person.
+    /// </summary>
+    Cards,
 }
 
 /// <summary>
@@ -61,8 +68,9 @@ public enum BatchSourceMode
 /// <remarks>
 /// Opened with <see cref="BatchEditorRequest"/>: an empty <see cref="BatchEditorRequest.TargetDns"/> starts the CSV
 /// import mode, <see cref="BatchEditorRequest.Create"/> the create mode (the bulk creation wizard,
-/// <see cref="BulkCreateViewModel"/>). With <see cref="BatchEditorRequest.OpenPreview"/> the pre-filled operations are
-/// planned right after <see cref="InitializeAsync"/>.
+/// <see cref="BulkCreateViewModel"/>), <see cref="BatchEditorRequest.Cards"/> the Cards mode (<em>Assign cards…</em>, the card
+/// walk <see cref="CardAssignmentViewModel"/>, docs/dev/phase3-card-assignment.md D2). With <see cref="BatchEditorRequest.OpenPreview"/>
+/// the pre-filled operations are planned right after <see cref="InitializeAsync"/>.
 /// <para><b>One status line</b> (<see cref="Status"/>; track V, stage V2b, design note docs/dev/v-interface-renewal.md
 /// "V2b-1 as built"): the window says there what it is doing and how it ended - checking (planning) the changes with
 /// the part done and Stop, executing them (<see cref="ExecutionStatus"/>: the progress of the activity, Stop cancels
@@ -102,6 +110,13 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private IReadOnlyList<BatchOperation> _plannedOperations = [];
     private bool _passwordsExported;
 
+    // Cards mode (D14): the rows (CardPersonRowViewModel.Number = ObjectPlan.SourceRow) whose card an execution of this window
+    // wrote and no undo took back, and those of the plan being executed (neither written nor lost while it runs). Back after an
+    // execution drops the scans of the written rows and the walk reads the values again.
+    private readonly HashSet<int> _cardsWritten = [];
+    private readonly HashSet<int> _cardsInFlight = [];
+    private bool _cardsExecuted;
+
     // Whether Result came from operations that generate passwords. Captured when the results are shown: the planned
     // operations change with Undo, Back + Preview or Retry while Result still holds the generated passwords.
     private bool _resultHasGeneratedPasswords;
@@ -113,7 +128,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     /// The connector of the wizard's read-only global-catalog session in a multi-domain forest (docs/dev/phase3-bulk-create.md
     /// 2.2); null = uniqueness checked in the domain only there.
     /// </param>
-    public BatchEditorViewModel(DialogServices services, BatchEngines engines, BatchEditorRequest request, IDirectoryConnector? connector = null)
+    /// <param name="cards">The tones of the card walk (Cards mode, D2); null = none.</param>
+    public BatchEditorViewModel(
+        DialogServices services, BatchEngines engines, BatchEditorRequest request, IDirectoryConnector? connector = null, CardServices? cards = null)
         : base(services)
     {
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
@@ -121,6 +138,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         _editorContext = new OperationEditorContext(services, engines.Templates, RenderSampleAsync, () => Session);
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         Mode = request.Create is not null ? BatchSourceMode.Create
+            : request.Cards is not null ? BatchSourceMode.Cards
             : request.TargetDns.Count == 0 ? BatchSourceMode.Csv
             : BatchSourceMode.Objects;
         OperationTypes = [.. Enum.GetValues<OperationType>().Select(t => new OperationTypeOption(
@@ -131,6 +149,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         {
             BulkCreate = new BulkCreateViewModel(services, engines, request.Create!, () => Session, connector);
             BulkCreate.Changed += OnBulkCreateChanged;
+        }
+        else if (Mode == BatchSourceMode.Cards)
+        {
+            // The walk reads and plans through the window's session only (rule 4): null once it ended.
+            Cards = new CardAssignmentViewModel(services, request.Cards!, cards, () => Session);
+            Cards.Changed += OnCardsChanged;
         }
         else if (Mode == BatchSourceMode.Csv)
         {
@@ -147,8 +171,8 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         UpdateFront();
         Operations.CollectionChanged += OnOperationsChanged;
 
-        // The wizard plans its own creations: request.Operations are ignored in create mode (BatchEditorRequest.Create).
-        foreach (var operation in Mode == BatchSourceMode.Create ? [] : request.Operations)
+        // The wizard and the walk plan their own changes: request.Operations are ignored in create and Cards mode.
+        foreach (var operation in Mode is BatchSourceMode.Create or BatchSourceMode.Cards ? [] : request.Operations)
         {
             Operations.Add(OperationEditorViewModel.From(operation, _editorContext));
         }
@@ -162,16 +186,21 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         /// <summary>A create or retry plan of the bulk creation wizard (create mode; the undo is <see cref="Rollback"/>).</summary>
         Create,
+
+        /// <summary>The cards of the walk, or the failed ones again (Cards mode; the undo is <see cref="Rollback"/>).</summary>
+        Cards,
     }
 
-    /// <summary>"Batch edit – 120 objects" / "Import from CSV".</summary>
+    /// <summary>"Batch edit – 120 objects" / "Import from CSV" / "Assign cards – 12 people".</summary>
     public override string WindowTitle => Mode == BatchSourceMode.Create ? BulkCreate!.Title
+        : Mode == BatchSourceMode.Cards ? Cards!.WindowTitle
         : Mode == BatchSourceMode.Csv ? Localizer[L.Batch.CsvWindowTitle]
         : Localizer.Format(L.Batch.WindowTitle, TargetCount);
 
     /// <summary>Title of the change (activity center, audit, notifications).</summary>
     public string ChangeTitle => !string.IsNullOrWhiteSpace(_request.Title) ? _request.Title
         : Mode == BatchSourceMode.Create ? BulkCreate!.ChangeTitle
+        : Mode == BatchSourceMode.Cards ? Cards!.ChangeTitle
         : Mode == BatchSourceMode.Csv ? Localizer.Format(L.Batch.CsvChangeTitle, CsvImport?.FileName ?? string.Empty)
         : Localizer.Format(L.Batch.DefaultChangeTitle, TargetCount);
 
@@ -188,7 +217,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     /// CSV import (reading the file) or the bulk creation wizard (the page of its step that is shown). It is the page in
     /// front of <see cref="Status"/> while the first step is shown.
     /// </summary>
-    public PageStatusHolder? SourceStatus => _targetsStatus ?? CsvImport?.Status ?? BulkCreate?.Status;
+    public PageStatusHolder? SourceStatus => _targetsStatus ?? CsvImport?.Status ?? BulkCreate?.Status ?? Cards?.Status;
 
     public bool IsCsvMode => Mode == BatchSourceMode.Csv;
 
@@ -197,6 +226,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>The bulk creation wizard (docs/dev/phase3-bulk-create.md 2.6).</summary>
     public bool IsCreateMode => Mode == BatchSourceMode.Create;
+
+    /// <summary><em>Assign cards…</em>: the card walk is the first step (docs/dev/phase3-card-assignment.md D2).</summary>
+    public bool IsCardsMode => Mode == BatchSourceMode.Cards;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEditStep), nameof(IsPreviewStep), nameof(IsExecutingStep), nameof(IsResultsStep), nameof(IsExecuteStep))]
@@ -253,6 +285,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>The bulk creation wizard (create mode only).</summary>
     public BulkCreateViewModel? BulkCreate { get; }
+
+    /// <summary>The card walk (Cards mode only).</summary>
+    public CardAssignmentViewModel? Cards { get; }
+
+    /// <summary>The read of the first step's source that runs, or ran last (Cards mode: the walk's people, then its index).</summary>
+    internal Task SourceRead { get; private set; } = Task.CompletedTask;
 
     /// <summary>
     /// Create mode: the created accounts of every execution of the window with their initial passwords (masked; B4,
@@ -353,6 +391,10 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             {
                 await BulkCreate!.InitializeAsync().ConfigureAwait(true);
             }
+            else if (Mode == BatchSourceMode.Cards)
+            {
+                await (SourceRead = Cards!.InitializeAsync()).ConfigureAwait(true);
+            }
 
             foreach (var editor in Operations)
             {
@@ -384,6 +426,18 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             && !await Services.Dialogs.ConfirmAsync(WindowTitle, Localizer[L.Batch.DiscardPasswords], destructive: true).ConfigureAwait(true))
         {
             return false;
+        }
+
+        // Cards mode (D14): the scanned cards that were not written exist only here. The export rescues them; while an execution
+        // runs, the cards of its plan are not asked about (they are being written - neither written nor lost yet).
+        if (IsCardsMode && CardsNotWritten() is { Count: > 0 } notWritten)
+        {
+            var answer = await Services.Dialogs.ConfirmWithAlternativeAsync(
+                WindowTitle, CardWalkText.DiscardQuestion(Localizer, notWritten.Count), Localizer[L.Cards.ExportFirst], destructive: true).ConfigureAwait(true);
+            if (answer == ConfirmAnswer.No || (answer == ConfirmAnswer.Alternative && !await ExportCardsAsync().ConfigureAwait(true)))
+            {
+                return false;
+            }
         }
 
         // Planning is cancelled.
@@ -450,6 +504,16 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             return;
         }
 
+        if (Mode == BatchSourceMode.Cards)
+        {
+            // The rows as they are now (D13): one assignment per card of the walk; the planner reads the values and the cards
+            // already assigned again - its check is the final word (D12).
+            var request = Cards!.BuildAssignmentRequest();
+            await RunPlanningAsync((progress, token) => PlanCardsAsync(request, progress, token), request.Assignments.Count, PlanSource.Cards, cancellationToken, PreviewCommand)
+                .ConfigureAwait(true);
+            return;
+        }
+
         var operations = Operations.Select(e => e.Build()).ToList();
         if (operations.Any(o => o is null) || ValidateOperations() is not null)
         {
@@ -468,6 +532,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private bool CanPreview() =>
         Step == BatchEditorStep.Edit && !IsBusy && !IsSessionEnded
         && (Mode == BatchSourceMode.Create ? BulkCreate!.IsReadyToPlan
+            : Mode == BatchSourceMode.Cards ? Cards!.CanPreview
             : Mode == BatchSourceMode.Csv
             ? CsvImport!.IsValid
             : TargetCount > 0 && Operations.Count > 0 && Operations.All(o => o.IsValid) && OperationsError is null);
@@ -481,6 +546,17 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         Status.Clear();
         IsRollbackPreview = false;
         Step = BatchEditorStep.Edit;
+
+        // Cards mode after an execution (D14): the walk drops the cards that were written and reads the values and the cards
+        // already assigned again - the written ones are then Has a card. Not once the session ended: the rows stay as they are.
+        if (Cards is { } walk && _cardsExecuted && !IsSessionEnded)
+        {
+            _cardsExecuted = false;
+            walk.DropWrittenCards(_cardsWritten);
+            _cardsWritten.Clear();
+            SourceRead = walk.ReadAgainAsync();
+            ExportCardListCommand.NotifyCanExecuteChanged();
+        }
     }
 
     private bool CanBackToEdit() => Step is BatchEditorStep.Preview or BatchEditorStep.Results;
@@ -505,7 +581,10 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         var plan = IncludedPlan(_plan);
         var schema = OpenedSessionSchema;
-        await ExportAsync("preview", writer => _engines.Reports.Write(writer, plan, includePasswords: false, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
+        await ExportAsync(
+                Localizer[L.Batch.ExportPreview],
+                "preview",
+                writer => _engines.Reports.Write(writer, plan, includePasswords: false, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
             .ConfigureAwait(true);
     }
 
@@ -566,11 +645,24 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             }
         }
 
-        // The coordinator hands over the activity of this execution: progress and Cancel must never follow another
-        // operation the operator starts meanwhile (another batch editor, a disable from the main window...).
-        // Only in the session the plan was made in - never with the identity of a newer session.
-        await RunExecutionAsync(ChangeTitle, plan.Objects.Count, started => Services.Coordinator.ExecutePlanAsync(plan, ChangeTitle, RequireSession(), started))
-            .ConfigureAwait(true);
+        // Cards mode: the cards of the objects this run executes are being written (the close question leaves them out, D14).
+        if (IsCardsMode && _planSource == PlanSource.Cards)
+        {
+            _cardsInFlight.UnionWith(plan.Objects.Where(o => !o.HasErrors && !o.IsNoOp).Select(o => o.SourceRow).OfType<int>());
+        }
+
+        try
+        {
+            // The coordinator hands over the activity of this execution: progress and Cancel must never follow another
+            // operation the operator starts meanwhile (another batch editor, a disable from the main window...).
+            // Only in the session the plan was made in - never with the identity of a newer session.
+            await RunExecutionAsync(ChangeTitle, plan.Objects.Count, started => Services.Coordinator.ExecutePlanAsync(plan, ChangeTitle, RequireSession(), started))
+                .ConfigureAwait(true);
+        }
+        finally
+        {
+            _cardsInFlight.Clear();
+        }
     }
 
     /// <summary>
@@ -728,7 +820,10 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
                 Localizer[L.Batch.ExportPasswordsTitle], Localizer[L.Batch.ExportPasswordsWarning], destructive: true).ConfigureAwait(true);
         }
 
-        if (await ExportAsync("results", writer => _engines.Reports.Write(writer, result, includePasswords, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
+        if (await ExportAsync(
+                    Localizer[L.Batch.ExportResults],
+                    "results",
+                    writer => _engines.Reports.Write(writer, result, includePasswords, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
                 .ConfigureAwait(true) && includePasswords)
         {
             _passwordsExported = true;
@@ -756,6 +851,18 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             var bulk = BulkCreate!;
             await RunPlanningAsync(
                 (_, token) => bulk.PlanRetryAsync(token), failed.Count, PlanSource.Create, CancellationToken.None, RetryFailedCommand, () => bulk.LastPlanError)
+                .ConfigureAwait(true);
+            return;
+        }
+
+        if (_planSource == PlanSource.Cards && Cards is { } walk)
+        {
+            // By SourceRow, the row's number in the walk (D13): the failed rows' cards as they are now, with fresh values.
+            var rows = failed.Select(o => o.Plan.SourceRow).OfType<int>().ToHashSet();
+            var all = walk.BuildAssignmentRequest();
+            var request = all with { Assignments = [.. all.Assignments.Where(a => rows.Contains(a.SourceRow))] };
+            await RunPlanningAsync(
+                (progress, token) => PlanCardsAsync(request, progress, token), request.Assignments.Count, PlanSource.Cards, CancellationToken.None, RetryFailedCommand)
                 .ConfigureAwait(true);
             return;
         }
@@ -846,6 +953,15 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     private bool CanUndo() => Step == BatchEditorStep.Results && !IsBusy && Result is { SucceededCount: > 0 } or { FailedCount: > 0 };
 
+    /// <summary>
+    /// <em>Export the list…</em> (Cards mode, D14): the names, logins and values of the scanned cards that were not written, as
+    /// an operator export (rule 1) - the rescue of a walk whose session ended, or before the window closes.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExportCardList))]
+    private Task ExportCardListAsync() => ExportCardsAsync();
+
+    private bool CanExportCardList() => IsCardsMode && !IsDisposed && CardsNotWritten().Count > 0;
+
     [RelayCommand]
     private async Task CloseAsync()
     {
@@ -865,6 +981,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     {
         UpdateFront();
         UpdateSummary();
+
+        // The walk scans on its own step only; on the others a line from the reader is reported, never used (D4).
+        if (Cards is { } walk)
+        {
+            walk.IsShown = value == BatchEditorStep.Edit;
+        }
     }
 
     partial void OnPreviewSummaryChanged(string value) => UpdateSummary();
@@ -909,7 +1031,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         // After the state of the window: a check of the wizard that is still running ends without a message, and the line
         // goes from "working" straight to the end of the session (V2b-2 Dialogs 22).
         BulkCreate?.OnSessionEnded();
+
+        // The walk keeps its rows and stops scanning; Export the list… rescues the cards (D14).
+        Cards?.EndSession();
         PreviewCommand.NotifyCanExecuteChanged();
+        ExportCardListCommand.NotifyCanExecuteChanged();
         ExecuteCommand.NotifyCanExecuteChanged();
         RetryFailedCommand.NotifyCanExecuteChanged();
         ReloadTargetsCommand.NotifyCanExecuteChanged();
@@ -949,6 +1075,16 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
                 BulkCreate.Changed -= OnBulkCreateChanged;
                 BulkCreate.Dispose();
             }
+
+            if (Cards is not null)
+            {
+                // The rows, their cards, the index and the photos go with the window (rule 1).
+                Cards.Changed -= OnCardsChanged;
+                Cards.Dispose();
+            }
+
+            _cardsWritten.Clear();
+            _cardsInFlight.Clear();
 
             foreach (var obj in _previewObjects)
             {
@@ -1187,6 +1323,26 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             CreatedAccounts.ReplaceAll(bulk.Accounts);
         }
 
+        if (IsCardsMode)
+        {
+            // The cards written by this run, or taken back by its undo (by SourceRow, D13/D14).
+            var done = result.Objects
+                .Where(o => o.Status is ObjectResultStatus.Succeeded or ObjectResultStatus.PartiallySucceeded)
+                .Select(o => o.Plan.SourceRow)
+                .OfType<int>();
+            if (_planSource == PlanSource.Rollback)
+            {
+                _cardsWritten.ExceptWith(done);
+            }
+            else
+            {
+                _cardsWritten.UnionWith(done);
+            }
+
+            _cardsExecuted = true;
+            ExportCardListCommand.NotifyCanExecuteChanged();
+        }
+
         Result = shown;
         _resultHasGeneratedPasswords = GeneratesPasswords;
         _passwordsExported = false;
@@ -1273,10 +1429,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         }
     }
 
-    /// <summary>Asks for a file and writes it; true when the file was written.</summary>
-    private async Task<bool> ExportAsync(string kind, Action<TextWriter> write)
+    /// <summary>
+    /// Asks for a file and writes it; true when the file was written. The notification names the file, and adds
+    /// <paramref name="note"/> when given (what the file holds).
+    /// </summary>
+    private async Task<bool> ExportAsync(string title, string kind, Action<TextWriter> write, string? note = null)
     {
-        var title = Localizer[kind == "preview" ? L.Batch.ExportPreview : L.Batch.ExportResults];
         var name = $"{kind}-{Services.Time.GetLocalNow():yyyyMMdd-HHmm}.csv";
         var path = await Services.Files.SaveFileAsync(title, name, [new FileFilter(Localizer[L.Files.CsvFilter], "*.csv")]).ConfigureAwait(true);
         if (path is null)
@@ -1287,7 +1445,8 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         try
         {
             await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
-            Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Batch.Exported, Path.GetFileName(path)));
+            var saved = Localizer.Format(L.Batch.Exported, Path.GetFileName(path));
+            Services.Notifications.Show(NotificationSeverity.Success, note is null ? saved : $"{saved} {note}");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1348,6 +1507,59 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     {
         PreviewCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ChangeTitle));
+    }
+
+    private void OnCardsChanged(object? sender, EventArgs e)
+    {
+        PreviewCommand.NotifyCanExecuteChanged();
+        ExportCardListCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ChangeTitle));
+    }
+
+    /// <summary>
+    /// Cards mode: the scanned cards the window has not written and is not writing (D14) – the walk's cards to write
+    /// (<see cref="CardAssignmentViewModel.CardsToWrite"/>) without the rows an execution wrote (and no undo took back) and
+    /// those of the plan being executed.
+    /// </summary>
+    private IReadOnlyList<CardPersonRowViewModel> CardsNotWritten() =>
+        Cards is { } walk ? [.. walk.CardsToWrite.Where(r => !_cardsWritten.Contains(r.Number) && !_cardsInFlight.Contains(r.Number))] : [];
+
+    /// <summary>
+    /// Writes the cards not written (<see cref="CardsNotWritten"/>) to a CSV file the operator chooses: name, login and the card
+    /// value as the walk would write it, under the attribute it would write it to (D14). True when the file was written.
+    /// </summary>
+    private async Task<bool> ExportCardsAsync()
+    {
+        if (Cards is not { } walk || CardsNotWritten() is not { Count: > 0 } rows)
+        {
+            return false;
+        }
+
+        // The texts are taken here, on the UI thread: the file is written on another one.
+        IReadOnlyList<string> headers =
+        [
+            Localizer[L.Cards.ColumnName],
+            Localizer[L.Cards.ColumnLogin],
+            Localizer.Format(L.Cards.ExportColumnCard, walk.Attribute),
+        ];
+        List<IReadOnlyList<string>> lines = [.. rows.Select(r => (IReadOnlyList<string>)[r.Name, r.Login, r.Scan?.Value ?? string.Empty])];
+        var separator = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var csv = _engines.Csv;
+        return await ExportAsync(
+                Localizer[L.Cards.ExportTitle],
+                "cards",
+                writer => csv.Write(writer, headers, lines, separator, protectFormulas: true),
+                Localizer[L.Cards.ExportHoldsValues])
+            .ConfigureAwait(true);
+    }
+
+    /// <summary>Plans the cards of the walk (Cards mode, D13) in the window's session, with the uniqueness check of the cards.</summary>
+    private async Task<ChangePlan> PlanCardsAsync(ValueAssignmentRequest request, IProgress<int> progress, CancellationToken cancellationToken)
+    {
+        var session = RequireSession();
+        var options = new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism };
+        var planner = _engines.ValueAssignment;
+        return await Task.Run(() => planner.PlanAsync(session, request, options, progress, cancellationToken), cancellationToken).ConfigureAwait(true);
     }
 
     private void OnBulkCreateChanged(object? sender, EventArgs e)

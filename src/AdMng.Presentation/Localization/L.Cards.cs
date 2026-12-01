@@ -607,5 +607,11 @@ public static partial class L
 
         /// <summary><em>The session of this window ended – scanning stopped. Export the list to keep the scanned cards.</em></summary>
         public const string SessionEndedNote = "Cards.SessionEndedNote";
+
+        /// <summary>
+        /// The card column of the exported list (its other columns are <see cref="ColumnName"/> and <see cref="ColumnLogin"/>):
+        /// <em>Card ({0})</em>, {0} = the LDAP name of the attribute the cards are for.
+        /// </summary>
+        public const string ExportColumnCard = "Cards.ExportColumnCard";
     }
 }

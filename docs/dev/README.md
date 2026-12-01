@@ -21,7 +21,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 | Document | Track | State |
 |---|---|---|
 | [v-interface-renewal.md](v-interface-renewal.md) | V – interface renewal (look, motion, icons) | V1 and V2 built (as-built notes V1a–V1c, V2a–V2b-5b and the D-A repair in section 8, each under headings of its own; nothing of V2 seen on a screen yet), V3–V7 planned; decisions for the owner in section 9; clickable prototype: [prototypes/interface-renewal.html](prototypes/interface-renewal.html) |
-| [phase3-card-assignment.md](phase3-card-assignment.md) | Phase 3 – assigning RFID cards to users (MIFARE Classic 1K, Elatec TWN4 in keyboard emulation) | planned; built in five units (section 8): unit 1 (Core) and unit 2 (2a: the parts the walk stands on; 2b: the walk view model) built, units 3–5 not yet; the owner's open questions in section 7 are built with the recommended answers |
+| [phase3-card-assignment.md](phase3-card-assignment.md) | Phase 3 – assigning RFID cards to users (MIFARE Classic 1K, Elatec TWN4 in keyboard emulation) | planned; built in five units (section 8): unit 1 (Core), unit 2 (2a: the parts the walk stands on; 2b: the walk view model) and unit 3 (the walk inside the batch editor) built, units 4–5 not yet; the owner's open questions in section 7 are built with the recommended answers |
 | [ideas-logontracer.md](ideas-logontracer.md) | E – event logs | ideas for later review |
 
 ## Design notes of what is built

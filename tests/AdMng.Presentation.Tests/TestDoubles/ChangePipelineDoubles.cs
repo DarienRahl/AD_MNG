@@ -200,6 +200,24 @@ internal sealed class ScriptedDialogService : IDialogService
         return ConfirmAnswers.Count > 0 && ConfirmAnswers.Dequeue();
     }
 
+    /// <summary>The answers of <see cref="ConfirmWithAlternativeAsync"/>, in order; without one the answer is No.</summary>
+    public Queue<ConfirmAnswer> AlternativeAnswers { get; } = new();
+
+    /// <summary>The questions of <see cref="ConfirmWithAlternativeAsync"/> asked so far.</summary>
+    public List<(string Title, string Message, string Alternative, bool Destructive)> AlternativeQuestions { get; } = [];
+
+    public async Task<ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive)
+    {
+        Shown.Add($"confirm:{message}");
+        AlternativeQuestions.Add((title, message, alternative, destructive));
+        if (BeforeConfirmAnswer is { } wait)
+        {
+            await wait();
+        }
+
+        return AlternativeAnswers.Count > 0 ? AlternativeAnswers.Dequeue() : ConfirmAnswer.No;
+    }
+
     public Task<bool> ConfirmTypedAsync(string title, string message, string expectedText)
     {
         TypedConfirmations.Add((title, message, expectedText));

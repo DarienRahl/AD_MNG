@@ -26519,6 +26519,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Cards.SessionEndedNote" xml:space="preserve">
     <value>Sesja tego okna została zakończona – skanowanie zatrzymano. Wyeksportuj listę, aby zachować zeskanowane karty.</value>
   </data>
+  <data name="Cards.ExportColumnCard" xml:space="preserve">
+    <value>Karta ({0})</value>
+  </data>
   <data name="Cards.State.Waiting" xml:space="preserve">
     <value>Czeka</value>
   </data>

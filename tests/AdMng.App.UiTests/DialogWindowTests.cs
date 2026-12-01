@@ -111,6 +111,49 @@ public sealed class DialogWindowTests
             context.AssertHealthy();
         });
 
+    /// <summary>
+    /// A destructive Yes/No with a third, labelled button between them (the card window's close question, design note
+    /// docs/dev/phase3-card-assignment.md D14: "Export the list first"): Enter and Esc decline, and each button says which answer
+    /// it gave (the dialog service reads the third one as <see cref="ConfirmAnswer.Alternative"/>).
+    /// </summary>
+    [Fact]
+    public Task TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(language: "pl");
+        var localizer = context.Services.GetRequiredService<ILocalizer>();
+        var windows = context.Services.GetRequiredService<IWindowService>();
+        MessageDialogWindow Open() => (MessageDialogWindow)windows.CreateWindow(MessageDialogViewModel.ConfirmationWithAlternative(
+            "Przypisywanie kart", "Odrzucić 2 zeskanowane karty, które nie zostały zapisane?", "Najpierw wyeksportuj listę", destructive: true, localizer));
+        var first = Open();
+        UiTestSupport.ShowOffScreen(first);
+        await UiTestSupport.WaitForIdleAsync();
+
+        Assert.Equal("Tak", first.ConfirmButton.Content);
+        Assert.Equal("Najpierw wyeksportuj listę", first.ContinueButton.Content);
+        Assert.Equal("Najpierw wyeksportuj listę", AutomationProperties.GetName(first.ContinueButton));
+        Assert.Equal(Visibility.Visible, first.ContinueButton.Visibility);
+        Assert.Equal("Nie", first.CancelButton.Content);
+        Assert.Same(first.FindResource("Ad.DangerDialogButton"), first.ConfirmButton.Style);
+        Assert.True(first.CancelButton.IsDefault);
+        Assert.True(first.CancelButton.IsCancel);
+        Assert.False(first.ContinueButton.IsDefault);
+        Assert.False(first.ContinueButton.IsCancel);
+
+        ControlHost.Press(first.ContinueButton);
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.True(first.Result);
+        Assert.Equal(CloseAnswer.CloseAndContinue, first.ViewModel.Answer);
+
+        var second = Open();
+        UiTestSupport.ShowOffScreen(second);
+        await UiTestSupport.WaitForIdleAsync();
+        ControlHost.Press(second.ConfirmButton);
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.True(second.Result);
+        Assert.Equal(CloseAnswer.StopAndClose, second.ViewModel.Answer);
+        context.AssertHealthy();
+    });
+
     [Fact]
     public Task SavedViewEditor_ValidatesTestsAndSaves() => WpfTestHost.RunAsync(async () =>
     {

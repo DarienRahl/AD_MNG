@@ -137,6 +137,9 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task<bool> ConfirmAsync(string title, string message, bool destructive) => Inner.ConfirmAsync(title, message, destructive);
 
+    public Task<ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive) =>
+        Inner.ConfirmWithAlternativeAsync(title, message, alternative, destructive);
+
     public Task<bool> ConfirmTypedAsync(string title, string message, string expectedText) => Inner.ConfirmTypedAsync(title, message, expectedText);
 
     public Task<CloseAnswer> AskCloseAsync(string title, string message, bool canContinue) => Inner.AskCloseAsync(title, message, canContinue);

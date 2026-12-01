@@ -100,6 +100,18 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
     public Task<bool> ConfirmAsync(string title, string message, bool destructive) =>
         ShowMessageAsync(MessageDialogViewModel.Confirmation(title, message, destructive, _localizer));
 
+    /// <remarks>After <see cref="MarkClosed"/> nothing is shown and the answer is No.</remarks>
+    public async Task<ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive)
+    {
+        var dialog = MessageDialogViewModel.ConfirmationWithAlternative(title, message, alternative, destructive, _localizer);
+        if (!await ShowMessageAsync(dialog).ConfigureAwait(true))
+        {
+            return ConfirmAnswer.No;
+        }
+
+        return dialog.Answer == CloseAnswer.CloseAndContinue ? ConfirmAnswer.Alternative : ConfirmAnswer.Yes;
+    }
+
     public Task<bool> ConfirmTypedAsync(string title, string message, string expectedText) =>
         ShowMessageAsync(MessageDialogViewModel.TypedConfirmation(title, message, expectedText, _localizer));
 

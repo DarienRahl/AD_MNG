@@ -49,6 +49,14 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(ConfirmAnswer);
     }
 
+    /// <summary>Yes or No as <see cref="ConfirmAnswer"/> says (the alternative is never chosen).</summary>
+    public Task<Presentation.Services.ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive)
+    {
+        Confirmations.Add(title);
+        ConfirmationMessages.Add(message);
+        return Task.FromResult(ConfirmAnswer ? Presentation.Services.ConfirmAnswer.Yes : Presentation.Services.ConfirmAnswer.No);
+    }
+
     /// <summary>Answers of <see cref="AskCloseAsync"/>, in order ("Don't close" when empty).</summary>
     public Queue<CloseAnswer> CloseAnswers { get; } = new();
 

@@ -72,6 +72,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     // Hex was confirmed in this window: by a check scan with reads, or by "It sends hex" (D6).
     private bool _hexConfirmed;
 
+    // The attribute whose values the rows hold (the last read of the people that ended); null until then. Another attribute's
+    // Apply changes Attribute before its values are read (D8), so the two differ until that read ends (D14: CardsToWrite).
+    private string? _valuesAttribute;
+
     // allowedAttributesEffective of the first person (one read, D9); null until read, empty when unknown.
     private HashSet<string>? _firstWritable;
 
@@ -308,8 +312,75 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>Preview has something to plan: a row Scanned, Checking…, Not checked or In use (D3).</summary>
     public bool CanPreview => Rows.Any(r => r.State is CardRowState.Scanned or CardRowState.Checking or CardRowState.NotChecked or CardRowState.InUse);
 
-    /// <summary>The rows with a card of this walk that takes part (the close question counts them, D14).</summary>
+    /// <summary>The rows with a card of this walk that takes part (the summary counts them, D15; the close question counts <see cref="CardsToWrite"/>).</summary>
     public int ScannedCount => Rows.Count(r => r.HasScan && !r.Skipped && !r.IsMissing);
+
+    /// <summary>
+    /// The rows whose card the window has yet to write (D14: the close question counts them, <em>Export the list…</em> writes
+    /// them; the batch editor leaves out the rows it wrote or is writing): a card of this walk on a person found and not
+    /// skipped, unless the person already holds it. <em>Already holds</em> is known only for the attribute whose values the rows
+    /// hold: while the values of another attribute are read – or when that read failed, or the session ended during it – the
+    /// rows were judged against the old attribute, and every such card counts.
+    /// </summary>
+    public IReadOnlyList<CardPersonRowViewModel> CardsToWrite =>
+    [
+        .. Rows.Where(r => r.HasScan && !r.Skipped && !r.IsMissing
+            && !(r.State == CardRowState.AlreadyHolds && string.Equals(_valuesAttribute, Attribute, StringComparison.OrdinalIgnoreCase))),
+    ];
+
+    /// <summary>
+    /// The cards of these rows (<see cref="CardPersonRowViewModel.Number"/>) were written by the window (D14, Back from the
+    /// results, before <see cref="ReadAgainAsync"/>): their scans go – the values read again show the cards as <em>Has a card</em> –
+    /// and so do the steps of <em>Undo last scan</em> that touched them (a written card is undone by the batch's Undo, never by
+    /// the walk), the Replace question and the <em>Move it here</em> offer about them, and their late-conflict notes.
+    /// </summary>
+    public void DropWrittenCards(IEnumerable<int> rowNumbers)
+    {
+        ArgumentNullException.ThrowIfNull(rowNumbers);
+        if (_disposed)
+        {
+            return;
+        }
+
+        var numbers = rowNumbers.ToHashSet();
+        var dropped = Rows.Where(r => r.HasScan && numbers.Contains(r.Number)).ToHashSet();
+        if (dropped.Count == 0)
+        {
+            return;
+        }
+
+        var last = LastRow;
+        _undo.RemoveAll(entry => dropped.Contains(entry.Target) || entry.Rows.Any(step => dropped.Contains(step.Row)));
+        if (_pendingReplace is { } replace && dropped.Contains(replace.Row))
+        {
+            CloseReplaceQuestion();
+        }
+
+        if (_pendingMove is { } move && (dropped.Contains(move.From) || dropped.Contains(move.To)))
+        {
+            DropMoveOffer();
+        }
+
+        foreach (var conflict in LateConflicts.Where(c => dropped.Contains(c.Row)).ToList())
+        {
+            LateConflicts.Remove(conflict);
+        }
+
+        foreach (var row in dropped)
+        {
+            row.RemoveCard();
+            row.IsHighlighted = false;
+            _lateCandidates.Remove(row);
+        }
+
+        // The Last line names the newest step that is left (D3).
+        if (LastRow is { } newest && !ReferenceEquals(newest, last))
+        {
+            Highlight(newest);
+        }
+
+        Refresh();
+    }
 
     private CardAssignmentSettings CardSettings => _settings;
 
@@ -566,6 +637,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             }
         }
 
+        _valuesAttribute = attribute;
         ArePeopleRead = true;
 
         // Nobody is current only while nobody waits (D3): values read again can make a person wait after the end of the walk.
