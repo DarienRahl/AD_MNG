@@ -437,7 +437,9 @@ The examples below assume the reader sends hex in card order.
   *Remove card*, *Move it here* (fix round 2) and the format offers of a note (fix round 3: Apply would write the draft's
   older input back) are not available (the walk is paused), so no card can come back that the draft was not checked
   against. Apply re-renders the rows and takes the new attribute before it awaits the save, so a line scanned meanwhile
-  is taken in the new choices (fix round 3). The only directory reads of an Apply that keeps the attribute are D3's
+  is taken in the new choices (fix round 3); after another attribute it starts the read of the values and the assigned
+  cards before it awaits the save too, so such a line is rejected while they are read (D3) and is never checked against
+  the old attribute's cards (fix round 4). The only directory reads of an Apply that keeps the attribute are D3's
   photo reads of a person it makes current. The live preview is
   `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.

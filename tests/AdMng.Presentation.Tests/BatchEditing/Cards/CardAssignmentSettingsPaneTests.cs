@@ -438,7 +438,6 @@ public sealed class CardAssignmentSettingsPaneTests
         w.Scan(CardA);
         w.Walk.OpenSettingsCommand.Execute(null);
         var pane = w.Walk.SettingsPane!;
-        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeId);
         pane.OutputEncoding = CardOutputEncoding.Decimal;
         pane.Padding = CardDecimalPadding.FullWidth;
         Assert.Null(pane.Error);
@@ -457,9 +456,75 @@ public sealed class CardAssignmentSettingsPaneTests
 
         Assert.True(scanned);
         Assert.Equal("0077705923", w.Jan.Scan?.Value);
-        Assert.False(w.Lukasz.HasScan);
-        Assert.StartsWith("17 characters – employeeID takes at most 16; choose hex or another attribute", w.Walk.Note?.Text, StringComparison.Ordinal);
+        Assert.Equal("01216537040731264", w.Lukasz.Scan?.Value);
+        Assert.Equal(CardRowState.Scanned, w.Lukasz.State);
+    }
+
+    [Fact]
+    public async Task AScanWhileApplyOfAnotherAttributeSaves_IsRejected_AndNamesNoCardOfTheOldAttribute()
+    {
+        // Paweł holds card A only as serialNumber: checked against the old attribute's cards, the line would be In use under
+        // employeeID (D3: no scan while the values of another attribute are read; D9).
+        using var w = await CardWalkHarness.CreateAsync(seed: h => CardWalkHarness.Cards(h, h.Company.PawelLewandowski, "3283263748"));
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeId);
+        var tones = w.Feedback.Tones.Count;
+        var scanned = false;
+        w.Harness.Settings.Changed += (_, _) =>
+        {
+            if (!scanned)
+            {
+                scanned = true;
+                w.Scan(CardA);
+                Assert.Equal(L.Cards.RejectReading, w.Walk.Note?.Key);
+                Assert.False(w.Jan.HasScan);
+            }
+        };
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.True(scanned);
+        Assert.Equal([ScanTone.Rejected], w.Feedback.Tones.Skip(tones));
         Assert.Equal(Attr.EmployeeId, w.Walk.Attribute);
+        w.Scan(CardA);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.Equal(CardRowState.Scanned, w.Jan.State);
+        Assert.Equal(ScanTone.Accepted, w.Feedback.Tones[^1]);
+    }
+
+    [Fact]
+    public async Task AScanWhileApplyOfAnotherAttributeSaves_IsRejected_AndTheCardsOfTheNewAttributeCheckTheNextScan()
+    {
+        // Paweł holds card B only in employeeID: accepted against the old attribute's cards, the line would turn In use after
+        // the read without a late conflict (D3).
+        using var w = await CardWalkHarness.CreateAsync(seed: h => h.Session.SetValues(h.Company.PawelLewandowski, Attr.EmployeeId, CardB));
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeId);
+        var tones = w.Feedback.Tones.Count;
+        var scanned = false;
+        w.Harness.Settings.Changed += (_, _) =>
+        {
+            if (!scanned)
+            {
+                scanned = true;
+                w.Scan(CardB);
+            }
+        };
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.True(scanned);
+        Assert.Equal([ScanTone.Rejected], w.Feedback.Tones.Skip(tones));
+        Assert.False(w.Jan.HasScan);
+        w.Scan(CardB);
+        Assert.Equal(CardRowState.InUse, w.Jan.State);
+        Assert.Equal("Paweł Lewandowski", w.Jan.Check.Holder!.Holder.Name);
+        Assert.Equal(L.Cards.InUseNote, w.Walk.Note?.Key);
+        Assert.Equal(ScanTone.Attention, w.Feedback.Tones[^1]);
     }
 
     [Fact]

@@ -70,13 +70,17 @@ public sealed partial class CardAssignmentViewModel
         }
 
         // The rows and the attribute change before the save is awaited: a line scanned while it runs is taken in the new
-        // choices, so no card is left in the old format next to the others.
+        // choices, so no card is left in the old format next to the others. Another attribute starts the read of its values
+        // and cards here too: its synchronous start drops the old attribute's ones, so such a line is rejected while they are
+        // read (D3) instead of being checked against the cards of the old attribute.
         CloseSettingsPane();
         DropMoveOffer();
         RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: true);
+        Task? reading = null;
         if (attributeChanged)
         {
             Attribute = attribute;
+            reading = ReadAllAsync();
         }
 
         await SaveSettingsAsync(settings =>
@@ -97,9 +101,9 @@ public sealed partial class CardAssignmentViewModel
         TypedEncoding = typedEncoding;
         TypedByteOrder = typedOrder;
         AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, format.OutputEncoding == CardOutputEncoding.Decimal);
-        if (attributeChanged)
+        if (reading is not null)
         {
-            await ReadAllAsync().ConfigureAwait(true);
+            await reading.ConfigureAwait(true);
         }
         else
         {
