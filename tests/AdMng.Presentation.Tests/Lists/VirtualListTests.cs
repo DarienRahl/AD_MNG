@@ -574,9 +574,14 @@ public class VirtualListTests
 
         // The command reads at once: the delay of the typed text is for typing. (The command itself: with a row on screen the
         // empty state, its only button, is not offered - a text that hides every row of a large container is the same read.)
+        // The read is held until the status is seen: the fake directory answers on the thread pool, and a read that has
+        // ended before the command returns would leave nothing working to see.
         var before = harness.Directory.VirtualListRequests.Count;
+        var gate = new TaskCompletionSource();
+        harness.Directory.HoldVirtualList = _ => gate.Task;
         list.ClearFiltersCommand.Execute(null);
         Assert.True(list.Status.IsWorking);
+        gate.SetResult();
         harness.Time.Advance(TimeSpan.FromMilliseconds(500));
         await list.ServerFilterRun;
         await list.CurrentLoad;
