@@ -2,7 +2,8 @@
   Batch editor and CSV import (BatchEditorViewModel): Edit (operations or file + column mapping) → Preview (diff with
   include check boxes) → Executing (progress of the background activity) → Results (export, retry, undo).
   Operation editors are implicit DataTemplates keyed by the editor view model type. In create mode the Edit step is the
-  bulk creation wizard (BulkCreateView, docs/dev/phase3-bulk-create.md 2.6).
+  bulk creation wizard (BulkCreateView, docs/dev/phase3-bulk-create.md 2.6); in Cards mode it is the card walk (CardWalkView,
+  docs/dev/phase3-card-assignment.md D2, D3), and the footer has "Export the list…" of the scanned cards not written (D14).
 
   Feedback (track V, stage V2b): one status line under the steps (PageStatus) says what the window is doing and how it
   ended - reading the selected objects or the CSV file, checking (planning) the changes with the part done, executing
@@ -20,6 +21,7 @@
         xmlns:l="clr-namespace:AdMng.App.Localization"
         xmlns:batch="clr-namespace:AdMng.Presentation.BatchEditing;assembly=AdMng.Presentation"
         xmlns:bulk="clr-namespace:AdMng.App.BulkCreate"
+        xmlns:cards="clr-namespace:AdMng.App.Cards"
         xmlns:corebatch="clr-namespace:AdMng.Core.Batch;assembly=AdMng.Core"
         xmlns:dialogs="clr-namespace:AdMng.Presentation.Dialogs;assembly=AdMng.Presentation"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
@@ -596,6 +598,7 @@
               <TextBlock Text="{l:Tr BatchUi.StepCsv}" Visibility="{Binding IsCsvMode, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
               <!-- F3 step labels (B4) -->
               <TextBlock Text="{l:Tr BulkCheck.StepPrepare}" Visibility="{Binding IsCreateMode, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <TextBlock Text="{l:Tr Cards.StepWalk}" Visibility="{Binding IsCardsMode, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
             </StackPanel>
           </Border>
           <TextBlock Style="{StaticResource StepChevron}" />
@@ -631,32 +634,45 @@
       the selected objects or the file is the operation of the source and is stopped in the line.
     -->
     <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
-      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-        <Button x:Name="BackButton"
-                Command="{Binding BackToEditCommand}"
-                Content="{l:Tr Common.Back}"
-                Style="{StaticResource Ad.CollapsedWhenDisabledButton}" />
-        <c:ActionButton x:Name="PreviewButton"
-                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
-                        Command="{Binding PreviewCommand}"
-                        Content="{l:Tr Batch.StepPreview}"
-                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
-                        IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
-                        Style="{StaticResource Ad.AccentDialogActionButton}"
-                        Visibility="{Binding IsEditStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
-        <c:ActionButton x:Name="ExecuteButton"
-                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
-                        Command="{Binding ExecuteCommand}"
-                        Content="{l:Tr Batch.Execute}"
-                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
-                        IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
-                        Style="{StaticResource Ad.AccentDialogActionButton}"
-                        Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
-        <Button x:Name="CloseButton"
-                Command="{Binding CloseCommand}"
-                Content="{l:Tr Common.Close}"
-                Style="{StaticResource Ad.DialogButton}" />
-      </StackPanel>
+      <DockPanel>
+        <!--
+          Cards mode (D14): the scanned cards not written - names, logins and card values - as an operator export, on every step
+          and after the session ended; the save dialog and the notification say that the file holds card values.
+        -->
+        <Button x:Name="ExportCardListButton"
+                Margin="0"
+                Command="{Binding ExportCardListCommand}"
+                Content="{l:Tr Cards.ExportList}"
+                DockPanel.Dock="Left"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsCardsMode, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+          <Button x:Name="BackButton"
+                  Command="{Binding BackToEditCommand}"
+                  Content="{l:Tr Common.Back}"
+                  Style="{StaticResource Ad.CollapsedWhenDisabledButton}" />
+          <c:ActionButton x:Name="PreviewButton"
+                          CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding PreviewCommand}"
+                          Content="{l:Tr Batch.StepPreview}"
+                          IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                          IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
+                          Style="{StaticResource Ad.AccentDialogActionButton}"
+                          Visibility="{Binding IsEditStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          <c:ActionButton x:Name="ExecuteButton"
+                          CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding ExecuteCommand}"
+                          Content="{l:Tr Batch.Execute}"
+                          IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                          IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
+                          Style="{StaticResource Ad.AccentDialogActionButton}"
+                          Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          <Button x:Name="CloseButton"
+                  Command="{Binding CloseCommand}"
+                  Content="{l:Tr Common.Close}"
+                  Style="{StaticResource Ad.DialogButton}" />
+        </StackPanel>
+      </DockPanel>
     </Border>
 
     <!--
@@ -1054,6 +1070,31 @@
                 <MultiDataTrigger.Conditions>
                   <Condition Binding="{Binding IsEditStep, Mode=OneWay}" Value="True" />
                   <Condition Binding="{Binding IsCreateMode, Mode=OneWay}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+              </MultiDataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ContentControl.Style>
+      </ContentControl>
+
+      <!-- ===== 1. Edit: the card walk (Cards mode, docs/dev/phase3-card-assignment.md D2, D3) ===== -->
+      <ContentControl x:Name="CardsEditPanel"
+                      Content="{Binding Cards, Mode=OneWay}"
+                      Focusable="False">
+        <ContentControl.ContentTemplate>
+          <DataTemplate>
+            <cards:CardWalkView />
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+        <ContentControl.Style>
+          <Style TargetType="ContentControl">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding IsEditStep, Mode=OneWay}" Value="True" />
+                  <Condition Binding="{Binding IsCardsMode, Mode=OneWay}" Value="True" />
                 </MultiDataTrigger.Conditions>
                 <Setter Property="Visibility" Value="Visible" />
               </MultiDataTrigger>

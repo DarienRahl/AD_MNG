@@ -78,6 +78,17 @@ public sealed class HostTests
         Assert.Same(services.GetRequiredService<Core.Batch.Creation.IBulkCreatePlanner>(), services.GetRequiredService<Presentation.BatchEditing.BatchEngines>().BulkCreate);
         Assert.IsType<ValueAssignmentPlanner>(services.GetRequiredService<IValueAssignmentPlanner>());
         Assert.Same(services.GetRequiredService<IValueAssignmentPlanner>(), services.GetRequiredService<Presentation.BatchEditing.BatchEngines>().ValueAssignment);
+
+        // Assign cards (docs/dev/phase3-card-assignment.md D2): the App registers the card services once for the application,
+        // and the factory of a connection window hands them to the walk of every card window it creates.
+        var cards = services.GetRequiredService<Presentation.BatchEditing.Cards.CardServices>();
+        Assert.Same(cards, context.CreateConnection().GetRequiredService<Presentation.BatchEditing.Cards.CardServices>());
+        Assert.NotNull(cards.Feedback);
+        using (var cardEditor = services.GetRequiredService<Presentation.Dialogs.IDialogViewModelFactory>().CreateBatchEditor(
+            new BatchEditorRequest([]) { Cards = new Presentation.BatchEditing.Cards.CardAssignmentRequest([context.Company.JanKowalski]) }))
+        {
+            Assert.Same(cards.Feedback, cardEditor.Cards!.Feedback);
+        }
         Assert.NotNull(services.GetRequiredService<ICsvCodec>());
         Assert.IsType<FakeDirectoryConnector>(services.GetRequiredService<IDirectoryConnector>());
 
@@ -214,6 +225,9 @@ public sealed class HostTests
         // Track R: the engine's factory and the reads of the workstation's PowerShell policies (stateless; a window's state is in its session).
         typeof(Presentation.PowerShell.IPowerShellSessionFactory),
         typeof(Presentation.PowerShell.IPowerShellPolicySource),
+
+        // Assign cards (docs/dev/phase3-card-assignment.md D2): the tones of the card walk (stateless; a window's state is in its walk).
+        typeof(Presentation.BatchEditing.Cards.CardServices),
     ];
 
     /// <summary>

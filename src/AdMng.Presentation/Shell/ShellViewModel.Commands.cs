@@ -57,6 +57,7 @@ public sealed partial class ShellViewModel
         SendMessageCommand, CompareWithConnectionCommand, .. ComputerStateCommands, .. CorrespondenceStateCommands, .. EventLogStateCommands,
         .. PkiStateCommands,
         .. BulkCreateStateCommands,
+        .. CardsStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>

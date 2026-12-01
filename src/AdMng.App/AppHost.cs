@@ -27,6 +27,7 @@ using AdMng.Mail;
 using AdMng.Presentation;
 using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.BatchEditing;
+using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Comparison;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Diagnostics;
@@ -144,6 +145,11 @@ public static class AppHost
         services.AddSingleton<ThemeService>();
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
         services.AddSingleton<IconStyleService>();
+
+        // Assigning RFID cards (docs/dev/phase3-card-assignment.md D2): what the card windows share - application-wide and
+        // stateless; each window's walk holds its own state and the DialogViewModelFactory of its connection hands this to it.
+        // The tones are silent until the second half of unit 4 (the generated tones of D4).
+        services.AddSingleton(new CardServices(SilentScanFeedback.Instance));
 
         // Motion (track V): one answer for the whole application; off for the whole run in a UI test run and in the
         // smoke test, so tests and screenshots always see final values.

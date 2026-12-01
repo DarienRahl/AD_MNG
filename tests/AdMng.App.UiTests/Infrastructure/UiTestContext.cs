@@ -91,9 +91,10 @@ internal sealed class UiTestContext : IAsyncDisposable
 
     /// <param name="language">UI language ("en" / "pl").</param>
     /// <param name="configure">Further replacements of services (e.g. a scripted dialog service).</param>
-    public static async Task<UiTestContext> CreateAsync(string language = "en", Action<IServiceCollection>? configure = null)
+    /// <param name="schema">The schema of the fake directory (default <see cref="FakeSchema.Create"/>), e.g. the opt-in schema of the card walk.</param>
+    public static async Task<UiTestContext> CreateAsync(string language = "en", Action<IServiceCollection>? configure = null, Core.Schema.ISchemaCatalog? schema = null)
     {
-        var directory = new FakeDirectoryBuilder();
+        var directory = new FakeDirectoryBuilder(schema: schema);
         var company = directory.AddSampleCompany();
         var connector = new FakeDirectoryConnector(directory.Build());
         var shutdown = new RecordingShutdown();

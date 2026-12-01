@@ -1,0 +1,862 @@
+<!--
+  The card step of the batch editor in Cards mode (CardAssignmentViewModel, docs/dev/phase3-card-assignment.md D3, D4, D6, D8,
+  D15): the operator scans one card after another; each scan assigns the card to the current person and the walk moves on.
+  Left: the check scan (while it runs) or the current person with the photo, the scan box, the ready note, the typed entry,
+  the Last line, the question, the note and the late conflicts. Right: every person with a state pill (a picture and a word,
+  never colour alone) and the card, and the details of the row selected (a click inspects, it does not make current). The
+  settings pane lies over the step with Apply and Cancel (CardSettingsView).
+  Feedback (track V, stage V2): the walk says its summary, its reads with Stop and their failures with Retry in the batch
+  editor's one status line (CardAssignmentViewModel.Status is the window's source status while this step is shown). What
+  stays here are notes - the ready note (polite), a rejection or a conflict (assertive), the question - so this view has no
+  status line of its own. The notes are live regions; the code-behind announces them (WPF raises no live region event).
+  No button is a default button, and no button has a plain-letter access key: the shortcuts are key bindings with Ctrl or
+  Alt, which a reader in keyboard mode never sends (D3). The keyboard behaviour (the focus after every action, text aimed
+  elsewhere moved to the scan box), the process-wide guard and the tones are the second half of unit 4; here the scan box
+  ends its line with Enter or Tab (CardLineInput).
+-->
+<UserControl x:Class="AdMng.App.Cards.CardWalkView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:cards="clr-namespace:AdMng.Presentation.BatchEditing.Cards;assembly=AdMng.Presentation"
+             xmlns:conv="clr-namespace:AdMng.App.Converters"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:local="clr-namespace:AdMng.App.Cards"
+             AutomationProperties.Name="{l:Tr Cards.StepWalk}">
+  <!-- The shortcuts of the step (D3): Ctrl or Alt only, so no key of a scan can press them. -->
+  <UserControl.InputBindings>
+    <KeyBinding Key="Z"
+                Command="{Binding UndoLastScanCommand}"
+                Modifiers="Control" />
+    <KeyBinding Key="C"
+                Command="{Binding MakeCurrentCommand}"
+                CommandParameter="{Binding SelectedRow, Mode=OneWay}"
+                Modifiers="Alt" />
+    <KeyBinding Key="P"
+                Command="{Binding PreviousCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="S"
+                Command="{Binding SkipCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="R"
+                Command="{Binding ReplaceCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="K"
+                Command="{Binding KeepCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="M"
+                Command="{Binding MoveItHereCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="T"
+                Command="{Binding OpenTypedEntryCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="O"
+                Command="{Binding OpenSettingsCommand}"
+                Modifiers="Alt" />
+  </UserControl.InputBindings>
+
+  <UserControl.Resources>
+    <!-- The walk for places that have another DataContext (the check scan, a reading, a late conflict). -->
+    <c:BindingProxy x:Key="Walk" Data="{Binding}" />
+
+    <!-- The thumbnailPhoto of the current person: decoded small, in memory only (D3, rule 1). -->
+    <conv:MessageImageThumbnailConverter x:Key="PhotoConverter" Height="192" />
+
+    <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+
+    <Style x:Key="StepLabel" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <Style x:Key="WrappedSecondaryText" TargetType="TextBlock" BasedOn="{StaticResource Ad.SecondaryText}">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextTrimming" Value="None" />
+    </Style>
+
+    <Style x:Key="CardValueText" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Ad.Font.Mono}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!--
+      A note or a question of the walk (CardWalkNote, D15): the style of its kind (the glyph and the colour say the same
+      severity), its text as a live region - polite for the quiet note of a repeated read, assertive for the others - and its
+      buttons (Move it here, Replace / Keep, It sends decimal / hex, Read input as …, Remove prefix …). A label is shown as text,
+      so a reader's prefix in it never becomes an access key; no button of a note is focused or default (D3).
+    -->
+    <DataTemplate x:Key="WalkNoteTemplate" DataType="{x:Type cards:CardWalkNote}">
+      <StackPanel Margin="0,8,0,0">
+        <ContentControl x:Name="NoteBox" Style="{StaticResource Ad.Note.Info}">
+          <TextBlock x:Name="NoteText"
+                     AutomationProperties.LiveSetting="Polite"
+                     Text="{Binding Text, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </ContentControl>
+        <ItemsControl Margin="18,4,0,0"
+                      Focusable="False"
+                      ItemsSource="{Binding Actions, Mode=OneWay}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type cards:CardNoteAction}">
+              <Button Margin="0,0,6,4"
+                      Command="{Binding Command, Mode=OneWay}"
+                      CommandParameter="{Binding Parameter, Mode=OneWay}">
+                <TextBlock Text="{Binding Label, Mode=OneWay}" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static cards:CardNoteKind.Attention}">
+          <Setter TargetName="NoteBox" Property="Style" Value="{StaticResource Ad.Note.Attention}" />
+          <Setter TargetName="NoteText" Property="AutomationProperties.LiveSetting" Value="Assertive" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static cards:CardNoteKind.Error}">
+          <Setter TargetName="NoteBox" Property="Style" Value="{StaticResource Ad.Note.Error}" />
+          <Setter TargetName="NoteText" Property="AutomationProperties.LiveSetting" Value="Assertive" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- One reading of the check scan (D6), or a setting that reproduces a stored card: its value, its name, Use this format. -->
+    <DataTemplate x:Key="ReadingTemplate" DataType="{x:Type cards:CardCheckReading}">
+      <DockPanel Margin="0,2,0,2">
+        <Button Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                Command="{Binding Data.UseThisFormatCommand, Source={StaticResource Walk}}"
+                CommandParameter="{Binding Mode=OneWay}"
+                Content="{l:Tr Cards.UseThisFormat}"
+                DockPanel.Dock="Right" />
+        <!-- The reading chosen: a check mark, and the automation name of the row says it too. -->
+        <TextBlock Width="18"
+                   DockPanel.Dock="Left"
+                   FontSize="12"
+                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                   Style="{StaticResource Ad.GlyphText}"
+                   Text="{x:Static c:Glyphs.Accept}">
+          <TextBlock.Visibility>
+            <MultiBinding Converter="{StaticResource Ad.SameInstanceToVisibility}">
+              <Binding Mode="OneWay" />
+              <Binding Mode="OneWay"
+                       Path="Data.CheckScan.Chosen"
+                       Source="{StaticResource Walk}" />
+            </MultiBinding>
+          </TextBlock.Visibility>
+        </TextBlock>
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold"
+                     Style="{StaticResource CardValueText}"
+                     Text="{Binding Value, Mode=OneWay}" />
+          <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{Binding Text, Mode=OneWay}" />
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
+
+    <!-- A row of the people list: the current person in bold, the row the Last line names highlighted (D3). -->
+    <Style x:Key="PersonRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      <Setter Property="AutomationProperties.ItemStatus" Value="{Binding StateText, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnPersonDoubleClick" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsCurrent, Mode=OneWay}" Value="True">
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsHighlighted, Mode=OneWay}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="SettingsPaneTemplate" DataType="{x:Type cards:CardSettingsDraftViewModel}">
+      <local:CardSettingsView />
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <DockPanel x:Name="WalkPanel" IsEnabled="{Binding IsSettingsOpen, Mode=OneWay, Converter={StaticResource Ad.InverseBool}}">
+      <!-- ===== The actions of the walk ===== -->
+      <WrapPanel x:Name="WalkToolbar"
+                 Margin="0,0,0,4"
+                 DockPanel.Dock="Top">
+        <Button x:Name="UndoLastScanButton"
+                Command="{Binding UndoLastScanCommand}"
+                Content="{l:Tr Cards.UndoLastScan}"
+                Style="{StaticResource ToolbarButton}">
+          <Button.ToolTip>
+            <MultiBinding Converter="{StaticResource Ad.Format}">
+              <l:TrBinding Key="Cards.ShortcutHint" />
+              <l:TrBinding Key="Cards.UndoLastScan" />
+              <Binding Source="Ctrl+Z" />
+            </MultiBinding>
+          </Button.ToolTip>
+        </Button>
+        <Button x:Name="PreviousButton"
+                Command="{Binding PreviousCommand}"
+                Content="{l:Tr Cards.Previous}"
+                Style="{StaticResource ToolbarButton}">
+          <Button.ToolTip>
+            <MultiBinding Converter="{StaticResource Ad.Format}">
+              <l:TrBinding Key="Cards.ShortcutHint" />
+              <l:TrBinding Key="Cards.Previous" />
+              <Binding Source="Alt+P" />
+            </MultiBinding>
+          </Button.ToolTip>
+        </Button>
+        <Button x:Name="SkipButton"
+                Command="{Binding SkipCommand}"
+                Content="{l:Tr Cards.Skip}"
+                Style="{StaticResource ToolbarButton}">
+          <Button.ToolTip>
+            <MultiBinding Converter="{StaticResource Ad.Format}">
+              <l:TrBinding Key="Cards.ShortcutHint" />
+              <l:TrBinding Key="Cards.Skip" />
+              <Binding Source="Alt+S" />
+            </MultiBinding>
+          </Button.ToolTip>
+        </Button>
+        <Button x:Name="TypeNumberButton"
+                Command="{Binding OpenTypedEntryCommand}"
+                Content="{l:Tr Cards.TypeNumber}"
+                Style="{StaticResource ToolbarButton}">
+          <Button.ToolTip>
+            <MultiBinding Converter="{StaticResource Ad.Format}">
+              <l:TrBinding Key="Cards.ShortcutHint" />
+              <l:TrBinding Key="Cards.TypeNumber" />
+              <Binding Source="Alt+T" />
+            </MultiBinding>
+          </Button.ToolTip>
+        </Button>
+        <Button x:Name="CheckReaderButton"
+                Command="{Binding CheckReaderCommand}"
+                Content="{l:Tr Cards.CheckReader}"
+                Style="{StaticResource ToolbarButton}" />
+        <Button x:Name="SettingsButton"
+                Command="{Binding OpenSettingsCommand}"
+                Content="{l:Tr Cards.SettingsCommand}"
+                Style="{StaticResource ToolbarButton}">
+          <Button.ToolTip>
+            <MultiBinding Converter="{StaticResource Ad.Format}">
+              <l:TrBinding Key="Cards.ShortcutHint" />
+              <l:TrBinding Key="Cards.SettingsCommand" />
+              <Binding Source="Alt+O" />
+            </MultiBinding>
+          </Button.ToolTip>
+        </Button>
+      </WrapPanel>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="420" MinWidth="320" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" MinWidth="360" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== The walk: the check or the current person, the scan box and what the last line did ===== -->
+        <ScrollViewer x:Name="WalkScroller"
+                      Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="WalkColumn" Margin="0,0,8,0">
+            <!-- The check scan (D6): it assigns nothing; the operator scans any card twice, then chooses. -->
+            <Border x:Name="CheckPanel"
+                    Margin="0,0,0,8"
+                    Padding="14,10"
+                    Style="{StaticResource Ad.Card}"
+                    Visibility="{Binding CheckScan, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <StackPanel DataContext="{Binding CheckScan, Mode=OneWay}">
+                <TextBlock Style="{StaticResource Ad.Title}" Text="{l:Tr Cards.CheckTitle}" />
+                <TextBlock Margin="0,2,0,0"
+                           Style="{StaticResource WrappedSecondaryText}"
+                           Text="{l:Tr Cards.CheckIntro}" />
+                <ContentControl Margin="0,8,0,0"
+                                Style="{StaticResource Ad.Note.Error}"
+                                Visibility="{Binding Problem, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                  <TextBlock x:Name="CheckProblemText"
+                             AutomationProperties.LiveSetting="Assertive"
+                             Text="{Binding Problem, Mode=OneWay}"
+                             TextWrapping="Wrap" />
+                </ContentControl>
+
+                <!-- The first read: its raw text with the invisible characters made visible, its bytes, its gap, every reading. -->
+                <StackPanel x:Name="CheckReadPanel" Visibility="{Binding RawText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                  <TextBlock Style="{StaticResource StepLabel}" Text="{l:Tr Cards.CheckRawText}" />
+                  <TextBlock x:Name="CheckRawText"
+                             FontFamily="{StaticResource Ad.Font.Mono}"
+                             FontSize="{StaticResource Ad.FontSize.Subtitle}"
+                             Text="{Binding RawText, Mode=OneWay}"
+                             TextWrapping="Wrap" />
+                  <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{l:Tr Cards.CheckLegend}" />
+                  <TextBlock Style="{StaticResource WrappedSecondaryText}" Visibility="{Binding ByteCount, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                    <TextBlock.Text>
+                      <MultiBinding Converter="{StaticResource Ad.Format}">
+                        <l:TrBinding Key="Cards.CheckByteCount" />
+                        <Binding Mode="OneWay" Path="ByteCount" />
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                  <TextBlock Style="{StaticResource WrappedSecondaryText}" Visibility="{Binding LargestGap, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                    <TextBlock.Text>
+                      <MultiBinding Converter="{StaticResource Ad.Format}">
+                        <l:TrBinding Key="Cards.LargestGap" />
+                        <Binding Mode="OneWay" Path="LargestGap" />
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                  <TextBlock Style="{StaticResource StepLabel}" Text="{l:Tr Cards.CheckReadings}" />
+                  <ItemsControl x:Name="ReadingsList"
+                                AutomationProperties.Name="{l:Tr Cards.CheckReadings}"
+                                Focusable="False"
+                                ItemTemplate="{StaticResource ReadingTemplate}"
+                                ItemsSource="{Binding Readings, Mode=OneWay}" />
+                  <ContentControl Margin="0,6,0,0"
+                                  Style="{StaticResource Ad.Note.Info}"
+                                  Visibility="{Binding PrefixOffer, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                    <TextBlock Text="{Binding PrefixOffer, Mode=OneWay}" TextWrapping="Wrap" />
+                  </ContentControl>
+                  <ContentControl Margin="0,6,0,0"
+                                  Style="{StaticResource Ad.Note.Info}"
+                                  Visibility="{Binding SuffixOffer, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                    <TextBlock Text="{Binding SuffixOffer, Mode=OneWay}" TextWrapping="Wrap" />
+                  </ContentControl>
+                </StackPanel>
+
+                <!-- Compare with a stored card: a person whose row is "Has a card", then their card. -->
+                <TextBlock Style="{StaticResource StepLabel}" Text="{l:Tr Cards.CompareStored}" />
+                <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{l:Tr Cards.CompareHint}" />
+                <DockPanel Margin="0,4,0,0">
+                  <Button x:Name="CompareButton"
+                          Margin="8,0,0,0"
+                          Command="{Binding Data.CompareStoredCommand, Source={StaticResource Walk}}"
+                          CommandParameter="{Binding SelectedItem, ElementName=ComparePersonBox}"
+                          Content="{l:Tr Cards.CompareStored}"
+                          DockPanel.Dock="Right" />
+                  <ComboBox x:Name="ComparePersonBox"
+                            AutomationProperties.Name="{l:Tr Cards.CompareStored}"
+                            DisplayMemberPath="Name"
+                            ItemsSource="{Binding CompareCandidates, Mode=OneWay}" />
+                </DockPanel>
+                <TextBlock Margin="0,6,0,0"
+                           Text="{Binding CompareText, Mode=OneWay}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding CompareText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                <ItemsControl x:Name="CompareResultsList"
+                              Focusable="False"
+                              ItemTemplate="{StaticResource ReadingTemplate}"
+                              ItemsSource="{Binding CompareResults, Mode=OneWay}" />
+
+                <!-- The answers: a reading chosen above, or the settings kept; Confirm and start saves them. -->
+                <ContentControl Margin="0,8,0,0"
+                                Style="{StaticResource Ad.Note.Info}"
+                                Visibility="{Binding KeepsSettings, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                  <TextBlock Text="{l:Tr Cards.KeepMySettings}" TextWrapping="Wrap" />
+                </ContentControl>
+                <WrapPanel Margin="0,10,0,0">
+                  <Button x:Name="KeepMySettingsButton"
+                          Margin="0,0,6,0"
+                          Command="{Binding Data.KeepMySettingsCommand, Source={StaticResource Walk}}"
+                          Content="{l:Tr Cards.KeepMySettings}" />
+                  <Button x:Name="ConfirmCheckButton"
+                          Margin="0"
+                          Command="{Binding Data.ConfirmCheckCommand, Source={StaticResource Walk}}"
+                          Content="{l:Tr Cards.CheckConfirm}"
+                          Style="{StaticResource Ad.AccentDialogButton}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- The current person (D3): large, with the photo when there is one - printed badges usually carry a photo. -->
+            <Border x:Name="CurrentPersonPanel"
+                    Margin="0,0,0,8"
+                    Padding="14,10"
+                    AutomationProperties.Name="{l:Tr Cards.CurrentPerson}"
+                    Style="{StaticResource Ad.Card}"
+                    Visibility="{Binding CheckScan, Mode=OneWay, Converter={StaticResource Ad.EmptyToVisible}}">
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock Margin="12,0,0,0"
+                             DockPanel.Dock="Right"
+                             Style="{StaticResource Ad.SecondaryText}"
+                             Visibility="{Binding CurrentRow, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                    <TextBlock.Text>
+                      <MultiBinding Converter="{StaticResource Ad.Format}">
+                        <l:TrBinding Key="Cards.Position" />
+                        <Binding Mode="OneWay" Path="CurrentRow.Number" />
+                        <Binding Mode="OneWay" Path="Rows.Count" />
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                  <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Cards.CurrentPerson}" />
+                </DockPanel>
+                <TextBlock x:Name="NobodyCurrentText"
+                           Style="{StaticResource WrappedSecondaryText}"
+                           Text="{l:Tr Cards.NobodyCurrent}"
+                           Visibility="{Binding CurrentRow, Mode=OneWay, Converter={StaticResource Ad.EmptyToVisible}}" />
+                <Grid x:Name="CurrentPersonGrid"
+                      Margin="0,4,0,0"
+                      Visibility="{Binding CurrentRow, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="96"
+                          Height="96"
+                          Margin="0,0,14,0"
+                          VerticalAlignment="Top"
+                          Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                          CornerRadius="{StaticResource Ad.Radius.Card}">
+                    <Grid>
+                      <TextBlock FontSize="40"
+                                 Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                 Style="{StaticResource Ad.GlyphText}"
+                                 Text="{x:Static c:Glyphs.User}"
+                                 Visibility="{Binding CurrentPhoto, Mode=OneWay, Converter={StaticResource Ad.EmptyToVisible}}" />
+                      <Image x:Name="CurrentPhotoImage"
+                             Source="{Binding CurrentPhoto, Mode=OneWay, Converter={StaticResource PhotoConverter}}"
+                             Stretch="UniformToFill"
+                             Visibility="{Binding CurrentPhoto, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                        <AutomationProperties.Name>
+                          <MultiBinding Converter="{StaticResource Ad.Format}">
+                            <l:TrBinding Key="Cards.Photo" />
+                            <Binding Mode="OneWay" Path="CurrentRow.Name" />
+                          </MultiBinding>
+                        </AutomationProperties.Name>
+                      </Image>
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="CurrentNameText"
+                               FontSize="{StaticResource Ad.FontSize.Title}"
+                               FontWeight="SemiBold"
+                               Text="{Binding CurrentRow.Name, Mode=OneWay}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{Binding CurrentRow.Login, Mode=OneWay}" />
+                    <TextBlock Text="{Binding CurrentRow.Department, Mode=OneWay}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding CurrentRow.Department, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                    <TextBlock Text="{Binding CurrentRow.Title, Mode=OneWay}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding CurrentRow.Title, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- The scan box (D4): no input method, no undo of its own (Ctrl+Z is Undo last scan); Enter or Tab ends the line. -->
+            <StackPanel x:Name="ScanPanel" Visibility="{Binding IsTypedEntryOpen, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}">
+              <TextBlock Style="{StaticResource StepLabel}" Text="{l:Tr Cards.ScanBox}" />
+              <TextBox x:Name="ScanBox"
+                       AcceptsReturn="False"
+                       AcceptsTab="False"
+                       AutomationProperties.HelpText="{Binding ReadyText, Mode=OneWay}"
+                       AutomationProperties.Name="{l:Tr Cards.ScanBox}"
+                       FontFamily="{StaticResource Ad.Font.Mono}"
+                       FontSize="{StaticResource Ad.FontSize.Subtitle}"
+                       InputMethod.IsInputMethodEnabled="False"
+                       IsUndoEnabled="False">
+                <TextBox.InputBindings>
+                  <!-- Before the box's own Ctrl+Z (an instance binding wins over the class binding of the text box). -->
+                  <KeyBinding Key="Z"
+                              Command="{Binding UndoLastScanCommand}"
+                              Modifiers="Control" />
+                </TextBox.InputBindings>
+              </TextBox>
+            </StackPanel>
+
+            <!-- The ready note (D4, D15): what the next scan does, or why the walk is paused. A polite live region. -->
+            <ContentControl Margin="0,6,0,0" Style="{StaticResource Ad.Note.Info}">
+              <TextBlock x:Name="ReadyNoteText"
+                         AutomationProperties.LiveSetting="Polite"
+                         Text="{Binding ReadyText, Mode=OneWay}"
+                         TextWrapping="Wrap" />
+            </ContentControl>
+
+            <!-- Type a number… (D4): the number printed on a card, with the entry's own format; Enter or Assign. -->
+            <Border x:Name="TypedEntryPanel"
+                    Margin="0,8,0,0"
+                    Padding="14,10"
+                    Style="{StaticResource Ad.Card}"
+                    Visibility="{Binding IsTypedEntryOpen, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+              <Border.InputBindings>
+                <KeyBinding Key="Escape" Command="{Binding CloseTypedEntryCommand}" />
+              </Border.InputBindings>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Cards.TypedTitle}" />
+                <TextBox x:Name="TypedBox"
+                         AutomationProperties.Name="{l:Tr Cards.TypedTitle}"
+                         FontFamily="{StaticResource Ad.Font.Mono}"
+                         InputMethod.IsInputMethodEnabled="False"
+                         IsUndoEnabled="False"
+                         Text="{Binding TypedText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource StepLabel}" Text="{l:Tr Cards.TypedFormat}" />
+                <WrapPanel>
+                  <ComboBox x:Name="TypedEncodingBox"
+                            MinWidth="140"
+                            Margin="0,0,8,0"
+                            AutomationProperties.Name="{l:Tr Cards.TypedFormat}"
+                            DisplayMemberPath="Text"
+                            ItemsSource="{Binding TypedEncodingOptions, Mode=OneWay}"
+                            SelectedValue="{Binding TypedEncoding}"
+                            SelectedValuePath="Value" />
+                  <ComboBox x:Name="TypedByteOrderBox"
+                            MinWidth="160"
+                            AutomationProperties.Name="{l:Tr Cards.SettingsByteOrder}"
+                            DisplayMemberPath="Text"
+                            ItemsSource="{Binding TypedByteOrderOptions, Mode=OneWay}"
+                            SelectedValue="{Binding TypedByteOrder}"
+                            SelectedValuePath="Value" />
+                </WrapPanel>
+                <WrapPanel Margin="0,10,0,0">
+                  <Button x:Name="AssignTypedButton"
+                          Margin="0,0,6,0"
+                          Command="{Binding AssignTypedCommand}"
+                          Content="{l:Tr Cards.TypedAssign}"
+                          Style="{StaticResource Ad.AccentDialogButton}" />
+                  <Button x:Name="CloseTypedEntryButton"
+                          Margin="0"
+                          Command="{Binding CloseTypedEntryCommand}"
+                          Content="{l:Tr Common.Close}"
+                          Style="{StaticResource Ad.DialogButton}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- The Last line (D3): the last card assigned, until the next scan, with Undo. -->
+            <DockPanel x:Name="LastLinePanel"
+                       Margin="0,8,0,0"
+                       Visibility="{Binding LastText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <Button x:Name="LastUndoButton"
+                      Margin="8,0,0,0"
+                      Command="{Binding UndoLastScanCommand}"
+                      Content="{l:Tr Cards.Undo}"
+                      DockPanel.Dock="Right"
+                      Style="{StaticResource Ad.LinkButton}">
+                <Button.ToolTip>
+                  <MultiBinding Converter="{StaticResource Ad.Format}">
+                    <l:TrBinding Key="Cards.ShortcutHint" />
+                    <l:TrBinding Key="Cards.UndoLastScan" />
+                    <Binding Source="Ctrl+Z" />
+                  </MultiBinding>
+                </Button.ToolTip>
+              </Button>
+              <TextBlock x:Name="LastLineText"
+                         VerticalAlignment="Center"
+                         Text="{Binding LastText, Mode=OneWay}"
+                         TextWrapping="Wrap" />
+            </DockPanel>
+
+            <!-- The question that holds the walk (Replace / Keep, It sends decimal / hex), then the note under the scan box. -->
+            <ContentControl x:Name="QuestionHost"
+                            Content="{Binding Question, Mode=OneWay}"
+                            ContentTemplate="{StaticResource WalkNoteTemplate}"
+                            Focusable="False"
+                            Visibility="{Binding Question, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <ContentControl x:Name="NoteHost"
+                            Content="{Binding Note, Mode=OneWay}"
+                            ContentTemplate="{StaticResource WalkNoteTemplate}"
+                            Focusable="False"
+                            Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+
+            <!-- Late conflicts (D3): a row scanned while the cards were read turned out In use; each stays until dismissed. -->
+            <ItemsControl x:Name="LateConflictsList"
+                          Focusable="False"
+                          ItemsSource="{Binding LateConflicts, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type cards:CardLateConflict}">
+                  <StackPanel Margin="0,8,0,0">
+                    <ContentControl Style="{StaticResource Ad.Note.Attention}">
+                      <TextBlock AutomationProperties.LiveSetting="Assertive"
+                                 Text="{Binding Text, Mode=OneWay}"
+                                 TextWrapping="Wrap" />
+                    </ContentControl>
+                    <WrapPanel Margin="14,2,0,0">
+                      <Button Command="{Binding Data.GoToRowCommand, Source={StaticResource Walk}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Content="{l:Tr Cards.GoToRow}"
+                              Style="{StaticResource Ad.LinkButton}" />
+                      <Button Command="{Binding Data.DismissConflictCommand, Source={StaticResource Walk}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Content="{l:Tr Cards.Dismiss}"
+                              Style="{StaticResource Ad.LinkButton}" />
+                    </WrapPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <GridSplitter Grid.Column="1"
+                      Width="5"
+                      Margin="4,0"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Stretch"
+                      Background="Transparent"
+                      ResizeBehavior="PreviousAndNext"
+                      ResizeDirection="Columns" />
+
+        <!-- ===== Every person of the walk, in list order, and the details of the row selected ===== -->
+        <DockPanel Grid.Column="2">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Ad.SectionHeader}">
+            <Run Text="{l:Tr Cards.People}" /><Run Text=" (" /><Run Text="{Binding Rows.Count, Mode=OneWay}" /><Run Text=")" />
+          </TextBlock>
+
+          <!-- The details of the row selected (D3: inspecting is not choosing; Make current is a deliberate action). -->
+          <Border x:Name="DetailsPanel"
+                  Margin="0,8,0,0"
+                  Padding="12,8"
+                  DockPanel.Dock="Bottom"
+                  Style="{StaticResource Ad.Card}"
+                  Visibility="{Binding SelectedRow, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{Binding SelectedRow.Name, Mode=OneWay}" />
+              <TextBlock Style="{StaticResource WrappedSecondaryText}">
+                <Run Text="{l:Tr Cards.DetailsCurrentValues}" /><Run Text=": " /><Run Text="{Binding Details.CurrentValues, Mode=OneWay}" />
+              </TextBlock>
+              <TextBlock Margin="0,4,0,0"
+                         Text="{Binding Details.Text, Mode=OneWay}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding Details.Text, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+              <!-- In use: who holds the card, where, the value stored and how it matched (D12). -->
+              <Grid Margin="0,4,0,0" Visibility="{Binding Details.Holder, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Margin="0,0,10,2"
+                           Style="{StaticResource Ad.SecondaryText}"
+                           Text="{l:Tr Cards.DetailsHolder}" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Details.Holder, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1"
+                           Margin="0,0,10,2"
+                           Style="{StaticResource Ad.SecondaryText}"
+                           Text="{l:Tr Cards.DetailsHolderDn}" />
+                <TextBlock Grid.Row="1"
+                           Grid.Column="1"
+                           Text="{Binding Details.HolderDn, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2"
+                           Margin="0,0,10,2"
+                           Style="{StaticResource Ad.SecondaryText}"
+                           Text="{l:Tr Cards.DetailsStoredValue}" />
+                <TextBlock Grid.Row="2"
+                           Grid.Column="1"
+                           FontFamily="{StaticResource Ad.Font.Mono}"
+                           Text="{Binding Details.StoredValue, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="3"
+                           Margin="0,0,10,2"
+                           Style="{StaticResource Ad.SecondaryText}"
+                           Text="{l:Tr Cards.DetailsReading}" />
+                <TextBlock Grid.Row="3"
+                           Grid.Column="1"
+                           Text="{Binding Details.Reading, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+              </Grid>
+              <WrapPanel Margin="0,8,0,0">
+                <Button x:Name="MakeCurrentButton"
+                        Command="{Binding MakeCurrentCommand}"
+                        CommandParameter="{Binding SelectedRow, Mode=OneWay}"
+                        Content="{l:Tr Cards.MakeCurrent}"
+                        Style="{StaticResource ToolbarButton}">
+                  <Button.ToolTip>
+                    <MultiBinding Converter="{StaticResource Ad.Format}">
+                      <l:TrBinding Key="Cards.ShortcutHint" />
+                      <l:TrBinding Key="Cards.MakeCurrent" />
+                      <Binding Source="Alt+C" />
+                    </MultiBinding>
+                  </Button.ToolTip>
+                </Button>
+                <Button x:Name="RemoveCardButton"
+                        Command="{Binding RemoveCardCommand}"
+                        CommandParameter="{Binding SelectedRow, Mode=OneWay}"
+                        Content="{l:Tr Cards.RemoveCard}"
+                        Style="{StaticResource ToolbarButton}" />
+                <Button x:Name="OpenHolderButton"
+                        Command="{Binding OpenHolderCommand}"
+                        Content="{l:Tr Cards.OpenHolder}"
+                        Style="{StaticResource ToolbarButton}"
+                        Visibility="{Binding Details.HolderDn, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+              </WrapPanel>
+              <!-- The row actions of D10: shown while they apply; the state of the row follows them. -->
+              <CheckBox x:Name="KeepOldCardBox"
+                        Margin="0,2,0,0"
+                        Command="{Binding KeepOldCardCommand}"
+                        CommandParameter="{Binding SelectedRow, Mode=OneWay}"
+                        Content="{l:Tr Cards.KeepOldCard}"
+                        IsChecked="{Binding SelectedRow.KeepOldCard, Mode=OneWay}"
+                        Visibility="{Binding SelectedRow.CanKeepOldCard, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}, FallbackValue=Collapsed}" />
+              <CheckBox x:Name="StoreInChosenFormatBox"
+                        Margin="0,2,0,0"
+                        Command="{Binding StoreInChosenFormatCommand}"
+                        CommandParameter="{Binding SelectedRow, Mode=OneWay}"
+                        Content="{l:Tr Cards.StoreInChosenFormat}"
+                        IsChecked="{Binding SelectedRow.StoreInChosenFormat, Mode=OneWay}"
+                        Visibility="{Binding SelectedRow.CanStoreInChosenFormat, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}, FallbackValue=Collapsed}" />
+            </StackPanel>
+          </Border>
+
+          <ListView x:Name="PeopleList"
+                    AutomationProperties.Name="{l:Tr Cards.People}"
+                    ItemContainerStyle="{StaticResource PersonRowStyle}"
+                    ItemsSource="{Binding Rows, Mode=OneWay}"
+                    ScrollViewer.CanContentScroll="True"
+                    SelectedItem="{Binding SelectedRow}"
+                    SelectionMode="Single"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.ScrollUnit="Item"
+                    VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListView.InputBindings>
+              <!-- Enter on a row makes it current (D3) - a deliberate action, like the double-click and Alt+C. -->
+              <KeyBinding Key="Enter"
+                          Command="{Binding MakeCurrentCommand}"
+                          CommandParameter="{Binding SelectedRow, Mode=OneWay}" />
+            </ListView.InputBindings>
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="44"
+                                DisplayMemberBinding="{Binding Number, Mode=OneWay}"
+                                Header="{l:Tr Cards.ColumnNumber}" />
+                <GridViewColumn Width="132" Header="{l:Tr Cards.ColumnState}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type cards:CardPersonRowViewModel}">
+                      <c:StatusPill Kind="{Binding PillKind, Mode=OneWay}" Text="{Binding StateText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="210" Header="{l:Tr Cards.ColumnName}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type cards:CardPersonRowViewModel}">
+                      <DockPanel ToolTip="{Binding DistinguishedName, Mode=OneWay}">
+                        <!-- The current person: a mark and bold text (the row style), not colour alone. -->
+                        <TextBlock x:Name="CurrentMark"
+                                   Width="14"
+                                   Margin="0,0,4,0"
+                                   DockPanel.Dock="Left"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                   Style="{StaticResource Ad.GlyphText}"
+                                   Text="{x:Static c:Glyphs.ChevronRight}"
+                                   Visibility="Hidden" />
+                        <TextBlock VerticalAlignment="Center"
+                                   Text="{Binding Name, Mode=OneWay}"
+                                   TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent, Mode=OneWay}" Value="True">
+                          <Setter TargetName="CurrentMark" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="140"
+                                DisplayMemberBinding="{Binding Login, Mode=OneWay}"
+                                Header="{l:Tr Cards.ColumnLogin}" />
+                <GridViewColumn Width="130"
+                                DisplayMemberBinding="{Binding Department, Mode=OneWay}"
+                                Header="{l:Tr Cards.ColumnDepartment}" />
+                <GridViewColumn Width="170" Header="{l:Tr Cards.ColumnCard}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type cards:CardPersonRowViewModel}">
+                      <TextBlock Style="{StaticResource CardValueText}"
+                                 Text="{Binding CardText, Mode=OneWay}"
+                                 ToolTip="{Binding CardText, Mode=OneWay}"
+                                 ToolTipService.IsEnabled="{Binding HasScan, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="240" Header="{l:Tr Cards.ColumnMarkers}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type cards:CardPersonRowViewModel}">
+                      <TextBlock VerticalAlignment="Center"
+                                 Text="{Binding MarkersText, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding MarkersText, Mode=OneWay}"
+                                 ToolTipService.IsEnabled="{Binding HasScan, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </DockPanel>
+      </Grid>
+    </DockPanel>
+
+    <!-- ===== The settings pane over the step (D8): a draft of the choices with Apply and Cancel; the walk is paused. ===== -->
+    <Border x:Name="SettingsShade"
+            Background="{DynamicResource SmokeFillColorDefaultBrush}"
+            Visibility="{Binding IsSettingsOpen, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+    <Border x:Name="SettingsPanel"
+            Width="560"
+            HorizontalAlignment="Right"
+            AutomationProperties.Name="{l:Tr Cards.SettingsTitle}"
+            Style="{StaticResource Ad.Overlay}"
+            Visibility="{Binding IsSettingsOpen, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <Border.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelSettingsCommand}" />
+      </Border.InputBindings>
+      <DockPanel Margin="6,4">
+        <TextBlock Margin="0,0,0,6"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{l:Tr Cards.SettingsTitle}" />
+        <StackPanel Margin="0,10,0,0" DockPanel.Dock="Bottom">
+          <!-- Why Apply cannot be pressed: the first scanned card that does not fit the draft (D8, D11). -->
+          <ContentControl Style="{StaticResource Ad.Note.Error}" Visibility="{Binding SettingsPane.Error, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock x:Name="SettingsErrorText"
+                       AutomationProperties.LiveSetting="Assertive"
+                       Text="{Binding SettingsPane.Error, Mode=OneWay}"
+                       TextWrapping="Wrap" />
+          </ContentControl>
+          <WrapPanel Margin="0,8,0,0" HorizontalAlignment="Right">
+            <!-- Apply says what it will do: "Apply – 30 scanned cards will be shown in the new format". -->
+            <Button x:Name="ApplySettingsButton"
+                    MaxWidth="400"
+                    Margin="0,0,6,0"
+                    Command="{Binding ApplySettingsCommand}"
+                    Style="{StaticResource Ad.AccentDialogButton}">
+              <TextBlock Text="{Binding SettingsPane.ApplyText, Mode=OneWay}" TextWrapping="Wrap" />
+            </Button>
+            <Button x:Name="CancelSettingsButton"
+                    Margin="0"
+                    Command="{Binding CancelSettingsCommand}"
+                    Content="{l:Tr Common.Cancel}"
+                    Style="{StaticResource Ad.DialogButton}" />
+          </WrapPanel>
+        </StackPanel>
+        <ScrollViewer x:Name="SettingsScroller"
+                      Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <ContentControl x:Name="SettingsHost"
+                          Margin="0,0,8,0"
+                          Content="{Binding SettingsPane, Mode=OneWay}"
+                          ContentTemplate="{StaticResource SettingsPaneTemplate}"
+                          Focusable="False" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

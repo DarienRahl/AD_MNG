@@ -129,7 +129,9 @@ public sealed partial class XamlSourceTests
     /// batch editor and says its status in that window's one line. The dialog that asks for the restart of a computer hands its
     /// request to the remote actions window, which says what became of it. The pages of the Watchdog tab and its trust window:
     /// the tab has one line, and the pages it hosts say their reads, saves and tests there. The two small windows of the
-    /// correspondence window: a read-only report and a prompt for text - they start no operation.)
+    /// correspondence window: a read-only report and a prompt for text - they start no operation. The card step and its settings
+    /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
+    /// summary and its reads in that window's one line; what stays in the step are notes.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
     /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
@@ -141,6 +143,8 @@ public sealed partial class XamlSourceTests
         "BulkCreate/BulkResultsView.xaml",
         "BulkCreate/BulkRulesView.xaml",
         "BulkCreate/BulkSourceView.xaml",
+        "Cards/CardSettingsView.xaml",
+        "Cards/CardWalkView.xaml",
         "Computers/RestartComputerWindow.xaml",
         "Controls/HtmlPreviewView.xaml",
         "Correspondence/ReportWindow.xaml",
@@ -485,6 +489,51 @@ public sealed partial class XamlSourceTests
         Assert.True(counts[1] > 0, "no view has an empty state");
         Assert.True(counts[2] > 0, "no view has a skeleton");
         Assert.Equal([], problems);
+    }
+
+    /// <summary>
+    /// The card step (docs/dev/phase3-card-assignment.md D3, D4, D15): the batch editor keeps its one status line and the step adds
+    /// none; the scan box takes no input method and has no undo of its own, and Ctrl+Z on it is <em>Undo last scan</em>; the
+    /// notes are live regions (the ready note polite); no button of the step is a default button, every key binding with a
+    /// letter has Ctrl or Alt (a reader in keyboard mode sends no modifiers), and no text of the step has an underscore, so no
+    /// button gets a plain-letter access key.
+    /// </summary>
+    [Fact]
+    public void TheCardStep_AddsNoStatusLine_ItsScanBoxTakesNoImeAndNoUndo_ItsNotesAreLiveRegions_AndNoKeyOfAScanPressesAButton()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+        var step = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Cards", "CardWalkView.xaml")));
+        var pane = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Cards", "CardSettingsView.xaml")));
+        var editor = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Views", "BatchEditorWindow.xaml")));
+
+        Assert.Contains("<cards:CardWalkView />", editor, StringComparison.Ordinal);
+        AssertOneStatusLine("Views/BatchEditorWindow.xaml", editor);
+        Assert.DoesNotMatch(StatusLineElement(), step);
+        Assert.DoesNotMatch(StatusLineElement(), pane);
+
+        var scanBox = Regex.Match(step, @"<TextBox x:Name=""ScanBox""[^>]*>.*?</TextBox>", RegexOptions.Singleline).Value;
+        Assert.Contains("InputMethod.IsInputMethodEnabled=\"False\"", scanBox, StringComparison.Ordinal);
+        Assert.Contains("IsUndoEnabled=\"False\"", scanBox, StringComparison.Ordinal);
+        Assert.Matches(@"<KeyBinding Key=""Z""\s+Command=""\{Binding UndoLastScanCommand\}""\s+Modifiers=""Control"" />", scanBox);
+
+        Assert.Matches(@"x:Name=""ReadyNoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
+        Assert.Matches(@"x:Name=""NoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
+        Assert.Equal(2, Regex.Matches(step, @"Property=""AutomationProperties.LiveSetting"" Value=""Assertive""").Count);
+
+        foreach (var xaml in (string[])[step, pane, editor])
+        {
+            Assert.DoesNotContain("IsDefault", xaml, StringComparison.Ordinal);
+        }
+
+        var letters = Regex.Matches(step, @"<KeyBinding Key=""[A-Z]""[^>]*>").Select(m => m.Value).ToList();
+        Assert.True(letters.Count >= 9, $"only {letters.Count} letter key bindings");
+        Assert.All(letters, binding => Assert.Matches(@"Modifiers=""(Control|Alt)""", binding));
+
+        var english = Resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false)!;
+        var polish = Resources.GetResourceSet(CultureInfo.GetCultureInfo("pl"), createIfNotExists: true, tryParents: false)!;
+        var keys = TrKey().Matches(step + pane).Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal).ToList();
+        Assert.True(keys.Count > 50, $"only {keys.Count} texts");
+        Assert.Equal([], keys.Where(k => (english.GetString(k) ?? string.Empty).Contains('_') || (polish.GetString(k) ?? string.Empty).Contains('_')));
     }
 
     /// <summary>Exactly one status line, with the fixed name of design note 6.1, over the status holder of the page.</summary>

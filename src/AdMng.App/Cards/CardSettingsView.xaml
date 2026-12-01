@@ -1,0 +1,263 @@
+<!--
+  The settings pane of the card walk (CardSettingsDraftViewModel, docs/dev/phase3-card-assignment.md D8, D9, D16): a draft of
+  the choices - the attribute with its notes, "Also people who already have a card", the input (what the reader sends: hex or
+  decimal, a prefix and a suffix to remove, other lengths, lines ended after a pause), the output (what is stored: encoding,
+  byte order, separator, leading zeros), the format of typed numbers, Sounds - with the example card and the live preview of
+  the last scan (memory only). Apply and Cancel, the count text and the error are the card step's (CardWalkView), which holds
+  this view over the step.
+  Feedback (track V, stage V2): no status line - the pane is part of the first step of the batch editor, which says its status
+  in its one line; what stays here are notes (the attribute's notes).
+  The lists keep type-to-find (D8).
+-->
+<UserControl x:Class="AdMng.App.Cards.CardSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cards="clr-namespace:AdMng.Presentation.BatchEditing.Cards;assembly=AdMng.Presentation"
+             xmlns:corecards="clr-namespace:AdMng.Core.Cards;assembly=AdMng.Core"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             AutomationProperties.Name="{l:Tr Cards.SettingsTitle}">
+  <UserControl.Resources>
+    <Style x:Key="PaneLabel" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <Style x:Key="PaneSection" TargetType="TextBlock" BasedOn="{StaticResource Ad.SectionHeader}">
+      <Setter Property="Margin" Value="0,16,0,0" />
+    </Style>
+
+    <Style x:Key="PaneText" TargetType="TextBlock" BasedOn="{StaticResource Ad.SecondaryText}">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextTrimming" Value="None" />
+    </Style>
+
+    <Style x:Key="OptionBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="DisplayMemberPath" Value="Text" />
+      <Setter Property="SelectedValuePath" Value="Value" />
+      <Setter Property="TextSearch.TextPath" Value="Text" />
+    </Style>
+
+    <Style x:Key="PaneCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <!-- The attribute (D9): display name, LDAP name, single or multi-valued, the length limit; the group in the second column. -->
+    <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsAttribute}" />
+    <ComboBox x:Name="AttributeBox"
+              MaxDropDownHeight="360"
+              AutomationProperties.Name="{l:Tr Cards.SettingsAttribute}"
+              ItemsSource="{Binding AttributeChoices, Mode=OneWay}"
+              SelectedItem="{Binding Attribute}"
+              TextSearch.TextPath="Text">
+      <ComboBox.ItemTemplate>
+        <DataTemplate DataType="{x:Type cards:CardAttributeChoice}">
+          <DockPanel>
+            <TextBlock Margin="12,0,0,0"
+                       DockPanel.Dock="Right"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{Binding GroupText, Mode=OneWay}" />
+            <TextBlock Text="{Binding Text, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <ItemsControl x:Name="AttributeNotesList"
+                  Focusable="False"
+                  ItemsSource="{Binding AttributeNotes, Mode=OneWay}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <ContentControl Margin="0,6,0,0" Style="{StaticResource Ad.Note.Info}">
+            <TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <CheckBox x:Name="IncludeWithCardBox"
+              Content="{l:Tr Cards.IncludeWithCard}"
+              IsChecked="{Binding IncludePeopleWithCard}"
+              Style="{StaticResource PaneCheckBox}" />
+
+    <!-- Input: what the reader sends (D7). -->
+    <TextBlock Style="{StaticResource PaneSection}" Text="{l:Tr Cards.SettingsInput}" />
+    <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsInputEncoding}" />
+    <ComboBox x:Name="InputEncodingBox"
+              AutomationProperties.Name="{l:Tr Cards.SettingsInputEncoding}"
+              ItemsSource="{Binding InputOptions, Mode=OneWay}"
+              SelectedValue="{Binding InputEncoding}"
+              Style="{StaticResource OptionBox}" />
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsPrefix}" />
+        <TextBox x:Name="PrefixBox"
+                 AutomationProperties.Name="{l:Tr Cards.SettingsPrefix}"
+                 FontFamily="{StaticResource Ad.Font.Mono}"
+                 Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsSuffix}" />
+        <TextBox x:Name="SuffixBox"
+                 AutomationProperties.Name="{l:Tr Cards.SettingsSuffix}"
+                 FontFamily="{StaticResource Ad.Font.Mono}"
+                 Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+    </Grid>
+    <CheckBox x:Name="AcceptOtherLengthsBox"
+              Content="{l:Tr Cards.AcceptOtherLengths}"
+              IsChecked="{Binding AcceptOtherLengths}"
+              Style="{StaticResource PaneCheckBox}" />
+    <CheckBox x:Name="EndLinesAfterPauseBox"
+              Content="{l:Tr Cards.EndLinesAfterPause}"
+              IsChecked="{Binding EndLinesAfterPause}"
+              Style="{StaticResource PaneCheckBox}" />
+
+    <!-- Output: what is stored (D8). -->
+    <TextBlock Style="{StaticResource PaneSection}" Text="{l:Tr Cards.SettingsOutput}" />
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <StackPanel>
+        <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsOutputEncoding}" />
+        <ComboBox x:Name="OutputEncodingBox"
+                  AutomationProperties.Name="{l:Tr Cards.SettingsOutputEncoding}"
+                  ItemsSource="{Binding OutputOptions, Mode=OneWay}"
+                  SelectedValue="{Binding OutputEncoding}"
+                  Style="{StaticResource OptionBox}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsByteOrder}" />
+        <ComboBox x:Name="ByteOrderBox"
+                  AutomationProperties.Name="{l:Tr Cards.SettingsByteOrder}"
+                  ItemsSource="{Binding ByteOrderOptions, Mode=OneWay}"
+                  SelectedValue="{Binding ByteOrder}"
+                  Style="{StaticResource OptionBox}" />
+      </StackPanel>
+      <StackPanel Grid.Row="1">
+        <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsSeparator}" />
+        <ComboBox x:Name="SeparatorBox"
+                  AutomationProperties.Name="{l:Tr Cards.SettingsSeparator}"
+                  ItemsSource="{Binding SeparatorOptions, Mode=OneWay}"
+                  SelectedValue="{Binding Separator}"
+                  Style="{StaticResource OptionBox}" />
+      </StackPanel>
+      <StackPanel Grid.Row="1" Grid.Column="2">
+        <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsPadding}" />
+        <ComboBox x:Name="PaddingBox"
+                  AutomationProperties.Name="{l:Tr Cards.SettingsPadding}"
+                  ItemsSource="{Binding PaddingOptions, Mode=OneWay}"
+                  SelectedValue="{Binding Padding}"
+                  Style="{StaticResource OptionBox}" />
+        <!-- The fixed width (1–64) is shown with the fixed padding, the one padding that uses it. -->
+        <StackPanel x:Name="FixedWidthPanel">
+          <StackPanel.Style>
+            <Style TargetType="StackPanel">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Padding, Mode=OneWay}" Value="{x:Static corecards:CardDecimalPadding.Fixed}">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </StackPanel.Style>
+          <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsFixedWidth}" />
+          <TextBox x:Name="FixedWidthBox"
+                   AutomationProperties.Name="{l:Tr Cards.SettingsFixedWidth}"
+                   Text="{Binding FixedWidth, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+    <TextBlock x:Name="ExampleText"
+               Margin="0,8,0,0"
+               FontFamily="{StaticResource Ad.Font.Mono}"
+               Text="{Binding Example, Mode=OneWay}"
+               TextWrapping="Wrap"
+               Visibility="{Binding Example, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+
+    <!-- Typed numbers: the format of Type a number… (D4). -->
+    <TextBlock Style="{StaticResource PaneSection}" Text="{l:Tr Cards.SettingsTyped}" />
+    <Grid Margin="0,6,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <ComboBox x:Name="TypedEncodingBox"
+                AutomationProperties.Name="{l:Tr Cards.TypedFormat}"
+                ItemsSource="{Binding InputOptions, Mode=OneWay}"
+                SelectedValue="{Binding TypedEncoding}"
+                Style="{StaticResource OptionBox}" />
+      <ComboBox x:Name="TypedByteOrderBox"
+                Grid.Column="2"
+                AutomationProperties.Name="{l:Tr Cards.SettingsByteOrder}"
+                ItemsSource="{Binding ByteOrderOptions, Mode=OneWay}"
+                SelectedValue="{Binding TypedByteOrder}"
+                Style="{StaticResource OptionBox}" />
+    </Grid>
+
+    <!-- Sounds (D4): the reader beeps on every read, so a beep without the program's tone means the scan went elsewhere. -->
+    <CheckBox x:Name="SoundsBox"
+              Margin="0,16,0,0"
+              Content="{l:Tr Cards.Sounds}"
+              IsChecked="{Binding Sounds}" />
+    <TextBlock Margin="28,2,0,0"
+               Style="{StaticResource PaneText}"
+               Text="{l:Tr Cards.SoundsHint}" />
+
+    <!-- The live preview (D8): the last scan in the draft's format, so the operator can match the number printed on a card. -->
+    <StackPanel x:Name="LivePreviewPanel" Visibility="{Binding LivePreview, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+      <TextBlock Style="{StaticResource PaneSection}" Text="{l:Tr Cards.LivePreview}" />
+      <TextBlock Margin="0,4,0,0"
+                 FontFamily="{StaticResource Ad.Font.Mono}"
+                 Text="{Binding LivePreview.RawText, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+      <TextBlock Style="{StaticResource PaneText}" Visibility="{Binding LivePreview.ByteCount, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock.Text>
+          <MultiBinding Converter="{StaticResource Ad.Format}">
+            <l:TrBinding Key="Cards.CheckByteCount" />
+            <Binding Mode="OneWay" Path="LivePreview.ByteCount" />
+          </MultiBinding>
+        </TextBlock.Text>
+      </TextBlock>
+      <TextBlock Style="{StaticResource PaneText}" Visibility="{Binding LivePreview.LargestGap, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock.Text>
+          <MultiBinding Converter="{StaticResource Ad.Format}">
+            <l:TrBinding Key="Cards.LargestGap" />
+            <Binding Mode="OneWay" Path="LivePreview.LargestGap" />
+          </MultiBinding>
+        </TextBlock.Text>
+      </TextBlock>
+      <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.LiveValue}" />
+      <TextBlock FontFamily="{StaticResource Ad.Font.Mono}"
+                 FontWeight="SemiBold"
+                 Text="{Binding LivePreview.Value, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+      <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.LiveOtherFormats}" />
+      <ItemsControl Focusable="False" ItemsSource="{Binding LivePreview.OtherFormats, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type cards:CardCheckReading}">
+            <DockPanel Margin="0,1">
+              <TextBlock MinWidth="200"
+                         Margin="0,0,12,0"
+                         DockPanel.Dock="Left"
+                         FontFamily="{StaticResource Ad.Font.Mono}"
+                         Text="{Binding Value, Mode=OneWay}" />
+              <TextBlock Style="{StaticResource PaneText}" Text="{Binding Text, Mode=OneWay}" />
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

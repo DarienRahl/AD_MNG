@@ -44,6 +44,7 @@ public sealed partial class ShellViewModel
             new("object.sendMessage", L.UserMessages.Command, obj, string.Empty, SendMessageCommand),
             new("object.addToGroup", L.Commands.AddToGroup, obj, string.Empty, AddToGroupCommand),
             new("object.batchEdit", L.Commands.BatchEdit, obj, "Ctrl+Shift+B", BatchEditCommand),
+            .. CardsCommandDescriptors(),
             new("object.copyRows", L.Copy.Rows, obj, "Ctrl+C", CopyRowsCommand),
             new("object.copyRowsWithHeaders", L.Copy.RowsWithHeaders, obj, string.Empty, CopyRowsWithHeadersCommand),
             new("copyAs.mail", L.Copy.Mail, L.Copy.Category, "Ctrl+Shift+M", CopyAsCommand) { Parameter = CopyFormat.Mail },

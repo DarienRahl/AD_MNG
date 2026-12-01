@@ -1,14 +1,15 @@
 # Phase 3 – assigning RFID cards to users (design)
 
-State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on), unit
-2b (the walk view model, `CardAssignmentViewModel`), unit 3 (the walk inside the batch editor) and a carry-over unit (the
-nits the verifiers of units 2b and 3 left) built on 2026-12-01; units 4–5 not yet. Written on 2026-11-30 against 0.16.1
-(`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in
-this note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open,
-the decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)*, *As built (unit 3)* or *As built
-(carry-over)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
-[phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
-and GPOs, so the note does not use it.
+State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on), unit 2b (the
+walk view model, `CardAssignmentViewModel`), unit 3 (the walk inside the batch editor), a carry-over unit (the nits the
+verifiers of units 2b and 3 left) and unit 4a (the first half of unit 4: the window and its entry points) built on
+2026-12-01; unit 4b (the keyboard behaviour, the guard, the tones) and unit 5 not yet. Written on 2026-11-30 against 0.16.1
+(`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in this
+note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open, the
+decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)*, *As built (unit 3)*, *As built
+(carry-over)* or *As built (unit 4a)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README
+roadmap). Phase 3 already has [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter
+K is taken by computers and GPOs, so the note does not use it.
 
 ## 1. Goal and the owner's words
 
@@ -51,6 +52,12 @@ Object, no shortcut.
 - *As built (unit 2a):* `CardAssignmentRequest.From` takes the selection in list order, keeps each user and inetOrgPerson
   once (by DN key) and counts the rest as `LeftOut`; `ToString` names the two counts. The left-out note and the summary
   share one text, *3 selected objects are not users*.
+- *As built (unit 4a):* `ShellViewModel.Cards.cs`: `AssignCardsCommand` (enabled when connected and the selection has a user
+  or inetOrgPerson), `CardsStateCommands` and `CardsCommandDescriptors()`, spliced into the palette directly after
+  `object.batchEdit`; the `DisabledReason` is said only while the command cannot run. The list order is the shell's
+  `OrderedSelection()` – the helper of the copy commands: the row's index in `Items`, in a virtual list
+  `VirtualRowList.PositionOf`. The menu entries are `b:CommandMenu.Id="object.assignCards"` after `object.batchEdit` in the
+  Action menu (`MainWindow.xaml`) and in the list's context menu (`ObjectListView.xaml`).
 
 **D2. Host: a fourth source mode of the batch editor.** The new mode is `BatchSourceMode.Cards`, opened by
 `BatchEditorRequest.Cards` (`CardAssignmentRequest`). Its first step, Edit, is the card walk. The walk is a hosted source
@@ -94,6 +101,12 @@ people, Preview plans `BuildAssignmentRequest()` with `BatchEngines.ValueAssignm
 failed, *Undo* is the rollback plan of every mode, the walk's `IsShown` follows the Edit step, `OnSessionEnded` calls its
 `EndSession()`, and `Dispose` disposes it. The App gets one method more on its dialog service for D14
 (`ConfirmWithAlternativeAsync`), and no XAML.
+
+*As built (unit 4a):* `AppHost` registers one `CardServices` with `SilentScanFeedback` as an application-wide singleton (the
+tones of D4 replace it in unit 4b); `HostTests` checks that every connection gets the same instance and that the factory
+hands it to the walk. The Edit step of a Cards-mode window is `Cards/CardWalkView.xaml`, a view hosted in
+`BatchEditorWindow.xaml` as the bulk creation wizard is (`CardsEditPanel`), with the step name *Scan the cards*; *Export the
+list…* (D14) is a button on the left of the window's footer in Cards mode, on every step.
 
 **D3. The walk.**
 - **Order.** People are walked in the order the list shows them. The Shell sorts the selected rows by their index in
@@ -210,6 +223,17 @@ failed, *Undo* is the rollback plan of every mode, the walk's `IsShown` follows 
   *Apply*. When nobody is current, values read again (another attribute, or *Read again* after the results) that make a
   person wait make the first one waiting current: nobody is current only while nobody waits (also when *It sends decimal*
   removes cards after the end of the walk, D6 – fix round 5).
+- *As built (unit 4a):* the step (`CardWalkView`): a row of actions (*Undo last scan*, *Previous person*, *Skip*, *Type a
+  number…*, *Check the reader…*, *Settings…*, each with its shortcut in the tool tip), then on the left the check scan while
+  it runs or else the current person (photo 96 px from `CurrentPhoto`, decoded small in memory; *Nobody is current* when
+  nobody waits), the scan box, the ready note, the typed entry (it takes the scan box's place while open), the Last line
+  with *Undo*, the question, the note and the late conflicts; on the right the people list (No., state pill, person with a
+  mark and bold text for the current one, logon name, department, card, notes) and under it the details of the selected row
+  with *Make current*, *Remove card*, *Open holder* and the two row actions of D10 as check boxes shown while they apply.
+  Double-click and Enter on a row make it current. The shortcuts are key bindings of the step (Ctrl+Z also on the scan box
+  itself, before the box's own undo). The person's name uses the type ramp's title size (28): the program follows the
+  display scale, and no view follows Windows' separate text-size setting yet. The row the Last line names keeps a background
+  while `IsHighlighted` holds; making it brief, and the flash of D4, come with the tones (unit 4b).
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -288,6 +312,15 @@ failed, *Undo* is the rollback plan of every mode, the walk's `IsShown` follows 
   question is about the reader, so *It sends decimal* leaves typed numbers as they are). *As built (fix round 2):* under
   *As sent* a typed line that does not parse in the entry's format is rejected, because without its bytes it could not be
   shown in another output later.
+- *As built (unit 4a):* the line end only: `Cards/CardLineInput.cs` takes every text input of the scan box (and of the typed
+  entry) itself – inserted at the caret, one `Timestamp` per character, marked handled – and ends the line with Enter (the
+  scan box also with Tab) when the box holds text, calling `SubmitLine` (`SubmitTypedLine` for the entry, which the walk
+  empties when it takes the line). A change that did not come key by key leaves more timestamps than characters, so the line
+  is typed. The view focuses the box shown on `Loaded` and whenever the scan box, the typed entry or the settings pane
+  appears or goes. Still unit 4b: `CardScanInput` (focus on `Window.Activated` and after every action, text aimed elsewhere
+  moved to the scan box, the 150 ms echo, the reader that sends no line end, `HasKeyboard`), the guard of D5 and the tones.
+  *Assign* of the entry stays a line without timing (unit 2b); the entry's two lists are the walk's `TypedEncodingOptions`
+  and `TypedByteOrderOptions`, worded as in the settings pane and built again in a new language.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -392,6 +425,11 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   check scan would find on the rejected line (`FindAffixes`), named so in the note, and only when it starts (or ends) with
   the repeated foreign run: two `ID:04A1B2C3`-style lines offer *Remove prefix "ID:"* (with *Accept other lengths* on
   too); two `ID04A1B2C3`-style lines get the note with no button.
+- *As built (unit 4a):* the check scan is shown in the step in the place of the current person: the raw text, its bytes and
+  gap, every reading with *Use this format* (the chosen one checked), the prefix and suffix offers, *Compare with a stored
+  card* (a list of `CompareCandidates` and a button), its results, *Keep my settings* and *Confirm and start*. The walk
+  tells the check when its rows change (`CandidatesChanged`), so the list of people to compare with follows the read of the
+  people – the check opens with the window, before they are read.
 
 **D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
 **Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
@@ -479,6 +517,9 @@ The examples below assume the reader sends hex in card order.
   reads of an Apply that keeps the attribute are D3's photo reads of a person it makes current. The live preview is
   `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
+- *As built (unit 4a):* the pane (`Cards/CardSettingsView.xaml`) lies at the right over a shade of the step, which is
+  disabled while it is open; *Apply* (its text is `ApplyText`), *Cancel* (also Esc) and the error are the step's. The fixed
+  width shows with the fixed padding only.
 
 **D9. Attribute choice (schema-driven).** The list is built from `ISchemaCatalog.GetAllowedAttributes` over the class
 chains of the selected kinds (`AttributeOption.ClassesOf`).
@@ -521,6 +562,9 @@ chains of the selected kinds (`AttributeOption.ClassesOf`).
   `allowedAttributesEffective` read is one `GetAsync` of the first person found, after the people; an empty answer counts
   as unknown (no note). The remembered attribute, else `serialNumber`, else `employeeNumber`, else the first entry is the
   default; without a schema the remembered one stays.
+- *As built (unit 4a):* the picker shows each entry's group (*Suggested*, *Other text attributes*) as a caption beside it
+  rather than as group headers (a grouped view of a list that is replaced when the output changes needs code for little
+  gain); the suggested entries come first, as `Build` orders them, and type-to-find reads the entry's text.
 
 **D10. What a card does to the person's values.** There is no window-wide Add/Replace switch; each row decides. "The same
 card" means the same UID in any format (D12).
@@ -841,6 +885,10 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   rejection whose reason was built for its line (parse, value rule, fixed width, the removal notes of *It sends decimal* and
   *Undo*, the error of a line the walk could not handle) keeps its language until the next note; the check scan and the
   settings pane's option lists keep the language they opened in.
+- *As built (unit 4a):* the notes and the question are a template that takes the style of the note's kind and the live
+  setting (polite for *Info*, assertive for the others); the ready note is polite. The view announces the note and the
+  question when they change and the ready note when its words change (`CardWalkView.LiveRegionFor`, as
+  LogonHoursWindow.xaml.cs does).
 
 **D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
 - **What it keeps:**
@@ -925,6 +973,9 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   *As built (unit 2a):* `L.Cards` has 183 keys and `CardWalkText` builds 53 more (states, markers, readings, parse and
   value-rule rejections, line checks, format names); counts take the three Polish plural forms, and texts with a
   character count avoid a plural noun (*Liczba znaków: 17 – …*). The issue texts were added with unit 1.
+  *As built (unit 4a):* the window adds no string – its texts are the keys of unit 2a; no text it shows has an underscore, so no
+  button gets an access key (`XamlSourceTests`). The `NEXT.md` section *Nowe: Przypisywanie kart RFID* is unit 4a's, with a TODO
+  comment for the guide's link (unit 5).
 - **The guide pair**, `docs/KARTY.md` and `docs/en/CARDS.md`, gets a new `DOC_NAMES` entry in
   `tools/docs/check_docs.py` and a new entry in the list at the top of `CLAUDE.md`. It covers:
   - the flow: the check scan, the walk, Undo last scan, Replace, the preview;
@@ -1099,6 +1150,19 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   (`CardServices` registered). `SmokeTest.RenderToolWindows` renders the batch editor in Cards mode with 2 users, the
   settings pane and the check scan.
 
+  *As built (unit 4a):* Presentation (Linux): `AssignCardsTests` (enabled only with a user selected and its reason, disabled
+  without a session, the people in list order with the others counted, in the palette after `object.batchEdit`, follows the
+  selection), `TheCheckScan_IsToldOfThePeopleToCompareWith_OnceThePeopleAreRead` and
+  `TheTypedEntry_OffersItsFormats_InTheLanguageOfTheWindow`; each was seen failing (missing members, then with the list
+  order and the candidates' notification taken out). Windows CI only: `CardAssignmentWindowTests` – the command opens the
+  window over its main window in its chrome, the scan box has the focus, a `TextComposition` per character + Enter assigns,
+  the Ctrl+Z key binding of the scan box undoes it; the typed entry rejects a line at reader speed and assigns a slowly
+  typed decimal number marked *Typed by hand*; every part of the step (In use with its details, the Replace question, a
+  rejection with its offer, the typed entry, the check scan with readings, the settings pane) renders in light, dark and
+  High Contrast without a binding error. `XamlSourceTests` lists the two views among the views without a status line and
+  checks the card step's own rules (`TheCardStep_AddsNoStatusLine_…`); `HostTests` checks the registration.
+  `UiTestContext.CreateAsync` takes a schema (`FakeSchema.Create(cards: true)`). The rest of the UI tests above is unit 4b.
+
 ## 6. Not in the first version
 
 - The PC/SC and COM sources (`src/AdMng.CardReaders`, D17). A later stage, with its own plan, once the owner says which
@@ -1193,6 +1257,13 @@ first `NEXT.md` paragraph.
 - *Windows CI only:* all of the WPF part. That covers focus and redirection on the real input stack, the `InputManager`
   hook across windows and popups, Enter never pressing a button, restore in another window, the IME off, the tones, the
   live regions, and rendering in light, dark and High Contrast.
+- *As built (unit 4a):* the first half – the window and its entry points: `Cards/CardWalkView.xaml`,
+  `Cards/CardSettingsView.xaml`, `Cards/CardLineInput.cs` (the line end of D4 only), the Cards step and *Export the list…*
+  in `BatchEditorWindow.xaml`, `ShellViewModel.Cards.cs` and the two menu entries, the `CardServices` registration (silent),
+  `SmokeTest.Cards.cs` (from `RenderToolWindowsAsync`), the first `NEXT.md` paragraph. Left for unit 4b:
+  `Behaviors/CardScanInput.cs`, `Services/CardScanGuard.cs`, `Services/ScanFeedback.cs` (and its registration instead of
+  `SilentScanFeedback`), `HasKeyboard` from the window's activation, the brief highlight and the flash, and their UI tests
+  (section 5).
 
 **Unit 5 – Docs and closing.**
 - *Files:* the guide pair `docs/KARTY.md` / `docs/en/CARDS.md` (with the `DOC_NAMES` entry and the `CLAUDE.md` list);

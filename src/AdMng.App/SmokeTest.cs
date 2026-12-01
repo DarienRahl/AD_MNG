@@ -216,7 +216,7 @@ internal static partial class SmokeTest
         // Reset Password show "not connected"). The object and container pickers need a session: UI tests cover them.
         RenderComputerWindows(services, windows);
         RenderObjectDialogs(windows, services.GetRequiredService<IDialogViewModelFactory>());
-        RenderToolWindows(services, windows); // C2b
+        await RenderToolWindowsAsync(services, windows).ConfigureAwait(true); // C2b
         await RenderCorrespondenceAsync(services, windows, localizer).ConfigureAwait(true);
 
         await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
@@ -510,10 +510,11 @@ internal static partial class SmokeTest
     /// <summary>
     /// Settings (both tabs), session log, PowerShell history, the problem report, the AD Recycle Bin, the account review (both tabs), the saved
     /// filters and the filter builder, the message window, the comparison window, the CSV import with a parsed table and the
-    /// batch editor with every operation editor. None of them needs a directory: without a session the batch
-    /// editor and the Recycle Bin show "not connected", the account review cannot run.
+    /// batch editor with every operation editor, and the batch editor in Cards mode with its check scan and settings pane
+    /// (<see cref="RenderCardsAsync"/>). None of them needs a directory: without a session the batch editor and the Recycle
+    /// Bin show "not connected", the account review cannot run.
     /// </summary>
-    private static void RenderToolWindows(IServiceProvider services, IWindowService windows)
+    private static async Task RenderToolWindowsAsync(IServiceProvider services, IWindowService windows)
     {
         var factory = services.GetRequiredService<IDialogViewModelFactory>();
         var settingsViewModel = factory.CreateSettings();
@@ -586,6 +587,7 @@ internal static partial class SmokeTest
         }
 
         UiTestSupport.ShowOffScreen(windows.CreateWindow(batch));
+        await RenderCardsAsync(factory, windows).ConfigureAwait(true);
     }
 
     private static void Report(IReadOnlyList<string> failures)
