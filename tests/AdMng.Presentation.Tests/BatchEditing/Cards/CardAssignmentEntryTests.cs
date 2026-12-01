@@ -22,6 +22,25 @@ public sealed class CardAssignmentEntryTests
     private const string CardB = "0BB2C3D4";
 
     [Fact]
+    public async Task TheTypedEntry_OffersItsFormats_InTheLanguageOfTheWindow()
+    {
+        using var w = await CardWalkHarness.CreateAsync(culture: CultureInfo.GetCultureInfo("pl-PL"));
+
+        // The entry's own format (D4): the encodings and byte orders of the entry's two lists, worded as in the settings pane.
+        Assert.Equal([(CardInputEncoding.Hex, "Szesnastkowo"), (CardInputEncoding.Decimal, "Dziesiętnie")], w.Walk.TypedEncodingOptions.Select(o => (o.Value, o.Text)));
+        Assert.Equal([(CardByteOrder.AsRead, "Tak jak odczytano"), (CardByteOrder.Reversed, "Odwrócona")], w.Walk.TypedByteOrderOptions.Select(o => (o.Value, o.Text)));
+
+        var told = new List<string?>();
+        w.Walk.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        w.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+
+        Assert.Contains(nameof(CardAssignmentViewModel.TypedEncodingOptions), told);
+        Assert.Contains(nameof(CardAssignmentViewModel.TypedByteOrderOptions), told);
+        Assert.Equal(["Hex", "Decimal"], w.Walk.TypedEncodingOptions.Select(o => o.Text));
+        Assert.Equal(["As read", "Reversed"], w.Walk.TypedByteOrderOptions.Select(o => o.Text));
+    }
+
+    [Fact]
     public async Task TheTypedEntry_ReadsWithItsOwnFormat_AndMarksTheCardTypedByHand()
     {
         using var w = await CardWalkHarness.CreateAsync(settings: s => s.TypedByteOrder = CardByteOrder.Reversed);

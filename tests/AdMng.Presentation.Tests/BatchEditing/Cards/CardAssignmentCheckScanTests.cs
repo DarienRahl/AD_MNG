@@ -858,4 +858,21 @@ public sealed class CardAssignmentCheckScanTests
         Assert.Equal(tones, w.Feedback.Tones.Count);
         Assert.True(w.Walk.ConfirmCheckCommand.CanExecute(null));
     }
+    [Fact]
+    public async Task TheCheckScan_IsToldOfThePeopleToCompareWith_OnceThePeopleAreRead()
+    {
+        // The check opens with the window, before the people are read: the view's list of the people to compare with must
+        // follow the read (unit 4, the check scan view binds CompareCandidates).
+        using var w = await CardWalkHarness.CreateAsync(
+            confirmed: false, initialize: false, seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "c3:b2:a1:04"));
+        var check = w.Walk.CheckScan!;
+        Assert.Empty(check.CompareCandidates);
+        var told = 0;
+        check.PropertyChanged += (_, e) => told += e.PropertyName == nameof(CardCheckScanViewModel.CompareCandidates) ? 1 : 0;
+
+        await w.InitializeAsync();
+
+        Assert.True(told > 0);
+        Assert.Equal([w.Jan], check.CompareCandidates);
+    }
 }

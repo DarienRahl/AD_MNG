@@ -115,6 +115,9 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     /// <summary>The people whose row has a value, for <em>Compare with a stored card</em> (once the people are read).</summary>
     public IReadOnlyList<CardPersonRowViewModel> CompareCandidates => _candidates();
 
+    /// <summary>The walk's rows changed (read, read again): <see cref="CompareCandidates"/> is computed again by whoever shows it.</summary>
+    internal void CandidatesChanged() => OnPropertyChanged(nameof(CompareCandidates));
+
     /// <summary>The person whose stored card is compared.</summary>
     [ObservableProperty]
     public partial CardPersonRowViewModel? ComparePerson { get; private set; }

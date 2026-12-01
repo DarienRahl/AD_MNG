@@ -113,6 +113,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         Attribute = DefaultAttribute(CardSettings.Attribute);
         TypedEncoding = CardSettings.TypedEncoding;
         TypedByteOrder = CardSettings.TypedByteOrder;
+        (TypedEncodingOptions, TypedByteOrderOptions) = TypedOptions(_localizer);
         _source = new KeyboardCardSource(CardSettings.Classifier(), services.Time);
         if (CardSettings.NeedsCheck())
         {
@@ -270,6 +271,14 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>The byte order of a typed number.</summary>
     [ObservableProperty]
     public partial CardByteOrder TypedByteOrder { get; set; }
+
+    /// <summary>The encodings the typed entry offers (D4), worded as in the settings pane and in the window's language.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Option<CardInputEncoding>> TypedEncodingOptions { get; private set; }
+
+    /// <summary>The byte orders the typed entry offers (D4: decimal in either byte order).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Option<CardByteOrder>> TypedByteOrderOptions { get; private set; }
 
     /// <summary><em>End lines after a pause</em> (the behaviour ends a line after 300 ms of silence, D4).</summary>
     public bool EndLinesAfterPause => CardSettings.Format.EndLinesAfterPause;
@@ -806,6 +815,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             Status.SetLasting(lasting());
         }
 
+        (TypedEncodingOptions, TypedByteOrderOptions) = TypedOptions(_localizer);
         UpdatePane();
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(ChangeTitle));
@@ -1069,6 +1079,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         RemovePrefixCommand.NotifyCanExecuteChanged();
         RemoveSuffixCommand.NotifyCanExecuteChanged();
         EndLinesAfterPauseCommand.NotifyCanExecuteChanged();
+        CheckScan?.CandidatesChanged();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -1151,6 +1162,13 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
         return notes;
     }
+
+    /// <summary>The two lists of the typed entry in the language of <paramref name="localizer"/>.</summary>
+    private static (IReadOnlyList<Option<CardInputEncoding>> Encodings, IReadOnlyList<Option<CardByteOrder>> ByteOrders) TypedOptions(ILocalizer localizer) =>
+    (
+        [.. Enum.GetValues<CardInputEncoding>().Select(e => new Option<CardInputEncoding>(e, localizer[CardWalkText.InputKey(e)]))],
+        [.. Enum.GetValues<CardByteOrder>().Select(e => new Option<CardByteOrder>(e, localizer[CardWalkText.ByteOrderKey(e)]))]
+    );
 
     private string DefaultAttribute(string remembered)
     {
