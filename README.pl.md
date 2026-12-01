@@ -111,6 +111,13 @@ flowchart LR
   widoków dla zespołu.
 - 📧 **Poczta (Exchange)** – karta *Adresy e-mail*: `proxyAddresses` z dokładnie jednym głównym adresem SMTP, `mail`,
   `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo.
+- 💳 **Przypisywanie kart RFID** – *Przypisz karty…* (menu *Akcja*, menu kontekstowe listy) dla zaznaczonych
+  użytkowników: skanujesz kartę MIFARE Classic 1K po karcie czytnikiem w trybie klawiatury (np. Elatec TWN4), a każdy
+  skan wpisuje numer seryjny karty (UID) do wybranego atrybutu – domyślnie `serialNumber` – w formacie, którego oczekuje
+  system kontroli dostępu (szesnastkowo albo dziesiętnie, kolejność bajtów, separatory; do znalezienia przez
+  zeskanowanie karty już zapisanej). Karty już przypisane w domenie są znajdowane w dowolnym formacie, odczyt w innym
+  oknie programu jest zatrzymywany, a karty zapisują się przez plan zmian z podglądem i cofnięciem. Jeszcze nie
+  wypróbowane z prawdziwym czytnikiem. Instrukcja: [docs/KARTY.md](docs/KARTY.md).
 - 🪟 **Wiele połączeń jednocześnie** – *Plik → Nowe połączenie w nowym oknie…* (Ctrl+Shift+N) otwiera kolejne okno
   główne z własnym połączeniem: inna domena albo ta sama domena z innym kontem, każde okno z osobnym hasłem (tylko w
   pamięci), drzewem, kartami, oknami właściwości, narzędziami, operacjami w tle i dziennikiem sesji. Okna łatwo

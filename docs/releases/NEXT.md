@@ -19,7 +19,8 @@ trybie klawiatury (np. Elatec TWN4): każdy odczyt zapisuje numer seryjny karty 
 domyślnie `serialNumber`. **Gdzie:** menu *Akcja* i menu kontekstowe listy obiektów → *Przypisz karty…* (także paleta
 poleceń, Ctrl+K), dla zaznaczonych kont użytkowników (także `inetOrgPerson`); jedno zaznaczone konto wystarczy. Inne
 zaznaczone obiekty są pomijane, a okno mówi, ile ich było. Zapis idzie, jak każda zmiana, przez plan zmian z podglądem.
-<!-- TODO (jednostka 5): link do instrukcji docs/KARTY.md (po angielsku docs/en/CARDS.md) z tagiem v{{VERSION}} -->
+Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md) (po angielsku:
+[CARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CARDS.md)).
 
 - **Okno *Przypisywanie kart*.** Osoby są w kolejności listy. Po lewej osoba bieżąca – nazwisko, login, dział,
   stanowisko i zdjęcie (`thumbnailPhoto`, gdy jest; przydaje się przy kartach z nadrukowanym zdjęciem) – pole
@@ -49,10 +50,10 @@ zaznaczone obiekty są pomijane, a okno mówi, ile ich było. Zapis idzie, jak k
   ustawienia*, potem *Potwierdź i zacznij*.
 - **Ustawienia…** (Alt+O). Panel nad oknem z wersją roboczą: atrybut (nazwa, nazwa LDAP, jedno- czy wielowartościowy,
   limit długości; atrybuty tajne i poufne, tożsamości i `description` nie są oferowane), *Także osoby, które mają już
-  kartę*, wejście (szesnastkowo albo dziesiętnie, prefiks i sufiks do usunięcia, *Akceptuj inne długości*, *Kończ wiersz
-  po przerwie*), wyjście (szesnastkowo wielkimi albo małymi literami, dziesiętnie albo *Tak jak wysłano*, kolejność
-  bajtów, separator, zera wiodące), format numerów wpisywanych ręcznie, przykład i podgląd ostatniego skanu w nowym
-  formacie. *Zastosuj* mówi, co zrobi („Zastosuj – 30 zeskanowanych kart zostanie pokazanych w nowym formacie”), a gdy
+  kartę*, wejście (szesnastkowo albo dziesiętnie, przedrostek i przyrostek do usunięcia, *Akceptuj inne długości*,
+  *Kończ wiersz po przerwie*), wyjście (szesnastkowo wielkimi albo małymi literami, dziesiętnie albo *Tak jak
+  wysłano*, kolejność bajtów, separator, zera wiodące), format numerów wpisywanych ręcznie, przykład i podgląd ostatniego
+  skanu w nowym formacie. *Zastosuj* mówi, co zrobi („Zastosuj – 30 zeskanowanych kart zostanie pokazanych w nowym formacie”), a gdy
   któraś karta nie pasuje do nowych ustawień, mówi dlaczego i nie da się go nacisnąć; *Anuluj* odrzuca zmiany.
 - **Wpisz numer…** (Alt+T). Numer nadrukowany na karcie, z własnym formatem (domyślnie dziesiętnie); karta jest
   oznaczona *Wpisano ręcznie* i ostrzeżeniem w podglądzie. Odczyt z czytnika wpadający w to pole jest odrzucany.
@@ -112,6 +113,20 @@ zaznaczone obiekty są pomijane, a okno mówi, ile ich było. Zapis idzie, jak k
 
 <!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
+- **Przypisywanie kart RFID – tylko czytnik w trybie klawiatury.** Czytniki PC/SC (CCID) i na porcie COM nie są
+  czytane. Okno z kartami musi być na wierzchu (mieć klawiaturę), a odczytów, które trafią do innych programów, nie da się
+  zatrzymać – znakiem jest piknięcie czytnika bez dźwięku programu. Przez pulpit zdalny tempo klawiszy jest niepewne:
+  skany mogą dostać uwagę *Wpisano ręcznie*.
+- **Sprawdzanie, czy karta jest już przypisana,** obejmuje jeden wybrany atrybut, osoby (użytkowników, `inetOrgPerson`
+  i kontakty) i jedną domenę – nie widzi komputerów, innych domen lasu, wartości, których konto nie może odczytać, karty
+  zapisanej przed chwilą na innym kontrolerze (replikacja) ani skanów drugiego okna z kartami. Wartości złożone z samych
+  cyfr mogą pasować w dwóch odczytaniach (szesnastkowo i dziesiętnie), więc rzadko inna karta wygląda na zajętą – tej
+  wersji nie da się tego obejść.
+- **Karty: bez formatów Wiegand i kodu obiektu** – zapis *Tak jak wysłano* przenosi taki wiersz bez zmian.
+- **Przypisywania kart nie sprawdzono z prawdziwym czytnikiem ani w domenie Windows Server:** testy interfejsu na Windows
+  symulują klawisze czytnika. Ustawienia i tempo TWN4, numery wydrukowane na kartach, *Porównaj z zapisaną kartą* na
+  prawdziwych danych, `serialNumber` w Windows Server AD i czas odczytu kart w dużej domenie potwierdzi pilotaż
+  (scenariusze A12–A17 w PILOTAZ.md).
 
 ## Co dalej
 

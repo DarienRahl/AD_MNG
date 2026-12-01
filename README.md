@@ -110,6 +110,13 @@ flowchart LR
   for the team.
 - 📧 **Mail (Exchange)** – the *E-mail Addresses* page: `proxyAddresses` with exactly one primary SMTP address, `mail`,
   `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk.
+- 💳 **Assigning RFID cards** – *Assign cards…* (*Action* menu, list context menu) for the selected users: scan one
+  MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's
+  serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
+  (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards already assigned in
+  the domain are found in any format, a scan into another window of the program is stopped, and the cards are written
+  through the change plan with preview and undo. Not yet tried with a real reader. Guide:
+  [docs/en/CARDS.md](docs/en/CARDS.md).
 - 🪟 **Several connections at once** – *File → New connection in a new window…* (Ctrl+Shift+N) opens another main
   window with its own connection: a different domain, or the same domain with a different account, each window with
   its own password (in memory only), tree, tabs, property windows, tools, background operations and session log. The
