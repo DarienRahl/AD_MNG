@@ -28,18 +28,20 @@
 
 > [!WARNING]
 > **Wersja rozwojowa.** Fazy 1 (codzienna praca zamiast ADUC) i 2 (edycja zbiorcza) z [roadmapy](#-roadmapa) są
-> zaimplementowane, podobnie jak zakładanie wielu kont z fazy 3, Kosz AD z fazy 4 i usługa AdMng Watchdog. Aplikacja
-> jest testowana automatycznie (testy jednostkowe, testy UI na Windows, testy integracyjne na kontrolerze Samba AD), ale
-> **nie przeszła jeszcze pilotażu na produkcyjnym Windows AD** – zacznijcie od domeny testowej lub konta z ograniczonymi
-> uprawnieniami.
+> zaimplementowane, podobnie jak zakładanie wielu kont i przypisywanie kart RFID (w następnym wydaniu) z fazy 3, Kosz AD
+> z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U), komputery i zasady grupy (K),
+> dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu (V1–V2) – oraz usługa AdMng
+> Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na Windows, testy integracyjne na
+> kontrolerze Samba AD), ale **nie przeszła jeszcze pilotażu na produkcyjnym Windows AD** – zacznijcie od domeny
+> testowej lub konta z ograniczonymi uprawnieniami.
 
 ## ✨ Funkcje
 
 AD Manager to konsola Windows dla administratorów lokalnej usługi Active Directory. Zastępuje przystawkę **Użytkownicy
 i komputery usługi Active Directory** (`dsa.msc`) szybką, nowoczesną aplikacją – i łączy w niej zadania, do których dziś
-potrzeba kilku osobnych narzędzi: zmiany wielu obiektów naraz, przywracanie usuniętych obiektów, przegląd kont
-i uprawnień, zasady grupy, usługi certyfikatów (AD CS), dzienniki zdarzeń i wiadomości do użytkowników. Osobna usługa,
-**AdMng Watchdog**, całą dobę zapisuje każdą zmianę w katalogu.
+potrzeba kilku osobnych narzędzi: zmiany wielu obiektów naraz, zakładanie kont z arkusza, przywracanie usuniętych
+obiektów, przegląd kont i uprawnień, zasady grupy, usługi certyfikatów (AD CS), dzienniki zdarzeń, PowerShell
+i wiadomości do użytkowników. Osobna usługa, **AdMng Watchdog**, całą dobę zapisuje każdą zmianę w katalogu.
 
 <table>
   <tr>
@@ -49,13 +51,18 @@ i uprawnień, zasady grupy, usługi certyfikatów (AD CS), dzienniki zdarzeń i 
   </tr>
   <tr>
     <td width="33%" valign="top"><b>🔐 Przegląd kont i uprawnień</b><br>Konta zablokowane, z wygasającym hasłem i nieaktywne w jednym przebiegu; każde konto z większymi prawami niż zwykły użytkownik i skąd te prawa pochodzą.</td>
-    <td width="33%" valign="top"><b>🖥 Komputery i zasady grupy</b><br>Inwentaryzacja komputerów i zdalne akcje; tworzenie i łączenie GPO, ustawienia z najnowszych szablonów ADMX, podgląd „co dostanie komputer”.</td>
+    <td width="33%" valign="top"><b>🖥 Komputery i zasady grupy</b><br>Inwentaryzacja komputerów i zdalne akcje; tworzenie i łączenie GPO, ustawienia z najnowszych szablonów ADMX, wyszukiwanie ustawienia we wszystkich GPO, podgląd „co dostanie komputer”.</td>
     <td width="33%" valign="top"><b>📋 Dzienniki zdarzeń</b><br>Kto blokuje konto i skąd, nieudane logowania i rozpylanie haseł – ze wszystkich kontrolerów domeny naraz.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><b>✉ Wiadomości do użytkowników</b><br>E-maile z szablonów z danymi konta („hasło wygasa …”) przez SMTP, usługę Watchdog albo klasycznego Outlooka.</td>
     <td width="33%" valign="top"><b>🛡 AdMng Watchdog</b><br>Całodobowy monitor zmian na Linuksie: co się zmieniło (stara → nowa wartość), kto i z którego komputera – z powiadomieniami e-mail, w Teams lub webhookiem.</td>
     <td width="33%" valign="top"><b>🔒 Bezpieczeństwo od podstaw</b><br>Kerberos z podpisywaniem i szyfrowaniem, jeden DC na sesję, zero danych katalogu na dysku, bez telemetrii, każda zmiana przez plan do przejrzenia.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><b>👥 Konta z Excela</b><br>Arkusz z kadr wklejony do kreatora: użytkownicy, kontakty, grupy lub komputery z nazwami z reguł i licznikiem (kd201…), każdy wiersz sprawdzony przed zapisem, najpierw jedno konto na próbę, cofnięcie.</td>
+    <td width="33%" valign="top"><b>🏛 Usługi certyfikatów</b><br>PKI lasu tylko do odczytu: urzędy, szablony i to, kto naprawdę może się zarejestrować, zdrowie jak w pkiview.msc, przegląd bezpieczeństwa ESC, gotowość na silne mapowanie.</td>
+    <td width="33%" valign="top"><b>⌨ Okno PowerShell</b><br>PowerShell 7 przy oknie połączenia: polecenia odczytu na tym samym DC i koncie, wyniki w siatce, bez historii na dysku.</td>
   </tr>
 </table>
 
@@ -111,12 +118,12 @@ flowchart LR
   widoków dla zespołu.
 - 📧 **Poczta (Exchange)** – karta *Adresy e-mail*: `proxyAddresses` z dokładnie jednym głównym adresem SMTP, `mail`,
   `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo.
-- 💳 **Przypisywanie kart RFID** – *Przypisz karty…* (menu *Akcja*, menu kontekstowe listy) dla zaznaczonych
-  użytkowników: skanujesz kartę MIFARE Classic 1K po karcie czytnikiem w trybie klawiatury (np. Elatec TWN4), a każdy
-  skan wpisuje numer seryjny karty (UID) do wybranego atrybutu – domyślnie `serialNumber` – w formacie, którego oczekuje
-  system kontroli dostępu (szesnastkowo albo dziesiętnie, kolejność bajtów, separatory; do znalezienia przez
-  zeskanowanie karty już zapisanej). Karty już przypisane w domenie są znajdowane w dowolnym formacie, odczyt w innym
-  oknie programu jest zatrzymywany, a karty zapisują się przez plan zmian z podglądem i cofnięciem. Jeszcze nie
+- 💳 **Przypisywanie kart RFID** (w następnym wydaniu) – *Przypisz karty…* (menu *Akcja*, menu kontekstowe listy) dla
+  zaznaczonych użytkowników: skanujesz kartę MIFARE Classic 1K po karcie czytnikiem w trybie klawiatury (np. Elatec
+  TWN4), a każdy skan wpisuje numer seryjny karty (UID) do wybranego atrybutu – domyślnie `serialNumber` – w formacie,
+  którego oczekuje system kontroli dostępu (szesnastkowo albo dziesiętnie, kolejność bajtów, separatory; do znalezienia
+  przez zeskanowanie karty już zapisanej). Karty już przypisane w domenie są znajdowane w dowolnym formacie, odczyt
+  w innym oknie programu jest zatrzymywany, a karty zapisują się przez plan zmian z podglądem i cofnięciem. Jeszcze nie
   wypróbowane z prawdziwym czytnikiem. Instrukcja: [docs/KARTY.md](docs/KARTY.md).
 - 🪟 **Wiele połączeń jednocześnie** – *Plik → Nowe połączenie w nowym oknie…* (Ctrl+Shift+N) otwiera kolejne okno
   główne z własnym połączeniem: inna domena albo ta sama domena z innym kontem, każde okno z osobnym hasłem (tylko w
@@ -135,7 +142,13 @@ flowchart LR
   domeny*) i – dla grup – członków. Tylko do odczytu: każda strona czyta przez sesję swojego okna (z jej kontrolerem,
   kontem i formatowaniem), nic nie jest kopiowane ani zapisywane; CSV powstaje tylko na żądanie.
 - 🔎 **Przejrzystość** – dziennik sesji, historia równoważnych poleceń PowerShell, centrum aktywności z postępem i
-  anulowaniem, komunikaty błędów AD po polsku.
+  anulowaniem, komunikaty błędów AD zrozumiałym językiem (po polsku lub po angielsku).
+- 🎨 **Odnowiony interfejs** – kolorowe ikony każdego rodzaju obiektu (konta wyłączone i zablokowane mają własne; do
+  wyboru także ikony jednobarwne), okno główne jako zaokrąglone panele na tle okna (Mica w Windows 11), krótkie
+  animacje zgodne z ustawieniem Windows; każda strona i każde okno mówi w jednym wierszu stanu, co robi i co się stało,
+  z postępem i poleceniem *Zatrzymaj*; przycisk, który rozpoczyna operację, staje się jej przyciskiem *Anuluj*; puste
+  listy mówią, dlaczego są puste; postęp widać na przycisku okna na pasku zadań, a zamknięcie okna w trakcie zapisu
+  najpierw pyta. *Ustawienia → Ogólne → Wygląd*.
 - 🩺 **Gotowość środowiska i zgłaszanie problemów** – *Narzędzia → Sprawdź gotowość środowiska…* sprawdza tylko
   odczytem, czy domena i ten komputer są gotowe na funkcje programu (połączenie, katalog, SYSVOL i zasady grupy, zdalne
   akcje, dzienniki zdarzeń, Watchdog, Outlook, ten komputer) – każdy punkt z objaśnieniem, podpowiedzią i rozdziałem
@@ -181,7 +194,9 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   oraz Pulpit zdalny, *Zarządzanie komputerem* i *Podgląd zdarzeń* dla zaznaczonego komputera.
 - 📜 **Zasady grupy** – GPO w drzewie domeny i karta *Zasady grupy* na domenie, OU i lokacjach (połączenia, kolejność,
   wymuszanie, dziedziczenie); tworzenie, kopiowanie i łączenie GPO, filtrowanie zabezpieczeń i WMI, delegowanie, kopie
-  zapasowe i przywracanie, porównanie dwóch GPO; edytor szablonów administracyjnych z najnowszych plików ADMX (Windows,
+  zapasowe i przywracanie, porównanie dwóch GPO; wyszukiwanie ustawienia we wszystkich GPO domeny, kopiowanie i scalanie
+  ustawień między GPO, usuwanie ustawień oraz *Porządki w GPO* (puste, nieużywane i wyłączone GPO, powtórzone
+  ustawienia, GPO do scalenia); edytor szablonów administracyjnych z najnowszych plików ADMX (Windows,
   Edge, Microsoft 365 Apps, Chrome, Firefox …) z aktualizacją magazynu centralnego; ustawienia zabezpieczeń; raport „co
   dostanie komputer” i diagnostyka zasad grupy. Każda zmiana w AD i SYSVOL przechodzi przez plan zmian, z cofaniem.
 
@@ -195,8 +210,9 @@ Szczegóły: [ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), [
   certyfikatów z odczytanymi flagami i tym, kto naprawdę może się zarejestrować (z liczbą kont); przegląd
   bezpieczeństwa ESC1–5, 9, 13–15 i 17 z odpowiednikami w Certipy i Locksmith; raport gotowości na silne mapowanie
   certyfikatów (KB5014754) i NTAuth; karty *Opublikowane certyfikaty*, *Mapowania nazw* i *Poświadczenia kluczy* na
-  kontach. Wszystko z LDAP przez kontroler okna, bez połączenia z urzędem certyfikacji; nic nie jest zmieniane ani
-  zapisywane na dysku, a materiału klucza (`userPKCS12` …) program nie pokazuje nigdzie.
+  kontach. Wszystko z LDAP przez kontroler okna – poza samym uzgodnieniem TLS (bez logowania i bez danych) z portami
+  LDAPS każdego kontrolera domeny i sprawdzeniem adresów HTTP na Twoje żądanie – bez połączenia z urzędem certyfikacji;
+  nic nie jest zmieniane ani zapisywane na dysku, a materiału klucza (`userPKCS12` …) program nie pokazuje nigdzie.
 
 Szczegóły: [ścieżka P](#ścieżka-p--urząd-certyfikacji-ad-cs-i-certyfikaty--p1-),
 [docs/CERTYFIKATY.md](docs/CERTYFIKATY.md).
@@ -229,9 +245,9 @@ Szczegóły: [ścieżka R](#ścieżka-r--okno-powershell--r1-), [docs/POWERSHELL
 ### ✉ Wiadomości do użytkowników
 
 - ✉ **Wiadomości e-mail do użytkowników** – z szablonów z danymi konta (np. „hasło wygasa …”), do jednej osoby z okna
-  właściwości albo do setek z zaznaczenia lub wyniku przeglądu; wysyłane bezpośrednio przez SMTP albo przez usługę
-  Watchdog, z podglądem, wiadomością testową do siebie i raportem; sformatowane wiadomości wklejone z Outlooka razem
-  z obrazami, zwroty grzecznościowe z tytułem i płcią.
+  właściwości albo do setek z zaznaczenia lub wyniku przeglądu; wysyłane bezpośrednio przez SMTP, przez klasycznego
+  Outlooka albo przez usługę Watchdog, z podglądem, wiadomością testową do siebie i raportem; sformatowane wiadomości
+  wklejone z Outlooka razem z obrazami, zwroty grzecznościowe z tytułem i płcią.
 - 📨 **Korespondencja (Outlook)** – korespondencja seryjna przez klasycznego Outlooka: odbiorcy z plików albo prosto
   z AD, pola, podpis, załączniki, dziennik „już wysłane” – oraz zapytania do właścicieli skrzynek współdzielonych, czy
   skrzynka jest jeszcze potrzebna.
@@ -256,9 +272,13 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
 ### 🔒 Bezpieczeństwo i prywatność
 
 - 🔒 **Zero lokalnych danych** – nic z katalogu nie jest zapisywane na dysku (brak bazy, cache, snapshotów); każde
-  odświeżenie pyta kontroler domeny na żywo. Na dysku (`%APPDATA%\AdMng`) są tylko ustawienia interfejsu, profile
-  połączeń bez haseł i definicje widoków. Hasła nigdy nie trafiają do dzienników; do pliku – tylko w eksporcie wyników
-  resetu haseł albo zakładania kont, o który operator wyraźnie poprosi.
+  odświeżenie pyta kontroler domeny na żywo. Na dysku (`%APPDATA%\AdMng`) są tylko ustawienia – m.in. układ interfejsu,
+  profile połączeń bez haseł, definicje widoków i szablony wiadomości z dodanymi obrazkami – oraz dziennik „już wysłane”
+  *Korespondencji* (skróty adresów odbiorców liczone z kluczem, czasy wysyłki i tematy; bez adresów i nazwisk). Hasła
+  nigdy nie trafiają do dzienników; do pliku – tylko w eksporcie wyników resetu haseł albo zakładania kont, o który
+  operator wyraźnie poprosi. Okno *Przypisywanie kart* (w następnym wydaniu) trzyma numery kart i zdjęcia tylko
+  w pamięci, jego ustawienia zapamiętują wyłącznie wybory, a numery kart trafiają do pliku tylko wtedy, gdy sam
+  wyeksportujesz listę (*Eksportuj listę…*).
 - 🔑 **Różne poświadczenia** – logowanie bieżącym kontem Windows albo innym (helpdesk, administrator); Kerberos z
   podpisywaniem i szyfrowaniem, LDAPS lub StartTLS; cała sesja pracuje z jednym kontrolerem domeny, który można zmienić
   w trakcie pracy (**„Zmień kontroler domeny…”** – lista DC z lokacją, GC i RODC, bez ponownego wpisywania hasła, otwarte
@@ -282,8 +302,8 @@ Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL, „Kopiuj użytkownika
 | **Kosz AD** | tylko w ADAC | przeglądanie i przywracanie, także całych poddrzew OU |
 | **Odświeżanie** | ręczne F5 | listy odświeżane na żywo (powiadomienia LDAP) |
 | **Poświadczenia** | `runas /netonly`, osobna konsola | bieżące konto Windows albo inne, profile połączeń bez haseł |
-| **Wygląd** | rozmyty na wysokim DPI, bez trybu ciemnego | Fluent, motyw jasny i ciemny, PL / EN bez restartu |
-| **Instalacja** | RSAT | jeden plik `AdMng.exe` – bez .NET i RSAT |
+| **Wygląd** | rozmyty na wysokim DPI, bez trybu ciemnego | Fluent, motyw jasny i ciemny, kolorowe ikony obiektów, jeden wiersz stanu z poleceniem Zatrzymaj w każdym oknie, PL / EN bez restartu |
+| **Instalacja** | RSAT | jeden folder z archiwum zip (`AdMng.exe` z bibliotekami) – bez instalacji, .NET i RSAT |
 | **Kto co zmienił** | brak | AdMng Watchdog: wykonawca, stara → nowa wartość, powiadomienia |
 | **Blokady kont** | LockoutStatus i EventCombMT osobno, Podgląd zdarzeń komputer po komputerze | *Skąd blokada konta*: stan na wszystkich DC i ich dzienniki naraz, źródła prób z objaśnieniem kodów, sprawdzenie komputera źródłowego (sesje, usługi, zadania zaplanowane) |
 
@@ -374,15 +394,15 @@ Legenda statusu: ✅ zrobione · 🟡 pierwsza wersja gotowa, wymaga dopracowani
 flowchart TB
     subgraph A["Ścieżka główna · fazy 0–3"]
         direction LR
-        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡)"]
+        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡 – w następnym wydaniu)"]
     end
     subgraph B["Ścieżka główna · fazy 4–7"]
         direction LR
-        F4["⬜ 4 · Kosz AD, widoki<br/>i raporty"] --> F5["⬜ 5 · Helpdesk+<br/>i bezpieczeństwo"] --> F6["⬜ 6 · Delegacja<br/>i zarządzanie"] --> F7["⬜ 7 · Wdrożenie<br/>i dodatki"]
+        F4["⬜ 4 · Kosz AD, widoki<br/>i raporty<br/>(Kosz AD: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>i bezpieczeństwo"] --> F6["⬜ 6 · Delegacja<br/>i zarządzanie"] --> F7["⬜ 7 · Wdrożenie<br/>i dodatki"]
     end
     subgraph C["Ścieżki równoległe"]
         direction LR
-        W["🟡 W · AdMng Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, część E2: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS i DHCP<br/>strefy, rekordy, zakresy"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1: 🟡)"] ~~~ UIX["⬜ V · Odnowa interfejsu<br/>wygląd, animacje, ikony"]
+        W["🟡 W · AdMng Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, część E2: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS i DHCP<br/>strefy, rekordy, zakresy"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -390,8 +410,8 @@ flowchart TB
     classDef wip fill:#fff8c5,stroke:#9a6700,color:#3b2300
     classDef todo fill:#f6f8fa,stroke:#8c959f,color:#1f2328
     class F0 done
-    class F1,F2,W,U,K,EVT,PKI,PWSH wip
-    class F3,F4,F5,F6,F7,M365,TEAM,NET,UIX todo
+    class F1,F2,W,U,K,EVT,PKI,PWSH,UIX wip
+    class F3,F4,F5,F6,F7,M365,TEAM,NET todo
     style A fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style B fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style C fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
@@ -402,9 +422,9 @@ flowchart TB
 | 0 | Fundamenty | Rozwiązanie, CI, laboratorium Samba AD, rdzeń LDAP, kontrakty, prototyp wydajności | ✅ |
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
-| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; karta Adresy e-mail: ✅) |
+| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 zbudowane, w następnym wydaniu, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
 | 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
-| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅) |
+| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
 | W | AdMng Watchdog – monitor zmian (ścieżka równoległa) | Usługa na Linuksie (Debian, systemd) wykrywająca zmiany w AD z ustaleniem wykonawcy i źródła (WEF), treść GPO, historia 3 lata, powiadomienia e-mail / raport dzienny / Teams / webhook, zakładka Watchdog w AD_MNG | 🟡 wersja zapoznawcza (pakiety Debian od 0.3.0), czeka na pilotaż na kontrolerach Windows Server |
@@ -417,6 +437,7 @@ flowchart TB
 | N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | ⬜ zaplanowane |
 | R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia AD Managera i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); R2, R3: ⬜) |
 | V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| S | Stabilizacja i gotowość do pilotażu (etap) | Wiarygodne testy, sprawdzenie gotowości środowiska, zgłaszanie problemów bez danych katalogu, jedna lista kontrolna pilotażu na Windows Server AD | 🟡 (lista kontrolna: [PILOTAZ.md](docs/PILOTAZ.md)) |
 
 Szczegóły każdej fazy są poniżej – kliknij, aby rozwinąć.
 
@@ -473,8 +494,9 @@ logowanie Kerberos z wymuszonym podpisywaniem i channel binding, test „żadnyc
   (`allowedAttributesEffective`), członkostwo bezpośrednie **i pełne (zagnieżdżone)**, grupy z > 1500 członkami,
   **„Godziny logowania…”** (siatka tygodnia w czasie lokalnym jak w ADUC; także zbiorczo w edytorze).
 - ✅ **Akcje:** wszystkie z listy poniżej, a także nowy `inetOrgPerson`, historia poleceń PowerShell i dziennik sesji.
-  Pojedyncze zmiany przechodzą przez ten sam silnik zmian (walidacja, dziennik, PowerShell), ale **cofanie jest na razie
-  dostępne tylko w edytorze zbiorczym** – cofanie pojedynczej zmiany z dziennika sesji jest w planach.
+  Pojedyncze zmiany przechodzą przez ten sam silnik zmian (walidacja, dziennik, PowerShell), ale **pojedynczej zmiany
+  z karty właściwości lub z menu nie da się jeszcze cofnąć** – cofanie z dziennika sesji jest w planach; *Cofnij* mają
+  edytor zbiorczy, kreator zakładania wielu kont i podgląd planu zmian zasad grupy.
 - ✅ **Jakość:** PL/EN bez restartu, motyw jasny/ciemny/systemowy (Fluent), skróty jak w ADUC, testy UI (UI Automation)
   i test dymny opublikowanego `AdMng.exe` w CI.
 - ✅ **Szybkie kopiowanie:** przycisk „Kopiuj” przy adresie e-mail, UPN, loginie, telefonach i innych wartościach w
@@ -545,7 +567,8 @@ logowanie Kerberos z wymuszonym podpisywaniem i channel binding, test „żadnyc
 - Reset hasła (wpisane lub wygenerowane, wymuszenie zmiany, odblokowanie), włącz/wyłącz, odblokuj, dodaj do grupy,
   przenieś (okno i przeciągnij-upuść), zmień nazwę (F2), usuń (ostrzeżenia, usuwanie poddrzewa za potwierdzeniem),
   nowy użytkownik/grupa/OU/komputer/kontakt, eksport listy do CSV, kopiowanie wartości (Ctrl+C, „Kopiuj jako…”).
-- Każda zmiana (także pojedyncza) przechodzi przez silnik zmian: walidacja, dziennik sesji, możliwość cofnięcia.
+- Każda zmiana (także pojedyncza) przechodzi przez silnik zmian: walidacja, dziennik sesji, historia PowerShell (cofanie
+  – zob. wyżej).
 
 #### Kopiowanie wartości ✅
 
@@ -657,12 +680,13 @@ Wartość kopiuje się jednym kliknięciem albo skrótem – bez zaznaczania tek
 
 ### Faza 3 – Edycja zbiorcza v2 i zakładanie kont ⬜ (zakładanie wielu kont: 🟡)
 
-**Cel:** zakładanie kont z CSV i szablonów przypisanych do OU, edytor arkuszowy, koszyk obiektów, kreatory (nieaktywne
-konta, zmiana nazwiska) i pełna obsługa poczty. Pierwsza część – kreator **Zakładanie wielu kont** (F3) – ma pierwszą
-wersję.
+**Cel:** zakładanie kont z CSV i szablonów przypisanych do OU, przypisywanie kart RFID użytkownikom, edytor arkuszowy,
+koszyk obiektów, kreatory (nieaktywne konta, zmiana nazwiska) i pełna obsługa poczty. Pierwsza część – kreator
+**Zakładanie wielu kont** (F3) – ma pierwszą wersję; **przypisywanie kart RFID** jest zbudowane i wejdzie do następnego
+wydania.
 
 <details>
-<summary><b>Szczegóły fazy 3</b> – zakładanie wielu kont, szablony per OU, edytor arkuszowy, kreatory, poczta</summary>
+<summary><b>Szczegóły fazy 3</b> – zakładanie wielu kont, karty RFID, szablony per OU, edytor arkuszowy, kreatory, poczta</summary>
 
 #### Stan realizacji
 
@@ -687,6 +711,18 @@ wersję.
   testami UI (zrzuty 40–43 – tylko CI na Windows); las z wieloma domenami i reguły kont komputerów Windows – pilotaż.
   Opis: [docs/ZAKLADANIE-KONT.md](docs/ZAKLADANIE-KONT.md), projekt:
   [docs/dev/phase3-bulk-create.md](docs/dev/phase3-bulk-create.md).
+- 🟡 **Przypisywanie kart RFID** (w następnym wydaniu; menu *Akcja* i menu kontekstowe listy → *Przypisz karty…*, dla
+  zaznaczonych użytkowników). Edytor zbiorczy z własnym pierwszym krokiem, *Skanowanie kart*: karty MIFARE Classic 1K
+  skanuje się jedną po drugiej czytnikiem w trybie klawiatury (np. Elatec TWN4), a każdy skan wpisuje UID karty do
+  wybranego atrybutu (domyślnie `serialNumber`) w formacie, którego oczekuje system kontroli dostępu – do znalezienia
+  przez sprawdzenie czytnika i *Porównaj z zapisaną kartą*. Każdy skan jest od razu sprawdzany z kartami już
+  przypisanymi w domenie, także zapisanymi w innym formacie; *Cofnij ostatni skan*, przeniesienie karty do innej
+  osoby, zastąpienie i pominięcie; ochrona przed odczytem w innych oknach programu; dźwięki; eksport kart jeszcze
+  niezapisanych. Potem zwykłe kroki *Podgląd*, *Wykonanie* (z *Ponów nieudane*) i cofnięcie. Numery kart, zdjęcia
+  i lista osób są tylko w pamięci. Sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami
+  interfejsu na Windows, które symulują klawisze czytnika; z prawdziwym czytnikiem jeszcze niczego nie wypróbowano.
+  Instrukcja: [docs/KARTY.md](docs/KARTY.md), projekt:
+  [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
 - ⬜ Pozostała część fazy (zakres poniżej): „Kopiuj użytkownika”, edytor arkuszowy, koszyk, kreatory, pełna obsługa
   poczty, synchronizacja członkostwa.
 
@@ -697,6 +733,9 @@ wersję.
 - 🟡 Szablony nowych obiektów przypisane do OU (np. *Pracownicy/IT*: UPN, mail, grupy startowe, atrybuty działu), polityka
   nazewnictwa z transliteracją polskich znaków i licznikami unikalności (`jan.kowalski2`) – profile nazewnictwa F3,
   także domyślne dla kontenera (okno pojedynczego nowego obiektu ich nie używa).
+- 🟡 Przypisywanie kart RFID użytkownikom: skanowanie kart czytnikiem w trybie klawiatury do atrybutu (domyślnie
+  `serialNumber`) ze sprawdzaniem duplikatów w domenie – zbudowane, wejdzie do następnego wydania (zob. *Stan
+  realizacji*).
 - „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa).
 - Edytor arkuszowy (jak Excel) nad wynikami listy: wklejanie z Excela, wypełnianie w dół, zmiany trafiają do podglądu.
 - Koszyk obiektów z różnych OU, „wklej listę” (rozpoznawanie po sAMAccountName/UPN/mail/employeeID).
@@ -738,12 +777,11 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
 - 🟡 Kreator zapytań: ✅ kreator filtrów (warunki ↔ LDAP, grupy I/LUB) z zapisanymi filtrami, chipami na listach
   obiektów i eksportem/importem JSON ([ścieżka U4a](#u4--uprawnienia-kont--u4a-u4b-i-u4c-)); ⬜ zapisane zapytania jako
   foldery w drzewie, import zapytań zapisanych w ADUC (XML).
-- Raporty na żywo: bezpieczeństwo (PASSWD_NOTREQD, brak preautentykacji Kerberos, delegowanie nieograniczone, adminCount,
-  konta z SPN), inwentaryzacja (systemy operacyjne, puste i duże grupy, liczności OU); każdy wynik można przekazać do edycji zbiorczej.
-  Przegląd stanu kont użytkowników (zablokowane, terminy haseł i kont, nieaktywne) –
-  [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytkowników--u1a-u1b-u1c-u1d-u2-u4-i-u5-); konta z uprawnieniami
-  ponad zwykłego użytkownika (grupy, delegowanie Kerberos, SPN, adminCount, brak preautentykacji, delegowania w ACL,
-  uprawnienia lokalne z GPO) – zakładka *Uprawnienia* tego okna ([U4](#u4--uprawnienia-kont--u4a-u4b-i-u4c-)).
+- 🟡 Raporty na żywo: 🟡 bezpieczeństwo – uprawnienia kont ([U4a](#u4--uprawnienia-kont--u4a-u4b-i-u4c-): brak
+  preautentykacji Kerberos, delegowanie nieograniczone, adminCount, konta z SPN) i przegląd kont
+  ([U2](#u2--przegląd-stanu-kont-): PASSWD_NOTREQD, zablokowane, terminy haseł i kont, nieaktywne); 🟡 systemy operacyjne
+  – *Przegląd komputerów* ([ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), K1); ✅ puste grupy – szybki
+  filtr; ⬜ duże grupy i liczności OU. Każdy wynik można przekazać do edycji zbiorczej.
 - ⬜ **Wyciąganie wartości z całego OU (z podfolderami).** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
   domeny w drzewie, zapisanego widoku i wyników wyszukiwania, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
   wartości z wielu obiektów naraz i podaje je w formacie gotowym do wklejenia albo do pliku – bez pisania poleceń w oknie
@@ -793,8 +831,11 @@ DC, historia zmian, LAPS i BitLocker.
   WhoAmI), Kerberos-only z opcjonalnym NTLM, obsługa Protected Users, blokada sesji po bezczynności.
 - Pola oparte o ACL: „Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer może
   aktualizować listę członków”; karta Zabezpieczenia (podgląd), znaczniki Tier 0.
-- Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe) – korzysta z nich także przegląd
-  kont ze ścieżki U; *skąd* blokada (zdarzenia 4740, 4771, 4776, 4625) – ścieżka E.
+- 🟡 Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe): zbudowane jako przycisk
+  *Sprawdź na wszystkich DC* na karcie *Konto* i *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
+  ([U2](#u2--przegląd-stanu-kont-)), a z licznikiem błędnych haseł i czasem ostatniego błędnego hasła na każdym DC –
+  w analizie *Skąd blokada konta* ([ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-i-część-e2-), E2); ⬜
+  licznik błędnych haseł na listach przeglądu kont.
 - Karta Historia: kiedy i na którym DC zmieniono każdy atrybut (`msDS-ReplAttributeMetaData`) i członka grupy.
 - ✅ Odświeżanie list na żywo przez powiadomienia LDAP o zmianach (osobne połączenie do tego samego DC, odświeżane są
   tylko zmienione obiekty); ⬜ zapasowe odpytywanie USN, gdy DC odmawia powiadomień.
@@ -1175,8 +1216,9 @@ kafelki z licznikami, a kliknięcie kafelka otwiera listę kont z kolumnami wła
 - Pierwsze 7 dni w trybie na sucho (tylko raport, kto dostałby wiadomość) – jak tryb wdrożenia reguł.
 - Uzasadnienie: monit Windows przy logowaniu nie dociera do osób pracujących przez VPN, OWA i na urządzeniach
   mobilnych; przypomnienia zastępują skrypty z przestarzałym `Send-MailMessage` uruchamiane z Harmonogramu zadań.
-- Wymaga uzupełnienia [ADR-0008](docs/adr/0008-watchdog-dane-w-osobnym-folderze.md): kolejka wysyłek usługi przechowuje
-  wtedy także wiadomości do użytkowników (retencja, ACL).
+- Wymaga kolejnego uzupełnienia [ADR-0008](docs/adr/0008-watchdog-dane-w-osobnym-folderze.md): kolejka wysyłek przenosi
+  już wiadomości do użytkowników (uzupełnienie U1b), ale przy U3 usługa przechowuje też zapis przypomnień już wysłanych
+  (konto, `pwdLastSet`, próg) – z retencją i ograniczonym dostępem.
 
 #### U4 – Uprawnienia kont 🟡 (U4a, U4b i U4c: 🟡)
 
@@ -1601,8 +1643,9 @@ cykl życia ich kont, zdalne akcje, a dla GPO – tworzenie i łączenie z OU, e
 ADMX**, ustawienia zabezpieczeń i raport „co dostanie komputer”. Każda zmiana – w AD i w SYSVOL – przez podgląd planu
 zmian, z możliwością cofnięcia. Ścieżka równoległa: K1 (komputery), K2 (GPO w drzewie), K3 (edytor ADMX z magazynem
 centralnym), K4 (ustawienia zabezpieczeń), K5 (raport „co dostanie komputer”), K6 (czytelne ustawienia, wygoda edycji,
-diagnostyka zasad grupy) i K7 (wyszukiwanie ustawień, kopiowanie ustawień i porządki w GPO) mają pierwszą wersję;
-zastępuje „polityki ADMX” z fazy 6. Zmiany GPO od razu widzi AdMng Watchdog (treść GPO „było → jest”).
+diagnostyka zasad grupy) i K7 (wyszukiwanie ustawień, kopiowanie ustawień i porządki w GPO) mają pierwszą wersję. Własne
+szablony ADMX AD Managera (progi potwierdzeń, limity eksportu) zostają w fazie 6. Zmiany GPO od razu widzi AdMng
+Watchdog (treść GPO „było → jest”).
 
 <details>
 <summary><b>Szczegóły ścieżki K</b> – komputery, GPO, edytor ADMX, zabezpieczenia, raport, porządki, etapy</summary>
@@ -1886,8 +1929,8 @@ diagnostyki zasad grupy (K6): ważność, obszar, szczegóły, zalecenie, *Napra
 - **Wydajność:** każde zapytanie ma przedział czasu, czyta od najnowszych i kończy się, gdy dojdzie do jego początku;
   pobiera tylko potrzebne pola; najwyżej 4 komputery naraz (jak odczyt ze wszystkich DC w przeglądzie kont);
   zestawienia liczone w locie, limit pamięci; anulowanie przerywa odczyt na komputerze docelowym (zasada 6).
-- **Kod:** parsery zdarzeń, budowanie XPath i dekodery z `AdMng.Watchdog.Core` przechodzą do `AdMng.Core` (jak parsery
-  GPO w K2.0) i obsługują oba programy; czytnik Windows w nowym projekcie używanym tylko przez aplikację (jak
+- **Kod:** parsery zdarzeń, budowanie XPath i dekodery przeszły w E1 z `AdMng.Watchdog.Core` do `AdMng.Core` (jak
+  parsery GPO w K2.0) i obsługują oba programy; czytnik Windows w nowym projekcie używanym tylko przez aplikację (jak
   `AdMng.Remote`); dokument jest per okno połączenia, a wyszukiwania w AD idą przez DC okna (zasada 4).
 - **Dane osobowe i zasada 1:** zdarzenia są tylko w pamięci, dopóki są widoczne – bez pamięci podręcznej i indeksu na
   dysku, dziennik diagnostyczny bez treści zdarzeń, zapisane zapytania bez wartości, eksport tylko na żądanie.
@@ -2182,8 +2225,8 @@ urząd, etapy</summary>
   DC.
 - **Faza 7 – wdrożenie:** certyfikat podpisywania kodu z P2 dla `AdMng.exe` i instalatora MSI.
 - **R – Okno PowerShell:** obiekty PKI, szablony z odczytanymi flagami i ustalenia ESC dostępne także przez polecenia
-  odczytu w oknie PowerShell (R1 jest zbudowane, a P2 w kolejce po nim; R1 nie ma poleceń specyficznych dla PKI, `Get-AdmObject`
-  czyta obiekty PKI jako zwykłe obiekty).
+  odczytu w oknie PowerShell (R1 jest zbudowane; P2 przyjdzie po szkielecie strony V3; R1 nie ma poleceń specyficznych
+  dla PKI, `Get-AdmObject` czyta obiekty PKI jako zwykłe obiekty).
 
 #### Jak to działa technicznie
 
@@ -2266,13 +2309,14 @@ urząd, etapy</summary>
   certyfikaty*, *Mapowania nazw* i *Poświadczenia kluczy*; raport gotowości na silne mapowanie i NTAuth. Silnik ACL U4b
   czyta kontenery PKI w partycji konfiguracji (lokacje nadal pomijane). Pierwsza wersja gotowa (zob. *Stan
   realizacji*), czeka na pilotaż na Windows Server AD z AD CS; opis: [CERTYFIKATY.md](docs/CERTYFIKATY.md).
-- **P2** – wystawianie certyfikatów (w kolejce po R1 – [ścieżka R](#ścieżka-r--okno-powershell--r1-)): kreator z wyborem
-  urzędu i szablonu oraz objaśnieniem wymagań szablonu; certyfikaty dla siebie i dla komputera z kluczem w magazynie
-  Windows, z wniosku PKCS#10 z dowolnego systemu (także certyfikat HTTPS usługi Watchdog z wniosku hosta), w imieniu
-  innych przez agenta rejestracji, odnowienie, certyfikat podpisywania kodu dla AD Managera, serwery WWW z SAN, DC
-  (LDAPS, KDC), certyfikaty z podpisem własnym; żądania oczekujące i pobieranie wystawionych certyfikatów; instalacja w
-  magazynie albo eksport (`.cer`, `.p7b`, `.pfx` tylko z kluczem eksportowalnym). Każde wystawienie jako akcja planu
-  zmian z podglądem i audytem.
+- **P2** – wystawianie certyfikatów (następna funkcja po R1, po szkielecie strony V3 ze
+  [ścieżki V](#ścieżka-v--odnowa-interfejsu-wygląd-animacje-ikony--v1-v2-); kolejność:
+  [CELE.md](docs/CELE.md#cele-najbliższych-wydań-propozycja)): kreator z wyborem urzędu i szablonu oraz objaśnieniem
+  wymagań szablonu; certyfikaty dla siebie i dla komputera z kluczem w magazynie Windows, z wniosku PKCS#10 z dowolnego
+  systemu (także certyfikat HTTPS usługi Watchdog z wniosku hosta), w imieniu innych przez agenta rejestracji,
+  odnowienie, certyfikat podpisywania kodu dla AD Managera, serwery WWW z SAN, DC (LDAPS, KDC), certyfikaty z podpisem
+  własnym; żądania oczekujące i pobieranie wystawionych certyfikatów; instalacja w magazynie albo eksport (`.cer`,
+  `.p7b`, `.pfx` tylko z kluczem eksportowalnym). Każde wystawienie jako akcja planu zmian z podglądem i audytem.
 - **P3** – bezpieczne zmiany w AD przez plan zmian: *Napraw…* dla ustaleń z P1, edycja właściwości szablonu i
   ukierunkowane zmiany ACL (wpisy *Rejestruj*, *Autorejestracja*, prawa zapisu, właściciel) akcją `ModifySecurity` –
   pełny edytor ACL z fazy 6, kopia szablonu (np. z wersji 1 na nowszą dla ESC15), wystawianie i zdejmowanie szablonów na
@@ -3090,7 +3134,7 @@ bez danych katalogu i jedna lista kontrolna pilotażu na Windows Server AD ([PIL
 
 ### Znane ograniczenia
 
-Stan na listopad 2026 (wersja 0.15.0). Funkcje z kolejnych faz opisano wyżej; tu są braki i uproszczenia w tym, co już
+Stan na grudzień 2026 (wersja 0.16.1). Funkcje z kolejnych faz opisano wyżej; tu są braki i uproszczenia w tym, co już
 działa.
 
 - **Nie sprawdzone na Windows Server AD.** Testy integracyjne działają na kontrolerze Samba 4.19; pilotaż, pomiary na
@@ -3124,8 +3168,9 @@ działa.
   tak jak w ADUC. Kontroler domeny stosuje je w UTC, więc godziny wpisane zimą (UTC+1) latem (UTC+2) wyświetlają się i
   obowiązują o godzinę później (okno podaje użyte przesunięcie). Strefy z niepełną godziną (np. UTC+5:30) są zaokrąglane
   w stronę zera do pełnej godziny. „Wszystkie godziny” zapisujemy jak ADUC (21 bajtów `FF`) – atrybut nie jest czyszczony.
-- **Cofanie** działa w edytorze zbiorczym (cała paczka); pojedynczych zmian z kart właściwości i menu nie da się jeszcze
-  cofnąć z dziennika sesji – można je odwrócić ręcznie, a dziennik pokazuje stare wartości.
+- **Cofanie** działa w edytorze zbiorczym (cała paczka), w kreatorze zakładania wielu kont (wszystko, co założyło okno,
+  dopóki jest otwarte) i w podglądzie planu zmian zasad grupy; pojedynczych zmian z kart właściwości i menu nie da się
+  jeszcze cofnąć z dziennika sesji – można je odwrócić ręcznie, a dziennik pokazuje stare wartości.
 - **Kopiowanie** – identyfikator i numer pracownika nie mają pola na kartach właściwości (jak w ADUC): kopiuje się je
   z panelu szczegółów albo z Edytora atrybutów. „Kopiuj jako…” dla wielu tysięcy obiektów czyta je ponownie z kontrolera
   (paczkami po 100) – przy bardzo dużym zaznaczeniu trwa to chwilę i nie ma wskaźnika postępu (rozłączenie sesji lub
@@ -3150,6 +3195,16 @@ działa.
   tworzeniu i „Kopiuj użytkownika”. Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
+- **Przypisywanie kart RFID (w następnym wydaniu) – nie wypróbowane z prawdziwym czytnikiem.** Zbudowane i sprawdzone
+  testami na fałszywym katalogu, na laboratorium Samba i testami interfejsu na Windows, które symulują klawisze
+  czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na prawdziwych kartach i `serialNumber` w Windows Server
+  AD potwierdzi pilotaż ([lista](docs/KARTY.md#10-ograniczenia-i-pilotaż)). Tylko czytniki w trybie klawiatury (emulacja
+  klawiatury) – czytniki PC/SC (CCID) i na porcie COM nie są czytane. Okno z kartami musi być na wierzchu; odczytów,
+  które trafią do innych programów, nie da się zatrzymać. Sprawdzanie duplikatów obejmuje jeden atrybut, osoby
+  (użytkowników, `inetOrgPerson`, kontakty) i jedną domenę – nie widzi komputerów, innych domen lasu, wartości, których
+  konto nie może odczytać, karty zapisanej przed chwilą na innym kontrolerze domeny ani skanów drugiego okna z kartami;
+  wartości z samych cyfr mogą pasować w dwóch odczytaniach (szesnastkowo i dziesiętnie), bez możliwości obejścia. Brak
+  formatów Wiegand i kodu obiektu (facility code).
 - **Przegląd kont (U2)** – sprawdzenia problemów (blokada, hasła, wygaśnięcia, nieaktywność, higiena haseł,
   gotowość do powiadomień) dotyczą tylko włączonych kont; „Wyłączone” i pozostałości – tylko wyłączonych (bez kont
   krytycznych systemu, np. krbtgt, Gość). „Nigdy nie logowane” używa tego samego N co „Nieaktywne” (`whenCreated`
@@ -3199,7 +3254,9 @@ działa.
   wiadomość dla wszystkich). *Odpowiedzi* czytają tylko *Elementy wysłane* domyślnej skrzynki profilu, a głosy zlicza
   Outlook nadawcy. Zapytanie do właścicieli skrzynek dopasowuje osoby po imieniu i nazwisku zapisanym na koncie
   skrzynki – bez tych danych (albo bez schematu Exchange i pełnomocnictw) wynik wymaga ręcznego przeglądu; *Ostatnie
-  logowanie* konta skrzynki nie mówi, czy skrzynka jest używana.
+  logowanie* konta skrzynki nie mówi, czy skrzynka jest używana. Do dziennika „już wysłane” zapisują po kolei tylko okna
+  jednego programu; dwa osobno uruchomione programy AD Manager, które wysyłają w tej samej chwili, czekają na siebie
+  tylko przez blokadę pliku dziennika – najwyżej 15 s, potem wysyłka zgłasza błąd zapisu.
 - **Wiele połączeń i porównanie obiektów** – okno modalne jednego połączenia (potwierdzenie, *Resetuj hasło*, *Nowy
   obiekt*, ustawienia) na chwilę blokuje wszystkie okna programu (jeden wątek interfejsu); dwa okna tej samej domeny
   nie widzą natychmiast swoich zmian (pomaga odświeżanie na żywo albo F5), jak dwie konsole ADUC. Porównanie jest tylko
@@ -3238,6 +3295,23 @@ działa.
   nie ma AD CS, więc wszystko poza sondą LDAPS sprawdzono na fałszywym katalogu; okna i zrzuty 36–39 – tylko CI na
   Windows; zgodność z `pkiview.msc`, `certtmpl.msc`, Certipy i Locksmith potwierdzi pilotaż
   ([lista](docs/CERTYFIKATY.md#11-ograniczenia-i-pilotaż)).
+- **Dzienniki zdarzeń (E1 i część E2) – nie sprawdzone na Windows Server AD.** Sprawdzone testami na fałszywych
+  dziennikach i testami interfejsu na Windows; odczyt z prawdziwych komputerów przez RPC i z plików `.evtx` oraz
+  zgodność z LockoutStatus, EventCombMT i Podglądem zdarzeń potwierdzi pilotaż. Odczyt działa tylko przez RPC (WinRM
+  później); pozostałe analizy ścieżki E (Kerberos i RC4, NTLM, podpisywanie LDAP, historia logowań, zmiany kont i grup,
+  zdrowie DC) – w kolejnych etapach
+  ([DZIENNIKI-ZDARZEN.md, rozdział 7](docs/DZIENNIKI-ZDARZEN.md#7-ograniczenia-i-pilotaż)).
+- **Okno PowerShell (R1) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno sprawdzają testy
+  automatyczne na Linuksie i Windows. Kolorowany tekst, listę uzupełnień, czytnik ekranu, prawdziwe rejestrowanie
+  z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD sprawdzi pilotaż. Nie ma jeszcze poleceń zapisu ani
+  modułów RSAT (R2, R3); PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB
+  ([POWERSHELL.md, rozdział 12](docs/POWERSHELL.md#12-ograniczenia-i-pilotaż)).
+- **Odnowa interfejsu (V1, V2) – sprawdzona testami, nie na oko.** Wiersza stanu, przycisków akcji, plakietek, pustych
+  list, animacji, tła Mica, wysokiego kontrastu i postępu na pasku zadań nikt jeszcze nie oglądał na ekranie ani nie
+  słuchał z czytnikiem ekranu ([PILOTAZ.md, 3.8](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2)). Zatrzymanie kończy
+  obiekt, który trwa, ale nie całą akcję złożoną z kilku obiektów: nowy GPO zatrzymany między częściami zostaje i trzeba
+  go cofnąć planem cofnięcia. Wykonanie pozostawione w tle traci okno – a z nim wyniki, *Ponów nieudane* i *Cofnij*;
+  zmiany są w dzienniku sesji.
 - **Filtr „Puste grupy”** sprawdza atrybut `member` i pomija domyślne grupy podstawowe domeny (Domain Users, Domain
   Guests, Domain Computers, Domain Controllers, Read-only Domain Controllers – po SID domeny); własna grupa, która jest
   grupą podstawową (`primaryGroupID`) części kont i nie ma innych członków, nadal może być pokazywana jako pusta.
@@ -3252,7 +3326,7 @@ działa.
 | Lista, wyszukiwanie, właściwości | F1 | F1 | F1 | F1 | F1 |
 | Edycja pól, Edytor atrybutów | F1 | F1 | F1 | F1 | F1 |
 | Tworzenie | F1 (formularz), F3 (kreator wielu kont: Excel, CSV, `.xlsx`, profile) | F1, F3 | F1, F3 | F1, F3 | F1 |
-| Akcje konta (reset, odblokuj, włącz/wyłącz) | F1 | F1 (włącz/wyłącz) | – | – | – |
+| Akcje konta (reset, odblokuj, włącz/wyłącz) | F1 | F1 (włącz/wyłącz), K1 (*Resetuj konto*) | – | – | – |
 | Edycja zbiorcza atrybutów | F2 | F2 | F2 | F2 | F2 |
 | Członkostwo zbiorczo | F2 | F2 | F2 (zagnieżdżanie) | F2 | – |
 | Import CSV (aktualizacja / tworzenie) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
@@ -3261,9 +3335,12 @@ działa.
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegacja, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
 | Przegląd stanu kont | U | – | – | – | – |
+| Uprawnienia kont | U4 | U4 (na żądanie: komputery i gMSA) | – | – | – |
 | Wiadomości e-mail do użytkowników | U | – | U (członkowie jako odbiorcy) | – | – |
 | Korespondencja przez Outlooka | U5 | – | U5 (członkowie jako odbiorcy) | U5 | – |
 | Zapytania do właścicieli skrzynek | U5 (skrzynki i ich właściciele) | – | – | – | U5 (zakres) |
+| Inwentarz, raporty, zdalne akcje | – | K1 | – | – | – |
+| Zasady grupy: co dostanie, połączenia, dziedziczenie | K5 (*Co dostanie użytkownik…*) | K5 (*Co dostanie komputer…*) | – | – | K2 (połączenia, blokowanie dziedziczenia), K5 (nowe konta w kontenerze) |
 | Certyfikaty na kontach (*Opublikowane certyfikaty*, *Mapowania nazw*, *Poświadczenia kluczy*) | P1 (odczyt), P3 (zmiany) | P1 (odczyt), P3 (zmiany) | – | P1 (*Opublikowane certyfikaty*) | – |
 
 </details>
@@ -3318,14 +3395,17 @@ Pełna lista pytań: [RESEARCH.md](docs/RESEARCH.md#11-pytania-otwarte-do-zespo�
 - Okno *Korespondencja* (U5) i wysyłka wiadomości do użytkowników przez Outlooka wymagają **klasycznego Outlooka**
   (Microsoft 365 Apps albo Office 2016+) z profilem pocztowym na tym samym komputerze, uruchomionego na tym samym
   poziomie uprawnień co AD Manager (oba bez *Uruchom jako administrator*) – zob. [KORESPONDENCJA.md](docs/KORESPONDENCJA.md#1-wymagania).
+- Przypisywanie kart RFID (w następnym wydaniu) wymaga czytnika kart w trybie klawiatury (emulacja klawiatury), np.
+  Elatec TWN4 MultiTech – zob. [KARTY.md](docs/KARTY.md#2-czytnik).
 - Do budowania: .NET SDK 10.0.
 
 **Gotowa wersja**
 
-Wydania są w zakładce **Releases** repozytorium: archiwum `AdMng-<wersja>-win-x64.zip` z `AdMng.exe`
-i jego bibliotekami natywnymi (WPF `*_cor3.dll`, `WebView2Loader.dll`,
-`microsoft.management.infrastructure.native.unmanaged.dll`; win-x64, self-contained – bez instalacji, .NET i RSAT)
-oraz plikami `LICENSE` i `NOTICE`, sumy SHA-256 i – przy dużych wydaniach – zrzuty ekranu.
+Wydania są w zakładce **Releases** repozytorium: archiwum `AdMng-<wersja>-win-x64.zip` (win-x64, self-contained – bez
+instalacji, .NET i RSAT) z `AdMng.exe`, jego bibliotekami natywnymi (WPF `*_cor3.dll`, `WebView2Loader.dll`,
+`microsoft.management.infrastructure.native.unmanaged.dll`), dwoma plikami okna PowerShell (`powershell.config.json`,
+`AdMng.PowerShell.dll-Help.xml`) oraz plikami `LICENSE` i `NOTICE`; obok sumy SHA-256 i – przy dużych wydaniach – zrzuty
+ekranu.
 Rozpakuj całe archiwum do jednego folderu i uruchom `AdMng.exe`.
 
 > [!NOTE]
@@ -3446,8 +3526,6 @@ przy każdym pushu, żeby repozytorium i miejsce na artefakty CI nie rosły. Pow
   *Also commit the README pictures* przebieg commituje też obrazki tej strony do `docs/assets/screenshots` na tej
   gałęzi, skompresowane bezstratnie.
 
-Gałąź `screenshots` zawiera zrzuty z wcześniejszych przebiegów CI i nie jest już aktualizowana.
-
 Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tests/AdMng.App.UiTests --filter "FullyQualifiedName~ScreenshotTests"`.
 
 ## 📚 Dokumentacja
@@ -3461,13 +3539,13 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🛡 [AdMng Watchdog](docs/WATCHDOG.md) | funkcje i konfiguracja usługi monitorującej |
 | 🐧 [AdMng Watchdog na Linuksie](docs/WATCHDOG-LINUX.md) | wdrożenie krok po kroku: AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie |
 | 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż |
+| 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*; w następnym wydaniu): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
 | 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania; wymagania (zapora, grupa, inspekcja) |
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |
 | 📨 [Korespondencja](docs/KORESPONDENCJA.md) | okno *Korespondencja (Outlook)*: odbiorcy z plików i z AD, pola, wiadomość, podgląd, wysyłka przez Outlooka, dziennik „już wysłane”, zapytania do właścicieli skrzynek, odpowiedzi, rozwiązywanie problemów, pilotaż |
 | ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etap R1): otwieranie, polecenia odczytu AD Managera z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, klawiatura, rozwiązywanie problemów, pilotaż |
-| 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż |
 | ✅ [Pilotaż](docs/PILOTAZ.md) | lista kontrolna pilotażu na Windows Server AD: środowisko, sprawdzenie gotowości, scenariusze z narzędziem Microsoftu do porównania, zgłaszanie problemów, wyniki |
 | 🧪 [Laboratorium testowe](tools/testlab/README.pl.md) | Samba AD DC z danymi „polskiej firmy”; [Watchdog w laboratorium](tools/testlab/watchdog/README.pl.md) |
 | 🧑‍💻 [Notatki dla deweloperów](CLAUDE.md) | zasady, układ projektów, polecenia, konwencje |

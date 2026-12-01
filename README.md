@@ -28,18 +28,20 @@
 
 > [!WARNING]
 > **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap)
-> are implemented, as are creating multiple accounts from phase 3, the AD Recycle Bin from phase 4 and the AdMng
-> Watchdog service. The application is tested automatically (unit tests, UI tests on Windows, integration tests against
-> a Samba AD domain controller), but **it has not yet been piloted on a production Windows AD** – start with a test
-> domain or an account with limited permissions.
+> are implemented, as are creating multiple accounts and assigning RFID cards (next release) from phase 3, the AD
+> Recycle Bin from phase 4, the first stages of the parallel tracks – account review and messages (U), computers and
+> Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1) and the interface renewal
+> (V1–V2) – and the AdMng Watchdog service. The application is tested automatically (unit tests, UI tests on Windows,
+> integration tests against a Samba AD domain controller), but **it has not yet been piloted on a production Windows
+> AD** – start with a test domain or an account with limited permissions.
 
 ## ✨ Features
 
 AD Manager is a Windows desktop console for administrators of on-premises Active Directory. It replaces the
 **Active Directory Users and Computers** snap-in (`dsa.msc`) with a fast, modern application – and brings in the jobs
-that today need several separate tools: changing many objects at once, restoring deleted objects, reviewing accounts and
-privileges, Group Policy, Certificate Services (AD CS), event logs and messages to users. A separate service, **AdMng
-Watchdog**, records every change in the directory around the clock.
+that today need several separate tools: changing many objects at once, creating accounts from a spreadsheet, restoring
+deleted objects, reviewing accounts and privileges, Group Policy, Certificate Services (AD CS), event logs, PowerShell
+and messages to users. A separate service, **AdMng Watchdog**, records every change in the directory around the clock.
 
 <table>
   <tr>
@@ -49,13 +51,18 @@ Watchdog**, records every change in the directory around the clock.
   </tr>
   <tr>
     <td width="33%" valign="top"><b>🔐 Account and privilege review</b><br>Locked-out, expiring and inactive accounts in one pass; every account with more rights than an ordinary user, and where those rights come from.</td>
-    <td width="33%" valign="top"><b>🖥 Computers and Group Policy</b><br>Computer inventory and remote actions; create and link GPOs, edit settings from the latest ADMX templates, see what a computer will get.</td>
+    <td width="33%" valign="top"><b>🖥 Computers and Group Policy</b><br>Computer inventory and remote actions; create and link GPOs, edit settings from the latest ADMX templates, find any setting across all GPOs, see what a computer will get.</td>
     <td width="33%" valign="top"><b>📋 Event logs</b><br>Find who locks out an account and from where, failed logons and password spraying – across all domain controllers at once.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><b>✉ Messages to users</b><br>E-mails from templates with account data ("your password expires on …") via SMTP, the Watchdog service or classic Outlook.</td>
     <td width="33%" valign="top"><b>🛡 AdMng Watchdog</b><br>A 24/7 change monitor on Linux: what changed (old → new value), who did it and from which computer – with alerts by e-mail, Teams or webhook.</td>
     <td width="33%" valign="top"><b>🔒 Secure by design</b><br>Kerberos with signing and encryption, one DC per session, no directory data on disk, no telemetry, every change through a plan you review first.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><b>👥 Accounts from Excel</b><br>Paste a sheet from HR: users, contacts, groups or computers named by rules with a counter (kd201…), every row checked before anything is written, one trial account first, undo.</td>
+    <td width="33%" valign="top"><b>🏛 Certificate Services</b><br>A read-only view of the forest's PKI: CAs, templates and who can really enroll, health like pkiview.msc, an ESC security review, strong mapping readiness.</td>
+    <td width="33%" valign="top"><b>⌨ PowerShell window</b><br>PowerShell 7 next to the connection window: read commands on the same DC and account, results in a grid, no history on disk.</td>
   </tr>
 </table>
 
@@ -110,12 +117,12 @@ flowchart LR
   for the team.
 - 📧 **Mail (Exchange)** – the *E-mail Addresses* page: `proxyAddresses` with exactly one primary SMTP address, `mail`,
   `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk.
-- 💳 **Assigning RFID cards** – *Assign cards…* (*Action* menu, list context menu) for the selected users: scan one
-  MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's
-  serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
-  (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards already assigned in
-  the domain are found in any format, a scan into another window of the program is stopped, and the cards are written
-  through the change plan with preview and undo. Not yet tried with a real reader. Guide:
+- 💳 **Assigning RFID cards** (next release) – *Assign cards…* (*Action* menu, list context menu) for the selected users:
+  scan one MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts
+  the card's serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge
+  system expects (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards
+  already assigned in the domain are found in any format, a scan into another window of the program is stopped, and the
+  cards are written through the change plan with preview and undo. Not yet tried with a real reader. Guide:
   [docs/en/CARDS.md](docs/en/CARDS.md).
 - 🪟 **Several connections at once** – *File → New connection in a new window…* (Ctrl+Shift+N) opens another main
   window with its own connection: a different domain, or the same domain with a different account, each window with
@@ -136,6 +143,12 @@ flowchart LR
   domain controller, account and formatting), nothing is copied or saved; a CSV is created only on request.
 - 🔎 **Transparency** – session log, history of the equivalent PowerShell commands, an activity center with progress
   and cancellation, AD error messages in plain language (in English or Polish).
+- 🎨 **Renewed interface** – colour icons for every kind of object (disabled and locked accounts have their own;
+  monochrome icons as an option), the main window as rounded panels on the window background (Mica on Windows 11),
+  short animations that follow the Windows setting; every page and window says in one status line what it is doing and
+  what happened, with progress and *Stop*; the button that starts an operation becomes its *Cancel*; empty lists say
+  why they are empty; progress shows on the taskbar button, and closing a window while it writes asks first.
+  *Settings → General → Appearance*.
 - 🩺 **Environment readiness and problem reports** – *Tools → Check environment readiness…* checks, read-only, whether
   the domain and this computer are ready for the program's features (connection, directory, SYSVOL and Group Policy,
   remote actions, event logs, Watchdog, Outlook, this computer) – each item with an explanation, a hint and a chapter
@@ -183,7 +196,9 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   plus Remote Desktop, *Computer Management* and *Event Viewer* for the selected computer.
 - 📜 **Group Policy** – GPOs in the domain tree and a *Group Policy* tab on the domain, OUs and sites (links, order,
   enforcement, inheritance); creating, copying and linking GPOs, security and WMI filtering, delegation, backup and
-  restore, comparing two GPOs; an Administrative Templates editor based on the latest ADMX files (Windows, Edge,
+  restore, comparing two GPOs; searching for a setting across all GPOs of the domain, copying and merging settings
+  between GPOs, removing settings, and *GPO cleanup* (empty, unused and disabled GPOs, repeated settings, GPOs that can
+  be merged); an Administrative Templates editor based on the latest ADMX files (Windows, Edge,
   Microsoft 365 Apps, Chrome, Firefox …) with central store updates; security settings; the "what will the computer
   get" report and Group Policy diagnostics. Every change in AD and SYSVOL goes through the change plan, with rollback.
 
@@ -197,8 +212,9 @@ Details: [Track K](#track-k--computers-and-group-policy-gpo--k1k7-), [docs/en/CO
   certificate templates with their flags decoded and who can really enroll (with the account count); an ESC1–5, 9,
   13–15 and 17 security review with the Certipy and Locksmith equivalents; a readiness report for strong certificate
   mapping (KB5014754) and NTAuth; the *Published Certificates*, *Name Mappings* and *Key Credentials* tabs on accounts.
-  All from LDAP through the window's controller, without connecting to the certification authority; nothing is changed
-  or written to disk, and the program never shows key material (`userPKCS12` …).
+  All from LDAP through the window's controller – apart from a TLS handshake (no bind, no data) with the LDAPS ports of
+  each domain controller and, when you ask for it, the HTTP URL check – without connecting to the certification
+  authority; nothing is changed or written to disk, and the program never shows key material (`userPKCS12` …).
 
 Details: [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-),
 [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md).
@@ -231,9 +247,9 @@ Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](do
 ### ✉ Messages to users
 
 - ✉ **E-mail messages to users** – from templates with account data (e.g. "your password expires on …"), to one user
-  from the properties window or to hundreds from a selection or a review result; sent directly over SMTP or through the
-  Watchdog service, with a preview, a test message to yourself and a report; formatted messages pasted from Outlook with
-  their images, salutations with title and gender.
+  from the properties window or to hundreds from a selection or a review result; sent directly over SMTP, through
+  classic Outlook or through the Watchdog service, with a preview, a test message to yourself and a report; formatted
+  messages pasted from Outlook with their images, salutations with title and gender.
 - 📨 **Correspondence (Outlook)** – mail merge through classic Outlook: recipients from files or straight from AD,
   fields, signature, attachments, an "already sent" journal – and queries asking the owners of shared mailboxes whether
   the mailbox is still needed.
@@ -258,9 +274,13 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
 ### 🔒 Security and privacy
 
 - 🔒 **Zero local data** – nothing from the directory is written to disk (no database, cache or snapshots); every
-  refresh asks the domain controller live. On disk (`%APPDATA%\AdMng`) there are only UI settings, connection profiles
-  without passwords and view definitions. Passwords never end up in logs; they go to a file only in an export of
-  password reset or account creation results that the operator explicitly asks for.
+  refresh asks the domain controller live. On disk (`%APPDATA%\AdMng`) there are only settings – such as the UI layout,
+  connection profiles without passwords, view definitions and message templates with the images you add – and the
+  *Correspondence* "already sent" journal (keyed hashes of recipient addresses, send times and subjects; no address or
+  name). Passwords never end up in logs; they go to a file only in an export of password reset or account creation
+  results that the operator explicitly asks for. The *Assign cards* window (next release) keeps card numbers and photos
+  in memory only, its settings keep only your choices, and card numbers reach a file only when you export the list
+  yourself (*Export the list…*).
 - 🔑 **Different credentials** – sign in with the current Windows account or another one (helpdesk, administrator);
   Kerberos with signing and encryption, LDAPS or StartTLS; the whole session works with one domain controller, which
   can be changed while you work (**"Change Domain Controller..."** – a list of DCs with site, GC and RODC, without
@@ -284,8 +304,8 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
 | **AD Recycle Bin** | only in ADAC | browsing and restoring, also whole OU subtrees |
 | **Refreshing** | manual F5 | lists refreshed live (LDAP notifications) |
 | **Credentials** | `runas /netonly`, a separate console | the current Windows account or another one, connection profiles without passwords |
-| **Look** | blurry on high DPI, no dark mode | Fluent, light and dark theme, EN / PL without a restart |
-| **Installation** | RSAT | a single `AdMng.exe` file – no .NET or RSAT needed |
+| **Look** | blurry on high DPI, no dark mode | Fluent, light and dark theme, colour object icons, one status line with Stop in every window, EN / PL without a restart |
+| **Installation** | RSAT | one folder from a zip archive (`AdMng.exe` with its libraries) – no installation, .NET or RSAT |
 | **Who changed what** | nothing | AdMng Watchdog: actor, old → new value, notifications |
 | **Account lockouts** | LockoutStatus and EventCombMT separately, Event Viewer computer by computer | *Find the lockout source*: state on all DCs and their logs at once, sources of the attempts with the codes explained, a check of the source computer (sessions, services, scheduled tasks) |
 
@@ -376,15 +396,15 @@ Status legend: ✅ done · 🟡 first version ready, needs refinement/verificati
 flowchart TB
     subgraph A["Main track · Phases 0–3"]
         direction LR
-        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡)"]
+        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡 – next release)"]
     end
     subgraph B["Main track · Phases 4–7"]
         direction LR
-        F4["⬜ 4 · AD Recycle Bin, views<br/>and reports"] --> F5["⬜ 5 · Helpdesk+<br/>and security"] --> F6["⬜ 6 · Delegation<br/>and governance"] --> F7["⬜ 7 · Deployment<br/>and extras"]
+        F4["⬜ 4 · AD Recycle Bin, views<br/>and reports<br/>(AD Recycle Bin: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>and security"] --> F6["⬜ 6 · Delegation<br/>and governance"] --> F7["⬜ 7 · Deployment<br/>and extras"]
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · AdMng Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS and DHCP<br/>zones, records, scopes"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1: 🟡)"] ~~~ UIX["⬜ V · Interface renewal<br/>look, motion, icons"]
+        W["🟡 W · AdMng Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS and DHCP<br/>zones, records, scopes"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -392,8 +412,8 @@ flowchart TB
     classDef wip fill:#fff8c5,stroke:#9a6700,color:#3b2300
     classDef todo fill:#f6f8fa,stroke:#8c959f,color:#1f2328
     class F0 done
-    class F1,F2,W,U,K,EVT,PKI,PWSH wip
-    class F3,F4,F5,F6,F7,M365,TEAM,NET,UIX todo
+    class F1,F2,W,U,K,EVT,PKI,PWSH,UIX wip
+    class F3,F4,F5,F6,F7,M365,TEAM,NET todo
     style A fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style B fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style C fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
@@ -404,9 +424,9 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 built, in the next release, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
-| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅) |
+| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
 | W | AdMng Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in AD_MNG | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
@@ -419,6 +439,7 @@ flowchart TB
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – AD Manager commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
 | V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
 
 Details of each phase are below – click to expand.
 
@@ -475,8 +496,9 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
   (`allowedAttributesEffective`), direct **and full (nested)** membership, groups with > 1500 members,
   **"Logon Hours…"** (weekly grid in local time as in ADUC; also in bulk in the editor).
 - ✅ **Actions:** all from the list below, plus a new `inetOrgPerson`, PowerShell command history and session log.
-  Single changes go through the same change engine (validation, log, PowerShell), but **rollback is for now
-  available only in the bulk editor** – rolling back a single change from the session log is planned.
+  Single changes go through the same change engine (validation, log, PowerShell), but **a single change from a property
+  page or a menu cannot be undone yet** – rolling it back from the session log is planned; *Undo* exists in the bulk
+  editor, the multiple accounts wizard and the Group Policy change plan preview.
 - ✅ **Quality:** PL/EN without restart, light/dark/system theme (Fluent), ADUC-like shortcuts, UI tests (UI Automation)
   and a smoke test of the published `AdMng.exe` in CI.
 - ✅ **Quick copy:** a "Copy" button next to the e-mail address, UPN, logon name, phone numbers and other values in the
@@ -550,7 +572,8 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
 - Password reset (typed or generated, force change, unlock), enable/disable, unlock, add to group,
   move (dialog and drag and drop), rename (F2), delete (warnings, subtree deletion after confirmation),
   new user/group/OU/computer/contact, list export to CSV, copying values (Ctrl+C, "Copy as…").
-- Every change (including a single one) goes through the change engine: validation, session log, possibility of rollback.
+- Every change (including a single one) goes through the change engine: validation, session log, PowerShell history
+  (undo – see above).
 
 #### Copying values ✅
 
@@ -662,12 +685,12 @@ A value is copied with one click or a shortcut – without selecting text in the
 
 ### Phase 3 – Bulk editing v2 and account creation ⬜ (creating multiple accounts: 🟡)
 
-**Goal:** account creation from CSV and from templates assigned to OUs, spreadsheet editor, object basket, wizards
-(inactive accounts, surname change) and full mail support. The first part – the **Create multiple accounts** wizard
-(F3) – has a first version.
+**Goal:** account creation from CSV and from templates assigned to OUs, assigning RFID cards to users, spreadsheet
+editor, object basket, wizards (inactive accounts, surname change) and full mail support. The first part – the **Create
+multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** is built and comes in the next release.
 
 <details>
-<summary><b>Phase 3 details</b> – creating multiple accounts, per-OU templates, spreadsheet editor, wizards, mail</summary>
+<summary><b>Phase 3 details</b> – creating multiple accounts, RFID cards, per-OU templates, spreadsheet editor, wizards, mail</summary>
 
 #### Implementation status
 
@@ -693,6 +716,17 @@ A value is copied with one click or a shortcut – without selecting text in the
   with UI tests (screenshots 40–43 – Windows CI only); a forest with multiple domains and the rules for Windows
   computer accounts – pilot. Description: [docs/en/CREATING-ACCOUNTS.md](docs/en/CREATING-ACCOUNTS.md), design:
   [docs/dev/phase3-bulk-create.md](docs/dev/phase3-bulk-create.md).
+- 🟡 **Assigning RFID cards** (next release; *Action* menu and list context menu → *Assign cards…*, for the selected
+  users). The batch editor with its own first step, *Scan the cards*: MIFARE Classic 1K cards are scanned one after
+  another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's UID into the chosen
+  attribute (`serialNumber` by default) in the format the badge system expects – found with the check scan and
+  *Compare with a stored card*. Every scan is checked at once against the cards already assigned in the domain, also
+  in another format; *Undo last scan*, moving a card to another person, replacing and skipping; a guard that stops
+  scans typed into the program's other windows; tones; an export of the cards not yet written. Then the usual
+  *Preview*, *Execution* (with *Retry failed*) and undo. Card numbers, photos and the list of people stay in memory
+  only. Verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
+  reader's keys; nothing has been tried with a real reader yet. Guide: [docs/en/CARDS.md](docs/en/CARDS.md), design:
+  [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
 - ⬜ The rest of the phase (scope below): "Copy user", spreadsheet editor, basket, wizards, full mail support,
   membership synchronization.
 
@@ -703,6 +737,9 @@ A value is copied with one click or a shortcut – without selecting text in the
 - 🟡 Templates for new objects assigned to OUs (e.g. *Pracownicy/IT*: UPN, mail, initial groups, department attributes),
   naming policy with transliteration of Polish characters and uniqueness counters (`jan.kowalski2`) – the F3 naming
   profiles, also as the default for a container (the window for a single new object does not use them).
+- 🟡 Assigning RFID cards to users: scanning cards with a reader in keyboard mode into an attribute (`serialNumber` by
+  default), with a duplicate check across the domain – built, comes in the next release (see *Implementation
+  status*).
 - "Copy user" (attributes copyable according to the schema + memberships).
 - Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
 - Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID).
@@ -745,13 +782,11 @@ values from entire OUs and multiple domains.
 - 🟡 Query builder: ✅ filter builder (conditions ↔ LDAP, AND/OR groups) with saved filters, chips on object lists and
   JSON export/import ([Track U4a](#u4--account-privileges--u4a-u4b-and-u4c-)); ⬜ saved queries as folders in the tree,
   import of queries saved in ADUC (XML).
-- Live reports: security (PASSWD_NOTREQD, no Kerberos preauthentication, unconstrained delegation, adminCount,
-  accounts with SPNs), inventory (operating systems, empty and large groups, OU object counts); every result can be
-  passed to bulk editing.
-  User account status review (locked out, password and account deadlines, inactive) –
-  [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u1d-u2-u4-and-u5-); accounts with rights
-  beyond an ordinary user (groups, Kerberos delegation, SPN, adminCount, no preauthentication, delegations in ACLs,
-  local rights from GPO) – the *Privileges* tab of the same window ([U4](#u4--account-privileges--u4a-u4b-and-u4c-)).
+- 🟡 Live reports: 🟡 security – the account privileges ([U4a](#u4--account-privileges--u4a-u4b-and-u4c-): no Kerberos
+  preauthentication, unconstrained delegation, adminCount, accounts with SPNs) and the account review
+  ([U2](#u2--account-status-review-): PASSWD_NOTREQD, locked out, password and account deadlines, inactive); 🟡 operating
+  systems – the *Computer review* ([Track K](#track-k--computers-and-group-policy-gpo--k1k7-), K1); ✅ empty groups – a
+  quick filter; ⬜ large groups and OU object counts. Every result can be passed to bulk editing.
 - ⬜ **Extracting values from an entire OU (with its subfolders).** The *Extract values…* window (context menu of an OU,
   a container and the domain in the tree, of a saved view and of search results, the *Action* menu, the command palette)
   collects one or more values from many objects at once and gives them in a format ready to paste or as a file –
@@ -801,8 +836,11 @@ DCs, change history, LAPS and BitLocker.
   WhoAmI verification), Kerberos-only with optional NTLM, Protected Users support, session lock after inactivity.
 - ACL-based fields: "Protect object from accidental deletion", "User cannot change password", "Manager can
   update membership list"; Security tab (view only), Tier 0 badges.
-- Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement) – also used by the account review of
-  Track U; *where* the lockout comes from (events 4740, 4771, 4776, 4625) – Track E.
+- 🟡 Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement): built as the *Check on all DCs*
+  button on the *Account* tab and *Exact last logon (all DCs)* in the account review
+  ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
+  *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-), E2); ⬜ the bad
+  password count on the account review lists.
 - History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
 - ✅ Live list refresh through LDAP change notifications (a separate connection to the same DC, only the changed objects
   are refreshed); ⬜ fallback USN polling when the DC refuses notifications.
@@ -1195,8 +1233,9 @@ tiles with counters, and clicking a tile opens a list of accounts with the colum
 - The first 7 days in dry-run mode (report only: who would have received a message) – like the rollout mode of rules.
 - Rationale: the Windows prompt at logon does not reach people working over VPN, in OWA or on mobile devices;
   reminders replace scripts with the obsolete `Send-MailMessage` run from Task Scheduler.
-- Requires an amendment to [ADR-0008](docs/en/adr/0008-watchdog-data-in-separate-folder.md): the service's send queue
-  then also stores messages to users (retention, ACL).
+- Requires a further addendum to [ADR-0008](docs/en/adr/0008-watchdog-data-in-separate-folder.md): the outbox already
+  carries user messages (the U1b addendum), but with U3 the service also keeps the record of reminders already sent
+  (account, `pwdLastSet`, threshold), with retention and restricted access.
 
 #### U4 – Account privileges 🟡 (U4a, U4b and U4c: 🟡)
 
@@ -1629,8 +1668,8 @@ settings from the **latest ADMX templates**, security settings and the "what wil
 in AD and in SYSVOL – goes through the change plan preview, with rollback. Parallel track: K1 (computers), K2 (GPOs in
 the tree), K3 (ADMX editor with the central store), K4 (security settings), K5 ("what will the computer get" report),
 K6 (readable settings, editing convenience, Group Policy diagnostics) and K7 (searching for settings, copying settings
-and cleaning up GPOs) have a first version; replaces "ADMX policies" from Phase 6. AdMng Watchdog sees GPO changes right
-away (GPO content "before → after").
+and cleaning up GPOs) have a first version. AD Manager's own ADMX templates (confirmation thresholds, export limits)
+stay in Phase 6. AdMng Watchdog sees GPO changes right away (GPO content "before → after").
 
 <details>
 <summary><b>Track K details</b> – computers, GPOs, ADMX editor, security, report, cleanup, stages</summary>
@@ -1920,9 +1959,10 @@ application has a fix.
 - **Performance:** every query has a time range, reads newest first and stops when it reaches the start of the range;
   it fetches only the fields it needs; at most 4 computers at once (like reading from all DCs in the account review);
   summaries computed on the fly, a memory limit; cancellation stops the read on the target computer (rule 6).
-- **Code:** the event parsers, XPath building and decoders move from `AdMng.Watchdog.Core` to `AdMng.Core` (like the GPO
-  parsers in K2.0) and serve both programs; the Windows reader lives in a new project used only by the application (like
-  `AdMng.Remote`); the document is per connection window, and AD lookups go through the window's DC (rule 4).
+- **Code:** the event parsers, XPath building and decoders moved in E1 from `AdMng.Watchdog.Core` to `AdMng.Core` (like
+  the GPO parsers in K2.0) and serve both programs; the Windows reader lives in a new project used only by the
+  application (like `AdMng.Remote`); the document is per connection window, and AD lookups go through the window's DC
+  (rule 4).
 - **Personal data and rule 1:** events stay in memory only while they are visible – no cache and no index on disk, a
   diagnostic log without event content, saved queries without values, export only on request.
 
@@ -2230,8 +2270,8 @@ issuance, CA, stages</summary>
 - **Stage S – readiness check:** a warning about an expiring CA certificate, CRL or DC LDAPS certificate.
 - **Phase 7 – deployment:** the code signing certificate from P2 for `AdMng.exe` and the MSI installer.
 - **R – PowerShell window:** PKI objects, templates with decoded flags and ESC findings available also through the read
-  commands of the PowerShell window (R1 is built and P2 is queued after it; R1 has no PKI-specific commands, `Get-AdmObject`
-  reads PKI objects as plain objects).
+  commands of the PowerShell window (R1 is built; P2 comes after the page skeleton V3; R1 has no PKI-specific commands,
+  `Get-AdmObject` reads PKI objects as plain objects).
 
 #### How it works technically
 
@@ -2317,13 +2357,15 @@ issuance, CA, stages</summary>
   and *Key Credentials* tabs; the readiness report for strong mapping and NTAuth. The U4b ACL engine reads the PKI
   containers in the configuration partition (sites are still skipped). First version done (see *Implementation
   status*), awaiting a pilot on Windows Server AD with AD CS; user guide: [CERTIFICATES.md](docs/en/CERTIFICATES.md).
-- **P2** – issuing certificates (queued after R1 – [Track R](#track-r--powershell-window--r1-)): a wizard with the choice
-  of the CA and the template and an explanation of the template's requirements; certificates for yourself and for the
-  computer with the key in the Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the
-  Watchdog service from the host's request), on behalf of others through an enrollment agent, renewal, a code signing
-  certificate for AD Manager, web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests and
-  retrieving issued certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx` only with an exportable
-  key). Every issuance as a change plan action with preview and audit.
+- **P2** – issuing certificates (the next feature after R1, after the page skeleton V3 of
+  [Track V](#track-v--interface-renewal-look-motion-icons--v1-v2-); order:
+  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)): a wizard with the choice of the CA and the template
+  and an explanation of the template's requirements; certificates for yourself and for the computer with the key in the
+  Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the Watchdog service from the
+  host's request), on behalf of others through an enrollment agent, renewal, a code signing certificate for AD Manager,
+  web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests and retrieving issued
+  certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx` only with an exportable key). Every issuance
+  as a change plan action with preview and audit.
 - **P3** – safe changes in AD through the change plan: *Fix…* for the findings from P1, editing template properties and
   targeted ACL changes (the *Enroll* and *Autoenroll* entries, write rights, owner) with the `ModifySecurity` action
   (the full ACL editor belongs to phase 6), a copy of a template (e.g. from version 1 to a newer one for ESC15), issuing
@@ -3160,7 +3202,7 @@ reports without directory data and a single pilot checklist for Windows Server A
 
 ### Known limitations
 
-As of November 2026 (version 0.15.0). Features of the next phases are described above; this section lists gaps and
+As of December 2026 (version 0.16.1). Features of the next phases are described above; this section lists gaps and
 simplifications in what already works.
 
 - **Not verified on Windows Server AD.** Integration tests run against a Samba 4.19 domain controller; the pilot,
@@ -3197,8 +3239,9 @@ simplifications in what already works.
   effect an hour later in summer (UTC+2) (the window shows the offset used). Time zones with a partial-hour offset (e.g.
   UTC+5:30) are rounded toward zero to a full hour. "All hours" is saved the way ADUC does it (21 `FF` bytes) – the
   attribute is not cleared.
-- **Undo** works in the bulk editor (the whole batch); single changes from property pages and menus cannot yet be
-  undone from the session log – they can be reversed manually, and the log shows the old values.
+- **Undo** works in the bulk editor (the whole batch), in the multiple accounts wizard (everything the window created,
+  while it is open) and in the Group Policy change plan preview; single changes from property pages and menus cannot yet
+  be undone from the session log – they can be reversed manually, and the log shows the old values.
 - **Copying** – the employee ID and employee number have no field on the property pages (as in ADUC): copy them from the
   details pane or from the Attribute Editor. "Copy as…" for many thousands of objects rereads them from the controller
   (in batches of 100) – with a very large selection this takes a moment and there is no progress indicator
@@ -3223,6 +3266,15 @@ simplifications in what already works.
   user". Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
+- **Assigning RFID cards (next release) – not tried with a real reader.** Built and verified with tests on a fake
+  directory, in the Samba lab and with UI tests on Windows that simulate a reader's keys; the TWN4's output and key
+  timing, the numbers printed on real cards and `serialNumber` on Windows Server AD will be confirmed by the pilot
+  ([list](docs/en/CARDS.md#10-limitations-and-pilot)). Only readers in keyboard mode (keyboard emulation) – PC/SC (CCID)
+  and COM-port readers are not read. The card window must be in front; scans that go into other programs cannot be
+  stopped. The duplicate check covers one attribute, persons (users, `inetOrgPerson`, contacts) and one domain – not
+  computers, other domains of the forest, values your account may not read, a card written moments ago on another
+  domain controller or the scans of a second card window; digits-only values can match in two readings (hex and
+  decimal), with no override. No Wiegand or facility-code formats.
 - **Account review (U2)** – the problem checks (lockout, passwords, expirations, inactivity, password hygiene,
   notification readiness) apply only to enabled accounts; "Disabled" and leftovers – only to disabled ones (excluding
   critical system accounts, e.g. krbtgt, Guest). "Never logged on" uses the same N as "Inactive" (`whenCreated`
@@ -3272,7 +3324,10 @@ simplifications in what already works.
   fields are empty (one message for everyone). *Responses* read only the *Sent Items* of the profile's default mailbox,
   and the votes are counted by the sender's Outlook. A query to mailbox owners matches people by the first and last name
   stored on the mailbox account – without this data (or without the Exchange schema and mailbox delegations) the result
-  needs manual review; the *Last logon* of the mailbox account does not say whether the mailbox is in use.
+  needs manual review; the *Last logon* of the mailbox account does not say whether the mailbox is in use. Only the
+  windows of one running AD Manager write to the "already sent" journal one after another. Two separately started
+  programs that send at the same moment wait for each other only through the journal's file lock, for at most 15 s;
+  after that the sending reports a write error.
 - **Multiple connections and object comparison** – a modal window of one connection (confirmation, *Reset password*,
   *New Object*, settings) briefly blocks all windows of the application (one UI thread); two windows of the same domain
   do not see each other's changes immediately (live refresh or F5 helps), just like two ADUC consoles. The comparison is
@@ -3314,6 +3369,22 @@ simplifications in what already works.
   unknown). Samba has no AD CS, so everything but the LDAPS probe was verified on a fake directory; the windows and the
   screenshots 36–39 – only Windows CI; consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith will be
   confirmed by the pilot ([list](docs/en/CERTIFICATES.md#11-limitations-and-pilot)).
+- **Event logs (E1 and part of E2) – not verified on Windows Server AD.** Verified with tests on fake logs and with UI
+  tests on Windows. The pilot will confirm reading real computers over RPC and `.evtx` files, and a comparison with
+  LockoutStatus, EventCombMT and Event Viewer. Reading works only over RPC (WinRM later). The other Track E analyses
+  (Kerberos and RC4, NTLM, LDAP signing, logon history, account and group changes, DC health) come in later stages
+  ([EVENT-LOGS.md, chapter 7](docs/en/EVENT-LOGS.md#7-limitations-and-pilot)).
+- **PowerShell window (R1) – nobody has seen it on a screen yet.** Automated tests on Linux and Windows cover the
+  engine, the commands and the window. The pilot will check the coloured text, the completion list, screen readers,
+  real Group Policy logging, WDAC/AppLocker and a real Windows Server AD. There are no write commands and no RSAT
+  modules yet (R2, R3). PowerShell 7.6 makes `AdMng.exe` about 38 MB larger
+  ([POWERSHELL.md, chapter 12](docs/en/POWERSHELL.md#12-limitations-and-pilot)).
+- **Interface renewal (V1, V2) – checked by tests, not by eye.** Nobody has yet looked at the status line, the action
+  buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen,
+  or heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2)). Stopping finishes
+  the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays,
+  and you undo it with the rollback plan. An execution left in the background loses its window, and with it its
+  results, *Retry failed* and *Undo*; the changes are in the session log.
 - **"Empty groups" filter** checks the `member` attribute and skips the default primary groups of the domain (Domain
   Users, Domain Guests, Domain Computers, Domain Controllers, Read-only Domain Controllers – by the domain SID); a custom
   group that is the primary group (`primaryGroupID`) of some accounts and has no other members may still be shown as
@@ -3329,7 +3400,7 @@ simplifications in what already works.
 | List, search, properties | F1 | F1 | F1 | F1 | F1 |
 | Field editing, Attribute Editor | F1 | F1 | F1 | F1 | F1 |
 | Creation | F1 (form), F3 (multiple accounts wizard: Excel, CSV, `.xlsx`, profiles) | F1, F3 | F1, F3 | F1, F3 | F1 |
-| Account actions (reset, unlock, enable/disable) | F1 | F1 (enable/disable) | – | – | – |
+| Account actions (reset, unlock, enable/disable) | F1 | F1 (enable/disable), K1 (*Reset Account*) | – | – | – |
 | Bulk attribute editing | F2 | F2 | F2 | F2 | F2 |
 | Bulk membership | F2 | F2 | F2 (nesting) | F2 | – |
 | CSV import (update / create) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
@@ -3338,9 +3409,12 @@ simplifications in what already works.
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegation, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
 | Account status review | U | – | – | – | – |
+| Account privileges | U4 | U4 (on request: computers and gMSAs) | – | – | – |
 | E-mail messages to users | U | – | U (members as recipients) | – | – |
 | Correspondence through Outlook | U5 | – | U5 (members as recipients) | U5 | – |
 | Queries to mailbox owners | U5 (mailboxes and their owners) | – | – | – | U5 (scope) |
+| Inventory, reports, remote actions | – | K1 | – | – | – |
+| Group Policy: what it will get, links, inheritance | K5 (*What will the user get…*) | K5 (*What will the computer get…*) | – | – | K2 (links, blocking inheritance), K5 (new accounts in the container) |
 | Certificates on accounts (*Published Certificates*, *Name Mappings*, *Key Credentials*) | P1 (read), P3 (changes) | P1 (read), P3 (changes) | – | P1 (*Published Certificates*) | – |
 
 </details>
@@ -3398,14 +3472,17 @@ next phases:
 - The *Correspondence* window (U5) and sending messages to users through Outlook require **classic Outlook**
   (Microsoft 365 Apps or Office 2016+) with a mail profile on the same computer, running at the same privilege level as
   AD Manager (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
+- Assigning RFID cards (next release) needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4
+  MultiTech – see [CARDS.md](docs/en/CARDS.md#2-the-reader).
 - To build: .NET SDK 10.0.
 
 **Ready-made version**
 
-Releases are on the repository's **Releases** tab: the archive `AdMng-<version>-win-x64.zip` with `AdMng.exe`
-and its native libraries (WPF `*_cor3.dll`, `WebView2Loader.dll`,
-`microsoft.management.infrastructure.native.unmanaged.dll`; win-x64, self-contained – no installation, .NET or RSAT)
-plus the `LICENSE` and `NOTICE` files, SHA-256 checksums and – for major releases – screenshots.
+Releases are on the repository's **Releases** tab: the archive `AdMng-<version>-win-x64.zip` (win-x64,
+self-contained – no installation, .NET or RSAT) with `AdMng.exe`, its native libraries (WPF `*_cor3.dll`,
+`WebView2Loader.dll`, `microsoft.management.infrastructure.native.unmanaged.dll`), the two files of the PowerShell
+window (`powershell.config.json`, `AdMng.PowerShell.dll-Help.xml`) and the `LICENSE` and `NOTICE` files; next to it
+SHA-256 checksums and – for major releases – screenshots.
 Extract the whole archive into one folder and run `AdMng.exe`.
 
 > [!NOTE]
@@ -3528,8 +3605,6 @@ longer taken on every push, so that the repository and the CI storage do not gro
   pictures* the run also commits the pictures this page shows to `docs/assets/screenshots` on that branch, losslessly
   compressed.
 
-The `screenshots` branch holds the pictures of earlier CI runs and is no longer updated.
-
 Locally (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tests/AdMng.App.UiTests --filter "FullyQualifiedName~ScreenshotTests"`.
 
 ## 📚 Documentation
@@ -3545,13 +3620,13 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🛡 [AdMng Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
 | 🐧 [AdMng Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
+| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window (next release): setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
 | ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, AD Manager's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
-| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |
 | 🧑‍💻 [Developer notes](CLAUDE.md) | rules, project layout, commands, conventions (English) |
