@@ -5351,7 +5351,9 @@ acknowledge.
   banner, tab badge.
 - `ScreenshotTests`: add `watchdog-events.png` ("Watchdog – zdarzenia"), `watchdog-rules.png` ("Watchdog – reguły"),
   `watchdog-channels.png` ("Watchdog – kanały i SMTP"), `watchdog-status.png` ("Watchdog – stan usługi") to the
-  manifest, so every CI run publishes them to the `screenshots` branch (the user asked for pictures per release).
+  manifest, so every CI run publishes them to the `screenshots` branch (the user asked for pictures per release). CI no
+  longer publishes to that branch: the pictures are the artifact `screenshots` of a run, and the job
+  `readme-screenshots` commits the README pictures.
 
 ---
 

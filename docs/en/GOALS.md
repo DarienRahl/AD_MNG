@@ -62,9 +62,9 @@ a fix release with no new features (0.16.1). Since then, assigning RFID cards to
 not released yet and comes in the next release.
 
 On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
-Server AD – are phases 1 and 2, creating multiple accounts from phase 3, the AD Recycle Bin from phase 4, the tracks
-W, U, K and E, the stages P1 and R1, stages V1 and V2 of the interface renewal and stage S (stabilization and pilot
-readiness). The releases are not signed yet.
+Server AD – are phases 1 and 2, creating multiple accounts and assigning RFID cards (next release) from phase 3,
+the AD Recycle Bin from phase 4, the tracks W, U, K and E, the stages P1 and R1, stages V1 and V2 of the interface
+renewal and stage S (stabilization and pilot readiness). The releases are not signed yet.
 
 ## Goals of the next releases (proposal)
 

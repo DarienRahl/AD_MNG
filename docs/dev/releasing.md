@@ -50,8 +50,13 @@ If views changed since the README pictures were last rendered (compare
 `git log --oneline --since=<that date> -- 'src/AdMng.App/*.xaml'`), wait after the Prepare push until its CI run has
 finished – a manual run on the same branch cancels a running push run – then run *Actions → CI → Run workflow* on the
 branch with *Also commit the README pictures* ticked, and wait for its commit (and pull it) before `publish`.
-`VersionPrefix` is the new version by then, so the status bar in the pictures shows the number the badge names. For a
-release mostly about the look, put `<!-- screenshots -->` into `NEXT.md` so the release carries the full set.
+`VersionPrefix` is the new version by then, so the status bar in the pictures shows the number the badge names. That
+run commits the pictures whenever the build succeeded, even after a red UI test, so check its Windows job before you
+keep them. The picture commit comes after the Prepare commit, so a plain `publish` releases the Prepare commit, says
+that one commit after it will not be in the release, and the tag's README keeps the old pictures (the branch has the
+new ones). To put them into the tag, release the picture commit, which changes only the pictures:
+`release.sh publish --commit <picture commit>`. For a release mostly about the look, put `<!-- screenshots -->` into
+`NEXT.md` so the release carries the full set.
 
 ## The draft: docs/releases/NEXT.md
 

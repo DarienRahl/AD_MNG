@@ -60,10 +60,10 @@ wyszukiwanie, kopiowanie i porządki w GPO (0.14.0), zakładanie wielu kont z Ex
 bez nowych funkcji (0.16.1). Od tamtej pory powstało przypisywanie kart RFID użytkownikom (faza 3); jeszcze go nie
 wydano – wejdzie do następnej wersji.
 
-Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż
-na Windows Server AD – są fazy 1 i 2, zakładanie wielu kont z fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1
-i R1, etapy V1 i V2 odnowy interfejsu oraz etap S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze
-podpisane.
+Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
+Windows Server AD – są fazy 1 i 2, zakładanie wielu kont i przypisywanie kart RFID (w następnym wydaniu) z fazy 3,
+Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1 i R1, etapy V1 i V2 odnowy interfejsu oraz etap S (stabilizacja
+i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
 
 ## Cele najbliższych wydań (propozycja)
 

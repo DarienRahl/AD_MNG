@@ -1165,7 +1165,9 @@ trust) in `tools/testlab` would close the gap. It is listed in 13, not planned i
 * `21-compare-objects.png`. The comparison of *Łukasz Wiśniewski*, contoso.test ↔ fabrikam.test, on the *Atrybuty*
   tab with *Tylko różnice* on (title, city), with the membership difference visible in the tab badge.
 
-Both are published to the `screenshots` branch like the others and referenced from README in stage 2.
+Both are published to the `screenshots` branch like the others and referenced from README in stage 2. (CI no longer
+publishes to that branch: the pictures are the artifact `screenshots` of a run, and the job `readme-screenshots` commits
+the README pictures.)
 
 ## 11. Staged implementation plan
 
