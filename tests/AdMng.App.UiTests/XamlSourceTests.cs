@@ -518,6 +518,7 @@ public sealed partial class XamlSourceTests
 
         Assert.Matches(@"x:Name=""ReadyNoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
         Assert.Matches(@"x:Name=""NoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
+        Assert.Matches(@"x:Name=""ConflictText""\s+AutomationProperties.LiveSetting=""Assertive""", step);
         Assert.Equal(2, Regex.Matches(step, @"Property=""AutomationProperties.LiveSetting"" Value=""Assertive""").Count);
 
         foreach (var xaml in (string[])[step, pane, editor])

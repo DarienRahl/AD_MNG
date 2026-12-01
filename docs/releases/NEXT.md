@@ -43,9 +43,9 @@ zaznaczone obiekty są pomijane, a okno mówi, ile ich było. Zapis idzie, jak k
   właściciela, jego DN, zapisaną wartość i sposób dopasowania, z poleceniem *Otwórz właściciela*. Podgląd sprawdza to
   jeszcze raz przed zapisem.
 - **Sprawdź czytnik…** Gdy format czytnika nie był jeszcze potwierdzony, okno zaczyna od sprawdzenia, które niczego nie
-  przypisuje: dwa odczyty dowolnej karty pokazują surowy tekst (z widocznymi znakami Enter i Tab), liczbę bajtów,
-  największą przerwę między znakami i wszystkie możliwe odczytania; *Porównaj z zapisaną kartą* wskazuje ustawienia, w
-  których system kontroli dostępu już przechowuje numer karty wybranej osoby. *Użyj tego formatu* albo *Zachowaj moje
+  przypisuje: dwa odczyty dowolnej karty pokazują surowy tekst (spacje widoczne jako ·), liczbę bajtów, największą
+  przerwę między znakami i wszystkie możliwe odczytania; *Porównaj z zapisaną kartą* wskazuje ustawienia, w których
+  system kontroli dostępu już przechowuje numer karty wybranej osoby. *Użyj tego formatu* albo *Zachowaj moje
   ustawienia*, potem *Potwierdź i zacznij*.
 - **Ustawienia…** (Alt+O). Panel nad oknem z wersją roboczą: atrybut (nazwa, nazwa LDAP, jedno- czy wielowartościowy,
   limit długości; atrybuty tajne i poufne, tożsamości i `description` nie są oferowane), *Także osoby, które mają już
@@ -64,8 +64,9 @@ zaznaczone obiekty są pomijane, a okno mówi, ile ich było. Zapis idzie, jak k
   zmieniła. Zamknięcie okna z kartami, które nie zostały zapisane, pyta (*Najpierw wyeksportuj listę*); *Eksportuj
   listę…* zapisuje nazwiska, loginy i niezapisane numery kart do pliku CSV (plik zawiera numery kart – chroń go jak dane
   systemu kontroli dostępu). Po zakończeniu sesji okna osoby i skany zostają widoczne do eksportu.
-- **Nic nie trafia na dysk.** Numery kart, zdjęcia i lista osób istnieją tylko w pamięci okna i znikają z nim;
-  ustawienia zapamiętują wyłącznie wybory formatu i atrybutu.
+- **Nic nie trafia na dysk** poza plikiem, który sam wyeksportujesz. Numery kart, zdjęcia i lista osób istnieją tylko w
+  pamięci okna i znikają z nim; ustawienia zapamiętują wyłącznie wybory – atrybut, formaty, dźwięki, przerwę między
+  znakami odczytu – nigdy numerów kart.
 - **Numer seryjny.** Atrybut `serialNumber` nazywa się teraz w programie *Numer seryjny* (po angielsku *Serial number*)
   tam, gdzie las nie ma dla niego opisu wyświetlania – np. w nagłówku kolumny i na liście kolumn do wyboru.
 

@@ -364,7 +364,7 @@ public static partial class L
         /// <summary><em>Largest gap: {0} ms</em> – the largest gap between two characters of the line (D4).</summary>
         public const string LargestGap = "Cards.LargestGap";
 
-        /// <summary><em>⏎ Enter · ⇥ Tab · · space</em> – the legend of the invisible characters made visible.</summary>
+        /// <summary><em>· = space</em> – the legend of the raw text of the check scan (a keyboard line has no line end or Tab).</summary>
         public const string CheckLegend = "Cards.CheckLegend";
 
         /// <summary><em>Possible readings</em></summary>

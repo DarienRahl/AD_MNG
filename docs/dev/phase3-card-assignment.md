@@ -223,17 +223,18 @@ list…* (D14) is a button on the left of the window's footer in Cards mode, on 
   *Apply*. When nobody is current, values read again (another attribute, or *Read again* after the results) that make a
   person wait make the first one waiting current: nobody is current only while nobody waits (also when *It sends decimal*
   removes cards after the end of the walk, D6 – fix round 5).
-- *As built (unit 4a):* the step (`CardWalkView`): a row of actions (*Undo last scan*, *Previous person*, *Skip*, *Type a
-  number…*, *Check the reader…*, *Settings…*, each with its shortcut in the tool tip), then on the left the check scan while
-  it runs or else the current person (photo 96 px from `CurrentPhoto`, decoded small in memory; *Nobody is current* when
-  nobody waits), the scan box, the ready note, the typed entry (it takes the scan box's place while open), the Last line
-  with *Undo*, the question, the note and the late conflicts; on the right the people list (No., state pill, person with a
-  mark and bold text for the current one, logon name, department, card, notes) and under it the details of the selected row
-  with *Make current*, *Remove card*, *Open holder* and the two row actions of D10 as check boxes shown while they apply.
-  Double-click and Enter on a row make it current. The shortcuts are key bindings of the step (Ctrl+Z also on the scan box
-  itself, before the box's own undo). The person's name uses the type ramp's title size (28): the program follows the
-  display scale, and no view follows Windows' separate text-size setting yet. The row the Last line names keeps a background
-  while `IsHighlighted` holds; making it brief, and the flash of D4, come with the tones (unit 4b).
+- *As built (unit 4a):* the step (`CardWalkView`): a row of actions (*Undo last scan*, *Previous person*, *Skip*, *Type
+  a number…*, *Check the reader…*, *Settings…*, each with its shortcut in the tool tip), then on the left the check scan
+  while it runs or else the current person (photo 96 px from `CurrentPhoto`, decoded small in memory; *Nobody is
+  current* when nobody waits), the scan box, the ready note, the typed entry (it takes the scan box's place while open),
+  the Last line with *Undo*, the question, the note and the late conflicts; on the right the people list (No., state
+  pill, person with a mark and bold text for the current one, logon name, department, card, notes) and under it the
+  details of the selected row with *Make current*, *Remove card*, *Open holder* and the two row actions of D10 as check
+  boxes shown while they apply. Double-click and Enter on a row make it current; the current row and the row of *Go to
+  row* are scrolled into view. The shortcuts are key bindings of the step (Ctrl+Z also on the scan box itself, before
+  the box's own undo). The person's name uses the type ramp's title size (28): the program follows the display scale,
+  and no view follows Windows' separate text-size setting yet. The row the Last line names keeps a background while
+  `IsHighlighted` holds; making it brief, and the flash of D4, come with the tones (unit 4b).
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -312,15 +313,17 @@ list…* (D14) is a button on the left of the window's footer in Cards mode, on 
   question is about the reader, so *It sends decimal* leaves typed numbers as they are). *As built (fix round 2):* under
   *As sent* a typed line that does not parse in the entry's format is rejected, because without its bytes it could not be
   shown in another output later.
-- *As built (unit 4a):* the line end only: `Cards/CardLineInput.cs` takes every text input of the scan box (and of the typed
-  entry) itself – inserted at the caret, one `Timestamp` per character, marked handled – and ends the line with Enter (the
-  scan box also with Tab) when the box holds text, calling `SubmitLine` (`SubmitTypedLine` for the entry, which the walk
-  empties when it takes the line). A change that did not come key by key leaves more timestamps than characters, so the line
-  is typed. The view focuses the box shown on `Loaded` and whenever the scan box, the typed entry or the settings pane
-  appears or goes. Still unit 4b: `CardScanInput` (focus on `Window.Activated` and after every action, text aimed elsewhere
-  moved to the scan box, the 150 ms echo, the reader that sends no line end, `HasKeyboard`), the guard of D5 and the tones.
-  *Assign* of the entry stays a line without timing (unit 2b); the entry's two lists are the walk's `TypedEncodingOptions`
-  and `TypedByteOrderOptions`, worded as in the settings pane and built again in a new language.
+- *As built (unit 4a):* the line end only: `Cards/CardLineInput.cs` takes every text input of the scan box (and of the
+  typed entry) itself – inserted at the caret, one `Timestamp` per character, marked handled – and ends the line with
+  Enter (the scan box also with Tab) when the box holds text, calling `SubmitLine` (`SubmitTypedLine` for the entry,
+  which the walk empties when it takes the line). A change that did not come key by key (paste, drop, Backspace, Delete,
+  cut) makes the line typed: it goes on without timing (`KeyTiming.None`) until the box is empty again – also when a
+  paste over a selection of its own length leaves as many timestamps as characters (verification round 1). The view
+  focuses the box shown on `Loaded` and whenever the scan box, the typed entry or the settings pane appears or goes; in
+  the pane, its first field. Still unit 4b: `CardScanInput` (focus on `Window.Activated` and after every action, text
+  aimed elsewhere moved to the scan box, the 150 ms echo, the reader that sends no line end, `HasKeyboard`), the guard
+  of D5 and the tones. *Assign* of the entry stays a line without timing (unit 2b); the entry's two lists are the walk's
+  `TypedEncodingOptions` and `TypedByteOrderOptions`, worded as in the settings pane and built again in a new language.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -425,11 +428,12 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   check scan would find on the rejected line (`FindAffixes`), named so in the note, and only when it starts (or ends) with
   the repeated foreign run: two `ID:04A1B2C3`-style lines offer *Remove prefix "ID:"* (with *Accept other lengths* on
   too); two `ID04A1B2C3`-style lines get the note with no button.
-- *As built (unit 4a):* the check scan is shown in the step in the place of the current person: the raw text, its bytes and
-  gap, every reading with *Use this format* (the chosen one checked), the prefix and suffix offers, *Compare with a stored
+- *As built (unit 4a):* the check scan is shown in the step in the place of the current person: the raw text (spaces
+  shown as `·`; a keyboard line carries no line end or Tab, so the legend names the space only), its bytes and gap,
+  every reading with *Use this format* (the chosen one checked), the prefix and suffix offers, *Compare with a stored
   card* (a list of `CompareCandidates` and a button), its results, *Keep my settings* and *Confirm and start*. The walk
-  tells the check when its rows change (`CandidatesChanged`), so the list of people to compare with follows the read of the
-  people – the check opens with the window, before they are read.
+  tells the check when its rows change (`CandidatesChanged`), so the list of people to compare with follows the read of
+  the people – the check opens with the window, before they are read.
 
 **D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
 **Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
@@ -519,7 +523,8 @@ The examples below assume the reader sends hex in card order.
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
 - *As built (unit 4a):* the pane (`Cards/CardSettingsView.xaml`) lies at the right over a shade of the step, which is
   disabled while it is open; *Apply* (its text is `ApplyText`), *Cancel* (also Esc) and the error are the step's. The fixed
-  width shows with the fixed padding only.
+  width shows with the fixed padding only. The footer's *Preview* stays enabled while the pane or a question is open: it
+  plans the cards as the walk holds them, and the plan has its own preview.
 
 **D9. Attribute choice (schema-driven).** The list is built from `ISchemaCatalog.GetAllowedAttributes` over the class
 chains of the selected kinds (`AttributeOption.ClassesOf`).
@@ -887,8 +892,12 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   settings pane's option lists keep the language they opened in.
 - *As built (unit 4a):* the notes and the question are a template that takes the style of the note's kind and the live
   setting (polite for *Info*, assertive for the others); the ready note is polite. The view announces the note and the
-  question when they change and the ready note when its words change (`CardWalkView.LiveRegionFor`, as
-  LogonHoursWindow.xaml.cs does).
+  question when they appear or change, the ready note when its words change, each late conflict when it is added (its
+  `ConflictText`, assertive), the check scan's problem (a random ID, an unstable reader) and the settings pane's error when
+  they appear (both assertive) – `CardWalkView.Announce`, as LogonHoursWindow.xaml.cs raises the event, but with the element
+  chosen in the deferred callback after the layout has run: a note's host is collapsed and empty until the first note, so
+  its text exists only then (verification round 1). An element not shown by then is not announced. `LastAnnounced` and
+  `Announced` tell the tests what was announced, also without a screen reader.
 
 **D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
 - **What it keeps:**
@@ -1161,7 +1170,10 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   rejection with its offer, the typed entry, the check scan with readings, the settings pane) renders in light, dark and
   High Contrast without a binding error. `XamlSourceTests` lists the two views among the views without a status line and
   checks the card step's own rules (`TheCardStep_AddsNoStatusLine_…`); `HostTests` checks the registration.
-  `UiTestContext.CreateAsync` takes a schema (`FakeSchema.Create(cards: true)`). The rest of the UI tests above is unit 4b.
+  `UiTestContext.CreateAsync` takes a schema (`FakeSchema.Create(cards: true)`). Verification round 1 added (Windows CI
+  only): a number pasted over a line at reader speed is typed and the next scan is a scan again; the first note of a window
+  (a rejection) and a late conflict announce their own text, assertive – "the live region is raised" above, for the notes
+  of the step. The rest of the UI tests above is unit 4b.
 
 ## 6. Not in the first version
 

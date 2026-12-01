@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -18,6 +19,8 @@ namespace AdMng.App.Cards;
 public partial class CardWalkView : UserControl
 {
     private CardAssignmentViewModel? _walk;
+    private CardCheckScanViewModel? _check;
+    private CardSettingsDraftViewModel? _settings;
 
     // The ready note last announced: the walk raises ReadyText with every change of the walk, the note is announced when its
     // words change.
@@ -49,24 +52,22 @@ public partial class CardWalkView : UserControl
     /// <summary>The line end of the typed entry (tests).</summary>
     internal CardLineInput TypedLine { get; }
 
-    /// <summary>
-    /// The live region a screen reader must hear after <paramref name="propertyName"/> of the walk changed: the note under the
-    /// scan box, the question, the ready note when its words changed; null otherwise (D15).
-    /// </summary>
-    internal FrameworkElement? LiveRegionFor(string? propertyName) => propertyName switch
-    {
-        nameof(CardAssignmentViewModel.Note) when _walk?.Note is not null => NoteTextOf(NoteHost),
-        nameof(CardAssignmentViewModel.Question) when _walk?.Question is not null => NoteTextOf(QuestionHost),
-        nameof(CardAssignmentViewModel.ReadyText) when _walk is { } walk && !string.Equals(walk.ReadyText, _announcedReady, StringComparison.Ordinal) => ReadyNoteText,
-        _ => null,
-    };
+    /// <summary>The live region announced last (tests; set also when no screen reader listens).</summary>
+    internal FrameworkElement? LastAnnounced { get; private set; }
+
+    /// <summary>Raised with each live region announced, once the layout has run (tests; raised also without a screen reader).</summary>
+    internal event EventHandler<FrameworkElement>? Announced;
 
     /// <summary>Focuses the box the operator types into now: the typed entry while it is open, else the scan box (D4 (a)).</summary>
     internal void FocusInput()
     {
         if (SettingsPanel.IsVisible)
         {
-            SettingsPanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            // The first field of the draft, not Apply (the buttons come first in the pane's tree).
+            if (!SettingsHost.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)))
+            {
+                SettingsPanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            }
         }
         else if (TypedBox.IsVisible)
         {
@@ -119,43 +120,151 @@ public partial class CardWalkView : UserControl
         if (_walk is { } old)
         {
             old.PropertyChanged -= OnWalkPropertyChanged;
+            old.LateConflicts.CollectionChanged -= OnLateConflictsChanged;
         }
 
         _walk = walk;
         _announcedReady = walk?.ReadyText;
+        ObserveCheck(walk?.CheckScan);
+        ObserveSettings(walk?.SettingsPane);
         if (walk is not null)
         {
             walk.PropertyChanged += OnWalkPropertyChanged;
+            walk.LateConflicts.CollectionChanged += OnLateConflictsChanged;
         }
     }
 
+    private void ObserveCheck(CardCheckScanViewModel? check)
+    {
+        if (ReferenceEquals(check, _check))
+        {
+            return;
+        }
+
+        if (_check is { } old)
+        {
+            old.PropertyChanged -= OnCheckPropertyChanged;
+        }
+
+        _check = check;
+        if (check is not null)
+        {
+            check.PropertyChanged += OnCheckPropertyChanged;
+        }
+    }
+
+    private void ObserveSettings(CardSettingsDraftViewModel? settings)
+    {
+        if (ReferenceEquals(settings, _settings))
+        {
+            return;
+        }
+
+        if (_settings is { } old)
+        {
+            old.PropertyChanged -= OnSettingsPropertyChanged;
+        }
+
+        _settings = settings;
+        if (settings is not null)
+        {
+            settings.PropertyChanged += OnSettingsPropertyChanged;
+        }
+    }
+
+    /// <summary>
+    /// The current person and the row of <em>Go to row</em> scrolled into view; the live regions a screen reader must hear (D15):
+    /// the note under the scan box and the question when they appear or change, the ready note when its words change.
+    /// </summary>
     private void OnWalkPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CardAssignmentViewModel.CurrentRow) && _walk?.CurrentRow is { } current)
+        switch (e.PropertyName)
         {
-            PeopleList.ScrollIntoView(current);
+            case nameof(CardAssignmentViewModel.CurrentRow) when _walk?.CurrentRow is { } current:
+                PeopleList.ScrollIntoView(current);
+                break;
+            case nameof(CardAssignmentViewModel.SelectedRow) when _walk?.SelectedRow is { } selected:
+                PeopleList.ScrollIntoView(selected);
+                break;
+            case nameof(CardAssignmentViewModel.Note) when _walk?.Note is not null:
+                Announce(() => NoteTextOf(NoteHost));
+                break;
+            case nameof(CardAssignmentViewModel.Question) when _walk?.Question is not null:
+                Announce(() => NoteTextOf(QuestionHost));
+                break;
+            case nameof(CardAssignmentViewModel.ReadyText) when _walk is { } walk && !string.Equals(walk.ReadyText, _announcedReady, StringComparison.Ordinal):
+                _announcedReady = walk.ReadyText;
+                Announce(() => ReadyNoteText);
+                break;
+            case nameof(CardAssignmentViewModel.CheckScan):
+                ObserveCheck(_walk?.CheckScan);
+                break;
+            case nameof(CardAssignmentViewModel.SettingsPane):
+                ObserveSettings(_walk?.SettingsPane);
+                break;
+        }
+    }
+
+    /// <summary>A late conflict is announced by its own text (D15: assertive).</summary>
+    private void OnLateConflictsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action != NotifyCollectionChangedAction.Add || e.NewItems is null)
+        {
+            return;
         }
 
-        if (LiveRegionFor(e.PropertyName) is { } region)
+        foreach (var conflict in e.NewItems)
         {
-            if (e.PropertyName == nameof(CardAssignmentViewModel.ReadyText))
+            Announce(() => LateConflictsList.ItemContainerGenerator.ContainerFromItem(conflict) is DependencyObject container
+                ? Find<TextBlock>(container, "ConflictText")
+                : null);
+        }
+    }
+
+    /// <summary>The problem of the check scan (a random ID, an unstable reader) is announced when it appears.</summary>
+    private void OnCheckPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CardCheckScanViewModel.Problem) && _check?.Problem is not null)
+        {
+            Announce(() => CheckProblemText);
+        }
+    }
+
+    /// <summary>Why the settings cannot be applied is announced when it appears or changes.</summary>
+    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CardSettingsDraftViewModel.Error) && _settings?.Error is not null)
+        {
+            Announce(() => SettingsErrorText);
+        }
+    }
+
+    /// <summary>
+    /// Raises the live region event (WPF raises none by itself) once the layout has run: the element is chosen then, because a
+    /// note's text exists only after its host - collapsed and empty until the first note - has applied its template. An element
+    /// that is not shown by then is not announced.
+    /// </summary>
+    private void Announce(Func<FrameworkElement?> region) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (!IsLoaded)
             {
-                _announcedReady = _walk?.ReadyText;
+                return;
             }
 
-            Announce(region);
-        }
-    }
+            UpdateLayout();
+            if (region() is not { IsVisible: true } element)
+            {
+                return;
+            }
 
-    /// <summary>Raises the live region event once the binding updated the text (WPF raises none by itself).</summary>
-    private void Announce(FrameworkElement region)
-    {
-        if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
-        {
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-                UIElementAutomationPeer.CreatePeerForElement(region)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));
-        }
-    }
+            LastAnnounced = element;
+            Announced?.Invoke(this, element);
+            if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+            {
+                UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            }
+        });
 
     /// <summary>A double-click on a row makes it current (D3: a deliberate action; a click only inspects).</summary>
     private void OnPersonDoubleClick(object sender, MouseButtonEventArgs e)
@@ -167,8 +276,8 @@ public partial class CardWalkView : UserControl
         }
     }
 
-    /// <summary>The text of a note shown by <paramref name="host"/> (the template's <c>NoteText</c>), or the host itself.</summary>
-    private static FrameworkElement NoteTextOf(ContentControl host) => Find<TextBlock>(host, "NoteText") ?? (FrameworkElement)host;
+    /// <summary>The text of the note shown by <paramref name="host"/> (the template's <c>NoteText</c>), or null before it exists.</summary>
+    private static TextBlock? NoteTextOf(ContentControl host) => Find<TextBlock>(host, "NoteText");
 
     private static T? Find<T>(DependencyObject root, string name)
         where T : FrameworkElement

@@ -577,7 +577,8 @@
                 <DataTemplate DataType="{x:Type cards:CardLateConflict}">
                   <StackPanel Margin="0,8,0,0">
                     <ContentControl Style="{StaticResource Ad.Note.Attention}">
-                      <TextBlock AutomationProperties.LiveSetting="Assertive"
+                      <TextBlock x:Name="ConflictText"
+                                 AutomationProperties.LiveSetting="Assertive"
                                  Text="{Binding Text, Mode=OneWay}"
                                  TextWrapping="Wrap" />
                     </ContentControl>

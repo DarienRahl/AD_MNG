@@ -12,8 +12,9 @@ namespace AdMng.App.Cards;
 /// </summary>
 /// <remarks>
 /// <para>The box inserts nothing itself: this class puts every text input at the caret and marks it handled, so each character
-/// is timed exactly once. A change that did not come key by key – a paste, Backspace, a selection typed over – leaves more
-/// timestamps than characters, and the walk takes such a line as typed (D4).</para>
+/// is timed exactly once. A change that did not come key by key – a paste, a drop, Backspace, Delete, a cut – makes the line
+/// untimed until the box is empty again: it goes on without timing (<see cref="KeyTiming.None"/>), and the walk takes it as
+/// typed (D4), also when the box still holds as many timestamps as characters (a paste over a selection of its own length).</para>
 /// <para>This is the line end only (unit 4, first half). The keyboard behaviour of D4 – the focus after every action, text
 /// aimed at another control moved to the scan box, the echo of a line end within 150 ms, a reader that sends no line end – and
 /// the guard of D5 are the second half (<c>CardScanInput</c>, <c>CardScanGuard</c>). Nothing is logged: the text is a card
@@ -26,6 +27,12 @@ internal sealed class CardLineInput
     private readonly bool _clearOnEnd;
     private readonly Action<string, KeyTiming> _submit;
     private readonly List<int> _timestamps = [];
+
+    // A text input of this class is being put into the box (its own change, timed).
+    private bool _inserting;
+
+    // The box changed other than key by key since it was last empty: the line has no timing.
+    private bool _untimed;
 
     /// <param name="box">The text box.</param>
     /// <param name="tabEndsTheLine">Tab ends the line too (the scan box: a reader may end its lines with Tab, D4 (c)).</param>
@@ -54,7 +61,16 @@ internal sealed class CardLineInput
         }
 
         var start = _box.SelectionStart;
-        _box.Text = _box.Text.Remove(start, _box.SelectionLength).Insert(start, text);
+        _inserting = true;
+        try
+        {
+            _box.Text = _box.Text.Remove(start, _box.SelectionLength).Insert(start, text);
+        }
+        finally
+        {
+            _inserting = false;
+        }
+
         _box.CaretIndex = start + text.Length;
         for (var i = 0; i < text.Length; i++)
         {
@@ -73,8 +89,9 @@ internal sealed class CardLineInput
         }
 
         var text = _box.Text;
-        var timing = new KeyTiming(_timestamps);
+        var timing = _untimed ? KeyTiming.None : new KeyTiming(_timestamps);
         _timestamps.Clear();
+        _untimed = false;
         if (_clearOnEnd)
         {
             _box.Clear();
@@ -84,12 +101,20 @@ internal sealed class CardLineInput
         _submit(text, timing);
     }
 
-    /// <summary>An empty box starts a new line (cleared by the walk, by Undo or by the end of a line).</summary>
+    /// <summary>
+    /// An empty box starts a new line (cleared by the walk, by Undo or by the end of a line); any other change that is not a
+    /// text input of this class leaves the line without timing.
+    /// </summary>
     private void OnTextChanged(object sender, TextChangedEventArgs e)
     {
         if (_box.Text.Length == 0)
         {
             _timestamps.Clear();
+            _untimed = false;
+        }
+        else if (!_inserting)
+        {
+            _untimed = true;
         }
     }
 }

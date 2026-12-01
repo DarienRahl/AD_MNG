@@ -26280,7 +26280,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Largest gap: {0} ms</value>
   </data>
   <data name="Cards.CheckLegend" xml:space="preserve">
-    <value>⏎ Enter · ⇥ Tab · · space</value>
+    <value>· = space</value>
   </data>
   <data name="Cards.CheckReadings" xml:space="preserve">
     <value>Possible readings</value>

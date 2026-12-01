@@ -26280,7 +26280,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Największy odstęp: {0} ms</value>
   </data>
   <data name="Cards.CheckLegend" xml:space="preserve">
-    <value>⏎ Enter · ⇥ Tab · · spacja</value>
+    <value>· = spacja</value>
   </data>
   <data name="Cards.CheckReadings" xml:space="preserve">
     <value>Możliwe odczytania</value>
