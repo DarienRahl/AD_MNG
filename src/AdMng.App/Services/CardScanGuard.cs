@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using AdMng.App.Behaviors;
 using AdMng.Presentation.BatchEditing.Cards;
 
@@ -27,13 +28,20 @@ namespace AdMng.App.Services;
 /// key; on one clock a line end is never "before" its last character. Tests replace <see cref="Now"/> and
 /// <see cref="Modifiers"/>.</para>
 /// <para><b>Nothing kept.</b> The guard reads only what it restores, for the run (rule 1), never a password box (rule 2), and logs
-/// nothing - not a character, not a window title.</para>
+/// nothing - not a character, not a window title. A run ends when it can no longer end a scan
+/// (<see cref="StrayScanRuns.Lifetime"/>, at most 250 ms after its last character): every key and text input of the process,
+/// and a timer that each input restarts, drop the runs past it with their snapshots (<see cref="ExpireRuns"/>) - those of the
+/// other windows and those of every card window - so no field, window or text is held after a run, also of a window that
+/// closed meanwhile.</para>
 /// </remarks>
 internal static class CardScanGuard
 {
     private static readonly List<CardScanInput> CardWindows = [];
     private static readonly StrayScanRuns OtherWindows = new(KeyboardLineClassifier.GuardRunLength);
     private static InputManager? _hooked;
+
+    // Drops the runs that can no longer end a scan when no input comes (subscribed with the hook).
+    private static DispatcherTimer? _expiry;
 
     // The card window activated last: a stray scan in another window is reported there.
     private static CardScanInput? _front;
@@ -52,6 +60,16 @@ internal static class CardScanGuard
 
     /// <summary>The runs in the other windows (tests).</summary>
     internal static StrayScanRuns OtherWindowRuns => OtherWindows;
+
+    /// <summary>Whether a run is held and the timer that drops it runs (tests).</summary>
+    internal static bool IsWaitingForExpiry => _expiry?.IsEnabled == true;
+
+    /// <summary>
+    /// The interval of the timer that drops the runs: the longest <see cref="StrayScanRuns.Lifetime"/> (the largest scan gap and
+    /// the echo window), so its first tick after the last input finds every run past its lifetime.
+    /// </summary>
+    internal static TimeSpan ExpiryInterval { get; } =
+        TimeSpan.FromMilliseconds(KeyboardLineClassifier.MaxScanGap + KeyboardLineClassifier.LineEndEchoWindow);
 
     internal static int SystemNow() => Environment.TickCount;
 
@@ -72,6 +90,10 @@ internal static class CardScanGuard
         {
             _hooked = InputManager.Current;
             _hooked.PreProcessInput += OnPreProcessInput;
+
+            // Background: it waits for the input the thread has not yet processed (a run is never cut by its own late keys).
+            _expiry = new DispatcherTimer(DispatcherPriority.Background, _hooked.Dispatcher) { Interval = ExpiryInterval };
+            _expiry.Tick += OnExpiry;
         }
     }
 
@@ -89,6 +111,41 @@ internal static class CardScanGuard
         {
             hooked.PreProcessInput -= OnPreProcessInput;
             _hooked = null;
+            if (_expiry is { } expiry)
+            {
+                expiry.Stop();
+                expiry.Tick -= OnExpiry;
+                _expiry = null;
+            }
+
+            OtherWindows.Reset();
+        }
+    }
+
+    /// <summary>
+    /// Drops every run that can no longer end a scan at <paramref name="now"/> (<see cref="StrayScanRuns.Expire"/>): the run of
+    /// the other windows and the runs of the card windows, each with its snapshot; the timer runs on while a run is held. Called
+    /// for every key and text input of the process and by the timer; the UI tests call it with their clock.
+    /// </summary>
+    internal static void ExpireRuns(int now)
+    {
+        DropExpiredRuns(now);
+        ArmExpiry();
+    }
+
+    private static void DropExpiredRuns(int now)
+    {
+        foreach (var card in CardWindows)
+        {
+            card.Runs.Expire(now, card.Classifier);
+        }
+
+        if (_front is { } front)
+        {
+            OtherWindows.Expire(now, front.Classifier);
+        }
+        else
+        {
             OtherWindows.Reset();
         }
     }
@@ -148,15 +205,36 @@ internal static class CardScanGuard
         }
 
         var now = Now();
+        DropExpiredRuns(now);
         var window = StrayScanRuns.WindowOf(target);
         if (window is not null && CardWindows.Find(w => ReferenceEquals(w.Window, window)) is { } card)
         {
             card.Process(e, input, target, now);
+        }
+        else
+        {
+            GuardOtherWindow(e, input, target, window, now);
+        }
+
+        ArmExpiry();
+    }
+
+    /// <summary>The timer runs from the last input while a run is held, and stops when none is.</summary>
+    private static void ArmExpiry()
+    {
+        if (_expiry is not { } expiry)
+        {
             return;
         }
 
-        GuardOtherWindow(e, input, target, window, now);
+        expiry.Stop();
+        if (OtherWindows.HoldsRun || CardWindows.Exists(c => c.Runs.HoldsRun))
+        {
+            expiry.Start();
+        }
     }
+
+    private static void OnExpiry(object? sender, EventArgs e) => ExpireRuns(Now());
 
     /// <summary>A key or a text input of another window of the program (D5).</summary>
     private static void GuardOtherWindow(PreProcessInputEventArgs e, InputEventArgs input, DependencyObject target, Window? window, int now)

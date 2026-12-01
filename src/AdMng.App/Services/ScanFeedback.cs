@@ -8,11 +8,11 @@ namespace AdMng.App.Services;
 
 /// <summary>
 /// The tones of the card walk (design note docs/dev/phase3-card-assignment.md D4): <em>Accepted</em> a short high tone,
-/// <em>Rejected</em> a low tone, <em>Attention</em> two tones. They are WAV PCM generated in memory when the first card window
-/// asks for them - no sound file is shipped, copied or written (rule 1) - and played through <see cref="SoundPlayer"/>, which is
-/// part of the Windows desktop framework (no package). Not <c>SystemSounds</c>: those follow the Windows sound scheme, which is
-/// often "No sounds" on admin servers, and the reader beeps on every read, so a beep without the program's tone must mean that
-/// the scan went somewhere else.
+/// <em>Rejected</em> a low tone, <em>Attention</em> two tones. They are WAV PCM generated in memory when the application's one
+/// instance is made (with <c>CardServices</c>, which the first connection window resolves) - no sound file is shipped, copied
+/// or written (rule 1) - and played through <see cref="SoundPlayer"/>, which is part of the Windows desktop framework (no
+/// package). Not <c>SystemSounds</c>: those follow the Windows sound scheme, which is often "No sounds" on admin servers, and the
+/// reader beeps on every read, so a beep without the program's tone must mean that the scan went somewhere else.
 /// </summary>
 /// <remarks>
 /// <para>A tone is fire and forget: it plays with <see cref="SoundPlayer.PlaySync"/> on a thread-pool thread, so the sound's

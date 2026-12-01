@@ -1,7 +1,10 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using AdMng.App.Behaviors;
 using AdMng.App.Cards;
@@ -292,20 +295,28 @@ public sealed class CardScanInputTests
             var draft = walk.SettingsPane!;
             Assert.False(CardScanInput.Of(window)!.TakesLines);
 
-            // A text field of the pane: the characters went in, the Enter is handled and the field gets back what it held.
+            // A text field of the pane: the characters go in (the guard lets them), the Enter is handled and the field - and the
+            // draft it is bound to - get back what they held.
             await FocusAsync(pane.PrefixBox);
             Assert.Equal(string.Empty, pane.PrefixBox.Text);
-            Assert.True(keyboard.Line("04A1B2C3").Handled);
+            keyboard.Chars("04A1B2C3");
+            Assert.Equal("04A1B2C3", pane.PrefixBox.Text);
+            keyboard.Wait(10);
+            Assert.True(keyboard.Press(Key.Enter).Handled);
             Assert.Equal(string.Empty, pane.PrefixBox.Text);
             Assert.Equal(string.Empty, draft.Prefix);
+            Assert.NotNull(BindingOperations.GetBindingExpression(pane.PrefixBox, TextBox.TextProperty));
             Assert.Equal(L.Cards.StrayNotReady, walk.Note?.Key);
             Assert.True(walk.IsSettingsOpen);
 
-            // A list of the pane: its type-ahead selection goes back.
+            // A list of the pane: its type-ahead moves the selection ("D…" names the other input), and the selection goes back.
             keyboard.Wait(1_000);
             var encoding = pane.InputEncodingBox.SelectedIndex;
             await FocusAsync(pane.InputEncodingBox);
-            Assert.True(keyboard.Line("DEADBEEF").Handled);
+            keyboard.Chars("DEADBEEF");
+            Assert.NotEqual(encoding, pane.InputEncodingBox.SelectedIndex);
+            keyboard.Wait(10);
+            Assert.True(keyboard.Press(Key.Enter).Handled);
             await UiTestSupport.WaitForIdleAsync();
             Assert.Equal(encoding, pane.InputEncodingBox.SelectedIndex);
 
@@ -364,11 +375,15 @@ public sealed class CardScanInputTests
             await ActivateAsync(sheet);
             await FocusAsync(field);
             Assert.False(window.IsActive);
-            var enter = keyboard.Line("04A1B2C3");
+            keyboard.Chars("04A1B2C3");
+            Assert.Contains("04A1B2C3", field.Text, StringComparison.Ordinal);
+            keyboard.Wait(10);
+            var enter = keyboard.Press(Key.Enter);
 
             // The line end is handled (OK, the default button, is not pressed) and the field gets back what it held.
             Assert.True(enter.Handled);
             Assert.Equal(before, field.Text);
+            Assert.Null(CardScanGuard.OtherWindowRuns.Field);
             await UiWait.UntilAsync(() => window.IsActive, "the card window comes to the front");
             Assert.True(sheet.IsVisible);
             Assert.Equal(0, Volatile.Read(ref writes));
@@ -443,6 +458,103 @@ public sealed class CardScanInputTests
         }
         finally
         {
+            UiTestSupport.CloseAllWindows();
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
+    [Fact]
+    public Task TheGuard_ForgetsARunThatEndedNoScan_AlsoTheRunOfAWindowThatClosed() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
+        await context.ConnectAsync();
+        await ConfirmTheReaderAsync(context);
+        var (window, walk, _) = await OpenAsync(context, [context.Company.JanKowalski, context.Company.LukaszWisniewski]);
+        var box = new TextBox { Text = "Kraków" };
+        var other = new Window { Title = "Another window", Width = 200, Height = 100, Content = box };
+        using var keyboard = new SimulatedKeyboard();
+        try
+        {
+            UiTestSupport.ShowOffScreen(other);
+            await ActivateAsync(other);
+            await FocusAsync(box);
+
+            // Characters at reader speed and no line end: the guard follows the run - its field and what the field held.
+            keyboard.Chars("04A1");
+            Assert.Contains("04A1", box.Text, StringComparison.Ordinal);
+            Assert.Same(box, CardScanGuard.OtherWindowRuns.Field);
+            Assert.Equal(4, CardScanGuard.OtherWindowRuns.Count);
+            Assert.True(CardScanGuard.IsWaitingForExpiry);
+
+            // The window closes: once the run can no longer end a scan, the guard lets go of it - of the field, its window and
+            // the text it held.
+            other.Close();
+            var lifetime = StrayScanRuns.Lifetime(walk.Classifier);
+            CardScanGuard.ExpireRuns(keyboard.Now + lifetime - 1);
+            Assert.Same(box, CardScanGuard.OtherWindowRuns.Field);
+            CardScanGuard.ExpireRuns(keyboard.Now + lifetime);
+            Assert.Null(CardScanGuard.OtherWindowRuns.Field);
+            Assert.Equal(0, CardScanGuard.OtherWindowRuns.Count);
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.False(CardScanGuard.IsWaitingForExpiry);
+            Assert.DoesNotContain(walk.Rows, r => r.HasScan);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            other.Close();
+            window.Close();
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
+    [Fact]
+    public Task OpenHolder_LeavesTheKeyboardWithTheHoldersPropertySheet_AndTheWalkIsPaused() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
+        var company = context.Company;
+        context.Directory.Session.SetValues(company.GrazynaDabrowska, Attr.SerialNumber, "0CC3D4E5");
+        await context.ConnectAsync();
+        await ConfirmTheReaderAsync(context);
+        var (window, walk, view) = await OpenAsync(context, [company.JanKowalski, company.LukaszWisniewski]);
+        using var keyboard = new SimulatedKeyboard();
+        try
+        {
+            // Grażyna's card for Jan: In use; his row selected shows the holder and Open holder.
+            await ActivateAsync(window);
+            await FocusAsync(view.ScanBox);
+            var jan = walk.Rows[0];
+            keyboard.Line("0CC3D4E5");
+            await UiWait.UntilAsync(() => jan.State == CardRowState.InUse, "the card in use");
+            walk.SelectedRow = jan;
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.Equal(Visibility.Visible, view.OpenHolderButton.Visibility);
+            Assert.True(walk.HasKeyboard);
+
+            // A click on Open holder, as the operator clicks (the Click event, then the command): the holder's sheet opens and
+            // keeps the keyboard - the card window does not take it back after the click (D3).
+            var invoke = (IInvokeProvider)new ButtonAutomationPeer(view.OpenHolderButton).GetPattern(PatternInterface.Invoke)!;
+            invoke.Invoke();
+            await UiWait.UntilAsync(() => Application.Current.Windows.OfType<PropertiesWindow>().Any(), "the holder's property sheet");
+            var sheet = Application.Current.Windows.OfType<PropertiesWindow>().Single();
+            sheet.Left = -10000;
+            sheet.Top = -10000;
+            await UiWait.InitializedAsync(sheet.Initialization);
+            Assert.True(sheet.ViewModel.Shows(company.GrazynaDabrowska));
+            await UiWait.UntilAsync(() => sheet.IsActive, "the holder's sheet has the keyboard");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(sheet.IsActive);
+            Assert.False(window.IsActive);
+            Assert.False(view.ScanBox.IsKeyboardFocused);
+
+            // The walk is paused and says why.
+            Assert.False(walk.HasKeyboard);
+            Assert.Equal("Paused – this window does not have the keyboard", walk.ReadyText);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            DropTheCards(walk);
             UiTestSupport.CloseAllWindows();
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
         }

@@ -245,7 +245,11 @@ with when it is loaded.
 - *As built (unit 4b):* the step makes the highlight brief: a new Last line (or a row highlighted again while none is
   timed) starts a 2 s timer, and its end clears the row's `IsHighlighted` (the walk keeps it until the next scan). After
   every action - a click on a `Button` or a `CheckBox` of the window, not on the parts of other controls that are buttons
-  too (the toggle of a combo box, a column header) - the scan box gets the focus back while the window takes lines (D4).
+  too (the toggle of a combo box, a column header) - the scan box gets the focus back while the window takes lines (D4) and
+  still has the keyboard: a click that opened another window (*Open holder*, a dialog) leaves the keyboard there, so the walk
+  shows *Paused* until the operator comes back (fix round 1: the deferred focus checks `Window.IsActive` and that no modal
+  dialog is open, since focusing the box would activate the card window again). A `MenuItem` of a context menu and a
+  `RadioButton` do not move the focus back; a scan that follows still lands in the scan box through (b).
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -402,14 +406,25 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
 - *As built (unit 4b):* `Services/CardScanGuard.cs` and `Services/StrayScanRuns.cs`. The hook is subscribed when the first card
   window is loaded and unsubscribed when the last one closes, and the guard keeps no window after it closed. A run is the
   characters that arrive in one field with no gap larger than the window's scan gap (the classifier of the card window
-  activated last); its snapshot is taken at its first character and dropped with it. The field of a list's item is the list,
+  activated last); its snapshot is taken at its first character and dropped with it. A run ends at its line end, at a slower
+  key, or - when no key comes - once it can no longer end a scan: the scan gap and the 150 ms echo window after its last
+  character (`StrayScanRuns.Lifetime`, at most 250 ms). Every key and text input of the process and a timer of the guard
+  (restarted by each input, at background priority, stopped while no run is held) then drop it with its snapshot - the run
+  of the other windows and the runs of each card window outside its scanning state (`CardScanGuard.ExpireRuns`, which the UI
+  tests call with their clock) - so no field, window or text is held after the run, also of a window that closed meanwhile
+  (fix round 1). The field of a list's item is the list,
   and of a combo box's text box, item or drop-down the combo box, so type-ahead that moves the focus keeps one run. A stopped
   line end is handled (not cancelled: a handled key makes no character, so no Enter reaches a text box either), and what
   follows within 150 ms - the reader's Tab after its Enter, a repeat, a character - is dropped as the rest of the run. Restore: a
-  `TextBox` gets its text and selection back, a `ComboBox` its selection (and, editable, its text); a `PasswordBox` is never
+  `TextBox` gets its text and selection back, a `ComboBox` its selection (and, editable, its text) - as current values
+  (`SetCurrentValue`) and only what changed, a read-only text box never (typing cannot change it), because a local value
+  would replace a OneWay binding and leave the field showing a stale value; a TwoWay source gets the old value back as typing
+  would give it (fix round 1); a `PasswordBox` is never
   read (*Check that window – a password field is never read*), a list's selection is not restored (*… the selection of a list
   is not restored*), anything else is *Check that window*. A Space is cancelled inside a run of 2 or more characters at reader
-  speed when the field takes no text. The report goes to the card window activated last; it comes to the front, unless a
+  speed when the field takes no text; so a reader set to group its output by single characters (`0 4 A 1`) or to start it with
+  one character and a space would still let that first Space press a focused control - grouping by bytes, the realistic case,
+  is covered. The report goes to the card window activated last; it comes to the front, unless a
   modal dialog is open (it is in front for a reason). The note names the window's title - for a popup whose window is not
   found, the active window's.
 

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Media;
+using System.Reflection;
 using AdMng.App.Services;
 using AdMng.Presentation.BatchEditing.Cards;
 
@@ -14,9 +15,13 @@ namespace AdMng.App.UiTests;
 public sealed class ScanFeedbackTests
 {
     [Fact]
-    public void EveryTone_IsAWaveFileTheSoundPlayerLoads()
+    public void EveryTone_IsAWaveFileTheSoundPlayerTakes()
     {
         SkipUnlessWindows();
+
+        // The player checks the header only when it plays (Load copies the bytes): its own check is called here, so no test plays.
+        var validate = typeof(SoundPlayer).GetMethod("ValidateSoundData", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(validate);
         foreach (var tone in Enum.GetValues<ScanTone>())
         {
             var wave = ScanFeedback.Wave(tone);
@@ -26,6 +31,7 @@ public sealed class ScanFeedbackTests
             Assert.Equal(wave.Length - 8, BitConverter.ToInt32(wave, 4));
             Assert.Equal("WAVE"u8.ToArray(), wave[8..12]);
             Assert.Equal("fmt "u8.ToArray(), wave[12..16]);
+            Assert.Equal(16, BitConverter.ToInt32(wave, 16));
             Assert.Equal(1, BitConverter.ToInt16(wave, 20));
             Assert.Equal(1, BitConverter.ToInt16(wave, 22));
             Assert.Equal(ScanFeedback.SampleRate, BitConverter.ToInt32(wave, 24));
@@ -33,7 +39,8 @@ public sealed class ScanFeedbackTests
             Assert.Equal("data"u8.ToArray(), wave[36..40]);
             Assert.Equal(wave.Length - 44, BitConverter.ToInt32(wave, 40));
 
-            // The framework's player reads it (it checks the header when it loads; no package, no file).
+            // The framework's player takes it: its header check passes, and it loads from memory (no package, no file).
+            validate.Invoke(null, [wave]);
             using var player = new SoundPlayer(new MemoryStream(wave, writable: false));
             player.Load();
             Assert.True(player.IsLoadCompleted);

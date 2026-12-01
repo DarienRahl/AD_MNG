@@ -33,9 +33,10 @@ namespace AdMng.App.Behaviors;
 /// says <em>A card was read while the window was not ready – it was not used</em> with the attention tone. The typed entry's
 /// own box keeps its line end: the walk rejects a line at reader speed there.</para>
 /// <para><b>The focus</b> goes to the scan box when the window is activated and after every click (a button, a check box) while
-/// the window takes lines (D4 a); the step focuses the box itself when it is loaded or when the box, the entry or the pane
-/// appears. <see cref="CardAssignmentViewModel.HasKeyboard"/> follows the activation: the ready note says <em>Paused – this window
-/// does not have the keyboard</em> while another window has it.</para>
+/// the window takes lines and still has the keyboard - a click that opened another window leaves the keyboard there (D3, D4 a);
+/// the step focuses the box itself when it is loaded or when the box, the entry or the pane appears.
+/// <see cref="CardAssignmentViewModel.HasKeyboard"/> follows the activation: the ready note says <em>Paused – this window does
+/// not have the keyboard</em> while another window has it.</para>
 /// </remarks>
 public sealed class CardScanInput
 {
@@ -296,10 +297,15 @@ public sealed class CardScanInput
         }
     }
 
+    /// <summary>
+    /// The scan box gets the focus once what the action did has run - only while this window still has the keyboard: a click
+    /// that opened another window (<em>Open holder</em>, a dialog) leaves the keyboard there (D3), since focusing the box would
+    /// activate this window again; <see cref="OnActivated"/> brings the focus back when the operator returns.
+    /// </summary>
     private void FocusTheScanBoxLater() =>
         _ = Window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
-            if (TakesLines)
+            if (TakesLines && Window.IsActive && !CardScanGuard.IsModal)
             {
                 _view?.FocusInput();
             }

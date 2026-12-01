@@ -37,9 +37,13 @@ internal enum StrayKeyVerdict
 /// dropped.
 /// </summary>
 /// <remarks>
-/// The snapshot of a field lives in memory only, for the run (a scan takes under a second; a slower key starts a new run and
-/// drops it), and nothing of it is ever logged (rule 1).
-/// A <see cref="PasswordBox"/> is never read (rule 2), and the selection of a list is not restored: the outcome says so.
+/// The snapshot of a field lives in memory only, for the run, and nothing of it is ever logged (rule 1): a slower key starts a
+/// new run and drops it, and a run no key came for in <see cref="Lifetime"/> - it can no longer end a scan - is dropped with it
+/// (<see cref="Expire"/>, which the guard calls on every input of the process and on a timer), so neither the field nor its
+/// window nor its text is kept after the run (under a second).
+/// A <see cref="PasswordBox"/> is never read (rule 2), and the selection of a list is not restored: the outcome says so. A
+/// restore keeps the field's bindings: a field shown OneWay goes on following its source, and a TwoWay source gets the old
+/// value back as typing would give it.
 /// </remarks>
 internal sealed class StrayScanRuns
 {
@@ -67,6 +71,35 @@ internal sealed class StrayScanRuns
 
     /// <summary>The characters of the run so far (tests).</summary>
     internal int Count => _times.Count;
+
+    /// <summary>A run is followed: its field and its snapshot are held until it ends.</summary>
+    internal bool HoldsRun => _field is not null || _times.Count > 0;
+
+    /// <summary>
+    /// How long after its last character a run is kept, in milliseconds: its line end must come within the scan gap, and the echo
+    /// window gives the timer of the guard room; after that the run can end no scan.
+    /// </summary>
+    public static int Lifetime(KeyboardLineClassifier classifier)
+    {
+        ArgumentNullException.ThrowIfNull(classifier);
+        return classifier.ScanGap + KeyboardLineClassifier.LineEndEchoWindow;
+    }
+
+    /// <summary>
+    /// Forgets the run and its snapshot when <see cref="Lifetime"/> has passed since its last character at
+    /// <paramref name="now"/>: nothing is restored (a run that ends no scan is the operator's typing). True when a run was
+    /// forgotten. The end of a stopped run (its echo window) is kept: it holds no field.
+    /// </summary>
+    public bool Expire(int now, KeyboardLineClassifier classifier)
+    {
+        if (!HoldsRun || (_times.Count > 0 && Gap(_times[^1], now) < Lifetime(classifier)))
+        {
+            return false;
+        }
+
+        Reset();
+        return true;
+    }
 
     /// <summary>
     /// A text input aimed at <paramref name="target"/> at <paramref name="now"/>: it extends the run of its field or starts a new
@@ -224,18 +257,30 @@ internal sealed class StrayScanRuns
             _restore = restore;
         }
 
+        /// <remarks>
+        /// The restore writes current values (<see cref="DependencyObject.SetCurrentValue"/>), never local ones, and only what
+        /// changed: a local value would replace a OneWay binding - the field would stop following its view model and show a
+        /// stale value - while a current value keeps every binding and reaches a TwoWay source as typing does. A read-only text
+        /// box is never written: typing cannot change it.
+        /// </remarks>
         public static FieldSnapshot Take(DependencyObject field)
         {
             switch (field)
             {
                 case PasswordBox:
                     return new FieldSnapshot(CardStrayOutcome.PasswordField, null);
+                case TextBox { IsReadOnly: true }:
+                    return new FieldSnapshot(CardStrayOutcome.Restored, null);
                 case TextBox box:
                     {
                         var (text, start, length) = (box.Text, box.SelectionStart, box.SelectionLength);
                         return new FieldSnapshot(CardStrayOutcome.Restored, () =>
                         {
-                            box.Text = text;
+                            if (!string.Equals(box.Text, text, StringComparison.Ordinal))
+                            {
+                                box.SetCurrentValue(TextBox.TextProperty, text);
+                            }
+
                             box.Select(Math.Min(start, text.Length), Math.Min(length, Math.Max(text.Length - start, 0)));
                         });
                     }
@@ -245,10 +290,14 @@ internal sealed class StrayScanRuns
                         var (index, text, editable) = (combo.SelectedIndex, combo.Text, combo.IsEditable);
                         return new FieldSnapshot(CardStrayOutcome.Restored, () =>
                         {
-                            combo.SelectedIndex = index;
-                            if (editable)
+                            if (combo.SelectedIndex != index)
                             {
-                                combo.Text = text;
+                                combo.SetCurrentValue(Selector.SelectedIndexProperty, index);
+                            }
+
+                            if (editable && !string.Equals(combo.Text, text, StringComparison.Ordinal))
+                            {
+                                combo.SetCurrentValue(ComboBox.TextProperty, text);
                             }
                         });
                     }
