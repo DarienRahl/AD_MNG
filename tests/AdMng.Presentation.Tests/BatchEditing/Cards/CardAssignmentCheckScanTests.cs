@@ -476,6 +476,45 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task ItSendsDecimal_ThenUndo_ACardOfAStepThatNoLongerFits_IsNamed()
+    {
+        // Decimal output, reversed, at a fixed width of 9 (see above): Replace took 10000000 off Jan, so only the step Undo
+        // keeps holds it. It sends decimal reads it again as 2157352960 – 10 digits – but no row holds it, so nothing is said
+        // yet; when Undo brings it back it is removed, and the note names it and the reason with the rejection tone (D3, D6).
+        using var w = await CardWalkHarness.CreateAsync(settings: s =>
+        {
+            s.Format.OutputEncoding = CardOutputEncoding.Decimal;
+            s.Format.ByteOrder = CardByteOrder.Reversed;
+            s.Format.Padding = CardDecimalPadding.Fixed;
+            s.Format.FixedWidth = 9;
+        });
+        w.Scan("10000000");
+        Assert.Equal("000000016", w.Jan.Scan?.Value);
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Scan("0BB2C300");
+        w.Walk.ReplaceCommand.Execute(null);
+        w.Scan("00000512");
+        w.Scan("00000513");
+        Assert.NotNull(w.Walk.Question);
+
+        await w.Walk.SendsDecimalCommand.ExecuteAsync(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        Assert.Equal("012825099", w.Jan.Scan?.Value);
+
+        w.Walk.UndoLastScanCommand.Execute(null);
+
+        Assert.False(w.Jan.HasScan);
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+        Assert.Equal(CardNoteKind.Error, w.Walk.Note?.Kind);
+        Assert.Equal(L.Cards.UndoRemovedOne, w.Walk.Note?.Key);
+        Assert.Equal("The card of Jan Kowalski (row 1), brought back by Undo, was removed. 10 digits – the fixed width is 9", w.Walk.Note?.Text);
+        Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
+        Assert.Equal("Last: the card of Jan Kowalski (1 of 4) was removed", w.Walk.LastText);
+        Assert.Empty(w.Walk.BuildAssignmentRequest().Assignments);
+    }
+
+    [Fact]
     public async Task ItSendsDecimal_ChangesTheRows_BeforeTheSaveIsAwaited()
     {
         // The store holds the save as a slow disk would: the rows must already be read as decimal while it is awaited, so a

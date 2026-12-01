@@ -297,6 +297,15 @@ public sealed class CardBatchEditorTests
         Assert.Equal(1, editor.Result!.SucceededCount);
         Assert.Null(await c.DiscardQuestionAsync());
         Assert.False(editor.ExportCardListCommand.CanExecute(null));
+
+        // Another operator removes Jan's card after that plan: Back reads the people again, and the newer read decides – the
+        // row is Scanned and counts again, the answer of the older plan does not outlive it.
+        c.Session.SetValues(c.Company.JanKowalski, Attr.SerialNumber);
+        editor.BackToEditCommand.Execute(null);
+        await c.ReadAgainAsync();
+        Assert.Equal(CardRowState.Scanned, c.Jan.State);
+        Assert.Equal("Discard 1 scanned card that was not written?", await c.DiscardQuestionAsync());
+        Assert.True(editor.ExportCardListCommand.CanExecute(null));
     }
 
     [Fact]

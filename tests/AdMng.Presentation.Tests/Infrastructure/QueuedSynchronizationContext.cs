@@ -11,11 +11,23 @@ namespace AdMng.Presentation.Tests.Infrastructure;
 internal sealed class QueuedSynchronizationContext : SynchronizationContext, IDisposable
 {
     private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
+    private readonly Lock _gate = new();
+    private bool _disposed;
 
+    /// <remarks>
+    /// After <see cref="Dispose"/> a callback is dropped: an await that comes back late must not throw on a pool thread
+    /// (it would end the test host).
+    /// </remarks>
     public override void Post(SendOrPostCallback d, object? state)
     {
         ArgumentNullException.ThrowIfNull(d);
-        _queue.Add((d, state));
+        lock (_gate)
+        {
+            if (!_disposed)
+            {
+                _queue.Add((d, state));
+            }
+        }
     }
 
     public override void Send(SendOrPostCallback d, object? state)
@@ -72,5 +84,18 @@ internal sealed class QueuedSynchronizationContext : SynchronizationContext, IDi
         }
     }
 
-    public void Dispose() => _queue.Dispose();
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+        }
+
+        _queue.Dispose();
+    }
 }

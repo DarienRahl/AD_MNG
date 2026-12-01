@@ -189,7 +189,9 @@ failed, *Undo* is the rollback plan of every mode, the walk's `IsShown` follows 
   scan in the current format and checks it against the index again; a scan that no longer renders is removed, and the note
   names it and the reason with the rejection tone, as *It sends decimal* does (D6; *As built (carry-over):* *The card of
   Jan Kowalski (row 1), brought back by Undo, was removed. 10 digits – the fixed width is 9*, `Cards.UndoRemoved*` with the
-  plural forms; before, it was dropped silently). The Last line
+  plural forms; before, it was dropped silently. This holds for a card of a step that *It sends decimal* could not read
+  again as decimal too: the step keeps it without its hex bytes, and Undo reads its raw text in the input of that moment,
+  so it comes back read as decimal or is removed and named – carry-over fix round 1). The Last line
   is the newest step of the undo stack (after Undo, the one before; none when the stack is empty), and its row stays
   `IsHighlighted` until the next scan – the view makes the highlight brief. *As built (carry-over):* when the person of that
   step holds no card any more (*Remove card*, *It sends decimal*, an Undo that removed it), the line names the person and
@@ -374,7 +376,8 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   *It sends hex* was answered; a walk that starts without a check (confirmed in an earlier window) asks the digits-only
   question, after a card is assigned only (a digits-only line rejected for the value rule names no question it cannot
   answer – fix round 4). *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text:
-  those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading) and the last
+  those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading; one that no
+  longer fits is named when Undo brings it back and removes it, D3) and the last
   card of the repeated-read memory; a typed number is never digits-only (D4) and stays as typed. *As built (fix round 5):*
   the rows change before the save is awaited, as with every format change. A card on a row that, read as decimal, no
   longer fits (a fixed width; D8: rejected, never cut) is removed and its row is back as it was before the scan (*Waiting*,
@@ -788,7 +791,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
     person holds the card already (D13, *Already holds*), though the walk did not know, e.g. another operator wrote it
     meanwhile – is no card not written: the question does not count it and the export leaves it out, as long as the row
     keeps that card for that attribute. A later plan in which the row is a change, or an error, counts it again. The batch
-    editor keeps, per row number, the attribute and the value that plan checked (memory only, dropped by `Dispose`).
+    editor keeps, per row number, the attribute and the value that plan checked (memory only, dropped by `Dispose`, and by
+    Back after an execution, whose read of the people decides again – carry-over fix round 1).
   - **Close and continue, then No.** The window's own question comes before the run leaves the window (D-A): *No* at the
     cards question, or *Export the list first* with the save cancelled, keeps the window and the run with it – its results
     come back to the window.
@@ -825,7 +829,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   questions built from the walk's own texts and arguments (a `CardWalkNote` keeps how to build itself again: the rejections
   of the walk's state, the repeated read, the stray-scan, no-line-end and session-ended notes, *Already scanned for* with
   *Move it here*, the *In use* note, the findings of the checks across scans, the *Digits only* note, and the Replace and
-  digits-only questions with their buttons), the late conflicts, the attribute choices, the settings pane's own texts
+  digits-only questions with their buttons), the late conflicts, the attribute choices (while the window has its session;
+  without one the schema is empty and the list stays as it was – carry-over fix round 1), the settings pane's own texts
   (Apply, the error, the notes, the example), a lasting stopped or failed read with its Retry, the summary and the titles. A
   rejection whose reason was built for its line (parse, value rule, fixed width, the removal notes of *It sends decimal* and
   *Undo*, the error of a read) keeps its language until the next note; the check scan and the settings pane's option lists
@@ -1057,7 +1062,10 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   rollback that is no `Clear`). *Windows CI only:* `DialogWindowTests.TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline`
   now presses each button and closes the dialog by its title bar, and checks each answer through
   `DialogService.ConfirmAnswerOf`, the mapping `ConfirmWithAlternativeAsync` uses (the third button → *Alternative*, *Yes* →
-  *Yes*, *No* – the default and cancel button, so Enter and Esc – and the title bar → *No*).
+  *Yes*, *No* – the default and cancel button, so Enter and Esc – and the title bar → *No*). Carry-over fix round 1:
+  `ItSendsDecimal_ThenUndo_ACardOfAStepThatNoLongerFits_IsNamed`,
+  `AfterTheSessionEnded_ANewLanguage_KeepsTheAttributeChoices`, and the no-op test ends with Back after another operator
+  removed the card (the newer read counts the row again).
 
   The batch editor in Cards mode: preview → execute → results → retry the failed rows (`HeldDirectoryCall`) → undo; D-A
   with three answers (`BatchEditorStatusTests` pattern). Shell (unit 4): the command is enabled only with users, keeps

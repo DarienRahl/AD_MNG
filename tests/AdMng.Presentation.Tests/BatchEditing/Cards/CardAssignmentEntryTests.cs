@@ -1,4 +1,5 @@
 using System.Globalization;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Cards;
 using AdMng.Presentation.BatchEditing.Cards;
@@ -494,6 +495,22 @@ public sealed class CardAssignmentEntryTests
         w.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
         Assert.Equal("Same card again – ignored", w.Walk.Note?.Text);
         Assert.Equal("Scanned", w.Jan.StateText);
+    }
+
+    [Fact]
+    public async Task AfterTheSessionEnded_ANewLanguage_KeepsTheAttributeChoices()
+    {
+        // Without a session the schema is empty: the attributes the walk offered stay, rather than an empty list (D9, D15).
+        using var w = await CardWalkHarness.CreateAsync();
+        var choices = w.Walk.AttributeChoices.Select(c => c.LdapName).ToList();
+        Assert.Contains(Attr.SerialNumber, choices);
+        await w.Harness.Sessions.DisconnectAsync();
+        w.Walk.EndSession();
+
+        w.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
+
+        Assert.Equal(choices, w.Walk.AttributeChoices.Select(c => c.LdapName));
+        Assert.Equal("Wstrzymano – sesja tego okna została zakończona", w.Walk.ReadyText);
     }
 
     [Fact]

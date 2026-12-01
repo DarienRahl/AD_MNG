@@ -795,7 +795,12 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             }
         }
 
-        AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
+        // Without a session the schema is empty: the attributes offered stay as they were.
+        if (_session() is not null)
+        {
+            AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
+        }
+
         if (_lasting is { } lasting && Status.Lasting is not null)
         {
             Status.SetLasting(lasting());

@@ -109,8 +109,8 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
 
     /// <summary>
     /// The answer of a confirmation with an alternative (<see cref="MessageDialogViewModel.ConfirmationWithAlternative"/>):
-    /// No unless a confirming button closed it (No, Esc, Enter and the title bar's close button), its third button the
-    /// alternative, else Yes.
+    /// No when the dialog closed without confirming (No, Enter, Esc, the title bar's close button), Alternative for its third
+    /// button, otherwise Yes.
     /// </summary>
     /// <param name="confirmed">A confirming button closed the dialog (its result is true).</param>
     /// <param name="answer">Which one: the third button is <see cref="CloseAnswer.CloseAndContinue"/>.</param>

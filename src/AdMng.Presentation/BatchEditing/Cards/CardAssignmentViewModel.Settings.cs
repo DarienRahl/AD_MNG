@@ -384,11 +384,15 @@ public sealed partial class CardAssignmentViewModel
             : null;
     }
 
-    /// <summary>A snapshot of <em>Undo last scan</em> with its digits-only card read again (dropped, as on a row, when it no longer fits).</summary>
+    /// <summary>
+    /// A snapshot of <em>Undo last scan</em> with its digits-only card read again. One that no longer fits is kept without its
+    /// hex bytes (no row holds it, so there is nothing to say yet): <em>Undo last scan</em> reads its raw text again in the
+    /// input of that moment and, when it does not fit, removes it and names it with the reason and the rejection tone (D3).
+    /// </summary>
     private CardRowSnapshot ReadAsDecimal(CardRowSnapshot before, CardFormatSettings format) =>
         before.Scan is not { DigitsOnly: true } scan ? before
         : ReadAsDecimal(scan, format, out _) is { } again ? before with { Scan = again }
-        : new CardRowSnapshot(null, CardCheck.Pending, before.Skipped, Replaced: false, MovedFrom: null, KeepOldCard: false, StoreInChosenFormat: false);
+        : before with { Scan = scan with { Uid = null, DigitsOnly = false } };
 
     /// <summary><em>It sends hex</em>: the scans stay, and the question is not asked again in this window.</summary>
     [RelayCommand(CanExecute = nameof(CanAnswerDigits))]

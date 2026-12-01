@@ -553,12 +553,14 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         Step = BatchEditorStep.Edit;
 
         // Cards mode after an execution (D14): the walk drops the cards that were written and reads the values and the cards
-        // already assigned again - the written ones are then Has a card. Not once the session ended: the rows stay as they are.
+        // already assigned again - the written ones are then Has a card. The newer read decides which cards the people hold
+        // (Already holds), not the answer of an older plan. Not once the session ended: the rows stay as they are.
         if (Cards is { } walk && _cardsExecuted && !IsSessionEnded)
         {
             _cardsExecuted = false;
             walk.DropWrittenCards(_cardsWritten);
             _cardsWritten.Clear();
+            _cardsHeld.Clear();
             SourceRead = walk.ReadAgainAsync();
             ExportCardListCommand.NotifyCanExecuteChanged();
         }

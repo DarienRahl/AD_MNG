@@ -555,8 +555,9 @@ public sealed partial class CardAssignmentViewModel
     /// <summary>
     /// <em>Undo last scan</em> (Ctrl+Z): the last assigned card goes and the rows it touched are restored (a replaced or moved
     /// card included), checked again and shown in the current format; that person is current again (D3). A restored card that
-    /// no longer fits the current format (an <em>Apply</em> checked the cards on the rows, not this one) is removed, and the note
-    /// names it and the reason with the rejection tone – as <em>It sends decimal</em> does (D6, D8).
+    /// no longer fits the current format (an <em>Apply</em> and <em>It sends decimal</em> checked the cards on the rows, not
+    /// this one) is removed, and the note names it and the reason with the rejection tone – as <em>It sends decimal</em> does
+    /// for the rows (D6, D8).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanUndoLastScan))]
     private void UndoLastScan()
