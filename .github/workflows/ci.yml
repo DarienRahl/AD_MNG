@@ -200,8 +200,10 @@ jobs:
         # Renders the UI (English by default) over the sample company (tests/AdMng.App.UiTests/ScreenshotTests.cs) into
         # PNG files and manifest.json. Only on request (Run workflow with "screenshots" or "update_readme_screenshots"),
         # not on every push: the pictures are large. Releases render their own for major versions (release.yml).
-        # Also after a red test step, when the build succeeded: the job "readme-screenshots" needs these pictures.
+        # Also after a red test step, when the build succeeded: the job "readme-screenshots" needs these pictures. Its own
+        # limit keeps a manual run whose test steps used their limits inside the job's 100 minutes as far as possible.
         if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.screenshots || inputs.update_readme_screenshots) }}
+        timeout-minutes: 30
         shell: pwsh
         run: |
           dotnet test tests/AdMng.App.UiTests -c Release --no-build --filter "FullyQualifiedName~AdMng.App.UiTests.ScreenshotTests" --logger "console;verbosity=normal"

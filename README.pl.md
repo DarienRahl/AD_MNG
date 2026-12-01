@@ -211,7 +211,7 @@ Szczegóły: [ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), [
   bezpieczeństwa ESC1–5, 9, 13–15 i 17 z odpowiednikami w Certipy i Locksmith; raport gotowości na silne mapowanie
   certyfikatów (KB5014754) i NTAuth; karty *Opublikowane certyfikaty*, *Mapowania nazw* i *Poświadczenia kluczy* na
   kontach. Wszystko z LDAP przez kontroler okna – poza samym uzgodnieniem TLS (bez logowania i bez danych) z portami
-  LDAPS każdego kontrolera domeny i sprawdzeniem adresów HTTP na Twoje żądanie – bez połączenia z urzędem certyfikacji;
+  LDAPS każdego kontrolera domeny i sprawdzeniem adresów HTTP na żądanie – bez połączenia z urzędem certyfikacji;
   nic nie jest zmieniane ani zapisywane na dysku, a materiału klucza (`userPKCS12` …) program nie pokazuje nigdzie.
 
 Szczegóły: [ścieżka P](#ścieżka-p--urząd-certyfikacji-ad-cs-i-certyfikaty--p1-),

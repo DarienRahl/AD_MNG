@@ -45,7 +45,7 @@ public sealed class ScreenshotTestsPowerShell
         string[] enabled = [company.GrazynaDabrowska, company.MalgorzataWojcik];
         Assert.Equal(enabled, Links(window).Order(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
 
-        // The members of its group, the disabled account too (Enabled: False).
+        // The members of its group, the disabled account too.
         await PowerShellUiSupport.RunAsync(window, "Get-AdmGroupMember GG_Ksiegowosc");
         await UiWait.UntilAsync(() => Links(window).Count == 5, "the three members of GG_Ksiegowosc");
         Assert.Contains(Links(window), dn => string.Equals(dn, company.ZbigniewKazmierczak, StringComparison.OrdinalIgnoreCase));

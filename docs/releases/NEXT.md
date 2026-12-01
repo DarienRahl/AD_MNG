@@ -100,7 +100,7 @@ Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/do
   serwer nie odpowiedział na czas, jak przy połączeniu bez szyfrowania.
 - **Dokumentacja: strona główna, pilotaż i wdrożenie Watchdoga.** README opisuje już wszystko, co weszło do wydań
   0.14.0–0.16.1 (zakładanie kont z Excela, przegląd AD CS, okno PowerShell, odnowa interfejsu, wyszukiwanie i porządki
-  w GPO), a roadmapa, znane ograniczenia i tabela pokrycia odpowiadają stanowi 0.16.1; roadmapa ma też nową, planowaną
+  w GPO), a roadmapa, znane ograniczenia i tabela pokrycia odpowiadają wydanym wersjom; roadmapa ma też nową, planowaną
   pozycję fazy 4 – wyciąganie wartości z całego OU (z podfolderami) do schowka lub pliku CSV. Pilotaż kończy się dopiero
   wtedy, gdy wynik mają także scenariusze okna PowerShell (PW), odnowy interfejsu (I) i lista kontrolna komputerów.
   Instrukcja wdrożenia AdMng Watchdog każe instalować pakiety z najnowszego wydania zamiast z 0.3.0.
