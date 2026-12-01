@@ -3,9 +3,17 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: która to wersja zapoznawcza i co w niej najważniejsze (pogrubione nazwy funkcji) -->
+Wersja zapoznawcza **AD Manager {{VERSION}}** przynosi **przypisywanie kart RFID**: karty zbliżeniowe MIFARE Classic 1K
+skanuje się czytnikiem w trybie klawiatury jedną po drugiej, a numer seryjny każdej karty (UID) trafia do wybranego
+atrybutu konta – domyślnie `serialNumber` – przez plan zmian z podglądem, cofnięciem i sprawdzeniem, czy karty nie ma już
+ktoś inny w domenie. Poza tym **wiadomości SMTP** nazywają serwer, który przestał odpowiadać, po imieniu, a **strona
+główna projektu** i jej dokumenty opisują już wszystko, co weszło do wydań 0.14.0–0.16.1, z nowymi zrzutami ekranu.
+AdMng Watchdog działa bez zmian (zob. jego rozdział niżej).
 
-> **Wersja zapoznawcza ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
+> **Wersja zapoznawcza ({{VERSION}}).** Przypisywanie kart przeszło testy jednostkowe, testy modeli widoku na fałszywym
+> katalogu, testy interfejsu na Windows (prawdziwe okna, klawisze czytnika symulowane) i testy integracyjne na
+> kontrolerze Samba AD. **Nie było jeszcze uruchamiane z prawdziwym czytnikiem ani na prawdziwej domenie Windows Server
+> i nikt go jeszcze nie obejrzał na ekranie** – potwierdzi to pilotaż (scenariusze A12–A17).
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -93,7 +101,6 @@ Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/do
 
 ## Inne zmiany
 
-<!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
 - **Wiadomości do użytkowników przez SMTP: serwer, który przestał odpowiadać, to „Serwer nie odpowiedział na czas”.**
   Gdy serwer SMTP przy połączeniu szyfrowanym (STARTTLS albo TLS od początku) nie odpowiedział w czasie z ustawień,
   *Testuj połączenie* i raport wysyłki mówiły „Połączenie zostało przerwane”, choć połączenie trwało – teraz mówią, że
@@ -118,7 +125,6 @@ Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/do
 
 ## Znane ograniczenia
 
-<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 - **Przypisywanie kart RFID – tylko czytnik w trybie klawiatury.** Czytniki PC/SC (CCID) i na porcie COM nie są
   czytane. Okno z kartami musi być na wierzchu (mieć klawiaturę), a odczytów, które trafią do innych programów, nie da się
@@ -137,8 +143,25 @@ Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/do
 
 ## Co dalej
 
-<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
+Pilotaż według listy kontrolnej [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md),
+także scenariuszy A12–A17 przypisywania kart z prawdziwym czytnikiem. Dalej **szkielet strony** (V3: nagłówek strony,
+karta paska narzędzi, pasek listy), **wystawianie certyfikatów** z szablonów urzędu (P2), **powłoka** (V4: pasek tytułu
+z wyszukiwaniem, obszary, strona startowa) i **DNS i DHCP** (ścieżka N). Na roadmapie czeka też okno **Wyciągnij
+wartości…** (faza 4): wybrany atrybut użytkowników albo komputerów całego OU z podfolderami – do schowka (np. do pola
+„Do” w Outlooku i Teams) albo do pliku CSV. AdMng Watchdog na razie nie dostaje nowych funkcji.
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "AD Manager {{VERSION}} (preview) adds ...", links to docs/en with the tag v{{VERSION}} -->
+AD Manager {{VERSION}} (preview) adds **RFID card assignment**: *Assign cards…* (the *Action* menu and the object list's
+context menu, for the selected user accounts) opens a window in which MIFARE Classic 1K cards are scanned one after
+another with a reader in keyboard mode (e.g. Elatec TWN4), and each card's serial number (UID) goes to the attribute you
+choose – `serialNumber` by default – through the change plan with preview, execute, retry of failures and undo. Every
+scan is checked at once against the cards already assigned in the domain, also when they are stored in another format;
+the window has a reader check, input and output formats, manual entry of printed numbers, a guard that keeps scans out
+of the program's other windows, tones and an export of cards not yet written. Card numbers, photos and the list of
+people stay in memory only
+([CARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CARDS.md)). It was tested with simulated reader
+keys only: a real reader and a Windows Server domain are for the pilot
+([PILOT.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PILOT.md), scenarios A12–A17). Direct SMTP
+now reports a server that stops answering on an encrypted connection as a timeout, and the main page and its documents
+describe everything released up to 0.16.1, with new pictures. AdMng Watchdog is unchanged.
