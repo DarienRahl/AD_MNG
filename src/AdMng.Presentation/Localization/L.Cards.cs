@@ -64,6 +64,13 @@ public static partial class L
         /// <summary><em>Last: {0} → {1} ({2} of {3})</em> – {0} = the card value, {1} = the name, {2} = the row number, {3} = the number of people.</summary>
         public const string LastLine = "Cards.LastLine";
 
+        /// <summary>
+        /// <em>Last: the card of {0} ({1} of {2}) was removed</em> – the Last line when the person of the newest step holds no card
+        /// any more (<em>Remove card</em>, <em>It sends decimal</em>, <em>Undo last scan</em>): {0} = the name, {1} = the row number,
+        /// {2} = the number of people. It never names the removed card.
+        /// </summary>
+        public const string LastLineRemoved = "Cards.LastLineRemoved";
+
         /// <summary><em>Undo</em> in the Last line.</summary>
         public const string Undo = "Cards.Undo";
 
@@ -217,6 +224,19 @@ public static partial class L
 
         /// <summary><em>{0} cards, read as decimal, were removed – the first is the card of {1} (row {2}). {3}</em></summary>
         public const string DecimalRemovedMany = "Cards.DecimalRemovedMany";
+
+        /// <summary>
+        /// <em>The card of {1} (row {2}), brought back by Undo, was removed. {3}</em> – the cards <em>Undo last scan</em> brought
+        /// back that no longer fit the current format, plural forms (<c>CardWalkText.UndoRemoved</c>): {0} = the count, {1} = the
+        /// name and {2} = the row number of the first, {3} = why it does not fit.
+        /// </summary>
+        public const string UndoRemovedOne = "Cards.UndoRemovedOne";
+
+        /// <summary><em>{0} cards brought back by Undo were removed – the first is the card of {1} (row {2}). {3}</em></summary>
+        public const string UndoRemovedFew = "Cards.UndoRemovedFew";
+
+        /// <summary><em>{0} cards brought back by Undo were removed – the first is the card of {1} (row {2}). {3}</em></summary>
+        public const string UndoRemovedMany = "Cards.UndoRemovedMany";
 
 
         // ---- Ready, paused and stray reads (D4, D5) ----

@@ -113,8 +113,10 @@ public sealed class DialogWindowTests
 
     /// <summary>
     /// A destructive Yes/No with a third, labelled button between them (the card window's close question, design note
-    /// docs/dev/phase3-card-assignment.md D14: "Export the list first"): Enter and Esc decline, and each button says which answer
-    /// it gave (the dialog service reads the third one as <see cref="ConfirmAnswer.Alternative"/>).
+    /// docs/dev/phase3-card-assignment.md D14: "Export the list first"): Enter and Esc are the No button (default and cancel),
+    /// and each way of closing the dialog gives the answer <see cref="DialogService.ConfirmWithAlternativeAsync"/> returns –
+    /// the third button <see cref="ConfirmAnswer.Alternative"/>, Yes <see cref="ConfirmAnswer.Yes"/>, No and the title bar's
+    /// close <see cref="ConfirmAnswer.No"/>.
     /// </summary>
     [Fact]
     public Task TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline() => WpfTestHost.RunAsync(async () =>
@@ -122,35 +124,57 @@ public sealed class DialogWindowTests
         await using var context = await UiTestContext.CreateAsync(language: "pl");
         var localizer = context.Services.GetRequiredService<ILocalizer>();
         var windows = context.Services.GetRequiredService<IWindowService>();
-        MessageDialogWindow Open() => (MessageDialogWindow)windows.CreateWindow(MessageDialogViewModel.ConfirmationWithAlternative(
-            "Przypisywanie kart", "Odrzucić 2 zeskanowane karty, które nie zostały zapisane?", "Najpierw wyeksportuj listę", destructive: true, localizer));
-        var first = Open();
-        UiTestSupport.ShowOffScreen(first);
-        await UiTestSupport.WaitForIdleAsync();
+        async Task<MessageDialogWindow> OpenAsync()
+        {
+            var window = (MessageDialogWindow)windows.CreateWindow(MessageDialogViewModel.ConfirmationWithAlternative(
+                "Przypisywanie kart", "Odrzucić 2 zeskanowane karty, które nie zostały zapisane?", "Najpierw wyeksportuj listę", destructive: true, localizer));
+            UiTestSupport.ShowOffScreen(window);
+            await UiTestSupport.WaitForIdleAsync();
+            return window;
+        }
 
+        ConfirmAnswer AnswerOf(MessageDialogWindow window) => DialogService.ConfirmAnswerOf(window.Result == true, window.ViewModel.Answer);
+
+        var first = await OpenAsync();
         Assert.Equal("Tak", first.ConfirmButton.Content);
         Assert.Equal("Najpierw wyeksportuj listę", first.ContinueButton.Content);
         Assert.Equal("Najpierw wyeksportuj listę", AutomationProperties.GetName(first.ContinueButton));
         Assert.Equal(Visibility.Visible, first.ContinueButton.Visibility);
         Assert.Equal("Nie", first.CancelButton.Content);
         Assert.Same(first.FindResource("Ad.DangerDialogButton"), first.ConfirmButton.Style);
+
+        // Enter and Esc press "Nie": it is the default and the cancel button, and no other button is either.
         Assert.True(first.CancelButton.IsDefault);
         Assert.True(first.CancelButton.IsCancel);
         Assert.False(first.ContinueButton.IsDefault);
         Assert.False(first.ContinueButton.IsCancel);
+        Assert.False(first.ConfirmButton.IsDefault);
+        Assert.False(first.ConfirmButton.IsCancel);
 
         ControlHost.Press(first.ContinueButton);
         await UiTestSupport.WaitForIdleAsync();
         Assert.True(first.Result);
-        Assert.Equal(CloseAnswer.CloseAndContinue, first.ViewModel.Answer);
+        Assert.Equal(ConfirmAnswer.Alternative, AnswerOf(first));
 
-        var second = Open();
-        UiTestSupport.ShowOffScreen(second);
-        await UiTestSupport.WaitForIdleAsync();
+        var second = await OpenAsync();
         ControlHost.Press(second.ConfirmButton);
         await UiTestSupport.WaitForIdleAsync();
         Assert.True(second.Result);
-        Assert.Equal(CloseAnswer.StopAndClose, second.ViewModel.Answer);
+        Assert.Equal(ConfirmAnswer.Yes, AnswerOf(second));
+
+        var third = await OpenAsync();
+        ControlHost.Press(third.CancelButton);
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.False(third.Result);
+        Assert.False(third.IsVisible);
+        Assert.Equal(ConfirmAnswer.No, AnswerOf(third));
+
+        // The title bar's close button: no result at all, which is No.
+        var fourth = await OpenAsync();
+        fourth.Close();
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Null(fourth.Result);
+        Assert.Equal(ConfirmAnswer.No, AnswerOf(fourth));
         context.AssertHealthy();
     });
 

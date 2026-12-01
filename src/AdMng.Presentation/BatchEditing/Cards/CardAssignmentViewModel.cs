@@ -88,6 +88,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     private CancellationTokenSource? _photoCancel;
     private bool _disposed;
 
+    // What the status line says that lasts (a stopped or failed read), built again in a new UI language (D15); null for none.
+    private Func<PageStatus>? _lasting;
+
     // The window's own copy of the settings (D16): the choices it opened with or applied. The settings are shared by every
     // window, and another card window's Apply must not change the format of this walk's cards under the operator's hands.
     private CardAssignmentSettings _settings;
@@ -117,6 +120,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
 
         UpdateSummary();
+        _localizer.CultureChanged += OnCultureChanged;
         _ = RunSourceAsync(_lifetime.Token);
     }
 
@@ -186,14 +190,33 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>The read of the photos that runs, or ran last.</summary>
     internal Task PhotoRead { get; private set; } = Task.CompletedTask;
 
+    /// <summary>The tones of the walk: those of the window's <see cref="CardServices"/>, else <see cref="SilentScanFeedback"/> (tests).</summary>
+    internal IScanFeedback Feedback => _feedback;
+
     /// <summary>The thumbnailPhoto of the current person, or null (D3: read for the current and the next person only).</summary>
     [ObservableProperty]
     public partial byte[]? CurrentPhoto { get; private set; }
 
-    /// <summary>"Last: 04A1B2C3 → Jan Kowalski (3 of 50)" – the last card assigned, until the next scan (D3).</summary>
-    public string? LastText => _undo.Count > 0 && _undo[^1] is var last
-        ? _localizer.Format(L.Cards.LastLine, last.Target.Scan?.Value ?? last.Scan.Value, last.Target.Name, last.Target.Number, Rows.Count)
-        : null;
+    /// <summary>
+    /// "Last: 04A1B2C3 → Jan Kowalski (3 of 50)" – the last card assigned, until the next scan (D3). When that person holds no
+    /// card any more (<em>Remove card</em>, <em>It sends decimal</em>, <em>Undo last scan</em> of a card that no longer fits), the
+    /// line names the person and that the card was removed, never the removed card.
+    /// </summary>
+    public string? LastText
+    {
+        get
+        {
+            if (_undo.Count == 0)
+            {
+                return null;
+            }
+
+            var target = _undo[^1].Target;
+            return target.Scan is { } scan
+                ? _localizer.Format(L.Cards.LastLine, scan.Value, target.Name, target.Number, Rows.Count)
+                : _localizer.Format(L.Cards.LastLineRemoved, target.Name, target.Number, Rows.Count);
+        }
+    }
 
     /// <summary>The row the Last line names.</summary>
     public CardPersonRowViewModel? LastRow => _undo.Count > 0 ? _undo[^1].Target : null;
@@ -422,7 +445,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
         IsSessionEnded = true;
         Status.Operation?.Dispose();
-        Status.SetLasting(null);
+        SetLasting(null);
         _photoCancel?.Cancel();
         _index = null;
         _lateCandidates.Clear();
@@ -436,7 +459,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         CloseSettingsPane();
         IsTypedEntryOpen = false;
         CheckScan = null;
-        Note = new CardWalkNote(CardNoteKind.Attention, L.Cards.SessionEndedNote, _localizer[L.Cards.SessionEndedNote]);
+        Note = KeyNote(CardNoteKind.Attention, L.Cards.SessionEndedNote);
         Refresh();
     }
 
@@ -449,6 +472,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
 
         _disposed = true;
+        _localizer.CultureChanged -= OnCultureChanged;
         _lifetime.Cancel();
         _photoCancel?.Cancel();
         Status.Operation?.Dispose();
@@ -485,9 +509,17 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
     // ---- Reading ------------------------------------------------------------------------------------------
 
-    /// <summary>The people, then the index in the background.</summary>
+    /// <summary>
+    /// The people, then the index in the background. Nothing once the window closed or its session ended (D14): the rows stay
+    /// as they are – none <em>Checking…</em> – and no index is held again (D12).
+    /// </summary>
     private async Task ReadAllAsync()
     {
+        if (_disposed || IsSessionEnded)
+        {
+            return;
+        }
+
         if (await ReadPeopleAsync().ConfigureAwait(true))
         {
             IndexRead = ReadIndexAsync();
@@ -505,7 +537,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         var session = _session();
         if (session is null)
         {
-            Status.SetLasting(PageStatus.Error(_localizer[L.Errors.NotConnected], new PageStatusLog(L.Errors.NotConnected), canClose: false));
+            SetLasting(() => PageStatus.Error(_localizer[L.Errors.NotConnected], new PageStatusLog(L.Errors.NotConnected), canClose: false));
             return false;
         }
 
@@ -513,7 +545,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         var total = Rows.Count;
         using var reading = Status.Begin(ReadingPeopleText(0, total), new PageStatusLog(L.Cards.ReadingPeople, 0, total), PageProgress.Of(0, total));
         var token = reading.Token;
-        Status.SetLasting(null);
+        SetLasting(null);
         IsReadingPeople = true;
 
         // The values of the attribute are unknown until this read ends (after another attribute too): no scan, and a
@@ -563,7 +595,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             if (reading.IsCancelling && generation == _generation && !_disposed && !IsSessionEnded)
             {
                 PeopleNotRead();
-                Status.SetLasting(PageStatus.Attention(_localizer[L.Cards.ReadPeopleStopped], new PageStatusLog(L.Cards.ReadPeopleStopped), RetryAction()));
+                SetLasting(() => PageStatus.Attention(_localizer[L.Cards.ReadPeopleStopped], new PageStatusLog(L.Cards.ReadPeopleStopped), RetryAction()));
             }
 
             return false;
@@ -576,7 +608,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             {
                 PeopleNotRead();
                 var code = ResultCode.Of(ex);
-                Status.SetLasting(PageStatus.Error(
+                SetLasting(() => PageStatus.Error(
                     PageStatusText.Failure(_localizer[L.Cards.ReadPeopleFailed], _services.Errors.Translate(ex), _localizer[L.Feedback.RetryNext], code),
                     new PageStatusLog(L.Cards.ReadPeopleFailed).WithCode(code),
                     RetryAction()));
@@ -671,7 +703,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         var attribute = Attribute;
         using var reading = Status.Begin(ReadingCardsText(attribute, 0), new PageStatusLog(L.Cards.ReadingCards, 0));
         var token = reading.Token;
-        Status.SetLasting(null);
+        SetLasting(null);
         _index = null;
         IndexState = CardIndexState.Reading;
         RecheckAll();
@@ -696,7 +728,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         {
             if (reading.IsCancelling && generation == _generation && !_disposed && !IsSessionEnded)
             {
-                IndexFailed(PageStatus.Attention(_localizer[L.Cards.ReadCardsStopped], new PageStatusLog(L.Cards.ReadCardsStopped), RetryAction()));
+                IndexFailed(() => PageStatus.Attention(_localizer[L.Cards.ReadCardsStopped], new PageStatusLog(L.Cards.ReadCardsStopped), RetryAction()));
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -704,7 +736,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             if (generation == _generation && !_disposed && !IsSessionEnded)
             {
                 var code = ResultCode.Of(ex);
-                IndexFailed(PageStatus.Error(
+                IndexFailed(() => PageStatus.Error(
                     PageStatusText.Failure(_localizer[L.Cards.ReadCardsFailed], _services.Errors.Translate(ex), _localizer[L.Feedback.RetryNext], code),
                     new PageStatusLog(L.Cards.ReadCardsFailed).WithCode(code),
                     RetryAction()));
@@ -712,12 +744,66 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
     }
 
-    private void IndexFailed(PageStatus state)
+    private void IndexFailed(Func<PageStatus> state)
     {
         IndexState = CardIndexState.Failed;
         _lateCandidates.Clear();
         RecheckAll();
-        Status.SetLasting(state);
+        SetLasting(state);
+        Refresh();
+    }
+
+    /// <summary>What lasts in the status line (a stopped or failed read with Retry), kept to be built again in a new language.</summary>
+    private void SetLasting(Func<PageStatus>? state)
+    {
+        _lasting = state;
+        Status.SetLasting(state?.Invoke());
+    }
+
+    /// <summary>
+    /// The UI language changed (D15, like the bulk creation wizard): the rows' texts, the notes and questions the walk builds
+    /// itself, the late conflicts, the attribute choices, the settings pane's own texts, what lasts in the status line and the
+    /// summary are said again in it. A rejection whose reason was built for the line keeps its language until the next note.
+    /// </summary>
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        foreach (var row in Rows)
+        {
+            row.RefreshTexts();
+        }
+
+        if (Note?.Rebuild is { } note)
+        {
+            Note = Rebuildable(note);
+        }
+
+        if (Question?.Rebuild is { } question)
+        {
+            Question = Rebuildable(question);
+        }
+
+        for (var i = 0; i < LateConflicts.Count; i++)
+        {
+            if (LateConflicts[i] is { Row.Check.Holder: { } holder } conflict)
+            {
+                LateConflicts[i] = conflict with { Text = LateConflictText(conflict.Row, holder) };
+            }
+        }
+
+        AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
+        if (_lasting is { } lasting && Status.Lasting is not null)
+        {
+            Status.SetLasting(lasting());
+        }
+
+        UpdatePane();
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(ChangeTitle));
         Refresh();
     }
 
@@ -775,7 +861,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         _lateCandidates.Clear();
         foreach (var row in conflicts)
         {
-            LateConflicts.Add(new CardLateConflict(row, _localizer.Format(L.Cards.LateConflict, row.Name, row.Number, row.Check.Holder!.Holder.Name)));
+            LateConflicts.Add(new CardLateConflict(row, LateConflictText(row, row.Check.Holder!)));
         }
 
         if (conflicts.Count > 0)
@@ -783,6 +869,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             Play(ScanTone.Attention);
         }
     }
+
+    private string LateConflictText(CardPersonRowViewModel row, CardHolderMatch holder) =>
+        _localizer.Format(L.Cards.LateConflict, row.Name, row.Number, holder.Holder.Name);
 
     /// <summary>"Go to row" of a late conflict: the row is selected (shown with its details).</summary>
     [RelayCommand]
@@ -1105,8 +1194,11 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         public void Report(int value) => report(value);
     }
 
-    /// <summary>One step of <em>Undo last scan</em>: the rows it touched as they were before, the row it assigned and the card.</summary>
-    private sealed record CardUndoEntry(IReadOnlyList<(CardPersonRowViewModel Row, CardRowSnapshot Before)> Rows, CardPersonRowViewModel Target, CardScan Scan)
+    /// <summary>
+    /// One step of <em>Undo last scan</em>: the rows it touched as they were before and the row it assigned (whose card the Last
+    /// line names while the row holds it).
+    /// </summary>
+    private sealed record CardUndoEntry(IReadOnlyList<(CardPersonRowViewModel Row, CardRowSnapshot Before)> Rows, CardPersonRowViewModel Target)
     {
         /// <summary>Counts only (rule 1).</summary>
         public override string ToString() => $"CardUndoEntry {{ Rows = {Rows.Count} }}";

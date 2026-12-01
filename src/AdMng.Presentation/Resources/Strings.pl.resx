@@ -26009,6 +26009,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Cards.LastLine" xml:space="preserve">
     <value>Ostatnia: {0} → {1} ({2} z {3})</value>
   </data>
+  <data name="Cards.LastLineRemoved" xml:space="preserve">
+    <value>Ostatnia: karta osoby {0} ({1} z {2}) została usunięta</value>
+  </data>
   <data name="Cards.Undo" xml:space="preserve">
     <value>Cofnij</value>
   </data>
@@ -26152,6 +26155,15 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="Cards.DecimalRemovedMany" xml:space="preserve">
     <value>{0} kart odczytanych dziesiętnie zostało usuniętych – pierwsza to karta osoby {1} (wiersz {2}). {3}</value>
+  </data>
+  <data name="Cards.UndoRemovedOne" xml:space="preserve">
+    <value>Karta osoby {1} (wiersz {2}), przywrócona przez Cofnij, została usunięta. {3}</value>
+  </data>
+  <data name="Cards.UndoRemovedFew" xml:space="preserve">
+    <value>{0} karty przywrócone przez Cofnij zostały usunięte – pierwsza to karta osoby {1} (wiersz {2}). {3}</value>
+  </data>
+  <data name="Cards.UndoRemovedMany" xml:space="preserve">
+    <value>{0} kart przywróconych przez Cofnij zostało usuniętych – pierwsza to karta osoby {1} (wiersz {2}). {3}</value>
   </data>
   <data name="Cards.Ready" xml:space="preserve">
     <value>Gotowy – zeskanuj kartę: {0}</value>

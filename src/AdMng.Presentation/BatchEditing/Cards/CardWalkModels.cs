@@ -37,6 +37,13 @@ public sealed record CardWalkNote(CardNoteKind Kind, string Key, string Text)
     /// <summary>The buttons of the note.</summary>
     public IReadOnlyList<CardNoteAction> Actions { get; init; } = [];
 
+    /// <summary>
+    /// Builds the note again – in the UI language of that moment – when the walk can (D15): set for the notes and questions of
+    /// the walk's own texts and arguments, null for a rejection whose reason was built elsewhere (it keeps its language until
+    /// the next note).
+    /// </summary>
+    internal Func<CardWalkNote>? Rebuild { get; init; }
+
     /// <summary>The kind and the key only: the text may hold a card value or a name (rule 1).</summary>
     public override string ToString() => $"CardWalkNote {{ Kind = {Kind}, Key = {Key} }}";
 }

@@ -444,9 +444,9 @@ public sealed class CardAssignmentCheckScanTests
     public async Task ItSendsDecimal_SaysWhichCardNoLongerFits_AndTheFirstPersonWaitingIsCurrent(int dropped, string note)
     {
         // Decimal output, reversed, at a fixed width of 9: 10000000 and 10000001 read as hex fit (10 00 00 00 reversed is 16),
-        // read as decimal they do not (00 98 96 80 reversed is 2157352960 – 10 digits); 00000512 fits both ways (12 05 00 00
-        // reversed is 302317568, 00 00 02 00 reversed 131072). A card that goes is never unseen, and nobody is current only
-        // while nobody waits (D3, D6, D8).
+        // read as decimal they do not (00 98 96 80 reversed is 2157352960 – 10 digits); 00000512 fits both ways (read as hex,
+        // the bytes 00 00 05 12 reversed are 12 05 00 00 = 302317568; read as decimal, 00 00 02 00 reversed is 131072). A card
+        // that goes is never unseen, nor named by the Last line, and nobody is current only while nobody waits (D3, D6, D8).
         using var w = await CardWalkHarness.CreateAsync(people: c => [c.JanKowalski, c.LukaszWisniewski], settings: s =>
         {
             s.Format.OutputEncoding = CardOutputEncoding.Decimal;
@@ -469,6 +469,37 @@ public sealed class CardAssignmentCheckScanTests
         Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
         Assert.Same(dropped == 2 ? w.Jan : w.Lukasz, w.Walk.CurrentRow);
         Assert.Equal(CardInputEncoding.Decimal, w.Settings.Format.InputEncoding);
+
+        // The Last line named Łukasz's card: it names the person now, never the card that went.
+        Assert.Equal("Last: the card of Łukasz Wiśniewski (2 of 2) was removed", w.Walk.LastText);
+        Assert.Same(w.Lukasz, w.Walk.LastRow);
+    }
+
+    [Fact]
+    public async Task ItSendsDecimal_ChangesTheRows_BeforeTheSaveIsAwaited()
+    {
+        // The store holds the save as a slow disk would: the rows must already be read as decimal while it is awaited, so a
+        // line scanned meanwhile is taken next to cards of one format only (D6, as every format change, D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("12345678");
+        w.Scan("23456789");
+        Assert.NotNull(w.Walk.Question);
+        var save = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        w.Harness.Settings.HeldSave = save;
+
+        var answering = w.Walk.SendsDecimalCommand.ExecuteAsync(null);
+
+        Assert.False(answering.IsCompleted);
+        Assert.Equal("00BC614E", w.Jan.Scan?.Value);
+        Assert.Equal("0165EC15", w.Lukasz.Scan?.Value);
+        Assert.Null(w.Walk.Question);
+        Assert.Equal(CardInputEncoding.Decimal, w.Settings.Format.InputEncoding);
+        w.Harness.Settings.HeldSave = null;
+        save.SetResult();
+        await answering.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal("00BC614E", w.Jan.Scan?.Value);
+        Assert.Equal("0165EC15", w.Lukasz.Scan?.Value);
     }
 
     [Fact]

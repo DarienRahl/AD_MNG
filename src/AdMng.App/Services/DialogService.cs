@@ -104,13 +104,20 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
     public async Task<ConfirmAnswer> ConfirmWithAlternativeAsync(string title, string message, string alternative, bool destructive)
     {
         var dialog = MessageDialogViewModel.ConfirmationWithAlternative(title, message, alternative, destructive, _localizer);
-        if (!await ShowMessageAsync(dialog).ConfigureAwait(true))
-        {
-            return ConfirmAnswer.No;
-        }
-
-        return dialog.Answer == CloseAnswer.CloseAndContinue ? ConfirmAnswer.Alternative : ConfirmAnswer.Yes;
+        return ConfirmAnswerOf(await ShowMessageAsync(dialog).ConfigureAwait(true), dialog.Answer);
     }
+
+    /// <summary>
+    /// The answer of a confirmation with an alternative (<see cref="MessageDialogViewModel.ConfirmationWithAlternative"/>):
+    /// No unless a confirming button closed it (No, Esc, Enter and the title bar's close button), its third button the
+    /// alternative, else Yes.
+    /// </summary>
+    /// <param name="confirmed">A confirming button closed the dialog (its result is true).</param>
+    /// <param name="answer">Which one: the third button is <see cref="CloseAnswer.CloseAndContinue"/>.</param>
+    internal static ConfirmAnswer ConfirmAnswerOf(bool confirmed, CloseAnswer answer) =>
+        !confirmed ? ConfirmAnswer.No
+        : answer == CloseAnswer.CloseAndContinue ? ConfirmAnswer.Alternative
+        : ConfirmAnswer.Yes;
 
     public Task<bool> ConfirmTypedAsync(string title, string message, string expectedText) =>
         ShowMessageAsync(MessageDialogViewModel.TypedConfirmation(title, message, expectedText, _localizer));

@@ -122,6 +122,40 @@ public sealed class CardAssignmentIndexTests
     }
 
     [Fact]
+    public async Task ALateConflict_AndTheInUseNote_FollowTheLanguage()
+    {
+        // Paweł holds card A, Żaneta card B: A is a late conflict of Jan, B the In use note of Łukasz.
+        using var w = await CardWalkHarness.CreateAsync(
+            seed: h =>
+            {
+                PawelHoldsCardA(h);
+                CardWalkHarness.Cards(h, h.Company.ZanetaSzymanska, CardB);
+            },
+            initialize: false);
+        using (var held = new HeldDirectoryCall(w.Session, IsIndexRead))
+        {
+            await w.Walk.InitializeAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+            await held.Reached.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+            w.Scan(CardA);
+            held.Release();
+            await w.IndexReadAsync();
+        }
+
+        w.Scan(CardB);
+        Assert.Equal(CardRowState.InUse, w.Lukasz.State);
+        Assert.Equal(L.Cards.InUseNote, w.Walk.Note?.Key);
+        var conflict = Assert.Single(w.Walk.LateConflicts);
+
+        w.Harness.Localizer.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("pl-PL"));
+
+        // The conflict is the same one (Go to row, Dismiss), in the new language.
+        var rebuilt = Assert.Single(w.Walk.LateConflicts);
+        Assert.Same(conflict.Row, rebuilt.Row);
+        Assert.Equal("Karta osoby Jan Kowalski (wiersz 1) jest już przypisana do: Paweł Lewandowski", rebuilt.Text);
+        Assert.StartsWith("Ta karta jest przypisana do: Żaneta Szymańska (serialNumber, zapisana jako 0BB2C3D4 – ", w.Walk.Note?.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AFailedIndexRead_GivesNotChecked_AndRetryChecksAgain()
     {
         using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA, initialize: false);
@@ -274,7 +308,7 @@ public sealed class CardAssignmentIndexTests
                 throw new DirectoryException(DirectoryErrorKind.ServerUnavailable, "The server is down.");
             }
         };
-        var ui = new QueuedSynchronizationContext();
+        using var ui = new QueuedSynchronizationContext();
         var initializing = ui.Start(w.Walk.InitializeAsync);
         failing.Set();
         Assert.True(ui.WaitForCallback(CardWalkHarness.Limit));

@@ -117,6 +117,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private readonly HashSet<int> _cardsInFlight = [];
     private bool _cardsExecuted;
 
+    // Cards mode (D14): the rows whose last card plan was a no-op - the person already holds the card in the directory - with
+    // the attribute and the value that plan checked. Nothing is lost by closing while the row still has that card for that
+    // attribute.
+    private readonly Dictionary<int, (string Attribute, string Value)> _cardsHeld = [];
+
     // Whether Result came from operations that generate passwords. Captured when the results are shown: the planned
     // operations change with Undo, Back + Preview or Retry while Result still holds the generated passwords.
     private bool _resultHasGeneratedPasswords;
@@ -1093,6 +1098,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
             _cardsWritten.Clear();
             _cardsInFlight.Clear();
+            _cardsHeld.Clear();
 
             foreach (var obj in _previewObjects)
             {
@@ -1535,11 +1541,13 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>
     /// Cards mode: the scanned cards the window has not written and is not writing (D14) – the walk's cards to write
-    /// (<see cref="CardAssignmentViewModel.CardsToWrite"/>) without the rows an execution wrote (and no undo took back) and
-    /// those of the plan being executed.
+    /// (<see cref="CardAssignmentViewModel.CardsToWrite"/>) without the rows an execution wrote (and no undo took back), those
+    /// of the plan being executed, and those whose last plan found the card in the directory already (a no-op).
     /// </summary>
     private IReadOnlyList<CardPersonRowViewModel> CardsNotWritten() =>
-        Cards is { } walk ? [.. walk.CardsToWrite.Where(r => !_cardsWritten.Contains(r.Number) && !_cardsInFlight.Contains(r.Number))] : [];
+        Cards is { } walk
+            ? [.. walk.CardsToWrite.Where(r => !_cardsWritten.Contains(r.Number) && !_cardsInFlight.Contains(r.Number) && !IsHeld(r, walk.Attribute))]
+            : [];
 
     /// <summary>
     /// Writes the cards not written (<see cref="CardsNotWritten"/>) to a CSV file the operator chooses: name, login and the card
@@ -1570,14 +1578,50 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             .ConfigureAwait(true);
     }
 
-    /// <summary>Plans the cards of the walk (Cards mode, D13) in the window's session, with the uniqueness check of the cards.</summary>
+    /// <summary>
+    /// Plans the cards of the walk (Cards mode, D13) in the window's session, with the uniqueness check of the cards, and notes
+    /// which of its rows the directory already holds (<see cref="NoteHeldCards"/>).
+    /// </summary>
     private async Task<ChangePlan> PlanCardsAsync(ValueAssignmentRequest request, IProgress<int> progress, CancellationToken cancellationToken)
     {
         var session = RequireSession();
         var options = new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism };
         var planner = _engines.ValueAssignment;
-        return await Task.Run(() => planner.PlanAsync(session, request, options, progress, cancellationToken), cancellationToken).ConfigureAwait(true);
+        var plan = await Task.Run(() => planner.PlanAsync(session, request, options, progress, cancellationToken), cancellationToken).ConfigureAwait(true);
+        cancellationToken.ThrowIfCancellationRequested();
+        NoteHeldCards(request, plan);
+        return plan;
     }
+
+    /// <summary>
+    /// The rows of a card plan that are a no-op (D13: the person already holds the card, in any format) are not cards the window
+    /// has yet to write (D14), as long as the row keeps that card for that attribute; any other outcome of a later plan of the row
+    /// counts it again.
+    /// </summary>
+    private void NoteHeldCards(ValueAssignmentRequest request, ChangePlan plan)
+    {
+        var objects = plan.Objects.Where(o => o.SourceRow is not null).GroupBy(o => o.SourceRow!.Value).ToDictionary(g => g.Key, g => g.First());
+        foreach (var assignment in request.Assignments)
+        {
+            if (objects.TryGetValue(assignment.SourceRow, out var obj) && !obj.HasErrors && obj.IsNoOp)
+            {
+                _cardsHeld[assignment.SourceRow] = (request.Attribute, assignment.Value);
+            }
+            else
+            {
+                _cardsHeld.Remove(assignment.SourceRow);
+            }
+        }
+
+        ExportCardListCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>The directory holds the row's card for the walk's attribute, as the row's last card plan found (D14).</summary>
+    private bool IsHeld(CardPersonRowViewModel row, string attribute) =>
+        _cardsHeld.TryGetValue(row.Number, out var held)
+        && row.Scan is { } scan
+        && string.Equals(held.Value, scan.Value, StringComparison.Ordinal)
+        && string.Equals(held.Attribute, attribute, StringComparison.OrdinalIgnoreCase);
 
     private void OnBulkCreateChanged(object? sender, EventArgs e)
     {

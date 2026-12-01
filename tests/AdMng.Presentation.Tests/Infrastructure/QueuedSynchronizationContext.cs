@@ -6,14 +6,11 @@ namespace AdMng.Presentation.Tests.Infrastructure;
 /// A UI thread the test pumps by hand: what a view model awaits under it comes back as a queued callback, as on the WPF
 /// dispatcher, and runs only when the test says so. So a test can let a background call finish, act on the view model while
 /// its continuation waits in the queue (the order in which a failed read and a notice already queued on the UI thread meet),
-/// and then let the continuation run.
+/// and then let the continuation run. Dispose it when the test ends (<c>using var</c>).
 /// </summary>
-internal sealed class QueuedSynchronizationContext : SynchronizationContext
+internal sealed class QueuedSynchronizationContext : SynchronizationContext, IDisposable
 {
     private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
-
-    /// <summary>The callbacks queued and not run yet.</summary>
-    public int Count => _queue.Count;
 
     public override void Post(SendOrPostCallback d, object? state)
     {
@@ -74,4 +71,6 @@ internal sealed class QueuedSynchronizationContext : SynchronizationContext
             SetSynchronizationContext(previous);
         }
     }
+
+    public void Dispose() => _queue.Dispose();
 }

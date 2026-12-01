@@ -172,6 +172,65 @@ public sealed class CardAssignmentViewModelTests
     }
 
     [Fact]
+    public async Task TheLastLine_NamesNoCardThatWasRemoved()
+    {
+        // Remove card is no step of Undo last scan (D3): the step stays, its person holds no card – the line says so and never
+        // names the removed card's value.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        Assert.Equal("Last: 04A1B2C3 → Jan Kowalski (1 of 4)", w.Walk.LastText);
+        var raised = new List<string?>();
+        w.Walk.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        w.Walk.RemoveCardCommand.Execute(w.Jan);
+
+        Assert.Contains(nameof(CardAssignmentViewModel.LastText), raised);
+        Assert.Equal("Last: the card of Jan Kowalski (1 of 4) was removed", w.Walk.LastText);
+        Assert.DoesNotContain(CardA, w.Walk.LastText, StringComparison.Ordinal);
+        Assert.Same(w.Jan, w.Walk.LastRow);
+        Assert.True(w.Walk.UndoLastScanCommand.CanExecute(null));
+
+        // A new card for Jan is the newest step, and the line names it.
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Scan(CardB);
+        Assert.Equal("Last: 0BB2C3D4 → Jan Kowalski (1 of 4)", w.Walk.LastText);
+    }
+
+    [Fact]
+    public async Task UndoLastScan_ACardThatNoLongerFitsTheFormat_IsRemoved_AndTheNoteSaysWhichAndWhy()
+    {
+        // Apply checks the cards on the rows (D8), not the one Replace took off Jan: FFFFFFFF is 4294967295, 10 digits, so the
+        // fixed width of 9 does not hold it when Undo brings it back. It is removed – never silently: the note names it and the
+        // reason, with the rejection tone, as It sends decimal does (D6).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("FFFFFFFF");
+        w.Walk.PreviousCommand.Execute(null);
+        w.Scan(CardA);
+        w.Walk.ReplaceCommand.Execute(null);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.OutputEncoding = CardOutputEncoding.Decimal;
+        pane.Padding = CardDecimalPadding.Fixed;
+        pane.FixedWidth = 9;
+        Assert.Null(pane.Error);
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        Assert.Equal("077705923", w.Jan.Scan?.Value);
+
+        w.Walk.UndoLastScanCommand.Execute(null);
+
+        Assert.False(w.Jan.HasScan);
+        Assert.Equal(CardRowState.Waiting, w.Jan.State);
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+        Assert.Equal(CardNoteKind.Error, w.Walk.Note?.Kind);
+        Assert.Equal(L.Cards.UndoRemovedOne, w.Walk.Note?.Key);
+        Assert.Equal("The card of Jan Kowalski (row 1), brought back by Undo, was removed. 10 digits – the fixed width is 9", w.Walk.Note?.Text);
+        Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
+        Assert.Equal("Last: the card of Jan Kowalski (1 of 4) was removed", w.Walk.LastText);
+        Assert.Empty(w.Walk.BuildAssignmentRequest().Assignments);
+    }
+
+    [Fact]
     public async Task UndoLastScan_RestoresAReplacedScan()
     {
         using var w = await CardWalkHarness.CreateAsync();

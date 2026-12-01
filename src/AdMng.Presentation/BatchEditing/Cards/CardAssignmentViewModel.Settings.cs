@@ -349,11 +349,7 @@ public sealed partial class CardAssignmentViewModel
         for (var i = 0; i < _undo.Count; i++)
         {
             var entry = _undo[i];
-            _undo[i] = entry with
-            {
-                Rows = [.. entry.Rows.Select(r => (r.Row, ReadAsDecimal(r.Before, format)))],
-                Scan = entry.Scan is { DigitsOnly: true } assigned ? ReadAsDecimal(assigned, format, out _) ?? assigned : entry.Scan,
-            };
+            _undo[i] = entry with { Rows = [.. entry.Rows.Select(r => (r.Row, ReadAsDecimal(r.Before, format)))] };
         }
 
         if (_lastAccepted is { DigitsOnly: true } last)

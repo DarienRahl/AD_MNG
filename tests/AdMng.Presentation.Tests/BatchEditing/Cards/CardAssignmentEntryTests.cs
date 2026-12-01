@@ -2,6 +2,7 @@ using System.Globalization;
 using AdMng.Core.Batch;
 using AdMng.Core.Cards;
 using AdMng.Presentation.BatchEditing.Cards;
+using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Tests.GroupPolicy;
@@ -414,6 +415,106 @@ public sealed class CardAssignmentEntryTests
     }
 
     [Fact]
+    public async Task ReadAgain_AfterTheSessionEnded_ReadsNothing_AndLeavesTheRowsAsTheyWere()
+    {
+        // Back from the results calls ReadAgainAsync (D14): once the session ended, it returns at once – no row Checking…, no
+        // directory call, no index held again (D12), no working status line.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.EndSession();
+        var operations = w.Session.Operations.Count;
+
+        await w.Walk.ReadAgainAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        await w.IndexReadAsync();
+
+        Assert.Equal(operations, w.Session.Operations.Count);
+        Assert.Equal(CardRowState.Scanned, w.Jan.State);
+        Assert.DoesNotContain(w.Walk.Rows, r => r.State == CardRowState.Checking);
+        Assert.True(w.Walk.ArePeopleRead);
+        Assert.False(w.Walk.IsReadingPeople);
+        Assert.False(w.Walk.HasIndex);
+        Assert.Equal(CardIndexState.Ready, w.Walk.IndexState);
+        Assert.False(w.Walk.Status.IsWorking);
+        Assert.Equal(L.Cards.SessionEndedNote, w.Walk.Note?.Key);
+    }
+
+    [Fact]
+    public async Task ReadAgain_AfterDispose_ReadsNothing()
+    {
+        var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Dispose();
+        var operations = w.Session.Operations.Count;
+
+        await w.Walk.ReadAgainAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        await w.IndexReadAsync();
+
+        Assert.Equal(operations, w.Session.Operations.Count);
+        Assert.False(w.Walk.HasIndex);
+        Assert.False(w.Walk.Status.IsWorking);
+    }
+
+    [Fact]
+    public async Task TheWalk_FollowsTheLanguage()
+    {
+        // As the bulk creation wizard (D15): the rows, the notes and questions the walk can build again, the late conflicts,
+        // the status line's summary, the titles and the ready note follow a change of the UI language.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Scan(CardA);
+        Assert.Equal("Same card again – ignored", w.Walk.Note?.Text);
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Scan(CardB);
+        Assert.Equal(["Replace", "Keep"], w.Walk.Question!.Actions.Select(a => a.Label));
+        var rowRaised = new List<string?>();
+        w.Jan.PropertyChanged += (_, e) => rowRaised.Add(e.PropertyName);
+        var raised = new List<string?>();
+        w.Walk.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        w.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
+
+        Assert.Contains(nameof(CardPersonRowViewModel.StateText), rowRaised);
+        Assert.Contains(nameof(CardPersonRowViewModel.MarkerTexts), rowRaised);
+        Assert.Equal("Zeskanowano", w.Jan.StateText);
+        Assert.Equal(L.Cards.ReplaceQuestion, w.Walk.Question!.Key);
+        Assert.Equal(w.Harness.Localizer.Format(L.Cards.ReplaceQuestion, "Jan Kowalski", CardA, CardB), w.Walk.Question.Text);
+        Assert.Equal(["Zastąp", "Zostaw"], w.Walk.Question.Actions.Select(a => a.Label));
+        Assert.Same(w.Walk.ReplaceCommand, w.Walk.Question.Actions[0].Command);
+        Assert.StartsWith("4 osoby: ", w.Walk.Status.Current.Message, StringComparison.Ordinal);
+        Assert.Contains(nameof(CardAssignmentViewModel.ReadyText), raised);
+        Assert.Contains(nameof(CardAssignmentViewModel.LastText), raised);
+        Assert.Contains(nameof(CardAssignmentViewModel.WindowTitle), raised);
+        Assert.Contains(nameof(CardAssignmentViewModel.ChangeTitle), raised);
+        Assert.Equal("Przypisywanie kart – 4 osoby", w.Walk.WindowTitle);
+
+        // Keep, then a repeated read: the quiet note is the walk's own, in the new language.
+        w.Walk.KeepCommand.Execute(null);
+        w.Scan(CardA);
+        Assert.Equal("Ta sama karta ponownie – pominięto", w.Walk.Note?.Text);
+        w.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+        Assert.Equal("Same card again – ignored", w.Walk.Note?.Text);
+        Assert.Equal("Scanned", w.Jan.StateText);
+    }
+
+    [Fact]
+    public async Task TheWalk_LetsGoOfTheLanguageWhenDisposed()
+    {
+        // The localizer is application-wide: the walk (inside a scoped window) unsubscribes in Dispose (CLAUDE.md, scoped DI).
+        using var w = await CardWalkHarness.CreateAsync(initialize: false);
+        var h = w.Harness;
+        var localizer = new SubscriberCountingLocalizer(h.Localizer);
+        var services = new DialogServices(
+            h.Sessions, localizer, h.Dispatcher, h.Settings, h.Errors, h.Changes, h.Time, h.Dialogs, h.Files, h.Clipboard, h.Notifications,
+            h.Coordinator, h.Activities, h.Lists, h.Regional);
+        var walk = new CardAssignmentViewModel(services, new CardAssignmentRequest([h.Company.JanKowalski]));
+        Assert.Equal(1, localizer.Subscribers);
+
+        walk.Dispose();
+
+        Assert.Equal(0, localizer.Subscribers);
+    }
+
+    [Fact]
     public async Task Dispose_DropsTheRowsAndTheirValues()
     {
         var w = await CardWalkHarness.CreateAsync();
@@ -457,5 +558,36 @@ public sealed class CardAssignmentEntryTests
         Assert.All(texts, t => Assert.DoesNotContain(CardA, t, StringComparison.Ordinal));
         Assert.All(texts, t => Assert.DoesNotContain("Paweł", t, StringComparison.Ordinal));
         Assert.All(texts, t => Assert.DoesNotContain("3283263748", t, StringComparison.Ordinal));
+    }
+
+    /// <summary>A localizer that counts the handlers of <see cref="ILocalizer.CultureChanged"/> (subscribe and unsubscribe).</summary>
+    private sealed class SubscriberCountingLocalizer(ILocalizer inner) : ILocalizer
+    {
+        public int Subscribers { get; private set; }
+
+        public CultureInfo Culture => inner.Culture;
+
+        public string this[string key] => inner[key];
+
+        public event EventHandler? CultureChanged
+        {
+            add
+            {
+                Subscribers++;
+                inner.CultureChanged += value;
+            }
+
+            remove
+            {
+                Subscribers--;
+                inner.CultureChanged -= value;
+            }
+        }
+
+        public string Format(string key, params object?[] args) => inner.Format(key, args);
+
+        public bool Contains(string key) => inner.Contains(key);
+
+        public void SetCulture(CultureInfo culture) => inner.SetCulture(culture);
     }
 }

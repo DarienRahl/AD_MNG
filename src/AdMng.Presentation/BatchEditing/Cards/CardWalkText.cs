@@ -197,6 +197,22 @@ public static class CardWalkText
         return localizer.Format(DecimalRemovedKey(count), count, name, number, reason);
     }
 
+    /// <summary>The key of <see cref="UndoRemoved"/> for <paramref name="count"/> cards (its plural form).</summary>
+    public static string UndoRemovedKey(int count) =>
+        CorrespondenceText.PluralKey(count, L.Cards.UndoRemovedOne, L.Cards.UndoRemovedFew, L.Cards.UndoRemovedMany);
+
+    /// <summary>
+    /// The cards <em>Undo last scan</em> brought back and removed because they no longer fit the current format (D3, D8): "The
+    /// card of Jan Kowalski (row 1), brought back by Undo, was removed. 10 digits – the fixed width is 9", or "2 cards brought
+    /// back by Undo were removed – the first is the card of …"; <paramref name="name"/>, <paramref name="number"/> and
+    /// <paramref name="reason"/> are those of the first.
+    /// </summary>
+    public static string UndoRemoved(ILocalizer localizer, int count, string name, int number, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+        return localizer.Format(UndoRemovedKey(count), count, name, number, reason);
+    }
+
     /// <summary>
     /// The <em>In use</em> note (D12): "This card is assigned to Anna Nowak (serialNumber, stored as 3283263748 – decimal,
     /// reversed)".

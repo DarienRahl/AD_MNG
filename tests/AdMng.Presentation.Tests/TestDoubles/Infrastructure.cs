@@ -330,6 +330,12 @@ internal sealed class InMemorySettingsStore : ISettingsStore
 
     public int SaveCount { get; private set; }
 
+    /// <summary>
+    /// When set, a save changes <see cref="Current"/> at once and completes only with this task – a slow disk: the caller's
+    /// code after <c>await UpdateAsync</c> waits until the test completes it.
+    /// </summary>
+    public TaskCompletionSource? HeldSave { get; set; }
+
     public event EventHandler? Changed;
 
     public Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -340,7 +346,7 @@ internal sealed class InMemorySettingsStore : ISettingsStore
         Current.Normalize();
         SaveCount++;
         Changed?.Invoke(this, EventArgs.Empty);
-        return Task.CompletedTask;
+        return HeldSave?.Task ?? Task.CompletedTask;
     }
 }
 

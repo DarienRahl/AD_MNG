@@ -87,8 +87,7 @@ public sealed partial class CardAssignmentViewModel
         _pendingMove = null;
         if (otherWindowTitle is null)
         {
-            var key = IsShown ? L.Cards.StrayNotReady : L.Cards.StrayOnPreview;
-            Note = new CardWalkNote(CardNoteKind.Attention, key, _localizer[key]);
+            Note = KeyNote(CardNoteKind.Attention, IsShown ? L.Cards.StrayNotReady : L.Cards.StrayOnPreview);
         }
         else
         {
@@ -99,10 +98,10 @@ public sealed partial class CardAssignmentViewModel
                 CardStrayOutcome.ListSelection => L.Cards.StrayListSelection,
                 _ => L.Cards.StrayCheckWindow,
             };
-            Note = new CardWalkNote(
+            Note = Rebuildable(() => new CardWalkNote(
                 CardNoteKind.Attention,
                 L.Cards.StrayOtherWindow,
-                $"{_localizer.Format(L.Cards.StrayOtherWindow, otherWindowTitle)}. {_localizer[restored]}");
+                $"{_localizer.Format(L.Cards.StrayOtherWindow, otherWindowTitle)}. {_localizer[restored]}"));
         }
 
         Play(ScanTone.Attention);
@@ -121,10 +120,10 @@ public sealed partial class CardAssignmentViewModel
         }
 
         _pendingMove = null;
-        Note = new CardWalkNote(CardNoteKind.Attention, L.Cards.NoLineEnd, _localizer[L.Cards.NoLineEnd])
+        Note = Rebuildable(() => new CardWalkNote(CardNoteKind.Attention, L.Cards.NoLineEnd, _localizer[L.Cards.NoLineEnd])
         {
             Actions = [new CardNoteAction(_localizer[L.Cards.EndLinesAfterPause], EndLinesAfterPauseCommand)],
-        };
+        });
         Play(ScanTone.Attention);
         Refresh();
     }
@@ -202,7 +201,7 @@ public sealed partial class CardAssignmentViewModel
 
         if (IsSessionEnded)
         {
-            Reject(new CardWalkNote(CardNoteKind.Attention, L.Cards.SessionEndedNote, _localizer[L.Cards.SessionEndedNote]));
+            Reject(KeyNote(CardNoteKind.Attention, L.Cards.SessionEndedNote));
             return LineResult.Rejected;
         }
 
@@ -231,7 +230,7 @@ public sealed partial class CardAssignmentViewModel
         // question is pending; any other line clears the memory, a rejected one included (D3).
         if (IsRepeat(raw, scan))
         {
-            Note = new CardWalkNote(CardNoteKind.Info, L.Cards.RepeatedRead, _localizer[L.Cards.RepeatedRead]);
+            Note = KeyNote(CardNoteKind.Info, L.Cards.RepeatedRead);
             Refresh();
             return LineResult.Ignored;
         }
@@ -266,27 +265,29 @@ public sealed partial class CardAssignmentViewModel
         if (Rows.FirstOrDefault(r => !ReferenceEquals(r, row) && r.Scan is { } other && SameCard(other.Value, scan.Value)) is { } holder)
         {
             _pendingMove = new PendingMove(holder, row, scan);
-            Reject(new CardWalkNote(CardNoteKind.Error, L.Cards.AlreadyScannedFor, _localizer.Format(L.Cards.AlreadyScannedFor, holder.Name))
+            var holderName = holder.Name;
+            Reject(Rebuildable(() => new CardWalkNote(CardNoteKind.Error, L.Cards.AlreadyScannedFor, _localizer.Format(L.Cards.AlreadyScannedFor, holderName))
             {
                 Actions = [new CardNoteAction(_localizer[L.Cards.MoveItHere], MoveItHereCommand)],
-            });
+            }));
             return LineResult.Rejected;
         }
 
         if (row.Scan is { } earlier)
         {
             _pendingReplace = new PendingReplace(row, scan);
-            Question = new CardWalkNote(
+            var (name, earlierValue, heldValue) = (row.Name, earlier.Value, scan.Value);
+            Question = Rebuildable(() => new CardWalkNote(
                 CardNoteKind.Attention,
                 L.Cards.ReplaceQuestion,
-                _localizer.Format(L.Cards.ReplaceQuestion, row.Name, earlier.Value, scan.Value))
+                _localizer.Format(L.Cards.ReplaceQuestion, name, earlierValue, heldValue))
             {
                 Actions =
                 [
                     new CardNoteAction(_localizer[L.Cards.Replace], ReplaceCommand),
                     new CardNoteAction(_localizer[L.Cards.Keep], KeepCommand),
                 ],
-            };
+            });
             Note = null;
             Play(ScanTone.Attention);
             Refresh();
@@ -314,7 +315,7 @@ public sealed partial class CardAssignmentViewModel
     private void Assign(CardPersonRowViewModel row, CardScan scan, bool replaced, CardPersonRowViewModel? from)
     {
         CardPersonRowViewModel[] touched = from is null ? [row] : [from, row];
-        _undo.Add(new CardUndoEntry([.. touched.Select(r => (r, r.Capture()))], row, scan));
+        _undo.Add(new CardUndoEntry([.. touched.Select(r => (r, r.Capture()))], row));
         from?.RemoveCard();
         var check = CheckOf(row, scan.Value);
         row.Assign(scan, check, replaced, from?.Name);
@@ -335,31 +336,30 @@ public sealed partial class CardAssignmentViewModel
         var tone = ScanTone.Accepted;
         if (row.State == CardRowState.InUse && row.Check.Holder is { } holder)
         {
-            Note = new CardWalkNote(CardNoteKind.Error, L.Cards.InUseNote, InUseText(holder));
+            Note = Rebuildable(() => new CardWalkNote(CardNoteKind.Error, L.Cards.InUseNote, InUseText(holder)));
             tone = ScanTone.Attention;
         }
         else if (findings.Where(f => f.Issue != CardLineIssue.DigitsOnlyQuestion).ToList() is { Count: > 0 } notes)
         {
-            Note = new CardWalkNote(CardNoteKind.Attention, CardWalkText.LineIssueKey(notes[0].Issue), string.Join(" · ", notes.Select(FindingText)));
+            Note = Rebuildable(() => new CardWalkNote(CardNoteKind.Attention, CardWalkText.LineIssueKey(notes[0].Issue), string.Join(" · ", notes.Select(FindingText))));
         }
         else if (scan.DigitsOnly)
         {
-            var key = DisplayNames.IssueKey(CardIssueCodes.DigitsOnly);
-            Note = new CardWalkNote(CardNoteKind.Attention, key, _localizer[key]);
+            Note = KeyNote(CardNoteKind.Attention, DisplayNames.IssueKey(CardIssueCodes.DigitsOnly));
         }
 
         if (findings.Any(f => f.Issue == CardLineIssue.DigitsOnlyQuestion))
         {
             _digitsQuestion = true;
             var key = CardWalkText.LineIssueKey(CardLineIssue.DigitsOnlyQuestion);
-            Question = new CardWalkNote(CardNoteKind.Attention, key, _localizer[key])
+            Question = Rebuildable(() => new CardWalkNote(CardNoteKind.Attention, key, _localizer[key])
             {
                 Actions =
                 [
                     new CardNoteAction(_localizer[L.Cards.SendsDecimal], SendsDecimalCommand),
                     new CardNoteAction(_localizer[L.Cards.SendsHex], SendsHexCommand),
                 ],
-            };
+            });
             tone = ScanTone.Attention;
         }
 
@@ -472,7 +472,13 @@ public sealed partial class CardAssignmentViewModel
         Refresh();
     }
 
-    private CardWalkNote ErrorNote(string key) => new(CardNoteKind.Error, key, _localizer[key]);
+    private CardWalkNote ErrorNote(string key) => KeyNote(CardNoteKind.Error, key);
+
+    /// <summary>A note of one text of the walk, said again in a new UI language (D15).</summary>
+    private CardWalkNote KeyNote(CardNoteKind kind, string key) => Rebuildable(() => new CardWalkNote(kind, key, _localizer[key]));
+
+    /// <summary>A note built by <paramref name="build"/>, which is kept with it to build it again in a new UI language (D15).</summary>
+    private static CardWalkNote Rebuildable(Func<CardWalkNote> build) => build() with { Rebuild = build };
 
     /// <summary>The tone (when <em>Sounds</em> is on) and its visual twin (always, D4).</summary>
     private void Play(ScanTone tone)
@@ -548,7 +554,9 @@ public sealed partial class CardAssignmentViewModel
 
     /// <summary>
     /// <em>Undo last scan</em> (Ctrl+Z): the last assigned card goes and the rows it touched are restored (a replaced or moved
-    /// card included), checked again and shown in the current format; that person is current again (D3).
+    /// card included), checked again and shown in the current format; that person is current again (D3). A restored card that
+    /// no longer fits the current format (an <em>Apply</em> checked the cards on the rows, not this one) is removed, and the note
+    /// names it and the reason with the rejection tone – as <em>It sends decimal</em> does (D6, D8).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanUndoLastScan))]
     private void UndoLastScan()
@@ -566,6 +574,7 @@ public sealed partial class CardAssignmentViewModel
         }
 
         var format = CardSettings.Format;
+        var removed = new List<(CardPersonRowViewModel Row, string Reason)>();
         foreach (var (row, _) in entry.Rows)
         {
             if (row.Scan is not { } scan)
@@ -582,6 +591,8 @@ public sealed partial class CardAssignmentViewModel
             else
             {
                 row.RemoveCard();
+                _lateCandidates.Remove(row);
+                removed.Add((row, rendered.Rejection?.Text ?? string.Empty));
             }
         }
 
@@ -599,6 +610,15 @@ public sealed partial class CardAssignmentViewModel
         }
 
         SetCurrent(entry.Target);
+        if (removed.OrderBy(r => r.Row.Index).ToList() is [var (first, reason), ..] gone)
+        {
+            Reject(new CardWalkNote(
+                CardNoteKind.Error,
+                CardWalkText.UndoRemovedKey(gone.Count),
+                CardWalkText.UndoRemoved(_localizer, gone.Count, first.Name, first.Number, reason)));
+            return;
+        }
+
         Refresh();
     }
 

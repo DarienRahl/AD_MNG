@@ -1,11 +1,12 @@
 # Phase 3 – assigning RFID cards to users (design)
 
 State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on), unit
-2b (the walk view model, `CardAssignmentViewModel`) and unit 3 (the walk inside the batch editor) built on 2026-12-01; units
-4–5 not yet. Written on 2026-11-30 against 0.16.1
+2b (the walk view model, `CardAssignmentViewModel`), unit 3 (the walk inside the batch editor) and a carry-over unit (the
+nits the verifiers of units 2b and 3 left) built on 2026-12-01; units 4–5 not yet. Written on 2026-11-30 against 0.16.1
 (`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in
 this note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open,
-the decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)* or *As built (unit 3)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+the decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)*, *As built (unit 3)* or *As built
+(carry-over)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
 [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
 and GPOs, so the note does not use it.
 
@@ -185,9 +186,15 @@ failed, *Undo* is the rollback plan of every mode, the walk's `IsShown` follows 
   question is pending, the settings pane, the check scan and the typed entry do not open, so the Replace question never
   holds a card across a change of format; *Replace* and *Move it here* still render the held card again in the current
   format before they assign it. *Remove card* is not a step of *Undo last scan*. *Undo* re-renders every restored
-  scan in the current format and checks it against the index again; a scan that no longer renders is dropped. The Last line
+  scan in the current format and checks it against the index again; a scan that no longer renders is removed, and the note
+  names it and the reason with the rejection tone, as *It sends decimal* does (D6; *As built (carry-over):* *The card of
+  Jan Kowalski (row 1), brought back by Undo, was removed. 10 digits – the fixed width is 9*, `Cards.UndoRemoved*` with the
+  plural forms; before, it was dropped silently). The Last line
   is the newest step of the undo stack (after Undo, the one before; none when the stack is empty), and its row stays
-  `IsHighlighted` until the next scan – the view makes the highlight brief. Late conflicts are announced only for rows
+  `IsHighlighted` until the next scan – the view makes the highlight brief. *As built (carry-over):* when the person of that
+  step holds no card any more (*Remove card*, *It sends decimal*, an Undo that removed it), the line names the person and
+  that the card was removed (*Last: the card of Jan Kowalski (1 of 4) was removed*), never the removed card; the step keeps
+  no card of its own. Late conflicts are announced only for rows
   scanned while the index was being read (`LateConflicts`, one note per row, *Go to row* selects it); rows checked again
   after an *Apply* are not announced. *Previous person* takes the row before the current one, or the last row when nobody
   is current. While the people (or, after another attribute, their values) are read again, `ArePeopleRead` is false and a
@@ -370,7 +377,8 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading) and the last
   card of the repeated-read memory; a typed number is never digits-only (D4) and stays as typed. *As built (fix round 5):*
   the rows change before the save is awaited, as with every format change. A card on a row that, read as decimal, no
-  longer fits (a fixed width; D8: rejected, never cut) is removed and its row waits again: the note names the first such
+  longer fits (a fixed width; D8: rejected, never cut) is removed and its row is back as it was before the scan (*Waiting*,
+  *Has a card* or *Skipped*): the note names the first such
   card, the count when there are more and the reason (*2 cards, read as decimal, were removed – the first is the card of
   Jan Kowalski (row 1). 10 digits – the fixed width is 9*), the rejection tone plays, and when nobody was current the first
   person waiting is current (D3). The walk's *Remove prefix* / *Remove suffix* offer is the reader's whole affix the
@@ -732,7 +740,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   check, an *In use* holder included – fix round 3; also when the session ends while a settings save is awaited, and a
   read's failure with its Retry leaves the status line – fix round 4; a read of the people or of the cards that fails or
   is stopped and resumes only after the end, as when the DC dies, writes nothing – fix round 5), `ReadAgainAsync()` for
-  Back from the results, `ScannedCount` for the close question and `BuildAssignmentRequest()` (title, `CardUidKeyer`).
+  Back from the results, `ScannedCount` (the summary's count; unit 3's close question counts `CardsToWrite` instead) and
+  `BuildAssignmentRequest()` (title, `CardUidKeyer`).
   The export of the list, the close question and dropping the scans of executed rows after Back are unit 3 (the batch
   editor knows what was executed). For unit 3's export: when the session ends while an *Apply* of another attribute
   awaits the read of its values, `Attribute` is already the new one but `ArePeopleRead` stays false, and the rows keep the
@@ -749,13 +758,14 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
     succeeded or partly succeeded object; a succeeded undo puts them back, an undo of that undo takes them out again –
     fix round 1) and the rows of the plan being executed. So
     during an execution the question asks only about the cards outside its plan: *Close and continue in the background*
-    writes the others, and *Stop and close* leaves the cards it did not reach unwritten without the question – the D-A
+    leaves the others to the run, whose failures the connection reports, and *Stop and close* leaves the cards it did not
+    reach unwritten without the question – the D-A
     question named the run, and the stop is that answer. An undo has no rows in flight: until it ends its rows count as
     before it, so *Close and continue in the background* during an undo lets it take cards back without asking about them
     (the D-A question named the undo, and continuing it is that answer), and during an undo of an undo the question still
     counts the cards it writes again.
   - **The session ended during *Apply* of another attribute.** The walk keeps the attribute whose values the rows hold
-    (set when a read of the people ends). While it is not `Attribute`, *Already holds* is not trusted: the question counts
+    (set when a read of the people succeeds). While it is not `Attribute`, *Already holds* is not trusted: the question counts
     those cards, and the export lists them. The export has no column that depends on the values (no current values, state,
     *Keep the old card too* or markers), so nothing in it is judged against the old attribute.
   - ***Export the list…*** is a command of the batch editor (`ExportCardListCommand`). It is enabled whenever there are cards
@@ -770,6 +780,21 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
     them. Then `ReadAgainAsync()` runs. Back from a preview with no execution since reads nothing. After the session ended,
     Back changes no row, and the written rows stay out of the question and the export. The repeated-read memory is kept:
     the last card read, written or not, is still dropped quietly when it is read again before another card.
+- *As built (carry-over):*
+  - **No read after the end.** `ReadAgainAsync()` (and the first read) returns at once when the window closed or its session
+    ended: no row turns *Checking…*, nothing is read and no index is held again (D12) – Back's own guard is no longer the only
+    one.
+  - **A card the plan finds in the directory.** A row whose last card plan (Preview or *Retry failed*) was a no-op – the
+    person holds the card already (D13, *Already holds*), though the walk did not know, e.g. another operator wrote it
+    meanwhile – is no card not written: the question does not count it and the export leaves it out, as long as the row
+    keeps that card for that attribute. A later plan in which the row is a change, or an error, counts it again. The batch
+    editor keeps, per row number, the attribute and the value that plan checked (memory only, dropped by `Dispose`).
+  - **Close and continue, then No.** The window's own question comes before the run leaves the window (D-A): *No* at the
+    cards question, or *Export the list first* with the save cancelled, keeps the window and the run with it – its results
+    come back to the window.
+  - **The dialog.** `DialogService.ConfirmAnswerOf(confirmed, answer)` (App) is the mapping of
+    `ConfirmWithAlternativeAsync`: the third button *Alternative*, *Yes* *Yes*, anything else (*No*, Enter, Esc, the title
+    bar's close) *No*.
 
 **D15. Status line and announcements (V2).** The window keeps its one line.
 - **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is
@@ -795,6 +820,16 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   (done, total)`, `Cards.ReadingCards (count)` and the stopped and failed keys with a result code. A tone also raises
   `FeedbackGiven` (the flash) when *Sounds* is off. The photo is read with `GetAsync(thumbnailPhoto)` for the current and
   the next person waiting, cached for those two only, and handed to the UI thread through the dispatcher.
+- *As built (carry-over):* the walk follows `ILocalizer.CultureChanged` as the bulk creation wizard does, and unsubscribes in
+  `Dispose` (the localizer is application-wide, the window scoped). In the new language: the rows' texts, the notes and
+  questions built from the walk's own texts and arguments (a `CardWalkNote` keeps how to build itself again: the rejections
+  of the walk's state, the repeated read, the stray-scan, no-line-end and session-ended notes, *Already scanned for* with
+  *Move it here*, the *In use* note, the findings of the checks across scans, the *Digits only* note, and the Replace and
+  digits-only questions with their buttons), the late conflicts, the attribute choices, the settings pane's own texts
+  (Apply, the error, the notes, the example), a lasting stopped or failed read with its Retry, the summary and the titles. A
+  rejection whose reason was built for its line (parse, value rule, fixed width, the removal notes of *It sends decimal* and
+  *Undo*, the error of a read) keeps its language until the next note; the check scan and the settings pane's option lists
+  keep the language they opened in.
 
 **D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
 - **What it keeps:**
@@ -1002,7 +1037,27 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   *Already holds* and skipped rows are not counted. The session end keeps the rows and the export works; a session that ends
   during *Apply* of another attribute counts and exports under that attribute. D-A has its three answers (*Close and
   continue in the background* with a card outside the plan, *Stop and close*, *Don't close*), and `Dispose` drops the walk.
-  *Windows CI only:* `DialogWindowTests.TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline`.
+  Fix round 1 added `UndoOfTheUndo_PutsTheCardBack_AndItCountsAsWrittenAgain` and
+  `ExportTheList_AnnouncesItsState_DuringAndAfterAPartlyFailedExecution`. *Windows CI only:*
+  `DialogWindowTests.TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline` (the dialog of the close question).
+
+  *As built (carry-over):* the walk: `ReadAgain_AfterTheSessionEnded_ReadsNothing_AndLeavesTheRowsAsTheyWere`,
+  `ReadAgain_AfterDispose_ReadsNothing`, `TheWalk_FollowsTheLanguage`, `TheWalk_LetsGoOfTheLanguageWhenDisposed` (a localizer
+  that counts its handlers), `ALateConflict_AndTheInUseNote_FollowTheLanguage`, `TheLastLine_NamesNoCardThatWasRemoved`,
+  `UndoLastScan_ACardThatNoLongerFitsTheFormat_IsRemoved_AndTheNoteSaysWhichAndWhy`, the Last line after *It sends decimal*
+  removed a card, and `ItSendsDecimal_ChangesTheRows_BeforeTheSaveIsAwaited` (the in-memory settings store holds the save
+  with `HeldSave`). The batch editor: `ACardThePlanFindsInTheDirectory_IsNoCardNotWritten_UntilALaterPlanSaysOtherwise`,
+  `ExportTheList_AfterAnExecution_LeavesOutTheWrittenCards`, `BackAfterTheSessionEnded_ChangesNoRow`,
+  `RetryFailed_ThenUndo_TakesBackOnlyTheCardOfTheRetry`,
+  `ClosingDuringAnExecution_ContinueInTheBackground_ThenNoAtTheCardsQuestion_KeepsTheWindowAndItsRun` (*No*, and *Export the
+  list first* with the save cancelled), the undo of a first card asserted as a `Clear` of exactly the card (a value another
+  operator added survives), and the factory without `CardServices` asserted to give `SilentScanFeedback`. The tests-only
+  ones were seen failing against a broken copy of the code (the export of `CardsToWrite`, Back without its session guard,
+  an undo that does not flip the rows, the export alternative not awaited, the decimal rows changed after the save, a
+  rollback that is no `Clear`). *Windows CI only:* `DialogWindowTests.TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline`
+  now presses each button and closes the dialog by its title bar, and checks each answer through
+  `DialogService.ConfirmAnswerOf`, the mapping `ConfirmWithAlternativeAsync` uses (the third button → *Alternative*, *Yes* →
+  *Yes*, *No* – the default and cancel button, so Enter and Esc – and the title bar → *No*).
 
   The batch editor in Cards mode: preview → execute → results → retry the failed rows (`HeldDirectoryCall`) → undo; D-A
   with three answers (`BatchEditorStatusTests` pattern). Shell (unit 4): the command is enabled only with users, keeps
@@ -1100,6 +1155,12 @@ first `NEXT.md` paragraph.
   *Export the list…*); the close question with *Export the list first*.
 - *Tests:* the Cards-mode batch editor tests of 5 (preview → execute → results → retry → undo, D-A). `ConnectionLifetimes`
   gets no entry, because no scoped service is added. *Windows CI only:* nothing.
+- *As built (unit 3):* `CardBatchEditorTests` over `CardEditorHarness` (section 5), with the two tests of fix round 1
+  (`UndoOfTheUndo_PutsTheCardBack_AndItCountsAsWrittenAgain`, `ExportTheList_AnnouncesItsState_DuringAndAfterAPartlyFailedExecution`).
+  The App got one dialog method, so *Windows CI only:*
+  `DialogWindowTests.TheConfirmationWithAnAlternative_HasThreeButtons_EnterAndEscDecline`.
+- *As built (carry-over):* the nits of the verifiers of units 2b and 3, before the window is built: the tests of section 5,
+  `DialogService.ConfirmAnswerOf` (App) and its Windows-only test, nothing user-visible, so no `NEXT.md` paragraph.
 
 **Unit 4 – App: the card step, the keyboard and the guard.**
 - *Files:* the card step in `Views/BatchEditorWindow.xaml` (current person with photo, scan box, Last line, notes as
