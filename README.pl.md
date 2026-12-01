@@ -403,7 +403,7 @@ flowchart TB
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
 | 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; karta Adresy e-mail: ✅) |
-| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
+| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
@@ -712,10 +712,10 @@ wersję.
 ### Faza 4 – Kosz AD, widoki i raporty ⬜ (Kosz AD: 🟡)
 
 **Cel:** przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty
-na żywo i wiele domen.
+na żywo, wyciąganie wartości z całych OU i wiele domen.
 
 <details>
-<summary><b>Szczegóły fazy 4</b> – Kosz AD, widoki dla działów, kreator zapytań, raporty, wiele domen</summary>
+<summary><b>Szczegóły fazy 4</b> – Kosz AD, widoki dla działów, kreator zapytań, raporty, wyciąganie wartości z OU, wiele domen</summary>
 
 - 🟡 **Kosz AD (priorytet) – pierwsza wersja gotowa.** Okno *Kosz Active Directory* (menu Narzędzia, paleta poleceń,
   Ctrl+Shift+R): lista usuniętych obiektów czytana na żywo z `CN=Deleted Objects` (kontrolka Show Deleted, wyniki
@@ -744,6 +744,34 @@ na żywo i wiele domen.
   [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytkowników--u1a-u1b-u1c-u1d-u2-u4-i-u5-); konta z uprawnieniami
   ponad zwykłego użytkownika (grupy, delegowanie Kerberos, SPN, adminCount, brak preautentykacji, delegowania w ACL,
   uprawnienia lokalne z GPO) – zakładka *Uprawnienia* tego okna ([U4](#u4--uprawnienia-kont--u4a-u4b-i-u4c-)).
+- ⬜ **Wyciąganie wartości z całego OU (z podfolderami).** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
+  domeny w drzewie, zapisanego widoku i wyników wyszukiwania, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
+  wartości z wielu obiektów naraz i podaje je w formacie gotowym do wklejenia albo do pliku – bez pisania poleceń w oknie
+  PowerShell (dziś to samo daje `Get-AdmUser -SearchBase … | … | Join-String`) i bez zaznaczania wierszy na liście, jak
+  przy „Kopiuj jako…” ([Kopiowanie wartości](#kopiowanie-wartości-)).
+  - **Skąd:** OU tylko bezpośrednio albo razem ze wszystkimi podfolderami (poddrzewo), zapisany widok, członkowie grupy
+    (także zagnieżdżeni), zaznaczenie na liście.
+  - **Jakie obiekty:** użytkownicy, komputery, grupy, kontakty (jeden lub kilka typów); warunki: tylko włączone konta,
+    szybkie filtry (np. nieaktywne > N dni) i zapisane filtry z kreatora filtrów.
+  - **Co:** dowolny atrybut ze schematu z podpowiedziami najczęstszych (adres e-mail, UPN, login i `DOMENA\login`, nazwa
+    wyświetlana, telefony, numer pracownika, dział; dla komputerów nazwa DNS, system operacyjny, ostatnie logowanie) albo
+    kilka kolumn naraz; wartości puste i powtórzone są pomijane, a licznik mówi, ile ich było; atrybut wielowartościowy –
+    każda wartość osobno albo wszystkie w jednej komórce.
+  - **Format z podglądem na żywo:** lista rozdzielana `; ` do pola „Do” w Outlooku i Teams, po jednej w wierszu,
+    rozdzielana przecinkami albo własnym separatorem, w paczkach po N (pod limit odbiorców serwera poczty lub czatu),
+    tabela do Excela (tabulatory, z nagłówkami albo bez) i CSV (UTF-8, przecinek albo średnik dla Excela w polskich
+    ustawieniach, kolumna DN lub `sAMAccountName` jako klucz – gotowy do
+    [importu CSV](#import-csv-aktualizacja-istniejących-obiektów) programu i do innych systemów).
+  - **Dokąd:** schowek albo plik wskazany przez operatora, z ochroną przed formułami jak w eksporcie listy; wynik można
+    też otworzyć jako listę obiektów, przekazać do edycji zbiorczej albo użyć jako odbiorców wiadomości
+    ([U1](#u1--wiadomości-e-mail-do-użytkowników-smtp-)) i korespondencji
+    ([U5](#u5--korespondencja-outlook-i-zapytania-do-właścicieli-skrzynek-)). Ustawienia (zakres, typy, warunki,
+    atrybuty, format) zapisuje się jako przepis pod nazwą, np. „Adresy dydaktyków dla Outlooka” – tylko DN, filtr
+    i nazwy atrybutów, bez wartości.
+  - **Zasady:** odczyt na żywo z kontrolera okna, strumieniowany i z możliwością przerwania, filtr budowany bezpiecznie;
+    nic z katalogu nie trafia na dysk poza plikiem, o który prosi operator; wartości poufne (LAPS, klucze BitLocker,
+    atrybuty oznaczone w schemacie jako poufne) są niedostępne; dziennik sesji zapisuje tylko liczbę obiektów, nazwy
+    atrybutów i format.
 - ✅ Członkostwo bezpośrednie vs pełne (zagnieżdżone) na kartach *Członek grup* i *Członkowie*
   (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ raport efektywnego członkostwa wielu użytkowników.
 - 🟡 Wiele domen i lasów (✅ wiele domen w osobnych oknach i ✅ porównanie obiektu z obiektem w innym połączeniu –

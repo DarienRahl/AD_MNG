@@ -405,7 +405,7 @@ flowchart TB
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
 | 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; E-mail Addresses tab: ✅) |
-| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
+| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
@@ -717,11 +717,11 @@ A value is copied with one click or a shortcut – without selecting text in the
 
 ### Phase 4 – AD Recycle Bin, views and reports ⬜ (AD Recycle Bin: 🟡)
 
-**Goal:** browsing and restoring deleted objects, query builder, workspaces for departments, live reports and multiple
-domains.
+**Goal:** browsing and restoring deleted objects, query builder, workspaces for departments, live reports, extracting
+values from entire OUs and multiple domains.
 
 <details>
-<summary><b>Phase 4 details</b> – AD Recycle Bin, views for departments, query builder, reports, multiple domains</summary>
+<summary><b>Phase 4 details</b> – AD Recycle Bin, views for departments, query builder, reports, extracting values from OUs, multiple domains</summary>
 
 - 🟡 **AD Recycle Bin (priority) – first version ready.** The *AD Recycle Bin* window (Tools menu, command palette,
   Ctrl+Shift+R): list of deleted objects read live from `CN=Deleted Objects` (Show Deleted control, streamed results,
@@ -752,6 +752,34 @@ domains.
   [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u1d-u2-u4-and-u5-); accounts with rights
   beyond an ordinary user (groups, Kerberos delegation, SPN, adminCount, no preauthentication, delegations in ACLs,
   local rights from GPO) – the *Privileges* tab of the same window ([U4](#u4--account-privileges--u4a-u4b-and-u4c-)).
+- ⬜ **Extracting values from an entire OU (with its subfolders).** The *Extract values…* window (context menu of an OU,
+  a container and the domain in the tree, of a saved view and of search results, the *Action* menu, the command palette)
+  collects one or more values from many objects at once and gives them in a format ready to paste or as a file –
+  without typing commands in the PowerShell window (today `Get-AdmUser -SearchBase … | … | Join-String` does the same)
+  and without selecting rows in the list, as "Copy as…" needs ([Copying values](#copying-values-)).
+  - **From where:** an OU on its own or together with all its subfolders (subtree), a saved view, the members of a group
+    (nested ones too), the selection in a list.
+  - **Which objects:** users, computers, groups, contacts (one type or several); conditions: enabled accounts only,
+    quick filters (e.g. inactive > N days) and saved filters from the filter builder.
+  - **What:** any attribute of the schema, with the most common ones suggested (e-mail address, UPN, logon name and
+    `DOMAIN\logon`, display name, phones, employee number, department; for computers the DNS name, operating system,
+    last logon) or several columns at once; empty and repeated values are skipped and a counter says how many there
+    were; a multi-valued attribute – each value on its own or all of them in one cell.
+  - **Format with a live preview:** a list separated by `; ` for the "To" field in Outlook and Teams, one per line,
+    separated by commas or a custom separator, in batches of N (for the recipient limit of the mail server or the chat),
+    a table for Excel (tabs, with or without headers) and CSV (UTF-8, comma or semicolon for Excel with Polish
+    settings, the DN or `sAMAccountName` column as the key – ready for the program's
+    [CSV import](#csv-import-updating-existing-objects) and for other systems).
+  - **Where to:** the clipboard or a file the operator chooses, with formula protection as in the list export; the
+    result can also be opened as an object list, passed to bulk editing or used as the recipients of messages
+    ([U1](#u1--e-mail-messages-to-users-smtp-)) and correspondence
+    ([U5](#u5--correspondence-outlook-and-queries-to-mailbox-owners-)). The settings (scope, types, conditions,
+    attributes, format) are saved as a named recipe, e.g. "Teaching staff addresses for Outlook" – only DNs, the filter
+    and attribute names, no values.
+  - **Rules:** read live from the window's domain controller, streamed and cancellable, the filter built safely;
+    nothing from the directory goes to disk except the file the operator asks for; secret values (LAPS, BitLocker keys,
+    attributes the schema marks as confidential) are not available; the session log records only the number of objects,
+    the attribute names and the format.
 - ✅ Direct vs full (nested) membership on the *Member Of* and *Members* tabs
   (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ effective membership report for multiple users.
 - 🟡 Multiple domains and forests (✅ multiple domains in separate windows and ✅ comparing an object with an object in
