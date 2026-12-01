@@ -57,5 +57,5 @@ public sealed record AttributeOption(string LdapName, string DisplayName)
         "cn", "name", "ou", "dc", "distinguishedName", "objectClass", "unicodePwd", "userPassword",
     };
 
-    private static bool IsNamingOrSecret(string attribute) => Excluded.Contains(attribute);
+    internal static bool IsNamingOrSecret(string attribute) => Excluded.Contains(attribute);
 }

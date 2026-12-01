@@ -338,6 +338,16 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The card of this walk read again in another input format (D6, <em>It sends decimal</em>): the bytes and the value
+    /// change; the walk's choices and the check stay (the walk checks the new value).
+    /// </summary>
+    public void Rescan(CardScan scan)
+    {
+        Scan = scan ?? throw new ArgumentNullException(nameof(scan));
+        Changed();
+    }
+
     /// <summary><em>Remove card</em>: the walk's card and its choices are dropped (back to <em>Waiting</em> or <em>Has a card</em>).</summary>
     public void RemoveCard()
     {

@@ -18,7 +18,11 @@ public sealed class KeyboardCardSource : ICardSource
     /// <summary>The name of the source – never a card value.</summary>
     public const string SourceName = "Keyboard";
 
-    private readonly Channel<CardRead> _reads = Channel.CreateUnbounded<CardRead>();
+    // One reader (the walk). Continuations run synchronously: a line submitted on the UI thread reaches the walk before
+    // Submit returns, so the scan box never sees the walk lag behind it (a source on another thread hands its reads to the
+    // UI thread through the walk's dispatcher).
+    private readonly Channel<CardRead> _reads = Channel.CreateUnbounded<CardRead>(
+        new UnboundedChannelOptions { SingleReader = true, AllowSynchronousContinuations = true });
     private readonly TimeProvider _time;
     private KeyboardLineClassifier _classifier;
 

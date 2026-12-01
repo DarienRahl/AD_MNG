@@ -1,10 +1,10 @@
 # Phase 3 – assigning RFID cards to users (design)
 
-State: **planned**; unit 1 (Core) and unit 2a (the first half of unit 2: the parts the walk view model stands on) built
-on 2026-12-01; the walk view model (unit 2b) and units 3–5 not yet. Written on 2026-11-30 against 0.16.1
+State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on) and unit
+2b (the walk view model, `CardAssignmentViewModel`) built on 2026-12-01; units 3–5 not yet. Written on 2026-11-30 against 0.16.1
 (`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in
 this note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open,
-the decision ends with an *As built (unit 1)* or *As built (unit 2a)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+the decision ends with an *As built (unit 1)*, *As built (unit 2a)* or *As built (unit 2b)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
 [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
 and GPOs, so the note does not use it.
 
@@ -158,6 +158,20 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   against the index again. `Restore` also puts the value back as captured, so unit 2b re-renders the restored scan from
   its bytes (or raw text) in the current output format: an *Apply* between the scan and the Undo re-rendered every other
   row (U2b test: scan, *Replace*, *Apply* a new format, Undo – the value is in the new format).
+- *As built (unit 2b):* `CardAssignmentViewModel` (the walk) holds the rows in list order. A scan of a card that is *In use*
+  in the domain is a good scan by the definition above: it is assigned (row *In use*), the note under the scan box is the
+  error note of D12 and the tone is *Attention*, and the walk moves on. The repeated-read memory also covers the card the
+  Replace question holds and the card the current person already has from this walk (both dropped quietly); any other
+  line, a rejected one included, clears it. *Keep* leaves the person current; *Make current*, *Skip* and *Undo* drop a
+  pending Replace question. *Move it here* takes the card to the person it was scanned for, marked *Replaced* too when
+  that person had a card of this walk. *Remove card* is not a step of *Undo last scan*. *Undo* re-renders every restored
+  scan in the current format and checks it against the index again; a scan that no longer renders is dropped. The Last line
+  is the newest step of the undo stack (after Undo, the one before; none when the stack is empty), and its row stays
+  `IsHighlighted` until the next scan – the view makes the highlight brief. Late conflicts are announced only for rows
+  scanned while the index was being read (`LateConflicts`, one note per row, *Go to row* selects it); rows checked again
+  after an *Apply* are not announced. *Previous person* takes the row before the current one, or the last row when nobody
+  is current. While the people (or, after another attribute, their values) are read again, `ArePeopleRead` is false and a
+  scan is rejected, so a failed re-read is retried with the people.
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -220,6 +234,17 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   `CardRead` got `LargestKeyGap` (`TimeSpan?`, null for a source without keys and for a line that did not come key by
   key; `ToString` unchanged). `KeyboardCardSource.Submit` classifies with its `Classifier` (replaced after a check scan)
   and queues the read; `DisposeAsync` drops what is still queued.
+- *As built (unit 2b):* `SubmitLine(text, timing)` hands the line to the window's `KeyboardCardSource`, whose channel runs
+  its reader's continuation synchronously (one reader); the walk reads the source in a loop and hands each read to the UI
+  thread through the dispatcher, so a line typed on the UI thread is handled before `SubmitLine` returns, and a later
+  source on another thread is marshalled the same way. A read that fails unexpectedly gives an error note and the loop
+  goes on. `IsScanning` and `ReadyText` follow `IsShown` (set by the batch editor for the Edit step, unit 3) and
+  `HasKeyboard` (set by the view, unit 4). `ReportNoLineEnd()` is the behaviour's entry point for the unended line (D4,
+  with the *End lines after a pause* offer, which saves the option). The check scan does not show the line end: the
+  behaviour ends the line on it and `SubmitLine` carries no terminator. The typed entry (`SubmitTypedLine`, *Assign* =
+  no timing) closes after a card is assigned, held for the Replace question or dropped as a repeated read; a rejection
+  keeps it open; a changed entry format is saved. A typed line goes through the same pipeline as a scan but not into the
+  checks across scans.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -243,6 +268,10 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   ever logged (rule 1).
 - **Other applications.** With keyboard emulation, scans into other applications cannot be stopped. The missing
   accepted tone and the guide say so. Detecting them is section 6.
+- *As built (unit 2b):* the report entry point is `ReportStrayScan(otherWindowTitle, CardStrayOutcome)`: no title is this
+  window outside the scanning state (*… go Back to assign more cards* while the Edit step is not shown); with a title the
+  two sentences are joined with a full stop. A line that reaches the walk while the settings pane or the typed entry is
+  open, or while another step is shown, is reported the same way.
 
 **D6. The check scan and checks across scans.**
 - **When.** The walk starts with a check that assigns nothing when the input and output settings were never confirmed,
@@ -279,6 +308,20 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   and `:` belong to hex input, so unit 2 does not offer it alone for *Remove prefix*. Mixed lengths are reported once,
   when the accepted lengths first differ (any two lengths, not only 4 and 7). The joined-cards finding comes for a line
   of 8 or 14 bytes, accepted or not.
+- *As built (unit 2b):* `CardCheckScanViewModel`. A second read of the same length as the first but another text is the
+  random ID; another length is the unstable reader; either starts the check over. The readings are hex and decimal input,
+  each with hex as read and reversed and decimal as read and reversed, with and without leading zeros, one entry per value
+  and input. The prefix and suffix are the settings' ones when the line has them; else the shortest foreign run (D6
+  unit 1) – or a cut that ends with a separator up to four characters further, so `ID:04A1B2C3` gives `ID:` – whose
+  removal leaves a line the parser accepts as hex or decimal; else none (no offer for `ID04A1B2C3`). *Use this format*,
+  *Keep my settings* (also before any read: the escape from a check at the start) and a setting found by *Compare with a
+  stored card* only choose; *Confirm and start* saves the format, the copy of the confirmed choices and the learned gap
+  (when a read was timed) and re-renders the scanned cards. *Compare* lists every output (both hex cases, orders and
+  separators; decimal in both orders without zeros, at full width and at a fixed width of each stored value's length) and
+  *As sent*, for hex and decimal input, that gives a stored value exactly. Once the two reads agree, a resend of the last
+  read is ignored. "A check scan has confirmed hex" means in this window: a check with reads confirmed with hex input, or
+  *It sends hex* was answered; a walk that starts without a check (confirmed in an earlier window) asks the digits-only
+  question. *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text.
 
 **D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
 **Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
@@ -306,6 +349,9 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   (space, `:`, `-`) with at least one A–F is *hex in decimal* (the *Read input as hex* offer), anything else an invalid
   character. `CardInputFormat` also carries a byte order, used by the typed entry of D4 ("Decimal … in either byte
   order"); the reader's own input stays *As read*.
+- *As built (unit 2b):* *Read input as decimal*, *Read input as hex* and the *Remove prefix* / *Remove suffix* offer of the
+  checks across scans change the input at once (saved, the scanned cards keep their bytes); the rejected line is not
+  submitted again – the operator scans once more.
 
 **D8. Output formats and the settings pane** (`CardUidFormatter`, Core, pure). The output settings are:
 - **Encoding:** hex upper (the default), hex lower, decimal, or *As sent*.
@@ -345,6 +391,12 @@ The examples below assume the reader sends hex in card order.
   width is exceeded; *As sent* goes through the overload `TryFormat(uid, sentText, format)`, which returns the text after
   the prefix and suffix are removed. The full width of other lengths is the digit count of their largest value (13 for 5
   bytes).
+- *As built (unit 2b):* `CardSettingsDraftViewModel` is the draft. Apply says *Apply* alone while the draft changes nothing
+  the scanned cards show (the attribute and the input and output, `SameChoicesAs`). A draft that a scanned card does not
+  fit (D11, a fixed width, a missing prefix for *As sent*) shows the reason of the first such card and Apply is disabled,
+  so no card is ever dropped by an Apply; *Confirm and start* of the check works the same way. The live preview is
+  `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
+  largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
 
 **D9. Attribute choice (schema-driven).** The list is built from `ISchemaCatalog.GetAllowedAttributes` over the class
 chains of the selected kinds (`AttributeOption.ClassesOf`).
@@ -382,6 +434,11 @@ chains of the selected kinds (`AttributeOption.ClassesOf`).
   offers *Serial number* among them (ColumnChooserViewModel.cs:49–51).
   `DisplayNames.IssueText` names the reading token of `InUseOtherFormat` in the UI language
   (`CardWalkText.ReadingName`; a token this version does not know is shown as it is). The picker is unit 2b.
+- *As built (unit 2b):* `CardAttributeChoices.Build` takes the attributes allowed on both kinds the walk takes (user and
+  inetOrgPerson – an intersection, so the list does not wait for the read and every person may hold the attribute). The
+  `allowedAttributesEffective` read is one `GetAsync` of the first person found, after the people; an empty answer counts
+  as unknown (no note). The remembered attribute, else `serialNumber`, else `employeeNumber`, else the first entry is the
+  default; without a schema the remembered one stays.
 
 **D10. What a card does to the person's values.** There is no window-wide Add/Replace switch; each row decides. "The same
 card" means the same UID in any format (D12).
@@ -474,6 +531,9 @@ employeeID takes at most 16; choose hex or another attribute*.
   key). So that the preview cannot contradict the walk (D13), the per-scan check of unit 2 is `FindValue` of the value
   the walk will write – still dictionary lookups, with no directory traffic. The lab found that Samba matches
   `serialNumber` case-exactly (an upper-case filter does not find a lower-case value), which nothing here relies on.
+- *As built (unit 2b):* the index read is the second operation of the status line, started when the people are read; Stop
+  and a failure are its state with Retry (rows *Not checked*); Retry reads the index again, or the people when they were
+  not read. The per-scan check is `FindValue` of the value to write, holders other than the person by `objectGUID`.
 
 **D13. The change plan: a new Core planner, `IValueAssignmentPlanner`.** The planner takes "one value per object".
 
@@ -595,6 +655,10 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   file holds card values. This rescues the work of a long walk. The values are dropped on `Dispose`.
 - **After the results** *Back* returns to the walk, which re-reads the current values and the assigned cards. Executed
   cards are then *Has a card*.
+- *As built (unit 2b):* the walk has `EndSession()` (rows kept, scanning stopped, reads ended, the session-ended note),
+  `ReadAgainAsync()` for Back from the results, `ScannedCount` for the close question and `BuildAssignmentRequest()`
+  (title, `CardUidKeyer`). The export of the list, the close question and dropping the scans of executed rows after Back
+  are unit 3 (the batch editor knows what was executed).
 
 **D15. Status line and announcements (V2).** The window keeps its one line.
 - **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is
@@ -616,6 +680,10 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
 - Tests use `StatusRecorder`/`Said`, `HeldDirectoryCall` and `TestWindowHost` (`v2-status-controls.md`).
 - *As built (unit 2a):* `CardWalkText.Summary` names the needs-attention, replaced and skipped rows only when there are
   any; the people, scanned and left counts always (*12 people: 7 cards scanned, 4 left* when nothing needs attention).
+- *As built (unit 2b):* the summary and the reading texts are those of unit 2a; the log copies are `Cards.ReadingPeople
+  (done, total)`, `Cards.ReadingCards (count)` and the stopped and failed keys with a result code. A tone also raises
+  `FeedbackGiven` (the flash) when *Sounds* is off. The photo is read with `GetAsync(thumbnailPhoto)` for the current and
+  the next person waiting, cached for those two only, and handed to the UI thread through the dispatcher.
 
 **D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
 - **What it keeps:**
@@ -802,6 +870,15 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
     `TheSettingsFile_HoldsNoScannedText` checks only the property list); the summary and its `PageStatusLog` hold no
     value, name or title (`StatusRecorder`);
   - the close question with unsaved scans; session ended keeps the rows and offers *Export the list…*.
+
+  *As built (unit 2b):* `CardAssignmentViewModelTests` (the walk), `CardAssignmentIndexTests` (In use, Checking… and the
+  late conflict, a failed and a stopped index read, the people read with Stop and Retry, the photo),
+  `CardAssignmentSettingsPaneTests` (draft, Apply texts, no directory call, another attribute, the picker and its notes,
+  the live preview), `CardAssignmentCheckScanTests` (the check scan, the settings file after a walk and a check, the
+  digits-only question, the checks across scans) and `CardAssignmentEntryTests` (the typed entry, the stray report, the
+  missing line end, D10 through the walk, the summary and its log, Sounds, the session end, Dispose, `ToString`), over
+  `CardWalkHarness` (`B2Harness` with the cards schema). The close question and *Export the list…* are tested with the
+  batch editor (unit 3).
 
   The batch editor in Cards mode: preview → execute → results → retry the failed rows (`HeldDirectoryCall`) → undo; D-A
   with three answers (`BatchEditorStatusTests` pattern). Shell (unit 4): the command is enabled only with users, keeps

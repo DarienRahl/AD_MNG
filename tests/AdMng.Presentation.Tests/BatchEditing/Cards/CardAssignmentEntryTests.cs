@@ -1,0 +1,315 @@
+using System.Globalization;
+using AdMng.Core.Batch;
+using AdMng.Core.Cards;
+using AdMng.Presentation.BatchEditing.Cards;
+using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Localization;
+using AdMng.Presentation.Tests.GroupPolicy;
+
+namespace AdMng.Presentation.Tests.BatchEditing.Cards;
+
+/// <summary>
+/// The other ways in and out of the card walk (design note docs/dev/phase3-card-assignment.md D4, D5, D10, D15): the typed
+/// entry with its own format, a scan-speed line into it, the stray-scan report, the reader that sends no line end, what a
+/// card does to the values of people who already have one, the status line and its value-free log, Sounds, and the end of
+/// the session.
+/// </summary>
+public sealed class CardAssignmentEntryTests
+{
+    private const string CardA = "04A1B2C3";
+    private const string CardB = "0BB2C3D4";
+
+    [Fact]
+    public async Task TheTypedEntry_ReadsWithItsOwnFormat_AndMarksTheCardTypedByHand()
+    {
+        using var w = await CardWalkHarness.CreateAsync(settings: s => s.TypedByteOrder = CardByteOrder.Reversed);
+
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+
+        Assert.True(w.Walk.IsTypedEntryOpen);
+        Assert.False(w.Walk.IsScanning);
+        Assert.Equal("Paused – close the entry to scan", w.Walk.ReadyText);
+        Assert.Equal(CardInputEncoding.Decimal, w.Walk.TypedEncoding);
+        Assert.Equal(CardByteOrder.Reversed, w.Walk.TypedByteOrder);
+        w.Walk.TypedText = "3283263748";
+        w.Walk.AssignTypedCommand.Execute(null);
+
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.True(w.Jan.Scan!.IsTyped);
+        Assert.Contains("Typed by hand", w.Jan.MarkerTexts);
+        Assert.False(w.Walk.IsTypedEntryOpen);
+        Assert.Equal(string.Empty, w.Walk.TypedText);
+        Assert.Same(w.Lukasz, w.Walk.CurrentRow);
+        Assert.Equal([ScanTone.Accepted], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task ALineAtScanSpeed_IntoTheTypedEntry_IsRejected()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+
+        w.Walk.SubmitTypedLine("3283263748", CardWalkHarness.ScanTiming("3283263748"));
+
+        Assert.Equal(L.Cards.TypedFromReader, w.Walk.Note?.Key);
+        Assert.Equal("This came from the reader – close the entry to scan", w.Walk.Note?.Text);
+        Assert.Equal([ScanTone.Rejected], w.Feedback.Tones);
+        Assert.False(w.Jan.HasScan);
+        Assert.True(w.Walk.IsTypedEntryOpen);
+    }
+
+    [Fact]
+    public async Task ARejectedTypedNumber_KeepsTheEntryOpen()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+
+        w.Walk.SubmitTypedLine("12AB", CardWalkHarness.TypedTiming("12AB"));
+
+        Assert.Equal("Hex digits while the input is decimal", w.Walk.Note?.Text);
+        Assert.True(w.Walk.IsTypedEntryOpen);
+        w.Walk.CloseTypedEntryCommand.Execute(null);
+        Assert.False(w.Walk.IsTypedEntryOpen);
+        Assert.True(w.Walk.IsScanning);
+    }
+
+    [Theory]
+    [InlineData(null, CardStrayOutcome.NotRestored, "A card was read while the window was not ready – it was not used")]
+    [InlineData("Properties – Jan Kowalski", CardStrayOutcome.Restored, "A card was read into “Properties – Jan Kowalski” and was not used. The field was restored")]
+    [InlineData("Find", CardStrayOutcome.NotRestored, "A card was read into “Find” and was not used. Check that window")]
+    [InlineData("Reset password", CardStrayOutcome.PasswordField, "A card was read into “Reset password” and was not used. Check that window – a password field is never read, so it was not restored")]
+    [InlineData("AD Manager", CardStrayOutcome.ListSelection, "A card was read into “AD Manager” and was not used. Check that window – the selection of a list is not restored")]
+    public async Task AStrayScan_GivesTheNoteAndTheTone_AndChangesNoRow(string? window, CardStrayOutcome outcome, string expected)
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+
+        w.Walk.ReportStrayScan(window, outcome);
+
+        Assert.Equal(expected, w.Walk.Note?.Text);
+        Assert.Equal(CardNoteKind.Attention, w.Walk.Note?.Kind);
+        Assert.Equal([ScanTone.Accepted, ScanTone.Attention], w.Feedback.Tones);
+        Assert.Equal([CardA, null, null, null], w.Walk.Rows.Select(r => r.Scan?.Value));
+        Assert.Same(w.Lukasz, w.Walk.CurrentRow);
+    }
+
+    [Fact]
+    public async Task AStrayScanOnThePreview_SaysGoBack()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Walk.IsShown = false;
+
+        w.Walk.ReportStrayScan();
+
+        Assert.Equal("A card was read while the window was not ready – it was not used. Go Back to assign more cards", w.Walk.Note?.Text);
+        Assert.Equal("Paused – go Back to assign more cards", w.Walk.ReadyText);
+    }
+
+    [Fact]
+    public async Task AReaderWithoutLineEnd_IsReported_WithTheOfferToEndLinesAfterAPause()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+
+        w.Walk.ReportNoLineEnd();
+
+        Assert.Equal("The reader sends no line end", w.Walk.Note?.Text);
+        var offer = Assert.Single(w.Walk.Note!.Actions);
+        Assert.Equal("End lines after a pause", offer.Label);
+        offer.Command.Execute(offer.Parameter);
+        Assert.True(w.Settings.Format.EndLinesAfterPause);
+        Assert.True(w.Walk.EndLinesAfterPause);
+        Assert.Null(w.Walk.Note);
+    }
+
+    [Fact]
+    public async Task PeopleWithACard_AreSkippedByDefault()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+
+        Assert.Equal(CardRowState.HasCard, w.Jan.State);
+        Assert.Same(w.Lukasz, w.Walk.CurrentRow);
+        Assert.Equal("4 people: 0 cards scanned, 3 left", w.Walk.Status.Current.Message);
+    }
+
+    [Fact]
+    public async Task PeopleWithACard_WhenIncluded_GetTheCardInPlaceOfTheOldOne_OrKeepItToo()
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            settings: s => s.IncludePeopleWithCard = true, seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+
+        w.Scan(CardA);
+
+        Assert.Contains("Replaces 0A0B0C0D", w.Jan.MarkerTexts);
+        Assert.Equal(ValueAssignmentKind.Replace, w.Walk.BuildAssignmentRequest().Assignments[0].Kind);
+        Assert.True(w.Walk.KeepOldCardCommand.CanExecute(w.Jan));
+        Assert.False(w.Walk.StoreInChosenFormatCommand.CanExecute(w.Jan));
+
+        w.Walk.KeepOldCardCommand.Execute(w.Jan);
+
+        Assert.True(w.Jan.KeepOldCard);
+        Assert.Contains("2 cards", w.Jan.MarkerTexts);
+        Assert.Equal(ValueAssignmentKind.Add, w.Walk.BuildAssignmentRequest().Assignments[0].Kind);
+        w.Walk.KeepOldCardCommand.Execute(w.Jan);
+        Assert.False(w.Jan.KeepOldCard);
+    }
+
+    [Fact]
+    public async Task APersonsOwnCardInAnotherFormat_AlreadyHolds_OrIsStoredInTheChosenFormat()
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            settings: s => s.IncludePeopleWithCard = true, seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "3283263748"));
+
+        w.Scan(CardA);
+
+        Assert.Equal(CardRowState.AlreadyHolds, w.Jan.State);
+        Assert.Equal("3283263748", w.Jan.CardText);
+        Assert.True(w.Walk.StoreInChosenFormatCommand.CanExecute(w.Jan));
+        Assert.False(w.Walk.CanPreview);
+        w.Walk.SelectedRow = w.Jan;
+        Assert.Equal("Jan Kowalski already holds this card, stored as 3283263748", w.Walk.Details?.Text);
+
+        w.Walk.StoreInChosenFormatCommand.Execute(w.Jan);
+
+        Assert.Equal(CardRowState.Scanned, w.Jan.State);
+        Assert.Equal("3283263748 → 04A1B2C3", w.Jan.CardText);
+        var assignment = Assert.Single(w.Walk.BuildAssignmentRequest().Assignments);
+        Assert.Equal(ValueAssignmentKind.Rewrite, assignment.Kind);
+        Assert.Equal("3283263748", assignment.RewriteOf);
+        Assert.True(w.Walk.CanPreview);
+    }
+
+    [Fact]
+    public async Task TheSummary_CountsTheRows_AndNamesTheLeftOutObjects()
+    {
+        using var w = await CardWalkHarness.CreateAsync(leftOut: 2);
+
+        Assert.Equal("4 people: 0 cards scanned, 4 left · 2 selected objects are not users", w.Walk.Status.Current.Message);
+        w.Scan(CardA);
+        w.Walk.SkipCommand.Execute(null);
+
+        Assert.Equal("4 people: 1 card scanned, 1 skipped, 2 left · 2 selected objects are not users", w.Walk.Status.Current.Message);
+        Assert.Equal(PageStatusKind.Idle, w.Walk.Status.Current.Kind);
+        Assert.Same(PageStatusLog.None, w.Walk.Status.Current.Log);
+    }
+
+    [Fact]
+    public async Task TheSummary_IsPolish_WithPluralForms()
+    {
+        using var w = await CardWalkHarness.CreateAsync(culture: CultureInfo.GetCultureInfo("pl-PL"));
+        w.Scan(CardA);
+        w.Scan(CardB);
+
+        Assert.Equal("Przypisywanie kart – 4 osoby", w.Walk.WindowTitle);
+        Assert.Equal("Gotowy – zeskanuj kartę: Małgorzata Wójcik", w.Walk.ReadyText);
+        Assert.StartsWith("4 osoby: ", w.Walk.Status.Current.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NothingTheStatusLineLogs_HoldsACardValue_AName_OrAWindowTitle()
+    {
+        using var w = await CardWalkHarness.CreateAsync(initialize: false, seed: h => CardWalkHarness.Cards(h, h.Company.PawelLewandowski, "3283263748"));
+        var logs = new List<string>();
+        w.Walk.Status.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PageStatusHolder.Current))
+            {
+                logs.Add(w.Walk.Status.Current.Log.ToString());
+            }
+        };
+        var seen = new StatusRecorder(w.Walk.Status);
+        await w.InitializeAsync();
+        w.Scan(CardA);
+        w.Type(CardB);
+        w.Walk.ReportStrayScan("Properties – Jan Kowalski", CardStrayOutcome.Restored);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.SettingsPane!.OutputEncoding = CardOutputEncoding.Decimal;
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.Walk.RetryReadCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.NotEmpty(seen.Plain);
+        foreach (var value in new[] { CardA, CardB, "3283263748", "77705923", "Jan", "Kowalski", "Paweł", "Łukasz", "Properties" })
+        {
+            Assert.DoesNotContain(logs, l => l.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
+    public async Task WithSoundsOff_NoToneIsPlayed_ButTheFlashIsStillGiven()
+    {
+        using var w = await CardWalkHarness.CreateAsync(settings: s => s.Sounds = false);
+        var flashes = new List<ScanTone>();
+        w.Walk.FeedbackGiven += (_, tone) => flashes.Add(tone);
+
+        w.Scan(CardA);
+        w.Scan("bad");
+
+        Assert.Empty(w.Feedback.Tones);
+        Assert.Equal([ScanTone.Accepted, ScanTone.Rejected], flashes);
+    }
+
+    [Fact]
+    public async Task WhenTheSessionEnds_TheRowsStay_AndScanningStops()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+
+        w.Walk.EndSession();
+        w.Scan(CardB);
+
+        Assert.True(w.Walk.IsSessionEnded);
+        Assert.False(w.Walk.IsScanning);
+        Assert.Equal("Paused – the session of this window ended", w.Walk.ReadyText);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.False(w.Lukasz.HasScan);
+        Assert.Equal(1, w.Walk.ScannedCount);
+        Assert.Equal("Discard 1 scanned card that was not written?", CardWalkText.DiscardQuestion(w.Harness.Localizer, w.Walk.ScannedCount));
+    }
+
+    [Fact]
+    public async Task Dispose_DropsTheRowsAndTheirValues()
+    {
+        var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+
+        w.Dispose();
+
+        Assert.Empty(w.Walk.Rows);
+        Assert.Null(w.Walk.CurrentRow);
+        Assert.Null(w.Walk.LastText);
+        Assert.Null(w.Walk.CurrentPhoto);
+        w.Scan(CardB);
+        Assert.Empty(w.Walk.Rows);
+    }
+
+    [Fact]
+    public async Task TheWindowWithoutTheKeyboard_IsPaused()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        var raised = new List<string?>();
+        w.Walk.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        w.Walk.HasKeyboard = false;
+
+        Assert.Contains(nameof(CardAssignmentViewModel.ReadyText), raised);
+        Assert.Contains(nameof(CardAssignmentViewModel.IsScanning), raised);
+        Assert.False(w.Walk.IsScanning);
+        Assert.Equal("Paused – this window does not have the keyboard", w.Walk.ReadyText);
+        w.Walk.HasKeyboard = true;
+        Assert.True(w.Walk.IsScanning);
+    }
+
+    [Fact]
+    public async Task ToString_NamesNoValue()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: h => CardWalkHarness.Cards(h, h.Company.PawelLewandowski, "3283263748"));
+        w.Scan(CardA);
+
+        var texts = new[] { w.Walk.ToString(), w.Walk.Note!.ToString(), w.Walk.BuildAssignmentRequest().ToString() };
+
+        Assert.All(texts, t => Assert.DoesNotContain(CardA, t, StringComparison.Ordinal));
+        Assert.All(texts, t => Assert.DoesNotContain("Paweł", t, StringComparison.Ordinal));
+        Assert.All(texts, t => Assert.DoesNotContain("3283263748", t, StringComparison.Ordinal));
+    }
+}

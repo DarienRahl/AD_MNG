@@ -1,0 +1,424 @@
+using System.ComponentModel;
+using AdMng.Core.Cards;
+using AdMng.Core.Schema;
+using AdMng.Presentation.Localization;
+using AdMng.Presentation.Settings;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AdMng.Presentation.BatchEditing.Cards;
+
+/// <summary>
+/// The settings pane, the check scan, the format offers and the typed entry of the walk (design note
+/// docs/dev/phase3-card-assignment.md D4, D6, D8, D9, D16).
+/// </summary>
+public sealed partial class CardAssignmentViewModel
+{
+    // ---- The settings pane (D8, D9) ----------------------------------------------------------------------
+
+    /// <summary><em>Settings…</em> (Alt+O): the pane over the step with a draft of the choices; the walk is paused.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenSettings))]
+    private void OpenSettings()
+    {
+        var pane = new CardSettingsDraftViewModel(
+            _localizer, CardSettings, Attribute, decimalOutput => CardAttributeChoices.Build(Schema, _localizer, decimalOutput));
+        pane.PropertyChanged += OnPaneChanged;
+        SettingsPane = pane;
+        UpdatePane();
+        Refresh();
+    }
+
+    private bool CanOpenSettings() => !_disposed && !IsSessionEnded && !IsSettingsOpen && CheckScan is null && !IsTypedEntryOpen;
+
+    /// <summary>
+    /// <em>Apply</em>: the choices are saved, every scanned card is shown in the new format and checked again in memory; another
+    /// attribute reads the values and the cards already assigned again (D8, D9). Not while a scanned card does not fit.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanApplySettings))]
+    private async Task ApplySettingsAsync()
+    {
+        if (SettingsPane is not { Error: null } pane)
+        {
+            return;
+        }
+
+        var format = pane.Format();
+        var attribute = pane.AttributeName;
+        var attributeChanged = !string.Equals(attribute, Attribute, StringComparison.OrdinalIgnoreCase);
+        var include = pane.IncludePeopleWithCard;
+        var typedEncoding = pane.TypedEncoding;
+        var typedOrder = pane.TypedByteOrder;
+        var sounds = pane.Sounds;
+        CloseSettingsPane();
+        await _services.Settings.UpdateAsync(s =>
+        {
+            var settings = s.CardAssignment;
+            settings.Attribute = attribute;
+            settings.IncludePeopleWithCard = include;
+            settings.Format = format;
+            settings.TypedEncoding = typedEncoding;
+            settings.TypedByteOrder = typedOrder;
+            settings.Sounds = sounds;
+        }).ConfigureAwait(true);
+        if (_disposed)
+        {
+            return;
+        }
+
+        _source.Classifier = CardSettings.Classifier();
+        TypedEncoding = typedEncoding;
+        TypedByteOrder = typedOrder;
+        AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, format.OutputEncoding == CardOutputEncoding.Decimal);
+        RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: true);
+        if (attributeChanged)
+        {
+            Attribute = attribute;
+            await ReadAllAsync().ConfigureAwait(true);
+        }
+        else
+        {
+            RecheckAll();
+            if (CurrentRow is null)
+            {
+                SetCurrent(NextAwaiting(null));
+            }
+        }
+
+        Refresh();
+    }
+
+    private bool CanApplySettings() => SettingsPane is { Error: null } && !_disposed && !IsSessionEnded;
+
+    /// <summary><em>Cancel</em>: the draft is dropped.</summary>
+    [RelayCommand]
+    private void CancelSettings()
+    {
+        CloseSettingsPane();
+        Refresh();
+    }
+
+    private void CloseSettingsPane()
+    {
+        if (SettingsPane is { } pane)
+        {
+            pane.PropertyChanged -= OnPaneChanged;
+            SettingsPane = null;
+        }
+    }
+
+    private void OnPaneChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // The texts the walk sets itself are no choices (setting them must not compute them again).
+        if (e.PropertyName is not (nameof(CardSettingsDraftViewModel.ApplyText) or nameof(CardSettingsDraftViewModel.Error)
+            or nameof(CardSettingsDraftViewModel.AttributeNotes) or nameof(CardSettingsDraftViewModel.Example)
+            or nameof(CardSettingsDraftViewModel.LivePreview)))
+        {
+            UpdatePane();
+        }
+    }
+
+    /// <summary>What Apply will do, why it cannot, the notes of the draft's attribute and the example (D8, D9, D11).</summary>
+    private void UpdatePane()
+    {
+        if (SettingsPane is not { } pane)
+        {
+            return;
+        }
+
+        var attribute = pane.AttributeName;
+        var format = pane.Format();
+        var readAgain = !string.Equals(attribute, Attribute, StringComparison.OrdinalIgnoreCase);
+
+        // "Apply" alone while the draft changes nothing the scanned cards show (D8).
+        var shown = readAgain || !format.SameChoicesAs(CardSettings.Format) ? Rows.Count(r => r.HasScan) : 0;
+        pane.ApplyText = CardWalkText.ApplyText(_localizer, shown, readAgain);
+        pane.Error = RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: false);
+        pane.AttributeNotes = NotesFor(attribute);
+        pane.Example = CardUidFormatter.TryFormat(ExampleCard, ExampleCard.ToHex(), format.ToOutputFormat(), out var example)
+            ? _localizer.Format(L.Cards.FormatExample, example)
+            : string.Empty;
+        pane.LivePreview = LivePreviewOf(format, attribute);
+        ApplySettingsCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// The live preview of the draft (D8): the last line of the reader with its invisible characters made visible, its bytes,
+    /// the value in the draft's format (null when it does not fit), its largest gap and the other formats. Memory only.
+    /// </summary>
+    private CardLivePreview? LivePreviewOf(CardFormatSettings format, string attribute)
+    {
+        if (_lastLine is not { } line)
+        {
+            return null;
+        }
+
+        var input = format.ToInputFormat();
+        var body = CardUidParser.TryStripAffixes(line.RawText, input, out var stripped, out _) ? stripped : line.RawText;
+        var parsed = CardUidParser.Parse(body, input with { Prefix = string.Empty, Suffix = string.Empty });
+        var rendered = Render(line.RawText, null, input, format.ToOutputFormat(), Schema.FindAttribute(attribute), attribute, offers: false);
+        var others = CardCheckScanViewModel.ReadingsOf(_localizer, body, input.Prefix, input.Suffix, input.AcceptOtherLengths);
+        return new CardLivePreview(CardCheckScanViewModel.Visible(line.RawText), parsed.Uid?.Length, rendered.Value, line.LargestGap, others);
+    }
+
+    /// <summary>
+    /// Renders every scanned card in <paramref name="format"/> for <paramref name="attribute"/> (from its bytes, else from its
+    /// raw text, D8): the reason of the first card that does not fit, or null; with <paramref name="apply"/> and no failure the
+    /// rows show the new values.
+    /// </summary>
+    private string? RenderAll(CardFormatSettings format, AttributeDefinition? definition, string attribute, bool apply)
+    {
+        var input = format.ToInputFormat();
+        var output = format.ToOutputFormat();
+        var values = new List<(CardPersonRowViewModel Row, string Value)>();
+        foreach (var row in Rows)
+        {
+            if (row.Scan is not { } scan)
+            {
+                continue;
+            }
+
+            var rendered = Render(scan.RawText, scan.Uid, input, output, definition, attribute, offers: false);
+            if (rendered.Value is not { } value)
+            {
+                return rendered.Rejection?.Text;
+            }
+
+            values.Add((row, value));
+        }
+
+        if (apply)
+        {
+            foreach (var (row, value) in values)
+            {
+                row.Rerender(value);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Changes the input of the format without the pane (the offers of a note: <em>Read input as decimal</em>, <em>Remove
+    /// prefix</em>, <em>End lines after a pause</em>): saved, the cards keep their bytes (D8). False when a card would not fit.
+    /// </summary>
+    private async Task<bool> ChangeFormatAsync(Action<CardFormatSettings> change)
+    {
+        var format = CardSettings.Format.Clone();
+        change(format);
+        if (RenderAll(format, AttributeDefinition, Attribute, apply: false) is { } error)
+        {
+            Reject(new CardWalkNote(CardNoteKind.Error, L.Cards.SettingsTitle, error));
+            return false;
+        }
+
+        await _services.Settings.UpdateAsync(s => s.CardAssignment.Format = format).ConfigureAwait(true);
+        if (_disposed)
+        {
+            return false;
+        }
+
+        RenderAll(format, AttributeDefinition, Attribute, apply: true);
+        RecheckAll();
+        Note = null;
+        Refresh();
+        return true;
+    }
+
+    /// <summary><em>Read input as decimal</em>: the offer of a decimal number read in Hex mode (D7).</summary>
+    [RelayCommand]
+    private Task ReadAsDecimalAsync() => ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Decimal);
+
+    /// <summary><em>Read input as hex</em>: the offer of hex digits read in Decimal mode (D7).</summary>
+    [RelayCommand]
+    private Task ReadAsHexAsync() => ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Hex);
+
+    /// <summary><em>Remove prefix "x"</em>: the offer of a repeated foreign prefix (D6).</summary>
+    [RelayCommand]
+    private Task RemovePrefixAsync(string? prefix) => string.IsNullOrEmpty(prefix) ? Task.CompletedTask : ChangeFormatAsync(f => f.Prefix = prefix);
+
+    /// <summary><em>Remove suffix "x"</em>: the offer of a repeated foreign suffix (D6).</summary>
+    [RelayCommand]
+    private Task RemoveSuffixAsync(string? suffix) => string.IsNullOrEmpty(suffix) ? Task.CompletedTask : ChangeFormatAsync(f => f.Suffix = suffix);
+
+    /// <summary><em>End lines after a pause</em>: the offer of a reader that sends no line end (D4).</summary>
+    [RelayCommand]
+    private Task EndLinesAfterPauseAsync() => ChangeFormatAsync(f => f.EndLinesAfterPause = true);
+
+    // ---- The digits-only question (D6) -------------------------------------------------------------------
+
+    /// <summary>
+    /// <em>It sends decimal</em>: the input becomes decimal, and the digits-only cards of the walk – read as hex – are read
+    /// again from their raw text as decimal.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAnswerDigits))]
+    private async Task SendsDecimalAsync()
+    {
+        _digitsQuestion = false;
+        Question = null;
+        if (!await ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Decimal).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        var format = CardSettings.Format;
+        foreach (var row in Rows)
+        {
+            if (row.Scan is not { DigitsOnly: true } scan)
+            {
+                continue;
+            }
+
+            var rendered = Render(scan.RawText, null, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+            if (rendered.Value is { } value)
+            {
+                row.Rescan(scan with { Uid = rendered.Uid, Value = value, DigitsOnly = false, UnusualLength = rendered.Parsed?.UnusualLength == true });
+                row.SetCheck(CheckOf(row, value));
+            }
+            else
+            {
+                row.RemoveCard();
+            }
+        }
+
+        Refresh();
+    }
+
+    /// <summary><em>It sends hex</em>: the scans stay, and the question is not asked again in this window.</summary>
+    [RelayCommand(CanExecute = nameof(CanAnswerDigits))]
+    private void SendsHex()
+    {
+        _digitsQuestion = false;
+        _hexConfirmed = true;
+        Question = null;
+        Refresh();
+    }
+
+    private bool CanAnswerDigits() => _digitsQuestion && !_disposed;
+
+    // ---- The check scan (D6) -----------------------------------------------------------------------------
+
+    private CardCheckScanViewModel NewCheck() =>
+        new(_localizer, CardSettings.Format, () => [.. Rows.Where(r => r.IsRead && !r.IsMissing && r.CurrentValues.Count > 0)]);
+
+    /// <summary><em>Check the reader…</em>: a check scan that assigns nothing, at any time.</summary>
+    [RelayCommand(CanExecute = nameof(CanCheckReader))]
+    private void CheckReader()
+    {
+        CheckScan = NewCheck();
+        Note = null;
+        Refresh();
+    }
+
+    private bool CanCheckReader() => !_disposed && !IsSessionEnded && !IsSettingsOpen && !IsTypedEntryOpen;
+
+    /// <summary><em>Use this format</em> on a reading (or a setting that reproduces a stored card).</summary>
+    [RelayCommand]
+    private void UseThisFormat(CardCheckReading? reading)
+    {
+        if (reading is not null && CheckScan is { } check)
+        {
+            check.Choose(reading);
+            Refresh();
+        }
+    }
+
+    /// <summary><em>Keep my settings</em>.</summary>
+    [RelayCommand]
+    private void KeepMySettings()
+    {
+        CheckScan?.KeepSettings();
+        Refresh();
+    }
+
+    /// <summary><em>Compare with a stored card</em>: the next read is the card of a person whose row has a value.</summary>
+    [RelayCommand(CanExecute = nameof(CanCompareStored))]
+    private void CompareStored(CardPersonRowViewModel? row)
+    {
+        if (row is not null && CanCompareStored(row))
+        {
+            CheckScan!.StartCompare(row);
+            Refresh();
+        }
+    }
+
+    private bool CanCompareStored(CardPersonRowViewModel? row) =>
+        CheckScan is not null && ArePeopleRead && row is { IsRead: true, IsMissing: false } && row.CurrentValues.Count > 0;
+
+    /// <summary>
+    /// <em>Confirm and start</em>: the chosen format and the learned scan gap are saved with the copy of the confirmed choices
+    /// (D6, D16), the scanned cards are shown in it, and the walk starts.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanConfirmCheck))]
+    private async Task ConfirmCheckAsync()
+    {
+        if (CheckScan is not { } check || check.ChosenFormat() is not { } format)
+        {
+            return;
+        }
+
+        if (RenderAll(format, AttributeDefinition, Attribute, apply: false) is { } error)
+        {
+            Reject(new CardWalkNote(CardNoteKind.Error, L.Cards.CheckTitle, error));
+            return;
+        }
+
+        var gap = check.LearnedGap;
+        var hexConfirmed = check.HasReads && format.InputEncoding == CardInputEncoding.Hex;
+        await _services.Settings.UpdateAsync(s =>
+        {
+            var settings = s.CardAssignment;
+            settings.Format = format;
+            settings.Confirm();
+            if (gap is { } learned)
+            {
+                settings.ScanGap = learned;
+            }
+        }).ConfigureAwait(true);
+        if (_disposed)
+        {
+            return;
+        }
+
+        _source.Classifier = CardSettings.Classifier();
+        _hexConfirmed |= hexConfirmed;
+        CheckScan = null;
+        RenderAll(format, AttributeDefinition, Attribute, apply: true);
+        RecheckAll();
+        if (ArePeopleRead && CurrentRow is null && !Rows.Any(r => r.HasScan))
+        {
+            SetCurrent(NextAwaiting(null));
+        }
+
+        Note = null;
+        Refresh();
+    }
+
+    private bool CanConfirmCheck() => CheckScan is { HasChoice: true } && !_disposed;
+
+    // ---- The typed entry (D4) ----------------------------------------------------------------------------
+
+    /// <summary><em>Type a number…</em> (Alt+T): the entry with its own input format (decimal by default).</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenTypedEntry))]
+    private void OpenTypedEntry()
+    {
+        TypedEncoding = CardSettings.TypedEncoding;
+        TypedByteOrder = CardSettings.TypedByteOrder;
+        TypedText = string.Empty;
+        IsTypedEntryOpen = true;
+        Refresh();
+    }
+
+    private bool CanOpenTypedEntry() => !_disposed && !IsSessionEnded && !IsTypedEntryOpen && !IsSettingsOpen && CheckScan is null && ArePeopleRead;
+
+    /// <summary>Closes the entry: the walk scans again.</summary>
+    [RelayCommand]
+    private void CloseTypedEntry()
+    {
+        IsTypedEntryOpen = false;
+        TypedText = string.Empty;
+        Refresh();
+    }
+
+    /// <summary><em>Assign</em> of the entry: the typed number (no key timing, so never a scan).</summary>
+    [RelayCommand]
+    private void AssignTyped() => SubmitTypedLine(TypedText ?? string.Empty, KeyTiming.None);
+}

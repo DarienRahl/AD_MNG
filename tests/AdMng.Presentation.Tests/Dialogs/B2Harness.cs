@@ -33,10 +33,15 @@ namespace AdMng.Presentation.Tests.Dialogs;
 /// </summary>
 internal sealed class B2Harness
 {
-    private B2Harness(CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false)
+    private B2Harness(CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false)
     {
-        // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists.
-        Builder = new FakeDirectoryBuilder(timeProvider: Time, schema: bulkCreateSchema ? FakeSchema.Create(bulkCreate: true) : null);
+        // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists;
+        // so is serialNumber of the card walk (docs/dev/phase3-card-assignment.md 5).
+        Builder = new FakeDirectoryBuilder(
+            timeProvider: Time,
+            schema: bulkCreateSchema || cardsSchema
+                ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber)
+                : null);
         Company = Builder.AddSampleCompany();
         Localizer = new ResxLocalizer(culture);
         Regional = new SystemRegionalSettings(regional, regional.TextInfo.ANSICodePage);
@@ -144,10 +149,17 @@ internal sealed class B2Harness
     /// <param name="culture">UI language (default en-US).</param>
     /// <param name="regional">Regional format of the system (default: the UI culture).</param>
     /// <param name="bulkCreateSchema">F3: the fake uses the bulk-create schema and the factory gets <see cref="Connector"/>.</param>
-    public static async Task<B2Harness> CreateAsync(CultureInfo? culture = null, CultureInfo? regional = null, bool bulkCreateSchema = false)
+    /// <param name="cardsSchema">The fake's schema has serialNumber on person (the card walk).</param>
+    /// <param name="caseExactSerialNumber">With <paramref name="cardsSchema"/>: serialNumber is matched case-exactly.</param>
+    public static async Task<B2Harness> CreateAsync(
+        CultureInfo? culture = null,
+        CultureInfo? regional = null,
+        bool bulkCreateSchema = false,
+        bool cardsSchema = false,
+        bool caseExactSerialNumber = false)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema);
+        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         return harness;
     }

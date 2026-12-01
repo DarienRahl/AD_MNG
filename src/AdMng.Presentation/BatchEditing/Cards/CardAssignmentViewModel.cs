@@ -1,0 +1,943 @@
+using System.Collections.ObjectModel;
+using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Batch;
+using AdMng.Core.Cards;
+using AdMng.Core.Directory;
+using AdMng.Core.Model;
+using AdMng.Core.Schema;
+using AdMng.Presentation.Dialogs;
+using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Infrastructure;
+using AdMng.Presentation.Lists;
+using AdMng.Presentation.Localization;
+using AdMng.Presentation.Services;
+using AdMng.Presentation.Settings;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AdMng.Presentation.BatchEditing.Cards;
+
+/// <summary>
+/// The card walk (design note docs/dev/phase3-card-assignment.md D3–D15): the first step of the batch editor in Cards mode.
+/// The operator scans one card after another; each scan assigns the card's serial number, in the chosen format, to the
+/// current person, and the walk moves on. The window's plan is built from the rows (<see cref="BuildAssignmentRequest"/>)
+/// by <see cref="IValueAssignmentPlanner"/> and goes through the change-plan pipeline unchanged (rule 5).
+/// </summary>
+/// <remarks>
+/// <para><b>Reading.</b> The people are read first (their names, kind, objectGUID and the current values of the attribute),
+/// then the cards already assigned in the domain (<see cref="CardHolderIndex"/>, D12) in the background: scanning waits for
+/// the people, never for the index. Both reads are the operation of <see cref="Status"/> with Stop; a failure or a stop is
+/// the state of the line with Retry. Every read uses the window's session (rule 4).</para>
+/// <para><b>Lines.</b> The view hands each finished line of the scan box to <see cref="SubmitLine"/>; it goes through the
+/// window's <see cref="KeyboardCardSource"/> and comes back to the walk as a <see cref="CardRead"/> (D17). The typed entry
+/// hands its lines to <see cref="SubmitTypedLine"/>, the process-wide guard reports stray scans with
+/// <see cref="ReportStrayScan"/> (D5).</para>
+/// <para><b>Memory only.</b> Card values, rows, the index, the photos and the notes live in this view model while the window
+/// is open and are dropped by <see cref="Dispose"/> (rule 1). The settings keep choices and the scan gap only (D16); the
+/// status line logs keys and counts only (D15); <see cref="ToString"/> names counts.</para>
+/// </remarks>
+public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPageStatus, IDisposable
+{
+    /// <summary>The card the settings pane shows its example with (D8): <c>04 A1 B2 C3</c>.</summary>
+    private static readonly CardUid ExampleCard = new([0x04, 0xA1, 0xB2, 0xC3]);
+
+    private readonly DialogServices _services;
+    private readonly ILocalizer _localizer;
+    private readonly Func<IDirectorySession?> _session;
+    private readonly IScanFeedback _feedback;
+    private readonly KeyboardCardSource _source;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly List<CardUndoEntry> _undo = [];
+    private readonly List<CardParseResult> _lines = [];
+    private readonly Dictionary<CardPersonRowViewModel, byte[]?> _photos = [];
+    private readonly HashSet<CardPersonRowViewModel> _lateCandidates = [];
+
+    // The cards already assigned (D12); null until read.
+    private CardHolderIndex? _index;
+
+    // The last card assigned, for repeated reads (D3); cleared by any other line and by Undo last scan.
+    private CardScan? _lastAccepted;
+
+    // "Move it here": the row that has the card, the row it goes to and the scan; valid until the next line.
+    private PendingMove? _pendingMove;
+
+    // The Replace question: the row and the held scan.
+    private PendingReplace? _pendingReplace;
+
+    // The digits-only question is pending (D6).
+    private bool _digitsQuestion;
+
+    // Hex was confirmed in this window: by a check scan with reads, or by "It sends hex" (D6).
+    private bool _hexConfirmed;
+
+    // allowedAttributesEffective of the first person (one read, D9); null until read, empty when unknown.
+    private HashSet<string>? _firstWritable;
+
+    // A newer read of the people makes an older one's results void.
+    private int _generation;
+
+    // The last line of the reader (the live preview of the settings pane, D8).
+    private LastLine? _lastLine;
+
+    private CancellationTokenSource? _photoCancel;
+    private bool _disposed;
+
+    /// <param name="services">The dialog services of the connection window.</param>
+    /// <param name="request">The people in list order and the count of the other selected objects.</param>
+    /// <param name="cards">The tones (D2); null = none.</param>
+    /// <param name="session">The window's session (null once it ended); default: the current session.</param>
+    public CardAssignmentViewModel(DialogServices services, CardAssignmentRequest request, CardServices? cards = null, Func<IDirectorySession?>? session = null)
+    {
+        _services = services ?? throw new ArgumentNullException(nameof(services));
+        Request = request ?? throw new ArgumentNullException(nameof(request));
+        _localizer = services.Localizer;
+        _session = session ?? (() => services.Sessions.Current);
+        _feedback = cards?.Feedback ?? SilentScanFeedback.Instance;
+        Status = new PageStatusHolder(_localizer, services.Dispatcher, services.Lists.StatusLog);
+        Rows = [.. request.DistinguishedNames.Select((dn, i) => new CardPersonRowViewModel(_localizer, i, dn))];
+        AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
+        Attribute = DefaultAttribute(CardSettings.Attribute);
+        TypedEncoding = CardSettings.TypedEncoding;
+        TypedByteOrder = CardSettings.TypedByteOrder;
+        _source = new KeyboardCardSource(CardSettings.Classifier(), services.Time);
+        if (CardSettings.NeedsCheck())
+        {
+            CheckScan = NewCheck();
+        }
+
+        UpdateSummary();
+        _ = RunSourceAsync(_lifetime.Token);
+    }
+
+    /// <summary>Raised when the rows changed in a way the batch editor cares for (Preview, the close question).</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Raised with every tone, also with Sounds off: the view flashes the scan box and the current person (D4).</summary>
+    public event EventHandler<ScanTone>? FeedbackGiven;
+
+    /// <summary>What the walk says in the window's status line while its step is shown (D15).</summary>
+    public PageStatusHolder Status { get; }
+
+    public CardAssignmentRequest Request { get; }
+
+    /// <summary>The people in list order (D3).</summary>
+    public BulkObservableCollection<CardPersonRowViewModel> Rows { get; }
+
+    /// <summary>The attributes a card can go to (D9).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<CardAttributeChoice> AttributeChoices { get; private set; }
+
+    /// <summary>The LDAP name of the card attribute.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ChangeTitle), nameof(AttributeNotes))]
+    public partial string Attribute { get; private set; }
+
+    /// <summary>"Assign cards – 12 people" (D2).</summary>
+    public string WindowTitle => CardWalkText.WindowTitle(_localizer, Rows.Count);
+
+    /// <summary>"Assign cards (serialNumber)" – the title of the change, the audit and the rollback (D2, D13).</summary>
+    public string ChangeTitle => _localizer.Format(L.Cards.ChangeTitle, Attribute);
+
+    /// <summary>The notes under the picker for the attribute (D9).</summary>
+    public IReadOnlyList<string> AttributeNotes => NotesFor(Attribute);
+
+    /// <summary>The person the next scan is for; null when nobody waits (D3).</summary>
+    [ObservableProperty]
+    public partial CardPersonRowViewModel? CurrentRow { get; private set; }
+
+    /// <summary>The row inspected (a click selects, it does not make current, D3).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Details))]
+    [NotifyCanExecuteChangedFor(nameof(OpenHolderCommand))]
+    public partial CardPersonRowViewModel? SelectedRow { get; set; }
+
+    /// <summary>The details of <see cref="SelectedRow"/>.</summary>
+    public CardRowDetails? Details => SelectedRow is { } row ? DetailsOf(row) : null;
+
+    /// <summary>The people were read: scanning can assign.</summary>
+    [ObservableProperty]
+    public partial bool ArePeopleRead { get; private set; }
+
+    /// <summary>The people (or their values, after another attribute) are being read: scans are rejected.</summary>
+    [ObservableProperty]
+    public partial bool IsReadingPeople { get; private set; }
+
+    /// <summary>How the read of the cards already assigned stands (D12).</summary>
+    [ObservableProperty]
+    public partial CardIndexState IndexState { get; private set; }
+
+    /// <summary>The read of the cards already assigned that runs, or ran last (tests and the batch editor wait for it).</summary>
+    internal Task IndexRead { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The read of the photos that runs, or ran last.</summary>
+    internal Task PhotoRead { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The thumbnailPhoto of the current person, or null (D3: read for the current and the next person only).</summary>
+    [ObservableProperty]
+    public partial byte[]? CurrentPhoto { get; private set; }
+
+    /// <summary>"Last: 04A1B2C3 → Jan Kowalski (3 of 50)" – the last card assigned, until the next scan (D3).</summary>
+    public string? LastText => _undo.Count > 0 && _undo[^1] is var last
+        ? _localizer.Format(L.Cards.LastLine, last.Target.Scan?.Value ?? last.Scan.Value, last.Target.Name, last.Target.Number, Rows.Count)
+        : null;
+
+    /// <summary>The row the Last line names.</summary>
+    public CardPersonRowViewModel? LastRow => _undo.Count > 0 ? _undo[^1].Target : null;
+
+    /// <summary>The note under the scan box: a rejection, a conflict, a stray scan, a repeated read (D15).</summary>
+    [ObservableProperty]
+    public partial CardWalkNote? Note { get; private set; }
+
+    /// <summary>The question that holds the walk: Replace (D3) or digits only (D6); scans are rejected until it is answered.</summary>
+    [ObservableProperty]
+    public partial CardWalkNote? Question { get; private set; }
+
+    /// <summary>Rows that turned out to be In use when the index arrived; each note stays until dismissed (D3).</summary>
+    public ObservableCollection<CardLateConflict> LateConflicts { get; } = [];
+
+    /// <summary>The Edit step is shown (the batch editor sets it): on the other steps the walk is paused (D4).</summary>
+    [ObservableProperty]
+    public partial bool IsShown { get; set; } = true;
+
+    /// <summary>The window has the keyboard (the view sets it, D4).</summary>
+    [ObservableProperty]
+    public partial bool HasKeyboard { get; set; } = true;
+
+    /// <summary>The session of the window ended: the rows stay, scanning stops (D14).</summary>
+    [ObservableProperty]
+    public partial bool IsSessionEnded { get; private set; }
+
+    /// <summary>The check scan (D6), or null.</summary>
+    [ObservableProperty]
+    public partial CardCheckScanViewModel? CheckScan { get; private set; }
+
+    /// <summary>The settings pane (D8), or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSettingsOpen))]
+    public partial CardSettingsDraftViewModel? SettingsPane { get; private set; }
+
+    public bool IsSettingsOpen => SettingsPane is not null;
+
+    /// <summary><em>Type a number…</em> is open (D4).</summary>
+    [ObservableProperty]
+    public partial bool IsTypedEntryOpen { get; private set; }
+
+    /// <summary>The number typed into the entry.</summary>
+    [ObservableProperty]
+    public partial string TypedText { get; set; } = string.Empty;
+
+    /// <summary>The input of the typed entry (decimal by default, D4).</summary>
+    [ObservableProperty]
+    public partial CardInputEncoding TypedEncoding { get; set; }
+
+    /// <summary>The byte order of a typed number.</summary>
+    [ObservableProperty]
+    public partial CardByteOrder TypedByteOrder { get; set; }
+
+    /// <summary><em>End lines after a pause</em> (the behaviour ends a line after 300 ms of silence, D4).</summary>
+    public bool EndLinesAfterPause => CardSettings.Format.EndLinesAfterPause;
+
+    /// <summary>The scanning state (D4): the behaviour keeps the focus on the scan box and moves stray text there.</summary>
+    public bool IsScanning =>
+        !_disposed && !IsSessionEnded && IsShown && !IsSettingsOpen && !IsTypedEntryOpen && Question is null && HasKeyboard
+        && (CheckScan is not null || (ArePeopleRead && !IsReadingPeople));
+
+    partial void OnIsShownChanged(bool value) => Refresh();
+
+    partial void OnHasKeyboardChanged(bool value) => Refresh();
+
+    /// <summary>The ready note (D4, D15): "Ready – scan the card of Jan Kowalski", or why the walk is paused.</summary>
+    public string ReadyText
+    {
+        get
+        {
+            if (IsSessionEnded)
+            {
+                return _localizer[L.Cards.PausedSessionEnded];
+            }
+
+            if (!IsShown)
+            {
+                return _localizer[L.Cards.PausedNotEdit];
+            }
+
+            if (IsSettingsOpen)
+            {
+                return _localizer[L.Cards.PausedSettings];
+            }
+
+            if (IsTypedEntryOpen)
+            {
+                return _localizer[L.Cards.PausedTypedEntry];
+            }
+
+            if (Question is not null)
+            {
+                return _localizer[L.Cards.PausedQuestion];
+            }
+
+            if (!HasKeyboard)
+            {
+                return _localizer[L.Cards.PausedNoKeyboard];
+            }
+
+            if (CheckScan is { } check)
+            {
+                return check.Instruction;
+            }
+
+            if (!ArePeopleRead || IsReadingPeople)
+            {
+                return _localizer[L.Cards.PausedReading];
+            }
+
+            return CurrentRow is { } row ? _localizer.Format(L.Cards.Ready, row.Name) : _localizer[L.Cards.RejectNobodyWaiting];
+        }
+    }
+
+    /// <summary>Preview has something to plan: a row Scanned, Checking…, Not checked or In use (D3).</summary>
+    public bool CanPreview => Rows.Any(r => r.State is CardRowState.Scanned or CardRowState.Checking or CardRowState.NotChecked or CardRowState.InUse);
+
+    /// <summary>The rows with a card of this walk that takes part (the close question counts them, D14).</summary>
+    public int ScannedCount => Rows.Count(r => r.HasScan && !r.Skipped && !r.IsMissing);
+
+    private CardAssignmentSettings CardSettings => _services.Settings.Current.CardAssignment;
+
+    private ISchemaCatalog Schema => _session()?.Schema ?? SchemaCatalog.Empty;
+
+    private AttributeDefinition? AttributeDefinition => Schema.FindAttribute(Attribute);
+
+    private bool IncludePeopleWithCard => CardSettings.IncludePeopleWithCard;
+
+    /// <summary>Reads the people, then (in the background) the cards already assigned. Never throws.</summary>
+    public Task InitializeAsync() => ReadAllAsync();
+
+    /// <summary>
+    /// Reads the people's values and the cards already assigned again (after Back from the results, D14): executed cards are
+    /// then <em>Has a card</em>.
+    /// </summary>
+    public Task ReadAgainAsync() => ReadAllAsync();
+
+    /// <summary>The window's request to the planner (D13): one assignment per row with a card of this walk.</summary>
+    public ValueAssignmentRequest BuildAssignmentRequest() =>
+        new(Attribute, [.. Rows.Select(r => r.ToAssignment()).OfType<ValueAssignment>()])
+        {
+            Title = ChangeTitle,
+            Uniqueness = CardUidKeyer.Instance,
+        };
+
+    /// <summary>The session of the window ended (D14): the rows stay readable, scanning stops, reads end.</summary>
+    public void EndSession()
+    {
+        if (_disposed || IsSessionEnded)
+        {
+            return;
+        }
+
+        IsSessionEnded = true;
+        Status.Operation?.Dispose();
+        _photoCancel?.Cancel();
+        CloseQuestion();
+        CloseSettingsPane();
+        IsTypedEntryOpen = false;
+        CheckScan = null;
+        Note = new CardWalkNote(CardNoteKind.Attention, L.Cards.SessionEndedNote, _localizer[L.Cards.SessionEndedNote]);
+        Refresh();
+    }
+
+    /// <summary>Drops the rows, their values, the index, the photos and the queued lines (rule 1).</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _lifetime.Cancel();
+        _photoCancel?.Cancel();
+        Status.Operation?.Dispose();
+        _ = _source.DisposeAsync();
+        CloseSettingsPane();
+        _undo.Clear();
+        _lines.Clear();
+        lock (_photos)
+        {
+            _photos.Clear();
+        }
+
+        _lateCandidates.Clear();
+        _index = null;
+        _lastAccepted = null;
+        _lastLine = null;
+        _pendingMove = null;
+        _pendingReplace = null;
+        _digitsQuestion = false;
+        Question = null;
+        Note = null;
+        CheckScan = null;
+        CurrentRow = null;
+        SelectedRow = null;
+        CurrentPhoto = null;
+        LateConflicts.Clear();
+        Rows.Clear();
+        OnPropertyChanged(nameof(LastText));
+        OnPropertyChanged(nameof(LastRow));
+    }
+
+    /// <summary>Counts only (rule 1).</summary>
+    public override string ToString() => $"CardAssignmentViewModel {{ People = {Rows.Count}, Scanned = {ScannedCount} }}";
+
+    // ---- Reading ------------------------------------------------------------------------------------------
+
+    /// <summary>The people, then the index in the background.</summary>
+    private async Task ReadAllAsync()
+    {
+        if (await ReadPeopleAsync().ConfigureAwait(true))
+        {
+            IndexRead = ReadIndexAsync();
+        }
+    }
+
+    /// <summary>
+    /// Reads every person's names, kind, objectGUID and the values of the attribute (D3) with the batched DN lookup, in
+    /// chunks that report the part done. The operation of the status line with Stop; a failure or a stop is its state with
+    /// Retry. Returns true when the people were read.
+    /// </summary>
+    private async Task<bool> ReadPeopleAsync()
+    {
+        var generation = ++_generation;
+        var session = _session();
+        if (session is null)
+        {
+            Status.SetLasting(PageStatus.Error(_localizer[L.Errors.NotConnected], new PageStatusLog(L.Errors.NotConnected), canClose: false));
+            return false;
+        }
+
+        var attribute = Attribute;
+        var total = Rows.Count;
+        using var reading = Status.Begin(ReadingPeopleText(0, total), new PageStatusLog(L.Cards.ReadingPeople, 0, total), PageProgress.Of(0, total));
+        var token = reading.Token;
+        Status.SetLasting(null);
+        IsReadingPeople = true;
+
+        // The values of the attribute are unknown until this read ends (after another attribute too): no scan, and a
+        // failure is retried with the people.
+        ArePeopleRead = false;
+        IndexState = CardIndexState.NotRead;
+        _index = null;
+        Refresh();
+        try
+        {
+            var dns = Rows.Select(r => r.DistinguishedName).ToList();
+            string[] attributes = [.. CardPersonInfo.Attributes, attribute];
+            var found = new Dictionary<string, DirectoryObject>(StringComparer.Ordinal);
+            var done = 0;
+            foreach (var chunk in dns.Chunk(DirectoryLookup.BatchSize))
+            {
+                var part = await Task.Run(() => DirectoryLookup.ReadManyAsync(session, chunk, attributes, token), token)
+                    .WaitAsync(token).ConfigureAwait(true);
+                foreach (var (key, value) in part)
+                {
+                    found[key] = value;
+                }
+
+                done += chunk.Length;
+                reading.Report(ReadingPeopleText(done, total), PageProgress.Of(done, total), new PageStatusLog(L.Cards.ReadingPeople, done, total));
+            }
+
+            if (_firstWritable is null && dns.Select(dn => found.GetValueOrDefault(DnKey.For(dn))).FirstOrDefault(o => o is not null) is { } first)
+            {
+                _firstWritable = await ReadWritableAsync(session, first.DistinguishedName, token).ConfigureAwait(true);
+            }
+
+            if (reading.IsEnded || generation != _generation)
+            {
+                return false;
+            }
+
+            ApplyPeople(found, attribute, session.Schema);
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Stopped by the operator: the line says so until Retry. Replaced by a newer read or closed: nothing to say.
+            if (reading.IsCancelling && generation == _generation)
+            {
+                Status.SetLasting(PageStatus.Attention(_localizer[L.Cards.ReadPeopleStopped], new PageStatusLog(L.Cards.ReadPeopleStopped), RetryAction()));
+            }
+
+            return false;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (generation == _generation)
+            {
+                var code = ResultCode.Of(ex);
+                Status.SetLasting(PageStatus.Error(
+                    PageStatusText.Failure(_localizer[L.Cards.ReadPeopleFailed], _services.Errors.Translate(ex), _localizer[L.Feedback.RetryNext], code),
+                    new PageStatusLog(L.Cards.ReadPeopleFailed).WithCode(code),
+                    RetryAction()));
+            }
+
+            return false;
+        }
+        finally
+        {
+            if (generation == _generation)
+            {
+                IsReadingPeople = false;
+                Refresh();
+            }
+        }
+    }
+
+    /// <summary>allowedAttributesEffective of the first person (one read, D9); empty when it cannot be read.</summary>
+    private static async Task<HashSet<string>> ReadWritableAsync(IDirectorySession session, string dn, CancellationToken token)
+    {
+        try
+        {
+            var read = await Task.Run(() => session.GetAsync(dn, [Attr.AllowedAttributesEffective], token), token).WaitAsync(token).ConfigureAwait(true);
+            return new HashSet<string>(read?.GetStrings(Attr.AllowedAttributesEffective) ?? [], StringComparer.OrdinalIgnoreCase);
+        }
+        catch (DirectoryException)
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    private void ApplyPeople(Dictionary<string, DirectoryObject> found, string attribute, ISchemaCatalog schema)
+    {
+        var singleValued = schema.FindAttribute(attribute)?.IsSingleValued ?? false;
+        foreach (var row in Rows)
+        {
+            if (found.TryGetValue(DnKey.For(row.DistinguishedName), out var obj)
+                && CardAssignmentRequest.IsCardKind(obj.Kind)
+                && CardPersonInfo.From(obj) is { } person)
+            {
+                row.SetPerson(person);
+                row.SetCurrentValues(obj.GetStrings(attribute), singleValued);
+            }
+            else
+            {
+                row.MarkNotFound();
+            }
+        }
+
+        ArePeopleRead = true;
+        if (CurrentRow is null or { IsMissing: true } && !Rows.Any(r => r.HasScan))
+        {
+            SetCurrent(NextAwaiting(null));
+        }
+        else if (CurrentRow is { IsMissing: true } missing)
+        {
+            SetCurrent(NextAwaiting(missing));
+        }
+        else
+        {
+            LoadPhotos();
+        }
+    }
+
+    /// <summary>
+    /// Reads the cards already assigned in the domain (D12) – a status operation with Stop – then checks every scanned card
+    /// against them in memory; a row scanned while they were read that turns out to be In use is a late conflict (D3).
+    /// </summary>
+    private async Task ReadIndexAsync()
+    {
+        var generation = _generation;
+        var session = _session();
+        if (session is null)
+        {
+            return;
+        }
+
+        var attribute = Attribute;
+        using var reading = Status.Begin(ReadingCardsText(attribute, 0), new PageStatusLog(L.Cards.ReadingCards, 0));
+        var token = reading.Token;
+        Status.SetLasting(null);
+        _index = null;
+        IndexState = CardIndexState.Reading;
+        RecheckAll();
+        Refresh();
+        try
+        {
+            var progress = new CountProgress(count => reading.Report(ReadingCardsText(attribute, count), log: new PageStatusLog(L.Cards.ReadingCards, count)));
+            var index = await Task.Run(() => CardHolderIndex.ReadAsync(session, attribute, progress, token), token)
+                .WaitAsync(token).ConfigureAwait(true);
+            if (reading.IsEnded || generation != _generation || _disposed)
+            {
+                return;
+            }
+
+            _index = index;
+            IndexState = CardIndexState.Ready;
+            RecheckAll();
+            AnnounceLateConflicts();
+            Refresh();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (reading.IsCancelling && generation == _generation && !_disposed)
+            {
+                IndexFailed(PageStatus.Attention(_localizer[L.Cards.ReadCardsStopped], new PageStatusLog(L.Cards.ReadCardsStopped), RetryAction()));
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (generation == _generation && !_disposed)
+            {
+                var code = ResultCode.Of(ex);
+                IndexFailed(PageStatus.Error(
+                    PageStatusText.Failure(_localizer[L.Cards.ReadCardsFailed], _services.Errors.Translate(ex), _localizer[L.Feedback.RetryNext], code),
+                    new PageStatusLog(L.Cards.ReadCardsFailed).WithCode(code),
+                    RetryAction()));
+            }
+        }
+    }
+
+    private void IndexFailed(PageStatus state)
+    {
+        IndexState = CardIndexState.Failed;
+        _lateCandidates.Clear();
+        RecheckAll();
+        Status.SetLasting(state);
+        Refresh();
+    }
+
+    /// <summary>The Retry of the status line: the people when they were not read, else the cards already assigned.</summary>
+    [RelayCommand(CanExecute = nameof(CanRetryRead))]
+    private async Task RetryReadAsync()
+    {
+        if (!ArePeopleRead)
+        {
+            await ReadAllAsync().ConfigureAwait(true);
+        }
+        else
+        {
+            IndexRead = ReadIndexAsync();
+        }
+    }
+
+    private bool CanRetryRead() => !_disposed && !IsSessionEnded && !IsReadingPeople;
+
+    private PageStatusAction RetryAction() => new(_localizer[L.Common.Retry], RetryReadCommand);
+
+    private string ReadingPeopleText(int done, int total) =>
+        _localizer.Format(L.Cards.ReadingPeople, PageStatusText.Progress(_localizer, done, total));
+
+    private string ReadingCardsText(string attribute, int count) => _localizer.Format(L.Cards.ReadingCards, attribute, count);
+
+    /// <summary>The duplicate check of a value for a row: a lookup of the index, holders other than the person (D12).</summary>
+    private CardCheck CheckOf(CardPersonRowViewModel row, string value) => IndexState switch
+    {
+        CardIndexState.Ready when _index is { } index =>
+            index.FindValue(value).FirstOrDefault(m => m.Holder.ObjectGuid != row.ObjectGuid) is { } match ? CardCheck.InUse(match) : CardCheck.Free,
+        CardIndexState.Failed => CardCheck.Failed,
+        _ => CardCheck.Pending,
+    };
+
+    /// <summary>Checks every scanned card again (in memory: the index arrived, failed, or the values changed).</summary>
+    private void RecheckAll()
+    {
+        foreach (var row in Rows)
+        {
+            if (row.Scan is { } scan)
+            {
+                row.SetCheck(CheckOf(row, scan.Value));
+            }
+        }
+    }
+
+    private void AnnounceLateConflicts()
+    {
+        var conflicts = _lateCandidates
+            .Where(r => r.HasScan && r.State == CardRowState.InUse && r.Check.Holder is not null)
+            .OrderBy(r => r.Index)
+            .ToList();
+        _lateCandidates.Clear();
+        foreach (var row in conflicts)
+        {
+            LateConflicts.Add(new CardLateConflict(row, _localizer.Format(L.Cards.LateConflict, row.Name, row.Number, row.Check.Holder!.Holder.Name)));
+        }
+
+        if (conflicts.Count > 0)
+        {
+            Play(ScanTone.Attention);
+        }
+    }
+
+    /// <summary>"Go to row" of a late conflict: the row is selected (shown with its details).</summary>
+    [RelayCommand]
+    private void GoToRow(CardLateConflict? conflict)
+    {
+        if (conflict is not null && Rows.Contains(conflict.Row))
+        {
+            SelectedRow = conflict.Row;
+        }
+    }
+
+    /// <summary>"Dismiss" of a late conflict.</summary>
+    [RelayCommand]
+    private void DismissConflict(CardLateConflict? conflict)
+    {
+        if (conflict is not null)
+        {
+            LateConflicts.Remove(conflict);
+        }
+    }
+
+    // ---- The photo (D3) -----------------------------------------------------------------------------------
+
+    /// <summary>Shows the current person's photo and reads the photos of the current and the next person that are not read yet.</summary>
+    private void LoadPhotos()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var current = CurrentRow;
+        var next = current is null ? null : NextAwaiting(current, exclude: current);
+        var keep = new[] { current, next }.OfType<CardPersonRowViewModel>().Distinct().ToList();
+        List<CardPersonRowViewModel> missing;
+
+        // The cache is the UI thread's; the lock only keeps a read that ends on another thread (tests) from racing it.
+        lock (_photos)
+        {
+            foreach (var stale in _photos.Keys.Where(r => !keep.Contains(r)).ToList())
+            {
+                _photos.Remove(stale);
+            }
+
+            CurrentPhoto = current is not null && _photos.TryGetValue(current, out var photo) ? photo : null;
+            missing = [.. keep.Where(r => r.IsRead && !r.IsMissing && !_photos.ContainsKey(r))];
+        }
+
+        if (missing.Count == 0 || _session() is not { } session || IsSessionEnded)
+        {
+            return;
+        }
+
+        _photoCancel?.Cancel();
+        _photoCancel = new CancellationTokenSource();
+        PhotoRead = ReadPhotosAsync(session, missing, _photoCancel.Token);
+    }
+
+    private async Task ReadPhotosAsync(IDirectorySession session, IReadOnlyList<CardPersonRowViewModel> rows, CancellationToken token)
+    {
+        foreach (var row in rows)
+        {
+            byte[]? photo;
+            try
+            {
+                var dn = row.DistinguishedName;
+                var read = await Task.Run(() => session.GetAsync(dn, [Attr.ThumbnailPhoto], token), token).ConfigureAwait(false);
+                photo = read?.GetBytes(Attr.ThumbnailPhoto);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (DirectoryException)
+            {
+                photo = null;
+            }
+
+            await _services.Dispatcher.RunAsync(() =>
+            {
+                if (token.IsCancellationRequested || _disposed)
+                {
+                    return;
+                }
+
+                lock (_photos)
+                {
+                    _photos[row] = photo;
+                }
+
+                if (ReferenceEquals(row, CurrentRow))
+                {
+                    CurrentPhoto = photo;
+                }
+            }).ConfigureAwait(false);
+        }
+    }
+
+    // ---- State -------------------------------------------------------------------------------------------
+
+    private void SetCurrent(CardPersonRowViewModel? row)
+    {
+        if (CurrentRow is { } previous && !ReferenceEquals(previous, row))
+        {
+            previous.IsCurrent = false;
+        }
+
+        if (row is not null)
+        {
+            row.IsCurrent = true;
+        }
+
+        CurrentRow = row;
+        LoadPhotos();
+    }
+
+    /// <summary>
+    /// The next row waiting for a card after <paramref name="after"/> in list order, else the first one from the top; null when
+    /// nobody waits (D3). <paramref name="exclude"/> is never chosen.
+    /// </summary>
+    private CardPersonRowViewModel? NextAwaiting(CardPersonRowViewModel? after, CardPersonRowViewModel? exclude = null)
+    {
+        var include = IncludePeopleWithCard;
+        bool Waits(CardPersonRowViewModel r) => !ReferenceEquals(r, exclude) && r.IsRead && r.AwaitsCard(include);
+        var start = after?.Index ?? -1;
+        return Rows.FirstOrDefault(r => r.Index > start && Waits(r)) ?? Rows.FirstOrDefault(Waits);
+    }
+
+    /// <summary>The summary, the computed properties, the commands and <see cref="Changed"/> after a change.</summary>
+    private void Refresh()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        UpdateSummary();
+        OnPropertyChanged(nameof(ReadyText));
+        OnPropertyChanged(nameof(IsScanning));
+        OnPropertyChanged(nameof(CanPreview));
+        OnPropertyChanged(nameof(ScannedCount));
+        OnPropertyChanged(nameof(LastText));
+        OnPropertyChanged(nameof(LastRow));
+        OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(AttributeNotes));
+        OnPropertyChanged(nameof(EndLinesAfterPause));
+        UndoLastScanCommand.NotifyCanExecuteChanged();
+        MakeCurrentCommand.NotifyCanExecuteChanged();
+        PreviousCommand.NotifyCanExecuteChanged();
+        SkipCommand.NotifyCanExecuteChanged();
+        RemoveCardCommand.NotifyCanExecuteChanged();
+        MoveItHereCommand.NotifyCanExecuteChanged();
+        ReplaceCommand.NotifyCanExecuteChanged();
+        KeepCommand.NotifyCanExecuteChanged();
+        SendsDecimalCommand.NotifyCanExecuteChanged();
+        SendsHexCommand.NotifyCanExecuteChanged();
+        KeepOldCardCommand.NotifyCanExecuteChanged();
+        StoreInChosenFormatCommand.NotifyCanExecuteChanged();
+        OpenHolderCommand.NotifyCanExecuteChanged();
+        RetryReadCommand.NotifyCanExecuteChanged();
+        OpenSettingsCommand.NotifyCanExecuteChanged();
+        ApplySettingsCommand.NotifyCanExecuteChanged();
+        OpenTypedEntryCommand.NotifyCanExecuteChanged();
+        CheckReaderCommand.NotifyCanExecuteChanged();
+        CompareStoredCommand.NotifyCanExecuteChanged();
+        ConfirmCheckCommand.NotifyCanExecuteChanged();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The summary at rest (D15): "12 people: 7 cards scanned, 1 needs attention, 4 left".</summary>
+    private void UpdateSummary()
+    {
+        var include = IncludePeopleWithCard;
+        var counts = new CardWalkCounts(
+            Rows.Count,
+            ScannedCount,
+            Rows.Count(r => r.NeedsAttention),
+            Rows.Count(r => r.IsRead && r.AwaitsCard(include)))
+        {
+            Skipped = Rows.Count(r => r.State == CardRowState.Skipped),
+            Replaced = Rows.Count(r => r.Replaced && r.HasScan && !r.Skipped),
+            LeftOut = Request.LeftOut,
+        };
+        Status.SetIdle(CardWalkText.Summary(_localizer, counts));
+    }
+
+    private CardRowDetails DetailsOf(CardPersonRowViewModel row)
+    {
+        var values = row.CurrentValues.Count > 0 ? string.Join(", ", row.CurrentValues) : _localizer[L.Cards.DetailsNoValues];
+        var holder = row.State == CardRowState.InUse ? row.Check.Holder : null;
+        var text = row.State switch
+        {
+            CardRowState.AlreadyHolds => _localizer.Format(L.Cards.AlreadyHoldsDetail, row.Name, row.StoredAs),
+            CardRowState.Skipped when row.IsMissing => _localizer[L.Cards.NotFoundDetail],
+            CardRowState.Checking => _localizer[L.Cards.CheckingDetail],
+            CardRowState.NotChecked => _localizer[L.Cards.NotCheckedDetail],
+            CardRowState.InUse when holder is not null => InUseText(holder),
+            _ => null,
+        };
+        var details = new CardRowDetails(values, text);
+        return holder is null
+            ? details
+            : details with
+            {
+                Holder = holder.Holder.Name,
+                HolderDn = holder.Holder.DistinguishedName,
+                StoredValue = holder.StoredValue,
+                Reading = CardWalkText.ReadingName(_localizer, holder.Reading),
+            };
+    }
+
+    /// <summary>
+    /// The In use note (D12), and – when the holder is a person of this walk whose card is being replaced – that the batch
+    /// must be written first (a card moved within one batch is In use).
+    /// </summary>
+    private string InUseText(CardHolderMatch match)
+    {
+        var text = CardWalkText.InUse(_localizer, Attribute, match);
+        var holderRow = Rows.FirstOrDefault(r => r.ObjectGuid == match.Holder.ObjectGuid);
+        return holderRow is { HasScan: true, KeepOldCard: false, StoredAs: null }
+            ? $"{text} · {_localizer.Format(L.Cards.InUseInWalk, holderRow.Name)}"
+            : text;
+    }
+
+    /// <summary>"Open holder": the holder's property sheet (the guard keeps scans out of it, D5).</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenHolder))]
+    private Task OpenHolderAsync() =>
+        Details?.HolderDn is { } dn ? _services.Dialogs.ShowPropertiesAsync(dn) : Task.CompletedTask;
+
+    private bool CanOpenHolder() => !_disposed && Details?.HolderDn is not null;
+
+    private IReadOnlyList<string> NotesFor(string attribute)
+    {
+        var notes = new List<string>();
+        if (string.Equals(attribute, Attr.EmployeeId, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(attribute, Attr.EmployeeNumber, StringComparison.OrdinalIgnoreCase))
+        {
+            notes.Add(_localizer[L.Cards.HrNumberNote]);
+        }
+
+        if (_firstWritable is { Count: > 0 } writable && !writable.Contains(attribute)
+            && Rows.FirstOrDefault(r => r.IsRead && !r.IsMissing) is { } first)
+        {
+            notes.Add(_localizer.Format(L.Cards.MayNotWrite, first.Name));
+        }
+
+        return notes;
+    }
+
+    private string DefaultAttribute(string remembered)
+    {
+        if (AttributeChoices.Count == 0)
+        {
+            return remembered;
+        }
+
+        return AttributeChoices.FirstOrDefault(c => string.Equals(c.LdapName, remembered, StringComparison.OrdinalIgnoreCase))?.LdapName
+            ?? AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.SerialNumber)?.LdapName
+            ?? AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.EmployeeNumber)?.LdapName
+            ?? AttributeChoices[0].LdapName;
+    }
+
+    /// <summary>An <see cref="IProgress{T}"/> that reports on the thread that reports (the scope posts to the UI thread itself).</summary>
+    private sealed class CountProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
+
+    /// <summary>One step of <em>Undo last scan</em>: the rows it touched as they were before, the row it assigned and the card.</summary>
+    private sealed record CardUndoEntry(IReadOnlyList<(CardPersonRowViewModel Row, CardRowSnapshot Before)> Rows, CardPersonRowViewModel Target, CardScan Scan);
+
+    private sealed record PendingMove(CardPersonRowViewModel From, CardPersonRowViewModel To, CardScan Scan);
+
+    private sealed record PendingReplace(CardPersonRowViewModel Row, CardScan Scan);
+}

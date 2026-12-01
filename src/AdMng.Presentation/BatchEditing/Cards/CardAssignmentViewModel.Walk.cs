@@ -1,0 +1,731 @@
+using AdMng.Core.Cards;
+using AdMng.Core.Schema;
+using AdMng.Presentation.Localization;
+using AdMng.Presentation.Services;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AdMng.Presentation.BatchEditing.Cards;
+
+/// <summary>The scans of the walk (design note docs/dev/phase3-card-assignment.md D3, D4, D5, D6, D7, D11).</summary>
+public sealed partial class CardAssignmentViewModel
+{
+    /// <summary>What happened to a line.</summary>
+    private enum LineResult
+    {
+        Rejected,
+        Ignored,
+        Held,
+        Assigned,
+    }
+
+    /// <summary>
+    /// One finished line of the scan box (the line end removed): it goes through the window's keyboard source, which tells a
+    /// scan from a typed line by <paramref name="timing"/> (D4), and comes back to the walk as a read (D17).
+    /// </summary>
+    public void SubmitLine(string text, KeyTiming timing)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(timing);
+        if (!_disposed)
+        {
+            _source.Submit(text, timing);
+        }
+    }
+
+    /// <summary>
+    /// A line of <em>Type a number…</em> (D4): read with the entry's own format and marked <em>Typed by hand</em>. A line at
+    /// scan speed came from the reader and is rejected.
+    /// </summary>
+    public void SubmitTypedLine(string text, KeyTiming timing)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(timing);
+        if (_disposed || !IsTypedEntryOpen || text.Length == 0)
+        {
+            return;
+        }
+
+        if (_source.Classifier.Classify(text, timing) == KeyLineKind.Scan)
+        {
+            TypedText = string.Empty;
+            Reject(ErrorNote(L.Cards.TypedFromReader));
+            return;
+        }
+
+        if (TypedEncoding != CardSettings.TypedEncoding || TypedByteOrder != CardSettings.TypedByteOrder)
+        {
+            var encoding = TypedEncoding;
+            var order = TypedByteOrder;
+            _ = _services.Settings.UpdateAsync(s =>
+            {
+                s.CardAssignment.TypedEncoding = encoding;
+                s.CardAssignment.TypedByteOrder = order;
+            });
+        }
+
+        var input = new CardInputFormat { Encoding = TypedEncoding, ByteOrder = TypedByteOrder, AcceptOtherLengths = CardSettings.Format.AcceptOtherLengths };
+        if (ProcessLine(text, CardReadOrigin.KeyboardTyped, input, typedEntry: true) != LineResult.Rejected)
+        {
+            IsTypedEntryOpen = false;
+            TypedText = string.Empty;
+            Refresh();
+        }
+    }
+
+    /// <summary>
+    /// The process-wide guard stopped a scan (D4, D5): in this window outside the scanning state (<paramref name="otherWindowTitle"/>
+    /// null), or in another window, with what it could restore. The note and the attention tone follow; no row changes. The
+    /// title is shown, never logged (rule 1).
+    /// </summary>
+    public void ReportStrayScan(string? otherWindowTitle = null, CardStrayOutcome outcome = CardStrayOutcome.NotRestored)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (otherWindowTitle is null)
+        {
+            var key = IsShown ? L.Cards.StrayNotReady : L.Cards.StrayOnPreview;
+            Note = new CardWalkNote(CardNoteKind.Attention, key, _localizer[key]);
+        }
+        else
+        {
+            var restored = outcome switch
+            {
+                CardStrayOutcome.Restored => L.Cards.StrayRestored,
+                CardStrayOutcome.PasswordField => L.Cards.StrayPasswordField,
+                CardStrayOutcome.ListSelection => L.Cards.StrayListSelection,
+                _ => L.Cards.StrayCheckWindow,
+            };
+            Note = new CardWalkNote(
+                CardNoteKind.Attention,
+                L.Cards.StrayOtherWindow,
+                $"{_localizer.Format(L.Cards.StrayOtherWindow, otherWindowTitle)}. {_localizer[restored]}");
+        }
+
+        Play(ScanTone.Attention);
+        Refresh();
+    }
+
+    /// <summary>
+    /// The behaviour saw a scan-speed run of 8 or more characters and then 1 s of silence (D4): the reader sends no line end.
+    /// The note offers <em>End lines after a pause</em>.
+    /// </summary>
+    public void ReportNoLineEnd()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Note = new CardWalkNote(CardNoteKind.Attention, L.Cards.NoLineEnd, _localizer[L.Cards.NoLineEnd])
+        {
+            Actions = [new CardNoteAction(_localizer[L.Cards.EndLinesAfterPause], EndLinesAfterPauseCommand)],
+        };
+        Play(ScanTone.Attention);
+        Refresh();
+    }
+
+    /// <summary>Reads the window's source (D17) and hands every read to the walk on the UI thread.</summary>
+    private async Task RunSourceAsync(CancellationToken token)
+    {
+        try
+        {
+            await foreach (var read in _source.ReadAsync(token).ConfigureAwait(false))
+            {
+                await _services.Dispatcher.RunAsync(() => HandleReadSafely(read)).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // The window closed.
+        }
+    }
+
+    /// <summary>A read that fails unexpectedly says why in the note; the walk keeps reading (a dead loop would take no scan).</summary>
+    private void HandleReadSafely(CardRead read)
+    {
+        try
+        {
+            HandleRead(read);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Reject(new CardWalkNote(CardNoteKind.Error, L.Cards.ScanBox, _services.Errors.Translate(ex)));
+        }
+    }
+
+    private void HandleRead(CardRead read)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _lastLine = new LastLine(read.RawText, read.LargestKeyGap is { } gap ? (int)Math.Round(gap.TotalMilliseconds) : null);
+        if (CheckScan is { } check && !IsSessionEnded && IsShown)
+        {
+            if (check.Accept(read) is { } good)
+            {
+                Play(good ? ScanTone.Accepted : ScanTone.Rejected);
+            }
+
+            Refresh();
+            return;
+        }
+
+        ProcessLine(read.RawText, read.Origin, CardSettings.Format.ToInputFormat(), typedEntry: false);
+    }
+
+    /// <summary>
+    /// One line of the walk (D3): rejected while the people are read or a question is open, dropped quietly when it repeats
+    /// the last card, rejected when it does not parse (D7), does not fit the attribute (D11), nobody is current or another
+    /// person of this walk has the card (with <em>Move it here</em>); held for the Replace question when the current person
+    /// has a card of this walk; else assigned to the current person, and the walk moves on.
+    /// </summary>
+    private LineResult ProcessLine(string raw, CardReadOrigin origin, CardInputFormat input, bool typedEntry)
+    {
+        if (_disposed)
+        {
+            return LineResult.Rejected;
+        }
+
+        if (IsSessionEnded)
+        {
+            Reject(new CardWalkNote(CardNoteKind.Attention, L.Cards.SessionEndedNote, _localizer[L.Cards.SessionEndedNote]));
+            return LineResult.Rejected;
+        }
+
+        if (!ArePeopleRead || IsReadingPeople)
+        {
+            Reject(ErrorNote(L.Cards.RejectReading));
+            return LineResult.Rejected;
+        }
+
+        var outcome = Render(raw, null, input, CardSettings.Format.ToOutputFormat(), AttributeDefinition, Attribute, offers: !typedEntry);
+        var scan = outcome.Value is { } value
+            ? new CardScan(raw, outcome.Uid, value, origin)
+            {
+                DigitsOnly = outcome.Parsed?.DigitsOnly == true && input.Encoding == CardInputEncoding.Hex,
+                UnusualLength = outcome.Parsed?.UnusualLength == true,
+            }
+            : null;
+        if (IsRepeat(raw, scan))
+        {
+            Note = new CardWalkNote(CardNoteKind.Info, L.Cards.RepeatedRead, _localizer[L.Cards.RepeatedRead]);
+            Refresh();
+            return LineResult.Ignored;
+        }
+
+        _lastAccepted = null;
+        _pendingMove = null;
+        if (Question is not null)
+        {
+            Reject(ErrorNote(L.Cards.RejectQuestionPending));
+            return LineResult.Rejected;
+        }
+
+        if (!typedEntry && (IsSettingsOpen || IsTypedEntryOpen || !IsShown))
+        {
+            ReportStrayScan();
+            return LineResult.Rejected;
+        }
+
+        var findings = !typedEntry && outcome.Parsed is { } parsed ? RecordLine(parsed, input.Encoding) : [];
+        if (scan is null)
+        {
+            Reject(WithFindings(outcome.Rejection!, findings));
+            return LineResult.Rejected;
+        }
+
+        if (CurrentRow is not { } row)
+        {
+            Reject(ErrorNote(L.Cards.RejectNobodyWaiting));
+            return LineResult.Rejected;
+        }
+
+        if (Rows.FirstOrDefault(r => !ReferenceEquals(r, row) && r.Scan is { } other && SameCard(other.Value, scan.Value)) is { } holder)
+        {
+            _pendingMove = new PendingMove(holder, row, scan);
+            Reject(new CardWalkNote(CardNoteKind.Error, L.Cards.AlreadyScannedFor, _localizer.Format(L.Cards.AlreadyScannedFor, holder.Name))
+            {
+                Actions = [new CardNoteAction(_localizer[L.Cards.MoveItHere], MoveItHereCommand)],
+            });
+            return LineResult.Rejected;
+        }
+
+        if (row.Scan is { } earlier)
+        {
+            _pendingReplace = new PendingReplace(row, scan);
+            Question = new CardWalkNote(
+                CardNoteKind.Attention,
+                L.Cards.ReplaceQuestion,
+                _localizer.Format(L.Cards.ReplaceQuestion, row.Name, earlier.Value, scan.Value))
+            {
+                Actions =
+                [
+                    new CardNoteAction(_localizer[L.Cards.Replace], ReplaceCommand),
+                    new CardNoteAction(_localizer[L.Cards.Keep], KeepCommand),
+                ],
+            };
+            Note = null;
+            Play(ScanTone.Attention);
+            Refresh();
+            return LineResult.Held;
+        }
+
+        Assign(row, scan, replaced: false, from: null);
+        AfterAssign(row, scan, findings);
+        return LineResult.Assigned;
+    }
+
+    /// <summary>
+    /// A repeated read (D3): the same card as the last one assigned, read before any other card – or the card held by the
+    /// Replace question, or the card the current person already has from this walk.
+    /// </summary>
+    private bool IsRepeat(string raw, CardScan? scan)
+    {
+        bool Same(CardScan other) => scan is not null ? SameCard(other.Value, scan.Value) : string.Equals(other.RawText, raw, StringComparison.Ordinal);
+        return (_lastAccepted is { } last && Same(last))
+            || (_pendingReplace is { } pending && Same(pending.Scan))
+            || (scan is not null && CurrentRow?.Scan is { } own && SameCard(own.Value, scan.Value));
+    }
+
+    /// <summary>Assigns a card (a good scan, <em>Replace</em> or <em>Move it here</em>) with a step of Undo last scan, and moves on.</summary>
+    private void Assign(CardPersonRowViewModel row, CardScan scan, bool replaced, CardPersonRowViewModel? from)
+    {
+        CardPersonRowViewModel[] touched = from is null ? [row] : [from, row];
+        _undo.Add(new CardUndoEntry([.. touched.Select(r => (r, r.Capture()))], row, scan));
+        from?.RemoveCard();
+        var check = CheckOf(row, scan.Value);
+        row.Assign(scan, check, replaced, from?.Name);
+        if (check.Kind == CardCheckKind.Pending)
+        {
+            _lateCandidates.Add(row);
+        }
+
+        _lastAccepted = scan;
+        Highlight(row);
+        SetCurrent(NextAwaiting(row));
+    }
+
+    /// <summary>The note and the tone after an assignment: In use, the digits-only question, the checks across scans (D6, D12).</summary>
+    private void AfterAssign(CardPersonRowViewModel row, CardScan scan, IReadOnlyList<CardLineFinding> findings)
+    {
+        Note = null;
+        var tone = ScanTone.Accepted;
+        if (row.State == CardRowState.InUse && row.Check.Holder is { } holder)
+        {
+            Note = new CardWalkNote(CardNoteKind.Error, L.Cards.InUseNote, InUseText(holder));
+            tone = ScanTone.Attention;
+        }
+        else if (findings.Where(f => f.Issue != CardLineIssue.DigitsOnlyQuestion).ToList() is { Count: > 0 } notes)
+        {
+            Note = new CardWalkNote(CardNoteKind.Attention, CardWalkText.LineIssueKey(notes[0].Issue), string.Join(" · ", notes.Select(FindingText)));
+        }
+        else if (scan.DigitsOnly)
+        {
+            var key = DisplayNames.IssueKey(CardIssueCodes.DigitsOnly);
+            Note = new CardWalkNote(CardNoteKind.Attention, key, _localizer[key]);
+        }
+
+        if (findings.Any(f => f.Issue == CardLineIssue.DigitsOnlyQuestion))
+        {
+            _digitsQuestion = true;
+            var key = CardWalkText.LineIssueKey(CardLineIssue.DigitsOnlyQuestion);
+            Question = new CardWalkNote(CardNoteKind.Attention, key, _localizer[key])
+            {
+                Actions =
+                [
+                    new CardNoteAction(_localizer[L.Cards.SendsDecimal], SendsDecimalCommand),
+                    new CardNoteAction(_localizer[L.Cards.SendsHex], SendsHexCommand),
+                ],
+            };
+            tone = ScanTone.Attention;
+        }
+
+        Play(tone);
+        Refresh();
+    }
+
+    /// <summary>Records a parsed line and returns what the checks across scans find about it (D6).</summary>
+    private IReadOnlyList<CardLineFinding> RecordLine(CardParseResult parsed, CardInputEncoding encoding)
+    {
+        _lines.Add(parsed);
+        return CardLineChecks.Check(_lines, encoding, _hexConfirmed);
+    }
+
+    private string FindingText(CardLineFinding finding)
+    {
+        var key = CardWalkText.LineIssueKey(finding.Issue);
+        return finding.Issue switch
+        {
+            CardLineIssue.RepeatedPrefix or CardLineIssue.RepeatedSuffix => _localizer.Format(key, finding.Affix),
+            CardLineIssue.MixedLengths => _localizer.Format(key, MixedLengths().First, MixedLengths().Second),
+            _ => _localizer[key],
+        };
+    }
+
+    /// <summary>The two lengths of a mixed walk: the earlier accepted length and the last one.</summary>
+    private (int First, int Second) MixedLengths()
+    {
+        var accepted = _lines.Where(l => l.IsAccepted).ToList();
+        return accepted.Count < 2 ? (0, 0) : (accepted[0].ByteCount, accepted[^1].ByteCount);
+    }
+
+    /// <summary>A rejection with the findings of the checks across scans appended, and their offers (<em>Remove prefix</em>).</summary>
+    private CardWalkNote WithFindings(CardWalkNote rejection, IReadOnlyList<CardLineFinding> findings)
+    {
+        if (findings.Count == 0)
+        {
+            return rejection;
+        }
+
+        var actions = rejection.Actions.ToList();
+        foreach (var finding in findings)
+        {
+            if (finding.Issue == CardLineIssue.RepeatedPrefix)
+            {
+                actions.Add(new CardNoteAction(_localizer.Format(L.Cards.RemovePrefix, finding.Affix), RemovePrefixCommand, finding.Affix));
+            }
+            else if (finding.Issue == CardLineIssue.RepeatedSuffix)
+            {
+                actions.Add(new CardNoteAction(_localizer.Format(L.Cards.RemoveSuffix, finding.Affix), RemoveSuffixCommand, finding.Affix));
+            }
+        }
+
+        return rejection with
+        {
+            Text = string.Join(" · ", [rejection.Text, .. findings.Select(FindingText)]),
+            Actions = actions,
+        };
+    }
+
+    /// <summary>Two values are the same card when they share a key of <see cref="CardUidKeyer"/> – the planner's rule (D13).</summary>
+    private static bool SameCard(string first, string second)
+    {
+        var keys = CardUidKeyer.Instance.KeysOf(first).Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
+        return CardUidKeyer.Instance.KeysOf(second).Any(k => keys.Contains(k.Key));
+    }
+
+    private void Highlight(CardPersonRowViewModel row)
+    {
+        foreach (var other in Rows.Where(r => r.IsHighlighted && !ReferenceEquals(r, row)))
+        {
+            other.IsHighlighted = false;
+        }
+
+        row.IsHighlighted = true;
+    }
+
+    private void Reject(CardWalkNote note)
+    {
+        Note = note;
+        Play(ScanTone.Rejected);
+        Refresh();
+    }
+
+    private CardWalkNote ErrorNote(string key) => new(CardNoteKind.Error, key, _localizer[key]);
+
+    /// <summary>The tone (when <em>Sounds</em> is on) and its visual twin (always, D4).</summary>
+    private void Play(ScanTone tone)
+    {
+        FeedbackGiven?.Invoke(this, tone);
+        if (CardSettings.Sounds)
+        {
+            _feedback.Play(tone);
+        }
+    }
+
+    /// <summary>
+    /// A line or a stored scan in a format (D7, D8, D11): the value, the bytes, the parse result, or why it does not fit and
+    /// what the note offers. <paramref name="uid"/> is the scan's bytes when they are known (an Apply re-renders from them).
+    /// </summary>
+    private RenderResult Render(
+        string raw, CardUid? uid, CardInputFormat input, CardOutputFormat output, AttributeDefinition? definition, string attribute, bool offers)
+    {
+        CardParseResult? parsed = null;
+        string? text = null;
+        if (output.Encoding == CardOutputEncoding.AsSent)
+        {
+            if (!CardUidParser.TryStripAffixes(raw, input, out text, out var affixError) || text.Length == 0)
+            {
+                var result = new CardParseResult { Error = text.Length == 0 && affixError == CardParseError.None ? CardParseError.Empty : affixError, Text = text };
+                return RenderResult.Failed(new CardWalkNote(CardNoteKind.Error, CardWalkText.ParseErrorKey(result.Error), CardWalkText.Rejection(_localizer, result, input)));
+            }
+        }
+        else if (uid is null)
+        {
+            parsed = CardUidParser.Parse(raw, input);
+            if (parsed.Uid is not { } read)
+            {
+                var actions = offers ? ParseOffers(parsed.Error) : [];
+                return RenderResult.Failed(
+                    new CardWalkNote(CardNoteKind.Error, CardWalkText.ParseErrorKey(parsed.Error), CardWalkText.Rejection(_localizer, parsed, input)) { Actions = actions },
+                    parsed);
+            }
+
+            uid = read;
+        }
+
+        if (!CardUidFormatter.TryFormat(uid, text ?? string.Empty, output, out var value))
+        {
+            var digits = CardUidFormatter.TryFormat(uid!, output with { Padding = CardDecimalPadding.None }, out var plain) ? plain.Length : 0;
+            return RenderResult.Failed(
+                new CardWalkNote(CardNoteKind.Error, L.Cards.FixedWidthExceeded, _localizer.Format(L.Cards.FixedWidthExceeded, digits, output.FixedWidth)),
+                parsed);
+        }
+
+        if (definition is not null && ValueRules.Validate(definition, value) is { Error: not ValueRuleError.None } rule)
+        {
+            return RenderResult.Failed(
+                new CardWalkNote(CardNoteKind.Error, CardWalkText.ValueRuleKey(rule.Error), CardWalkText.Rejection(_localizer, rule, attribute)),
+                parsed);
+        }
+
+        return new RenderResult(value, output.Encoding == CardOutputEncoding.AsSent ? null : uid, parsed, null);
+    }
+
+    private IReadOnlyList<CardNoteAction> ParseOffers(CardParseError error) => error switch
+    {
+        CardParseError.LooksDecimal => [new CardNoteAction(_localizer[L.Cards.ReadAsDecimal], ReadAsDecimalCommand)],
+        CardParseError.HexInDecimal => [new CardNoteAction(_localizer[L.Cards.ReadAsHex], ReadAsHexCommand)],
+        _ => [],
+    };
+
+    // ---- Commands of the walk (D3) ------------------------------------------------------------------------
+
+    /// <summary>
+    /// <em>Undo last scan</em> (Ctrl+Z): the last assigned card goes and the rows it touched are restored (a replaced or moved
+    /// card included), checked again and shown in the current format; that person is current again (D3).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanUndoLastScan))]
+    private void UndoLastScan()
+    {
+        if (_undo.Count == 0)
+        {
+            return;
+        }
+
+        var entry = _undo[^1];
+        _undo.RemoveAt(_undo.Count - 1);
+        foreach (var (row, before) in entry.Rows.Reverse())
+        {
+            row.Restore(before);
+        }
+
+        var format = CardSettings.Format;
+        foreach (var (row, _) in entry.Rows)
+        {
+            if (row.Scan is not { } scan)
+            {
+                continue;
+            }
+
+            var rendered = Render(scan.RawText, scan.Uid, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+            if (rendered.Value is { } value)
+            {
+                row.Rerender(value);
+                row.SetCheck(CheckOf(row, value));
+            }
+            else
+            {
+                row.RemoveCard();
+            }
+        }
+
+        _lastAccepted = null;
+        _pendingMove = null;
+        CloseReplaceQuestion();
+        Note = null;
+        if (LastRow is { } last)
+        {
+            Highlight(last);
+        }
+        else
+        {
+            entry.Target.IsHighlighted = false;
+        }
+
+        SetCurrent(entry.Target);
+        Refresh();
+    }
+
+    private bool CanUndoLastScan() => !_disposed && !IsSessionEnded && _undo.Count > 0;
+
+    /// <summary><em>Make current</em> (Alt+C, double-click, Enter on the row): the next scan is for this person (D3).</summary>
+    [RelayCommand(CanExecute = nameof(CanMakeCurrent))]
+    private void MakeCurrent(CardPersonRowViewModel? row)
+    {
+        if (row is null || !CanMakeCurrent(row))
+        {
+            return;
+        }
+
+        if (row.Skipped)
+        {
+            row.Unskip();
+        }
+
+        CloseReplaceQuestion();
+        SetCurrent(row);
+        Refresh();
+    }
+
+    private bool CanMakeCurrent(CardPersonRowViewModel? row) =>
+        row is { IsRead: true, IsMissing: false } && !_disposed && !IsSessionEnded && Rows.Contains(row);
+
+    /// <summary><em>Previous person</em> (Alt+P): the row before the current one (after the end, the last row).</summary>
+    [RelayCommand(CanExecute = nameof(CanWalk))]
+    private void Previous()
+    {
+        var before = CurrentRow?.Index ?? Rows.Count;
+        if (Rows.Take(before).LastOrDefault(r => r.IsRead && !r.IsMissing) is { } previous)
+        {
+            MakeCurrent(previous);
+        }
+    }
+
+    /// <summary><em>Skip</em> (Alt+S): the current person is left out and the walk moves on.</summary>
+    [RelayCommand(CanExecute = nameof(CanSkip))]
+    private void Skip()
+    {
+        if (CurrentRow is not { } row)
+        {
+            return;
+        }
+
+        CloseReplaceQuestion();
+        row.Skip();
+        SetCurrent(NextAwaiting(row));
+        Refresh();
+    }
+
+    private bool CanSkip() => CanWalk() && CurrentRow is not null;
+
+    private bool CanWalk() => !_disposed && !IsSessionEnded && ArePeopleRead;
+
+    /// <summary><em>Remove card</em>: the row's card of this walk is dropped (back to <em>Waiting</em>).</summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveCard))]
+    private void RemoveCard(CardPersonRowViewModel? row)
+    {
+        if (row is not { HasScan: true })
+        {
+            return;
+        }
+
+        if (_pendingReplace?.Row == row)
+        {
+            CloseReplaceQuestion();
+        }
+
+        row.RemoveCard();
+        _lateCandidates.Remove(row);
+        if (CurrentRow is null)
+        {
+            SetCurrent(NextAwaiting(null));
+        }
+
+        Refresh();
+    }
+
+    private bool CanRemoveCard(CardPersonRowViewModel? row) => row is { HasScan: true } && !_disposed && !IsSessionEnded;
+
+    /// <summary><em>Move it here</em> (Alt+M): the card goes from the other person (back to <em>Waiting</em>) to the current one.</summary>
+    [RelayCommand(CanExecute = nameof(CanMoveItHere))]
+    private void MoveItHere()
+    {
+        if (_pendingMove is not { } move)
+        {
+            return;
+        }
+
+        _pendingMove = null;
+        Assign(move.To, move.Scan, replaced: move.To.HasScan, from: move.From);
+        AfterAssign(move.To, move.Scan, []);
+    }
+
+    private bool CanMoveItHere() => _pendingMove is not null && !_disposed && !IsSessionEnded;
+
+    /// <summary><em>Replace</em> (Alt+R): the held card replaces the person's card of this walk, marked <em>Replaced</em>.</summary>
+    [RelayCommand(CanExecute = nameof(CanAnswerReplace))]
+    private void Replace()
+    {
+        if (_pendingReplace is not { } pending)
+        {
+            return;
+        }
+
+        CloseReplaceQuestion();
+        Assign(pending.Row, pending.Scan, replaced: true, from: null);
+        AfterAssign(pending.Row, pending.Scan, []);
+    }
+
+    /// <summary><em>Keep</em> (Alt+K): the held card is dropped, the person keeps the card of this walk.</summary>
+    [RelayCommand(CanExecute = nameof(CanAnswerReplace))]
+    private void Keep()
+    {
+        CloseReplaceQuestion();
+        Note = null;
+        Refresh();
+    }
+
+    private bool CanAnswerReplace() => _pendingReplace is not null && !_disposed;
+
+    private void CloseReplaceQuestion()
+    {
+        if (_pendingReplace is not null)
+        {
+            _pendingReplace = null;
+            Question = null;
+        }
+    }
+
+    private void CloseQuestion()
+    {
+        _pendingReplace = null;
+        _digitsQuestion = false;
+        Question = null;
+    }
+
+    /// <summary><em>Keep the old card too</em> (D10): the card is added to the person's other values (marker <em>2 cards</em>).</summary>
+    [RelayCommand(CanExecute = nameof(CanKeepOldCard))]
+    private void KeepOldCard(CardPersonRowViewModel? row)
+    {
+        if (row is { CanKeepOldCard: true })
+        {
+            row.SetKeepOldCard(!row.KeepOldCard);
+            Refresh();
+        }
+    }
+
+    private bool CanKeepOldCard(CardPersonRowViewModel? row) => row is { CanKeepOldCard: true } && !_disposed;
+
+    /// <summary><em>Store in the chosen format</em> (D10): the person's own card, stored in another format, is rewritten.</summary>
+    [RelayCommand(CanExecute = nameof(CanStoreInChosenFormat))]
+    private void StoreInChosenFormat(CardPersonRowViewModel? row)
+    {
+        if (row is { CanStoreInChosenFormat: true })
+        {
+            row.SetStoreInChosenFormat(!row.StoreInChosenFormat);
+            Refresh();
+        }
+    }
+
+    private bool CanStoreInChosenFormat(CardPersonRowViewModel? row) => row is { CanStoreInChosenFormat: true } && !_disposed;
+
+    /// <summary>The last line of the reader, for the live preview of the settings pane (D8; memory only).</summary>
+    private sealed record LastLine(string RawText, int? LargestGap)
+    {
+        public override string ToString() => $"LastLine {{ Length = {RawText.Length} }}";
+    }
+
+    /// <summary>A line in a format: the value and the bytes, or why not.</summary>
+    private sealed record RenderResult(string? Value, CardUid? Uid, CardParseResult? Parsed, CardWalkNote? Rejection)
+    {
+        public static RenderResult Failed(CardWalkNote rejection, CardParseResult? parsed = null) => new(null, null, parsed, rejection);
+
+        public override string ToString() => $"RenderResult {{ Accepted = {Value is not null} }}";
+    }
+}
