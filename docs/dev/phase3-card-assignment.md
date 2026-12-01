@@ -1,14 +1,16 @@
 # Phase 3 – assigning RFID cards to users (design)
 
-State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on), unit 2b (the
-walk view model, `CardAssignmentViewModel`), unit 3 (the walk inside the batch editor), a carry-over unit (the nits the
-verifiers of units 2b and 3 left), unit 4a (the first half of unit 4: the window and its entry points) and unit 4b (the
-keyboard behaviour, the guard, the tones) built on 2026-12-01; unit 5 not yet. Written on 2026-11-30 against 0.16.1
-(`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in this
-note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open, the
-decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)*, *As built (unit 3)*, *As built
-(carry-over)*, *As built (unit 4a)* or *As built (unit 4b)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README
-roadmap). Phase 3 already has [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter
+State: **built** on 2026-12-01 in the units of section 8 – unit 1 (Core), unit 2a (the parts the walk view model stands
+on), unit 2b (the walk view model, `CardAssignmentViewModel`), unit 3 (the walk inside the batch editor), a carry-over unit
+(the nits the verifiers of units 2b and 3 left), unit 4a (the window and its entry points), unit 4b (the keyboard
+behaviour, the guard, the tones) and unit 5 (the guide pair, the README, pilot and release-note entries, this note's
+as-built part). Section 10 is the as-built part in one text, with what the pilot must confirm. Written on 2026-11-30
+against 0.16.1 (`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not).
+Nothing in this note has been seen on a screen by a person or tried with a reader yet. Where a unit had to choose something
+the note leaves open, the decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)*, *As built
+(unit 3)*, *As built (carry-over)*, *As built (unit 4a)*, *As built (unit 4b)* or *As built (unit 5)* line. It belongs to
+phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+[phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter
 K is taken by computers and GPOs, so the note does not use it.
 
 ## 1. Goal and the owner's words
@@ -1101,6 +1103,26 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
     applications cannot be stopped; the check covers one domain, persons and replication; digits-only values can match
     in two readings; no Wiegand formats; nothing seen with a real reader in CI.
 - **`docs/dev/README.md`.** A row in *Planned*, moved to *Built* with an as-built block at the end of the build.
+- *As built (unit 5):* the guide pair `docs/KARTY.md` / `docs/en/CARDS.md` has ten chapters with the same headings: where
+  the command is; the reader (the TWN4 table, the keyboard layout); the walk (the check scan, scanning, corrections, the
+  cards already assigned, people who already have a card, preview, execution and undo, closing, the export and the end
+  of the session); the printed number (the D8 table, the check scan, *Compare with a stored card*, *Type a number…*);
+  the settings pane; the card stack; the keyboard and the guard; what the duplicate check covers; security; limitations
+  and pilot. Every button, note and setting is quoted from `Strings.resx` / `Strings.pl.resx`. The TWN4 table names what
+  the reader sends (hex or decimal, the byte order, the whole UID or 32 bits, leading zeros, a prefix, the line end, the
+  beep), not the names of Elatec's settings, which nobody has checked (section 1); the guide says so and leaves them to
+  the pilot. "Persons" is spelled out as users, inetOrgPerson and contacts (`objectCategory=person`, D12). The security
+  wording is section 4's, followed by the lab's findings (no property set, not indexed, not in the GC) as not yet
+  confirmed on Windows AD. `DOC_NAMES` has the pair; the entry in the list at the top of `CLAUDE.md` was left to the owner
+  (this unit did not change `CLAUDE.md`). The README pair has its bullet after *Mail (Exchange)*. The PILOT pair got a
+  card reader row in its environment table and the scenarios A12–A17 in 3.1 – the check scan with *Compare with a
+  stored card* and ten users (A12), the duplicate check (A13), the corrections and stray reads (A14), the undo of the
+  batch (A15), the RDP timing (A16), the read time (A17) – followed by a block of what only Windows domain controllers
+  settle: who can read `serialNumber` and its property set, the case of its equality matching (the informational item
+  above), the TWN4 setting names. `NEXT.md`: the guide
+  link replaced unit 4a's TODO, and four bullets under *Znane ograniczenia* cover the list above; the section's general
+  TODO stays for the release, which may bring other features. `docs/dev/README.md` lists this note under the notes of
+  what is built.
 
 ## 5. Tests
 
@@ -1395,6 +1417,10 @@ first `NEXT.md` paragraph.
 - *Only the pilot confirms* (no CI can): the TWN4 output and timing in keyboard mode, also over RDP; the numbers printed
   on real cards against D8; the check scan and *Compare with a stored card* on real data; `serialNumber` matching on
   Windows AD; the time of the assigned-card read on a large domain.
+- *As built (unit 5):* the files above (section 4 has the details); `tools/docs/check_docs.py` was seen failing first
+  (*docs/en/CARDS.md: has no Polish twin*) and passes with both guides; `tools/release/release.sh check` passes. The lab
+  tests of unit 1 were run again against the Samba DC and pass (`SchemaTests.SerialNumber_IsAMultiValuedPrintableString_AllowedOnUsers`,
+  `CardAssignmentLabTests`). No code changed, so no other test was added. Section 10 is the as-built part.
 
 ## 9. Review
 
@@ -1455,3 +1481,67 @@ Two reviews of the first draft were taken into this revision.
   decide (section 6).
 - *`EventManager.RegisterClassHandler` for the guard* (suggested). `InputManager.PreProcessInput` does the same job; it
   can be unsubscribed and it also sees popups.
+
+## 10. As built
+
+**State.** Built on 2026-12-01 in the units of section 8 (1, 2a, 2b, 3, a carry-over unit, 4a, 4b and 5). The design of
+sections 1–6 was built as written, with the recommended answers of section 7: `serialNumber` by default; the format found
+by *Compare with a stored card*, else hex upper case in the card's order with no separator; a card **replaces** the
+values of a person who has one, with *Keep the old card too* per row; keyboard emulation on a local workstation; typed
+numbers allowed and marked *Typed by hand*; users and inetOrgPerson only. Where a unit had to choose, the decision carries
+its *As built* line; this section is the whole in one text.
+
+**What the program has.** *Assign cards…* (`object.assignCards`) in the Action menu, the object list's context menu and
+the palette opens the batch editor in its fourth source mode, `BatchSourceMode.Cards`, whose first step, *Scan the cards*,
+is the walk (`CardAssignmentViewModel` with `CardWalkView`): the people in the list's order, the check scan, the current
+person with the photo, the *Last* line, *Undo last scan* as a stack, the Replace question, *Move it here*, the repeated
+read, the checks across scans, the in-memory index of the cards already assigned (`CardHolderIndex`, one paged read of
+`(&(objectCategory=person)(<attribute>=*))` on the window's session), the settings pane as a draft with *Apply*, *Type a
+number…*, the tones and their flash. Preview plans the walk with `IValueAssignmentPlanner` (whole-set `Replace` as a
+compare-and-swap, objects by `objectGUID`, `CardUidKeyer` for the same card in any format), and the batch editor gives
+the rest unchanged: execution, *Retry failed*, *Undo*, the close question with *Export the list first*, *Export the
+list…*, the end of the session. The keyboard is handled by `CardScanInput` on the window and by `CardScanGuard`, one
+`InputManager.PreProcessInput` hook of the process that stops a reader's line in any other window of the program. The
+settings (`CardAssignmentSettings`) keep choices and the scan gap only. `Strings.resx` and `Strings.pl.resx` have 244
+`Cards.*` keys each, besides the `Issue.*` texts of the new codes.
+
+**The lab (Samba, the unit 1 tests, run again for unit 5).** `serialNumber` is a PrintableString (2.5.5.5), multi-valued,
+1..64, allowed on user and inetOrgPerson through `person`; searchFlags 0 (not indexed), no `attributeSecurityGUID` (in no
+property set), not in the global catalog. Samba matches its equality case-exactly; nothing in the program depends on it,
+because the index and the planner compare readings in memory. The read of the assigned cards finds a value stored in
+lower case, and a planner round trip finds another user's card stored in lower case with dashes as `InUse`, writes a card,
+sees its reversed decimal as *Already holds* and undoes.
+
+**Tests** (test methods counted with a grep of `[Fact]` and `[Theory]` on 2026-12-01). Core, on Linux: `CardUidParserTests`
+12, `CardUidFormatterTests` 5, `CardValueReadingsTests` 9, `CardHolderIndexTests` 11, `CardLineChecksTests` 9,
+`ValueRulesTests` 8, `ValueAssignmentPlannerTests` 35, `ValueAssignmentExecutionTests` 5 – 94. Presentation, on Linux:
+`CardAssignmentViewModelTests` 33, `CardAssignmentIndexTests` 20, `CardAssignmentSettingsPaneTests` 27,
+`CardAssignmentCheckScanTests` 38, `CardAssignmentEntryTests` 31, `CardPersonRowViewModelTests` 32, `CardWalkTextTests` 20,
+`KeyboardCardSourceTests` 8, `CardAssignmentRequestTests` 6, `CardAssignmentSettingsTests` 15, `CardBatchEditorTests` 24,
+`AssignCardsTests` 5 – 259. Lab: `CardAssignmentLabTests` 2 and the `serialNumber` case of `SchemaTests`. Windows CI only:
+`CardAssignmentWindowTests` 5, `CardScanInputTests` 12, `StrayScanRunsTests` 6, `ScanFeedbackTests` 4, the card cases of
+`HostTests`, `XamlSourceTests` and `DialogWindowTests`, and the smoke test (the card window with its behaviour and the
+guard). Everything of the WPF part – focus and redirection on the real input stack, the hook across windows and popups,
+Enter never pressing a button, the restore in another window, the IME, the tones, the live regions, the themes – is
+checked by the Windows CI only, with a reader simulated key by key (`SimulatedKeyboard`).
+
+**The docs.** The guide pair `docs/KARTY.md` / `docs/en/CARDS.md`, the README bullet, the pilot scenarios A12–A17
+(`docs/PILOTAZ.md` / `docs/en/PILOT.md`, 3.1) and the `NEXT.md` section *Nowe: Przypisywanie kart RFID* with its known
+limitations.
+
+**What the pilot must confirm** – nothing here has been tried with a real reader, real cards or a Windows Server domain:
+
+- the TWN4's output and key timing in keyboard mode, also over Remote Desktop (the *Typed by hand* marker and the learned
+  scan gap), and the names of its settings in Elatec's tool (section 1);
+- the numbers printed on real cards against the table of D8;
+- the check scan and *Compare with a stored card* on real cards and the values a badge system stored;
+- `serialNumber` on Windows Server AD: who can read it (the security wording of section 4), whether it belongs to a
+  property set, whether it is indexed, and whether its equality matching is case-sensitive (informational);
+- the time of the assigned-card read on the largest domain available;
+- how the window looks and sounds to a person: nobody has seen it on a screen or heard the tones yet.
+
+**Left for later** – section 6 stands: the PC/SC and COM sources (`src/AdMng.CardReaders`, once the owner says which TWN4
+firmware is used and whether the work is done over RDP), detecting reads into other applications, random-ID detection
+during the walk, an override for ambiguous matches, loading an exported list back, *Who has this card?*, lost-card
+removal by scanning, cards for computers and contacts, picking people inside the window, the forest-wide check, Wiegand
+formats, the stricter PrintableString check for every planner (D11) and `serialNumber` among the Watchdog's attributes.
