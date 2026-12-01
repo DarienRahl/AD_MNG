@@ -131,6 +131,10 @@ internal sealed class UiTestContext : IAsyncDisposable
             // registered its own instance above. No PKI sample is seeded here (tests that need one call AddPublicKeySample).
             UseFake<Core.Pki.Tls.IDomainControllerTlsProbe>(services, new Testing.Pki.FakeDomainControllerTlsProbe());
             UseFake<Presentation.Pki.IPkiHealthProbe>(services, new Testing.Pki.FakePkiHealthProbe());
+
+            // Assign cards (docs/dev/phase3-card-assignment.md D4): no test plays a tone, also in a run started without
+            // ADMNG_UI_TESTS=1 - the tones are muted and still told (ScanFeedback.Played).
+            UseFake(services, new ScanFeedback(muted: true));
         });
         var context = new UiTestContext(host, directory, company, connector, shutdown, settingsDirectory, sysvol);
 

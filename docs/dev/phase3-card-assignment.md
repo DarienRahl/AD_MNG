@@ -2,12 +2,12 @@
 
 State: **planned**; unit 1 (Core), unit 2a (the first half of unit 2: the parts the walk view model stands on), unit 2b (the
 walk view model, `CardAssignmentViewModel`), unit 3 (the walk inside the batch editor), a carry-over unit (the nits the
-verifiers of units 2b and 3 left) and unit 4a (the first half of unit 4: the window and its entry points) built on
-2026-12-01; unit 4b (the keyboard behaviour, the guard, the tones) and unit 5 not yet. Written on 2026-11-30 against 0.16.1
+verifiers of units 2b and 3 left), unit 4a (the first half of unit 4: the window and its entry points) and unit 4b (the
+keyboard behaviour, the guard, the tones) built on 2026-12-01; unit 5 not yet. Written on 2026-11-30 against 0.16.1
 (`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in this
 note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open, the
 decision ends with an *As built (unit 1)*, *As built (unit 2a)*, *As built (unit 2b)*, *As built (unit 3)*, *As built
-(carry-over)* or *As built (unit 4a)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README
+(carry-over)*, *As built (unit 4a)* or *As built (unit 4b)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README
 roadmap). Phase 3 already has [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter
 K is taken by computers and GPOs, so the note does not use it.
 
@@ -107,6 +107,13 @@ tones of D4 replace it in unit 4b); `HostTests` checks that every connection get
 hands it to the walk. The Edit step of a Cards-mode window is `Cards/CardWalkView.xaml`, a view hosted in
 `BatchEditorWindow.xaml` as the bulk creation wizard is (`CardsEditPanel`), with the step name *Scan the cards*; *Export the
 list…* (D14) is a button on the left of the window's footer in Cards mode, on every step.
+
+*As built (unit 4b):* `AppHost` registers `ScanFeedback` (App, `Services/ScanFeedback.cs`) as an application-wide singleton and
+`CardServices` over it, in the place of `SilentScanFeedback`; it is muted in a UI test run (`ADMNG_UI_TESTS=1`) and in the
+smoke test, as motion is, and the UI tests register a muted one whatever the variable says. `HostTests` checks the type, the
+one instance and that a UI test plays nothing. The keyboard of a Cards-mode window is the window's: `b:CardScanInput.Walk="{Binding
+Cards}"` on `BatchEditorWindow` (null in the other modes) attaches `Behaviors/CardScanInput.cs`, which the step registers
+with when it is loaded.
 
 **D3. The walk.**
 - **Order.** People are walked in the order the list shows them. The Shell sorts the selected rows by their index in
@@ -235,6 +242,10 @@ list…* (D14) is a button on the left of the window's footer in Cards mode, on 
   the box's own undo). The person's name uses the type ramp's title size (28): the program follows the display scale,
   and no view follows Windows' separate text-size setting yet. The row the Last line names keeps a background while
   `IsHighlighted` holds; making it brief, and the flash of D4, come with the tones (unit 4b).
+- *As built (unit 4b):* the step makes the highlight brief: a new Last line (or a row highlighted again while none is
+  timed) starts a 2 s timer, and its end clears the row's `IsHighlighted` (the walk keeps it until the next scan). After
+  every action - a click on a `Button` or a `CheckBox` of the window, not on the parts of other controls that are buttons
+  too (the toggle of a combo box, a column header) - the scan box gets the focus back while the window takes lines (D4).
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -324,6 +335,39 @@ list…* (D14) is a button on the left of the window's footer in Cards mode, on 
   aimed elsewhere moved to the scan box, the 150 ms echo, the reader that sends no line end, `HasKeyboard`), the guard
   of D5 and the tones. *Assign* of the entry stays a line without timing (unit 2b); the entry's two lists are the walk's
   `TypedEncodingOptions` and `TypedByteOrderOptions`, worded as in the settings pane and built again in a new language.
+- *As built (unit 4b):* **one hook.** `CardScanGuard` (App, static) holds the program's one `PreProcessInput` subscription
+  while a card window is shown (D5) and hands each `PreviewKeyDown` and `PreviewTextInput` aimed at a card window - also at
+  one of its popups, found through the popup's placement target - to that window's `CardScanInput` before any element sees
+  it. **One clock:** every key and text input is timed by the tick count when the hook sees it (`CardScanGuard.Now`, which the
+  UI tests replace): a text input's `Timestamp` is that time already, a key's is the time of its window message, which can lie
+  before the text input of an earlier key, so the two are never mixed. **Taking lines** is the Edit step shown with the
+  settings pane and the typed entry closed; while the people are read, with a question pending or after the session ended
+  the lines still go to the scan box and the walk gives its own rejection (D5 as built, unit 2b), and the check scan takes its
+  reads there. Then (b) every printable text input is handled and put into the scan box - at the caret when it was aimed at
+  the box, else at the end of the line - and the focus is moved there (deferred); a Space key aimed elsewhere while the box
+  holds a line is cancelled (not raised: no button, check box or list sees it; its character still comes as text); (c) Enter
+  or Tab without a modifier ends a line the box holds wherever it was aimed (handled, so no character follows); (d) an Enter or
+  Tab with an empty box within 150 ms of the last line end - or of the last one dropped - is dropped, any other goes to the
+  focused control; (e) Ctrl+Z is *Undo last scan* (handled) wherever the focus is; the scan box keeps
+  `InputMethod.IsInputMethodEnabled=False`. Outside that state the window is guarded as D5 says, with 4 characters for a
+  run (`StrayScanRuns`, shared with the guard): the run's field gets back what it held and the walk's `ReportStrayScan()`
+  gives the note; the typed entry's own box is left to its line end and the walk's rejection of a line at reader speed.
+  **No line end:** each character restarts a timer; after 1 s of silence a run of 8 or more characters at reader speed gives
+  `ReportNoLineEnd()` and the line is dropped (the next scan would be joined to it); with *End lines after a pause* 300 ms
+  of silence end the line (`CardScanInput.CheckSilence`, which the UI tests call with their clock). **`HasKeyboard`** is the
+  window's activation; activating the window focuses the scan box while it takes lines. **The note on the other steps:** the
+  card step is hidden after Edit, so the batch editor shows the walk's note there (`CardsStepNoteHost`, an assertive live
+  region its code-behind announces), and the walk drops its note when the step changes, so a rejection of Edit does not
+  follow to the Preview and the Preview's stray note does not come Back (Presentation, `OnIsShownChanged`). The walk tells its
+  classifier (`Classifier`) to the behaviour and the guard. **Feedback:** `ScanFeedback` generates the three tones as WAV PCM
+  in memory (22 050 Hz, mono, 16 bits; *Accepted* 1 568 Hz for 90 ms, *Rejected* 311 Hz for 260 ms, *Attention* 880 and 660 Hz
+  for 110 ms each with 60 ms between) and plays them through `SoundPlayer` - `System.Windows.Extensions` is part of the Windows
+  desktop framework, so no package is needed and the winmm fallback is not built - with `PlaySync` on a thread-pool thread,
+  because `Play` hands `PlaySound` a managed array for an asynchronous play that the collector may move. The visual twin is
+  the step's: on the walk's `FeedbackGiven` (also with *Sounds* off) the scan box, the current person and the check scan take
+  the border of `AccentFillColorDefaultBrush`, `SystemFillColorCriticalBrush` or `SystemFillColorCautionBrush` and the
+  matching background brush for 400 ms - theme brushes, which High Contrast maps to system colours; information, not motion,
+  so not behind the motion switch.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -355,6 +399,19 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   the *Move it here* offer, whose note it replaces. While the people are read on the Edit step, and with a question
   pending there, a line keeps its own rejection (*Wait – the people are still being read*, *Answer the question first*);
   a repeated read stays quiet there (D3).
+- *As built (unit 4b):* `Services/CardScanGuard.cs` and `Services/StrayScanRuns.cs`. The hook is subscribed when the first card
+  window is loaded and unsubscribed when the last one closes, and the guard keeps no window after it closed. A run is the
+  characters that arrive in one field with no gap larger than the window's scan gap (the classifier of the card window
+  activated last); its snapshot is taken at its first character and dropped with it. The field of a list's item is the list,
+  and of a combo box's text box, item or drop-down the combo box, so type-ahead that moves the focus keeps one run. A stopped
+  line end is handled (not cancelled: a handled key makes no character, so no Enter reaches a text box either), and what
+  follows within 150 ms - the reader's Tab after its Enter, a repeat, a character - is dropped as the rest of the run. Restore: a
+  `TextBox` gets its text and selection back, a `ComboBox` its selection (and, editable, its text); a `PasswordBox` is never
+  read (*Check that window – a password field is never read*), a list's selection is not restored (*… the selection of a list
+  is not restored*), anything else is *Check that window*. A Space is cancelled inside a run of 2 or more characters at reader
+  speed when the field takes no text. The report goes to the card window activated last; it comes to the front, unless a
+  modal dialog is open (it is in front for a reason). The note names the window's title - for a popup whose window is not
+  found, the active window's.
 
 **D6. The check scan and checks across scans.**
 - **When.** The walk starts with a check that assigns nothing when the input and output settings were never confirmed,
@@ -898,6 +955,9 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   chosen in the deferred callback after the layout has run: a note's host is collapsed and empty until the first note, so
   its text exists only then (verification round 1). An element not shown by then is not announced. `LastAnnounced` and
   `Announced` tell the tests what was announced, also without a screen reader.
+- *As built (unit 4b):* the ready note follows the window's activation (`HasKeyboard`) and is announced when its words
+  change; on the steps after Edit the walk's note is the window's `CardsStepNoteText` (assertive), announced by
+  `BatchEditorWindow` when the note appears (`CardsNoteAnnouncements` for the tests).
 
 **D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
 - **What it keeps:**
@@ -985,6 +1045,8 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   *As built (unit 4a):* the window adds no string – its texts are the keys of unit 2a; no text it shows has an underscore, so no
   button gets an access key (`XamlSourceTests`). The `NEXT.md` section *Nowe: Przypisywanie kart RFID* is unit 4a's, with a TODO
   comment for the guide's link (unit 5).
+  *As built (unit 4b):* no string either - the notes of the keyboard and the guard are the keys of unit 2a. `NEXT.md` got three
+  bullets in the card section: the keyboard and the reader, a read into another window of the program, the tones.
 - **The guide pair**, `docs/KARTY.md` and `docs/en/CARDS.md`, gets a new `DOC_NAMES` entry in
   `tools/docs/check_docs.py` and a new entry in the list at the top of `CLAUDE.md`. It covers:
   - the flow: the check scan, the walk, Undo last scan, Replace, the preview;
@@ -1175,6 +1237,30 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   (a rejection) and a late conflict announce their own text, assertive – "the live region is raised" above, for the notes
   of the step. The rest of the UI tests above is unit 4b.
 
+  *As built (unit 4b):* Presentation (Linux): `ANote_StaysOnItsStep_TheQuestionStaysWithTheWalk` (seen failing: the Edit
+  step's rejection stayed on the Preview) and the walk's `Classifier` asserted in
+  `UseThisFormat_AndConfirm_SetTheFormatAndTheLearnedGap_AndStartTheWalk` and `TheScanGapOfTheSettings_DecidesScanOrTyped`
+  (seen failing: the member missing). Windows CI only: `CardScanInputTests` - a reader is simulated as Windows sends its keys
+  (`SimulatedKeyboard`: key down, character, key up to the element with the keyboard focus, through the input manager, on a
+  clock the test moves, so nothing sleeps), with the windows activated and the element focused for real: a line
+  `04 A1 B2 C3` + Enter with the focus on the footer's Close, on *Skip*, on a row of the people list, on the footer's
+  Preview and in an open context menu is assigned with its spaces and presses, skips, selects, makes current, previews or
+  invokes nothing; the flash and the brief highlight; an isolated Space on *Skip* presses it; a rejected line flashes the error
+  colour; an Enter+Tab suffix drops the Tab and keeps the focus, a later Tab is not dropped; Ctrl+Z with the focus on Close
+  undoes the last scan; the IME is off in the scan box and the typed entry; on the Preview a line with *Execute* focused
+  executes and writes nothing and the window shows and announces the note, which Back drops; with the settings pane open the
+  prefix box and the input list get back what they held and *Apply* with the focus is not pressed; the guard - a line into a
+  property sheet field restores it, OK is not pressed, nothing is written, the card window comes to the front with the note
+  and the attention tone, a reader's Tab after it is dropped; a line into the main list opens no property sheet and says the
+  selection is not restored; the ready note follows the activation and is announced; a reader that sends no line end is
+  reported after 1 s and, with *End lines after a pause*, ended after 300 ms; the hook is on while a card window is open and
+  off after the last one closed. `StrayScanRunsTests` (the run tracker without a window: reader speed against a person, 6
+  against 4 characters, a late line end, a modifier, the Space, a password box, a list as one field, a combo box restored).
+  `ScanFeedbackTests` (the WAV of every tone loads in `SoundPlayer`, the lengths and the pitches, muted, disposed).
+  `HostTests` (`ScanFeedback` registered once, muted in a test run), `XamlSourceTests` (the window carries
+  `b:CardScanInput.Walk`, the step does not; the window's card note is assertive), the smoke test (the card window has its
+  behaviour and the guard is on).
+
 ## 6. Not in the first version
 
 - The PC/SC and COM sources (`src/AdMng.CardReaders`, D17). A later stage, with its own plan, once the owner says which
@@ -1276,6 +1362,11 @@ first `NEXT.md` paragraph.
   `Behaviors/CardScanInput.cs`, `Services/CardScanGuard.cs`, `Services/ScanFeedback.cs` (and its registration instead of
   `SilentScanFeedback`), `HasKeyboard` from the window's activation, the brief highlight and the flash, and their UI tests
   (section 5).
+- *As built (unit 4b):* the second half: `Behaviors/CardScanInput.cs`, `Services/CardScanGuard.cs`, `Services/StrayScanRuns.cs`,
+  `Services/ScanFeedback.cs` (registered in `AppHost` in the place of `SilentScanFeedback`), `Cards/CardLineInput.cs`
+  (`Insert`, `End`, `Timing`), the flash and the brief highlight in `Cards/CardWalkView.xaml.cs`, the card note of the later
+  steps in `BatchEditorWindow`, the walk's `Classifier` and its note dropped with a change of step (Presentation), the UI
+  tests of section 5, three `NEXT.md` bullets. *Windows CI only:* all of it but the two Presentation changes.
 
 **Unit 5 – Docs and closing.**
 - *Files:* the guide pair `docs/KARTY.md` / `docs/en/CARDS.md` (with the `DOC_NAMES` entry and the `CLAUDE.md` list);

@@ -10,9 +10,10 @@
   stays here are notes - the ready note (polite), a rejection or a conflict (assertive), the question - so this view has no
   status line of its own. The notes are live regions; the code-behind announces them (WPF raises no live region event).
   No button is a default button, and no button has a plain-letter access key: the shortcuts are key bindings with Ctrl or
-  Alt, which a reader in keyboard mode never sends (D3). The keyboard behaviour (the focus after every action, text aimed
-  elsewhere moved to the scan box), the process-wide guard and the tones are the second half of unit 4; here the scan box
-  ends its line with Enter or Tab (CardLineInput).
+  Alt, which a reader in keyboard mode never sends (D3). The keyboard is the window's (Behaviors/CardScanInput, D4): text
+  typed anywhere in the window goes to the scan box, Enter or Tab ends its line (CardLineInput), the focus comes back to the
+  box after every action; the process-wide guard (Services/CardScanGuard, D5) stops scans in the other windows. Every tone has
+  its visual twin here: the scan box and the current person flash in the accent, error or caution colour (code-behind).
 -->
 <UserControl x:Class="AdMng.App.Cards.CardWalkView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

@@ -30,6 +30,7 @@
         Height="796"
         MinWidth="860"
         MinHeight="540"
+        b:CardScanInput.Walk="{Binding Cards, Mode=OneWay}"
         WindowStartupLocation="CenterOwner">
   <Window.Resources>
     <!-- The editor view model for places that have another DataContext (operation cards, CSV mapping rows). -->
@@ -685,6 +686,39 @@
                   CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
                   DockPanel.Dock="Top"
                   Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!--
+      Cards mode (docs/dev/phase3-card-assignment.md D4): the card step is hidden on the steps after Edit, so the note of a card
+      read there is said here - "A card was read while the window was not ready – it was not used. Go Back to assign more cards" -
+      while it is the walk's note (another step starts without one). An assertive live region, announced by the code-behind.
+    -->
+    <Border x:Name="CardsStepNoteHost"
+            Margin="16,8,16,0"
+            DockPanel.Dock="Top">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Visibility" Value="Collapsed" />
+          <Style.Triggers>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding IsCardsMode, Mode=OneWay}" Value="True" />
+                <Condition Binding="{Binding IsEditStep, Mode=OneWay}" Value="False" />
+              </MultiDataTrigger.Conditions>
+              <Setter Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+            <DataTrigger Binding="{Binding Cards.Note, Mode=OneWay}" Value="{x:Null}">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <ContentControl Style="{StaticResource Ad.Note.Attention}">
+        <TextBlock x:Name="CardsStepNoteText"
+                   AutomationProperties.LiveSetting="Assertive"
+                   Text="{Binding Cards.Note.Text, Mode=OneWay}"
+                   TextWrapping="Wrap" />
+      </ContentControl>
+    </Border>
 
     <Grid Margin="16,10,16,12">
       <!-- ===== 1. Edit: objects and operations ===== -->

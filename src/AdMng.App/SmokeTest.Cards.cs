@@ -1,3 +1,4 @@
+using AdMng.App.Behaviors;
 using AdMng.App.Infrastructure;
 using AdMng.App.Services;
 using AdMng.Presentation.BatchEditing.Cards;
@@ -14,8 +15,9 @@ internal static partial class SmokeTest
     /// status line says "not connected" and the rows show the names of their DNs). The check scan - open at the start while the
     /// reader's format was never confirmed, else opened by <em>Check the reader…</em> - with two equal reads of a card and its
     /// readings; then <em>Keep my settings</em> and <em>Confirm and start</em> close it (the choices go to the smoke test's
-    /// temporary settings), and the settings pane is opened over the step. The scans, the typed entry and the questions need
-    /// people that were read: the UI tests render them over the fake directory (CardAssignmentWindowTests).
+    /// temporary settings), and the settings pane is opened over the step. The window has its keyboard behaviour and the
+    /// process-wide guard is on while it is open (D4, D5). The scans, the typed entry and the questions need people that were
+    /// read: the UI tests render them over the fake directory (CardAssignmentWindowTests, CardScanInputTests).
     /// </summary>
     private static async Task RenderCardsAsync(IDialogViewModelFactory factory, IWindowService windows)
     {
@@ -26,8 +28,13 @@ internal static partial class SmokeTest
             throw new InvalidOperationException("The batch editor did not open in Cards mode with two people.");
         }
 
-        UiTestSupport.ShowOffScreen(windows.CreateWindow(editor));
+        var window = windows.CreateWindow(editor);
+        UiTestSupport.ShowOffScreen(window);
         await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
+        if (CardScanInput.Of(window) is not { View: not null } || !CardScanGuard.IsHooked)
+        {
+            throw new InvalidOperationException("The card window has no keyboard behaviour, or the guard of stray scans is off.");
+        }
 
         if (walk.CheckScan is null)
         {

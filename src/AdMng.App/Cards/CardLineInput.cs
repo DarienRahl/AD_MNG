@@ -15,9 +15,10 @@ namespace AdMng.App.Cards;
 /// is timed exactly once. A change that did not come key by key – a paste, a drop, Backspace, Delete, a cut – makes the line
 /// untimed until the box is empty again: it goes on without timing (<see cref="KeyTiming.None"/>), and the walk takes it as
 /// typed (D4), also when the box still holds as many timestamps as characters (a paste over a selection of its own length).</para>
-/// <para>This is the line end only (unit 4, first half). The keyboard behaviour of D4 – the focus after every action, text
-/// aimed at another control moved to the scan box, the echo of a line end within 150 ms, a reader that sends no line end – and
-/// the guard of D5 are the second half (<c>CardScanInput</c>, <c>CardScanGuard</c>). Nothing is logged: the text is a card
+/// <para>While the window's keyboard behaviour takes the lines (<see cref="Behaviors.CardScanInput"/>, D4), it puts every
+/// character of the scan box in itself, timed by the one clock of the input hook (<see cref="Insert"/>), and ends the line on
+/// Enter or Tab wherever the focus is (<see cref="End"/>); the box's own handlers below then see nothing. They take the text
+/// input and the keys raised on the box itself, and always those of the typed entry. Nothing is logged: the text is a card
 /// value (rule 1).</para>
 /// </remarks>
 internal sealed class CardLineInput
@@ -52,6 +53,46 @@ internal sealed class CardLineInput
     /// <summary>How many characters of the line were timed (tests).</summary>
     internal int TimedCount => _timestamps.Count;
 
+    /// <summary>The box holds a line.</summary>
+    internal bool HasText => _box.Text.Length > 0;
+
+    /// <summary>The timing of the line so far: none once it changed other than key by key.</summary>
+    internal KeyTiming Timing => _untimed ? KeyTiming.None : new KeyTiming(_timestamps);
+
+    /// <summary>
+    /// Puts text the window's keyboard behaviour took into the box (D4 b): at the caret when it was aimed at the box, else at the
+    /// end of the line, each character timed at <paramref name="timestamp"/>.
+    /// </summary>
+    internal void Insert(string text, int timestamp, bool atCaret)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        Put(text, atCaret ? _box.SelectionStart : _box.Text.Length, atCaret ? _box.SelectionLength : 0, timestamp);
+    }
+
+    /// <summary>Ends the line: its text and its timing go to the walk. False for an empty box, which ends nothing.</summary>
+    internal bool End()
+    {
+        if (_box.Text.Length == 0)
+        {
+            return false;
+        }
+
+        var text = _box.Text;
+        var timing = Timing;
+        _timestamps.Clear();
+        _untimed = false;
+        if (_clearOnEnd)
+        {
+            _box.Clear();
+        }
+
+        _submit(text, timing);
+        return true;
+    }
+
+    /// <summary>Drops the line without ending it (a line the reader did not end, D4).</summary>
+    internal void Clear() => _box.Clear();
+
     private void OnPreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         var text = e.Text;
@@ -60,11 +101,17 @@ internal sealed class CardLineInput
             return;
         }
 
-        var start = _box.SelectionStart;
+        Put(text, _box.SelectionStart, _box.SelectionLength, e.Timestamp);
+        e.Handled = true;
+    }
+
+    /// <summary>Puts <paramref name="text"/> in the place of <paramref name="length"/> characters at <paramref name="start"/>, each character timed.</summary>
+    private void Put(string text, int start, int length, int timestamp)
+    {
         _inserting = true;
         try
         {
-            _box.Text = _box.Text.Remove(start, _box.SelectionLength).Insert(start, text);
+            _box.Text = _box.Text.Remove(start, length).Insert(start, text);
         }
         finally
         {
@@ -74,31 +121,17 @@ internal sealed class CardLineInput
         _box.CaretIndex = start + text.Length;
         for (var i = 0; i < text.Length; i++)
         {
-            _timestamps.Add(e.Timestamp);
+            _timestamps.Add(timestamp);
         }
-
-        e.Handled = true;
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         var ends = e.Key == Key.Enter || (_tabEndsTheLine && e.Key == Key.Tab);
-        if (!ends || Keyboard.Modifiers != ModifierKeys.None || _box.Text.Length == 0)
+        if (ends && Keyboard.Modifiers == ModifierKeys.None && End())
         {
-            return;
+            e.Handled = true;
         }
-
-        var text = _box.Text;
-        var timing = _untimed ? KeyTiming.None : new KeyTiming(_timestamps);
-        _timestamps.Clear();
-        _untimed = false;
-        if (_clearOnEnd)
-        {
-            _box.Clear();
-        }
-
-        e.Handled = true;
-        _submit(text, timing);
     }
 
     /// <summary>

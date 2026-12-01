@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AdMng.App.Behaviors;
 using AdMng.Presentation.BatchEditing.Cards;
 
 namespace AdMng.App.Cards;
@@ -14,13 +15,26 @@ namespace AdMng.App.Cards;
 /// The card step of the batch editor in Cards mode (DataContext: <see cref="CardAssignmentViewModel"/>, design note
 /// docs/dev/phase3-card-assignment.md D3, D4, D15). Code-behind only where XAML cannot reach: the line end of the scan box and of
 /// the typed entry (<see cref="CardLineInput"/>), the focus of the box that is shown, the current person scrolled into view, the
-/// double-click that makes a row current, and the live regions, which WPF does not announce by itself.
+/// double-click that makes a row current, the live regions, which WPF does not announce by itself, the flash that is the visual
+/// twin of every tone (D4) and the brief highlight of the row the Last line names (D3). The window's keyboard behaviour
+/// (<see cref="CardScanInput"/>) takes the lines of the scan box while the step is loaded.
 /// </summary>
 public partial class CardWalkView : UserControl
 {
+    /// <summary>How long the scan box and the current person flash after a tone (D4).</summary>
+    internal static readonly TimeSpan FlashTime = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>How long the row the Last line names keeps its background (D3).</summary>
+    internal static readonly TimeSpan HighlightTime = TimeSpan.FromSeconds(2);
+
+    private readonly DispatcherTimer _flash;
+    private readonly DispatcherTimer _highlight;
     private CardAssignmentViewModel? _walk;
     private CardCheckScanViewModel? _check;
     private CardSettingsDraftViewModel? _settings;
+
+    // The Last line last seen: a new one starts the brief highlight of its row.
+    private string? _lastText;
 
     // The ready note last announced: the walk raises ReadyText with every change of the walk, the note is announced when its
     // words change.
@@ -31,13 +45,24 @@ public partial class CardWalkView : UserControl
         InitializeComponent();
         ScanLine = new CardLineInput(ScanBox, tabEndsTheLine: true, clearOnEnd: true, (text, timing) => Walk?.SubmitLine(text, timing));
         TypedLine = new CardLineInput(TypedBox, tabEndsTheLine: false, clearOnEnd: false, (text, timing) => Walk?.SubmitTypedLine(text, timing));
+        _flash = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher) { Interval = FlashTime };
+        _flash.Tick += (_, _) => EndFlash();
+        _highlight = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = HighlightTime };
+        _highlight.Tick += (_, _) => EndHighlight();
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) =>
         {
             Observe(Walk);
+            CardScanInput.Of(this)?.Attach(this);
             FocusInputLater();
         };
-        Unloaded += (_, _) => Observe(null);
+        Unloaded += (_, _) =>
+        {
+            CardScanInput.Of(this)?.Detach(this);
+            Observe(null);
+            EndFlash();
+            _highlight.Stop();
+        };
         ScanBox.IsVisibleChanged += OnInputVisibleChanged;
         TypedBox.IsVisibleChanged += OnInputVisibleChanged;
         SettingsPanel.IsVisibleChanged += OnInputVisibleChanged;
@@ -57,6 +82,12 @@ public partial class CardWalkView : UserControl
 
     /// <summary>Raised with each live region announced, once the layout has run (tests; raised also without a screen reader).</summary>
     internal event EventHandler<FrameworkElement>? Announced;
+
+    /// <summary>The tone whose flash is shown now, or null (tests).</summary>
+    internal ScanTone? Flashing { get; private set; }
+
+    /// <summary>Whether the row the Last line names is still highlighted by the step (tests).</summary>
+    internal bool IsHighlighting => _highlight.IsEnabled;
 
     /// <summary>Focuses the box the operator types into now: the typed entry while it is open, else the scan box (D4 (a)).</summary>
     internal void FocusInput()
@@ -121,16 +152,93 @@ public partial class CardWalkView : UserControl
         {
             old.PropertyChanged -= OnWalkPropertyChanged;
             old.LateConflicts.CollectionChanged -= OnLateConflictsChanged;
+            old.FeedbackGiven -= OnFeedbackGiven;
         }
 
         _walk = walk;
         _announcedReady = walk?.ReadyText;
+        _lastText = walk?.LastText;
         ObserveCheck(walk?.CheckScan);
         ObserveSettings(walk?.SettingsPane);
         if (walk is not null)
         {
             walk.PropertyChanged += OnWalkPropertyChanged;
             walk.LateConflicts.CollectionChanged += OnLateConflictsChanged;
+            walk.FeedbackGiven += OnFeedbackGiven;
+        }
+    }
+
+    /// <summary>
+    /// The visual twin of every tone (D4), also with <em>Sounds</em> off and over a remote session without audio: the scan box and
+    /// the panel of the current person (or of the check scan) take the accent, error or caution colour of the theme for a moment -
+    /// in High Contrast the system colours the theme maps them to. Information, not motion: not behind the motion switch.
+    /// </summary>
+    private void OnFeedbackGiven(object? sender, ScanTone tone)
+    {
+        var (border, background) = tone switch
+        {
+            ScanTone.Accepted => ("AccentFillColorDefaultBrush", "SystemFillColorAttentionBackgroundBrush"),
+            ScanTone.Rejected => ("SystemFillColorCriticalBrush", "SystemFillColorCriticalBackgroundBrush"),
+            _ => ("SystemFillColorCautionBrush", "SystemFillColorCautionBackgroundBrush"),
+        };
+        ScanBox.SetResourceReference(Control.BorderBrushProperty, border);
+        foreach (var panel in (Border[])[CurrentPersonPanel, CheckPanel])
+        {
+            panel.SetResourceReference(Border.BorderBrushProperty, border);
+            panel.SetResourceReference(Border.BackgroundProperty, background);
+        }
+
+        Flashing = tone;
+        _flash.Stop();
+        _flash.Start();
+    }
+
+    private void EndFlash()
+    {
+        _flash.Stop();
+        Flashing = null;
+        ScanBox.ClearValue(Control.BorderBrushProperty);
+        foreach (var panel in (Border[])[CurrentPersonPanel, CheckPanel])
+        {
+            panel.ClearValue(Border.BorderBrushProperty);
+            panel.ClearValue(Border.BackgroundProperty);
+        }
+    }
+
+    /// <summary>
+    /// A new Last line (a scan, an Undo) highlights its row for <see cref="HighlightTime"/> (D3): the walk keeps the row
+    /// highlighted until the next scan, the step makes it brief.
+    /// </summary>
+    private void OnLastTextChanged()
+    {
+        if (_walk is not { } walk)
+        {
+            return;
+        }
+
+        if (!string.Equals(walk.LastText, _lastText, StringComparison.Ordinal))
+        {
+            _lastText = walk.LastText;
+            _highlight.Stop();
+        }
+
+        // A row highlighted while the step does not time a highlight is a new one (also the same line again after an Undo).
+        if (!_highlight.IsEnabled && walk.Rows.Any(r => r.IsHighlighted))
+        {
+            _highlight.Start();
+        }
+    }
+
+    /// <summary>The highlight of the Last line's row ends (tests call it instead of waiting).</summary>
+    internal void EndHighlight()
+    {
+        _highlight.Stop();
+        if (_walk is { } walk)
+        {
+            foreach (var row in walk.Rows.Where(r => r.IsHighlighted).ToList())
+            {
+                row.IsHighlighted = false;
+            }
         }
     }
 
@@ -185,6 +293,9 @@ public partial class CardWalkView : UserControl
                 break;
             case nameof(CardAssignmentViewModel.SelectedRow) when _walk?.SelectedRow is { } selected:
                 PeopleList.ScrollIntoView(selected);
+                break;
+            case nameof(CardAssignmentViewModel.LastText):
+                OnLastTextChanged();
                 break;
             case nameof(CardAssignmentViewModel.Note) when _walk?.Note is not null:
                 Announce(() => NoteTextOf(NoteHost));

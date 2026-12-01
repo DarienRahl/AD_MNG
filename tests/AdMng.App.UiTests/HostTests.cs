@@ -83,7 +83,11 @@ public sealed class HostTests
         // and the factory of a connection window hands them to the walk of every card window it creates.
         var cards = services.GetRequiredService<Presentation.BatchEditing.Cards.CardServices>();
         Assert.Same(cards, context.CreateConnection().GetRequiredService<Presentation.BatchEditing.Cards.CardServices>());
-        Assert.NotNull(cards.Feedback);
+
+        // The tones of D4, generated in memory (unit 4b); a UI test run plays none.
+        var tones = Assert.IsType<ScanFeedback>(cards.Feedback);
+        Assert.Same(services.GetRequiredService<ScanFeedback>(), tones);
+        Assert.True(tones.IsMuted);
         using (var cardEditor = services.GetRequiredService<Presentation.Dialogs.IDialogViewModelFactory>().CreateBatchEditor(
             new BatchEditorRequest([]) { Cards = new Presentation.BatchEditing.Cards.CardAssignmentRequest([context.Company.JanKowalski]) }))
         {
@@ -228,6 +232,7 @@ public sealed class HostTests
 
         // Assign cards (docs/dev/phase3-card-assignment.md D2): the tones of the card walk (stateless; a window's state is in its walk).
         typeof(Presentation.BatchEditing.Cards.CardServices),
+        typeof(ScanFeedback),
     ];
 
     /// <summary>

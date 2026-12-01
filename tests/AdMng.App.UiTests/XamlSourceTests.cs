@@ -508,6 +508,12 @@ public sealed partial class XamlSourceTests
 
         Assert.Contains("<cards:CardWalkView />", editor, StringComparison.Ordinal);
         AssertOneStatusLine("Views/BatchEditorWindow.xaml", editor);
+
+        // The keyboard of the card window (D4) is the window's, not the step's; the note of a card read on a later step is an
+        // assertive live region of the window (unit 4b).
+        Assert.Contains("b:CardScanInput.Walk=\"{Binding Cards, Mode=OneWay}\"", editor, StringComparison.Ordinal);
+        Assert.DoesNotContain("CardScanInput", step, StringComparison.Ordinal);
+        Assert.Matches(@"x:Name=""CardsStepNoteText""\s+AutomationProperties.LiveSetting=""Assertive""", editor);
         Assert.DoesNotMatch(StatusLineElement(), step);
         Assert.DoesNotMatch(StatusLineElement(), pane);
 

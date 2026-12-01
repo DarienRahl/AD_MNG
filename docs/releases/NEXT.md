@@ -56,6 +56,25 @@ zaznaczone obiekty są pomijane, a okno mówi, ile ich było. Zapis idzie, jak k
   któraś karta nie pasuje do nowych ustawień, mówi dlaczego i nie da się go nacisnąć; *Anuluj* odrzuca zmiany.
 - **Wpisz numer…** (Alt+T). Numer nadrukowany na karcie, z własnym formatem (domyślnie dziesiętnie); karta jest
   oznaczona *Wpisano ręcznie* i ostrzeżeniem w podglądzie. Odczyt z czytnika wpadający w to pole jest odrzucany.
+- **Klawiatura i czytnik.** Okno samo pilnuje, dokąd trafia odczyt: znaki wpisane w dowolnym miejscu okna – także gdy
+  fokus jest na przycisku, na liście osób, na *Zamknij* albo *Podgląd* czy w otwartym menu kontekstowym – trafiają do
+  pola skanowania, więc spacja i Enter odczytu niczego nie naciskają; Tab albo Enter, który czytnik wysyła zaraz po
+  końcu wiersza, jest pomijany, a pojedyncza spacja na przycisku nadal go naciska. Po aktywowaniu okna fokus ma pole
+  skanowania, a notatka mówi *Gotowy – zeskanuj kartę: …* albo *Wstrzymano – to okno nie ma klawiatury*. Na kroku
+  *Podgląd* i dalej albo przy otwartych *Ustawieniach…* odczyt nie jest używany: nic nie zostaje naciśnięte – także
+  *Wykonaj* – pole, do którego wpadł, wraca do poprzedniej treści, a okno mówi *Karta została odczytana, gdy okno nie
+  było gotowe – nie została użyta*. Czytnik, który nie wysyła końca wiersza, okno rozpoznaje po sekundzie ciszy
+  i proponuje *Kończ wiersz po przerwie*.
+- **Odczyt w innym oknie programu.** Dopóki okno z kartami jest otwarte, odczyt wpisany do innego okna AD_MNG – na
+  przykład do pola arkusza właściwości albo do głównej listy – jest cofany: jego Enter nie naciska *OK* i nie otwiera
+  obiektu, pole wraca do poprzedniej treści (pole hasła nie jest odczytywane, a zaznaczenia listy się nie przywraca –
+  notatka to mówi), a okno z kartami wychodzi na wierzch z notatką *Karta została odczytana do okna „…” i nie została
+  użyta*. Odczytów trafiających do innych programów nie da się zatrzymać – brak dźwięku programu to znak, że karta
+  poszła gdzie indziej.
+- **Dźwięki.** Przypisana karta – krótki wysoki dźwięk, odrzucony odczyt – niski, coś do sprawdzenia – dwa dźwięki;
+  każdemu towarzyszy krótki błysk pola skanowania i panelu osoby bieżącej (także przy wyłączonych dźwiękach i przez
+  pulpit zdalny bez dźwięku). Dźwięki powstają w pamięci programu, nie zależą od schematu dźwięków Windows i wyłącza je
+  pole *Dźwięki* w *Ustawieniach…* okna.
 - **Osoby, które mają już kartę,** są domyślnie pomijane. Po włączeniu *Także osoby, które mają już kartę* nowa karta
   zastępuje starą – zgubiona karta przestaje działać – a *Zachowaj też starą kartę* w szczegółach wiersza dodaje nową
   obok starej. Karta, którą osoba już ma w innym formacie, jest *Już ma*; *Zapisz w wybranym formacie* przepisuje ją.

@@ -148,8 +148,11 @@ public static class AppHost
 
         // Assigning RFID cards (docs/dev/phase3-card-assignment.md D2): what the card windows share - application-wide and
         // stateless; each window's walk holds its own state and the DialogViewModelFactory of its connection hands this to it.
-        // The tones are silent until the second half of unit 4 (the generated tones of D4).
-        services.AddSingleton(new CardServices(SilentScanFeedback.Instance));
+        // The tones of D4 are generated in memory when the first card window asks for them (no sound file); a UI test run and the
+        // smoke test play none, as they run without motion.
+        var mutedTones = options.SmokeTest || MotionService.IsTestRun(Environment.GetEnvironmentVariable(MotionService.TestRunVariable));
+        services.AddSingleton(_ => new ScanFeedback(mutedTones));
+        services.AddSingleton(sp => new CardServices(sp.GetRequiredService<ScanFeedback>()));
 
         // Motion (track V): one answer for the whole application; off for the whole run in a UI test run and in the
         // smoke test, so tests and screenshots always see final values.

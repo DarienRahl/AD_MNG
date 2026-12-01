@@ -26,7 +26,8 @@ namespace AdMng.App.UiTests;
 /// docs/dev/phase3-card-assignment.md, unit 4, first half): the shell command opens the batch editor in Cards mode over its
 /// main window, the scan box has the focus, a line typed into it at reader speed and ended with Enter assigns the card, Ctrl+Z
 /// undoes it, the typed entry reads with its own format, and every part of the step renders in light, dark and High Contrast
-/// without a binding error. The keyboard behaviour of D4, the guard of D5 and the tones are the second half of unit 4.
+/// without a binding error. The keyboard behaviour of D4 and the guard of D5 through the input manager are
+/// <see cref="CardScanInputTests"/>, the tones <see cref="ScanFeedbackTests"/> (unit 4b).
 /// </summary>
 [Collection(UiTestCollection.Name)]
 public sealed class CardAssignmentWindowTests
