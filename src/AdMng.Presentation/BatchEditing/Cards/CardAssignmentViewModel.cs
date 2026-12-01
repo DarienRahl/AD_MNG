@@ -82,6 +82,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     private CancellationTokenSource? _photoCancel;
     private bool _disposed;
 
+    // The window's own copy of the settings (D16): the choices it opened with or applied. The settings are shared by every
+    // window, and another card window's Apply must not change the format of this walk's cards under the operator's hands.
+    private CardAssignmentSettings _settings;
+
     /// <param name="services">The dialog services of the connection window.</param>
     /// <param name="request">The people in list order and the count of the other selected objects.</param>
     /// <param name="cards">The tones (D2); null = none.</param>
@@ -93,6 +97,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         _localizer = services.Localizer;
         _session = session ?? (() => services.Sessions.Current);
         _feedback = cards?.Feedback ?? SilentScanFeedback.Instance;
+        _settings = Snapshot(services.Settings.Current.CardAssignment);
         Status = new PageStatusHolder(_localizer, services.Dispatcher, services.Lists.StatusLog);
         Rows = [.. request.DistinguishedNames.Select((dn, i) => new CardPersonRowViewModel(_localizer, i, dn))];
         AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
@@ -301,7 +306,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>The rows with a card of this walk that takes part (the close question counts them, D14).</summary>
     public int ScannedCount => Rows.Count(r => r.HasScan && !r.Skipped && !r.IsMissing);
 
-    private CardAssignmentSettings CardSettings => _services.Settings.Current.CardAssignment;
+    private CardAssignmentSettings CardSettings => _settings;
 
     private ISchemaCatalog Schema => _session()?.Schema ?? SchemaCatalog.Empty;
 
@@ -926,6 +931,34 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             ?? AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.SerialNumber)?.LdapName
             ?? AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.EmployeeNumber)?.LdapName
             ?? AttributeChoices[0].LdapName;
+    }
+
+    /// <summary>
+    /// A copy of the card settings: the window keeps its own (see <c>_settings</c>). Every property of
+    /// <see cref="CardAssignmentSettings"/> is copied; a property added there must be added here (CardAssignmentSettingsTests
+    /// lists them).
+    /// </summary>
+    private static CardAssignmentSettings Snapshot(CardAssignmentSettings source) => new()
+    {
+        Attribute = source.Attribute,
+        IncludePeopleWithCard = source.IncludePeopleWithCard,
+        Format = (source.Format ?? new CardFormatSettings()).Clone(),
+        Confirmed = source.Confirmed?.Clone(),
+        TypedEncoding = source.TypedEncoding,
+        TypedByteOrder = source.TypedByteOrder,
+        Sounds = source.Sounds,
+        ScanGap = source.ScanGap,
+    };
+
+    /// <summary>
+    /// Applies a change to the window's copy of the settings and saves the same change to the shared settings (the change must
+    /// not hand both the same <see cref="CardFormatSettings"/>: it clones what it assigns).
+    /// </summary>
+    private Task SaveSettingsAsync(Action<CardAssignmentSettings> change)
+    {
+        change(_settings);
+        _settings.Normalize();
+        return _services.Settings.UpdateAsync(s => change(s.CardAssignment));
     }
 
     /// <summary>An <see cref="IProgress{T}"/> that reports on the thread that reports (the scope posts to the UI thread itself).</summary>

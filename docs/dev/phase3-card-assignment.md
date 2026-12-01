@@ -703,6 +703,9 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   characters and are cut at 16 characters, the fixed width and the gap (30–100 ms) are clamped. A test lists every
   property, so nothing that holds scanned text can be added unseen. `NeedsCheck` compares the fixed width only with the
   fixed padding, the one padding that uses it.
+- *As built (unit 2b):* the walk keeps its own copy of these settings, taken when the window opens and changed only by
+  its own Apply, check scan, format offers and typed entry (each saved to the shared settings too): another card window's
+  Apply does not change the format of this walk's cards.
 
 **D17. Card sources later: `ICardSource` (Core, no Windows types).** The view model reads every source in the same way.
 Keyboard emulation is a `KeyboardCardSource` (Presentation), fed by `SubmitLine` through a `Channel`.

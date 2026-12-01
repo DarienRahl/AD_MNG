@@ -56,10 +56,10 @@ public sealed partial class CardAssignmentViewModel
         {
             var encoding = TypedEncoding;
             var order = TypedByteOrder;
-            _ = _services.Settings.UpdateAsync(s =>
+            _ = SaveSettingsAsync(settings =>
             {
-                s.CardAssignment.TypedEncoding = encoding;
-                s.CardAssignment.TypedByteOrder = order;
+                settings.TypedEncoding = encoding;
+                settings.TypedByteOrder = order;
             });
         }
 

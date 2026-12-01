@@ -49,12 +49,11 @@ public sealed partial class CardAssignmentViewModel
         var typedOrder = pane.TypedByteOrder;
         var sounds = pane.Sounds;
         CloseSettingsPane();
-        await _services.Settings.UpdateAsync(s =>
+        await SaveSettingsAsync(settings =>
         {
-            var settings = s.CardAssignment;
             settings.Attribute = attribute;
             settings.IncludePeopleWithCard = include;
-            settings.Format = format;
+            settings.Format = format.Clone();
             settings.TypedEncoding = typedEncoding;
             settings.TypedByteOrder = typedOrder;
             settings.Sounds = sounds;
@@ -210,7 +209,7 @@ public sealed partial class CardAssignmentViewModel
             return false;
         }
 
-        await _services.Settings.UpdateAsync(s => s.CardAssignment.Format = format).ConfigureAwait(true);
+        await SaveSettingsAsync(settings => settings.Format = format.Clone()).ConfigureAwait(true);
         if (_disposed)
         {
             return false;
@@ -363,10 +362,9 @@ public sealed partial class CardAssignmentViewModel
 
         var gap = check.LearnedGap;
         var hexConfirmed = check.HasReads && format.InputEncoding == CardInputEncoding.Hex;
-        await _services.Settings.UpdateAsync(s =>
+        await SaveSettingsAsync(settings =>
         {
-            var settings = s.CardAssignment;
-            settings.Format = format;
+            settings.Format = format.Clone();
             settings.Confirm();
             if (gap is { } learned)
             {

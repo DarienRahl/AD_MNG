@@ -98,6 +98,28 @@ public sealed class CardAssignmentSettingsPaneTests
     }
 
     [Fact]
+    public async Task TheApplyOfAnotherCardWindow_DoesNotChangeTheFormatOfThisWalk()
+    {
+        // The settings are shared by every window; a walk keeps the choices it opened with (or applied) until it applies new
+        // ones, so its cards never change format under the operator's hands.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        using var other = new CardAssignmentViewModel(w.Harness.Services, new CardAssignmentRequest([w.Company.PawelLewandowski]));
+        other.OpenSettingsCommand.Execute(null);
+        other.SettingsPane!.OutputEncoding = CardOutputEncoding.Decimal;
+        other.SettingsPane.IncludePeopleWithCard = true;
+        await other.ApplySettingsCommand.ExecuteAsync(null);
+        Assert.Equal(CardOutputEncoding.Decimal, w.Settings.Format.OutputEncoding);
+
+        w.Scan(CardB);
+
+        Assert.Equal(CardB, w.Lukasz.Scan?.Value);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        Assert.Equal(CardOutputEncoding.HexUpper, w.Walk.SettingsPane!.OutputEncoding);
+        Assert.False(w.Walk.SettingsPane.IncludePeopleWithCard);
+    }
+
+    [Fact]
     public async Task Apply_OfAFormat_ChecksTheCardsAgainstTheIndexInMemory()
     {
         using var w = await CardWalkHarness.CreateAsync(seed: h => CardWalkHarness.Cards(h, h.Company.PawelLewandowski, "3283263748"));
