@@ -1,9 +1,10 @@
 # Phase 3 – assigning RFID cards to users (design)
 
-State: **planned**; unit 1 (Core) built on 2026-12-01, units 2–5 not yet. Written on 2026-11-30 against 0.16.1
+State: **planned**; unit 1 (Core) and unit 2a (the first half of unit 2: the parts the walk view model stands on) built
+on 2026-12-01; the walk view model (unit 2b) and units 3–5 not yet. Written on 2026-11-30 against 0.16.1
 (`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in
-this note has been seen on a screen or tried with a reader yet. Where unit 1 had to choose something the note leaves open,
-the decision ends with an *As built (unit 1)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+this note has been seen on a screen or tried with a reader yet. Where a unit had to choose something the note leaves open,
+the decision ends with an *As built (unit 1)* or *As built (unit 2a)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
 [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
 and GPOs, so the note does not use it.
 
@@ -45,6 +46,9 @@ Object, no shortcut.
   conversion and no duplicate check, and OK writes at once without a preview (`PropertySheetViewModel.OkAsync` →
   `ApplyChangesAsync` → `Coordinator.ExecutePlanAsync`, PropertySheetViewModel.cs:347). While a card window is open,
   the guard (D5) keeps scans from saving there.
+- *As built (unit 2a):* `CardAssignmentRequest.From` takes the selection in list order, keeps each user and inetOrgPerson
+  once (by DN key) and counts the rest as `LeftOut`; `ToString` names the two counts. The left-out note and the summary
+  share one text, *3 selected objects are not users*.
 
 **D2. Host: a fourth source mode of the batch editor.** The new mode is `BatchSourceMode.Cards`, opened by
 `BatchEditorRequest.Cards` (`CardAssignmentRequest`). Its first step, Edit, is the card walk. The walk is a hosted source
@@ -73,6 +77,9 @@ source needs state per window, the window creates it from the factory and dispos
 - (b) A self-contained window in the style of Reset Password. It would duplicate preview, results and undo.
 - (c) `ChangePlanPreviewViewModel`. It is built for GPOs: modal, no include boxes, no export, no retry, and only two
   close answers.
+
+*As built (unit 2a):* `CardServices` holds `Feedback` only; `SilentScanFeedback` plays nothing (tests, hosts without
+sound). Its App registration (unit 4) and the factory argument (unit 3) are not built yet.
 
 **D3. The walk.**
 - **Order.** People are walked in the order the list shows them. The Shell sorts the selected rows by their index in
@@ -129,6 +136,16 @@ source needs state per window, the window creates it from the factory and dispos
   does not wait for running reads: the plan checks again (D12).
 - No button is `IsDefault`. The shortcuts are key bindings with Alt or Ctrl (a reader in keyboard mode sends no
   modifiers), and no button has a plain-letter access key.
+- *As built (unit 2a):* `CardPersonRowViewModel` decides *Already holds* from the person's own current values with
+  `CardUidKeyer` (the planner's rule, D13), before the duplicate check; the walk passes only other holders (by
+  `objectGUID`) to the row's `Check`. With *Store in the chosen format* the row is a change again: its state follows the
+  check and the card column shows *stored → new*. A person who cannot be read is `Skipped` with the pill word *Not
+  found* (no ninth state). `Assign` resets the two row actions and an earlier *Skip*; *Skip* keeps the card for
+  `Unskip`. *Replaces 0A0B0C0D* sends no warning code (the preview's before → after shows it, and `CardIssueCodes` has
+  none), like *2 cards*, which counts the cards ("5 cards"). *Already holds* rows still go to the planner, which makes
+  them a no-op with its own note. `AwaitsCard(includePeopleWithCard)` is what the current-person rule counts as
+  *Waiting*. `CardScan` keeps the raw line, the bytes (none for *As sent*) and the value; `Rerender` changes the value
+  only, and `Capture`/`Restore` are the snapshots of *Undo last scan*.
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -182,6 +199,14 @@ source needs state per window, the window creates it from the factory and dispos
     scan went somewhere else.
 - **Layout.** Hex parsing ignores case, so Caps Lock does no harm. The Polish layouts type digits and A–F unchanged.
   AZERTY layouts break the digits (a documented limitation).
+- *As built (unit 2a):* `KeyTiming` holds one `TextCompositionEventArgs.Timestamp` per character (milliseconds;
+  differences unchecked, so the tick-count wrap does not matter, and a step back is no gap). A line with fewer
+  timestamps than characters (pasted, composed) is *typed*. The learned gap rounds 1.5 × up. `KeyboardLineClassifier`
+  also holds the other thresholds of D4 and D5 (a 6-character guard run, the 150 ms echo, 8 characters and 1 s of
+  silence, the 300 ms pause), so the behaviour, the guard and the walk share them. The live preview and the check scan
+  need each read's largest gap, which `CardRead` (D17) did not carry, so Core's `CardRead` got `LargestKeyGap`
+  (`TimeSpan?`, null for a source without keys; `ToString` unchanged). `KeyboardCardSource.Submit` classifies with its
+  `Classifier` (replaced after a check scan) and queues the read; `DisposeAsync` drops what is still queued.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -338,6 +363,10 @@ chains of the selected kinds (`AttributeOption.ClassesOf`).
   unit 2. The Samba lab gives `serialNumber` as PrintableString (2.5.5.5, oMSyntax 19), multi-valued, 1..64, allowed
   through `person` (and `device`, `server`), searchFlags 0 (`IsIndexed` false), no `attributeSecurityGUID`
   (`PropertySetGuid` none) and not in the GC (`SchemaTests`).
+- *As built (unit 2a):* `Attr.SerialNumber` is in `DisplayNames.CommonAttributes` (*Serial number* / *Numer seryjny*) –
+  the one effect seen before unit 4: where the forest has no display specifier for it, the attribute's name reads so.
+  `DisplayNames.IssueText` names the reading token of `InUseOtherFormat` in the UI language
+  (`CardWalkText.ReadingName`; a token this version does not know is shown as it is). The picker is unit 2b.
 
 **D10. What a card does to the person's values.** There is no window-wide Add/Replace switch; each row decides. "The same
 card" means the same UID in any format (D12).
@@ -577,6 +606,13 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   - the typed entry's format, *Sounds*, the scan gap and the confirmed choices (D6).
   - Later it will also keep the source kind, the PC/SC reader name and the COM port.
 - **Never:** a scan, a UID, the last preview, a DN-to-card pair, a photo or a window title.
+- *As built (unit 2a):* `AppSettings.CardAssignment`: `Attribute`, `IncludePeopleWithCard`, `Format`
+  (`CardFormatSettings`: the input and output of D8), `Confirmed` (a copy of `Format`, null until the first check scan;
+  *End lines after a pause* counts as an input choice, as D8 lists it), `TypedEncoding`/`TypedByteOrder`, `Sounds` and
+  `ScanGap`. The enums are read tolerantly (an unknown name gives the default instead of a corrupt file).
+  `Normalize`: the attribute must be an LDAP descriptor (else `serialNumber`), the prefix and suffix lose control
+  characters and are cut at 16 characters, the fixed width and the gap (30–100 ms) are clamped. A test lists every
+  property, so nothing that holds scanned text can be added unseen.
 
 **D17. Card sources later: `ICardSource` (Core, no Windows types).** The view model reads every source in the same way.
 Keyboard emulation is a `KeyboardCardSource` (Presentation), fed by `SubmitLine` through a `Channel`.
@@ -636,6 +672,9 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   labels, the check scan, the close question, and the new `Issue.<Code>` texts (`InUse`, `InUseOtherFormat`,
   `AlreadyHolds`, `SecondValue`, `Changed`, and the walk's warning codes). Polish: *Przypisz karty…*, *Przypisywanie
   kart – 12 osób*, *Gotowy – zeskanuj kartę: Jan Kowalski*.
+  *As built (unit 2a):* `L.Cards` has 183 keys and `CardWalkText` builds 53 more (states, markers, readings, parse and
+  value-rule rejections, line checks, format names); counts take the three Polish plural forms, and texts with a
+  character count avoid a plural noun (*Liczba znaków: 17 – …*). The issue texts were added with unit 1.
 - **The guide pair**, `docs/KARTY.md` and `docs/en/CARDS.md`, gets a new `DOC_NAMES` entry in
   `tools/docs/check_docs.py` and a new entry in the list at the top of `CLAUDE.md`. It covers:
   - the flow: the check scan, the walk, Undo last scan, Replace, the preview;

@@ -179,6 +179,9 @@ public sealed class AppSettings
     /// <summary>Zakładanie wielu kont (F3): the naming profiles – patterns, options, header names and portable DNs, never directory or sheet values.</summary>
     public BulkCreateSettings BulkCreate { get; set; } = new();
 
+    /// <summary>Przypisywanie kart (phase 3, docs/dev/phase3-card-assignment.md D16): the attribute, the formats and a timing - never a scanned card.</summary>
+    public CardAssignmentSettings CardAssignment { get; set; } = new();
+
     /// <summary>Puts <paramref name="distinguishedName"/> first in <see cref="RecentContainers"/> (deduplicated, max <see cref="MaxRecentContainers"/>).</summary>
     public void AddRecentContainer(string distinguishedName)
     {
@@ -231,6 +234,8 @@ public sealed class AppSettings
         Pki.Normalize();
         BulkCreate ??= new();
         BulkCreate.Normalize();
+        CardAssignment ??= new();
+        CardAssignment.Normalize();
         ConnectionProfiles.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.Name));
         SavedViews.RemoveAll(v => v is null || string.IsNullOrWhiteSpace(v.Id));
         PinnedContainers.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.DistinguishedName));

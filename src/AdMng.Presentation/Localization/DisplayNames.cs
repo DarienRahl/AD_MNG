@@ -30,7 +30,7 @@ public static partial class DisplayNames
         Attr.HomeDirectory, Attr.HomeDrive, Attr.MemberOf, Attr.Member, Attr.GroupType, Attr.ManagedBy,
         Attr.DnsHostName, Attr.OperatingSystem, Attr.OperatingSystemVersion, Attr.Location, Attr.WhenCreated,
         Attr.WhenChanged, Attr.CanonicalName, Attr.DistinguishedName, Attr.ObjectClass, Attr.ObjectGuid, Attr.ObjectSid,
-        Attr.ProxyAddresses, Attr.ServicePrincipalName, Attr.AdminCount, Attr.PasswordExpiryComputed,
+        Attr.ProxyAddresses, Attr.ServicePrincipalName, Attr.AdminCount, Attr.PasswordExpiryComputed, Attr.SerialNumber,
     ];
 
     public static string ObjectKindKey(ObjectKind kind) => $"ObjectKind.{kind}";
@@ -172,7 +172,7 @@ public static partial class DisplayNames
         var template = localizer[key];
         if (issue.Arguments.Count > 0 && template.Contains("{0}", StringComparison.Ordinal))
         {
-            return localizer.Format(key, [.. issue.Arguments]);
+            return localizer.Format(key, [.. LocalizedArguments(localizer, issue)]);
         }
 
         if (issue.Attribute is null)
@@ -183,4 +183,13 @@ public static partial class DisplayNames
 
         return localizer.Format(key, localizer.AttributeName(issue.Attribute, schema));
     }
+
+    /// <summary>
+    /// The arguments of an issue as its text shows them: the reading token of <see cref="IssueCodes.InUseOtherFormat"/>
+    /// (<c>decimal-reversed</c>, its fourth argument; docs/dev/phase3-card-assignment.md D13) in the UI language.
+    /// </summary>
+    private static IEnumerable<object?> LocalizedArguments(ILocalizer localizer, ValidationIssue issue) =>
+        issue.Code == IssueCodes.InUseOtherFormat
+            ? issue.Arguments.Select((argument, i) => i == 3 ? BatchEditing.Cards.CardWalkText.ReadingName(localizer, argument) : (object?)argument)
+            : issue.Arguments;
 }

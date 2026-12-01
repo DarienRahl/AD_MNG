@@ -34,6 +34,12 @@ public enum CardReadOrigin
 /// <param name="At">When it arrived.</param>
 public sealed record CardRead(string RawText, CardUid? Uid, CardReadOrigin Origin, DateTimeOffset At)
 {
+    /// <summary>
+    /// The largest gap between two characters of a keyboard line (D4: it decided scan or typed; the live preview and the
+    /// check scan show it, and the check scan learns the scan gap from it); null for a source without keys.
+    /// </summary>
+    public TimeSpan? LargestKeyGap { get; init; }
+
     /// <summary>Names the origin and length only: a card value is never logged (rule 1).</summary>
     public override string ToString() => $"CardRead {{ Origin = {Origin}, Length = {RawText.Length} }}";
 }

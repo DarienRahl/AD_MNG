@@ -25960,4 +25960,717 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Kopiuj nazwę wyróżniającą</value>
   </data>
   <!-- R1 PowerShell window: end -->
+  <!-- Card assignment (docs/dev/phase3-card-assignment.md section 4): start -->
+  <data name="Cards.Command" xml:space="preserve">
+    <value>Przypisz karty…</value>
+  </data>
+  <data name="Cards.CommandDisabled" xml:space="preserve">
+    <value>Zaznacz co najmniej jedno konto użytkownika</value>
+  </data>
+  <data name="Cards.WindowTitleOne" xml:space="preserve">
+    <value>Przypisywanie kart – {0} osoba</value>
+  </data>
+  <data name="Cards.WindowTitleFew" xml:space="preserve">
+    <value>Przypisywanie kart – {0} osoby</value>
+  </data>
+  <data name="Cards.WindowTitleMany" xml:space="preserve">
+    <value>Przypisywanie kart – {0} osób</value>
+  </data>
+  <data name="Cards.ChangeTitle" xml:space="preserve">
+    <value>Przypisanie kart ({0})</value>
+  </data>
+  <data name="Cards.LeftOutOne" xml:space="preserve">
+    <value>{0} zaznaczony obiekt nie jest użytkownikiem</value>
+  </data>
+  <data name="Cards.LeftOutFew" xml:space="preserve">
+    <value>{0} zaznaczone obiekty nie są użytkownikami</value>
+  </data>
+  <data name="Cards.LeftOutMany" xml:space="preserve">
+    <value>{0} zaznaczonych obiektów nie jest użytkownikami</value>
+  </data>
+  <data name="Cards.StepWalk" xml:space="preserve">
+    <value>Skanowanie kart</value>
+  </data>
+  <data name="Cards.CurrentPerson" xml:space="preserve">
+    <value>Bieżąca osoba</value>
+  </data>
+  <data name="Cards.NobodyCurrent" xml:space="preserve">
+    <value>Brak bieżącej osoby</value>
+  </data>
+  <data name="Cards.Position" xml:space="preserve">
+    <value>Osoba {0} z {1}</value>
+  </data>
+  <data name="Cards.Photo" xml:space="preserve">
+    <value>Zdjęcie: {0}</value>
+  </data>
+  <data name="Cards.ScanBox" xml:space="preserve">
+    <value>Numer karty</value>
+  </data>
+  <data name="Cards.LastLine" xml:space="preserve">
+    <value>Ostatnia: {0} → {1} ({2} z {3})</value>
+  </data>
+  <data name="Cards.Undo" xml:space="preserve">
+    <value>Cofnij</value>
+  </data>
+  <data name="Cards.UndoLastScan" xml:space="preserve">
+    <value>Cofnij ostatni skan</value>
+  </data>
+  <data name="Cards.People" xml:space="preserve">
+    <value>Osoby</value>
+  </data>
+  <data name="Cards.ColumnNumber" xml:space="preserve">
+    <value>Lp.</value>
+  </data>
+  <data name="Cards.ColumnName" xml:space="preserve">
+    <value>Osoba</value>
+  </data>
+  <data name="Cards.ColumnLogin" xml:space="preserve">
+    <value>Nazwa logowania</value>
+  </data>
+  <data name="Cards.ColumnDepartment" xml:space="preserve">
+    <value>Dział</value>
+  </data>
+  <data name="Cards.ColumnTitle" xml:space="preserve">
+    <value>Stanowisko</value>
+  </data>
+  <data name="Cards.ColumnState" xml:space="preserve">
+    <value>Stan</value>
+  </data>
+  <data name="Cards.ColumnCard" xml:space="preserve">
+    <value>Karta</value>
+  </data>
+  <data name="Cards.ColumnMarkers" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="Cards.StateNotFound" xml:space="preserve">
+    <value>Nie znaleziono</value>
+  </data>
+  <data name="Cards.MarkerCardsOne" xml:space="preserve">
+    <value>{0} karta</value>
+  </data>
+  <data name="Cards.MarkerCardsFew" xml:space="preserve">
+    <value>{0} karty</value>
+  </data>
+  <data name="Cards.MarkerCardsMany" xml:space="preserve">
+    <value>{0} kart</value>
+  </data>
+  <data name="Cards.ValueChange" xml:space="preserve">
+    <value>{0} → {1}</value>
+  </data>
+  <data name="Cards.DetailsCurrentValues" xml:space="preserve">
+    <value>Bieżące wartości</value>
+  </data>
+  <data name="Cards.DetailsNoValues" xml:space="preserve">
+    <value>Brak</value>
+  </data>
+  <data name="Cards.DetailsHolder" xml:space="preserve">
+    <value>Przypisana do</value>
+  </data>
+  <data name="Cards.DetailsHolderDn" xml:space="preserve">
+    <value>Nazwa wyróżniająca</value>
+  </data>
+  <data name="Cards.DetailsStoredValue" xml:space="preserve">
+    <value>Zapisana jako</value>
+  </data>
+  <data name="Cards.DetailsReading" xml:space="preserve">
+    <value>Dopasowana jako</value>
+  </data>
+  <data name="Cards.AlreadyHoldsDetail" xml:space="preserve">
+    <value>{0} ma już tę kartę, zapisaną jako {1}</value>
+  </data>
+  <data name="Cards.NotFoundDetail" xml:space="preserve">
+    <value>Nie udało się odczytać tej osoby – została pominięta</value>
+  </data>
+  <data name="Cards.CheckingDetail" xml:space="preserve">
+    <value>Karty już przypisane są jeszcze odczytywane</value>
+  </data>
+  <data name="Cards.NotCheckedDetail" xml:space="preserve">
+    <value>Nie udało się odczytać kart już przypisanych – podgląd sprawdzi je ponownie</value>
+  </data>
+  <data name="Cards.InUseNote" xml:space="preserve">
+    <value>Ta karta jest przypisana do: {0} ({1}, zapisana jako {2} – {3})</value>
+  </data>
+  <data name="Cards.InUseInWalk" xml:space="preserve">
+    <value>{0} to osoba z tego przejścia, której karta jest właśnie zastępowana – zapisz tę partię, a potem przypisz kartę ponownie</value>
+  </data>
+  <data name="Cards.RejectReading" xml:space="preserve">
+    <value>Poczekaj – osoby są jeszcze odczytywane</value>
+  </data>
+  <data name="Cards.RejectNobodyWaiting" xml:space="preserve">
+    <value>Nikt nie czeka – naciśnij Podgląd albo ustaw bieżącą osobę</value>
+  </data>
+  <data name="Cards.RejectQuestionPending" xml:space="preserve">
+    <value>Najpierw odpowiedz na pytanie</value>
+  </data>
+  <data name="Cards.RepeatedRead" xml:space="preserve">
+    <value>Ta sama karta ponownie – pominięto</value>
+  </data>
+  <data name="Cards.AlreadyScannedFor" xml:space="preserve">
+    <value>Już zeskanowana dla: {0}</value>
+  </data>
+  <data name="Cards.MoveItHere" xml:space="preserve">
+    <value>Przenieś tutaj</value>
+  </data>
+  <data name="Cards.ReplaceQuestion" xml:space="preserve">
+    <value>{0} ma już kartę {1} z tego przejścia – zastąpić ją kartą {2}?</value>
+  </data>
+  <data name="Cards.Replace" xml:space="preserve">
+    <value>Zastąp</value>
+  </data>
+  <data name="Cards.Keep" xml:space="preserve">
+    <value>Zostaw</value>
+  </data>
+  <data name="Cards.LateConflict" xml:space="preserve">
+    <value>Karta osoby {0} (wiersz {1}) jest już przypisana do: {2}</value>
+  </data>
+  <data name="Cards.GoToRow" xml:space="preserve">
+    <value>Przejdź do wiersza</value>
+  </data>
+  <data name="Cards.Dismiss" xml:space="preserve">
+    <value>Ukryj</value>
+  </data>
+  <data name="Cards.SendsDecimal" xml:space="preserve">
+    <value>Wysyła dziesiętnie</value>
+  </data>
+  <data name="Cards.SendsHex" xml:space="preserve">
+    <value>Wysyła szesnastkowo</value>
+  </data>
+  <data name="Cards.ReadAsDecimal" xml:space="preserve">
+    <value>Czytaj wejście jako dziesiętne</value>
+  </data>
+  <data name="Cards.ReadAsHex" xml:space="preserve">
+    <value>Czytaj wejście jako szesnastkowe</value>
+  </data>
+  <data name="Cards.FixedWidthExceeded" xml:space="preserve">
+    <value>Liczba cyfr: {0} – stała szerokość to {1}</value>
+  </data>
+  <data name="Cards.Ready" xml:space="preserve">
+    <value>Gotowy – zeskanuj kartę: {0}</value>
+  </data>
+  <data name="Cards.PausedNoKeyboard" xml:space="preserve">
+    <value>Wstrzymano – to okno nie ma klawiatury</value>
+  </data>
+  <data name="Cards.PausedSettings" xml:space="preserve">
+    <value>Wstrzymano – zamknij ustawienia, aby skanować</value>
+  </data>
+  <data name="Cards.PausedQuestion" xml:space="preserve">
+    <value>Wstrzymano – odpowiedz na pytanie, aby skanować</value>
+  </data>
+  <data name="Cards.PausedTypedEntry" xml:space="preserve">
+    <value>Wstrzymano – zamknij pole wpisywania, aby skanować</value>
+  </data>
+  <data name="Cards.PausedReading" xml:space="preserve">
+    <value>Wstrzymano – trwa odczyt osób</value>
+  </data>
+  <data name="Cards.PausedNotEdit" xml:space="preserve">
+    <value>Wstrzymano – wróć, aby przypisać więcej kart</value>
+  </data>
+  <data name="Cards.PausedSessionEnded" xml:space="preserve">
+    <value>Wstrzymano – sesja tego okna została zakończona</value>
+  </data>
+  <data name="Cards.StrayNotReady" xml:space="preserve">
+    <value>Karta została odczytana, gdy okno nie było gotowe – nie została użyta</value>
+  </data>
+  <data name="Cards.StrayOnPreview" xml:space="preserve">
+    <value>Karta została odczytana, gdy okno nie było gotowe – nie została użyta. Wróć, aby przypisać więcej kart</value>
+  </data>
+  <data name="Cards.StrayOtherWindow" xml:space="preserve">
+    <value>Karta została odczytana do okna „{0}” i nie została użyta</value>
+  </data>
+  <data name="Cards.StrayRestored" xml:space="preserve">
+    <value>Pole zostało przywrócone</value>
+  </data>
+  <data name="Cards.StrayCheckWindow" xml:space="preserve">
+    <value>Sprawdź tamto okno</value>
+  </data>
+  <data name="Cards.StrayPasswordField" xml:space="preserve">
+    <value>Sprawdź tamto okno – pole hasła nigdy nie jest odczytywane, więc nie zostało przywrócone</value>
+  </data>
+  <data name="Cards.StrayListSelection" xml:space="preserve">
+    <value>Sprawdź tamto okno – zaznaczenie na liście nie jest przywracane</value>
+  </data>
+  <data name="Cards.NoLineEnd" xml:space="preserve">
+    <value>Czytnik nie wysyła końca wiersza</value>
+  </data>
+  <data name="Cards.MakeCurrent" xml:space="preserve">
+    <value>Ustaw jako bieżącą</value>
+  </data>
+  <data name="Cards.Previous" xml:space="preserve">
+    <value>Poprzednia osoba</value>
+  </data>
+  <data name="Cards.Skip" xml:space="preserve">
+    <value>Pomiń</value>
+  </data>
+  <data name="Cards.RemoveCard" xml:space="preserve">
+    <value>Usuń kartę</value>
+  </data>
+  <data name="Cards.KeepOldCard" xml:space="preserve">
+    <value>Zachowaj też starą kartę</value>
+  </data>
+  <data name="Cards.StoreInChosenFormat" xml:space="preserve">
+    <value>Zapisz w wybranym formacie</value>
+  </data>
+  <data name="Cards.OpenHolder" xml:space="preserve">
+    <value>Otwórz właściciela</value>
+  </data>
+  <data name="Cards.TypeNumber" xml:space="preserve">
+    <value>Wpisz numer…</value>
+  </data>
+  <data name="Cards.SettingsCommand" xml:space="preserve">
+    <value>Ustawienia…</value>
+  </data>
+  <data name="Cards.CheckReader" xml:space="preserve">
+    <value>Sprawdź czytnik…</value>
+  </data>
+  <data name="Cards.ShortcutHint" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Cards.TypedTitle" xml:space="preserve">
+    <value>Wpisz numer wydrukowany na karcie</value>
+  </data>
+  <data name="Cards.TypedFormat" xml:space="preserve">
+    <value>Format wpisanego numeru</value>
+  </data>
+  <data name="Cards.TypedAssign" xml:space="preserve">
+    <value>Przypisz</value>
+  </data>
+  <data name="Cards.TypedFromReader" xml:space="preserve">
+    <value>To przyszło z czytnika – zamknij pole wpisywania, aby skanować</value>
+  </data>
+  <data name="Cards.CheckTitle" xml:space="preserve">
+    <value>Sprawdzenie czytnika</value>
+  </data>
+  <data name="Cards.CheckIntro" xml:space="preserve">
+    <value>Zeskanuj dowolną kartę dwa razy. Nic nie zostanie przypisane.</value>
+  </data>
+  <data name="Cards.CheckFirst" xml:space="preserve">
+    <value>Zeskanuj dowolną kartę</value>
+  </data>
+  <data name="Cards.CheckSecond" xml:space="preserve">
+    <value>Zeskanuj tę samą kartę jeszcze raz</value>
+  </data>
+  <data name="Cards.CheckRawText" xml:space="preserve">
+    <value>Surowy tekst</value>
+  </data>
+  <data name="Cards.CheckByteCount" xml:space="preserve">
+    <value>Liczba bajtów: {0}</value>
+  </data>
+  <data name="Cards.LargestGap" xml:space="preserve">
+    <value>Największy odstęp: {0} ms</value>
+  </data>
+  <data name="Cards.CheckLegend" xml:space="preserve">
+    <value>⏎ Enter · ⇥ Tab · · spacja</value>
+  </data>
+  <data name="Cards.CheckReadings" xml:space="preserve">
+    <value>Możliwe odczytania</value>
+  </data>
+  <data name="Cards.CheckLeadingZeros" xml:space="preserve">
+    <value>z zerami wiodącymi</value>
+  </data>
+  <data name="Cards.CheckNoLeadingZeros" xml:space="preserve">
+    <value>bez zer wiodących</value>
+  </data>
+  <data name="Cards.CheckRandomId" xml:space="preserve">
+    <value>Ta karta przy każdym odczycie podaje inny numer (losowy identyfikator – telefony, niektóre karty DESFire) – nie można jej użyć</value>
+  </data>
+  <data name="Cards.CheckUnstable" xml:space="preserve">
+    <value>Oba odczyty się różnią – czytnik może działać niestabilnie; zeskanuj ponownie</value>
+  </data>
+  <data name="Cards.UseThisFormat" xml:space="preserve">
+    <value>Użyj tego formatu</value>
+  </data>
+  <data name="Cards.KeepMySettings" xml:space="preserve">
+    <value>Zachowaj moje ustawienia</value>
+  </data>
+  <data name="Cards.CompareStored" xml:space="preserve">
+    <value>Porównaj z zapisaną kartą</value>
+  </data>
+  <data name="Cards.CompareHint" xml:space="preserve">
+    <value>Wybierz osobę ze stanem „Ma kartę”, a potem zeskanuj jej kartę</value>
+  </data>
+  <data name="Cards.CompareFound" xml:space="preserve">
+    <value>Te ustawienia odtwarzają zapisaną wartość osoby {0}:</value>
+  </data>
+  <data name="Cards.CompareNone" xml:space="preserve">
+    <value>Żadne ustawienie nie odtwarza zapisanej wartości osoby {0} – sprawdź, czy to jej karta, albo użyj zapisu „Tak jak wysłano”</value>
+  </data>
+  <data name="Cards.RemovePrefix" xml:space="preserve">
+    <value>Usuń przedrostek „{0}”</value>
+  </data>
+  <data name="Cards.RemoveSuffix" xml:space="preserve">
+    <value>Usuń przyrostek „{0}”</value>
+  </data>
+  <data name="Cards.CheckConfirm" xml:space="preserve">
+    <value>Potwierdź i zacznij</value>
+  </data>
+  <data name="Cards.SettingsTitle" xml:space="preserve">
+    <value>Ustawienia kart</value>
+  </data>
+  <data name="Cards.SettingsAttribute" xml:space="preserve">
+    <value>Atrybut</value>
+  </data>
+  <data name="Cards.IncludeWithCard" xml:space="preserve">
+    <value>Także osoby, które mają już kartę</value>
+  </data>
+  <data name="Cards.SettingsInput" xml:space="preserve">
+    <value>Wejście – co wysyła czytnik</value>
+  </data>
+  <data name="Cards.SettingsInputEncoding" xml:space="preserve">
+    <value>Czytnik wysyła</value>
+  </data>
+  <data name="Cards.SettingsPrefix" xml:space="preserve">
+    <value>Przedrostek do usunięcia</value>
+  </data>
+  <data name="Cards.SettingsSuffix" xml:space="preserve">
+    <value>Przyrostek do usunięcia</value>
+  </data>
+  <data name="Cards.AcceptOtherLengths" xml:space="preserve">
+    <value>Akceptuj inne długości</value>
+  </data>
+  <data name="Cards.EndLinesAfterPause" xml:space="preserve">
+    <value>Kończ wiersz po przerwie</value>
+  </data>
+  <data name="Cards.SettingsOutput" xml:space="preserve">
+    <value>Wyjście – co zostanie zapisane</value>
+  </data>
+  <data name="Cards.SettingsOutputEncoding" xml:space="preserve">
+    <value>Zapis</value>
+  </data>
+  <data name="Cards.SettingsByteOrder" xml:space="preserve">
+    <value>Kolejność bajtów</value>
+  </data>
+  <data name="Cards.SettingsSeparator" xml:space="preserve">
+    <value>Separator szesnastkowy</value>
+  </data>
+  <data name="Cards.SettingsPadding" xml:space="preserve">
+    <value>Zera wiodące (dziesiętnie)</value>
+  </data>
+  <data name="Cards.SettingsFixedWidth" xml:space="preserve">
+    <value>Szerokość</value>
+  </data>
+  <data name="Cards.SettingsTyped" xml:space="preserve">
+    <value>Wpisywane numery</value>
+  </data>
+  <data name="Cards.Sounds" xml:space="preserve">
+    <value>Dźwięki</value>
+  </data>
+  <data name="Cards.SoundsHint" xml:space="preserve">
+    <value>Czytnik piszczy przy każdym odczycie – piknięcie bez dźwięku programu oznacza, że skan trafił gdzie indziej</value>
+  </data>
+  <data name="Cards.FormatExample" xml:space="preserve">
+    <value>Przykład: {0}</value>
+  </data>
+  <data name="Cards.ApplyFormatOne" xml:space="preserve">
+    <value>Zastosuj – {0} zeskanowana karta zostanie pokazana w nowym formacie</value>
+  </data>
+  <data name="Cards.ApplyFormatFew" xml:space="preserve">
+    <value>Zastosuj – {0} zeskanowane karty zostaną pokazane w nowym formacie</value>
+  </data>
+  <data name="Cards.ApplyFormatMany" xml:space="preserve">
+    <value>Zastosuj – {0} zeskanowanych kart zostanie pokazanych w nowym formacie</value>
+  </data>
+  <data name="Cards.ApplyReadAgainOne" xml:space="preserve">
+    <value>Zastosuj – bieżące wartości zostaną odczytane ponownie, a {0} zeskanowana karta sprawdzona ponownie</value>
+  </data>
+  <data name="Cards.ApplyReadAgainFew" xml:space="preserve">
+    <value>Zastosuj – bieżące wartości zostaną odczytane ponownie, a {0} zeskanowane karty sprawdzone ponownie</value>
+  </data>
+  <data name="Cards.ApplyReadAgainMany" xml:space="preserve">
+    <value>Zastosuj – bieżące wartości zostaną odczytane ponownie, a {0} zeskanowanych kart sprawdzonych ponownie</value>
+  </data>
+  <data name="Cards.LivePreview" xml:space="preserve">
+    <value>Ostatni skan</value>
+  </data>
+  <data name="Cards.LiveValue" xml:space="preserve">
+    <value>Wartość do zapisania</value>
+  </data>
+  <data name="Cards.LiveOtherFormats" xml:space="preserve">
+    <value>Inne formaty</value>
+  </data>
+  <data name="Cards.GroupSuggested" xml:space="preserve">
+    <value>Sugerowane</value>
+  </data>
+  <data name="Cards.GroupOther" xml:space="preserve">
+    <value>Inne atrybuty tekstowe</value>
+  </data>
+  <data name="Cards.AttributeEntry" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Cards.SingleValued" xml:space="preserve">
+    <value>jednowartościowy</value>
+  </data>
+  <data name="Cards.MultiValued" xml:space="preserve">
+    <value>wielowartościowy</value>
+  </data>
+  <data name="Cards.MaxLength" xml:space="preserve">
+    <value>maks. {0} zn.</value>
+  </data>
+  <data name="Cards.HrNumberNote" xml:space="preserve">
+    <value>Używany też jako numer kadrowy: klucz importu CSV, atrybut dopasowania kreatora zakładania wielu kont; Watchdog zgłasza jego zmiany</value>
+  </data>
+  <data name="Cards.MayNotWrite" xml:space="preserve">
+    <value>Twoje konto może nie mieć prawa zapisu tego atrybutu u osoby {0} – podgląd sprawdzi wszystkich</value>
+  </data>
+  <data name="Cards.ReadingPeople" xml:space="preserve">
+    <value>Odczytywanie osób: {0}</value>
+  </data>
+  <data name="Cards.ReadingCards" xml:space="preserve">
+    <value>Odczytywanie kart już przypisanych ({0}) – odczytano {1:N0}</value>
+  </data>
+  <data name="Cards.ReadPeopleFailed" xml:space="preserve">
+    <value>Nie udało się odczytać osób</value>
+  </data>
+  <data name="Cards.ReadCardsFailed" xml:space="preserve">
+    <value>Nie udało się odczytać kart już przypisanych</value>
+  </data>
+  <data name="Cards.ReadPeopleStopped" xml:space="preserve">
+    <value>Przerwano odczyt osób</value>
+  </data>
+  <data name="Cards.ReadCardsStopped" xml:space="preserve">
+    <value>Przerwano odczyt kart już przypisanych – skany nie są sprawdzane</value>
+  </data>
+  <data name="Cards.Summary" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Cards.SummaryPeopleOne" xml:space="preserve">
+    <value>{0} osoba</value>
+  </data>
+  <data name="Cards.SummaryPeopleFew" xml:space="preserve">
+    <value>{0} osoby</value>
+  </data>
+  <data name="Cards.SummaryPeopleMany" xml:space="preserve">
+    <value>{0} osób</value>
+  </data>
+  <data name="Cards.SummaryScannedOne" xml:space="preserve">
+    <value>{0} zeskanowana karta</value>
+  </data>
+  <data name="Cards.SummaryScannedFew" xml:space="preserve">
+    <value>{0} zeskanowane karty</value>
+  </data>
+  <data name="Cards.SummaryScannedMany" xml:space="preserve">
+    <value>{0} zeskanowanych kart</value>
+  </data>
+  <data name="Cards.SummaryAttentionOne" xml:space="preserve">
+    <value>{0} wymaga uwagi</value>
+  </data>
+  <data name="Cards.SummaryAttentionFew" xml:space="preserve">
+    <value>{0} wymagają uwagi</value>
+  </data>
+  <data name="Cards.SummaryAttentionMany" xml:space="preserve">
+    <value>{0} wymaga uwagi</value>
+  </data>
+  <data name="Cards.SummaryReplacedOne" xml:space="preserve">
+    <value>{0} zastąpiona</value>
+  </data>
+  <data name="Cards.SummaryReplacedFew" xml:space="preserve">
+    <value>{0} zastąpione</value>
+  </data>
+  <data name="Cards.SummaryReplacedMany" xml:space="preserve">
+    <value>{0} zastąpionych</value>
+  </data>
+  <data name="Cards.SummarySkippedOne" xml:space="preserve">
+    <value>{0} pominięta</value>
+  </data>
+  <data name="Cards.SummarySkippedFew" xml:space="preserve">
+    <value>{0} pominięte</value>
+  </data>
+  <data name="Cards.SummarySkippedMany" xml:space="preserve">
+    <value>{0} pominiętych</value>
+  </data>
+  <data name="Cards.SummaryLeftOne" xml:space="preserve">
+    <value>{0} pozostała</value>
+  </data>
+  <data name="Cards.SummaryLeftFew" xml:space="preserve">
+    <value>{0} pozostały</value>
+  </data>
+  <data name="Cards.SummaryLeftMany" xml:space="preserve">
+    <value>{0} pozostało</value>
+  </data>
+  <data name="Cards.DiscardOne" xml:space="preserve">
+    <value>Odrzucić {0} zeskanowaną kartę, która nie została zapisana?</value>
+  </data>
+  <data name="Cards.DiscardFew" xml:space="preserve">
+    <value>Odrzucić {0} zeskanowane karty, które nie zostały zapisane?</value>
+  </data>
+  <data name="Cards.DiscardMany" xml:space="preserve">
+    <value>Odrzucić {0} zeskanowanych kart, które nie zostały zapisane?</value>
+  </data>
+  <data name="Cards.ExportFirst" xml:space="preserve">
+    <value>Najpierw wyeksportuj listę</value>
+  </data>
+  <data name="Cards.ExportList" xml:space="preserve">
+    <value>Eksportuj listę…</value>
+  </data>
+  <data name="Cards.ExportTitle" xml:space="preserve">
+    <value>Eksport listy kart</value>
+  </data>
+  <data name="Cards.ExportHoldsValues" xml:space="preserve">
+    <value>Plik zawiera wartości kart. Przechowuj go tak bezpiecznie jak dane systemu kontroli dostępu.</value>
+  </data>
+  <data name="Cards.SessionEndedNote" xml:space="preserve">
+    <value>Sesja tego okna została zakończona – skanowanie zatrzymano. Wyeksportuj listę, aby zachować zeskanowane karty.</value>
+  </data>
+  <data name="Cards.State.Waiting" xml:space="preserve">
+    <value>Czeka</value>
+  </data>
+  <data name="Cards.State.HasCard" xml:space="preserve">
+    <value>Ma kartę</value>
+  </data>
+  <data name="Cards.State.Scanned" xml:space="preserve">
+    <value>Zeskanowano</value>
+  </data>
+  <data name="Cards.State.Checking" xml:space="preserve">
+    <value>Sprawdzanie…</value>
+  </data>
+  <data name="Cards.State.InUse" xml:space="preserve">
+    <value>W użyciu</value>
+  </data>
+  <data name="Cards.State.AlreadyHolds" xml:space="preserve">
+    <value>Już ma</value>
+  </data>
+  <data name="Cards.State.NotChecked" xml:space="preserve">
+    <value>Nie sprawdzono</value>
+  </data>
+  <data name="Cards.State.Skipped" xml:space="preserve">
+    <value>Pominięto</value>
+  </data>
+  <data name="Cards.Marker.TypedByHand" xml:space="preserve">
+    <value>Wpisano ręcznie</value>
+  </data>
+  <data name="Cards.Marker.Replaced" xml:space="preserve">
+    <value>Zastąpiono</value>
+  </data>
+  <data name="Cards.Marker.Replaces" xml:space="preserve">
+    <value>Zastępuje {0}</value>
+  </data>
+  <data name="Cards.Marker.MovedFrom" xml:space="preserve">
+    <value>Przeniesiono od: {0}</value>
+  </data>
+  <data name="Cards.Marker.DigitsOnly" xml:space="preserve">
+    <value>Same cyfry</value>
+  </data>
+  <data name="Cards.Marker.UnusualLength" xml:space="preserve">
+    <value>Nietypowa długość</value>
+  </data>
+  <data name="Cards.Reading.Hex" xml:space="preserve">
+    <value>szesnastkowo</value>
+  </data>
+  <data name="Cards.Reading.HexReversed" xml:space="preserve">
+    <value>szesnastkowo, odwrócona kolejność bajtów</value>
+  </data>
+  <data name="Cards.Reading.Decimal" xml:space="preserve">
+    <value>dziesiętnie</value>
+  </data>
+  <data name="Cards.Reading.DecimalReversed" xml:space="preserve">
+    <value>dziesiętnie, odwrócona kolejność bajtów</value>
+  </data>
+  <data name="Cards.Reading.Text" xml:space="preserve">
+    <value>jako tekst</value>
+  </data>
+  <data name="Cards.Reading.Exact" xml:space="preserve">
+    <value>dokładnie</value>
+  </data>
+  <data name="Cards.Parse.Empty" xml:space="preserve">
+    <value>Wiersz jest pusty</value>
+  </data>
+  <data name="Cards.Parse.MissingPrefix" xml:space="preserve">
+    <value>Wiersz nie zaczyna się od „{0}” (przedrostek do usunięcia)</value>
+  </data>
+  <data name="Cards.Parse.MissingSuffix" xml:space="preserve">
+    <value>Wiersz nie kończy się na „{0}” (przyrostek do usunięcia)</value>
+  </data>
+  <data name="Cards.Parse.InvalidCharacter" xml:space="preserve">
+    <value>Wiersz zawiera znaki, które nie są cyframi wejścia – sprawdź ustawienia wyjścia czytnika</value>
+  </data>
+  <data name="Cards.Parse.HexInDecimal" xml:space="preserve">
+    <value>Cyfry szesnastkowe, choć wejście jest dziesiętne</value>
+  </data>
+  <data name="Cards.Parse.LooksDecimal" xml:space="preserve">
+    <value>Liczba cyfr: {0} – to wygląda na liczbę dziesiętną</value>
+  </data>
+  <data name="Cards.Parse.TooManyDigits" xml:space="preserve">
+    <value>Za dużo cyfr jak na numer karty</value>
+  </data>
+  <data name="Cards.Parse.ValueTooLarge" xml:space="preserve">
+    <value>Liczba jest za duża jak na numer karty</value>
+  </data>
+  <data name="Cards.Parse.UnsupportedLength" xml:space="preserve">
+    <value>Liczba bajtów: {0} – to nie jest długość UID karty MIFARE; sprawdź ustawienia wyjścia czytnika</value>
+  </data>
+  <data name="Cards.ValueRule.Empty" xml:space="preserve">
+    <value>Wartość jest pusta</value>
+  </data>
+  <data name="Cards.ValueRule.InvalidCharacter" xml:space="preserve">
+    <value>Znak nr {0} jest niedozwolony w atrybucie {1}</value>
+  </data>
+  <data name="Cards.ValueRule.TooLong" xml:space="preserve">
+    <value>Liczba znaków: {0} – atrybut {1} przyjmuje najwyżej {2}; wybierz zapis szesnastkowy albo inny atrybut</value>
+  </data>
+  <data name="Cards.ValueRule.TooShort" xml:space="preserve">
+    <value>Liczba znaków: {0} – atrybut {1} wymaga co najmniej {2}</value>
+  </data>
+  <data name="Cards.Line.DigitsOnlyQuestion" xml:space="preserve">
+    <value>Wszystkie dotychczasowe skany to same cyfry – czy czytnik wysyła liczby dziesiętne?</value>
+  </data>
+  <data name="Cards.Line.MixedLengths" xml:space="preserve">
+    <value>Karty o długości {0} i {1} bajtów w jednym przejściu – sprawdź ustawienia wyjścia czytnika (stałe 32 bity obcinają 7-bajtowe UID)</value>
+  </data>
+  <data name="Cards.Line.RepeatedPrefix" xml:space="preserve">
+    <value>Każdy skan zaczyna się od „{0}” – usuń to w ustawieniach czytnika albo ustaw usuwanie przedrostka</value>
+  </data>
+  <data name="Cards.Line.RepeatedSuffix" xml:space="preserve">
+    <value>Każdy skan kończy się na „{0}” – usuń to w ustawieniach czytnika albo ustaw usuwanie przyrostka</value>
+  </data>
+  <data name="Cards.Line.JoinedCards" xml:space="preserve">
+    <value>To wygląda na dwie połączone karty – czy czytnik wysyła koniec wiersza?</value>
+  </data>
+  <data name="Cards.Input.Hex" xml:space="preserve">
+    <value>Szesnastkowo</value>
+  </data>
+  <data name="Cards.Input.Decimal" xml:space="preserve">
+    <value>Dziesiętnie</value>
+  </data>
+  <data name="Cards.Output.HexUpper" xml:space="preserve">
+    <value>Szesnastkowo, wielkie litery</value>
+  </data>
+  <data name="Cards.Output.HexLower" xml:space="preserve">
+    <value>Szesnastkowo, małe litery</value>
+  </data>
+  <data name="Cards.Output.Decimal" xml:space="preserve">
+    <value>Dziesiętnie</value>
+  </data>
+  <data name="Cards.Output.AsSent" xml:space="preserve">
+    <value>Tak jak wysłano</value>
+  </data>
+  <data name="Cards.ByteOrder.AsRead" xml:space="preserve">
+    <value>Tak jak odczytano</value>
+  </data>
+  <data name="Cards.ByteOrder.Reversed" xml:space="preserve">
+    <value>Odwrócona</value>
+  </data>
+  <data name="Cards.Separator.None" xml:space="preserve">
+    <value>Brak</value>
+  </data>
+  <data name="Cards.Separator.Colon" xml:space="preserve">
+    <value>Dwukropek (:)</value>
+  </data>
+  <data name="Cards.Separator.Space" xml:space="preserve">
+    <value>Spacja</value>
+  </data>
+  <data name="Cards.Separator.Dash" xml:space="preserve">
+    <value>Myślnik (-)</value>
+  </data>
+  <data name="Cards.Padding.None" xml:space="preserve">
+    <value>Bez zer wiodących</value>
+  </data>
+  <data name="Cards.Padding.FullWidth" xml:space="preserve">
+    <value>Pełna szerokość</value>
+  </data>
+  <data name="Cards.Padding.Fixed" xml:space="preserve">
+    <value>Stała szerokość</value>
+  </data>
+  <data name="Attribute.serialNumber" xml:space="preserve">
+    <value>Numer seryjny</value>
+  </data>
+  <!-- Card assignment: end -->
 </root>
