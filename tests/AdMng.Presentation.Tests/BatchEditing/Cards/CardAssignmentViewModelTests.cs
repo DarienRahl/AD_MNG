@@ -4,6 +4,7 @@ using AdMng.Core.Cards;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Tests.GroupPolicy;
+using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.BatchEditing.Cards;
 
@@ -18,6 +19,10 @@ public sealed class CardAssignmentViewModelTests
     private const string CardB = "0BB2C3D4";
     private const string CardC = "0CC3D4E5";
     private const string CardD = "0DD4E5F6";
+
+    private static bool IsPeopleRead(FakeOperation operation) =>
+        operation.Kind == FakeOperationKind.Search
+        && operation.Search!.Filter.Contains("distinguishedName", StringComparison.OrdinalIgnoreCase);
 
     [Fact]
     public async Task ThePeople_AreWalkedInListOrder_AndTheFirstOneIsCurrent()
@@ -412,6 +417,72 @@ public sealed class CardAssignmentViewModelTests
         w.Walk.MoveItHereCommand.Execute(null);
         Assert.False(w.Malgorzata.HasScan);
         Assert.False(w.Jan.HasScan);
+    }
+
+    [Fact]
+    public async Task TheCurrentPersonsOwnCardReadAgain_DropsTheOfferToMoveACard()
+    {
+        // The offer lives with its note (D3): the quiet note of a repeated read replaces it.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Scan(CardB);
+        w.Scan(CardC);
+        w.Walk.PreviousCommand.Execute(null);
+        Assert.Same(w.Malgorzata, w.Walk.CurrentRow);
+        w.Scan(CardA);
+        Assert.Equal(L.Cards.AlreadyScannedFor, w.Walk.Note?.Key);
+
+        w.Scan(CardC);
+
+        Assert.Equal(L.Cards.RepeatedRead, w.Walk.Note?.Key);
+        Assert.False(w.Walk.MoveItHereCommand.CanExecute(null));
+        w.Walk.MoveItHereCommand.Execute(null);
+        Assert.Equal(CardC, w.Malgorzata.Scan?.Value);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.False(w.Malgorzata.Replaced);
+    }
+
+    [Fact]
+    public async Task WhileThePeopleAreReadAgain_AResendIsIgnored_AndAnotherCardClearsTheRepeatedReadMemory()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        await w.Walk.PhotoRead.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        using var held = new HeldDirectoryCall(w.Session, IsPeopleRead);
+        var reading = w.Walk.ReadAgainAsync();
+        await held.Reached.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        var tones = w.Feedback.Tones.Count;
+
+        w.Scan(CardA);
+        Assert.Equal(L.Cards.RepeatedRead, w.Walk.Note?.Key);
+        Assert.Equal(tones, w.Feedback.Tones.Count);
+        w.Scan(CardB);
+        Assert.Equal(L.Cards.RejectReading, w.Walk.Note?.Key);
+        held.Release();
+        await reading.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        await w.IndexReadAsync();
+
+        w.Scan(CardA);
+
+        Assert.Equal(L.Cards.AlreadyScannedFor, w.Walk.Note?.Key);
+        Assert.True(w.Walk.MoveItHereCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task AReadOfAnotherCardInACheckScan_ClearsTheRepeatedReadMemory()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.CheckReaderCommand.Execute(null);
+        w.Scan(CardB);
+        w.Scan(CardB);
+        w.Walk.KeepMySettingsCommand.Execute(null);
+        await w.Walk.ConfirmCheckCommand.ExecuteAsync(null);
+
+        w.Scan(CardA);
+
+        Assert.Equal(L.Cards.AlreadyScannedFor, w.Walk.Note?.Key);
+        Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
     }
 
     [Fact]

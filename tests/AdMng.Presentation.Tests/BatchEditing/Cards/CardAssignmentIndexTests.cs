@@ -23,6 +23,9 @@ public sealed class CardAssignmentIndexTests
     private static bool IsIndexRead(FakeOperation operation) =>
         operation.Kind == FakeOperationKind.Search && operation.Search!.Filter.Contains("objectCategory", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsPeopleRead(FakeOperation operation) =>
+        operation.Kind == FakeOperationKind.Search && operation.Search!.Filter.Contains("distinguishedName", StringComparison.OrdinalIgnoreCase);
+
     // Paweł (not a person of the walk) holds 04A1B2C3 as the reversed decimal many access systems print on the card.
     private static void PawelHoldsCardA(B2Harness harness) =>
         CardWalkHarness.Cards(harness, harness.Company.PawelLewandowski, "3283263748");
@@ -200,6 +203,101 @@ public sealed class CardAssignmentIndexTests
         Assert.True(w.Walk.ArePeopleRead);
         Assert.Same(w.Jan, w.Walk.CurrentRow);
         Assert.Equal("4 people: 0 cards scanned, 4 left", w.Walk.Status.Current.Message);
+    }
+
+    [Fact]
+    public async Task WhileTheValuesOfAnotherAttributeAreRead_TheScannedCardsAreChecking()
+    {
+        // Paweł holds the card in serialNumber, not in employeeNumber: the old check must not name the new attribute (D12).
+        using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA);
+        w.Scan(CardA);
+        Assert.Equal(CardRowState.InUse, w.Jan.State);
+        await w.Walk.PhotoRead.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        using var held = new HeldDirectoryCall(w.Session, IsPeopleRead);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeNumber);
+
+        var applying = w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await held.Reached.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CardRowState.Checking, w.Jan.State);
+        w.Walk.SelectedRow = w.Jan;
+        Assert.Equal("The cards already assigned are still being read", w.Walk.Details?.Text);
+        Assert.Null(w.Walk.Details?.Holder);
+        held.Release();
+        await applying.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        await w.IndexReadAsync();
+        Assert.Equal(CardRowState.Scanned, w.Jan.State);
+    }
+
+    [Fact]
+    public async Task AFailedReadOfTheValuesOfAnotherAttribute_LeavesTheScannedCardsNotChecked()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA);
+        w.Scan(CardA);
+        var fail = true;
+        w.Session.BeforeOperation = op =>
+        {
+            if (fail && IsPeopleRead(op))
+            {
+                throw new DirectoryException(DirectoryErrorKind.ServerUnavailable, "The server is down.");
+            }
+        };
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeNumber);
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.False(w.Walk.ArePeopleRead);
+        Assert.StartsWith("Could not read the people", w.Walk.Status.Current.Message, StringComparison.Ordinal);
+        Assert.Equal(CardRowState.NotChecked, w.Jan.State);
+        w.Walk.SelectedRow = w.Jan;
+        Assert.Null(w.Walk.Details?.Holder);
+
+        fail = false;
+        await w.Walk.RetryReadCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.True(w.Walk.ArePeopleRead);
+        Assert.Equal(CardRowState.Scanned, w.Jan.State);
+    }
+
+    [Fact]
+    public async Task AStoppedReadOfTheValues_LeavesTheScannedCardsNotChecked()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA);
+        w.Scan(CardA);
+        await w.Walk.PhotoRead.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        using var held = new HeldDirectoryCall(w.Session, IsPeopleRead);
+        var reading = w.Walk.ReadAgainAsync();
+        await held.Reached.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        Assert.Equal(CardRowState.Checking, w.Jan.State);
+
+        w.Walk.Status.CancelCommand.Execute(null);
+        await reading.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CardRowState.NotChecked, w.Jan.State);
+        Assert.Equal("Reading the people was stopped", w.Walk.Status.Current.Message);
+        held.Release();
+    }
+
+    [Fact]
+    public async Task ValuesReadAgain_AfterTheEnd_MakeAPersonWhoNowWaitsCurrent()
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            people: c => [c.JanKowalski, c.LukaszWisniewski],
+            seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+        w.Scan(CardA);
+        Assert.Null(w.Walk.CurrentRow);
+        w.Session.SetValues(w.Company.JanKowalski, Attr.SerialNumber);
+
+        await w.Walk.ReadAgainAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        await w.IndexReadAsync();
+
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+        Assert.Equal("Ready – scan the card of Jan Kowalski", w.Walk.ReadyText);
     }
 
     [Fact]

@@ -366,6 +366,71 @@ public sealed class CardAssignmentSettingsPaneTests
     }
 
     [Fact]
+    public async Task Apply_OfAnotherAttribute_AfterTheEnd_MakesAPersonWhoNowWaitsCurrent()
+    {
+        // Nobody is current only while nobody waits (D3): Jan has a serialNumber but no employeeNumber.
+        using var w = await CardWalkHarness.CreateAsync(
+            people: c => [c.JanKowalski, c.LukaszWisniewski, c.MalgorzataWojcik],
+            seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+        w.Scan(CardA);
+        w.Scan(CardB);
+        Assert.Null(w.Walk.CurrentRow);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeNumber);
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.Equal(CardRowState.Waiting, w.Jan.State);
+        Assert.Same(w.Jan, w.Walk.CurrentRow);
+        Assert.True(w.Jan.IsCurrent);
+        Assert.Equal("Ready – scan the card of Jan Kowalski", w.Walk.ReadyText);
+        w.Scan("0CC3D4E5");
+        Assert.Equal("0CC3D4E5", w.Jan.Scan?.Value);
+        Assert.Null(w.Walk.CurrentRow);
+    }
+
+    [Fact]
+    public async Task WhileThePaneIsOpen_TheWalkIsPaused_SoNoCardComesBackThatDoesNotFitTheDraft()
+    {
+        // The draft fits the cards when it is made; Undo, Remove card and Move it here would change them under it (D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("04526F1A2B3C80");
+        w.Walk.PreviousCommand.Execute(null);
+        w.Scan(CardA);
+        w.Walk.ReplaceCommand.Execute(null);
+        w.Scan(CardB);
+        w.Scan(CardA);
+        Assert.Equal(L.Cards.AlreadyScannedFor, w.Walk.Note?.Key);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeId);
+        pane.OutputEncoding = CardOutputEncoding.Decimal;
+        pane.Padding = CardDecimalPadding.FullWidth;
+        Assert.Null(pane.Error);
+
+        Assert.False(w.Walk.UndoLastScanCommand.CanExecute(null));
+        Assert.False(w.Walk.RemoveCardCommand.CanExecute(w.Jan));
+        Assert.False(w.Walk.MoveItHereCommand.CanExecute(null));
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.RemoveCardCommand.Execute(w.Lukasz);
+        w.Walk.MoveItHereCommand.Execute(null);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.Equal(CardB, w.Lukasz.Scan?.Value);
+        Assert.False(w.Malgorzata.HasScan);
+        Assert.True(w.Walk.ApplySettingsCommand.CanExecute(null));
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.Equal(["0077705923", "0196264916"], w.Walk.BuildAssignmentRequest().Assignments.Select(a => a.Value));
+        Assert.True(w.Walk.UndoLastScanCommand.CanExecute(null));
+        Assert.True(w.Walk.RemoveCardCommand.CanExecute(w.Jan));
+    }
+
+    [Fact]
     public async Task Apply_OfAFormat_LeavesADeliberatelyCurrentPersonWithACardCurrent()
     {
         // Only a change of "Also people who already have a card" moves on: Make current of a person with a card stays.

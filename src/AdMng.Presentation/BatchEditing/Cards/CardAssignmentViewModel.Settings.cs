@@ -58,6 +58,17 @@ public sealed partial class CardAssignmentViewModel
         var typedEncoding = pane.TypedEncoding;
         var typedOrder = pane.TypedByteOrder;
         var sounds = pane.Sounds;
+
+        // The pane's error was computed when a choice changed: every scanned card must still fit now, or Apply would leave
+        // the cards it cannot render in the old format (D8: no card is dropped or left behind by an Apply).
+        if (RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: false) is { } error)
+        {
+            pane.Error = error;
+            ApplySettingsCommand.NotifyCanExecuteChanged();
+            Play(ScanTone.Rejected);
+            return;
+        }
+
         CloseSettingsPane();
         DropMoveOffer();
         await SaveSettingsAsync(settings =>
@@ -175,8 +186,8 @@ public sealed partial class CardAssignmentViewModel
 
     /// <summary>
     /// Renders every scanned card in <paramref name="format"/> for <paramref name="attribute"/> (from its bytes, else from its
-    /// raw text, D8): the reason of the first card that does not fit, or null; with <paramref name="apply"/> and no failure the
-    /// rows show the new values.
+    /// raw text, D8; a typed number with the entry's own input, D4): the reason of the first card that does not fit, or null;
+    /// with <paramref name="apply"/> and no failure the rows show the new values.
     /// </summary>
     private string? RenderAll(CardFormatSettings format, AttributeDefinition? definition, string attribute, bool apply)
     {
@@ -190,7 +201,7 @@ public sealed partial class CardAssignmentViewModel
                 continue;
             }
 
-            var rendered = Render(scan.RawText, scan.Uid, input, output, definition, attribute, offers: false);
+            var rendered = Render(scan.RawText, scan.Uid, scan.EntryInput ?? input, output, definition, attribute, offers: false);
             if (rendered.Value is not { } value)
             {
                 return rendered.Rejection?.Text;
@@ -263,7 +274,8 @@ public sealed partial class CardAssignmentViewModel
     /// <summary>
     /// <em>It sends decimal</em>: the input becomes decimal, and the digits-only cards of the walk – read as hex – are read
     /// again from their raw text as decimal: those on the rows, those <em>Undo last scan</em> keeps to bring back, and the
-    /// last card of the repeated-read memory.
+    /// last card of the repeated-read memory. A typed number is never <em>Digits only</em> (it has the entry's own format),
+    /// so it stays as typed.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanAnswerDigits))]
     private async Task SendsDecimalAsync()
@@ -401,7 +413,9 @@ public sealed partial class CardAssignmentViewModel
     [RelayCommand(CanExecute = nameof(CanConfirmCheck))]
     private async Task ConfirmCheckAsync()
     {
-        if (CheckScan is not { } check || check.ChosenFormat() is not { } format)
+        // The choices the check does not set come from the walk's format now: an offer taken while the check was open (End
+        // lines after a pause) is kept.
+        if (CheckScan is not { } check || check.ChosenFormat(CardSettings.Format) is not { } format)
         {
             return;
         }

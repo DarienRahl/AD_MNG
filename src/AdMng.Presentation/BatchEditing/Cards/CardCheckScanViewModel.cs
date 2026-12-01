@@ -154,13 +154,15 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
 
     /// <summary>
     /// The format to confirm: the chosen reading with the walk's other choices (<em>Accept other lengths</em>, <em>End lines
-    /// after a pause</em>), or the current settings; null without a choice.
+    /// after a pause</em>), or the walk's settings; null without a choice. <paramref name="current"/> is the walk's format
+    /// when the check is confirmed, not when it opened: an offer taken meanwhile is kept.
     /// </summary>
-    public CardFormatSettings? ChosenFormat()
+    public CardFormatSettings? ChosenFormat(CardFormatSettings current)
     {
+        ArgumentNullException.ThrowIfNull(current);
         if (KeepsSettings)
         {
-            return _current.Clone();
+            return current.Clone();
         }
 
         if (Chosen is not { } reading)
@@ -168,8 +170,7 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
             return null;
         }
 
-        var format = CardFormatSettings.From(reading.Input with { AcceptOtherLengths = _current.AcceptOtherLengths }, reading.Output, _current.EndLinesAfterPause);
-        return format;
+        return CardFormatSettings.From(reading.Input with { AcceptOtherLengths = current.AcceptOtherLengths }, reading.Output, current.EndLinesAfterPause);
     }
 
     /// <summary>The line with spaces, tabs and control characters made visible.</summary>

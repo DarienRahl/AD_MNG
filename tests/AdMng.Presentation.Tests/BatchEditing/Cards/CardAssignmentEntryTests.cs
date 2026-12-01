@@ -44,6 +44,105 @@ public sealed class CardAssignmentEntryTests
     }
 
     [Fact]
+    public async Task ANumberTypedAsHex_IsNotDigitsOnly_AndItSendsDecimalLeavesItAsTyped()
+    {
+        // "It sends decimal" is a question about the reader: a number typed with the entry's own format keeps it (D4, D6).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+        w.Walk.TypedEncoding = CardInputEncoding.Hex;
+        w.Walk.TypedText = "11223344";
+        w.Walk.AssignTypedCommand.Execute(null);
+        Assert.Equal("11223344", w.Jan.Scan?.Value);
+        Assert.Contains("Typed by hand", w.Jan.MarkerTexts);
+        Assert.DoesNotContain("Digits only", w.Jan.MarkerTexts);
+
+        w.Scan("12345678");
+        w.Scan("23456789");
+        Assert.NotNull(w.Walk.Question);
+        await w.Walk.SendsDecimalCommand.ExecuteAsync(null);
+
+        Assert.Equal("11223344", w.Jan.Scan?.Value);
+        Assert.Equal("00BC614E", w.Lukasz.Scan?.Value);
+        Assert.Equal(["11223344", "00BC614E", "0165EC15"], w.Walk.BuildAssignmentRequest().Assignments.Select(a => a.Value));
+    }
+
+    [Fact]
+    public async Task ANumberTypedAsHex_ThatUndoBringsBack_KeepsItsValue_AfterItSendsDecimal()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+        w.Walk.TypedEncoding = CardInputEncoding.Hex;
+        w.Walk.TypedText = "11223344";
+        w.Walk.AssignTypedCommand.Execute(null);
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Scan("12345678");
+        w.Walk.ReplaceCommand.Execute(null);
+        w.Scan("23456789");
+        Assert.NotNull(w.Walk.Question);
+
+        await w.Walk.SendsDecimalCommand.ExecuteAsync(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        w.Walk.UndoLastScanCommand.Execute(null);
+
+        Assert.Equal("11223344", w.Jan.Scan?.Value);
+        Assert.True(w.Jan.Scan!.IsTyped);
+        Assert.False(w.Lukasz.HasScan);
+    }
+
+    [Fact]
+    public async Task UnderAsSent_ATypedNumberKeepsItsBytes_SoAnotherOutputShowsItsCard()
+    {
+        // The entry reads 77705923 as decimal (04 A1 B2 C3): the reader's hex input must never read that text again (D4, D8).
+        using var w = await CardWalkHarness.CreateAsync(settings: s => s.Format.OutputEncoding = CardOutputEncoding.AsSent);
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+        w.Walk.TypedText = "K-17";
+        w.Walk.AssignTypedCommand.Execute(null);
+        Assert.Equal(CardNoteKind.Error, w.Walk.Note?.Kind);
+        Assert.True(w.Walk.IsTypedEntryOpen);
+        Assert.False(w.Jan.HasScan);
+        w.Walk.TypedText = "77705923";
+        w.Walk.AssignTypedCommand.Execute(null);
+        Assert.Equal("77705923", w.Jan.Scan?.Value);
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Scan(CardB);
+        w.Walk.ReplaceCommand.Execute(null);
+
+        w.Walk.OpenSettingsCommand.Execute(null);
+        w.Walk.SettingsPane!.OutputEncoding = CardOutputEncoding.HexUpper;
+        Assert.Null(w.Walk.SettingsPane.Error);
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.Equal(CardB, w.Jan.Scan?.Value);
+        w.Walk.UndoLastScanCommand.Execute(null);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.Equal([CardA], w.Walk.BuildAssignmentRequest().Assignments.Select(a => a.Value));
+    }
+
+    [Fact]
+    public async Task UnderAsSentWithAReaderPrefix_ATypedNumberHeldForReplace_IsAssigned()
+    {
+        // The reader's prefix is no part of a typed number: the held number is shown again with the entry's own format.
+        using var w = await CardWalkHarness.CreateAsync(settings: s =>
+        {
+            s.Format.OutputEncoding = CardOutputEncoding.AsSent;
+            s.Format.Prefix = "x";
+        });
+        w.Scan("x" + CardA);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        w.Walk.MakeCurrentCommand.Execute(w.Jan);
+        w.Walk.OpenTypedEntryCommand.Execute(null);
+        w.Walk.TypedText = "196264916";
+        w.Walk.AssignTypedCommand.Execute(null);
+        Assert.NotNull(w.Walk.Question);
+
+        w.Walk.ReplaceCommand.Execute(null);
+
+        Assert.Equal("196264916", w.Jan.Scan?.Value);
+        Assert.True(w.Jan.Replaced);
+        Assert.Null(w.Walk.Note);
+    }
+
+    [Fact]
     public async Task ALineAtScanSpeed_IntoTheTypedEntry_IsRejected()
     {
         using var w = await CardWalkHarness.CreateAsync();

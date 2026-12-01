@@ -105,12 +105,19 @@ public sealed record CardCheck(CardCheckKind Kind, CardHolderMatch? Holder = nul
 /// chosen format. After <em>Apply</em> (D8) only <see cref="Value"/> changes; the bytes and the raw text stay.
 /// </summary>
 /// <param name="RawText">The line (the line end removed).</param>
-/// <param name="Uid">The bytes; null for the output <em>As sent</em>, which does not parse.</param>
+/// <param name="Uid">The bytes; null for a reader's line under the output <em>As sent</em>, which does not parse.</param>
 /// <param name="Value">The value to store.</param>
 /// <param name="Origin">How the line arrived.</param>
 /// <remarks>A card value lives in memory only and is dropped with the window (rule 1): <see cref="ToString"/> names lengths only.</remarks>
 public sealed record CardScan(string RawText, CardUid? Uid, string Value, CardReadOrigin Origin)
 {
+    /// <summary>
+    /// The input format of <em>Type a number…</em> (D4) for a number typed there, which always keeps its bytes; null for a
+    /// line of the scan box, which the reader's input reads. Rendering the card again never reads a typed number with the
+    /// reader's input.
+    /// </summary>
+    public CardInputFormat? EntryInput { get; init; }
+
     /// <summary>Hex input with digits only (<em>Digits only</em>).</summary>
     public bool DigitsOnly { get; init; }
 

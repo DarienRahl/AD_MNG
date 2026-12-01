@@ -162,10 +162,13 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   in the domain is a good scan by the definition above: it is assigned (row *In use*), the note under the scan box is the
   error note of D12 and the tone is *Attention*, and the walk moves on. The repeated-read memory also covers the card the
   Replace question holds and the card the current person already has from this walk (both dropped quietly); any other
-  line the walk takes, a rejected one included, clears it (a stray line, D5, does not). *Keep* leaves the person current;
+  line the walk takes, a rejected one or a check scan's read of another card included, clears it (a stray line, D5, does
+  not). A repeated read is dropped quietly also while the people are read or a question is pending (fix round 2: the
+  memory was not cleared by a line rejected while the people were read, nor by a check scan). *Keep* leaves the person current;
   *Make current*, *Skip* and *Undo* drop a pending Replace question. *Move it here* takes the card to the person it was
   scanned for, marked *Replaced* too when that person had a card of this walk. The offer lives with its note: another
-  note, another current person, *Remove card* on the holder, an *Apply*, a check scan or a format offer drops it. While a
+  note (the quiet note of a repeated read too: `OnNoteChanged` drops the offer with any note but its own), another
+  current person, *Remove card* on the holder, an *Apply*, a check scan or a format offer drops it. While a
   question is pending, the settings pane, the check scan and the typed entry do not open, so the Replace question never
   holds a card across a change of format; *Replace* and *Move it here* still render the held card again in the current
   format before they assign it. *Remove card* is not a step of *Undo last scan*. *Undo* re-renders every restored
@@ -175,10 +178,12 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   scanned while the index was being read (`LateConflicts`, one note per row, *Go to row* selects it); rows checked again
   after an *Apply* are not announced. *Previous person* takes the row before the current one, or the last row when nobody
   is current. While the people (or, after another attribute, their values) are read again, `ArePeopleRead` is false and a
-  scan is rejected, so a failed re-read is retried with the people. When the values are read again, or an *Apply* turns
+  scan is rejected, so a failed re-read is retried with the people; the scanned rows are *Checking…* meanwhile and *Not
+  checked* when that read fails or is stopped (D12). When the values are read again, or an *Apply* turns
   *Also people who already have a card* off, a current person who has no card of this walk and no longer waits gives way
   to the next person waiting (none when nobody waits); a person made current deliberately stays current through any other
-  *Apply*.
+  *Apply*. When nobody is current, values read again (another attribute, or *Read again* after the results) that make a
+  person wait make the first one waiting current: nobody is current only while nobody waits.
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -251,7 +256,12 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   behaviour ends the line on it and `SubmitLine` carries no terminator. The typed entry (`SubmitTypedLine`, *Assign* =
   no timing) closes after a card is assigned, held for the Replace question or dropped as a repeated read; a rejection
   keeps it open; a changed entry format is saved. A typed line goes through the same pipeline as a scan but not into the
-  checks across scans.
+  checks across scans. A number of the entry keeps its own input format (`CardScan.EntryInput`) and its bytes – it is
+  parsed with the entry's format also under *As sent*, where its value is the text as typed – so an *Apply*, *Undo*,
+  *Replace* or *Move it here* never reads it again with the reader's input, and it is never *Digits only* (D6: that
+  question is about the reader, so *It sends decimal* leaves typed numbers as they are). *As built (fix round 2):* under
+  *As sent* a typed line that does not parse in the entry's format is rejected, because without its bytes it could not be
+  shown in another output later.
 
 **D5. Scans that land elsewhere: the process-wide guard.** All AD_MNG windows share one UI thread, and some of them act on
 Enter. The property sheet's OK is `IsDefault` and writes without a preview (D1). Enter in the object list opens the
@@ -281,7 +291,8 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   open, or while another step is shown, is reported the same way, before the repeated-read and question checks (a reader
   that resends the last card on the Preview step gets this note and the attention tone); it changes no row and clears only
   the *Move it here* offer, whose note it replaces. While the people are read on the Edit step, and with a question
-  pending there, a line keeps its own rejection (*Wait – the people are still being read*, *Answer the question first*).
+  pending there, a line keeps its own rejection (*Wait – the people are still being read*, *Answer the question first*);
+  a repeated read stays quiet there (D3).
 
 **D6. The check scan and checks across scans.**
 - **When.** The walk starts with a check that assigns nothing when the input and output settings were never confirmed,
@@ -326,14 +337,19 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   removal leaves a line the parser accepts as hex or decimal; else none (no offer for `ID04A1B2C3`). *Use this format*,
   *Keep my settings* (also before any read: the escape from a check at the start) and a setting found by *Compare with a
   stored card* only choose; *Confirm and start* saves the format, the copy of the confirmed choices and the learned gap
-  (when a read was timed) and re-renders the scanned cards. *Compare* lists every output (both hex cases, orders and
+  (when a read was timed) and re-renders the scanned cards. It takes what the check does not set (*Accept other lengths*,
+  *End lines after a pause*, and the whole format for *Keep my settings*) from the walk's format when it is pressed, so an
+  offer taken while the check is open is kept (fix round 2). The check's *Remove prefix* / *Remove suffix* offer is a
+  text only: the prefix is taken by choosing a reading, whose input carries it, and *Keep my settings* keeps the
+  settings' own prefix and suffix. *Compare* lists every output (both hex cases, orders and
   separators; decimal in both orders without zeros, at full width and at a fixed width of each stored value's length) and
   *As sent*, for hex and decimal input, that gives a stored value exactly. Once the two reads agree, a resend of the last
   read is ignored. "A check scan has confirmed hex" means in this window: a check with reads confirmed with hex input, or
   *It sends hex* was answered; a walk that starts without a check (confirmed in an earlier window) asks the digits-only
   question. *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text:
   those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading) and the last
-  card of the repeated-read memory. The walk's *Remove prefix* / *Remove suffix* offer is the reader's whole affix the
+  card of the repeated-read memory; a typed number is never digits-only (D4) and stays as typed. The walk's *Remove
+  prefix* / *Remove suffix* offer is the reader's whole affix the
   check scan would find on the rejected line (`FindAffixes`), named so in the note, and only when it starts (or ends) with
   the repeated foreign run: two `ID:04A1B2C3`-style lines offer *Remove prefix "ID:"*; two `ID04A1B2C3`-style lines get
   the note with no button.
@@ -410,7 +426,11 @@ The examples below assume the reader sends hex in card order.
   the scanned cards show (the attribute and the input and output, `SameChoicesAs`). A draft that a scanned card does not
   fit (D11, a fixed width, a missing prefix for *As sent*) shows the reason of the first such card and Apply is disabled,
   so no card is ever dropped by an Apply; *Confirm and start* of the check refuses such a format when it is pressed (the
-  note names the first card that does not fit, with the rejection tone, and the check stays open). The live preview is
+  note names the first card that does not fit, with the rejection tone, and the check stays open). Apply checks every
+  scanned card again when it is pressed and refuses in the same way, and while the pane is open *Undo last scan*,
+  *Remove card* and *Move it here* are not available (the walk is paused), so no card can come back that the draft was
+  not checked against (fix round 2). The only directory reads of an Apply that keeps the attribute are D3's photo reads
+  of a person it makes current. The live preview is
   `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
 
@@ -550,6 +570,9 @@ employeeID takes at most 16; choose hex or another attribute*.
 - *As built (unit 2b):* the index read is the second operation of the status line, started when the people are read; Stop
   and a failure are its state with Retry (rows *Not checked*); Retry reads the index again, or the people when they were
   not read. The per-scan check is `FindValue` of the value to write, holders other than the person by `objectGUID`.
+  While the people (their values) are read again, the scanned rows are *Checking…* (their check was made against the
+  cards of the values read before, perhaps of another attribute), and a failed or stopped read of the people leaves them
+  *Not checked* until its Retry (fix round 2).
 
 **D13. The change plan: a new Core planner, `IValueAssignmentPlanner`.** The planner takes "one value per object".
 

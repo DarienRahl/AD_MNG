@@ -168,6 +168,12 @@ public sealed partial class CardAssignmentViewModel
         _lastLine = new LastLine(read.RawText, read.LargestKeyGap is { } gap ? (int)Math.Round(gap.TotalMilliseconds) : null);
         if (CheckScan is { } check && !IsSessionEnded && IsShown)
         {
+            // A read of another card ends the repeated-read memory (D3); the reader resending the last card does not.
+            if (_lastAccepted is { } last && !string.Equals(last.RawText, read.RawText, StringComparison.Ordinal))
+            {
+                _lastAccepted = null;
+            }
+
             if (check.Accept(read) is { } good)
             {
                 Play(good ? ScanTone.Accepted : ScanTone.Rejected);
@@ -181,8 +187,8 @@ public sealed partial class CardAssignmentViewModel
     }
 
     /// <summary>
-    /// One line of the walk (D3): reported as a stray scan while the window is not ready for it (D4, D5), rejected while the
-    /// people are read or a question is open, dropped quietly when it repeats the last card, rejected when it does not parse
+    /// One line of the walk (D3): reported as a stray scan while the window is not ready for it (D4, D5), dropped quietly when
+    /// it repeats the last card, rejected while the people are read or a question is open, rejected when it does not parse
     /// (D7), does not fit the attribute (D11), nobody is current or another person of this walk has the card (with <em>Move
     /// it here</em>); held for the Replace question when the current person has a card of this walk; else assigned to the
     /// current person, and the walk moves on.
@@ -208,20 +214,21 @@ public sealed partial class CardAssignmentViewModel
             return LineResult.Rejected;
         }
 
-        if (!ArePeopleRead || IsReadingPeople)
-        {
-            Reject(ErrorNote(L.Cards.RejectReading));
-            return LineResult.Rejected;
-        }
-
-        var outcome = Render(raw, null, input, CardSettings.Format.ToOutputFormat(), AttributeDefinition, Attribute, offers: !typedEntry);
+        // A typed number keeps its bytes and the entry's own format, also under As sent: rendering it again never reads its
+        // text with the reader's input (D4, D8).
+        var outcome = Render(raw, null, input, CardSettings.Format.ToOutputFormat(), AttributeDefinition, Attribute, offers: !typedEntry, keepBytes: typedEntry);
         var scan = outcome.Value is { } value
             ? new CardScan(raw, outcome.Uid, value, origin)
             {
-                DigitsOnly = outcome.Parsed?.DigitsOnly == true && input.Encoding == CardInputEncoding.Hex,
+                // Digits only is a question about the reader (D6), never about a number typed with the entry's format.
+                DigitsOnly = !typedEntry && outcome.Parsed?.DigitsOnly == true && input.Encoding == CardInputEncoding.Hex,
                 UnusualLength = outcome.Parsed?.UnusualLength == true,
+                EntryInput = typedEntry ? input : null,
             }
             : null;
+
+        // A repeated read is dropped quietly wherever the walk would take the line, also while the people are read or a
+        // question is pending; any other line clears the memory, a rejected one included (D3).
         if (IsRepeat(raw, scan))
         {
             Note = new CardWalkNote(CardNoteKind.Info, L.Cards.RepeatedRead, _localizer[L.Cards.RepeatedRead]);
@@ -231,6 +238,12 @@ public sealed partial class CardAssignmentViewModel
 
         _lastAccepted = null;
         _pendingMove = null;
+        if (!ArePeopleRead || IsReadingPeople)
+        {
+            Reject(ErrorNote(L.Cards.RejectReading));
+            return LineResult.Rejected;
+        }
+
         if (Question is not null)
         {
             Reject(ErrorNote(L.Cards.RejectQuestionPending));
@@ -473,13 +486,16 @@ public sealed partial class CardAssignmentViewModel
     /// <summary>
     /// A line or a stored scan in a format (D7, D8, D11): the value, the bytes, the parse result, or why it does not fit and
     /// what the note offers. <paramref name="uid"/> is the scan's bytes when they are known (an Apply re-renders from them).
+    /// <paramref name="keepBytes"/> parses the line under <em>As sent</em> too (a typed number, D4), so its bytes are kept.
     /// </summary>
     private RenderResult Render(
-        string raw, CardUid? uid, CardInputFormat input, CardOutputFormat output, AttributeDefinition? definition, string attribute, bool offers)
+        string raw, CardUid? uid, CardInputFormat input, CardOutputFormat output, AttributeDefinition? definition, string attribute, bool offers,
+        bool keepBytes = false)
     {
         CardParseResult? parsed = null;
         string? text = null;
-        if (output.Encoding == CardOutputEncoding.AsSent)
+        var asSent = output.Encoding == CardOutputEncoding.AsSent;
+        if (asSent)
         {
             if (!CardUidParser.TryStripAffixes(raw, input, out text, out var affixError) || text.Length == 0)
             {
@@ -487,7 +503,8 @@ public sealed partial class CardAssignmentViewModel
                 return RenderResult.Failed(new CardWalkNote(CardNoteKind.Error, CardWalkText.ParseErrorKey(result.Error), CardWalkText.Rejection(_localizer, result, input)));
             }
         }
-        else if (uid is null)
+
+        if (uid is null && (!asSent || keepBytes))
         {
             parsed = CardUidParser.Parse(raw, input);
             if (parsed.Uid is not { } read)
@@ -516,7 +533,7 @@ public sealed partial class CardAssignmentViewModel
                 parsed);
         }
 
-        return new RenderResult(value, output.Encoding == CardOutputEncoding.AsSent ? null : uid, parsed, null);
+        return new RenderResult(value, asSent && !keepBytes ? null : uid, parsed, null);
     }
 
     private IReadOnlyList<CardNoteAction> ParseOffers(CardParseError error) => error switch
@@ -535,7 +552,7 @@ public sealed partial class CardAssignmentViewModel
     [RelayCommand(CanExecute = nameof(CanUndoLastScan))]
     private void UndoLastScan()
     {
-        if (_undo.Count == 0)
+        if (!CanUndoLastScan())
         {
             return;
         }
@@ -555,7 +572,7 @@ public sealed partial class CardAssignmentViewModel
                 continue;
             }
 
-            var rendered = Render(scan.RawText, scan.Uid, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+            var rendered = Render(scan.RawText, scan.Uid, scan.EntryInput ?? format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
             if (rendered.Value is { } value)
             {
                 row.Rerender(value);
@@ -584,7 +601,9 @@ public sealed partial class CardAssignmentViewModel
         Refresh();
     }
 
-    private bool CanUndoLastScan() => !_disposed && !IsSessionEnded && _undo.Count > 0;
+    // Undo, Remove card and Move it here change the scanned cards: not while the settings pane is open, whose draft was
+    // checked against them (D8: the walk is paused).
+    private bool CanUndoLastScan() => !_disposed && !IsSessionEnded && !IsSettingsOpen && _undo.Count > 0;
 
     /// <summary><em>Make current</em> (Alt+C, double-click, Enter on the row): the next scan is for this person (D3).</summary>
     [RelayCommand(CanExecute = nameof(CanMakeCurrent))]
@@ -642,7 +661,7 @@ public sealed partial class CardAssignmentViewModel
     [RelayCommand(CanExecute = nameof(CanRemoveCard))]
     private void RemoveCard(CardPersonRowViewModel? row)
     {
-        if (row is not { HasScan: true })
+        if (row is null || !CanRemoveCard(row))
         {
             return;
         }
@@ -667,13 +686,13 @@ public sealed partial class CardAssignmentViewModel
         Refresh();
     }
 
-    private bool CanRemoveCard(CardPersonRowViewModel? row) => row is { HasScan: true } && !_disposed && !IsSessionEnded;
+    private bool CanRemoveCard(CardPersonRowViewModel? row) => row is { HasScan: true } && !_disposed && !IsSessionEnded && !IsSettingsOpen;
 
     /// <summary><em>Move it here</em> (Alt+M): the card goes from the other person (back to <em>Waiting</em>) to the current one.</summary>
     [RelayCommand(CanExecute = nameof(CanMoveItHere))]
     private void MoveItHere()
     {
-        if (_pendingMove is not { } move)
+        if (!CanMoveItHere() || _pendingMove is not { } move)
         {
             return;
         }
@@ -688,7 +707,7 @@ public sealed partial class CardAssignmentViewModel
         AfterAssign(move.To, scan, []);
     }
 
-    private bool CanMoveItHere() => _pendingMove is not null && !_disposed && !IsSessionEnded;
+    private bool CanMoveItHere() => _pendingMove is not null && !_disposed && !IsSessionEnded && !IsSettingsOpen;
 
     /// <summary><em>Replace</em> (Alt+R): the held card replaces the person's card of this walk, marked <em>Replaced</em>.</summary>
     [RelayCommand(CanExecute = nameof(CanAnswerReplace))]
@@ -717,7 +736,7 @@ public sealed partial class CardAssignmentViewModel
     private CardScan? InCurrentFormat(CardScan scan)
     {
         var format = CardSettings.Format;
-        var rendered = Render(scan.RawText, scan.Uid, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+        var rendered = Render(scan.RawText, scan.Uid, scan.EntryInput ?? format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
         if (rendered.Value is { } value)
         {
             return scan with { Value = value };
@@ -725,6 +744,18 @@ public sealed partial class CardAssignmentViewModel
 
         Reject(rendered.Rejection!);
         return null;
+    }
+
+    /// <summary>
+    /// The <em>Move it here</em> offer lives with its note (D3): any other note – a repeated read, a rejection, an error,
+    /// none – drops it, so the command never moves a card the note under the scan box no longer offers.
+    /// </summary>
+    partial void OnNoteChanged(CardWalkNote? value)
+    {
+        if (value?.Key != L.Cards.AlreadyScannedFor)
+        {
+            _pendingMove = null;
+        }
     }
 
     /// <summary>

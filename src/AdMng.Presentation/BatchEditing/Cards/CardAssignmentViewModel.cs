@@ -55,10 +55,11 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     // The cards already assigned (D12); null until read.
     private CardHolderIndex? _index;
 
-    // The last card assigned, for repeated reads (D3); cleared by any other line and by Undo last scan.
+    // The last card assigned, for repeated reads (D3); cleared by any other line (a check scan's read of another card too)
+    // and by Undo last scan.
     private CardScan? _lastAccepted;
 
-    // "Move it here": the row that has the card, the row it goes to and the scan; valid until the next line.
+    // "Move it here": the row that has the card, the row it goes to and the scan; it lives with its note (OnNoteChanged).
     private PendingMove? _pendingMove;
 
     // The Replace question: the row and the held scan.
@@ -427,10 +428,12 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         IsReadingPeople = true;
 
         // The values of the attribute are unknown until this read ends (after another attribute too): no scan, and a
-        // failure is retried with the people.
+        // failure is retried with the people. The scanned cards are Checking… again: their check was made against the cards
+        // of the values read before, perhaps of another attribute (D12).
         ArePeopleRead = false;
         IndexState = CardIndexState.NotRead;
         _index = null;
+        RecheckAll();
         Refresh();
         try
         {
@@ -469,6 +472,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             // Stopped by the operator: the line says so until Retry. Replaced by a newer read or closed: nothing to say.
             if (reading.IsCancelling && generation == _generation)
             {
+                PeopleNotRead();
                 Status.SetLasting(PageStatus.Attention(_localizer[L.Cards.ReadPeopleStopped], new PageStatusLog(L.Cards.ReadPeopleStopped), RetryAction()));
             }
 
@@ -478,6 +482,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         {
             if (generation == _generation)
             {
+                PeopleNotRead();
                 var code = ResultCode.Of(ex);
                 Status.SetLasting(PageStatus.Error(
                     PageStatusText.Failure(_localizer[L.Cards.ReadPeopleFailed], _services.Errors.Translate(ex), _localizer[L.Feedback.RetryNext], code),
@@ -495,6 +500,17 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
                 Refresh();
             }
         }
+    }
+
+    /// <summary>
+    /// The people (their values) could not be read: neither could the cards already assigned, so the scanned cards are
+    /// <em>Not checked</em> (D12) until the Retry of the status line reads the people again.
+    /// </summary>
+    private void PeopleNotRead()
+    {
+        IndexState = CardIndexState.Failed;
+        _lateCandidates.Clear();
+        RecheckAll();
     }
 
     /// <summary>allowedAttributesEffective of the first person (one read, D9); empty when it cannot be read.</summary>
@@ -530,7 +546,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
 
         ArePeopleRead = true;
-        if (CurrentRow is null or { IsMissing: true } && !Rows.Any(r => r.HasScan))
+
+        // Nobody is current only while nobody waits (D3): values read again can make a person wait after the end of the walk.
+        if (CurrentRow is null)
         {
             SetCurrent(NextAwaiting(null));
         }

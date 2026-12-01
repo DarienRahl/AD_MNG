@@ -1,3 +1,4 @@
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Cards;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Localization;
@@ -136,6 +137,61 @@ public sealed class CardAssignmentCheckScanTests
 
         Assert.Equal("3283263748", w.Jan.Scan?.Value);
         Assert.False(w.Jan.Scan!.IsTyped);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EndLinesAfterAPause_TurnedOnDuringTheCheck_SurvivesConfirmAndStart(bool useThisFormat)
+    {
+        // A reader without a line end is found by the check of the first use: its offer is saved, and the check's choice
+        // must not write the choices it does not set back as they were when the check opened (D4, D6).
+        using var w = await CardWalkHarness.CreateAsync(confirmed: false);
+        w.Walk.ReportNoLineEnd();
+        var offer = Assert.Single(w.Walk.Note!.Actions);
+        Assert.Same(w.Walk.EndLinesAfterPauseCommand, offer.Command);
+        await w.Walk.EndLinesAfterPauseCommand.ExecuteAsync(null);
+        Assert.True(w.Walk.EndLinesAfterPause);
+        w.Scan(CardA);
+        w.Scan(CardA);
+        if (useThisFormat)
+        {
+            w.Walk.UseThisFormatCommand.Execute(w.Walk.CheckScan!.Readings[0]);
+        }
+        else
+        {
+            w.Walk.KeepMySettingsCommand.Execute(null);
+        }
+
+        await w.Walk.ConfirmCheckCommand.ExecuteAsync(null);
+
+        Assert.Null(w.Walk.CheckScan);
+        Assert.True(w.Walk.EndLinesAfterPause);
+        Assert.True(w.Settings.Format.EndLinesAfterPause);
+        Assert.False(w.Settings.NeedsCheck());
+    }
+
+    [Fact]
+    public async Task ConfirmAndStart_RefusesAFormatThatAScannedCardDoesNotFit()
+    {
+        // employeeID takes 16 characters: the 7-byte card at decimal full width has 17 (D6, D8, D11).
+        using var w = await CardWalkHarness.CreateAsync(settings: s => s.Attribute = Attr.EmployeeId);
+        w.Scan("04526F1A2B3C80");
+        var row = w.Walk.Rows.Single(r => r.HasScan);
+        w.Walk.CheckReaderCommand.Execute(null);
+        w.Scan("04526F1A2B3C80");
+        w.Scan("04526F1A2B3C80");
+        var wide = w.Walk.CheckScan!.Readings.First(r => r.Input.Encoding == CardInputEncoding.Hex && r.Value == "01216537040731264");
+        w.Walk.UseThisFormatCommand.Execute(wide);
+
+        await w.Walk.ConfirmCheckCommand.ExecuteAsync(null);
+
+        Assert.NotNull(w.Walk.CheckScan);
+        Assert.Equal("17 characters – employeeID takes at most 16; choose hex or another attribute", w.Walk.Note?.Text);
+        Assert.Equal(CardNoteKind.Error, w.Walk.Note?.Kind);
+        Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
+        Assert.Equal("04526F1A2B3C80", row.Scan?.Value);
+        Assert.Equal(CardOutputEncoding.HexUpper, w.Settings.Format.OutputEncoding);
     }
 
     [Fact]
