@@ -498,12 +498,50 @@ public sealed class CardAssignmentCheckScanTests
         Assert.Equal((string.Empty, string.Empty), CardCheckScanViewModel.FindAffixes("x0A0B0C0D0E", new CardFormatSettings()));
     }
 
-    [Fact]
-    public void FindAffixes_NeverCutsADigitOfTheCardIntoAPrefixOrSuffix()
+    [Theory]
+    [InlineData("x0A:1B:2C:3D:4E", "x", "", "", "")]
+    [InlineData("x0A:1B:2C:3D:EF", "x", "", "", "")]
+    [InlineData("xAB:1B:2C:3D:4E", "x", "", "", "")]
+    [InlineData("X:AB:CD:EF:12:34", "X:", "", "", "")]
+    [InlineData("ID:04A1B2C3", "ID:", "", "ID:", "")]
+    public void FindAffixes_NeverCutsAByteOfTheCardIntoAPrefixOrSuffix(
+        string line, string prefixWithOtherLengths, string suffixWithOtherLengths, string prefix, string suffix)
     {
-        // A 5-byte EM4102 badge after a prefix: ":4E" (or "x0A:") would leave a 4-byte card and put a byte into the settings.
-        Assert.Equal(("x", string.Empty), CardCheckScanViewModel.FindAffixes("x0A:1B:2C:3D:4E", new CardFormatSettings { AcceptOtherLengths = true }));
-        Assert.Equal((string.Empty, string.Empty), CardCheckScanViewModel.FindAffixes("x0A:1B:2C:3D:4E", new CardFormatSettings()));
+        // A 5-byte EM4102 badge after a prefix: ":4E", ":EF" or "xAB:" would leave a 4-byte card and put a byte – digits or
+        // the letters A–F – into the settings. One hex letter before a separator ("D" of "ID:") may still be cut.
+        Assert.Equal(
+            (prefixWithOtherLengths, suffixWithOtherLengths),
+            CardCheckScanViewModel.FindAffixes(line, new CardFormatSettings { AcceptOtherLengths = true }));
+        Assert.Equal((prefix, suffix), CardCheckScanViewModel.FindAffixes(line, new CardFormatSettings()));
+    }
+
+    [Fact]
+    public async Task TheCheckScan_OfABadgeWhoseLastByteIsLetters_KeepsTheByte_AndStoresItWithUnusualLength()
+    {
+        // The EM4102 case of Accept other lengths (D6): ":EF" is the last byte of the badge, never a suffix to remove.
+        using var w = await CardWalkHarness.CreateAsync(confirmed: false, settings: s => s.Format.AcceptOtherLengths = true);
+
+        w.Scan("x0A:1B:2C:3D:EF");
+        w.Scan("x0A:1B:2C:3D:EF");
+
+        var check = w.Walk.CheckScan!;
+        Assert.Equal("x", check.Prefix);
+        Assert.Equal(string.Empty, check.Suffix);
+        Assert.Null(check.SuffixOffer);
+        Assert.Equal(5, check.ByteCount);
+        Assert.Equal("0A1B2C3DEF", check.Readings[0].Value);
+
+        w.Walk.UseThisFormatCommand.Execute(check.Readings[0]);
+        await w.Walk.ConfirmCheckCommand.ExecuteAsync(null);
+        Assert.Equal("x", w.Settings.Format.Prefix);
+        Assert.Equal(string.Empty, w.Settings.Format.Suffix);
+
+        w.Scan("x0A:1B:2C:3D:EF");
+        w.Scan("x11:22:33:44:55");
+
+        Assert.Equal("0A1B2C3DEF", w.Jan.Scan?.Value);
+        Assert.Contains("Unusual length", w.Jan.MarkerTexts);
+        Assert.Equal("1122334455", w.Lukasz.Scan?.Value);
     }
 
     [Fact]

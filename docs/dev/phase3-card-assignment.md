@@ -333,11 +333,12 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   random ID; another length is the unstable reader; either starts the check over and drops an earlier *Keep my settings*. The readings are hex and decimal input,
   each with hex as read and reversed and decimal as read and reversed, with and without leading zeros, one entry per value
   and input. The prefix and suffix are the settings' ones when the line has them; else the shortest foreign run (D6
-  unit 1) – or a cut that ends with a separator up to four characters further, over no decimal digit, so `ID:04A1B2C3`
-  gives `ID:` – whose removal leaves a line the parser accepts as hex or decimal; else none (no offer for `ID04A1B2C3`).
-  A cut that leaves 4, 7 or 10 bytes wins; another length counts only with *Accept other lengths* and only when no cut
-  leaves a standard one, so the option on still gives `ID:` (not `I`, whose removal leaves 5 bytes), and `:4E` of
-  `x0A:1B:2C:3D:4E` (a 5-byte badge) is never a suffix (fix round 3). *Use this format*,
+  unit 1) – or a cut that ends with a separator up to four characters further, over no decimal digit and at most one
+  hex letter (never a whole byte), so `ID:04A1B2C3` gives `ID:` – whose removal leaves a line the parser accepts as hex
+  or decimal; else none (no offer for `ID04A1B2C3`). A cut that leaves 4, 7 or 10 bytes wins; another length counts only
+  with *Accept other lengths* and only when no cut leaves a standard one, so the option on still gives `ID:` (not `I`,
+  whose removal leaves 5 bytes), and `:4E` or `:EF` of `x0A:1B:2C:3D:4E` / `x0A:1B:2C:3D:EF` and `AB:` of
+  `xAB:1B:2C:3D:4E` (bytes of a 5-byte badge) are never a suffix or a prefix (fix rounds 3 and 4). *Use this format*,
   *Keep my settings* (also before any read: the escape from a check at the start) and a setting found by *Compare with a
   stored card* only choose; *Confirm and start* saves the format, the copy of the confirmed choices and the learned gap
   (when a read was timed) and re-renders the scanned cards. It takes what the check does not set (*Accept other lengths*,

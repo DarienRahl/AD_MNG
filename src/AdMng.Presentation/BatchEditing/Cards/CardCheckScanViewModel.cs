@@ -198,8 +198,9 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     /// <summary>
     /// The prefix and suffix of a line that are not part of a card number: the current settings' ones when the line has them;
     /// else the shortest foreign start and end (characters that are no hex digit or separator, D6) – or a start that ends
-    /// with a separator a few characters further (<see cref="Cuts"/>) – whose removal leaves a line the parser accepts as hex
-    /// or as decimal (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> belong to hex input); else none. A cut
+    /// with a separator a few characters further, over no whole byte (<see cref="Cuts"/>) – whose removal leaves a line the
+    /// parser accepts as hex or as decimal (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> belong to hex
+    /// input); else none. A cut
     /// that leaves 4, 7 or 10 bytes wins; only when none does, <em>Accept other lengths</em> lets a cut leave another length
     /// – else <c>D:04A1B2C3</c> (5 bytes) would make the prefix <c>I</c> with the option on.
     /// </summary>
@@ -266,17 +267,19 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
 
     /// <summary>
     /// Where a prefix (or a suffix, <paramref name="fromEnd"/>) may end: after the foreign run of <paramref name="foreign"/>
-    /// characters, or – up to <see cref="AffixReach"/> characters further, over no decimal digit – right after a separator
-    /// (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> are characters of hex input). Never inside the digits
-    /// otherwise: <c>:4E</c> of <c>x0A:1B:2C:3D:4E</c> is the last byte of a 5-byte badge, not a suffix.
+    /// characters, or – up to <see cref="AffixReach"/> characters further, over no decimal digit and at most one hex letter –
+    /// right after a separator (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> are characters of hex input).
+    /// Never over a whole byte: <c>:4E</c> of <c>x0A:1B:2C:3D:4E</c>, <c>:EF</c> of <c>x0A:1B:2C:3D:EF</c> and <c>AB:</c> of
+    /// <c>xAB:1B:2C:3D:4E</c> are bytes of a 5-byte badge, not a suffix or a prefix.
     /// </summary>
     private static IEnumerable<int> Cuts(string line, int foreign, bool fromEnd)
     {
         yield return foreign;
+        var hexLetters = 0;
         for (var cut = foreign + 1; cut <= Math.Min(line.Length - 1, foreign + AffixReach); cut++)
         {
             var last = fromEnd ? line[^cut] : line[cut - 1];
-            if (char.IsAsciiDigit(last))
+            if (char.IsAsciiDigit(last) || (char.IsAsciiHexDigit(last) && ++hexLetters >= 2))
             {
                 yield break;
             }
