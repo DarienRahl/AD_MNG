@@ -3331,6 +3331,7 @@ działa.
 | Członkostwo zbiorczo | F2 | F2 | F2 (zagnieżdżanie) | F2 | – |
 | Import CSV (aktualizacja / tworzenie) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Poczta / Exchange | F1 (karta), F3 (pełna) | – | F3 | F1, F3 | – |
+| Przypisywanie kart RFID (w następnym wydaniu) | F3 | – | – | – | – |
 | Kosz AD | F4 | F4 | F4 | F4 | F4 (poddrzewo) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegacja, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |

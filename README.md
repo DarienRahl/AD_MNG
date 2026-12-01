@@ -3405,6 +3405,7 @@ simplifications in what already works.
 | Bulk membership | F2 | F2 | F2 (nesting) | F2 | – |
 | CSV import (update / create) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Mail / Exchange | F1 (tab), F3 (full) | – | F3 | F1, F3 | – |
+| Assigning RFID cards (next release) | F3 | – | – | – | – |
 | AD Recycle Bin | F4 | F4 | F4 | F4 | F4 (subtree) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegation, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
