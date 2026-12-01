@@ -40,6 +40,9 @@ public partial class CardWalkView : UserControl
     // words change.
     private string? _announcedReady;
 
+    // The window whose activation the focus waits for (FocusInput in a window that is not active), or null.
+    private Window? _focusOnActivation;
+
     public CardWalkView()
     {
         InitializeComponent();
@@ -58,6 +61,7 @@ public partial class CardWalkView : UserControl
         };
         Unloaded += (_, _) =>
         {
+            StopWaitingForActivation();
             CardScanInput.Of(this)?.Detach(this);
             Observe(null);
             EndFlash();
@@ -89,9 +93,26 @@ public partial class CardWalkView : UserControl
     /// <summary>Whether the row the Last line names is still highlighted by the step (tests).</summary>
     internal bool IsHighlighting => _highlight.IsEnabled;
 
-    /// <summary>Focuses the box the operator types into now: the typed entry while it is open, else the scan box (D4 (a)).</summary>
+    /// <summary>
+    /// Focuses the box the operator types into now: the typed entry while it is open, else the scan box (D4 (a)). In a window
+    /// that is not active only the window's logical focus moves and the keyboard focus waits for the window's activation:
+    /// focusing there would activate the window (Win32 <c>SetFocus</c>) and take the keyboard from the window the operator
+    /// works in - only the guard brings the card window to the front, after a scan typed elsewhere (D5).
+    /// </summary>
     internal void FocusInput()
     {
+        if (Window.GetWindow(this) is { IsActive: false } window)
+        {
+            if (!SettingsPanel.IsVisible && (TypedBox.IsVisible ? TypedBox : ScanBox.IsVisible ? ScanBox : null) is { } box)
+            {
+                FocusManager.SetFocusedElement(FocusManager.GetFocusScope(box), box);
+            }
+
+            WaitForActivation(window);
+            return;
+        }
+
+        StopWaitingForActivation();
         if (SettingsPanel.IsVisible)
         {
             // The first field of the draft, not Apply (the buttons come first in the pane's tree).
@@ -123,6 +144,36 @@ public partial class CardWalkView : UserControl
     }
 
     private void FocusInputLater() => Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusInput);
+
+    /// <summary>Whether the focus waits for the activation of the window (tests).</summary>
+    internal bool IsFocusWaitingForActivation => _focusOnActivation is not null;
+
+    private void WaitForActivation(Window window)
+    {
+        if (ReferenceEquals(_focusOnActivation, window))
+        {
+            return;
+        }
+
+        StopWaitingForActivation();
+        _focusOnActivation = window;
+        window.Activated += OnWindowActivated;
+    }
+
+    private void StopWaitingForActivation()
+    {
+        if (_focusOnActivation is { } window)
+        {
+            window.Activated -= OnWindowActivated;
+            _focusOnActivation = null;
+        }
+    }
+
+    private void OnWindowActivated(object? sender, EventArgs e)
+    {
+        StopWaitingForActivation();
+        FocusInputLater();
+    }
 
     private void OnInputVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {

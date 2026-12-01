@@ -561,6 +561,48 @@ public sealed class CardScanInputTests
     });
 
     [Fact]
+    public Task AnInputShownWhileAnotherWindowHasTheKeyboard_DoesNotBringTheCardWindowToTheFront() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
+        await context.ConnectAsync();
+        await ConfirmTheReaderAsync(context);
+        var (window, walk, view) = await OpenAsync(context, [context.Company.JanKowalski, context.Company.LukaszWisniewski]);
+        var box = new TextBox();
+        var other = new Window { Title = "Another window", Width = 200, Height = 100, Content = box };
+        try
+        {
+            await ActivateAsync(window);
+            await UiWait.UntilAsync(() => view.ScanBox.IsKeyboardFocused, "the focus in the scan box");
+            UiTestSupport.ShowOffScreen(other);
+            await ActivateAsync(other);
+            await FocusAsync(box);
+
+            // The typed entry opens while the operator works in the other window: the entry gets the card window's logical focus,
+            // the keyboard stays where it is.
+            walk.OpenTypedEntryCommand.Execute(null);
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.Equal(Visibility.Visible, view.TypedEntryPanel.Visibility);
+            Assert.True(other.IsActive);
+            Assert.False(window.IsActive);
+            Assert.True(box.IsKeyboardFocused);
+            Assert.True(view.IsFocusWaitingForActivation);
+            Assert.Same(view.TypedBox, FocusManager.GetFocusedElement(FocusManager.GetFocusScope(view.TypedBox)));
+
+            // Back in the card window: the keyboard is in the typed entry.
+            await ActivateAsync(window);
+            await UiWait.UntilAsync(() => view.TypedBox.IsKeyboardFocused, "the focus in the typed entry");
+            Assert.False(view.IsFocusWaitingForActivation);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            other.Close();
+            window.Close();
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
+    [Fact]
     public Task TheReadyNote_FollowsTheActivationOfTheWindow_AndIsAnnounced() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
@@ -570,10 +612,14 @@ public sealed class CardScanInputTests
         var other = new Window { Title = "Another window", Width = 200, Height = 100 };
         try
         {
-            // Shown without the keyboard (the window is not active): the walk is paused and says why.
+            // Shown without the keyboard (the window is not active): the walk is paused and says why. Its focus did not activate
+            // the window (on Windows focusing an element of an inactive window activates it): the scan box has the window's logical
+            // focus, the keyboard focus waits for the activation.
             Assert.False(window.IsActive);
             Assert.False(walk.HasKeyboard);
             Assert.Equal("Paused – this window does not have the keyboard", walk.ReadyText);
+            Assert.True(view.IsFocusWaitingForActivation);
+            Assert.Same(view.ScanBox, FocusManager.GetFocusedElement(FocusManager.GetFocusScope(view.ScanBox)));
             var told = new List<FrameworkElement>();
             view.Announced += (_, region) => told.Add(region);
 
@@ -584,6 +630,7 @@ public sealed class CardScanInputTests
             Assert.Equal(walk.ReadyText, view.ReadyNoteText.Text);
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(view.ReadyNoteText));
             await UiWait.UntilAsync(() => view.ScanBox.IsKeyboardFocused, "the focus in the scan box");
+            Assert.False(view.IsFocusWaitingForActivation);
 
             // Another window takes the keyboard: paused again.
             told.Clear();
