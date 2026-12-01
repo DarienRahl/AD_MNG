@@ -200,8 +200,8 @@ kontroli dostępu, który bierze karty z AD, nadal by ją wpuszczał.
 ### Zamknięcie, eksport i koniec sesji
 
 - **Zamknięcie** z kartami, które nie zostały zapisane, pyta *Odrzucić 7 zeskanowanych kart, które nie zostały zapisane?*
-  z trzecią odpowiedzią **Najpierw wyeksportuj listę**. W trakcie wykonania najpierw padają trzy odpowiedzi edytora
-  zbiorczego (*Zatrzymaj i zamknij*, *Zamknij i kontynuuj w tle*, *Nie zamykaj*).
+  z trzecią odpowiedzią **Najpierw wyeksportuj listę**. W trakcie wykonania najpierw pada pytanie edytora zbiorczego z
+  trzema odpowiedziami (*Zatrzymaj i zamknij*, *Zamknij i kontynuuj w tle*, *Nie zamykaj*).
 - **Eksportuj listę…** (po lewej w stopce okna, na każdym kroku, dopóki jakieś karty nie są zapisane) zapisuje plik CSV
   `cards-yyyyMMdd-HHmm.csv` z kolumnami *Osoba*, *Nazwa logowania* i *Karta (serialNumber)* – wartością taką, jaka
   zostałaby zapisana. Plik zawiera numery kart; powiadomienie po zapisie mówi *Plik zawiera wartości kart. Przechowuj go
@@ -322,7 +322,8 @@ dowie się o tym dopiero wtedy, gdy ta karta zostanie zeskanowana ponownie (*Ju�
 - **Nie na innych krokach.** Na krokach *Podgląd*, *Wykonanie* i *Wyniki* oraz przy otwartym panelu ustawień albo polu
   wpisywania odczyt nie jest używany: nic nie zostaje naciśnięte – także *Wykonaj* – pole, do którego wpadł, wraca do
   poprzedniej treści, a okno mówi *Karta została odczytana, gdy okno nie było gotowe – nie została użyta* (na innych
-  krokach: *… Wróć, aby przypisać więcej kart*).
+  krokach: *… Wróć, aby przypisać więcej kart*). Odczyt, który trafi do samego pola wpisywania, jest odrzucany tam: *To
+  przyszło z czytnika – zamknij pole wpisywania, aby skanować*.
 - **Inne okna programu – ochrona.** Dopóki okno z kartami jest otwarte, odczyt w dowolnym innym oknie AD Managera – w oknie
   głównym i jego liście, w innym oknie połączenia, w arkuszu właściwości, w oknie dialogowym – jest zatrzymywany: gdy
   Enter albo Tab przychodzi po ciągu co najmniej 6 znaków w tempie czytnika, Enter albo Tab nie dociera, więc *OK*

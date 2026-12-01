@@ -87,8 +87,8 @@ any time.
 4. **Choose:** *Use this format* on the reading that matches the number printed on the card (chapter 4), a setting found
    by *Compare with a stored card* (chapter 4), or *Keep my settings*.
 5. **Confirm and start** saves the format, a copy of the confirmed choices and the scan gap the check learned (chapter
-   7) – never the card's number – and the walk starts. The next window does not ask again until the input or output settings
-   change.
+   7) – never the card's number – and the walk starts. The next window does not ask again until the input or output
+   settings change.
 
 ### Scanning
 
@@ -195,8 +195,8 @@ system that takes its cards from AD would otherwise still let it in.
 ### Closing, the export and the end of the session
 
 - **Closing** with cards that were not written asks *Discard 7 scanned cards that were not written?* with the third answer
-  **Export the list first**. During an execution the three answers of the batch editor come first (*Stop and close*,
-  *Close and continue in the background*, *Don't close*).
+  **Export the list first**. During an execution the batch editor's question with three answers comes first (*Stop and
+  close*, *Close and continue in the background*, *Don't close*).
 - **Export the list…** (left in the window's footer, on every step while some cards are not written) saves a CSV file
   `cards-yyyyMMdd-HHmm.csv` with *Person*, *Logon name* and *Card (serialNumber)* – the value as it would be written. The
   file holds card numbers; the notification after the save says *The file holds card values. Keep it as safe as the data
@@ -310,7 +310,8 @@ the wrong person – and the window finds out only when that card is scanned aga
 - **Not on the other steps.** On *Preview*, *Execution* and *Results*, with the settings pane or the typed entry open, a
   read is not used: nothing is pressed – not even *Execute* – the field it fell into gets back what it held, and the window
   says *A card was read while the window was not ready – it was not used* (on the other steps: *… Go Back to assign more
-  cards*).
+  cards*). A read that lands in the typed entry itself is rejected there: *This came from the reader – close the entry to
+  scan*.
 - **Other windows of the program – the guard.** While a card window is open, a read into any other window of AD Manager
   – the main window and its list, another connection window, a property sheet, a dialog – is stopped: when an Enter or a
   Tab follows a run of at least 6 characters at reader speed, the Enter or Tab is not delivered, so a property sheet's *OK*
