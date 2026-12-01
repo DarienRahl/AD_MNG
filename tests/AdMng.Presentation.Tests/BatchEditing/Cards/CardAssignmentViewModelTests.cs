@@ -564,6 +564,7 @@ public sealed class CardAssignmentViewModelTests
     public async Task TheScanGapOfTheSettings_DecidesScanOrTyped()
     {
         using var w = await CardWalkHarness.CreateAsync(settings: s => s.ScanGap = 80);
+        Assert.Equal(80, w.Walk.Classifier.ScanGap);
 
         w.Scan(CardA, gap: 70);
         w.Scan(CardB, gap: 90);

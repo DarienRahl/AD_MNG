@@ -283,12 +283,26 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary><em>End lines after a pause</em> (the behaviour ends a line after 300 ms of silence, D4).</summary>
     public bool EndLinesAfterPause => CardSettings.Format.EndLinesAfterPause;
 
+    /// <summary>
+    /// Scan or typed by timing, with the window's scan gap (the settings' one, or the gap a check scan learned): the window's
+    /// keyboard behaviour and the process-wide guard of stray scans tell a scan by it (D4, D5).
+    /// </summary>
+    public KeyboardLineClassifier Classifier => _source.Classifier;
+
     /// <summary>The scanning state (D4): the behaviour keeps the focus on the scan box and moves stray text there.</summary>
     public bool IsScanning =>
         !_disposed && !IsSessionEnded && IsShown && !IsSettingsOpen && !IsTypedEntryOpen && Question is null && HasKeyboard
         && (CheckScan is not null || (ArePeopleRead && !IsReadingPeople));
 
-    partial void OnIsShownChanged(bool value) => Refresh();
+    /// <summary>
+    /// A note belongs to the step it was given on (D4): the card step shows it on Edit, the batch editor on the other steps, so
+    /// another step starts without one. The question and the late conflicts are the walk's state and stay.
+    /// </summary>
+    partial void OnIsShownChanged(bool value)
+    {
+        Note = null;
+        Refresh();
+    }
 
     partial void OnHasKeyboardChanged(bool value) => Refresh();
 

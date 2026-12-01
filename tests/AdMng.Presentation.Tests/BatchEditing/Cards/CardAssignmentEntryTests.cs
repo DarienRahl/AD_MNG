@@ -259,6 +259,38 @@ public sealed class CardAssignmentEntryTests
         Assert.Equal(CardA, w.Jan.Scan?.Value);
     }
 
+    /// <summary>
+    /// A note belongs to the step it was given on (D4, unit 4b): the card step shows the walk's note, the batch editor shows it
+    /// on the other steps, so a rejection of the Edit step does not follow the operator to the Preview, and the stray note of the
+    /// Preview (<em>… go Back to assign more cards</em>) does not come Back with them. The question and the late conflicts are
+    /// the walk's state, not a note: they stay.
+    /// </summary>
+    [Fact]
+    public async Task ANote_StaysOnItsStep_TheQuestionStaysWithTheWalk()
+    {
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("4294967295");
+        Assert.NotNull(w.Walk.Note);
+
+        w.Walk.IsShown = false;
+        Assert.Null(w.Walk.Note);
+        w.Scan(CardA);
+        Assert.Equal(L.Cards.StrayOnPreview, w.Walk.Note?.Key);
+
+        w.Walk.IsShown = true;
+        Assert.Null(w.Walk.Note);
+
+        // A Replace question is held across the steps; its note is not dropped with the step's note.
+        w.Scan(CardA);
+        w.Walk.PreviousCommand.Execute(null);
+        w.Scan(CardB);
+        var question = Assert.IsType<CardWalkNote>(w.Walk.Question);
+        w.Walk.IsShown = false;
+        w.Walk.IsShown = true;
+        Assert.Same(question, w.Walk.Question);
+        Assert.Null(w.Walk.Note);
+    }
+
     [Fact]
     public async Task ARepeatedReadWhileTheSettingsAreOpen_IsAStrayScan()
     {

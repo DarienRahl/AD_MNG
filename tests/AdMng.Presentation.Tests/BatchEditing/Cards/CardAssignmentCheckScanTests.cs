@@ -131,6 +131,9 @@ public sealed class CardAssignmentCheckScanTests
         Assert.Equal(CardInputEncoding.Hex, w.Settings.Format.InputEncoding);
         Assert.False(w.Settings.NeedsCheck());
         Assert.Equal(60, w.Settings.ScanGap);
+
+        // The behaviour of the window and the process-wide guard tell a scan by the walk's classifier (D4, D5): the learned gap.
+        Assert.Equal(60, w.Walk.Classifier.ScanGap);
         Assert.Equal("Ready – scan the card of Jan Kowalski", w.Walk.ReadyText);
 
         w.Scan(CardA, gap: 55);
