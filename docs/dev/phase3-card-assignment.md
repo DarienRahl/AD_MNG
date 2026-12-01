@@ -258,6 +258,10 @@ with when it is loaded.
 - **Scanning state:** the Edit step is shown, the people are read, no question is pending, the settings pane and the
   typed entry are closed, and the window is active. In this state:
   - (a) The scan box gets the focus on `Loaded`, on `Window.Activated` and after every action.
+    In a window that is not active (shown without activation, or an input that appears while the operator works in
+    another window or program) only the window's logical focus moves, without the keyboard, and the keyboard focus waits
+    for `Window.Activated`: focusing there would activate the window (Win32 `SetFocus`) - found by the Windows CI on the
+    first push of unit 4b.
   - (b) **Any text input not aimed at the scan box is moved there.** This covers a button, the people list, the footer's
     Back/Preview/Close (outside the step's root), the status line's buttons and an open context menu. The hook cancels
     the input, appends it to the scan box and moves the focus there. Every later key of the line, Space included, then

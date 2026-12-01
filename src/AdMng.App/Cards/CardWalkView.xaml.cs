@@ -96,19 +96,25 @@ public partial class CardWalkView : UserControl
     /// <summary>
     /// Focuses the box the operator types into now: the typed entry while it is open, else the scan box (D4 (a)). In a window
     /// that is not active only the window's logical focus moves and the keyboard focus waits for the window's activation:
-    /// focusing there would activate the window (Win32 <c>SetFocus</c>) and take the keyboard from the window the operator
-    /// works in - only the guard brings the card window to the front, after a scan typed elsewhere (D5).
+    /// focusing there would activate the window (Win32 <c>SetFocus</c>) and take the keyboard from the window or program the
+    /// operator works in - only the guard brings the card window to the front, after a scan typed elsewhere (D5).
     /// </summary>
     internal void FocusInput()
     {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
         if (Window.GetWindow(this) is { IsActive: false } window)
         {
+            // First: an activation that happens while the focus moves is not missed.
+            WaitForActivation(window);
             if (!SettingsPanel.IsVisible && (TypedBox.IsVisible ? TypedBox : ScanBox.IsVisible ? ScanBox : null) is { } box)
             {
-                FocusManager.SetFocusedElement(FocusManager.GetFocusScope(box), box);
+                SetLogicalFocus(box);
             }
 
-            WaitForActivation(window);
             return;
         }
 
@@ -132,8 +138,8 @@ public partial class CardWalkView : UserControl
     }
 
     /// <summary>
-    /// The keyboard focus, or - in a window that is not active - the logical focus of the window, which WPF gives the keyboard
-    /// when the window is activated (<see cref="UIElement.Focus"/> alone leaves an earlier logical focus in place).
+    /// The keyboard focus in the active window, or - if the box cannot take it - the window's logical focus
+    /// (<see cref="UIElement.Focus"/> alone leaves an earlier logical focus in place).
     /// </summary>
     private static void Focus(TextBox box)
     {
@@ -142,6 +148,28 @@ public partial class CardWalkView : UserControl
             FocusManager.SetFocusedElement(FocusManager.GetFocusScope(box), box);
         }
     }
+
+    /// <summary>
+    /// The window's logical focus on <paramref name="box"/>, without the keyboard: <see cref="FocusManager.SetFocusedElement"/>
+    /// also calls <see cref="Keyboard.Focus"/> when no element of the thread has the keyboard or the keyboard is in the same
+    /// window, and that would activate the window; the box refuses its <c>PreviewGotKeyboardFocus</c> during the call, so only the
+    /// logical focus moves. WPF gives the keyboard to it when the window is activated the first time; later activations are
+    /// handled by <see cref="OnWindowActivated"/>.
+    /// </summary>
+    private static void SetLogicalFocus(TextBox box)
+    {
+        box.PreviewGotKeyboardFocus += RefuseKeyboardFocus;
+        try
+        {
+            FocusManager.SetFocusedElement(FocusManager.GetFocusScope(box), box);
+        }
+        finally
+        {
+            box.PreviewGotKeyboardFocus -= RefuseKeyboardFocus;
+        }
+    }
+
+    private static void RefuseKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => e.Handled = true;
 
     private void FocusInputLater() => Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusInput);
 

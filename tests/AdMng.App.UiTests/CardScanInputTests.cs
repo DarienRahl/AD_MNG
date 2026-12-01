@@ -573,6 +573,7 @@ public sealed class CardScanInputTests
         {
             await ActivateAsync(window);
             await UiWait.UntilAsync(() => view.ScanBox.IsKeyboardFocused, "the focus in the scan box");
+            Assert.False(view.IsFocusWaitingForActivation);
             UiTestSupport.ShowOffScreen(other);
             await ActivateAsync(other);
             await FocusAsync(box);
