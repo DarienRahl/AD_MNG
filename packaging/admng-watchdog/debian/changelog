@@ -1,5 +1,12 @@
 admng-watchdog (@VERSION@) unstable; urgency=medium
 
+  * No change in how the service works and no database migration.
+  * Rebuilt for AD Manager 0.17.0.
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Tue, 01 Dec 2026 22:27:43 +0000
+
+admng-watchdog (0.16.1-1) unstable; urgency=medium
+
   * No change in what the service does and no database migration.
   * Rebuilt for AD Manager 0.16.1, a fix release of 0.16.0 (the PowerShell
     window, the Group Policy windows, the object list, the account and
