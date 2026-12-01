@@ -246,9 +246,9 @@ public sealed class SearchTests(LabFixture lab)
     public async Task ParallelSearches_ShareThePool()
     {
         LabSettings.RequireLab();
-        // One page per search: a connection to the lab may be dropped under parallel load (LDAP 81, see LabFixture).
-        // A first page moves to another pooled connection; a later page cannot (its paging cookie is bound to the
-        // connection), so a multi-page search here would test the lab, not the pool. Paging is covered above.
+        // One page per search, as a guard: should a connection be dropped (LDAP 81, see LabFixture), a first page moves to
+        // another pooled connection, but a later page cannot (its paging cookie is bound to the connection) - a multi-page
+        // search here would then test the connection, not the pool. Paging is covered above.
         var search = new DirectorySearch { BaseDn = LabSettings.CompanyOu, Filter = UsersFilter, PageSize = 120, SizeLimit = 120 };
 
         var results = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ =>

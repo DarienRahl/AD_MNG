@@ -564,7 +564,8 @@ Uprawnienia) →"); the link runs the tab once if it has not run.
   `SambaTool`): while `samba-tool dsacl set` ran, Adds of other test classes of the same process failed with
   ServerUnavailable (LDAP 81); read-only `samba-tool` calls and runs in another process did not show it. Likely cause,
   found later: the SIGCHLD of the exiting samba-tool interrupted libldap's wait in this process (fixed with
-  `LDAP_OPT_RESTART`, `OpenLdapTls.EnableRestartOnSignals`; `SignalTests`).
+  `LDAP_OPT_RESTART`, `OpenLdapTls.EnableRestartOnSignals`; `SignalTests`). Read-only calls exit and signal the same way,
+  so that they did not show it depended on timing; a samba-tool started by another process signals only that process.
 * U4c: see section 6.2 (*Tests*).
 * U4b with U4c: `CombinedGrantSourcesTests` (both sources and both samples on one fake DC, section 6.3); the UI test of
   the GPO source checks that the tab offers both registered sources.

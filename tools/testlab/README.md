@@ -52,15 +52,18 @@ If the lab does not respond on port 389 (e.g. after a container restart), start 
 ### ServerUnavailable (LDAP 81) in the tests
 
 The occasional CI failures "Add failed: ServerUnavailable (LDAP 81)" during the bulk creation of contacts did not come
-from Samba. In the lab the same error appeared during parallel writes whenever child processes of the test process
-ended, while Samba closed no connection (in a traffic capture every FIN/RST came from the client, its log at level 3
-shows only disconnects the client started), and every "failed" object existed after the test. The cause was in the
-client: the end of a child process (`ldapsearch`, `samba-tool`, `smbclient` and the probe processes the tests start)
-sends the test process the signal `SIGCHLD`, which interrupts libldap's `poll()` while it waits for an answer, and
-libldap without the option `LDAP_OPT_RESTART` reports that as "server down". The option is now switched on for the
+from Samba. The CI failures that had the error log showed the system error 4 (an interrupted call) on the first failed
+request of the connection. In the lab the same error appeared during parallel writes whenever child processes of the
+test process ended, while Samba closed no connection (in a traffic capture every FIN/RST came from the client, its log
+at level 3 shows only disconnects the client started), and every "failed" object existed after the test. The cause was
+in the client: the end of a child process (`ldapsearch`, `samba-tool`, `smbclient` and the probe processes the tests
+start) sends the test process the signal `SIGCHLD`, which interrupts libldap's `poll()` while it waits for an answer,
+and libldap without the option `LDAP_OPT_RESTART` reports that as "server down". The option is now switched on for the
 whole process before the first connection (`OpenLdapTls.EnableRestartOnSignals` in `src/AdMng.Directory/OpenLdapTls.cs`,
 called by `LdapConnectionFactory`); test `tests/AdMng.Directory.IntegrationTests/Integration/SignalTests.cs`, details
-in `tests/AdMng.Directory.IntegrationTests/README.md`.
+in `tests/AdMng.Directory.IntegrationTests/README.md`. The earlier LDAP 81 while `samba-tool` ran, for which the
+`SambaTool` test collection runs alone, likely had the same cause (the exit of `samba-tool` sends the same signal); that
+case was inferred, not reproduced.
 
 If LDAP 81 comes back, first check who closes the connections. The lab job of CI sets the lab up with
 `LAB_SAMBA_LOG_LEVEL=3` and prints the reasons next to the errors the tests recorded (`ADMNG_TEST_LDAP_ERROR_LOG`:

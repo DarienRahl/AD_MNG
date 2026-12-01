@@ -52,15 +52,18 @@ Jeśli laboratorium nie odpowiada na porcie 389 (np. po restarcie kontenera), ur
 ### ServerUnavailable (LDAP 81) w testach
 
 Sporadyczne w CI błędy „Add failed: ServerUnavailable (LDAP 81)” podczas masowego tworzenia kontaktów nie pochodziły od
-Samby. W laboratorium ten sam błąd pojawiał się przy równoległych zapisach, gdy kończyły się procesy potomne procesu
-testów, przy czym Samba nie zamykała żadnego połączenia (w nagraniu ruchu każde FIN/RST wysyłał klient, w jej dzienniku
-na poziomie 3 są tylko rozłączenia rozpoczęte przez klienta), a każdy „nieudany” obiekt istniał po teście. Przyczyna
-leżała w kliencie: zakończenie procesu potomnego (`ldapsearch`, `samba-tool`, `smbclient` i procesy sondy uruchamiane
-przez testy) wysyła do procesu testów sygnał `SIGCHLD`, który przerywa `poll()` libldap czekającej na odpowiedź,
-a libldap bez opcji `LDAP_OPT_RESTART` zgłasza to jako „server down”. Opcja jest teraz włączana dla całego procesu przed
-pierwszym połączeniem (`OpenLdapTls.EnableRestartOnSignals` w `src/AdMng.Directory/OpenLdapTls.cs`, wywoływane przez
-`LdapConnectionFactory`); test `tests/AdMng.Directory.IntegrationTests/Integration/SignalTests.cs`, szczegóły
-w `tests/AdMng.Directory.IntegrationTests/README.md`.
+Samby. Błędy CI, przy których był dziennik błędów, miały przy pierwszym nieudanym żądaniu połączenia błąd systemowy 4
+(przerwane wywołanie). W laboratorium ten sam błąd pojawiał się przy równoległych zapisach, gdy kończyły się procesy
+potomne procesu testów, przy czym Samba nie zamykała żadnego połączenia (w nagraniu ruchu każde FIN/RST wysyłał klient,
+w jej dzienniku na poziomie 3 są tylko rozłączenia rozpoczęte przez klienta), a każdy „nieudany” obiekt istniał po
+teście. Przyczyna leżała w kliencie: zakończenie procesu potomnego (`ldapsearch`, `samba-tool`, `smbclient` i procesy
+sondy uruchamiane przez testy) wysyła do procesu testów sygnał `SIGCHLD`, który przerywa `poll()` libldap czekającej na
+odpowiedź, a libldap bez opcji `LDAP_OPT_RESTART` zgłasza to jako „server down”. Opcja jest teraz włączana dla całego
+procesu przed pierwszym połączeniem (`OpenLdapTls.EnableRestartOnSignals` w `src/AdMng.Directory/OpenLdapTls.cs`,
+wywoływane przez `LdapConnectionFactory`); test `tests/AdMng.Directory.IntegrationTests/Integration/SignalTests.cs`,
+szczegóły w `tests/AdMng.Directory.IntegrationTests/README.md`. Wcześniejsze LDAP 81 w czasie działania `samba-tool`,
+z powodu których kolekcja testów `SambaTool` działa osobno, miały prawdopodobnie tę samą przyczynę (zakończenie
+`samba-tool` wysyła ten sam sygnał); ten przypadek wywnioskowano, nie odtworzono.
 
 Jeśli LDAP 81 wróci, najpierw sprawdź, kto zamyka połączenia. Zadanie laboratorium w CI zakłada laboratorium
 z `LAB_SAMBA_LOG_LEVEL=3` i wypisuje powody obok błędów zapisanych przez testy (`ADMNG_TEST_LDAP_ERROR_LOG`: komunikat

@@ -71,8 +71,9 @@ Optional overrides (defaults match `tools/testlab`): `ADMNG_TEST_LDAP_HELPDESK_U
   can still be delayed.
 - **Signals must not end a request**: libldap waits for answers in `poll()`, and a signal handled by the process
   interrupts it (`EINTR`; `poll()` is never restarted). With `LDAP_OPT_RESTART` off - libldap's default - `ldap_result`
-  takes that for a lost connection: it closes the connection and reports `LDAP_SERVER_DOWN` (81) although the server did
-  nothing and still carries the request out. In .NET every child process that exits sends `SIGCHLD`, by preference to
+  takes that for a lost connection and reports `LDAP_SERVER_DOWN` (81; `wait4msg` in libldap's `result.c`), and the
+  session's pool drops the connection as broken (event 1101), although the server did nothing and still carries the
+  request out. In .NET every child process that exits sends `SIGCHLD`, by preference to
   the thread that started it - a thread pool thread, which may by then wait in libldap: a search on its worker thread,
   and adds and modifies too, since the same `timeval` bug turns most zero-timeout polls of S.DS.P's asynchronous path
   into long waits. This process starts `ldapsearch` (`ComputerLabTests`) and the probe processes of

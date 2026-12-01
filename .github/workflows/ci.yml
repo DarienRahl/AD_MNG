@@ -320,7 +320,9 @@ jobs:
           path: /tmp/admng-crash-*.crashreport.json
           if-no-files-found: ignore
           retention-days: 14
-      # A dropped LDAP connection (ServerUnavailable) shows here as a crashed or restarted Samba worker.
+      # Who ended a dropped LDAP connection (ServerUnavailable): Samba (a crashed or restarted worker, a reason that is not
+      # a client disconnect) or the client (system error 4 in the error log: a signal interrupted libldap's wait;
+      # tools/testlab/README.md).
       - name: Samba DC log
         if: failure()
         run: |
