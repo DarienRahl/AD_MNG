@@ -337,9 +337,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         };
 
     /// <summary>
-    /// The session of the window ended (D14): the rows stay readable, scanning stops, reads end, and the cards already
-    /// assigned are dropped (D12). Rows already checked keep their check (an In use holder is row data); a row still
-    /// <em>Checking…</em> is <em>Not checked</em>.
+    /// The session of the window ended (D14): the rows stay readable, scanning stops, reads end (a failed read's state with
+    /// its Retry, which can no longer run, leaves the status line), and the cards already assigned are dropped (D12). Rows
+    /// already checked keep their check (an In use holder is row data), also when a settings save awaited meanwhile ends; a
+    /// row still <em>Checking…</em> is <em>Not checked</em>.
     /// </summary>
     public void EndSession()
     {
@@ -350,6 +351,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
         IsSessionEnded = true;
         Status.Operation?.Dispose();
+        Status.SetLasting(null);
         _photoCancel?.Cancel();
         _index = null;
         _lateCandidates.Clear();
@@ -672,6 +674,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     {
         CardIndexState.Ready when _index is { } index =>
             index.FindValue(value).FirstOrDefault(m => m.Holder.ObjectGuid != row.ObjectGuid) is { } match ? CardCheck.InUse(match) : CardCheck.Free,
+        CardIndexState.Ready when IsSessionEnded => row.Check,
         CardIndexState.Failed => CardCheck.Failed,
         _ => CardCheck.Pending,
     };

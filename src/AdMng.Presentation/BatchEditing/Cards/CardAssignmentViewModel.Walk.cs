@@ -404,9 +404,10 @@ public sealed partial class CardAssignmentViewModel
             return rejection;
         }
 
+        // The digits-only question comes with its answers after an assignment only (AfterAssign), never as text here.
         var actions = rejection.Actions.ToList();
         var shown = new List<CardLineFinding>();
-        foreach (var finding in findings)
+        foreach (var finding in findings.Where(f => f.Issue != CardLineIssue.DigitsOnlyQuestion))
         {
             if (ReaderAffix(raw, finding) is not { } affix)
             {

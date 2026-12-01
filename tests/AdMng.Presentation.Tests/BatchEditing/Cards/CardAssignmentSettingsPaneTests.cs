@@ -202,6 +202,50 @@ public sealed class CardAssignmentSettingsPaneTests
     }
 
     [Fact]
+    public async Task WhileACardDoesNotFitTheDraft_TheDisabledApplyCountsNoCard()
+    {
+        // The cards before the one that does not fit are no count of what Apply would do: it cannot run (D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Scan("04526F1A2B3C80");
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+
+        pane.OutputEncoding = CardOutputEncoding.Decimal;
+        pane.Padding = CardDecimalPadding.Fixed;
+        pane.FixedWidth = 10;
+
+        Assert.NotNull(pane.Error);
+        Assert.Equal("Apply", pane.ApplyText);
+        pane.FixedWidth = 17;
+        Assert.Null(pane.Error);
+        Assert.Equal("Apply – 2 scanned cards will be shown in the new format", pane.ApplyText);
+    }
+
+    [Fact]
+    public async Task ALineScannedWhileAFormatOfferIsSaved_KeepsItsNote()
+    {
+        // The store raises Changed inside the save of the offer: the line's rejection must not be wiped after it (D3, D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        CardWalkNote? noteAtScan = null;
+        w.Harness.Settings.Changed += (_, _) =>
+        {
+            if (noteAtScan is null)
+            {
+                w.Scan("zz-not-a-card");
+                noteAtScan = w.Walk.Note;
+            }
+        };
+
+        await w.Walk.EndLinesAfterPauseCommand.ExecuteAsync(null);
+
+        Assert.NotNull(noteAtScan);
+        Assert.Equal(CardNoteKind.Error, noteAtScan.Kind);
+        Assert.Same(noteAtScan, w.Walk.Note);
+        Assert.True(w.Walk.EndLinesAfterPause);
+    }
+
+    [Fact]
     public async Task ThePicker_ListsTheSuggestedAttributesFirst_AndLeavesOutIdentitiesAndSecrets()
     {
         using var w = await CardWalkHarness.CreateAsync();

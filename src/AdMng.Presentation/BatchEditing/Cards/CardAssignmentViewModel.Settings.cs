@@ -92,7 +92,7 @@ public sealed partial class CardAssignmentViewModel
             settings.TypedByteOrder = typedOrder;
             settings.Sounds = sounds;
         }).ConfigureAwait(true);
-        if (_disposed)
+        if (_disposed || IsSessionEnded)
         {
             return;
         }
@@ -165,7 +165,9 @@ public sealed partial class CardAssignmentViewModel
 
         // "Apply" alone while the draft changes no value the scanned cards show (D8).
         var (error, values) = RenderedValues(format, Schema.FindAttribute(attribute), attribute);
-        var shown = readAgain ? Rows.Count(r => r.HasScan) : values.Count(v => !string.Equals(v.Value, v.Row.Scan?.Value, StringComparison.Ordinal));
+        var shown = readAgain ? Rows.Count(r => r.HasScan)
+            : error is not null ? 0
+            : values.Count(v => !string.Equals(v.Value, v.Row.Scan?.Value, StringComparison.Ordinal));
         pane.ApplyText = CardWalkText.ApplyText(_localizer, shown, readAgain);
         pane.Error = error;
         pane.AttributeNotes = NotesFor(attribute);
@@ -260,16 +262,18 @@ public sealed partial class CardAssignmentViewModel
             return false;
         }
 
+        // The rows and the note change before the save is awaited: a line scanned while it runs is taken in the new format
+        // and keeps its own note.
         _pendingMove = null;
+        RenderAll(format, AttributeDefinition, Attribute, apply: true);
+        Note = null;
         await SaveSettingsAsync(settings => settings.Format = format.Clone()).ConfigureAwait(true);
-        if (_disposed)
+        if (_disposed || IsSessionEnded)
         {
             return false;
         }
 
-        RenderAll(format, AttributeDefinition, Attribute, apply: true);
         RecheckAll();
-        Note = null;
         Refresh();
         return true;
     }
@@ -453,8 +457,11 @@ public sealed partial class CardAssignmentViewModel
             return;
         }
 
+        // The rows show the chosen format before the save is awaited (lines go to the check until it closes), so they match
+        // the saved settings also when the session ends meanwhile.
         var gap = check.LearnedGap;
         var hexConfirmed = check.HasReads && format.InputEncoding == CardInputEncoding.Hex;
+        RenderAll(format, AttributeDefinition, Attribute, apply: true);
         await SaveSettingsAsync(settings =>
         {
             settings.Format = format.Clone();
@@ -464,7 +471,7 @@ public sealed partial class CardAssignmentViewModel
                 settings.ScanGap = learned;
             }
         }).ConfigureAwait(true);
-        if (_disposed)
+        if (_disposed || IsSessionEnded)
         {
             return;
         }
@@ -473,7 +480,6 @@ public sealed partial class CardAssignmentViewModel
         _hexConfirmed |= hexConfirmed;
         _pendingMove = null;
         CheckScan = null;
-        RenderAll(format, AttributeDefinition, Attribute, apply: true);
         RecheckAll();
         if (ArePeopleRead && CurrentRow is null && !Rows.Any(r => r.HasScan))
         {

@@ -1,4 +1,5 @@
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Cards;
 using AdMng.Core.Directory;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Feedback;
@@ -190,6 +191,71 @@ public sealed class CardAssignmentIndexTests
         Assert.Equal(CardRowState.InUse, w.Jan.State);
         Assert.Equal("Paweł Lewandowski", w.Jan.Check.Holder!.Holder.Name);
         Assert.Equal(CardRowState.Scanned, w.Lukasz.State);
+    }
+
+    [Theory]
+    [InlineData("apply")]
+    [InlineData("offer")]
+    [InlineData("confirm")]
+    public async Task WhenTheSessionEndsWhileTheSettingsAreSaved_TheCheckedRowsKeepTheirCheck(string save)
+    {
+        // The store raises Changed inside the save: the session ends while Apply, a format offer or Confirm and start awaits
+        // it, and nothing after the save may check the rows against the dropped index (D14).
+        using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA);
+        w.Scan(CardA);
+        w.Scan(CardB);
+        var ended = false;
+        w.Harness.Settings.Changed += (_, _) =>
+        {
+            if (!ended)
+            {
+                ended = true;
+                w.Walk.EndSession();
+            }
+        };
+
+        switch (save)
+        {
+            case "apply":
+                w.Walk.OpenSettingsCommand.Execute(null);
+                w.Walk.SettingsPane!.OutputEncoding = CardOutputEncoding.Decimal;
+                await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+                break;
+            case "offer":
+                await w.Walk.EndLinesAfterPauseCommand.ExecuteAsync(null);
+                break;
+            default:
+                w.Walk.CheckReaderCommand.Execute(null);
+                w.Walk.KeepMySettingsCommand.Execute(null);
+                await w.Walk.ConfirmCheckCommand.ExecuteAsync(null);
+                break;
+        }
+
+        Assert.True(ended);
+        Assert.True(w.Walk.IsSessionEnded);
+        Assert.Equal(CardRowState.InUse, w.Jan.State);
+        Assert.Equal("Paweł Lewandowski", w.Jan.Check.Holder!.Holder.Name);
+        Assert.Equal(CardRowState.Scanned, w.Lukasz.State);
+    }
+
+    [Fact]
+    public async Task WhenTheSessionEndsAfterAFailedRead_ItsRetryIsNoLongerOffered()
+    {
+        using var w = await CardWalkHarness.CreateAsync(initialize: false);
+        w.Session.BeforeOperation = op =>
+        {
+            if (IsIndexRead(op))
+            {
+                throw new DirectoryException(DirectoryErrorKind.ServerUnavailable, "The server is down.");
+            }
+        };
+        await w.InitializeAsync();
+        Assert.Same(w.Walk.RetryReadCommand, w.Walk.Status.Current.Action?.Command);
+
+        w.Walk.EndSession();
+
+        Assert.Null(w.Walk.Status.Current.Action);
+        Assert.NotEqual(PageStatusKind.Error, w.Walk.Status.Current.Kind);
     }
 
     [Fact]

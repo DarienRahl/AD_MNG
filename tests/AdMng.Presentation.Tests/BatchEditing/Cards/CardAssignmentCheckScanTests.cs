@@ -342,6 +342,26 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task TwoDigitsOnlyLinesThatDoNotFit_AreRejected_WithoutAQuestionNobodyCanAnswer()
+    {
+        // The question comes with its two answers after an assignment only, never as text inside a rejection (D6).
+        using var w = await CardWalkHarness.CreateAsync(settings: s =>
+        {
+            s.Format.OutputEncoding = CardOutputEncoding.Decimal;
+            s.Format.Padding = CardDecimalPadding.Fixed;
+            s.Format.FixedWidth = 5;
+        });
+
+        w.Scan("12345678");
+        w.Scan("23456789");
+
+        Assert.False(w.Jan.HasScan);
+        Assert.Equal(CardNoteKind.Error, w.Walk.Note?.Kind);
+        Assert.DoesNotContain("is the reader sending decimal?", w.Walk.Note?.Text, StringComparison.Ordinal);
+        Assert.Null(w.Walk.Question);
+    }
+
+    [Fact]
     public async Task ItSendsDecimal_AlsoReadsAgainTheDigitsOnlyCardsThatUndoBringsBack_AfterMoveItHere()
     {
         using var w = await CardWalkHarness.CreateAsync();

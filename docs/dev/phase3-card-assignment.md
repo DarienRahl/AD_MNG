@@ -350,7 +350,8 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   *As sent*, for hex and decimal input, that gives a stored value exactly. Once the two reads agree, a resend of the last
   read is ignored. "A check scan has confirmed hex" means in this window: a check with reads confirmed with hex input, or
   *It sends hex* was answered; a walk that starts without a check (confirmed in an earlier window) asks the digits-only
-  question. *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text:
+  question, after a card is assigned only (a digits-only line rejected for the value rule names no question it cannot
+  answer – fix round 4). *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text:
   those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading) and the last
   card of the repeated-read memory; a typed number is never digits-only (D4) and stays as typed. The walk's *Remove
   prefix* / *Remove suffix* offer is the reader's whole affix the
@@ -429,7 +430,8 @@ The examples below assume the reader sends hex in card order.
 - *As built (unit 2b):* `CardSettingsDraftViewModel` is the draft; its format is normalized as the saved one is (an affix
   cut at 16 characters, control characters dropped – fix round 3). Apply says *Apply* alone while the draft keeps the
   attribute and changes no value of a scanned card, and else counts the cards whose value changes (fix round 3: *End
-  lines after a pause* or *Accept other lengths* alone no longer gives a count). A draft that a scanned card does not
+  lines after a pause* or *Accept other lengths* alone no longer gives a count; while a card does not fit, the disabled
+  Apply gives no count – fix round 4). A draft that a scanned card does not
   fit (D11, a fixed width, a missing prefix for *As sent*) shows the reason of the first such card and Apply is disabled,
   so no card is ever dropped by an Apply; *Confirm and start* of the check refuses such a format when it is pressed (the
   note gives the reason the first card does not fit, with the rejection tone, and the check stays open). Apply checks
@@ -707,7 +709,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   cards are then *Has a card*.
 - *As built (unit 2b):* the walk has `EndSession()` (rows kept, scanning stopped, reads ended, the session-ended note;
   it drops the assigned-card index of D12, rows still *Checking…* become *Not checked* and checked rows keep their
-  check, an *In use* holder included – fix round 3), `ReadAgainAsync()` for Back from the results, `ScannedCount` for
+  check, an *In use* holder included – fix round 3; also when the session ends while a settings save is awaited, and a
+  read's failure with its Retry leaves the status line – fix round 4), `ReadAgainAsync()` for Back from the results, `ScannedCount` for
   the close question and `BuildAssignmentRequest()` (title, `CardUidKeyer`). The export of the list, the close question
   and dropping the scans of executed rows after Back are unit 3 (the batch editor knows what was executed).
 
