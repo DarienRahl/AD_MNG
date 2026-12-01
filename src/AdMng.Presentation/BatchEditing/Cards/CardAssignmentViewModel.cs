@@ -33,8 +33,9 @@ namespace AdMng.Presentation.BatchEditing.Cards;
 /// hands its lines to <see cref="SubmitTypedLine"/>, the process-wide guard reports stray scans with
 /// <see cref="ReportStrayScan"/> (D5).</para>
 /// <para><b>Memory only.</b> Card values, rows, the index, the photos and the notes live in this view model while the window
-/// is open and are dropped by <see cref="Dispose"/> (rule 1). The settings keep choices and the scan gap only (D16); the
-/// status line logs keys and counts only (D15); <see cref="ToString"/> names counts.</para>
+/// is open and are dropped by <see cref="Dispose"/> (rule 1), the index already by <see cref="EndSession"/> (D12). The
+/// settings keep choices and the scan gap only (D16); the status line logs keys and counts only (D15);
+/// <see cref="ToString"/> names counts.</para>
 /// </remarks>
 public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPageStatus, IDisposable
 {
@@ -174,6 +175,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
     /// <summary>The read of the cards already assigned that runs, or ran last (tests and the batch editor wait for it).</summary>
     internal Task IndexRead { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The cards already assigned are held in memory (tests: they are dropped when the session ends, D12).</summary>
+    internal bool HasIndex => _index is not null;
 
     /// <summary>The read of the photos that runs, or ran last.</summary>
     internal Task PhotoRead { get; private set; } = Task.CompletedTask;
@@ -332,7 +336,11 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             Uniqueness = CardUidKeyer.Instance,
         };
 
-    /// <summary>The session of the window ended (D14): the rows stay readable, scanning stops, reads end.</summary>
+    /// <summary>
+    /// The session of the window ended (D14): the rows stay readable, scanning stops, reads end, and the cards already
+    /// assigned are dropped (D12). Rows already checked keep their check (an In use holder is row data); a row still
+    /// <em>Checking…</em> is <em>Not checked</em>.
+    /// </summary>
     public void EndSession()
     {
         if (_disposed || IsSessionEnded)
@@ -343,6 +351,14 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         IsSessionEnded = true;
         Status.Operation?.Dispose();
         _photoCancel?.Cancel();
+        _index = null;
+        _lateCandidates.Clear();
+        if (IndexState != CardIndexState.Ready)
+        {
+            IndexState = CardIndexState.Failed;
+            RecheckAll();
+        }
+
         CloseQuestion();
         CloseSettingsPane();
         IsTypedEntryOpen = false;
@@ -608,7 +624,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (generation == _generation && !_disposed)
+            if (generation == _generation && !_disposed && !IsSessionEnded)
             {
                 var code = ResultCode.Of(ex);
                 IndexFailed(PageStatus.Error(

@@ -575,7 +575,8 @@ employeeID takes at most 16; choose hex or another attribute*.
   not read. The per-scan check is `FindValue` of the value to write, holders other than the person by `objectGUID`.
   While the people (their values) are read again, the scanned rows are *Checking…* (their check was made against the
   cards of the values read before, perhaps of another attribute), and a failed or stopped read of the people leaves them
-  *Not checked* until its Retry (fix round 2).
+  *Not checked* until its Retry (fix round 2). The index is dropped by `Dispose` and by `EndSession()` (D14), which ends
+  a read that runs: its rows are *Not checked* (fix round 3).
 
 **D13. The change plan: a new Core planner, `IValueAssignmentPlanner`.** The planner takes "one value per object".
 
@@ -697,10 +698,11 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   file holds card values. This rescues the work of a long walk. The values are dropped on `Dispose`.
 - **After the results** *Back* returns to the walk, which re-reads the current values and the assigned cards. Executed
   cards are then *Has a card*.
-- *As built (unit 2b):* the walk has `EndSession()` (rows kept, scanning stopped, reads ended, the session-ended note),
-  `ReadAgainAsync()` for Back from the results, `ScannedCount` for the close question and `BuildAssignmentRequest()`
-  (title, `CardUidKeyer`). The export of the list, the close question and dropping the scans of executed rows after Back
-  are unit 3 (the batch editor knows what was executed).
+- *As built (unit 2b):* the walk has `EndSession()` (rows kept, scanning stopped, reads ended, the session-ended note;
+  it drops the assigned-card index of D12, rows still *Checking…* become *Not checked* and checked rows keep their
+  check, an *In use* holder included – fix round 3), `ReadAgainAsync()` for Back from the results, `ScannedCount` for
+  the close question and `BuildAssignmentRequest()` (title, `CardUidKeyer`). The export of the list, the close question
+  and dropping the scans of executed rows after Back are unit 3 (the batch editor knows what was executed).
 
 **D15. Status line and announcements (V2).** The window keeps its one line.
 - **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is

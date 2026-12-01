@@ -176,6 +176,44 @@ public sealed class CardAssignmentIndexTests
     }
 
     [Fact]
+    public async Task WhenTheSessionEnds_TheIndexIsDropped_AndTheCheckedRowsKeepTheirCheck()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA);
+        w.Scan(CardA);
+        w.Scan(CardB);
+        Assert.True(w.Walk.HasIndex);
+
+        w.Walk.EndSession();
+
+        Assert.False(w.Walk.HasIndex);
+        Assert.Equal(CardIndexState.Ready, w.Walk.IndexState);
+        Assert.Equal(CardRowState.InUse, w.Jan.State);
+        Assert.Equal("Paweł Lewandowski", w.Jan.Check.Holder!.Holder.Name);
+        Assert.Equal(CardRowState.Scanned, w.Lukasz.State);
+    }
+
+    [Fact]
+    public async Task WhenTheSessionEndsWhileTheIndexIsRead_TheScannedRowsAreNotChecked()
+    {
+        using var w = await CardWalkHarness.CreateAsync(seed: PawelHoldsCardA, initialize: false);
+        using var held = new HeldDirectoryCall(w.Session, IsIndexRead);
+        await w.Walk.InitializeAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        await held.Reached.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+        w.Scan(CardA);
+        Assert.Equal(CardRowState.Checking, w.Jan.State);
+
+        w.Walk.EndSession();
+        await w.IndexReadAsync();
+
+        Assert.False(w.Walk.HasIndex);
+        Assert.Equal(CardIndexState.Failed, w.Walk.IndexState);
+        Assert.Equal(CardRowState.NotChecked, w.Jan.State);
+        Assert.Empty(w.Walk.LateConflicts);
+        held.Release();
+        Assert.Equal(CardRowState.NotChecked, w.Jan.State);
+    }
+
+    [Fact]
     public async Task TheReadOfThePeople_CanBeStopped_AndRetried()
     {
         using var w = await CardWalkHarness.CreateAsync(initialize: false);
