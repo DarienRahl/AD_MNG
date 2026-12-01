@@ -1423,7 +1423,9 @@ first `NEXT.md` paragraph.
 - *As built (unit 5):* the files above (section 4 has the details); `tools/docs/check_docs.py` was seen failing first
   (*docs/en/CARDS.md: has no Polish twin*) and passes with both guides; `tools/release/release.sh check` passes. The lab
   tests of unit 1 were run again against the Samba DC and pass (`SchemaTests.SerialNumber_IsAMultiValuedPrintableString_AllowedOnUsers`,
-  `CardAssignmentLabTests`). No code changed, so no other test was added. Section 10 is the as-built part.
+  `CardAssignmentLabTests`). No product code changed. Fix round 1 added the Core theory
+  `ValueAssignmentExecutionTests.AWholeSetSwap_KeepsADifferentValueAddedMeanwhile_NextToTheCard` (D13, with and without
+  an old card); it passes without a code change, because only the guide was wrong. Section 10 is the as-built part.
 
 ## 9. Review
 
