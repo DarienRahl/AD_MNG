@@ -183,7 +183,8 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   *Also people who already have a card* off, a current person who has no card of this walk and no longer waits gives way
   to the next person waiting (none when nobody waits); a person made current deliberately stays current through any other
   *Apply*. When nobody is current, values read again (another attribute, or *Read again* after the results) that make a
-  person wait make the first one waiting current: nobody is current only while nobody waits.
+  person wait make the first one waiting current: nobody is current only while nobody waits (also when *It sends decimal*
+  removes cards after the end of the walk, D6 – fix round 5).
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -341,11 +342,12 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   `xAB:1B:2C:3D:4E` (bytes of a 5-byte badge) are never a suffix or a prefix (fix rounds 3 and 4). *Use this format*,
   *Keep my settings* (also before any read: the escape from a check at the start) and a setting found by *Compare with a
   stored card* only choose; *Confirm and start* saves the format, the copy of the confirmed choices and the learned gap
-  (when a read was timed) and re-renders the scanned cards. It takes what the check does not set (*Accept other lengths*,
-  *End lines after a pause*, and the whole format for *Keep my settings*) from the walk's format when it is pressed, so an
-  offer taken while the check is open is kept (fix round 2). The check's *Remove prefix* / *Remove suffix* offer is a
-  text only: the prefix is taken by choosing a reading, whose input carries it, and *Keep my settings* keeps the
-  settings' own prefix and suffix. *Compare* lists every output (both hex cases, orders and
+  (when a read was timed) and re-renders the scanned cards; it closes only the check it confirmed, so a check started with
+  *Check the reader…* while its save is awaited stays open (fix round 5). It takes what the check does not set (*Accept
+  other lengths*, *End lines after a pause*, and the whole format for *Keep my settings*) from the walk's format when it
+  is pressed, so an offer taken while the check is open is kept (fix round 2). The check's *Remove prefix* / *Remove
+  suffix* offer is a text only: the prefix is taken by choosing a reading, whose input carries it, and *Keep my settings*
+  keeps the settings' own prefix and suffix. *Compare* lists every output (both hex cases, orders and
   separators; decimal in both orders without zeros, at full width and at a fixed width of each stored value's length) and
   *As sent*, for hex and decimal input, that gives a stored value exactly. Once the two reads agree, a resend of the last
   read is ignored. "A check scan has confirmed hex" means in this window: a check with reads confirmed with hex input, or
@@ -353,8 +355,12 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   question, after a card is assigned only (a digits-only line rejected for the value rule names no question it cannot
   answer – fix round 4). *It sends decimal* saves decimal input and reads the digits-only scans of the walk again from their raw text:
   those on the rows, those in the steps *Undo last scan* keeps (so Undo never brings back a hex reading) and the last
-  card of the repeated-read memory; a typed number is never digits-only (D4) and stays as typed. The walk's *Remove
-  prefix* / *Remove suffix* offer is the reader's whole affix the
+  card of the repeated-read memory; a typed number is never digits-only (D4) and stays as typed. *As built (fix round 5):*
+  the rows change before the save is awaited, as with every format change. A card on a row that, read as decimal, no
+  longer fits (a fixed width; D8: rejected, never cut) is removed and its row waits again: the note names the first such
+  card, the count when there are more and the reason (*2 cards, read as decimal, were removed – the first is the card of
+  Jan Kowalski (row 1). 10 digits – the fixed width is 9*), the rejection tone plays, and when nobody was current the first
+  person waiting is current (D3). The walk's *Remove prefix* / *Remove suffix* offer is the reader's whole affix the
   check scan would find on the rejected line (`FindAffixes`), named so in the note, and only when it starts (or ends) with
   the repeated foreign run: two `ID:04A1B2C3`-style lines offer *Remove prefix "ID:"* (with *Accept other lengths* on
   too); two `ID04A1B2C3`-style lines get the note with no button.
@@ -431,7 +437,7 @@ The examples below assume the reader sends hex in card order.
   cut at 16 characters, control characters dropped – fix round 3). Apply says *Apply* alone while the draft keeps the
   attribute and changes no value of a scanned card, and else counts the cards whose value changes (fix round 3: *End
   lines after a pause* or *Accept other lengths* alone no longer gives a count; while a card does not fit, the disabled
-  Apply gives no count – fix round 4). A draft that a scanned card does not
+  Apply gives no count – fix round 4, with another attribute too – fix round 5). A draft that a scanned card does not
   fit (D11, a fixed width, a missing prefix for *As sent*) shows the reason of the first such card and Apply is disabled,
   so no card is ever dropped by an Apply; *Confirm and start* of the check refuses such a format when it is pressed (the
   note gives the reason the first card does not fit, with the rejection tone, and the check stays open). Apply checks
@@ -440,9 +446,9 @@ The examples below assume the reader sends hex in card order.
   older input back) are not available (the walk is paused), so no card can come back that the draft was not checked
   against. Apply re-renders the rows and takes the new attribute before it awaits the save, so a line scanned meanwhile
   is taken in the new choices (fix round 3); after another attribute it starts the read of the values and the assigned
-  cards before it awaits the save too, so such a line is rejected while they are read (D3) and is never checked against
-  the old attribute's cards (fix round 4). The only directory reads of an Apply that keeps the attribute are D3's
-  photo reads of a person it makes current. The live preview is
+  cards before it awaits the save too, so such a line is rejected while the values are read (D3), is *Checking…* while
+  the assigned cards are read, and is never checked against the old attribute's cards (fix round 4). The only directory
+  reads of an Apply that keeps the attribute are D3's photo reads of a person it makes current. The live preview is
   `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
 
@@ -710,9 +716,14 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
 - *As built (unit 2b):* the walk has `EndSession()` (rows kept, scanning stopped, reads ended, the session-ended note;
   it drops the assigned-card index of D12, rows still *Checking…* become *Not checked* and checked rows keep their
   check, an *In use* holder included – fix round 3; also when the session ends while a settings save is awaited, and a
-  read's failure with its Retry leaves the status line – fix round 4), `ReadAgainAsync()` for Back from the results, `ScannedCount` for
-  the close question and `BuildAssignmentRequest()` (title, `CardUidKeyer`). The export of the list, the close question
-  and dropping the scans of executed rows after Back are unit 3 (the batch editor knows what was executed).
+  read's failure with its Retry leaves the status line – fix round 4; a read of the people or of the cards that fails or
+  is stopped and resumes only after the end, as when the DC dies, writes nothing – fix round 5), `ReadAgainAsync()` for
+  Back from the results, `ScannedCount` for the close question and `BuildAssignmentRequest()` (title, `CardUidKeyer`).
+  The export of the list, the close question and dropping the scans of executed rows after Back are unit 3 (the batch
+  editor knows what was executed). For unit 3's export: when the session ends while an *Apply* of another attribute
+  awaits the read of its values, `Attribute` is already the new one but `ArePeopleRead` stays false, and the rows keep the
+  current values, *Has a card* and *Keep the old card too* judged against the old attribute; the export must not present
+  them as values of the new one.
 
 **D15. Status line and announcements (V2).** The window keeps its one line.
 - **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is

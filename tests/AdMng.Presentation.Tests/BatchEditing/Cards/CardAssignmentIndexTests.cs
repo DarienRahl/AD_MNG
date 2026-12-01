@@ -6,6 +6,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Presentation.Tests.GroupPolicy;
+using AdMng.Presentation.Tests.Infrastructure;
 using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.BatchEditing.Cards;
@@ -256,6 +257,37 @@ public sealed class CardAssignmentIndexTests
 
         Assert.Null(w.Walk.Status.Current.Action);
         Assert.NotEqual(PageStatusKind.Error, w.Walk.Status.Current.Kind);
+    }
+
+    [Fact]
+    public async Task WhenTheSessionEndsBeforeAFailedReadOfThePeopleResumes_ItWritesNothing()
+    {
+        // The usual order when the DC dies: the read fails on a pool thread while the end of the session already waits on the
+        // UI thread, so the failure resumes after EndSession. It must not put back an error with a Retry that cannot run (D14).
+        using var w = await CardWalkHarness.CreateAsync(initialize: false);
+        using var failing = new ManualResetEventSlim();
+        w.Session.BeforeOperation = op =>
+        {
+            if (IsPeopleRead(op))
+            {
+                failing.Wait(CardWalkHarness.Limit);
+                throw new DirectoryException(DirectoryErrorKind.ServerUnavailable, "The server is down.");
+            }
+        };
+        var ui = new QueuedSynchronizationContext();
+        var initializing = ui.Start(w.Walk.InitializeAsync);
+        failing.Set();
+        Assert.True(ui.WaitForCallback(CardWalkHarness.Limit));
+
+        w.Walk.EndSession();
+        Assert.Null(w.Walk.Status.Current.Action);
+        ui.RunUntil(initializing, CardWalkHarness.Limit);
+
+        Assert.True(w.Walk.IsSessionEnded);
+        Assert.Null(w.Walk.Status.Current.Action);
+        Assert.NotEqual(PageStatusKind.Error, w.Walk.Status.Current.Kind);
+        Assert.Equal(CardIndexState.Failed, w.Walk.IndexState);
+        Assert.Equal(L.Cards.SessionEndedNote, w.Walk.Note?.Key);
     }
 
     [Fact]

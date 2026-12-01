@@ -220,6 +220,14 @@ public sealed class CardAssignmentSettingsPaneTests
         pane.FixedWidth = 17;
         Assert.Null(pane.Error);
         Assert.Equal("Apply – 2 scanned cards will be shown in the new format", pane.ApplyText);
+
+        // Another attribute that the 7-byte card does not fit (17 digits at full width, employeeID takes 16): the read-again
+        // count is no count of what Apply would do either.
+        pane.Padding = CardDecimalPadding.FullWidth;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeId);
+        Assert.Equal("17 characters – employeeID takes at most 16; choose hex or another attribute", pane.Error);
+        Assert.False(w.Walk.ApplySettingsCommand.CanExecute(null));
+        Assert.Equal("Apply", pane.ApplyText);
     }
 
     [Fact]

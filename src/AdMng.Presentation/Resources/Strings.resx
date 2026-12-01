@@ -26144,6 +26144,15 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="Cards.FixedWidthExceeded" xml:space="preserve">
     <value>{0} digits – the fixed width is {1}</value>
   </data>
+  <data name="Cards.DecimalRemovedOne" xml:space="preserve">
+    <value>The card of {1} (row {2}), read as decimal, was removed. {3}</value>
+  </data>
+  <data name="Cards.DecimalRemovedFew" xml:space="preserve">
+    <value>{0} cards, read as decimal, were removed – the first is the card of {1} (row {2}). {3}</value>
+  </data>
+  <data name="Cards.DecimalRemovedMany" xml:space="preserve">
+    <value>{0} cards, read as decimal, were removed – the first is the card of {1} (row {2}). {3}</value>
+  </data>
   <data name="Cards.Ready" xml:space="preserve">
     <value>Ready – scan the card of {0}</value>
   </data>

@@ -71,8 +71,8 @@ public sealed partial class CardAssignmentViewModel
 
         // The rows and the attribute change before the save is awaited: a line scanned while it runs is taken in the new
         // choices, so no card is left in the old format next to the others. Another attribute starts the read of its values
-        // and cards here too: its synchronous start drops the old attribute's ones, so such a line is rejected while they are
-        // read (D3) instead of being checked against the cards of the old attribute.
+        // and cards here too: its synchronous start drops the old attribute's ones, so such a line is rejected while the
+        // values are read (D3) and is Checking… while the cards are, never checked against the cards of the old attribute.
         CloseSettingsPane();
         DropMoveOffer();
         RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: true);
@@ -163,10 +163,11 @@ public sealed partial class CardAssignmentViewModel
         var format = pane.Format();
         var readAgain = !string.Equals(attribute, Attribute, StringComparison.OrdinalIgnoreCase);
 
-        // "Apply" alone while the draft changes no value the scanned cards show (D8).
+        // "Apply" alone while the draft changes no value the scanned cards show, and while a card does not fit it: the disabled
+        // Apply cannot run, so it counts nothing it would do, with another attribute too (D8).
         var (error, values) = RenderedValues(format, Schema.FindAttribute(attribute), attribute);
-        var shown = readAgain ? Rows.Count(r => r.HasScan)
-            : error is not null ? 0
+        var shown = error is not null ? 0
+            : readAgain ? Rows.Count(r => r.HasScan)
             : values.Count(v => !string.Equals(v.Value, v.Row.Scan?.Value, StringComparison.Ordinal));
         pane.ApplyText = CardWalkText.ApplyText(_localizer, shown, readAgain);
         pane.Error = error;
@@ -245,9 +246,10 @@ public sealed partial class CardAssignmentViewModel
     /// <summary>
     /// Changes the input of the format without the pane (the offers of a note: <em>Read input as decimal</em>, <em>Remove
     /// prefix</em>, <em>End lines after a pause</em>): saved, the cards keep their bytes (D8). False when a card would not fit,
-    /// and while the settings pane is open (its Apply would write the draft's older input back).
+    /// and while the settings pane is open (its Apply would write the draft's older input back). <paramref name="rendered"/>
+    /// changes the rows further in the new format before the save is awaited (<em>It sends decimal</em>).
     /// </summary>
-    private async Task<bool> ChangeFormatAsync(Action<CardFormatSettings> change)
+    private async Task<bool> ChangeFormatAsync(Action<CardFormatSettings> change, Action<CardFormatSettings>? rendered = null)
     {
         if (!CanChangeFormat())
         {
@@ -267,6 +269,7 @@ public sealed partial class CardAssignmentViewModel
         _pendingMove = null;
         RenderAll(format, AttributeDefinition, Attribute, apply: true);
         Note = null;
+        rendered?.Invoke(format);
         await SaveSettingsAsync(settings => settings.Format = format.Clone()).ConfigureAwait(true);
         if (_disposed || IsSessionEnded)
         {
@@ -306,19 +309,23 @@ public sealed partial class CardAssignmentViewModel
     /// <em>It sends decimal</em>: the input becomes decimal, and the digits-only cards of the walk – read as hex – are read
     /// again from their raw text as decimal: those on the rows, those <em>Undo last scan</em> keeps to bring back, and the
     /// last card of the repeated-read memory. A typed number is never <em>Digits only</em> (it has the entry's own format),
-    /// so it stays as typed.
+    /// so it stays as typed. A card on a row that no longer fits (a fixed width; D8: rejected, never cut) is removed and its
+    /// row waits again: the note names the first such card and why, with the rejection tone, and when nobody was current the
+    /// first person waiting is current (D3). The rows change before the save is awaited, as every format change does.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanAnswerDigits))]
     private async Task SendsDecimalAsync()
     {
         _digitsQuestion = false;
         Question = null;
-        if (!await ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Decimal).ConfigureAwait(true))
-        {
-            return;
-        }
+        await ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Decimal, ReadDigitsOnlyAsDecimal).ConfigureAwait(true);
+        Refresh();
+    }
 
-        var format = CardSettings.Format;
+    /// <summary>The digits-only cards of the walk read again in <paramref name="format"/> (decimal input), see <see cref="SendsDecimalAsync"/>.</summary>
+    private void ReadDigitsOnlyAsDecimal(CardFormatSettings format)
+    {
+        var removed = new List<(CardPersonRowViewModel Row, string Reason)>();
         foreach (var row in Rows)
         {
             if (row.Scan is not { DigitsOnly: true } scan)
@@ -326,7 +333,7 @@ public sealed partial class CardAssignmentViewModel
                 continue;
             }
 
-            if (ReadAsDecimal(scan, format) is { } again)
+            if (ReadAsDecimal(scan, format, out var rejection) is { } again)
             {
                 row.Rescan(again);
                 row.SetCheck(CheckOf(row, again.Value));
@@ -334,6 +341,8 @@ public sealed partial class CardAssignmentViewModel
             else
             {
                 row.RemoveCard();
+                _lateCandidates.Remove(row);
+                removed.Add((row, rejection ?? string.Empty));
             }
         }
 
@@ -343,22 +352,37 @@ public sealed partial class CardAssignmentViewModel
             _undo[i] = entry with
             {
                 Rows = [.. entry.Rows.Select(r => (r.Row, ReadAsDecimal(r.Before, format)))],
-                Scan = entry.Scan is { DigitsOnly: true } assigned ? ReadAsDecimal(assigned, format) ?? assigned : entry.Scan,
+                Scan = entry.Scan is { DigitsOnly: true } assigned ? ReadAsDecimal(assigned, format, out _) ?? assigned : entry.Scan,
             };
         }
 
         if (_lastAccepted is { DigitsOnly: true } last)
         {
-            _lastAccepted = ReadAsDecimal(last, format);
+            _lastAccepted = ReadAsDecimal(last, format, out _);
         }
 
-        Refresh();
+        if (CurrentRow is null)
+        {
+            SetCurrent(NextAwaiting(null));
+        }
+
+        if (removed is [var (first, reason), ..])
+        {
+            Reject(new CardWalkNote(
+                CardNoteKind.Error,
+                CardWalkText.DecimalRemovedKey(removed.Count),
+                CardWalkText.DecimalRemoved(_localizer, removed.Count, first.Name, first.Number, reason)));
+        }
     }
 
-    /// <summary>A digits-only card read again from its raw text in <paramref name="format"/> (decimal input), or null when it no longer fits.</summary>
-    private CardScan? ReadAsDecimal(CardScan scan, CardFormatSettings format)
+    /// <summary>
+    /// A digits-only card read again from its raw text in <paramref name="format"/> (decimal input), or null with the reason
+    /// when it no longer fits.
+    /// </summary>
+    private CardScan? ReadAsDecimal(CardScan scan, CardFormatSettings format, out string? rejection)
     {
         var rendered = Render(scan.RawText, null, format.ToInputFormat(), format.ToOutputFormat(), AttributeDefinition, Attribute, offers: false);
+        rejection = rendered.Rejection?.Text;
         return rendered.Value is { } value
             ? scan with { Uid = rendered.Uid, Value = value, DigitsOnly = false, UnusualLength = rendered.Parsed?.UnusualLength == true }
             : null;
@@ -367,7 +391,7 @@ public sealed partial class CardAssignmentViewModel
     /// <summary>A snapshot of <em>Undo last scan</em> with its digits-only card read again (dropped, as on a row, when it no longer fits).</summary>
     private CardRowSnapshot ReadAsDecimal(CardRowSnapshot before, CardFormatSettings format) =>
         before.Scan is not { DigitsOnly: true } scan ? before
-        : ReadAsDecimal(scan, format) is { } again ? before with { Scan = again }
+        : ReadAsDecimal(scan, format, out _) is { } again ? before with { Scan = again }
         : new CardRowSnapshot(null, CardCheck.Pending, before.Skipped, Replaced: false, MovedFrom: null, KeepOldCard: false, StoreInChosenFormat: false);
 
     /// <summary><em>It sends hex</em>: the scans stay, and the question is not asked again in this window.</summary>
@@ -476,10 +500,15 @@ public sealed partial class CardAssignmentViewModel
             return;
         }
 
+        // A check the operator started while the save was awaited is a new one: it stays open.
         _source.Classifier = CardSettings.Classifier();
         _hexConfirmed |= hexConfirmed;
         _pendingMove = null;
-        CheckScan = null;
+        if (ReferenceEquals(CheckScan, check))
+        {
+            CheckScan = null;
+        }
+
         RecheckAll();
         if (ArePeopleRead && CurrentRow is null && !Rows.Any(r => r.HasScan))
         {

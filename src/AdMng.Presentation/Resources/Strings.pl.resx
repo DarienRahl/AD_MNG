@@ -26144,6 +26144,15 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Cards.FixedWidthExceeded" xml:space="preserve">
     <value>Liczba cyfr: {0} – stała szerokość to {1}</value>
   </data>
+  <data name="Cards.DecimalRemovedOne" xml:space="preserve">
+    <value>Karta osoby {1} (wiersz {2}), odczytana dziesiętnie, została usunięta. {3}</value>
+  </data>
+  <data name="Cards.DecimalRemovedFew" xml:space="preserve">
+    <value>{0} karty odczytane dziesiętnie zostały usunięte – pierwsza to karta osoby {1} (wiersz {2}). {3}</value>
+  </data>
+  <data name="Cards.DecimalRemovedMany" xml:space="preserve">
+    <value>{0} kart odczytanych dziesiętnie zostało usuniętych – pierwsza to karta osoby {1} (wiersz {2}). {3}</value>
+  </data>
   <data name="Cards.Ready" xml:space="preserve">
     <value>Gotowy – zeskanuj kartę: {0}</value>
   </data>

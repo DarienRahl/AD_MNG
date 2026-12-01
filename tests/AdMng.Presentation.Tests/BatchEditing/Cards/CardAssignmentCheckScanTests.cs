@@ -228,6 +228,37 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task ACheckStarted_WhileConfirmAndStartIsSaved_StaysOpen()
+    {
+        // The store raises Changed inside the save of Confirm and start: the check the operator starts meanwhile is a new one,
+        // and the confirm closes only the check it confirmed (D6).
+        using var w = await CardWalkHarness.CreateAsync(confirmed: false);
+        w.Scan(CardA);
+        w.Scan(CardA);
+        w.Walk.KeepMySettingsCommand.Execute(null);
+        var confirmed = w.Walk.CheckScan;
+        CardCheckScanViewModel? started = null;
+        w.Harness.Settings.Changed += (_, _) =>
+        {
+            if (started is null)
+            {
+                w.Walk.CheckReaderCommand.Execute(null);
+                started = w.Walk.CheckScan;
+            }
+        };
+
+        await w.Walk.ConfirmCheckCommand.ExecuteAsync(null);
+
+        Assert.NotNull(started);
+        Assert.NotSame(confirmed, started);
+        Assert.Same(started, w.Walk.CheckScan);
+        Assert.False(w.Settings.NeedsCheck());
+        w.Scan("0BB2C3D4");
+        Assert.All(w.Walk.Rows, r => Assert.False(r.HasScan));
+        Assert.Equal("0BB2C3D4", started.RawText);
+    }
+
+    [Fact]
     public async Task CompareWithAStoredCard_OffersTheSettingsThatReproduceIt()
     {
         using var w = await CardWalkHarness.CreateAsync(confirmed: false, seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "c3:b2:a1:04"));
@@ -405,6 +436,39 @@ public sealed class CardAssignmentCheckScanTests
         Assert.Equal("00BC614E", w.Jan.Scan?.Value);
         Assert.DoesNotContain("Digits only", w.Jan.MarkerTexts);
         Assert.Equal("Last: 00BC614E → Jan Kowalski (1 of 4)", w.Walk.LastText);
+    }
+
+    [Theory]
+    [InlineData(2, "2 cards, read as decimal, were removed – the first is the card of Jan Kowalski (row 1). 10 digits – the fixed width is 9")]
+    [InlineData(1, "The card of Łukasz Wiśniewski (row 2), read as decimal, was removed. 10 digits – the fixed width is 9")]
+    public async Task ItSendsDecimal_SaysWhichCardNoLongerFits_AndTheFirstPersonWaitingIsCurrent(int dropped, string note)
+    {
+        // Decimal output, reversed, at a fixed width of 9: 10000000 and 10000001 read as hex fit (10 00 00 00 reversed is 16),
+        // read as decimal they do not (00 98 96 80 reversed is 2157352960 – 10 digits); 00000512 fits both ways (12 05 00 00
+        // reversed is 302317568, 00 00 02 00 reversed 131072). A card that goes is never unseen, and nobody is current only
+        // while nobody waits (D3, D6, D8).
+        using var w = await CardWalkHarness.CreateAsync(people: c => [c.JanKowalski, c.LukaszWisniewski], settings: s =>
+        {
+            s.Format.OutputEncoding = CardOutputEncoding.Decimal;
+            s.Format.ByteOrder = CardByteOrder.Reversed;
+            s.Format.Padding = CardDecimalPadding.Fixed;
+            s.Format.FixedWidth = 9;
+        });
+        w.Scan(dropped == 2 ? "10000000" : "00000512");
+        w.Scan("10000001");
+        Assert.NotNull(w.Walk.Question);
+        Assert.Null(w.Walk.CurrentRow);
+
+        await w.Walk.SendsDecimalCommand.ExecuteAsync(null);
+
+        Assert.Equal(dropped == 2, !w.Jan.HasScan);
+        Assert.False(w.Lukasz.HasScan);
+        Assert.Equal(CardRowState.Waiting, w.Lukasz.State);
+        Assert.Equal(CardNoteKind.Error, w.Walk.Note?.Kind);
+        Assert.Equal(note, w.Walk.Note?.Text);
+        Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
+        Assert.Same(dropped == 2 ? w.Jan : w.Lukasz, w.Walk.CurrentRow);
+        Assert.Equal(CardInputEncoding.Decimal, w.Settings.Format.InputEncoding);
     }
 
     [Fact]

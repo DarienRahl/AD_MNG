@@ -205,6 +205,19 @@ public static partial class L
         /// <summary><em>{0} digits – the fixed width is {1}</em> – {0} = the digits of the value, {1} = the fixed width (a value is never cut).</summary>
         public const string FixedWidthExceeded = "Cards.FixedWidthExceeded";
 
+        /// <summary>
+        /// <em>The card of {1} (row {2}), read as decimal, was removed. {3}</em> – the cards <em>It sends decimal</em> removed
+        /// because they no longer fit, plural forms (<c>CardWalkText.DecimalRemoved</c>): {0} = the count, {1} = the name and
+        /// {2} = the row number of the first, {3} = why it does not fit.
+        /// </summary>
+        public const string DecimalRemovedOne = "Cards.DecimalRemovedOne";
+
+        /// <summary><em>{0} cards, read as decimal, were removed – the first is the card of {1} (row {2}). {3}</em></summary>
+        public const string DecimalRemovedFew = "Cards.DecimalRemovedFew";
+
+        /// <summary><em>{0} cards, read as decimal, were removed – the first is the card of {1} (row {2}). {3}</em></summary>
+        public const string DecimalRemovedMany = "Cards.DecimalRemovedMany";
+
 
         // ---- Ready, paused and stray reads (D4, D5) ----
 

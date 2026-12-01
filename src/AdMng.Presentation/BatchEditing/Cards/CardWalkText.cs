@@ -2,6 +2,7 @@ using System.Globalization;
 using AdMng.Core.Batch;
 using AdMng.Core.Cards;
 using AdMng.Core.Schema;
+using AdMng.Presentation.Correspondence;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 
@@ -179,6 +180,22 @@ public static class CardWalkText
     /// <summary>The close question (D14): "Discard 7 scanned cards that were not written?".</summary>
     public static string DiscardQuestion(ILocalizer localizer, int count) =>
         Count(localizer, count, L.Cards.DiscardOne, L.Cards.DiscardFew, L.Cards.DiscardMany);
+
+    /// <summary>The key of <see cref="DecimalRemoved"/> for <paramref name="count"/> cards (its plural form).</summary>
+    public static string DecimalRemovedKey(int count) =>
+        CorrespondenceText.PluralKey(count, L.Cards.DecimalRemovedOne, L.Cards.DecimalRemovedFew, L.Cards.DecimalRemovedMany);
+
+    /// <summary>
+    /// The cards <em>It sends decimal</em> removed because, read as decimal, they no longer fit (D6, D8): "The card of Jan
+    /// Kowalski (row 1), read as decimal, was removed. 10 digits – the fixed width is 9", or "2 cards, read as decimal, were
+    /// removed – the first is the card of …"; <paramref name="name"/>, <paramref name="number"/> and <paramref name="reason"/>
+    /// are those of the first.
+    /// </summary>
+    public static string DecimalRemoved(ILocalizer localizer, int count, string name, int number, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+        return localizer.Format(DecimalRemovedKey(count), count, name, number, reason);
+    }
 
     /// <summary>
     /// The <em>In use</em> note (D12): "This card is assigned to Anna Nowak (serialNumber, stored as 3283263748 – decimal,

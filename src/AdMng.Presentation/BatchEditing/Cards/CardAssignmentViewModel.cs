@@ -338,9 +338,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
     /// <summary>
     /// The session of the window ended (D14): the rows stay readable, scanning stops, reads end (a failed read's state with
-    /// its Retry, which can no longer run, leaves the status line), and the cards already assigned are dropped (D12). Rows
-    /// already checked keep their check (an In use holder is row data), also when a settings save awaited meanwhile ends; a
-    /// row still <em>Checking…</em> is <em>Not checked</em>.
+    /// its Retry, which can no longer run, leaves the status line, and a read that fails or is stopped later writes nothing),
+    /// and the cards already assigned are dropped (D12). Rows already checked keep their check (an In use holder is row
+    /// data), also when a settings save awaited meanwhile ends; a row still <em>Checking…</em> is <em>Not checked</em>.
     /// </summary>
     public void EndSession()
     {
@@ -487,8 +487,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            // Stopped by the operator: the line says so until Retry. Replaced by a newer read or closed: nothing to say.
-            if (reading.IsCancelling && generation == _generation)
+            // Stopped by the operator: the line says so until Retry. Replaced by a newer read, closed or the session ended:
+            // nothing to say.
+            if (reading.IsCancelling && generation == _generation && !_disposed && !IsSessionEnded)
             {
                 PeopleNotRead();
                 Status.SetLasting(PageStatus.Attention(_localizer[L.Cards.ReadPeopleStopped], new PageStatusLog(L.Cards.ReadPeopleStopped), RetryAction()));
@@ -498,7 +499,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (generation == _generation)
+            // A failure that resumes after the end of the session (it failed while the end waited on the UI thread) writes
+            // nothing: EndSession already took the rows out of Checking…, and its Retry could not run (D14).
+            if (generation == _generation && !_disposed && !IsSessionEnded)
             {
                 PeopleNotRead();
                 var code = ResultCode.Of(ex);
@@ -619,7 +622,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            if (reading.IsCancelling && generation == _generation && !_disposed)
+            if (reading.IsCancelling && generation == _generation && !_disposed && !IsSessionEnded)
             {
                 IndexFailed(PageStatus.Attention(_localizer[L.Cards.ReadCardsStopped], new PageStatusLog(L.Cards.ReadCardsStopped), RetryAction()));
             }

@@ -208,6 +208,20 @@ public sealed class CardWalkTextTests
             CardWalkText.DiscardQuestion(English, count));
     }
 
+    [Theory]
+    [InlineData(1, "Karta osoby Jan Kowalski (wiersz 3), odczytana dziesiętnie, została usunięta. Liczba cyfr: 10 – stała szerokość to 9")]
+    [InlineData(2, "2 karty odczytane dziesiętnie zostały usunięte – pierwsza to karta osoby Jan Kowalski (wiersz 3). Liczba cyfr: 10 – stała szerokość to 9")]
+    [InlineData(5, "5 kart odczytanych dziesiętnie zostało usuniętych – pierwsza to karta osoby Jan Kowalski (wiersz 3). Liczba cyfr: 10 – stała szerokość to 9")]
+    public void TheCardsThatItSendsDecimalRemoved_AreNamed_InPolishPluralForms(int count, string expected)
+    {
+        Assert.Equal(expected, CardWalkText.DecimalRemoved(Polish, count, "Jan Kowalski", 3, "Liczba cyfr: 10 – stała szerokość to 9"));
+        Assert.Equal(
+            count == 1
+                ? "The card of Jan Kowalski (row 3), read as decimal, was removed. 10 digits – the fixed width is 9"
+                : $"{count} cards, read as decimal, were removed – the first is the card of Jan Kowalski (row 3). 10 digits – the fixed width is 9",
+            CardWalkText.DecimalRemoved(English, count, "Jan Kowalski", 3, "10 digits – the fixed width is 9"));
+    }
+
     [Fact]
     public void AParseRejection_SaysWhy_WithTheNumbersOfTheNote()
     {
