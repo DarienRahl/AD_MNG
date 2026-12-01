@@ -138,7 +138,9 @@ still never an attachment), the HTML is checked by the shared sanitizer and may 
   app registration and token cache and does not fit cleanly – Exchange Online goes through the Watchdog (U1b).
 * *Testuj połączenie*: connect, TLS, EHLO capabilities, authentication – result with stage, code and hint.
 * Failures are classified like the Watchdog's `SmtpErrorClassifier` (same codes `smtp.<status>[.<enhanced>]`, `auth`,
-  `tls`, `timeout`, `socket.*`, `io`, and the same hint keys incl. 5.7.139 / 5.7.30 / 5.7.68).
+  `tls`, `timeout`, `socket.*`, `io`, and the same hint keys incl. 5.7.139 / 5.7.30 / 5.7.68). One difference: a reply
+  that does not come over STARTTLS or implicit TLS is `timeout` too – SslStream hands MailKit's read timeout on as an
+  `IOException` around the `TimeoutException`, which the service still reports as `io`.
 
 ## 7. Transport contract (for U1b)
 

@@ -19,6 +19,10 @@
 ## Inne zmiany
 
 <!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
+- **Wiadomości do użytkowników przez SMTP: serwer, który przestał odpowiadać, to „Serwer nie odpowiedział na czas”.**
+  Gdy serwer SMTP przy połączeniu szyfrowanym (STARTTLS albo TLS od początku) nie odpowiedział w czasie z ustawień,
+  *Testuj połączenie* i raport wysyłki mówiły „Połączenie zostało przerwane”, choć połączenie trwało – teraz mówią, że
+  serwer nie odpowiedział na czas, jak przy połączeniu bez szyfrowania.
 
 ## AdMng Watchdog {{VERSION}}
 
