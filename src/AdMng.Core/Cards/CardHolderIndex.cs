@@ -95,7 +95,11 @@ public sealed class CardHolderIndex
             }
         }
 
-        progress?.Report(index.Count);
+        if (index.Count == 0 || index.Count % ProgressStep != 0)
+        {
+            progress?.Report(index.Count);
+        }
+
         return index;
     }
 
@@ -118,7 +122,10 @@ public sealed class CardHolderIndex
         }
     }
 
-    /// <summary>The stored values that mean the card the reader sent (one lookup of its bytes).</summary>
+    /// <summary>
+    /// The stored values that mean the card the reader sent: one lookup of its bytes (<see cref="CardUidKeyer.KeyOf"/>, a UID
+    /// of another length padded like a stored hex value).
+    /// </summary>
     public IReadOnlyList<CardHolderMatch> Find(CardUid uid) =>
         _byKey.TryGetValue(CardUidKeyer.KeyOf(uid), out var matches) ? [.. matches] : [];
 

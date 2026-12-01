@@ -171,7 +171,10 @@ public sealed class ValueAssignmentPlanner : IValueAssignmentPlanner
         return draft;
     }
 
-    /// <summary>Plans one resolved assignment; true when it writes (false for "already holds" and errors).</summary>
+    /// <summary>
+    /// Plans one resolved assignment; true when it has a change, counted for <see cref="IssueCodes.DuplicateInBatch"/> and
+    /// <see cref="IssueCodes.InUse"/> even when the change fails validation; false for "already holds" and <see cref="IssueCodes.Changed"/>.
+    /// </summary>
     private static async Task<bool> PlanAssignmentAsync(PlanningContext context, Target target, ObjectPlanDraft draft, ValueAssignment assignment)
     {
         draft.Current = await context.CompleteRangedValuesAsync(draft.Current!).ConfigureAwait(false);

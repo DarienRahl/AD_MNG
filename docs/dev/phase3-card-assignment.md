@@ -234,11 +234,13 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
   - A line of 8 or 14 bytes gives *This looks like two cards joined – does the reader send a line end?*
 
 - *As built (unit 1):* `CardLineChecks.Check(lines, encoding, hexConfirmed)` checks the last line against the earlier
-  ones. "In a row" counts accepted lines only (a rejected line between them does not break the row). The repeated
-  prefix or suffix compares the last two lines rejected for an invalid character; `ForeignAffixes` takes the leading and
-  trailing runs of characters that are no digit of the encoding (and, in hex, no separator), which the check scan reuses
-  for *Remove prefix*. Mixed lengths are reported once, when the accepted lengths first differ (any two lengths, not only
-  4 and 7). The joined-cards finding comes for a line of 8 or 14 bytes, accepted or not.
+  ones. "In a row" counts accepted lines only (a rejected line between them does not break the row). The repeated prefix
+  or suffix compares the last two lines rejected for an invalid character (lines rejected for another reason between
+  them do not matter); `ForeignAffixes` takes the leading and trailing runs of characters that are no digit of the
+  encoding (and, in hex, no separator). That is only the foreign part of a reader's prefix: `ID:` gives `I`, because `D`
+  and `:` belong to hex input, so unit 2 does not offer it alone for *Remove prefix*. Mixed lengths are reported once,
+  when the accepted lengths first differ (any two lengths, not only 4 and 7). The joined-cards finding comes for a line
+  of 8 or 14 bytes, accepted or not.
 
 **D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
 **Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
@@ -259,11 +261,13 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
 - **Not parsed in v1:** Wiegand facility code + card number formats. For those the operator uses the output *As sent*
   (D8).
 
-- *As built (unit 1):* hex lines of 21–28 digits are read only to name their byte count (14 bytes gets the joined
-  hint, D6) and are never accepted; more than 28 digits is *too many digits*. The 9- or 10-digit decimal hint applies
-  while *Accept other lengths* is off; with it on, such a line is an ordinary 5-byte value marked *Unusual length* and
-  *Digits only*. Decimal input takes digits only (no separators, nothing trimmed). `CardInputFormat` also carries a byte
-  order, used by the typed entry of D4 ("Decimal … in either byte order"); the reader's own input stays *As read*.
+- *As built (unit 1):* hex lines of 21–28 digits are read only to name their byte count (14 bytes gets the joined hint,
+  D6) and are never accepted; more than 28 digits is *too many digits*. The 9- or 10-digit decimal hint applies while
+  *Accept other lengths* is off; with it on, such a line is an ordinary 5-byte value marked *Unusual length* and *Digits
+  only*. Decimal input takes digits only (no separators, nothing trimmed); a line of hex digits and the hex separators
+  (space, `:`, `-`) with at least one A–F is *hex in decimal* (the *Read input as hex* offer), anything else an invalid
+  character. `CardInputFormat` also carries a byte order, used by the typed entry of D4 ("Decimal … in either byte
+  order"); the reader's own input stays *As read*.
 
 **D8. Output formats and the settings pane** (`CardUidFormatter`, Core, pure). The output settings are:
 - **Encoding:** hex upper (the default), hex lower, decimal, or *As sent*.
@@ -414,12 +418,18 @@ employeeID takes at most 16; choose hex or another attribute*.
   - Searching the other candidate attributes too.
 
 - *As built (unit 1):* `CardHolderIndex.ReadAsync(session, attribute, progress, token)` is the one read (progress every
-  100 holders and at the end). The index and the planner share one key definition, `CardUidKeyer`: a reading's bytes as
-  upper-case hex, so the bytes a reader sent look a stored value up directly. A stored value with no hex or decimal reading
-  (written *As sent*) gets one key of its text with the separators removed and case ignored (reading `text`), so equal
-  *As sent* values are still found. `Find(uid)` looks up the bytes; `FindValue(value)` every reading of a value. The lab
-  found that Samba matches `serialNumber` case-exactly (an upper-case filter does not find a lower-case value), which
-  nothing here relies on.
+  100 holders and at the end, each count once). The index and the planner share one key definition, `CardUidKeyer`: a
+  reading's bytes as upper-case hex. A reading always has 4, 7 or 10 bytes, and `KeyOf(uid)` pads a UID of another
+  length (*Accept other lengths*) with leading zeros in the same way, so the bytes a reader sent look up every stored
+  value that names them in the card's byte order – the program's own value included, with or without leading zeros. A
+  stored value with no hex or decimal reading (written *As sent*) gets one key of its text with the separators removed
+  and case ignored (reading `text`), so equal *As sent* values are still found. `Find(uid)` looks up the bytes;
+  `FindValue(value)` every key of a value, which is the planner's own notion of the same card. The two differ where the
+  keys of the written value are not just the scanned bytes: a digits-only value (the ambiguity above), a UID of another
+  length written *Reversed* (padded on the other side), a decimal value padded beyond 25 digits (no reading, a text
+  key). So that the preview cannot contradict the walk (D13), the per-scan check of unit 2 is `FindValue` of the value
+  the walk will write – still dictionary lookups, with no directory traffic. The lab found that Samba matches
+  `serialNumber` case-exactly (an upper-case filter does not find a lower-case value), which nothing here relies on.
 
 **D13. The change plan: a new Core planner, `IValueAssignmentPlanner`.** The planner takes "one value per object".
 
@@ -499,15 +509,18 @@ public interface IValueAssignmentPlanner
     planner's own check of what the person already holds.
 
 - *As built (unit 1):*
-  - Without `Uniqueness` the "already holds" check uses an `ExactValueKeyer` of the attribute's matching rule
-    (case-exact for CaseExactString, case-insensitive otherwise). The uniqueness check also needs
-    `PlanningOptions.CheckUniqueness` on.
+  - Without `Uniqueness` the "already holds" check uses an `ExactValueKeyer`: case-exact for CaseExactString,
+    case-insensitive otherwise, like the program's other value comparisons (`ValueComparers.ForMatching`) – also for
+    PrintableString and IA5, which Samba (see D12) and the AD syntax table match case-exactly. The card walk always
+    passes `CardUidKeyer`. The uniqueness check also needs `PlanningOptions.CheckUniqueness` on.
   - `InUse` when some shared key has the same reading on both sides, otherwise `InUseOtherFormat`. The reading argument
     is the stored value's reading of the best pair: the same reading first, then the most natural reading of the assigned
     value (the keyer's order: hex, hex reversed, decimal, decimal reversed), then of the stored one. Arguments: name, DN,
     stored value (`SecretAttributes.Mask` for a secret attribute), reading token (`hex`, `decimal-reversed`, `exact`,
     `text`). Unit 2 localizes the token in the preview text; until then `Issue.InUseOtherFormat` shows it raw.
-  - Assignments that write nothing (already holds, errors) are counted neither for `DuplicateInBatch` nor for `InUse`.
+  - Not counted for `DuplicateInBatch` or `InUse`: *Already holds*, `Changed`, and rows that are not planned (not found,
+    another kind, a GUID twice). An assignment that fails validation (`NotWritable`, `TooLong`, an invalid character) has
+    a change and is counted, as D13 exempts no-ops only.
   - `AlreadyHolds` is an object-level `Info` with the stored value as its argument; the object's `NoChange` note is left
     out. A Rewrite whose `RewriteOf` is gone while the card is still stored in another format is `AlreadyHolds` (the
     first rule), not `Changed`.

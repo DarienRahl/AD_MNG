@@ -195,7 +195,8 @@ public static class CardUidParser
 
         if (!text.All(char.IsAsciiDigit))
         {
-            var error = text.All(c => char.IsAsciiDigit(c) || char.IsAsciiHexDigit(c))
+            // Hex as the hex input takes it (separators included) with at least one A–F: offer "Read input as hex".
+            var error = text.All(c => char.IsAsciiHexDigit(c) || IsHexSeparator(c)) && text.Any(c => char.IsAsciiHexDigit(c) && !char.IsAsciiDigit(c))
                 ? CardParseError.HexInDecimal
                 : CardParseError.InvalidCharacter;
             return new CardParseResult { Error = error, Text = text };

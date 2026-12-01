@@ -56,10 +56,7 @@ public static class CardValueReadings
         var readings = new List<CardReading>(4);
         if (text.Length is > 0 and <= CardUidParser.MaxHexDigits && text.All(char.IsAsciiHexDigit))
         {
-            var bytes = CardNumbers.HexToBytes(text);
-            var padded = new byte[PaddedLength(bytes.Length)];
-            bytes.CopyTo(padded, padded.Length - bytes.Length);
-            AddBothOrders(readings, padded, CardReadingKind.Hex, CardReadingKind.HexReversed);
+            AddBothOrders(readings, CardNumbers.LeftPadded(CardNumbers.HexToBytes(text)), CardReadingKind.Hex, CardReadingKind.HexReversed);
         }
 
         if (text.Length is > 0 and <= CardUidParser.MaxDecimalDigits && text.All(char.IsAsciiDigit)
@@ -74,14 +71,6 @@ public static class CardValueReadings
     /// <summary>The value without separators, upper case: the text the readings are made from.</summary>
     internal static string Normalize(string value) =>
         string.Concat(value.Where(c => !IsSeparator(c))).ToUpperInvariant();
-
-    /// <summary>Fewer than 4 bytes are padded to 4, 5–6 to 7 and 8–9 to 10 (a writer that dropped leading zeros).</summary>
-    private static int PaddedLength(int length) => length switch
-    {
-        <= 4 => 4,
-        <= 7 => 7,
-        _ => 10,
-    };
 
     private static void AddBothOrders(List<CardReading> readings, byte[] bytes, CardReadingKind straight, CardReadingKind reversed)
     {

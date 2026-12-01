@@ -45,6 +45,17 @@ internal static class CardNumbers
     /// <summary>The bytes of an even or odd number of hex digits (an odd count gets one leading zero).</summary>
     public static byte[] HexToBytes(string digits) => Convert.FromHexString(digits.Length % 2 == 0 ? digits : "0" + digits);
 
+    /// <summary>
+    /// The bytes left-padded with zeros to the next MIFARE length: fewer than 4 bytes to 4, 5–6 to 7 and 8–9 to 10 (a
+    /// writer that dropped leading zeros); 4, 7 and 10 bytes are returned unchanged, in a new array. At most 10 bytes.
+    /// </summary>
+    public static byte[] LeftPadded(ReadOnlySpan<byte> bytes)
+    {
+        var padded = new byte[bytes.Length switch { <= 4 => 4, <= 7 => 7, _ => 10 }];
+        bytes.CopyTo(padded.AsSpan(padded.Length - bytes.Length));
+        return padded;
+    }
+
     /// <summary>The bytes reversed, in a new array.</summary>
     public static byte[] Reversed(ReadOnlySpan<byte> bytes)
     {

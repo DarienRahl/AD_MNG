@@ -58,8 +58,9 @@ public interface IValueKeyer
 }
 
 /// <summary>
-/// Values are the same when the attribute's matching rule says so: ordinal for case-exact strings, case-insensitive
-/// otherwise (AD's default matching). The one reading is <c>exact</c>.
+/// Values are the same as the program's own value comparison takes them (<c>ValueComparers.ForMatching</c>): ordinal for
+/// case-exact strings, case-insensitive otherwise – PrintableString and IA5 included, although Samba and the AD syntax
+/// table match those case-exactly. The one reading is <c>exact</c>. The card walk does not use it (<c>CardUidKeyer</c>).
 /// </summary>
 public sealed class ExactValueKeyer : IValueKeyer
 {

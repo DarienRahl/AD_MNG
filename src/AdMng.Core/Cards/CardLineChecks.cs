@@ -9,10 +9,14 @@ public enum CardLineIssue
     /// <summary>Accepted UIDs of different lengths (4 and 7 bytes) in one walk – an attention note.</summary>
     MixedLengths,
 
-    /// <summary>The last two rejected lines start with the same foreign text (<see cref="CardLineFinding.Affix"/>).</summary>
+    /// <summary>
+    /// The last two lines rejected for an invalid character start with the same foreign text (<see cref="CardLineFinding.Affix"/>).
+    /// </summary>
     RepeatedPrefix,
 
-    /// <summary>The last two rejected lines end with the same foreign text (<see cref="CardLineFinding.Affix"/>).</summary>
+    /// <summary>
+    /// The last two lines rejected for an invalid character end with the same foreign text (<see cref="CardLineFinding.Affix"/>).
+    /// </summary>
     RepeatedSuffix,
 
     /// <summary>A line of 8 or 14 bytes: two cards joined – does the reader send a line end?</summary>
@@ -25,6 +29,9 @@ public sealed record CardLineFinding(CardLineIssue Issue)
 {
     /// <summary>The repeated prefix or suffix (reader output such as <c>x</c>, not a card value).</summary>
     public string Affix { get; init; } = string.Empty;
+
+    /// <summary>Names the issue only: in decimal input an affix can hold hex letters of the card (rule 2).</summary>
+    public override string ToString() => $"CardLineFinding {{ Issue = {Issue} }}";
 }
 
 /// <summary>
@@ -65,7 +72,7 @@ public static class CardLineChecks
             }
         }
         else if (last.Error == CardParseError.InvalidCharacter
-            && earlier.LastOrDefault(l => !l.IsAccepted) is { Error: CardParseError.InvalidCharacter } previous)
+            && earlier.LastOrDefault(l => l.Error == CardParseError.InvalidCharacter) is { } previous)
         {
             var (prefix, suffix) = ForeignAffixes(last.Text, encoding);
             var (previousPrefix, previousSuffix) = ForeignAffixes(previous.Text, encoding);

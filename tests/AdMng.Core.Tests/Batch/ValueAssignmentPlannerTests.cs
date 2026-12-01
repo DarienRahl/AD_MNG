@@ -273,21 +273,93 @@ public class ValueAssignmentPlannerTests
     }
 
     [Fact]
-    public async Task TwoAssignmentsOfTheSameCard_InAnyFormat_AreDuplicateInBatch_AndNoOpsAreNotCounted()
+    public async Task TwoAssignmentsOfTheSameCard_InAnyFormat_AreDuplicateInBatch()
+    {
+        var plan = await PlanAsync(
+            Assign(_company.JanKowalski, "04A1B2C3", 1),
+            Assign(_company.LukaszWisniewski, "3283263748", 2),
+            Assign(_company.ZanetaSzymanska, "0CC0FFEE", 3));
+
+        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[0], IssueCodes.DuplicateInBatch).Severity);
+        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[1], IssueCodes.DuplicateInBatch).Severity);
+        Assert.False(plan.Objects[2].HasErrors);
+    }
+
+    [Fact]
+    public async Task ANoOp_IsNotCounted_ItsCardAssignedToAnotherRowIsInUseOnly()
     {
         Session.SetValues(_company.PawelLewandowski, Attr.SerialNumber, "0BB2C3D4");
 
         var plan = await PlanAsync(
-            Assign(_company.JanKowalski, "04A1B2C3", 1),
-            Assign(_company.LukaszWisniewski, "3283263748", 2),
-            Assign(_company.PawelLewandowski, "0bb2c3d4", 3),
-            Assign(_company.ZanetaSzymanska, "0CC0FFEE", 4));
+            Assign(_company.PawelLewandowski, "0bb2c3d4", 1),
+            Assign(_company.ZanetaSzymanska, "0BB2C3D4", 2));
 
+        var pawel = plan.Objects[0];
+        Assert.True(pawel.IsNoOp);
+        Assert.Equal(["0BB2C3D4"], Issue(pawel, IssueCodes.AlreadyHolds).Arguments);
+        Assert.DoesNotContain(Issues(pawel), i => i.Code is IssueCodes.DuplicateInBatch or IssueCodes.InUse or IssueCodes.InUseOtherFormat);
+        var zaneta = plan.Objects[1];
+        Assert.Equal(["Paweł Lewandowski", _company.PawelLewandowski, "0BB2C3D4", "hex"], Issue(zaneta, IssueCodes.InUse).Arguments);
+        Assert.DoesNotContain(Issues(zaneta), i => i.Code == IssueCodes.DuplicateInBatch);
+    }
+
+    [Fact]
+    public async Task RowsThatAreNotPlanned_AreNotCounted_ARowThatFailsValidation_Is()
+    {
+        // Not counted: the second row of one object (DuplicateInBatch of its own), an unknown GUID, a Rewrite whose value
+        // is gone (Changed). Counted: an assignment that fails validation (it has a change, only not a valid one).
+        Session.SetValues(_company.MalgorzataWojcik, Attr.SerialNumber, "0A0B0C0D");
+        Session.SetPermissions(_company.PawelLewandowski, new EffectivePermissions
+        {
+            IsKnown = true,
+            WritableAttributes = new HashSet<string>([Attr.Department], StringComparer.OrdinalIgnoreCase),
+        });
+        var missing = new ValueAssignment(Guid.NewGuid(), $"CN=Nikt,{_company.ItOu}", "0CC0FFEE", 3);
+        var changed = Assign(_company.MalgorzataWojcik, "0DD0FFEE", 5, ValueAssignmentKind.Rewrite) with { RewriteOf = "0E0F1011" };
+
+        var plan = await PlanAsync(
+            Assign(_company.JanKowalski, "04A1B2C3", 1),
+            Assign(_company.JanKowalski, "0BB2C3D4", 2),
+            missing,
+            Assign(_company.LukaszWisniewski, "0BB2C3D4", 4),
+            changed,
+            Assign(_company.ZanetaSzymanska, "0CC0FFEE", 6),
+            Assign(_company.GrazynaDabrowska, "0DD0FFEE", 7),
+            Assign(_company.PawelLewandowski, "04A1B2C3", 8));
+
+        Assert.Equal("Row 1 already refers to this object.", Issue(plan.Objects[1], IssueCodes.DuplicateInBatch).Message);
+        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[2], IssueCodes.NotFound).Severity);
+        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[4], IssueCodes.Changed).Severity);
+        foreach (var row in new[] { 3, 5, 6 })
+        {
+            Assert.False(plan.Objects[row].HasErrors);
+        }
+
+        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[7], IssueCodes.NotWritable).Severity);
+        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[7], IssueCodes.DuplicateInBatch).Severity);
         Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[0], IssueCodes.DuplicateInBatch).Severity);
-        Assert.Equal(IssueSeverity.Error, Issue(plan.Objects[1], IssueCodes.DuplicateInBatch).Severity);
-        Assert.True(plan.Objects[2].IsNoOp);
-        Assert.DoesNotContain(Issues(plan.Objects[2]), i => i.Severity == IssueSeverity.Error);
-        Assert.False(plan.Objects[3].HasErrors);
+    }
+
+    [Fact]
+    public async Task AUidOfAnotherLength_IsInUse_OrAlreadyHeld_ExactlyWhereTheIndexFindsIt()
+    {
+        // "Accept other lengths" (D7): the walk's lookup (CardHolderIndex.Find of the scanned bytes) and the planner agree.
+        var uid = new CardUid(Convert.FromHexString("0A0B0C0D0E"));
+        Assert.True(CardUidFormatter.TryFormat(uid, CardOutputFormat.Default, out var written));
+        Session.SetValues(_company.MalgorzataWojcik, Attr.SerialNumber, written);
+        Session.SetValues(_company.PawelLewandowski, Attr.SerialNumber, written.TrimStart('0'));
+        var index = await CardHolderIndex.ReadAsync(Session, Attr.SerialNumber, null, Ct);
+
+        var plan = await PlanAsync(Assign(_company.JanKowalski, written, 1), Assign(_company.MalgorzataWojcik, written, 2));
+
+        Assert.Equal(
+            [_company.MalgorzataWojcik, _company.PawelLewandowski],
+            index.Find(uid).Select(m => m.Holder.DistinguishedName).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            [_company.MalgorzataWojcik, _company.PawelLewandowski],
+            Issues(plan.Objects[0]).Where(i => i.Code == IssueCodes.InUse).Select(i => i.Arguments[1]).Order(StringComparer.Ordinal));
+        Assert.True(plan.Objects[1].IsNoOp);
+        Assert.Equal([written], Issue(plan.Objects[1], IssueCodes.AlreadyHolds).Arguments);
     }
 
     [Fact]

@@ -128,6 +128,9 @@ public class CardUidParserTests
         Assert.Equal(CardParseError.TooManyDigits, CardUidParser.Parse(new string('1', 26), Decimal).Error);
         Assert.Equal(CardParseError.HexInDecimal, CardUidParser.Parse("04A1B2C3", Decimal).Error);
         Assert.Equal(CardParseError.HexInDecimal, CardUidParser.Parse("c3b2a104", Decimal).Error);
+        Assert.Equal(CardParseError.HexInDecimal, CardUidParser.Parse("04 A1 B2 C3", Decimal).Error);
+        Assert.Equal(CardParseError.HexInDecimal, CardUidParser.Parse("04:a1:b2:c3", Decimal).Error);
+        Assert.Equal(CardParseError.HexInDecimal, CardUidParser.Parse("04-A1-B2-C3", Decimal).Error);
         Assert.Equal(CardParseError.InvalidCharacter, CardUidParser.Parse("x77705923", Decimal).Error);
         Assert.Equal(CardParseError.InvalidCharacter, CardUidParser.Parse("7770 5923", Decimal).Error);
     }

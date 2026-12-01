@@ -56,6 +56,38 @@ public class CardHolderIndexTests
         Assert.Equal("hex", match.Reading);
     }
 
+    [Theory]
+    [InlineData("0A")]
+    [InlineData("0A0B")]
+    [InlineData("0A0B0C")]
+    [InlineData("0A0B0C0D0E")]
+    [InlineData("0A0B0C0D0E0F")]
+    [InlineData("0A0B0C0D0E0F1A1B")]
+    [InlineData("0A0B0C0D0E0F1A1B1C")]
+    public void AUidOfAnotherLength_IsFoundByItsBytes_InTheDefaultFormat_AndWithoutLeadingZeros(string hex)
+    {
+        // "Accept other lengths" (D7): the index pads a stored hex value to 4, 7 or 10 bytes, so the scanned bytes are
+        // looked up padded in the same way, and the program's own default-format value is found.
+        var uid = new CardUid(Convert.FromHexString(hex));
+        Assert.True(CardUidFormatter.TryFormat(uid, CardOutputFormat.Default, out var written));
+        var trimmed = written.TrimStart('0');
+        var index = IndexOf((Anna, "Anna Nowak", [written]), (Jan, "Jan Kowalski", [trimmed]));
+
+        var matches = index.Find(uid);
+
+        Assert.Equal([(Anna, written, "hex"), (Jan, trimmed, "hex")], matches.Select(m => (m.Holder.ObjectGuid, m.StoredValue, m.Reading)));
+        Assert.Equal(CardUidKeyer.Instance.KeysOf(written).First().Key, CardUidKeyer.KeyOf(uid));
+    }
+
+    [Theory]
+    [InlineData("04A1B2C3")]
+    [InlineData("04526F1A2B3C80")]
+    [InlineData("04526F1A2B3C80112233")]
+    public void TheKeyOfAMifareUid_IsItsBytes(string hex)
+    {
+        Assert.Equal(hex, CardUidKeyer.KeyOf(new CardUid(Convert.FromHexString(hex))));
+    }
+
     [Fact]
     public void TheAmbiguityExample_IsReportedWithItsStoredValueAndReading()
     {
@@ -133,6 +165,24 @@ public class CardHolderIndexTests
         Assert.Equal("Małgorzata Wójcik", Assert.Single(matches, m => m.Holder.DistinguishedName == company.MalgorzataWojcik).Holder.Name);
         Assert.DoesNotContain(matches, m => m.Holder.DistinguishedName == company.Computer1);
         Assert.Equal(3, progress.Values[^1]);
+    }
+
+    [Fact]
+    public async Task ReadAsync_ReportsEachCountOnce_WhenTheHoldersFillTheLastStep()
+    {
+        var builder = new FakeDirectoryBuilder(schema: FakeSchema.Create(cards: true));
+        var company = builder.AddSampleCompany();
+        for (var i = 0; i < 100; i++)
+        {
+            builder.AddUser("Łucja", $"Żak {i}", company.SalesOu, new Dictionary<string, object?> { [Attr.SerialNumber] = $"{i:X8}" });
+        }
+
+        var progress = new SynchronousProgress<int>();
+
+        var index = await CardHolderIndex.ReadAsync(builder.Session, Attr.SerialNumber, progress, Ct);
+
+        Assert.Equal(100, index.Count);
+        Assert.Equal([100], progress.Values);
     }
 
     [Fact]
