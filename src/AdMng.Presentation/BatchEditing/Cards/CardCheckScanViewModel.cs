@@ -199,7 +199,9 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     /// The prefix and suffix of a line that are not part of a card number: the current settings' ones when the line has them;
     /// else the shortest foreign start and end (characters that are no hex digit or separator, D6) – or a start that ends
     /// with a separator a few characters further (<see cref="Cuts"/>) – whose removal leaves a line the parser accepts as hex
-    /// or as decimal (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> belong to hex input); else none.
+    /// or as decimal (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> belong to hex input); else none. A cut
+    /// that leaves 4, 7 or 10 bytes wins; only when none does, <em>Accept other lengths</em> lets a cut leave another length
+    /// – else <c>D:04A1B2C3</c> (5 bytes) would make the prefix <c>I</c> with the option on.
     /// </summary>
     public static (string Prefix, string Suffix) FindAffixes(string line, CardFormatSettings current)
     {
@@ -222,11 +224,19 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
             return (string.Empty, string.Empty);
         }
 
-        foreach (var p in Cuts(line, foreignPrefix.Length, fromEnd: false))
+        return CutAffixes(line, foreignPrefix.Length, foreignSuffix.Length, acceptOtherLengths: false)
+            ?? (current.AcceptOtherLengths ? CutAffixes(line, foreignPrefix.Length, foreignSuffix.Length, acceptOtherLengths: true) : null)
+            ?? (string.Empty, string.Empty);
+    }
+
+    /// <summary>The shortest cuts (<see cref="Cuts"/>) whose removal leaves a card of the lengths given; null when none does.</summary>
+    private static (string Prefix, string Suffix)? CutAffixes(string line, int foreignPrefix, int foreignSuffix, bool acceptOtherLengths)
+    {
+        foreach (var p in Cuts(line, foreignPrefix, fromEnd: false))
         {
-            foreach (var s in Cuts(line, foreignSuffix.Length, fromEnd: true))
+            foreach (var s in Cuts(line, foreignSuffix, fromEnd: true))
             {
-                if (p + s >= line.Length || !ReadsAsCard(line[p..^s], current.AcceptOtherLengths))
+                if (p + s >= line.Length || !ReadsAsCard(line[p..^s], acceptOtherLengths))
                 {
                     continue;
                 }
@@ -251,13 +261,14 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
             }
         }
 
-        return (string.Empty, string.Empty);
+        return null;
     }
 
     /// <summary>
     /// Where a prefix (or a suffix, <paramref name="fromEnd"/>) may end: after the foreign run of <paramref name="foreign"/>
-    /// characters, or – up to <see cref="AffixReach"/> characters further – right after a separator (<c>ID:</c> of
-    /// <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> are characters of hex input). Never inside the digits otherwise.
+    /// characters, or – up to <see cref="AffixReach"/> characters further, over no decimal digit – right after a separator
+    /// (<c>ID:</c> of <c>ID:04A1B2C3</c>, where <c>D</c> and <c>:</c> are characters of hex input). Never inside the digits
+    /// otherwise: <c>:4E</c> of <c>x0A:1B:2C:3D:4E</c> is the last byte of a 5-byte badge, not a suffix.
     /// </summary>
     private static IEnumerable<int> Cuts(string line, int foreign, bool fromEnd)
     {
@@ -265,6 +276,11 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
         for (var cut = foreign + 1; cut <= Math.Min(line.Length - 1, foreign + AffixReach); cut++)
         {
             var last = fromEnd ? line[^cut] : line[cut - 1];
+            if (char.IsAsciiDigit(last))
+            {
+                yield break;
+            }
+
             if (CardUidParser.IsHexSeparator(last))
             {
                 yield return cut;

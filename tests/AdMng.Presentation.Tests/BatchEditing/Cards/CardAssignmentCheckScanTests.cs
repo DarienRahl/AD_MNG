@@ -455,6 +455,58 @@ public sealed class CardAssignmentCheckScanTests
     }
 
     [Fact]
+    public async Task AReaderPrefixWithHexCharacters_IsOfferedWhole_AlsoWhenOtherLengthsAreAccepted()
+    {
+        // With Accept other lengths on, "D:04A1B2C3" reads as 5 bytes: the prefix must still be "ID:", not "I" (D6).
+        using var w = await CardWalkHarness.CreateAsync(settings: s => s.Format.AcceptOtherLengths = true);
+
+        w.Scan("ID:" + CardA);
+        w.Scan("ID:0BB2C3D4");
+
+        var offer = Assert.Single(w.Walk.Note!.Actions);
+        Assert.Equal("Remove prefix “ID:”", offer.Label);
+        offer.Command.Execute(offer.Parameter);
+        Assert.Equal("ID:", w.Settings.Format.Prefix);
+        w.Scan("ID:" + CardA);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.DoesNotContain("Unusual length", w.Jan.MarkerTexts);
+    }
+
+    [Fact]
+    public async Task TheCheckScan_FindsTheWholeReaderPrefix_AlsoWhenOtherLengthsAreAccepted()
+    {
+        using var w = await CardWalkHarness.CreateAsync(confirmed: false, settings: s => s.Format.AcceptOtherLengths = true);
+
+        w.Scan("ID:" + CardA);
+        w.Scan("ID:" + CardA);
+
+        var check = w.Walk.CheckScan!;
+        Assert.Equal("ID:", check.Prefix);
+        Assert.Equal("Remove prefix “ID:”", check.PrefixOffer);
+        Assert.Contains(check.Readings, r => r.Input.Encoding == CardInputEncoding.Hex && r.Value == CardA);
+        Assert.Equal(4, check.ByteCount);
+    }
+
+    [Fact]
+    public void FindAffixes_KeepsAPrefixBeforeAnUnusualLength_WhenOtherLengthsAreAccepted()
+    {
+        // No cut leaves 4, 7 or 10 bytes: the option's lengths are the fallback, so a 5-byte body still loses its prefix.
+        var (prefix, suffix) = CardCheckScanViewModel.FindAffixes("x0A0B0C0D0E", new CardFormatSettings { AcceptOtherLengths = true });
+
+        Assert.Equal("x", prefix);
+        Assert.Equal(string.Empty, suffix);
+        Assert.Equal((string.Empty, string.Empty), CardCheckScanViewModel.FindAffixes("x0A0B0C0D0E", new CardFormatSettings()));
+    }
+
+    [Fact]
+    public void FindAffixes_NeverCutsADigitOfTheCardIntoAPrefixOrSuffix()
+    {
+        // A 5-byte EM4102 badge after a prefix: ":4E" (or "x0A:") would leave a 4-byte card and put a byte into the settings.
+        Assert.Equal(("x", string.Empty), CardCheckScanViewModel.FindAffixes("x0A:1B:2C:3D:4E", new CardFormatSettings { AcceptOtherLengths = true }));
+        Assert.Equal((string.Empty, string.Empty), CardCheckScanViewModel.FindAffixes("x0A:1B:2C:3D:4E", new CardFormatSettings()));
+    }
+
+    [Fact]
     public async Task AForeignPrefixWhoseRemovalLeavesNoCard_IsNotOffered()
     {
         using var w = await CardWalkHarness.CreateAsync();
