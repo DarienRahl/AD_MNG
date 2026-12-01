@@ -69,8 +69,16 @@ public sealed partial class CardAssignmentViewModel
             return;
         }
 
+        // The rows and the attribute change before the save is awaited: a line scanned while it runs is taken in the new
+        // choices, so no card is left in the old format next to the others.
         CloseSettingsPane();
         DropMoveOffer();
+        RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: true);
+        if (attributeChanged)
+        {
+            Attribute = attribute;
+        }
+
         await SaveSettingsAsync(settings =>
         {
             settings.Attribute = attribute;
@@ -89,10 +97,8 @@ public sealed partial class CardAssignmentViewModel
         TypedEncoding = typedEncoding;
         TypedByteOrder = typedOrder;
         AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, format.OutputEncoding == CardOutputEncoding.Decimal);
-        RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: true);
         if (attributeChanged)
         {
-            Attribute = attribute;
             await ReadAllAsync().ConfigureAwait(true);
         }
         else
@@ -153,10 +159,11 @@ public sealed partial class CardAssignmentViewModel
         var format = pane.Format();
         var readAgain = !string.Equals(attribute, Attribute, StringComparison.OrdinalIgnoreCase);
 
-        // "Apply" alone while the draft changes nothing the scanned cards show (D8).
-        var shown = readAgain || !format.SameChoicesAs(CardSettings.Format) ? Rows.Count(r => r.HasScan) : 0;
+        // "Apply" alone while the draft changes no value the scanned cards show (D8).
+        var (error, values) = RenderedValues(format, Schema.FindAttribute(attribute), attribute);
+        var shown = readAgain ? Rows.Count(r => r.HasScan) : values.Count(v => !string.Equals(v.Value, v.Row.Scan?.Value, StringComparison.Ordinal));
         pane.ApplyText = CardWalkText.ApplyText(_localizer, shown, readAgain);
-        pane.Error = RenderAll(format, Schema.FindAttribute(attribute), attribute, apply: false);
+        pane.Error = error;
         pane.AttributeNotes = NotesFor(attribute);
         pane.Example = CardUidFormatter.TryFormat(ExampleCard, ExampleCard.ToHex(), format.ToOutputFormat(), out var example)
             ? _localizer.Format(L.Cards.FormatExample, example)
@@ -191,6 +198,22 @@ public sealed partial class CardAssignmentViewModel
     /// </summary>
     private string? RenderAll(CardFormatSettings format, AttributeDefinition? definition, string attribute, bool apply)
     {
+        var (error, values) = RenderedValues(format, definition, attribute);
+        if (error is null && apply)
+        {
+            foreach (var (row, value) in values)
+            {
+                row.Rerender(value);
+            }
+        }
+
+        return error;
+    }
+
+    /// <summary>The scanned cards rendered as <see cref="RenderAll"/> does: the values, or the reason of the first that does not fit.</summary>
+    private (string? Error, List<(CardPersonRowViewModel Row, string Value)> Values) RenderedValues(
+        CardFormatSettings format, AttributeDefinition? definition, string attribute)
+    {
         var input = format.ToInputFormat();
         var output = format.ToOutputFormat();
         var values = new List<(CardPersonRowViewModel Row, string Value)>();
@@ -204,29 +227,27 @@ public sealed partial class CardAssignmentViewModel
             var rendered = Render(scan.RawText, scan.Uid, scan.EntryInput ?? input, output, definition, attribute, offers: false);
             if (rendered.Value is not { } value)
             {
-                return rendered.Rejection?.Text;
+                return (rendered.Rejection?.Text, values);
             }
 
             values.Add((row, value));
         }
 
-        if (apply)
-        {
-            foreach (var (row, value) in values)
-            {
-                row.Rerender(value);
-            }
-        }
-
-        return null;
+        return (null, values);
     }
 
     /// <summary>
     /// Changes the input of the format without the pane (the offers of a note: <em>Read input as decimal</em>, <em>Remove
-    /// prefix</em>, <em>End lines after a pause</em>): saved, the cards keep their bytes (D8). False when a card would not fit.
+    /// prefix</em>, <em>End lines after a pause</em>): saved, the cards keep their bytes (D8). False when a card would not fit,
+    /// and while the settings pane is open (its Apply would write the draft's older input back).
     /// </summary>
     private async Task<bool> ChangeFormatAsync(Action<CardFormatSettings> change)
     {
+        if (!CanChangeFormat())
+        {
+            return false;
+        }
+
         var format = CardSettings.Format.Clone();
         change(format);
         if (RenderAll(format, AttributeDefinition, Attribute, apply: false) is { } error)
@@ -249,24 +270,26 @@ public sealed partial class CardAssignmentViewModel
         return true;
     }
 
+    private bool CanChangeFormat() => !_disposed && !IsSessionEnded && !IsSettingsOpen;
+
     /// <summary><em>Read input as decimal</em>: the offer of a decimal number read in Hex mode (D7).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeFormat))]
     private Task ReadAsDecimalAsync() => ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Decimal);
 
     /// <summary><em>Read input as hex</em>: the offer of hex digits read in Decimal mode (D7).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeFormat))]
     private Task ReadAsHexAsync() => ChangeFormatAsync(f => f.InputEncoding = CardInputEncoding.Hex);
 
     /// <summary><em>Remove prefix "x"</em>: the offer of a repeated foreign prefix (D6).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeFormat))]
     private Task RemovePrefixAsync(string? prefix) => string.IsNullOrEmpty(prefix) ? Task.CompletedTask : ChangeFormatAsync(f => f.Prefix = prefix);
 
     /// <summary><em>Remove suffix "x"</em>: the offer of a repeated foreign suffix (D6).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeFormat))]
     private Task RemoveSuffixAsync(string? suffix) => string.IsNullOrEmpty(suffix) ? Task.CompletedTask : ChangeFormatAsync(f => f.Suffix = suffix);
 
     /// <summary><em>End lines after a pause</em>: the offer of a reader that sends no line end (D4).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeFormat))]
     private Task EndLinesAfterPauseAsync() => ChangeFormatAsync(f => f.EndLinesAfterPause = true);
 
     // ---- The digits-only question (D6) -------------------------------------------------------------------

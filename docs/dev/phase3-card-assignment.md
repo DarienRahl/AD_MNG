@@ -425,15 +425,19 @@ The examples below assume the reader sends hex in card order.
   width is exceeded; *As sent* goes through the overload `TryFormat(uid, sentText, format)`, which returns the text after
   the prefix and suffix are removed. The full width of other lengths is the digit count of their largest value (13 for 5
   bytes).
-- *As built (unit 2b):* `CardSettingsDraftViewModel` is the draft. Apply says *Apply* alone while the draft changes nothing
-  the scanned cards show (the attribute and the input and output, `SameChoicesAs`). A draft that a scanned card does not
+- *As built (unit 2b):* `CardSettingsDraftViewModel` is the draft; its format is normalized as the saved one is (an affix
+  cut at 16 characters, control characters dropped – fix round 3). Apply says *Apply* alone while the draft keeps the
+  attribute and changes no value of a scanned card, and else counts the cards whose value changes (fix round 3: *End
+  lines after a pause* or *Accept other lengths* alone no longer gives a count). A draft that a scanned card does not
   fit (D11, a fixed width, a missing prefix for *As sent*) shows the reason of the first such card and Apply is disabled,
   so no card is ever dropped by an Apply; *Confirm and start* of the check refuses such a format when it is pressed (the
-  note names the first card that does not fit, with the rejection tone, and the check stays open). Apply checks every
-  scanned card again when it is pressed and refuses in the same way, and while the pane is open *Undo last scan*,
-  *Remove card* and *Move it here* are not available (the walk is paused), so no card can come back that the draft was
-  not checked against (fix round 2). The only directory reads of an Apply that keeps the attribute are D3's photo reads
-  of a person it makes current. The live preview is
+  note gives the reason the first card does not fit, with the rejection tone, and the check stays open). Apply checks
+  every scanned card again when it is pressed and refuses in the same way, and while the pane is open *Undo last scan*,
+  *Remove card*, *Move it here* (fix round 2) and the format offers of a note (fix round 3: Apply would write the draft's
+  older input back) are not available (the walk is paused), so no card can come back that the draft was not checked
+  against. Apply re-renders the rows and takes the new attribute before it awaits the save, so a line scanned meanwhile
+  is taken in the new choices (fix round 3). The only directory reads of an Apply that keeps the attribute are D3's
+  photo reads of a person it makes current. The live preview is
   `LivePreview` of the draft (the last reader line, its bytes in the draft's input, the value in the draft's format, the
   largest gap and every reading) with an *Example* of `04 A1 B2 C3`; both in memory only.
 

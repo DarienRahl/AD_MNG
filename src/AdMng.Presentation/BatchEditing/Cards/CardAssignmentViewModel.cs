@@ -892,6 +892,11 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         CheckReaderCommand.NotifyCanExecuteChanged();
         CompareStoredCommand.NotifyCanExecuteChanged();
         ConfirmCheckCommand.NotifyCanExecuteChanged();
+        ReadAsDecimalCommand.NotifyCanExecuteChanged();
+        ReadAsHexCommand.NotifyCanExecuteChanged();
+        RemovePrefixCommand.NotifyCanExecuteChanged();
+        RemoveSuffixCommand.NotifyCanExecuteChanged();
+        EndLinesAfterPauseCommand.NotifyCanExecuteChanged();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

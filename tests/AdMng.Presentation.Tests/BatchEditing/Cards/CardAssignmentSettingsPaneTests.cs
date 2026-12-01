@@ -431,6 +431,100 @@ public sealed class CardAssignmentSettingsPaneTests
     }
 
     [Fact]
+    public async Task AScanWhileApplySavesTheSettings_IsTakenInTheNewChoices_AndLeavesNoCardInTheOldFormat()
+    {
+        // The store raises Changed inside the save: a line scanned there lands while Apply awaits it (D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == Attr.EmployeeId);
+        pane.OutputEncoding = CardOutputEncoding.Decimal;
+        pane.Padding = CardDecimalPadding.FullWidth;
+        Assert.Null(pane.Error);
+        var scanned = false;
+        w.Harness.Settings.Changed += (_, _) =>
+        {
+            if (!scanned)
+            {
+                scanned = true;
+                w.Scan("04526F1A2B3C80");
+            }
+        };
+
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
+
+        Assert.True(scanned);
+        Assert.Equal("0077705923", w.Jan.Scan?.Value);
+        Assert.False(w.Lukasz.HasScan);
+        Assert.StartsWith("17 characters – employeeID takes at most 16; choose hex or another attribute", w.Walk.Note?.Text, StringComparison.Ordinal);
+        Assert.Equal(Attr.EmployeeId, w.Walk.Attribute);
+    }
+
+    [Fact]
+    public async Task TheDraftsFormat_IsNormalizedAsTheSavedOneIs()
+    {
+        // The rows are rendered with the draft's format and the walk keeps the saved one: both must cut the same prefix.
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+
+        pane.Prefix = "\u0002" + new string('x', 20);
+        pane.Suffix = "y\u0003";
+
+        Assert.Equal(new string('x', 16), pane.Format().Prefix);
+        Assert.Equal("y", pane.Format().Suffix);
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        Assert.Equal(new string('x', 16), w.Settings.Format.Prefix);
+    }
+
+    [Fact]
+    public async Task TheApplyText_CountsOnlyTheCardsWhoseValueChanges()
+    {
+        // End lines after a pause and Accept other lengths change no value the cards show (D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan(CardA);
+        w.Scan("04526F1A2B3C80");
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+
+        pane.EndLinesAfterPause = true;
+        pane.AcceptOtherLengths = true;
+        Assert.Equal("Apply", pane.ApplyText);
+
+        pane.OutputEncoding = CardOutputEncoding.Decimal;
+        Assert.Equal("Apply – 2 scanned cards will be shown in the new format", pane.ApplyText);
+
+        pane.OutputEncoding = CardOutputEncoding.HexUpper;
+        pane.Separator = CardHexSeparator.Colon;
+        Assert.Equal("Apply – 2 scanned cards will be shown in the new format", pane.ApplyText);
+        pane.Separator = CardHexSeparator.None;
+        Assert.Equal("Apply", pane.ApplyText);
+    }
+
+    [Fact]
+    public async Task WhileThePaneIsOpen_TheFormatOffersOfANote_DoNotRun()
+    {
+        // The pane's Apply would write its older input back over the offer (D8).
+        using var w = await CardWalkHarness.CreateAsync();
+        w.Scan("3283263748");
+        var offer = Assert.Single(w.Walk.Note!.Actions);
+        Assert.True(offer.Command.CanExecute(offer.Parameter));
+        w.Walk.OpenSettingsCommand.Execute(null);
+
+        Assert.False(offer.Command.CanExecute(offer.Parameter));
+        offer.Command.Execute(offer.Parameter);
+        Assert.Equal(CardInputEncoding.Hex, w.Settings.Format.InputEncoding);
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        Assert.Equal(CardInputEncoding.Hex, w.Settings.Format.InputEncoding);
+
+        Assert.True(offer.Command.CanExecute(offer.Parameter));
+        offer.Command.Execute(offer.Parameter);
+        Assert.Equal(CardInputEncoding.Decimal, w.Settings.Format.InputEncoding);
+    }
+
+    [Fact]
     public async Task Apply_OfAFormat_LeavesADeliberatelyCurrentPersonWithACardCurrent()
     {
         // Only a change of "Also people who already have a card" moves on: Make current of a person with a card stays.

@@ -137,20 +137,25 @@ public sealed partial class CardSettingsDraftViewModel : ObservableObject
     [ObservableProperty]
     public partial CardLivePreview? LivePreview { get; internal set; }
 
-    /// <summary>The input of the draft.</summary>
-    public CardFormatSettings Format() => new()
+    /// <summary>The input and output of the draft, normalized as the saved settings are (the rows are rendered with it).</summary>
+    public CardFormatSettings Format()
     {
-        InputEncoding = InputEncoding,
-        Prefix = Prefix ?? string.Empty,
-        Suffix = Suffix ?? string.Empty,
-        AcceptOtherLengths = AcceptOtherLengths,
-        EndLinesAfterPause = EndLinesAfterPause,
-        OutputEncoding = OutputEncoding,
-        ByteOrder = ByteOrder,
-        Separator = Separator,
-        Padding = Padding,
-        FixedWidth = FixedWidth,
-    };
+        var format = new CardFormatSettings
+        {
+            InputEncoding = InputEncoding,
+            Prefix = Prefix ?? string.Empty,
+            Suffix = Suffix ?? string.Empty,
+            AcceptOtherLengths = AcceptOtherLengths,
+            EndLinesAfterPause = EndLinesAfterPause,
+            OutputEncoding = OutputEncoding,
+            ByteOrder = ByteOrder,
+            Separator = Separator,
+            Padding = Padding,
+            FixedWidth = FixedWidth,
+        };
+        format.Normalize();
+        return format;
+    }
 
     partial void OnAttributeChanged(CardAttributeChoice? value)
     {
