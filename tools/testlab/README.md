@@ -49,6 +49,34 @@ application uses Negotiate (Kerberos) with signing and encryption, or LDAPS.
 If the lab does not respond on port 389 (e.g. after a container restart), start it again with the command
 `samba -D` and wait until port 389 accepts connections.
 
+### ServerUnavailable (LDAP 81) in the tests
+
+The occasional CI failures "Add failed: ServerUnavailable (LDAP 81)" during the bulk creation of contacts did not come
+from Samba. In the lab the same error appeared during parallel writes whenever child processes of the test process
+ended, while Samba closed no connection (in a traffic capture every FIN/RST came from the client, its log at level 3
+shows only disconnects the client started), and every "failed" object existed after the test. The cause was in the
+client: the end of a child process (`ldapsearch`, `samba-tool`, `smbclient` and the probe processes the tests start)
+sends the test process the signal `SIGCHLD`, which interrupts libldap's `poll()` while it waits for an answer, and
+libldap without the option `LDAP_OPT_RESTART` reports that as "server down". The option is now switched on for the
+whole process before the first connection (`OpenLdapTls.EnableRestartOnSignals` in `src/AdMng.Directory/OpenLdapTls.cs`,
+called by `LdapConnectionFactory`); test `tests/AdMng.Directory.IntegrationTests/Integration/SignalTests.cs`, details
+in `tests/AdMng.Directory.IntegrationTests/README.md`.
+
+If LDAP 81 comes back, first check who closes the connections. The lab job of CI sets the lab up with
+`LAB_SAMBA_LOG_LEVEL=3` and prints the reasons next to the errors the tests recorded (`ADMNG_TEST_LDAP_ERROR_LOG`:
+libldap's message and the system error, 4 = an interrupted call). In a running lab, switch Samba's LDAP server processes
+to log level 3 (afterwards back to the previous level, which `smbcontrol <pid> debuglevel` shows) and count the reasons
+why connections ended:
+
+```bash
+for pid in $(pgrep -f 'task\[ldap\]'); do sudo smbcontrol "$pid" debug 3; done
+sudo grep -o "Terminating connection - .*" /var/log/samba/log.samba | sort | uniq -c
+```
+
+`NT_STATUS_LOCAL_DISCONNECT` (after an unbind request), `NT_STATUS_CONNECTION_DISCONNECTED`, `NT_STATUS_END_OF_FILE`,
+`NT_STATUS_CONNECTION_RESET` (the client closed TCP) and `tstream_tls_accept_recv` (the client gave up a TLS handshake)
+are disconnects the client started; any other reason means that Samba ended the connection.
+
 ### Kerberos (SASL GSSAPI) over LDAP
 
 AdMng Watchdog on Linux connects to the DC over LDAP 389 with Kerberos and SASL encryption (GSSAPI, SSF ≥ 56). For that,

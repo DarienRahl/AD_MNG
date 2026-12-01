@@ -101,10 +101,10 @@ public sealed class LabFixture : IAsyncLifetime
         new LdapDirectoryConnector(logs, timeProvider).ConnectAsync(options, LabSettings.Password(password), cancellationToken);
 
     /// <summary>
-    /// Adds a test object. The lab DC (one Samba LDAP server shared by every test class) sometimes drops a connection
-    /// under parallel writes (LDAP 81); the session never re-sends a write that may have reached the server, so the
-    /// fixture does it for its own objects: after a dropped connection it looks the object up and adds it again only when
-    /// it is not there.
+    /// Adds a test object. Parallel writes of the test classes failed now and then with a dropped connection (LDAP 81; the
+    /// likely cause, a signal that interrupted libldap's wait, is fixed - <c>tools/testlab/README.md</c>); the session
+    /// never re-sends a write that may have reached the server, so the fixture does it for its own objects: after a
+    /// dropped connection it looks the object up and adds it again only when it is not there.
     /// </summary>
     private async Task AddCheckedAsync(string dn, IReadOnlyDictionary<string, IReadOnlyList<object>> attributes, CancellationToken cancellationToken)
     {

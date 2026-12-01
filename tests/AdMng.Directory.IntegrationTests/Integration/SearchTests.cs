@@ -246,7 +246,7 @@ public sealed class SearchTests(LabFixture lab)
     public async Task ParallelSearches_ShareThePool()
     {
         LabSettings.RequireLab();
-        // One page per search: the Samba lab DC sometimes drops a connection under parallel load (LDAP 81, see LabFixture).
+        // One page per search: a connection to the lab may be dropped under parallel load (LDAP 81, see LabFixture).
         // A first page moves to another pooled connection; a later page cannot (its paging cookie is bound to the
         // connection), so a multi-page search here would test the lab, not the pool. Paging is covered above.
         var search = new DirectorySearch { BaseDn = LabSettings.CompanyOu, Filter = UsersFilter, PageSize = 120, SizeLimit = 120 };

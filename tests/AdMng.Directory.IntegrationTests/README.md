@@ -69,6 +69,26 @@ Optional overrides (defaults match `tools/testlab`): `ADMNG_TEST_LDAP_HELPDESK_U
   changes. Disposing a subscription therefore shuts its socket down first (`OpenLdapTls.TryShutdownSocket`, which
   wakes the poll) and aborts on a separate thread; with several quiet subscriptions open, delivery to the others
   can still be delayed.
+- **Signals must not end a request**: libldap waits for answers in `poll()`, and a signal handled by the process
+  interrupts it (`EINTR`; `poll()` is never restarted). With `LDAP_OPT_RESTART` off - libldap's default - `ldap_result`
+  takes that for a lost connection: it closes the connection and reports `LDAP_SERVER_DOWN` (81) although the server did
+  nothing and still carries the request out. In .NET every child process that exits sends `SIGCHLD`, by preference to
+  the thread that started it - a thread pool thread, which may by then wait in libldap: a search on its worker thread,
+  and adds and modifies too, since the same `timeval` bug turns most zero-timeout polls of S.DS.P's asynchronous path
+  into long waits. This process starts `ldapsearch` (`ComputerLabTests`) and the probe processes of
+  `CloseWhileRequestRunsTests` beside the other tests, `samba-tool` and `smbclient` in the `SambaTool` collection (which
+  runs alone because Adds of other test classes failed with LDAP 81 while samba-tool ran). CI's lab job failed now and
+  then with "ServerUnavailable (LDAP 81)" (adds during the bulk creation of contacts, also searches); in the two
+  failures that had the error log (`ADMNG_TEST_LDAP_ERROR_LOG`, `Infrastructure/LdapErrorLog.cs`) the first failed
+  request of the connection had the system error 4 (`EINTR`), and Samba logged no end of that connection.
+  `LdapConnectionFactory` switches `LDAP_OPT_RESTART` on for the process before its first connection
+  (`OpenLdapTls.EnableRestartOnSignals`; libldap copies its global options into every new handle), so libldap waits
+  again for the rest of the timeout. `Unit/OpenLdapRestartTests` read the option of a new handle;
+  `Integration/SignalTests` send SIGCHLD to every thread (`tgkill`) while the answer to page 2 of a paged search is held
+  back by `TcpProxy`, and run 200 parallel adds while child processes of the test process exit. With the call commented
+  out and that class run alone, the search failed in each of seven runs and 3 to 21 of the adds failed, every one of
+  them carried out by the server all the same. The option is process-wide: in a full run the lab fixture's first
+  connection has switched it on before any test.
 
 ## Samba deviations seen in the lab (AD behaves as documented)
 
