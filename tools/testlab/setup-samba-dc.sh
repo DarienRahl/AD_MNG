@@ -44,8 +44,8 @@ samba_tool() { "$samba_python" /usr/bin/samba-tool "$@"; }
 
 if [ "${LAB_SKIP_INSTALL:-0}" != "1" ]; then
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -q
-  apt-get install -y -q samba samba-ad-dc samba-ad-provision winbind krb5-user ldap-utils python3 >/dev/null
+  apt-get -o Acquire::Retries=5 update -q
+  apt-get -o Acquire::Retries=5 install -y -q samba samba-ad-dc samba-ad-provision winbind krb5-user ldap-utils python3 >/dev/null
 fi
 
 for svc in smbd nmbd winbind samba-ad-dc; do
