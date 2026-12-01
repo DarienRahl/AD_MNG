@@ -19,11 +19,11 @@ namespace AdMng.Directory.IntegrationTests.Integration;
 /// </summary>
 /// <remarks>
 /// The option is process-wide and stays on: in a full run the lab fixture's first connection switches it on before any
-/// test (and <c>Unit/OpenLdapRestartTests</c> switches it on by itself). To see these tests fail, comment the call out in
-/// <c>LdapConnectionFactory</c> and run this class alone. In the lab the paged search then failed in each of seven runs
-/// with "Search failed: ServerUnavailable (LDAP 81)", and 3 to 21 of the 200 adds with "Add failed: ServerUnavailable
-/// (LDAP 81, Win32 0x0)" - all 200 contacts existed afterwards. The adds depend on when the signals come and could pass
-/// by chance without the option; the search failed every time.
+/// test. Only <c>LdapConnectionFactory</c> switches it on - no test does it by itself - so with the factory's call
+/// commented out these tests fail, alone or in a full run (and, in a full run, so may other lab tests: the signals reach
+/// their threads too). In the lab the paged search then failed in every run with "Search failed: ServerUnavailable
+/// (LDAP 81)", and some of the 200 adds with "Add failed: ServerUnavailable (LDAP 81, Win32 0x0)" - all 200 contacts
+/// existed afterwards. The adds depend on when the signals come and could pass by chance without the option.
 /// </remarks>
 [SupportedOSPlatform("linux")]
 public sealed class SignalTests(LabFixture lab)

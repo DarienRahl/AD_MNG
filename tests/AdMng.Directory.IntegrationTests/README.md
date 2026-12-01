@@ -83,12 +83,13 @@ Optional overrides (defaults match `tools/testlab`): `ADMNG_TEST_LDAP_HELPDESK_U
   request of the connection had the system error 4 (`EINTR`), and Samba logged no end of that connection.
   `LdapConnectionFactory` switches `LDAP_OPT_RESTART` on for the process before its first connection
   (`OpenLdapTls.EnableRestartOnSignals`; libldap copies its global options into every new handle), so libldap waits
-  again for the rest of the timeout. `Unit/OpenLdapRestartTests` read the option of a new handle;
-  `Integration/SignalTests` send SIGCHLD to every thread (`tgkill`) while the answer to page 2 of a paged search is held
-  back by `TcpProxy`, and run 200 parallel adds while child processes of the test process exit. With the call commented
-  out and that class run alone, the search failed in each of seven runs and 3 to 21 of the adds failed, every one of
-  them carried out by the server all the same. The option is process-wide: in a full run the lab fixture's first
-  connection has switched it on before any test.
+  again for the rest of the timeout. `Unit/OpenLdapRestartTests` opens a connection through the factory (to a closed
+  port) and reads the option of a new handle; `Integration/SignalTests` send SIGCHLD to every thread (`tgkill`) while
+  the answer to page 2 of a paged search is held back by `TcpProxy`, and run 200 parallel adds while child processes of
+  the test process exit. The option is process-wide - in a full run the lab fixture's first connection has switched it
+  on before any test - so no test switches it on by itself: with the factory's call commented out, both classes fail,
+  alone or in a full run. The search then failed in every run and some of the adds failed, every one of them carried out
+  by the server all the same.
 
 ## Samba deviations seen in the lab (AD behaves as documented)
 
