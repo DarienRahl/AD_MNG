@@ -603,7 +603,7 @@ public sealed class AttributeFormatter : IAttributeFormatter
             case AttributeSyntax.NumericString when !input.All(c => char.IsAsciiDigit(c) || c == ' '):
                 error = "Only digits and spaces are allowed.";
                 return false;
-            case AttributeSyntax.PrintableString when !input.All(IsPrintableStringCharacter):
+            case AttributeSyntax.PrintableString when !input.All(ValueRules.IsPrintableStringCharacter):
                 error = "Only letters A-Z, digits, spaces and ' ( ) + , - . / : = ? are allowed.";
                 return false;
             case AttributeSyntax.IA5String when !Ascii.IsValid(input):
@@ -622,9 +622,6 @@ public sealed class AttributeFormatter : IAttributeFormatter
         value = input;
         return true;
     }
-
-    private static bool IsPrintableStringCharacter(char c) =>
-        char.IsAsciiLetterOrDigit(c) || c is ' ' or '\'' or '(' or ')' or '+' or ',' or '-' or '.' or '/' or ':' or '=' or '?';
 
     private static bool CheckLength(int length, AttributeDefinition definition, string unit, out string? error)
     {

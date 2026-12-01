@@ -373,6 +373,23 @@ public static class IssueCodes
 
     /// <summary>Merge (K7): in {2}, other GPOs are linked between GPO {0} and GPO {1}: {0}'s settings take {1}'s position there and pass them in precedence.</summary>
     public const string GpoMergeLinkedBetween = "GpoMergeLinkedBetween";
+
+    // Value assignment (design note docs/dev/phase3-card-assignment.md D13); arguments as documented, the stored value
+    // masked for a secret attribute.
+    /// <summary>The value is already held by another object: {0} its name, {1} its DN, {2} the stored value, {3} the reading.</summary>
+    public const string InUse = "InUse";
+
+    /// <summary>As <see cref="InUse"/>, but the stored value matched through another reading (another format, or a digits-only value read the other way).</summary>
+    public const string InUseOtherFormat = "InUseOtherFormat";
+
+    /// <summary>The object already holds the value, or a value with a shared key ({0} the stored value): nothing is written.</summary>
+    public const string AlreadyHolds = "AlreadyHolds";
+
+    /// <summary>The value is added next to the values the object holds (the attribute keeps them).</summary>
+    public const string SecondValue = "SecondValue";
+
+    /// <summary>The stored value a rewrite swaps is gone: it changed since the source read it.</summary>
+    public const string Changed = "Changed";
 }
 
 /// <summary>One step for one object. Steps of an object run sequentially in list order.</summary>

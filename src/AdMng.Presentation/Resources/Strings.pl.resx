@@ -1561,6 +1561,36 @@ Profil: {2}</value>
   <data name="Issue.UnknownAttribute" xml:space="preserve">
     <value>„{0}” nie jest prawidłowym atrybutem tego obiektu.</value>
   </data>
+  <data name="Issue.InUse" xml:space="preserve">
+    <value>Ta wartość jest już przypisana do: {0} ({1}), zapisana jako {2}.</value>
+  </data>
+  <data name="Issue.InUseOtherFormat" xml:space="preserve">
+    <value>Ta wartość pasuje do obiektu {0} ({1}) w innym formacie: zapisana jako {2} ({3}).</value>
+  </data>
+  <data name="Issue.AlreadyHolds" xml:space="preserve">
+    <value>Obiekt ma już tę wartość, zapisaną jako {0}.</value>
+  </data>
+  <data name="Issue.SecondValue" xml:space="preserve">
+    <value>Atrybut „{0}” zachowuje pozostałe wartości – nowa wartość zostaje dodana jako kolejna.</value>
+  </data>
+  <data name="Issue.Changed" xml:space="preserve">
+    <value>Zapisana wartość atrybutu „{0}” zmieniła się od jej odczytu – wróć i odczytaj ją ponownie.</value>
+  </data>
+  <data name="Issue.CardTypedByHand" xml:space="preserve">
+    <value>Wpisano ręcznie – sprawdź numer.</value>
+  </data>
+  <data name="Issue.CardReplaced" xml:space="preserve">
+    <value>Zastąpiono – inny skan w tym przejściu został zastąpiony.</value>
+  </data>
+  <data name="Issue.CardMoved" xml:space="preserve">
+    <value>Przeniesiono od innej osoby w tym przejściu.</value>
+  </data>
+  <data name="Issue.CardDigitsOnly" xml:space="preserve">
+    <value>Same cyfry – sprawdź, czy czytnik wysyła zapis szesnastkowy.</value>
+  </data>
+  <data name="Issue.CardUnusualLength" xml:space="preserve">
+    <value>Nietypowa długość – to nie jest długość UID karty MIFARE.</value>
+  </data>
   <data name="List.Empty" xml:space="preserve">
     <value>Brak elementów do pokazania w tym widoku.</value>
   </data>

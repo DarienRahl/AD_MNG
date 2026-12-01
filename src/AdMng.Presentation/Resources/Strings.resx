@@ -1561,6 +1561,36 @@ Profile: {2}</value>
   <data name="Issue.UnknownAttribute" xml:space="preserve">
     <value>'{0}' is not a valid attribute for this object.</value>
   </data>
+  <data name="Issue.InUse" xml:space="preserve">
+    <value>The value is already assigned to {0} ({1}), stored as {2}.</value>
+  </data>
+  <data name="Issue.InUseOtherFormat" xml:space="preserve">
+    <value>The value matches {0} ({1}) in another format: stored as {2} ({3}).</value>
+  </data>
+  <data name="Issue.AlreadyHolds" xml:space="preserve">
+    <value>The object already holds this value, stored as {0}.</value>
+  </data>
+  <data name="Issue.SecondValue" xml:space="preserve">
+    <value>'{0}' keeps its other values – the new value is added as another one.</value>
+  </data>
+  <data name="Issue.Changed" xml:space="preserve">
+    <value>The stored value of '{0}' changed since it was read – go back and read it again.</value>
+  </data>
+  <data name="Issue.CardTypedByHand" xml:space="preserve">
+    <value>Typed by hand – check the number.</value>
+  </data>
+  <data name="Issue.CardReplaced" xml:space="preserve">
+    <value>Replaced – another scan of this walk was replaced.</value>
+  </data>
+  <data name="Issue.CardMoved" xml:space="preserve">
+    <value>Moved here from another person of this walk.</value>
+  </data>
+  <data name="Issue.CardDigitsOnly" xml:space="preserve">
+    <value>Digits only – check that the reader sends hex.</value>
+  </data>
+  <data name="Issue.CardUnusualLength" xml:space="preserve">
+    <value>Unusual length – not a MIFARE UID length.</value>
+  </data>
   <data name="List.Empty" xml:space="preserve">
     <value>There are no items to show in this view.</value>
   </data>

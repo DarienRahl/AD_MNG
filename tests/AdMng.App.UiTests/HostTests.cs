@@ -76,6 +76,8 @@ public sealed class HostTests
         Assert.NotNull(services.GetRequiredService<ICsvImportPlanner>());
         Assert.NotNull(services.GetRequiredService<Core.Batch.Creation.IBulkCreatePlanner>());
         Assert.Same(services.GetRequiredService<Core.Batch.Creation.IBulkCreatePlanner>(), services.GetRequiredService<Presentation.BatchEditing.BatchEngines>().BulkCreate);
+        Assert.IsType<ValueAssignmentPlanner>(services.GetRequiredService<IValueAssignmentPlanner>());
+        Assert.Same(services.GetRequiredService<IValueAssignmentPlanner>(), services.GetRequiredService<Presentation.BatchEditing.BatchEngines>().ValueAssignment);
         Assert.NotNull(services.GetRequiredService<ICsvCodec>());
         Assert.IsType<FakeDirectoryConnector>(services.GetRequiredService<IDirectoryConnector>());
 

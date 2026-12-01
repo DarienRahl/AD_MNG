@@ -348,4 +348,20 @@ public class CsvImportPlannerTests
 
         await Assert.ThrowsAsync<ArgumentException>(() => PlanAsync(table, Mapping("login", Attr.SamAccountName, ("a", Attr.Title), ("b", "TITLE"))));
     }
+
+    [Fact]
+    public async Task APrintableStringValue_OutsideTheStrictSet_ButAscii_IsStillAccepted()
+    {
+        // The card walk checks PrintableString strictly (ValueRules, docs/dev/phase3-card-assignment.md D11);
+        // PlanValidation keeps its ASCII check for CSV import, batch edit and ChangePlanner.
+        var builder = new FakeDirectoryBuilder(timeProvider: _time, schema: FakeSchema.Create(cards: true));
+        builder.AddSampleCompany();
+        var table = Table("login;serial\njan.kowalski;AB_12*\n");
+
+        var plan = await new CsvImportPlanner(_time).PlanAsync(builder.Session, table, Mapping("login", Attr.SamAccountName, ("serial", Attr.SerialNumber)), null, null, Ct);
+
+        var jan = Assert.Single(plan.Objects);
+        Assert.False(jan.HasErrors);
+        Assert.Equal(["AB_12*"], Change(jan, Attr.SerialNumber).NewValues);
+    }
 }

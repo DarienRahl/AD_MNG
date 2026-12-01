@@ -10,7 +10,8 @@ namespace AdMng.Presentation.BatchEditing;
 /// The Core engines used by the batch editor, CSV import and password reset (parameter object, singleton).
 /// The default AdMng.Core implementations are registered by <see cref="ServiceCollectionExtensions.AddAdMngPresentation"/>
 /// unless the host registered its own. Without <paramref name="bulkCreate"/> (hosts and tests from before the bulk creation
-/// wizard) the default <see cref="BulkCreatePlanner"/> with a new generator and the system clock is used.
+/// wizard) the default <see cref="BulkCreatePlanner"/> with a new generator and the system clock is used; without
+/// <paramref name="valueAssignment"/> the default <see cref="ValueAssignmentPlanner"/> on the system clock.
 /// </summary>
 public sealed class BatchEngines(
     IChangePlanner planner,
@@ -20,7 +21,8 @@ public sealed class BatchEngines(
     ICsvCodec csv,
     ITemplateEngine templates,
     BatchReportExporter reports,
-    IBulkCreatePlanner? bulkCreate = null)
+    IBulkCreatePlanner? bulkCreate = null,
+    IValueAssignmentPlanner? valueAssignment = null)
 {
     public IChangePlanner Planner { get; } = planner ?? throw new ArgumentNullException(nameof(planner));
 
@@ -38,4 +40,7 @@ public sealed class BatchEngines(
 
     /// <summary>The planner of the bulk creation wizard (docs/dev/phase3-bulk-create.md 2.5).</summary>
     public IBulkCreatePlanner BulkCreate { get; } = bulkCreate ?? new BulkCreatePlanner(new PasswordGenerator(), TimeProvider.System);
+
+    /// <summary>The "one value per object" planner of the card walk (docs/dev/phase3-card-assignment.md D13).</summary>
+    public IValueAssignmentPlanner ValueAssignment { get; } = valueAssignment ?? new ValueAssignmentPlanner(TimeProvider.System);
 }

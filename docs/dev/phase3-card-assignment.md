@@ -1,8 +1,9 @@
 # Phase 3 – assigning RFID cards to users (design)
 
-State: **planned**, not built. Written on 2026-11-30 against 0.16.1 (`55290cdf`) and revised the same day after two
-reviews (section 9 says what was changed and what was not). Nothing in this note has been seen on a screen or tried with
-a reader yet. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
+State: **planned**; unit 1 (Core) built on 2026-12-01, units 2–5 not yet. Written on 2026-11-30 against 0.16.1
+(`55290cdf`) and revised the same day after two reviews (section 9 says what was changed and what was not). Nothing in
+this note has been seen on a screen or tried with a reader yet. Where unit 1 had to choose something the note leaves open,
+the decision ends with an *As built (unit 1)* line. It belongs to phase 3 (*Bulk editing v2*: wizards over many objects, README roadmap). Phase 3 already has
 [phase3-bulk-create.md](phase3-bulk-create.md), so this note is named the same way. The letter K is taken by computers
 and GPOs, so the note does not use it.
 
@@ -232,6 +233,13 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
     settings, or set Remove prefix*.
   - A line of 8 or 14 bytes gives *This looks like two cards joined – does the reader send a line end?*
 
+- *As built (unit 1):* `CardLineChecks.Check(lines, encoding, hexConfirmed)` checks the last line against the earlier
+  ones. "In a row" counts accepted lines only (a rejected line between them does not break the row). The repeated
+  prefix or suffix compares the last two lines rejected for an invalid character; `ForeignAffixes` takes the leading and
+  trailing runs of characters that are no digit of the encoding (and, in hex, no separator), which the check scan reuses
+  for *Remove prefix*. Mixed lengths are reported once, when the accepted lengths first differ (any two lengths, not only
+  4 and 7). The joined-cards finding comes for a line of 8 or 14 bytes, accepted or not.
+
 **D7. UID parsing** (`CardUidParser`, Core, pure). The operator picks what the reader sends: **Hex** (the default) or
 **Decimal**. An optional fixed prefix and suffix can be removed; they are exact text, and a line without them is rejected.
 - **Hex.** The parser removes the separators space, `:` and `-`, then requires 1–20 hex digits (case ignored). An odd
@@ -250,6 +258,12 @@ selected row (ObjectListView.xaml.cs:237), and type-ahead moves the selection fi
 - In Decimal mode a line with A–F is rejected, and the note offers *Read input as hex*.
 - **Not parsed in v1:** Wiegand facility code + card number formats. For those the operator uses the output *As sent*
   (D8).
+
+- *As built (unit 1):* hex lines of 21–28 digits are read only to name their byte count (14 bytes gets the joined
+  hint, D6) and are never accepted; more than 28 digits is *too many digits*. The 9- or 10-digit decimal hint applies
+  while *Accept other lengths* is off; with it on, such a line is an ordinary 5-byte value marked *Unusual length* and
+  *Digits only*. Decimal input takes digits only (no separators, nothing trimmed). `CardInputFormat` also carries a byte
+  order, used by the typed entry of D4 ("Decimal … in either byte order"); the reader's own input stays *As read*.
 
 **D8. Output formats and the settings pane** (`CardUidFormatter`, Core, pure). The output settings are:
 - **Encoding:** hex upper (the default), hex lower, decimal, or *As sent*.
@@ -285,6 +299,11 @@ The examples below assume the reader sends hex in card order.
 - **After Apply** every scanned row is re-rendered (rows keep their bytes and raw text) and checked again against the
   in-memory index (D12). There is no directory traffic unless the attribute changed (D9).
 
+- *As built (unit 1):* `CardUidFormatter.TryFormat(uid, format)` writes hex and decimal and returns false when a fixed
+  width is exceeded; *As sent* goes through the overload `TryFormat(uid, sentText, format)`, which returns the text after
+  the prefix and suffix are removed. The full width of other lengths is the digit count of their largest value (13 for 5
+  bytes).
+
 **D9. Attribute choice (schema-driven).** The list is built from `ISchemaCatalog.GetAllowedAttributes` over the class
 chains of the selected kinds (`AttributeOption.ClassesOf`).
 - **It keeps** attributes with a string syntax (Unicode, CaseIgnore, CaseExact, Printable, IA5, and NumericString while
@@ -310,6 +329,11 @@ chains of the selected kinds (`AttributeOption.ClassesOf`).
   and the latest read wins.
 - New: `Attr.SerialNumber`, and a `DisplayNames.CommonAttributes` fallback (*Serial number* / *Numer seryjny*). The lab
   has no display specifier for `serialNumber`.
+
+- *As built (unit 1):* only `Attr.SerialNumber` is Core; the picker, the groups and the `DisplayNames` fallback are
+  unit 2. The Samba lab gives `serialNumber` as PrintableString (2.5.5.5, oMSyntax 19), multi-valued, 1..64, allowed
+  through `person` (and `device`, `server`), searchFlags 0 (`IsIndexed` false), no `attributeSecurityGUID`
+  (`PropertySetGuid` none) and not in the GC (`SchemaTests`).
 
 **D10. What a card does to the person's values.** There is no window-wide Add/Replace switch; each row decides. "The same
 card" means the same UID in any format (D12).
@@ -338,6 +362,10 @@ unverified claim that AD rejects such values (section 6). Card values in hex or 
 and `-`, are always in the strict set, so the rule matters only for *As sent*. Example: with `employeeID` (upper bound
 16) the 7-byte UID in decimal at full width (17 digits) or reversed is rejected, with the note *17 characters –
 employeeID takes at most 16; choose hex or another attribute*.
+
+- *As built (unit 1):* `ValueRules.Validate` returns a `ValueRuleResult` (error, length, bound, position of the first
+  character not allowed) and never the value. CaseIgnore and CaseExact strings follow the Unicode rule (no control
+  characters); other syntaxes have no rules there. `AttributeFormatter` calls `ValueRules.IsPrintableStringCharacter`.
 
 **D12. Duplicate check: an in-memory index of the cards already assigned.** The plan is the final word (rule 5).
 - **One read.** A paged subtree search from `DefaultNamingContext` on the window's session (rule 4) with
@@ -384,6 +412,14 @@ employeeID takes at most 16; choose hex or another attribute*.
     cards at plan time meant 84 searches (`LookupBatchSize` 50, PlanValidation.cs:18) for every Preview and Retry; and it
     still missed other separators and dropped leading zeros.
   - Searching the other candidate attributes too.
+
+- *As built (unit 1):* `CardHolderIndex.ReadAsync(session, attribute, progress, token)` is the one read (progress every
+  100 holders and at the end). The index and the planner share one key definition, `CardUidKeyer`: a reading's bytes as
+  upper-case hex, so the bytes a reader sent look a stored value up directly. A stored value with no hex or decimal reading
+  (written *As sent*) gets one key of its text with the separators removed and case ignored (reading `text`), so equal
+  *As sent* values are still found. `Find(uid)` looks up the bytes; `FindValue(value)` every reading of a value. The lab
+  found that Samba matches `serialNumber` case-exactly (an upper-case filter does not find a lower-case value), which
+  nothing here relies on.
 
 **D13. The change plan: a new Core planner, `IValueAssignmentPlanner`.** The planner takes "one value per object".
 
@@ -461,6 +497,28 @@ public interface IValueAssignmentPlanner
   - Calling `IChangePlanner` once per person and merging the plans. That loses the batch-wide checks.
   - A list of equivalent strings per assignment (the first draft). It fed only the uniqueness search, and not the
     planner's own check of what the person already holds.
+
+- *As built (unit 1):*
+  - Without `Uniqueness` the "already holds" check uses an `ExactValueKeyer` of the attribute's matching rule
+    (case-exact for CaseExactString, case-insensitive otherwise). The uniqueness check also needs
+    `PlanningOptions.CheckUniqueness` on.
+  - `InUse` when some shared key has the same reading on both sides, otherwise `InUseOtherFormat`. The reading argument
+    is the stored value's reading of the best pair: the same reading first, then the most natural reading of the assigned
+    value (the keyer's order: hex, hex reversed, decimal, decimal reversed), then of the stored one. Arguments: name, DN,
+    stored value (`SecretAttributes.Mask` for a secret attribute), reading token (`hex`, `decimal-reversed`, `exact`,
+    `text`). Unit 2 localizes the token in the preview text; until then `Issue.InUseOtherFormat` shows it raw.
+  - Assignments that write nothing (already holds, errors) are counted neither for `DuplicateInBatch` nor for `InUse`.
+  - `AlreadyHolds` is an object-level `Info` with the stored value as its argument; the object's `NoChange` note is left
+    out. A Rewrite whose `RewriteOf` is gone while the card is still stored in another format is `AlreadyHolds` (the
+    first rule), not `Changed`.
+  - An issue that `ValueRules` and `PlanValidation` both report (same severity, code and attribute, e.g. `TooLong`) is
+    kept once, with the first text. The walk's warning codes are object-level warnings without an attribute; *2 cards* is
+    the planner's own `SecondValue`, so the walk sends no code for it.
+  - A GUID not found keeps the walk's DN on its row. The `Issue.<Code>` texts of the new codes (both languages) are in
+    unit 1 already, because `LocalizationTests` requires a text for every `IssueCodes` constant; `CardIssueCodes.All` was
+    added to the same test.
+  - `FakeSchema.Create(…, caseExactSerialNumber: true)` gives `serialNumber` the CaseExactString syntax, the fake's only
+    lever for case-exact matching.
 
 **D14. Execution, audit, undo, close, session end.** Through the batch editor unchanged: `Coordinator.ExecutePlanAsync(
 plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
@@ -638,6 +696,10 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   record `IsIndexed` and `PropertySetGuid`. Write a `serialNumber` in lower case; the presence search under
   `(objectCategory=person)` finds it; record the equality-match case behaviour in the as-built part; clean up. A planner
   round trip with undo.
+  *As built (unit 1):* `SchemaTests.SerialNumber_IsAMultiValuedPrintableString_AllowedOnUsers` and
+  `CardAssignmentLabTests` (random card values per run). Recorded: `IsIndexed` false, `PropertySetGuid` none, not in the
+  GC; Samba matches `serialNumber` case-exactly. The planner round trip finds another user's card stored in lower case
+  with dashes as `InUse`, writes, sees the reversed decimal of the written card as `AlreadyHolds`, and undoes.
 - **Presentation (Linux).** `CardAssignmentViewModelTests` with the fake directory and a fake `IScanFeedback`:
   - list order kept; reading with Stop and Retry; scans rejected while reading;
   - a scan assigns and moves on, with the Last line and the accepted tone;
