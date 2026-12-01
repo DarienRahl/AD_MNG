@@ -368,6 +368,16 @@ Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL, „Kopiuj użytkownika
       <br><sub><b>AdMng Watchdog</b> – co się zmieniło, kto i skąd</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Usługi kluczy publicznych – zdrowie PKI lasu" src="docs/assets/screenshots/36-pki-overview.png">
+      <br><sub><b>Usługi certyfikatów (AD CS)</b> – certyfikaty urzędów, lokalizacje AIA i CDP oraz listy CRL z terminami, tylko do odczytu</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img alt="Okno PowerShell – polecenia odczytu AD Managera" src="docs/assets/screenshots/44-powershell.png">
+      <br><sub><b>Okno PowerShell</b> – polecenia odczytu AD Managera w sesji okna, wyniki z łączami do obiektów</sub>
+    </td>
+  </tr>
 </table>
 
 <sub>Interfejs w wersji angielskiej na przykładowej firmie z testów (polskie nazwiska i dane). Więcej zrzutów – karty

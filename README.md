@@ -370,6 +370,16 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
       <br><sub><b>AdMng Watchdog</b> – what changed, who and from where</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Public Key Services – health of the forest's PKI" src="docs/assets/screenshots/36-pki-overview.png">
+      <br><sub><b>Certificate Services (AD CS)</b> – CA certificates, AIA and CDP locations and CRLs with their dates, read-only</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img alt="PowerShell window – AD Manager's read commands" src="docs/assets/screenshots/44-powershell.png">
+      <br><sub><b>PowerShell window</b> – AD Manager's read commands over the window's session, results linked to the objects</sub>
+    </td>
+  </tr>
 </table>
 
 <sub>English UI over the sample company from the tests (Polish names and data). More pictures – properties, logon
