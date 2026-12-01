@@ -36,6 +36,11 @@ public sealed class CardBatchEditorTests
         operation.Kind == FakeOperationKind.Search
         && operation.Search!.Filter.Contains("objectGUID", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The planner's uniqueness search: the people holding the attribute (D13).</summary>
+    private static bool IsUniquenessSearch(FakeOperation operation) =>
+        operation.Kind == FakeOperationKind.Search
+        && operation.Search!.Filter.Contains("(serialNumber=*)", StringComparison.OrdinalIgnoreCase);
+
     // ---- The mode ----------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -137,6 +142,42 @@ public sealed class CardBatchEditorTests
     }
 
     [Fact]
+    public async Task UndoOfTheUndo_PutsTheCardBack_AndItCountsAsWrittenAgain()
+    {
+        using var c = await CardEditorHarness.CreateAsync();
+        var editor = c.Editor;
+        c.Scan(CardA);
+        await editor.PreviewCommand.ExecuteAsync(null);
+        await editor.ExecuteCommand.ExecuteAsync(null);
+        Assert.Null(await c.DiscardQuestionAsync());
+
+        // The undo takes the card out: it is a card not written again.
+        editor.UndoCommand.Execute(null);
+        await editor.ExecuteCommand.ExecuteAsync(null);
+        Assert.Empty(c.Harness.Values(c.Company.JanKowalski, Attr.SerialNumber));
+        Assert.Equal("Discard 1 scanned card that was not written?", await c.DiscardQuestionAsync());
+        Assert.True(editor.ExportCardListCommand.CanExecute(null));
+
+        // The undo of that undo writes it again (the rollback keeps the row): it is written, so nothing is asked or exported.
+        editor.UndoCommand.Execute(null);
+        Assert.True(editor.IsRollbackPreview);
+        Assert.Equal(1, Assert.Single(editor.PreviewObjects).Plan.SourceRow);
+        await editor.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, editor.Result!.SucceededCount);
+        Assert.Equal([CardA], c.Harness.Values(c.Company.JanKowalski, Attr.SerialNumber));
+        Assert.Null(await c.DiscardQuestionAsync());
+        Assert.False(editor.ExportCardListCommand.CanExecute(null));
+
+        // Back drops the written scan: Jan has the card (D14).
+        editor.BackToEditCommand.Execute(null);
+        await c.ReadAgainAsync();
+        Assert.False(c.Jan.HasScan);
+        Assert.Equal(CardRowState.HasCard, c.Jan.State);
+        Assert.Equal([CardA], c.Jan.CurrentValues);
+    }
+
+    [Fact]
     public async Task RetryFailed_PlansOnlyTheFailedRows_BySourceRow()
     {
         using var c = await CardEditorHarness.CreateAsync();
@@ -151,6 +192,7 @@ public sealed class CardBatchEditorTests
         Assert.Same(editor.RetryFailedCommand, editor.Status.Current.Action?.Command);
 
         // The retry checks the one failed row again – fresh values, the uniqueness search again – and says so in the line.
+        var uniquenessSearches = c.Session.Operations.Count(IsUniquenessSearch);
         Task retry;
         using (var held = new HeldDirectoryCall(c.Session, IsPlanLookup))
         {
@@ -162,6 +204,7 @@ public sealed class CardBatchEditorTests
             await retry.WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
         }
 
+        Assert.Equal(uniquenessSearches + 1, c.Session.Operations.Count(IsUniquenessSearch));
         Assert.Equal(BatchEditorStep.Preview, editor.Step);
         var only = Assert.Single(editor.PreviewObjects);
         Assert.Equal(2, only.Plan.SourceRow);
@@ -171,6 +214,56 @@ public sealed class CardBatchEditorTests
         Assert.Equal(1, editor.Result!.SucceededCount);
         Assert.Equal([CardB], c.Harness.Values(c.Company.LukaszWisniewski, Attr.SerialNumber));
         Assert.Null(await c.DiscardQuestionAsync());
+    }
+
+    [Fact]
+    public async Task ExportTheList_AnnouncesItsState_DuringAndAfterAPartlyFailedExecution()
+    {
+        // A bound button follows CanExecuteChanged only: the state it was last told must be the command's state.
+        using var c = await CardEditorHarness.CreateAsync();
+        var editor = c.Editor;
+        var export = editor.ExportCardListCommand;
+        await c.Harness.Settings.UpdateAsync(s => s.BatchMaxParallelism = 1, TestContext.Current.CancellationToken);
+        c.Scan(CardA);
+        c.Scan(CardB);
+        await editor.PreviewCommand.ExecuteAsync(null);
+        var announced = export.CanExecute(null);
+        export.CanExecuteChanged += (_, _) => announced = export.CanExecute(null);
+        Assert.True(announced);
+        c.Session.FailNext(FakeOperationKind.Modify, c.Company.LukaszWisniewski, DirectoryErrorKind.AccessDenied);
+        using var held = new SemaphoreSlim(0);
+        using var release = new ManualResetEventSlim();
+        var hold = 1;
+        c.Session.BeforeOperation = operation =>
+        {
+            if (operation.IsWrite && Interlocked.Exchange(ref hold, 0) == 1)
+            {
+                held.Release();
+                release.Wait(TestContext.Current.CancellationToken);
+            }
+        };
+        Task execution;
+        try
+        {
+            execution = editor.ExecuteCommand.ExecuteAsync(null);
+            Assert.True(await held.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+
+            // Both cards are being written: nothing to export, and the button was told so.
+            Assert.False(export.CanExecute(null));
+            Assert.False(announced);
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        await execution.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        c.Session.BeforeOperation = null;
+
+        // Łukasz's card failed: it can be exported, and the button was told so after the run.
+        Assert.Equal(1, editor.Result!.FailedCount);
+        Assert.True(export.CanExecute(null));
+        Assert.True(announced);
     }
 
     [Fact]
@@ -222,9 +315,14 @@ public sealed class CardBatchEditorTests
         c.Scan(CardA);
         await editor.PreviewCommand.ExecuteAsync(null);
         var reads = c.Session.Operations.Count(IsPeopleRead);
+        var read = editor.SourceRead;
 
         editor.BackToEditCommand.Execute(null);
 
+        // A read of the people would start at once (its values are unknown until it ends) and reach the directory only on
+        // another thread: the walk still trusts its values, and the window's source read is the one before.
+        Assert.True(c.Walk.ArePeopleRead);
+        Assert.Same(read, editor.SourceRead);
         Assert.Equal(reads, c.Session.Operations.Count(IsPeopleRead));
         Assert.Equal(CardA, c.Jan.Scan?.Value);
         Assert.Equal("Last: 04A1B2C3 → Jan Kowalski (1 of 4)", c.Walk.LastText);

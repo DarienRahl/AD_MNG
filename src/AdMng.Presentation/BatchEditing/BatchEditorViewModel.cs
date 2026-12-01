@@ -645,10 +645,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             }
         }
 
-        // Cards mode: the cards of the objects this run executes are being written (the close question leaves them out, D14).
+        // Cards mode: the cards of the objects this run executes are being written (the close question and the export leave
+        // them out, D14). Export the list… is told each time the set changes: a bound button follows CanExecuteChanged only.
         if (IsCardsMode && _planSource == PlanSource.Cards)
         {
             _cardsInFlight.UnionWith(plan.Objects.Where(o => !o.HasErrors && !o.IsNoOp).Select(o => o.SourceRow).OfType<int>());
+            ExportCardListCommand.NotifyCanExecuteChanged();
         }
 
         try
@@ -661,7 +663,13 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         }
         finally
         {
-            _cardsInFlight.Clear();
+            // The cards the run did not write (failed, stopped) are cards not written again - after ShowResults, which ran
+            // with them still in flight. (Dispose cleared the set already when the window was closed meanwhile.)
+            if (_cardsInFlight.Count > 0)
+            {
+                _cardsInFlight.Clear();
+                ExportCardListCommand.NotifyCanExecuteChanged();
+            }
         }
     }
 
@@ -1329,10 +1337,19 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             var done = result.Objects
                 .Where(o => o.Status is ObjectResultStatus.Succeeded or ObjectResultStatus.PartiallySucceeded)
                 .Select(o => o.Plan.SourceRow)
-                .OfType<int>();
+                .OfType<int>()
+                .Distinct();
             if (_planSource == PlanSource.Rollback)
             {
-                _cardsWritten.ExceptWith(done);
+                // An undo inverts what the previous result changed - only its rows are in the plan: an undo of a write takes
+                // the card back, an undo of that undo writes it again (RollbackPlanner keeps SourceRow).
+                foreach (var row in done)
+                {
+                    if (!_cardsWritten.Remove(row))
+                    {
+                        _cardsWritten.Add(row);
+                    }
+                }
             }
             else
             {

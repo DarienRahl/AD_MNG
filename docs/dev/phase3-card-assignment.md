@@ -80,7 +80,7 @@ source needs state per window, the window creates it from the factory and dispos
   close answers.
 
 *As built (unit 2a):* `CardServices` holds `Feedback` only; `SilentScanFeedback` plays nothing (tests, hosts without
-sound). Its App registration (unit 4) and the factory argument (unit 3) are not built yet.
+sound). Its App registration (unit 4) is not built yet; the factory argument came with unit 3 (below).
 
 *As built (unit 3):* `BatchEditorRequest.Cards` (a `CardAssignmentRequest`) opens `BatchSourceMode.Cards`; it wins over
 `TargetDns` and `Operations` (both ignored, as in create mode), and `Create` wins over it. `DialogViewModelFactory` takes
@@ -708,7 +708,8 @@ public interface IValueAssignmentPlanner
   - `FakeSchema.Create(…, caseExactSerialNumber: true)` gives `serialNumber` the CaseExactString syntax, the fake's only
     lever for case-exact matching.
 - *As built (unit 2a):* `SourceRow` is the row's `Number` (1-based, like `ObjectPlan.SourceRow` and the bulk planner;
-  the preview shows *#N* and hides 0); unit 3's *Retry failed* maps it back with `Number − 1`.
+  the preview shows *#N* and hides 0); unit 3's *Retry failed*, the close question and Back match it to the row's `Number`
+  (`ValueAssignment.SourceRow` = `ObjectPlan.SourceRow`).
 
 **D14. Execution, audit, undo, close, session end.** Through the batch editor unchanged: `Coordinator.ExecutePlanAsync(
 plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
@@ -745,16 +746,21 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
     was written; a cancelled save keeps it open.
   - **What counts as not written.** The walk's `CardsToWrite`: a card of this walk on a person found and not skipped, unless
     the person already holds it. The batch editor takes out the rows an execution of this window wrote (`SourceRow` of a
-    succeeded or partly succeeded object; a succeeded undo puts them back) and the rows of the plan being executed. So
+    succeeded or partly succeeded object; a succeeded undo puts them back, an undo of that undo takes them out again –
+    fix round 1) and the rows of the plan being executed. So
     during an execution the question asks only about the cards outside its plan: *Close and continue in the background*
     writes the others, and *Stop and close* leaves the cards it did not reach unwritten without the question – the D-A
-    question named the run, and the stop is that answer.
+    question named the run, and the stop is that answer. An undo has no rows in flight: until it ends its rows count as
+    before it, so *Close and continue in the background* during an undo lets it take cards back without asking about them
+    (the D-A question named the undo, and continuing it is that answer), and during an undo of an undo the question still
+    counts the cards it writes again.
   - **The session ended during *Apply* of another attribute.** The walk keeps the attribute whose values the rows hold
     (set when a read of the people ends). While it is not `Attribute`, *Already holds* is not trusted: the question counts
     those cards, and the export lists them. The export has no column that depends on the values (no current values, state,
     *Keep the old card too* or markers), so nothing in it is judged against the old attribute.
   - ***Export the list…*** is a command of the batch editor (`ExportCardListCommand`). It is enabled whenever there are cards
-    not written, not only after the session ended. The file has the people list's own headers *Person* and *Logon name* and
+    not written, not only after the session ended, and it is told whenever that changes – also when an execution starts and
+    when it ends, after its results (fix round 1). The file has the people list's own headers *Person* and *Logon name* and
     *Card (serialNumber)* (`Cards.ExportColumnCard`, with the walk's attribute). Each row has the name, the login and the
     value as the walk would write it. The file name is `cards-yyyyMMdd-HHmm.csv`, and formulas are protected as in every
     export. The save dialog has room for its title only, so the note that the file holds card values follows in the
@@ -762,7 +768,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   - **Back after an execution.** The walk's `DropWrittenCards` removes the scans of the written rows, the steps of *Undo
     last scan* that touched them, and the Replace question, the *Move it here* offer and the late-conflict notes about
     them. Then `ReadAgainAsync()` runs. Back from a preview with no execution since reads nothing. After the session ended,
-    Back changes no row, and the written rows stay out of the question and the export.
+    Back changes no row, and the written rows stay out of the question and the export. The repeated-read memory is kept:
+    the last card read, written or not, is still dropped quietly when it is read again before another card.
 
 **D15. Status line and announcements (V2).** The window keeps its one line.
 - **The hosted source owns `Status`** (a `PageStatusHolder`). It is `SourceStatus`, and it is in front while Edit is
