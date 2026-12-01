@@ -22,10 +22,11 @@ namespace AdMng.Directory.IntegrationTests.Unit;
 public sealed class OpenLdapRestartTests
 {
     [Fact]
-    public async Task TheConnectionFactory_SwitchesTheOptionOnBeforeItCreatesAConnection()
+    public async Task TheConnectionFactory_SwitchesTheOptionOnForTheProcess()
     {
         if (OperatingSystem.IsWindows())
         {
+            Assert.Skip("Windows does not use libldap.");
             return;
         }
 
