@@ -74,11 +74,12 @@ public sealed class KeyboardLineClassifierTests
     [Fact]
     public void Classify_TextThatDidNotComeKeyByKey_IsTyped()
     {
-        // A pasted or composed line has fewer timestamps than characters: it was not read key by key.
+        // A pasted, composed or corrected line has a timestamp count other than its character count: not read key by key.
         var classifier = new KeyboardLineClassifier();
 
         Assert.Equal(KeyLineKind.Typed, classifier.Classify("04A1B2C3", Even(4, 5)));
         Assert.Equal(KeyLineKind.Typed, classifier.Classify("04A1B2C3", KeyTiming.None));
+        Assert.Equal(KeyLineKind.Typed, classifier.Classify("04A1", Even(6, 10)));
     }
 
     [Fact]

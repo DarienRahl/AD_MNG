@@ -142,7 +142,10 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   differs from the new value: its state follows the check and the card column shows *stored → new*. After an *Apply*
   that renders the card as the stored text, or values read again that hold it, `StoreInChosenFormat` reads false and the
   row is *Already holds* with no rewrite of a value into itself (the choice is kept for a later format; set where it does
-  not apply, it is ignored). The card column of an *Already holds* row shows the stored value. A person who cannot be
+  not apply, it is ignored). `KeepOldCard` follows the same rule with `CanKeepOldCard` (a multi-valued attribute with
+  other values), so no Add is sent where no toggle shows it. `StoredAs` prefers a stored copy that already is the value,
+  so a person who holds the card twice, once in the chosen format, is *Already holds* with no rewrite that would store the
+  value twice. The card column of an *Already holds* row shows the stored value. A person who cannot be
   read is `Skipped` with the pill word *Not found* (no ninth state). `Assign` resets the two row actions and an earlier
   *Skip*; *Skip* keeps the card for `Unskip`. The row raises a change of every choice (`KeepOldCard`,
   `StoreInChosenFormat`, `Skipped`, `Replaced`, `MovedFrom`, `IsMissing`) with its derived texts. *Replaces 0A0B0C0D*
@@ -152,7 +155,9 @@ sound). Its App registration (unit 4) and the factory argument (unit 3) are not 
   *Waiting*. `CardScan` keeps the raw line, the bytes (none for *As sent*) and the value; `Rerender` changes the value
   only, and `Capture`/`Restore` are the snapshots of *Undo last scan*. `Restore` puts the `Check` back as captured, so a
   snapshot taken while the index was still read says *Checking…*: unit 2b's *Undo last scan* checks the restored card
-  against the index again.
+  against the index again. `Restore` also puts the value back as captured, so unit 2b re-renders the restored scan from
+  its bytes (or raw text) in the current output format: an *Apply* between the scan and the Undo re-rendered every other
+  row (U2b test: scan, *Replace*, *Apply* a new format, Undo – the value is in the new format).
 
 **D4. Reader input now: keyboard emulation.** The TWN4 types the UID and a line end into whatever has the keyboard focus.
 - **One input hook.** `CardScanGuard` (App, D5) sees all keyboard input of the process through
@@ -571,6 +576,8 @@ public interface IValueAssignmentPlanner
     added to the same test.
   - `FakeSchema.Create(…, caseExactSerialNumber: true)` gives `serialNumber` the CaseExactString syntax, the fake's only
     lever for case-exact matching.
+- *As built (unit 2a):* `SourceRow` is the row's `Number` (1-based, like `ObjectPlan.SourceRow` and the bulk planner;
+  the preview shows *#N* and hides 0); unit 3's *Retry failed* maps it back with `Number − 1`.
 
 **D14. Execution, audit, undo, close, session end.** Through the batch editor unchanged: `Coordinator.ExecutePlanAsync(
 plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
@@ -607,6 +614,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   WPF raises no live-region event by itself, so the code-behind announces them as LogonHoursWindow.xaml.cs:65 does.
 - `PageStatusLog` carries keys, counts and codes only – **never a card value, a name or a window title** (rule 1).
 - Tests use `StatusRecorder`/`Said`, `HeldDirectoryCall` and `TestWindowHost` (`v2-status-controls.md`).
+- *As built (unit 2a):* `CardWalkText.Summary` names the needs-attention, replaced and skipped rows only when there are
+  any; the people, scanned and left counts always (*12 people: 7 cards scanned, 4 left* when nothing needs attention).
 
 **D16. Settings** (`CardAssignmentSettings` on `AppSettings`, with `Normalize()`, on the pattern of `ComparisonSettings`).
 - **What it keeps:**
@@ -624,7 +633,8 @@ plan, ChangeTitle, RequireSession(), …)` under `ExecutionStatus`.
   `TypedEncodingJsonConverter`).
   `Normalize`: the attribute must be an LDAP descriptor (else `serialNumber`), the prefix and suffix lose control
   characters and are cut at 16 characters, the fixed width and the gap (30–100 ms) are clamped. A test lists every
-  property, so nothing that holds scanned text can be added unseen.
+  property, so nothing that holds scanned text can be added unseen. `NeedsCheck` compares the fixed width only with the
+  fixed padding, the one padding that uses it.
 
 **D17. Card sources later: `ICardSource` (Core, no Windows types).** The view model reads every source in the same way.
 Keyboard emulation is a `KeyboardCardSource` (Presentation), fed by `SubmitLine` through a `Channel`.
@@ -715,8 +725,9 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   - whether `serialNumber` equality matching is case-sensitive on Windows AD (informational: nothing depends on it now);
   - the time of the assigned-card read on the largest domain available.
 - **`docs/releases/NEXT.md`.**
-  - A section *Nowe: Przypisywanie kart RFID*, with **Gdzie:** (Action menu and list context menu → *Przypisz karty…*)
-    and the abilities (unit 4).
+  - A section *Nowe: Przypisywanie kart RFID*, with **Gdzie:** (Action menu and list context menu → *Przypisz karty…*),
+    the abilities, and the *Serial number* name (D9: the attribute's name where the forest has no display specifier, and
+    the column chooser's fallback list) (unit 4).
   - *Znane ograniczenia* (unit 5): keyboard emulation only; the card window must be in front; scans into other
     applications cannot be stopped; the check covers one domain, persons and replication; digits-only values can match
     in two readings; no Wiegand formats; nothing seen with a real reader in CI.
@@ -787,8 +798,9 @@ public enum CardReadOrigin { KeyboardScan, KeyboardTyped, SmartCard, SerialPort 
   - the settings pane: draft, Apply with the count text, Cancel; a format change re-renders with no directory call
     (`HeldDirectoryCall` sees none); an attribute change reads again;
   - a stray-scan report gives the note and the tone and changes no row; the markers reach `WarningCodes`;
-  - the settings JSON holds no scanned text; the summary and its `PageStatusLog` hold no value, name or title
-    (`StatusRecorder`);
+  - the settings JSON holds no scanned text (unit 2b: the saved JSON after a walk and a check scan; unit 2a's
+    `TheSettingsFile_HoldsNoScannedText` checks only the property list); the summary and its `PageStatusLog` hold no
+    value, name or title (`StatusRecorder`);
   - the close question with unsaved scans; session ended keeps the rows and offers *Export the list…*.
 
   The batch editor in Cards mode: preview → execute → results → retry the failed rows (`HeldDirectoryCall`) → undo; D-A
@@ -857,7 +869,8 @@ the owner may change any of them.
 ## 8. Build plan
 
 Each unit ends with 0 warnings, green tests and `tools/release/release.sh check` passing. Nothing is user-visible before
-unit 4, which adds the menus and the palette entry and the first `NEXT.md` paragraph.
+unit 4, apart from the `serialNumber` name of D9 (as built, unit 2a); unit 4 adds the menus and the palette entry and the
+first `NEXT.md` paragraph.
 
 **Unit 1 – Core: card values, the assigned-card index and the per-object value planner.**
 - *Files:* `src/AdMng.Core/Cards/*`: `CardUid`, `CardUidParser` (4/7/10 rule, prefix and suffix), `CardInputFormat`,

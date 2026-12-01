@@ -23,7 +23,7 @@ public enum ValueAssignmentKind
 /// <param name="ObjectGuid">The object; a rename or move since it was read does not matter.</param>
 /// <param name="DistinguishedName">The DN when the value was chosen (shown when the object is not found).</param>
 /// <param name="Value">The value, written verbatim (no trimming).</param>
-/// <param name="SourceRow">The object's row in the source (the person's index in the walk).</param>
+/// <param name="SourceRow">The object's row in the source, 1-based like <see cref="ObjectPlan.SourceRow"/> (the person's number in the walk).</param>
 public sealed record ValueAssignment(Guid ObjectGuid, string DistinguishedName, string Value, int SourceRow)
 {
     public ValueAssignmentKind Kind { get; init; } = ValueAssignmentKind.Replace;

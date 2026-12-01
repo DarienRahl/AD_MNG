@@ -54,6 +54,23 @@ public sealed class CardAssignmentSettingsTests
     }
 
     [Fact]
+    public void AFixedWidth_AsksForTheCheck_OnlyWhileTheFixedPaddingIsChosen()
+    {
+        // The width is used only by the fixed padding (CardUidFormatter): changing it elsewhere changes no value.
+        var settings = new CardAssignmentSettings();
+        settings.Format.OutputEncoding = CardOutputEncoding.Decimal;
+        settings.Confirm();
+
+        settings.Format.FixedWidth = 12;
+        Assert.False(settings.NeedsCheck());
+
+        settings.Format.Padding = CardDecimalPadding.Fixed;
+        settings.Confirm();
+        settings.Format.FixedWidth = 14;
+        Assert.True(settings.NeedsCheck());
+    }
+
+    [Fact]
     public void ChoicesOutsideTheFormat_DoNotAskForTheCheck()
     {
         var settings = new CardAssignmentSettings();

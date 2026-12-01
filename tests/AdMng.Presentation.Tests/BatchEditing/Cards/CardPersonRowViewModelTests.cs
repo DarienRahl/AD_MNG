@@ -149,9 +149,23 @@ public sealed class CardPersonRowViewModelTests
         Assert.Equal(JanGuid, assignment.ObjectGuid);
         Assert.Equal(JanDn, assignment.DistinguishedName);
         Assert.Equal("04A1B2C3", assignment.Value);
-        Assert.Equal(2, assignment.SourceRow);
+        Assert.Equal(3, assignment.SourceRow);
         Assert.Equal(ValueAssignmentKind.Replace, assignment.Kind);
         Assert.Empty(assignment.WarningCodes);
+    }
+
+    [Fact]
+    public void TheSourceRow_IsTheNumberTheWalkShows_CountedFromOne()
+    {
+        // ObjectPlan.SourceRow is 1-based (the bulk planner, CSV import), and the preview hides #0.
+        var first = new CardPersonRowViewModel(English, 0, JanDn);
+        first.SetPerson(new CardPersonInfo(JanGuid, ObjectKind.User, JanDn, "Jan Kowalski"));
+        first.SetCurrentValues([], singleValued: false);
+
+        first.Assign(Scan("04A1B2C3"), CardCheck.Free);
+
+        Assert.Equal(1, first.Number);
+        Assert.Equal(1, first.ToAssignment()!.SourceRow);
     }
 
     [Fact]
@@ -210,6 +224,21 @@ public sealed class CardPersonRowViewModelTests
     }
 
     [Fact]
+    public void TheSameCardTwice_OneCopyInTheChosenFormat_HasNothingToRewrite()
+    {
+        // StoredAs prefers the copy that already is the value: a rewrite of the other copy would store the value twice.
+        var row = Jan(["04a1b2c3", "04A1B2C3"]);
+
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+
+        Assert.Equal("04A1B2C3", row.StoredAs);
+        Assert.False(row.CanStoreInChosenFormat);
+        Assert.Equal(CardRowState.AlreadyHolds, row.State);
+        row.SetStoreInChosenFormat(true);
+        Assert.NotEqual(ValueAssignmentKind.Rewrite, row.ToAssignment()!.Kind);
+    }
+
+    [Fact]
     public void TheSameCardInTheChosenFormat_HasNothingToRewrite()
     {
         var row = Jan(["04A1B2C3"]);
@@ -265,7 +294,45 @@ public sealed class CardPersonRowViewModelTests
         Assert.Empty(row.Markers);
         Assert.False(row.CanKeepOldCard);
         row.SetKeepOldCard(true);
+        Assert.False(row.KeepOldCard);
         Assert.Equal(ValueAssignmentKind.Replace, row.ToAssignment()!.Kind);
+    }
+
+    [Fact]
+    public void KeepTheOldCard_IsIgnored_WhereItDoesNotApply()
+    {
+        // D10: the toggle shows only where the card replaces other values. A call anyway must not turn into an Add once a
+        // value appears before planning (the planner would keep that value with SecondValue instead of replacing it).
+        var row = Jan();
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        Assert.False(row.CanKeepOldCard);
+
+        row.SetKeepOldCard(true);
+        Assert.False(row.KeepOldCard);
+
+        row.SetCurrentValues(["0A0B0C0D"], singleValued: false);
+
+        Assert.True(row.CanKeepOldCard);
+        Assert.False(row.KeepOldCard);
+        Assert.Equal("Replaces 0A0B0C0D", Assert.Single(row.MarkerTexts));
+        Assert.Equal(ValueAssignmentKind.Replace, row.ToAssignment()!.Kind);
+    }
+
+    [Fact]
+    public void KeepTheOldCard_CountsOnlyWhileItApplies_AndTheChoiceStays()
+    {
+        var row = Jan(["0A0B0C0D"]);
+        row.Assign(Scan("04A1B2C3"), CardCheck.Free);
+        row.SetKeepOldCard(true);
+
+        // The old card was removed meanwhile: nothing to keep, a plain Replace.
+        row.SetCurrentValues([], singleValued: false);
+        Assert.False(row.KeepOldCard);
+        Assert.Equal(ValueAssignmentKind.Replace, row.ToAssignment()!.Kind);
+
+        row.SetCurrentValues(["0A0B0C0D"], singleValued: false);
+        Assert.True(row.KeepOldCard);
+        Assert.Equal(ValueAssignmentKind.Add, row.ToAssignment()!.Kind);
     }
 
     [Fact]

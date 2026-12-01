@@ -80,22 +80,28 @@ public sealed class KeyboardCardSourceTests
     [Fact]
     public async Task ALineThatDidNotComeKeyByKey_HasNoGap()
     {
-        // A pasted or composed line has no timestamp per character: typed, and no "largest gap: 0 ms" in the live preview.
+        // A pasted, composed or corrected line has no timestamp per character: typed, and no "largest gap: 0 ms" in the live
+        // preview.
         await using var source = new KeyboardCardSource();
         var token = TestContext.Current.CancellationToken;
         Assert.True(source.Submit("04A1B2C3", KeyTiming.None));
         Assert.True(source.Submit("04A1B2C3", Even(3, 10)));
+        Assert.True(source.Submit("04A1B2C3", Even(10, 10)));
 
         await using var reads = source.ReadAsync(token).GetAsyncEnumerator(token);
         Assert.True(await reads.MoveNextAsync());
         var pasted = reads.Current;
         Assert.True(await reads.MoveNextAsync());
         var composed = reads.Current;
+        Assert.True(await reads.MoveNextAsync());
+        var corrected = reads.Current;
 
         Assert.Equal(CardReadOrigin.KeyboardTyped, pasted.Origin);
         Assert.Null(pasted.LargestKeyGap);
         Assert.Equal(CardReadOrigin.KeyboardTyped, composed.Origin);
         Assert.Null(composed.LargestKeyGap);
+        Assert.Equal(CardReadOrigin.KeyboardTyped, corrected.Origin);
+        Assert.Null(corrected.LargestKeyGap);
     }
 
     [Fact]

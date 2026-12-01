@@ -87,11 +87,14 @@ public sealed class CardFormatSettings
     /// <summary>A copy (the confirmed choices of D6).</summary>
     public CardFormatSettings Clone() => (CardFormatSettings)MemberwiseClone();
 
-    /// <summary>The same choices (the input, the output and <see cref="EndLinesAfterPause"/>).</summary>
+    /// <summary>
+    /// The same choices (the input, the output and <see cref="EndLinesAfterPause"/>). <see cref="FixedWidth"/> counts only
+    /// with <see cref="CardDecimalPadding.Fixed"/>, the one padding that uses it.
+    /// </summary>
     public bool SameChoicesAs(CardFormatSettings? other) =>
         other is not null
         && ToInputFormat() == other.ToInputFormat()
-        && ToOutputFormat() == other.ToOutputFormat()
+        && ComparedOutput() == other.ComparedOutput()
         && EndLinesAfterPause == other.EndLinesAfterPause;
 
     /// <summary>Repairs a hand-edited or older settings file.</summary>
@@ -117,6 +120,10 @@ public sealed class CardFormatSettings
         var kept = string.Concat((text ?? string.Empty).Where(c => !char.IsControl(c)));
         return kept.Length > MaxAffixLength ? kept[..MaxAffixLength] : kept;
     }
+
+    // The width matters only to the fixed padding (CardUidFormatter), so it is compared only then.
+    private CardOutputFormat ComparedOutput() =>
+        Padding == CardDecimalPadding.Fixed ? ToOutputFormat() : ToOutputFormat() with { FixedWidth = CardOutputFormat.Default.FixedWidth };
 }
 
 /// <summary>

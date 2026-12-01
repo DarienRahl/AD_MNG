@@ -35,11 +35,12 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
 
     private readonly ILocalizer _localizer;
 
-    // The operator's choice; it takes effect only while it applies (StoreInChosenFormat).
+    // The operator's choices; each takes effect only while it applies (KeepOldCard, StoreInChosenFormat).
+    private bool _keepOldCard;
     private bool _storeInChosenFormat;
 
     /// <param name="localizer">The texts of the window.</param>
-    /// <param name="index">The person's position in the walk (0-based, list order): the plan's <c>SourceRow</c>.</param>
+    /// <param name="index">The person's position in the walk (0-based, list order).</param>
     /// <param name="distinguishedName">The DN of the selection; the name shown until the person is read is its RDN value.</param>
     public CardPersonRowViewModel(ILocalizer localizer, int index, string distinguishedName)
     {
@@ -51,10 +52,13 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Name = Core.Ldap.DistinguishedName.TryParse(distinguishedName, out var dn) && !dn.IsRoot ? dn.Name : distinguishedName;
     }
 
-    /// <summary>The position in the walk (0-based): the plan's <c>SourceRow</c>.</summary>
+    /// <summary>The position in the walk (0-based, list order).</summary>
     public int Index { get; }
 
-    /// <summary>The position shown (1-based): "3 of 50", "row 5".</summary>
+    /// <summary>
+    /// The position shown (1-based): "3 of 50", "row 5", and the plan's <c>SourceRow</c>, which is 1-based like
+    /// <see cref="ObjectPlan.SourceRow"/> of the bulk planner and the CSV import (the preview shows <c>#N</c>).
+    /// </summary>
     public int Number => Index + 1;
 
     public string DistinguishedName { get; private set; }
@@ -101,8 +105,12 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     /// <summary>The name of the person of this walk the card was moved from (<em>Move it here</em>), or null.</summary>
     public string? MovedFrom { get; private set; }
 
-    /// <summary><em>Keep the old card too</em> (D10): the card is added to the other values (multi-valued attributes only).</summary>
-    public bool KeepOldCard { get; private set; }
+    /// <summary>
+    /// <em>Keep the old card too</em> (D10): the card is added to the other values. True only while it applies
+    /// (<see cref="CanKeepOldCard"/>: a multi-valued attribute with other values); the choice is kept and counts again once it
+    /// applies again (the values read again).
+    /// </summary>
+    public bool KeepOldCard => _keepOldCard && CanKeepOldCard;
 
     /// <summary>
     /// <em>Store in the chosen format</em> (D10): the person's own card is rewritten in the walk's format. True only while it
@@ -120,8 +128,14 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsHighlighted { get; set; }
 
-    /// <summary>The stored value that is the scanned card in another (or the same) format, or null (D10).</summary>
-    public string? StoredAs => Scan is { } scan ? CurrentValues.FirstOrDefault(v => SameCard(v, scan.Value)) : null;
+    /// <summary>
+    /// The stored value that is the scanned card in another (or the same) format, or null (D10). A copy that already is the
+    /// value comes first: rewriting another copy of the same card would store the value twice.
+    /// </summary>
+    public string? StoredAs => Scan is { } scan
+        ? CurrentValues.FirstOrDefault(v => string.Equals(v, scan.Value, StringComparison.Ordinal))
+            ?? CurrentValues.FirstOrDefault(v => SameCard(v, scan.Value))
+        : null;
 
     /// <summary>The current values that are not the scanned card: replaced by default, kept by <em>Keep the old card too</em>.</summary>
     public IReadOnlyList<string> OtherValues => Scan is { } scan ? [.. CurrentValues.Where(v => !SameCard(v, scan.Value))] : CurrentValues;
@@ -300,7 +314,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Check = check;
         Replaced = replaced;
         MovedFrom = movedFrom;
-        KeepOldCard = false;
+        _keepOldCard = false;
         _storeInChosenFormat = false;
         Skipped = false;
         Changed();
@@ -331,7 +345,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Check = CardCheck.Pending;
         Replaced = false;
         MovedFrom = null;
-        KeepOldCard = false;
+        _keepOldCard = false;
         _storeInChosenFormat = false;
         Changed();
     }
@@ -350,10 +364,10 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Changed();
     }
 
-    /// <summary><em>Keep the old card too</em> (only where <see cref="CanKeepOldCard"/>; ignored for single-valued attributes).</summary>
+    /// <summary><em>Keep the old card too</em> (only where <see cref="CanKeepOldCard"/>; elsewhere ignored, also for single-valued attributes).</summary>
     public void SetKeepOldCard(bool keep)
     {
-        KeepOldCard = keep;
+        _keepOldCard = keep && CanKeepOldCard;
         Changed();
     }
 
@@ -365,7 +379,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     }
 
     /// <summary>What <em>Undo last scan</em> needs to put the row back (D3).</summary>
-    public CardRowSnapshot Capture() => new(Scan, Check, Skipped, Replaced, MovedFrom, KeepOldCard, _storeInChosenFormat);
+    public CardRowSnapshot Capture() => new(Scan, Check, Skipped, Replaced, MovedFrom, _keepOldCard, _storeInChosenFormat);
 
     /// <summary>Puts the row back as it was when <paramref name="snapshot"/> was taken (the values read stay).</summary>
     public void Restore(CardRowSnapshot snapshot)
@@ -376,7 +390,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Skipped = snapshot.Skipped;
         Replaced = snapshot.Replaced;
         MovedFrom = snapshot.MovedFrom;
-        KeepOldCard = snapshot.KeepOldCard;
+        _keepOldCard = snapshot.KeepOldCard;
         _storeInChosenFormat = snapshot.StoreInChosenFormat;
         Changed();
     }
@@ -420,13 +434,13 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
             codes.Add(CardIssueCodes.UnusualLength);
         }
 
-        var assignment = new ValueAssignment(guid, DistinguishedName, scan.Value, Index) { WarningCodes = codes };
+        var assignment = new ValueAssignment(guid, DistinguishedName, scan.Value, Number) { WarningCodes = codes };
         if (StoreInChosenFormat && StoredAs is { } stored)
         {
             return assignment with { Kind = ValueAssignmentKind.Rewrite, RewriteOf = stored };
         }
 
-        return KeepOldCard && !IsSingleValued ? assignment with { Kind = ValueAssignmentKind.Add } : assignment;
+        return KeepOldCard ? assignment with { Kind = ValueAssignmentKind.Add } : assignment;
     }
 
     /// <summary>The texts again, in the window's language (after a language change).</summary>

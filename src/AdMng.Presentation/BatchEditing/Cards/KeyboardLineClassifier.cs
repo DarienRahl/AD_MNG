@@ -83,8 +83,8 @@ public sealed class KeyboardLineClassifier
 
     /// <summary>
     /// A scan when the line has <see cref="MinScanLength"/> or more characters, each with its own timestamp, and no gap
-    /// larger than <see cref="ScanGap"/>; else typed. A line with fewer timestamps than characters (pasted or composed) did
-    /// not come key by key and is typed.
+    /// larger than <see cref="ScanGap"/>; else typed. A line with a timestamp count other than its character count (pasted,
+    /// composed or corrected) did not come key by key and is typed.
     /// </summary>
     public KeyLineKind Classify(string text, KeyTiming timing)
     {
