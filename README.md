@@ -28,12 +28,12 @@
 
 > [!WARNING]
 > **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap)
-> are implemented, as are creating multiple accounts and assigning RFID cards (next release) from phase 3, the AD
-> Recycle Bin from phase 4, the first stages of the parallel tracks – account review and messages (U), computers and
-> Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1) and the interface renewal
-> (V1–V2) – and the AdMng Watchdog service. The application is tested automatically (unit tests, UI tests on Windows,
-> integration tests against a Samba AD domain controller), but **it has not yet been piloted on a production Windows
-> AD** – start with a test domain or an account with limited permissions.
+> are implemented, as are creating multiple accounts and assigning RFID cards from phase 3 (finding the owner of a card
+> comes in the next release), the AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review
+> and messages (U), computers and Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1)
+> and the interface renewal (V1–V2) – and the AdMng Watchdog service. The application is tested automatically (unit
+> tests, UI tests on Windows, integration tests against a Samba AD domain controller), but **it has not yet been piloted
+> on a production Windows AD** – start with a test domain or an account with limited permissions.
 
 ## ✨ Features
 
@@ -117,13 +117,17 @@ flowchart LR
   for the team.
 - 📧 **Mail (Exchange)** – the *E-mail Addresses* page: `proxyAddresses` with exactly one primary SMTP address, `mail`,
   `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk.
-- 💳 **Assigning RFID cards** (next release) – *Assign cards…* (*Action* menu, list context menu) for the selected users:
-  scan one MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts
-  the card's serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge
-  system expects (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards
-  already assigned in the domain are found in any format, a scan into another window of the program is stopped, and the
-  cards are written through the change plan with preview and undo. Not yet tried with a real reader. Guide:
-  [docs/en/CARDS.md](docs/en/CARDS.md).
+- 💳 **Assigning RFID cards** – *Assign cards…* (*Action* menu, list context menu) for the selected users: scan one
+  MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's
+  serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
+  (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards already assigned in
+  the domain are found in any format, a scan into another window of the program is stopped, and the cards are written
+  through the change plan with preview and undo. **Finding the owner of a card** (next release) – *Tools → Find card
+  owner…* (Ctrl+Shift+K): scan a card or type the number printed on it, and the window shows the person it belongs to –
+  photo, name, logon name, department, account state – with the card searched in its attribute and up to two more (a
+  custom `uLLegPracCSN`, for example) in every usual format; read rights are enough. Not yet tried with a real reader.
+  Guide: [docs/en/CARDS.md](docs/en/CARDS.md) (the lookup:
+  [chapter 11](docs/en/CARDS.md#11-finding-the-owner-of-a-card)).
 - 🪟 **Several connections at once** – *File → New connection in a new window…* (Ctrl+Shift+N) opens another main
   window with its own connection: a different domain, or the same domain with a different account, each window with
   its own password (in memory only), tree, tabs, property windows, tools, background operations and session log. The
@@ -278,9 +282,9 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   connection profiles without passwords, view definitions and message templates with the images you add – and the
   *Correspondence* "already sent" journal (keyed hashes of recipient addresses, send times and subjects; no address or
   name). Passwords never end up in logs; they go to a file only in an export of password reset or account creation
-  results that the operator explicitly asks for. The *Assign cards* window (next release) keeps card numbers and photos
-  in memory only, its settings keep only your choices, and card numbers reach a file only when you export the list
-  yourself (*Export the list…*).
+  results that the operator explicitly asks for. The card windows – *Assign cards* and, in the next release, *Find card
+  owner* – keep card numbers, photos, answers and their history in memory only, their settings keep only your choices,
+  and card numbers reach a file only when you export the list yourself (*Export the list…*).
 - 🔑 **Different credentials** – sign in with the current Windows account or another one (helpdesk, administrator);
   Kerberos with signing and encryption, LDAPS or StartTLS; the whole session works with one domain controller, which
   can be changed while you work (**"Change Domain Controller..."** – a list of DCs with site, GC and RODC, without
@@ -406,7 +410,7 @@ Status legend: ✅ done · 🟡 first version ready, needs refinement/verificati
 flowchart TB
     subgraph A["Main track · Phases 0–3"]
         direction LR
-        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡 – next release)"]
+        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡,<br/>card owner: 🟡 – next release)"]
     end
     subgraph B["Main track · Phases 4–7"]
         direction LR
@@ -434,7 +438,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 built, in the next release, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 built, in the next release (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
@@ -697,7 +701,8 @@ A value is copied with one click or a shortcut – without selecting text in the
 
 **Goal:** account creation from CSV and from templates assigned to OUs, assigning RFID cards to users, spreadsheet
 editor, object basket, wizards (inactive accounts, surname change) and full mail support. The first part – the **Create
-multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** is built and comes in the next release.
+multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** came in 0.17.0, and **finding the
+owner of a card** is built and comes in the next release.
 
 <details>
 <summary><b>Phase 3 details</b> – creating multiple accounts, RFID cards, per-OU templates, spreadsheet editor, wizards, mail</summary>
@@ -726,7 +731,7 @@ multiple accounts** wizard (F3) – has a first version; **assigning RFID cards*
   with UI tests (screenshots 40–43 – Windows CI only); a forest with multiple domains and the rules for Windows
   computer accounts – pilot. Description: [docs/en/CREATING-ACCOUNTS.md](docs/en/CREATING-ACCOUNTS.md), design:
   [docs/dev/phase3-bulk-create.md](docs/dev/phase3-bulk-create.md).
-- 🟡 **Assigning RFID cards** (next release; *Action* menu and list context menu → *Assign cards…*, for the selected
+- 🟡 **Assigning RFID cards** (0.17.0; *Action* menu and list context menu → *Assign cards…*, for the selected
   users). The batch editor with its own first step, *Scan the cards*: MIFARE Classic 1K cards are scanned one after
   another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's UID into the chosen
   attribute (`serialNumber` by default) in the format the badge system expects – found with the check scan and
@@ -737,6 +742,19 @@ multiple accounts** wizard (F3) – has a first version; **assigning RFID cards*
   only. Verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; nothing has been tried with a real reader yet. Guide: [docs/en/CARDS.md](docs/en/CARDS.md), design:
   [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
+- 🟡 **Finding the owner of a card** (next release; *Tools → Find card owner…*, Ctrl+Shift+K, palette "kart" or
+  "card"). A scanned card or a typed printed number is looked up with one search of the persons (users,
+  `inetOrgPerson`, contacts) of the window's domain: in the card attribute of *Assign cards* and up to two *Also look
+  in* attributes – e.g. a custom `uLLegPracCSN` that another system writes, searched without AD Manager writing it – in
+  every usual format (hex and decimal, both byte orders, separators, leading zeros). The answer shows the photo, name,
+  logon name, department, account state and how the card is stored; several owners, no owner with *Search every stored
+  value*, *Open properties*, *Show in the tree*, *Copy*, *Assign a new card…* (the new card replaces the lost one,
+  through the walk) and *Use this format for assigning cards*; a history of the last 20 lookups in memory only. Read
+  rights are enough; while the window is open, the guard of the card windows covers the program's other windows.
+  Text and digits attributes only (number and binary ones once the owner's attribute is known). Verified with tests on
+  a fake directory, in the Samba lab (also with 20,000 people) and with UI tests on Windows; nothing tried with a real
+  reader yet. Guide: [docs/en/CARDS.md, chapters 11–12](docs/en/CARDS.md#11-finding-the-owner-of-a-card), design:
+  [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
 - ⬜ The rest of the phase (scope below): "Copy user", spreadsheet editor, basket, wizards, full mail support,
   membership synchronization.
 
@@ -748,8 +766,8 @@ multiple accounts** wizard (F3) – has a first version; **assigning RFID cards*
   naming policy with transliteration of Polish characters and uniqueness counters (`jan.kowalski2`) – the F3 naming
   profiles, also as the default for a container (the window for a single new object does not use them).
 - 🟡 Assigning RFID cards to users: scanning cards with a reader in keyboard mode into an attribute (`serialNumber` by
-  default), with a duplicate check across the domain – built, comes in the next release (see *Implementation
-  status*).
+  default), with a duplicate check across the domain – in 0.17.0; finding the owner of a scanned card – built, comes in
+  the next release (see *Implementation status*).
 - "Copy user" (attributes copyable according to the schema + memberships).
 - Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
 - Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID).
@@ -3276,15 +3294,20 @@ simplifications in what already works.
   user". Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
-- **Assigning RFID cards (next release) – not tried with a real reader.** Built and verified with tests on a fake
-  directory, in the Samba lab and with UI tests on Windows that simulate a reader's keys; the TWN4's output and key
-  timing, the numbers printed on real cards and `serialNumber` on Windows Server AD will be confirmed by the pilot
+- **Assigning RFID cards and finding the owner of a card (next release) – not tried with a real reader.** Built and
+  verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a reader's keys;
+  the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server AD, the owner's
+  `uLLegPracCSN` and the lookup time in a large domain will be confirmed by the pilot
   ([list](docs/en/CARDS.md#10-limitations-and-pilot)). Only readers in keyboard mode (keyboard emulation) – PC/SC (CCID)
   and COM-port readers are not read. The card window must be in front; scans that go into other programs cannot be
   stopped. The duplicate check covers one attribute, persons (users, `inetOrgPerson`, contacts) and one domain – not
   computers, other domains of the forest, values your account may not read, a card written moments ago on another
   domain controller or the scans of a second card window; digits-only values can match in two readings (hex and
-  decimal), with no override. No Wiegand or facility-code formats.
+  decimal), with no override. No Wiegand or facility-code formats. Card attributes of text and digits syntaxes only
+  (no Integer, Large Integer or Octet String), one card attribute for every domain. *Find card owner* searches one
+  domain through one DC – no global catalog, no deleted objects – and finds only values your account may read; a scan
+  into another window is stopped, not looked up, and while it is open, fast typing ending with Enter in the program's
+  other windows (a password manager's auto-type) is stopped too.
 - **Account review (U2)** – the problem checks (lockout, passwords, expirations, inactivity, password hygiene,
   notification readiness) apply only to enabled accounts; "Disabled" and leftovers – only to disabled ones (excluding
   critical system accounts, e.g. krbtgt, Guest). "Never logged on" uses the same N as "Inactive" (`whenCreated`
@@ -3415,7 +3438,8 @@ simplifications in what already works.
 | Bulk membership | F2 | F2 | F2 (nesting) | F2 | – |
 | CSV import (update / create) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Mail / Exchange | F1 (tab), F3 (full) | – | F3 | F1, F3 | – |
-| Assigning RFID cards (next release) | F3 | – | – | – | – |
+| Assigning RFID cards | F3 | – | – | – | – |
+| Finding the owner of a card (next release) | F3 | – | – | F3 | – |
 | AD Recycle Bin | F4 | F4 | F4 | F4 | F4 (subtree) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegation, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
@@ -3483,8 +3507,9 @@ next phases:
 - The *Correspondence* window (U5) and sending messages to users through Outlook require **classic Outlook**
   (Microsoft 365 Apps or Office 2016+) with a mail profile on the same computer, running at the same privilege level as
   AD Manager (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
-- Assigning RFID cards (next release) needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4
-  MultiTech – see [CARDS.md](docs/en/CARDS.md#2-the-reader).
+- Assigning RFID cards needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4 MultiTech – see
+  [CARDS.md](docs/en/CARDS.md#2-the-reader); finding the owner of a card (next release) works with such a reader or a
+  number typed by hand.
 - To build: .NET SDK 10.0.
 
 **Ready-made version**
@@ -3631,7 +3656,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🛡 [AdMng Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
 | 🐧 [AdMng Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
-| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window (next release): setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot |
+| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window (next release): what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |

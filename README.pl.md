@@ -28,12 +28,12 @@
 
 > [!WARNING]
 > **Wersja rozwojowa.** Fazy 1 (codzienna praca zamiast ADUC) i 2 (edycja zbiorcza) z [roadmapy](#-roadmapa) są
-> zaimplementowane, podobnie jak zakładanie wielu kont i przypisywanie kart RFID (w następnym wydaniu) z fazy 3, Kosz AD
-> z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U), komputery i zasady grupy (K),
-> dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu (V1–V2) – oraz usługa AdMng
-> Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na Windows, testy integracyjne na
-> kontrolerze Samba AD), ale **nie przeszła jeszcze pilotażu na produkcyjnym Windows AD** – zacznijcie od domeny
-> testowej lub konta z ograniczonymi uprawnieniami.
+> zaimplementowane, podobnie jak zakładanie wielu kont i przypisywanie kart RFID z fazy 3 (wyszukiwanie właściciela
+> karty – w następnym wydaniu), Kosz AD z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U),
+> komputery i zasady grupy (K), dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu
+> (V1–V2) – oraz usługa AdMng Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na Windows,
+> testy integracyjne na kontrolerze Samba AD), ale **nie przeszła jeszcze pilotażu na produkcyjnym Windows AD** –
+> zacznijcie od domeny testowej lub konta z ograniczonymi uprawnieniami.
 
 ## ✨ Funkcje
 
@@ -118,13 +118,18 @@ flowchart LR
   widoków dla zespołu.
 - 📧 **Poczta (Exchange)** – karta *Adresy e-mail*: `proxyAddresses` z dokładnie jednym głównym adresem SMTP, `mail`,
   `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo.
-- 💳 **Przypisywanie kart RFID** (w następnym wydaniu) – *Przypisz karty…* (menu *Akcja*, menu kontekstowe listy) dla
-  zaznaczonych użytkowników: skanujesz kartę MIFARE Classic 1K po karcie czytnikiem w trybie klawiatury (np. Elatec
-  TWN4), a każdy skan wpisuje numer seryjny karty (UID) do wybranego atrybutu – domyślnie `serialNumber` – w formacie,
-  którego oczekuje system kontroli dostępu (szesnastkowo albo dziesiętnie, kolejność bajtów, separatory; do znalezienia
-  przez zeskanowanie karty już zapisanej). Karty już przypisane w domenie są znajdowane w dowolnym formacie, odczyt
-  w innym oknie programu jest zatrzymywany, a karty zapisują się przez plan zmian z podglądem i cofnięciem. Jeszcze nie
-  wypróbowane z prawdziwym czytnikiem. Instrukcja: [docs/KARTY.md](docs/KARTY.md).
+- 💳 **Przypisywanie kart RFID** – *Przypisz karty…* (menu *Akcja*, menu kontekstowe listy) dla zaznaczonych
+  użytkowników: skanujesz kartę MIFARE Classic 1K po karcie czytnikiem w trybie klawiatury (np. Elatec TWN4), a każdy
+  skan wpisuje numer seryjny karty (UID) do wybranego atrybutu – domyślnie `serialNumber` – w formacie, którego oczekuje
+  system kontroli dostępu (szesnastkowo albo dziesiętnie, kolejność bajtów, separatory; do znalezienia przez
+  zeskanowanie karty już zapisanej). Karty już przypisane w domenie są znajdowane w dowolnym formacie, odczyt w innym
+  oknie programu jest zatrzymywany, a karty zapisują się przez plan zmian z podglądem i cofnięciem. **Wyszukiwanie
+  właściciela karty** (w następnym wydaniu) – *Narzędzia → Znajdź właściciela karty…* (Ctrl+Shift+K): zeskanuj kartę
+  albo wpisz wydrukowany na niej numer, a okno pokaże osobę, do której karta należy – zdjęcie, nazwisko, nazwę
+  logowania, dział, stan konta – szukając karty w jej atrybucie i w najwyżej dwóch kolejnych (np. we własnym
+  `uLLegPracCSN`) w każdym typowym zapisie; wystarczy prawo odczytu. Jeszcze nie wypróbowane z prawdziwym czytnikiem.
+  Instrukcja: [docs/KARTY.md](docs/KARTY.md) (wyszukiwanie:
+  [rozdział 11](docs/KARTY.md#11-wyszukiwanie-właściciela-karty)).
 - 🪟 **Wiele połączeń jednocześnie** – *Plik → Nowe połączenie w nowym oknie…* (Ctrl+Shift+N) otwiera kolejne okno
   główne z własnym połączeniem: inna domena albo ta sama domena z innym kontem, każde okno z osobnym hasłem (tylko w
   pamięci), drzewem, kartami, oknami właściwości, narzędziami, operacjami w tle i dziennikiem sesji. Okna łatwo
@@ -276,9 +281,9 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   profile połączeń bez haseł, definicje widoków i szablony wiadomości z dodanymi obrazkami – oraz dziennik „już wysłane”
   *Korespondencji* (skróty adresów odbiorców liczone z kluczem, czasy wysyłki i tematy; bez adresów i nazwisk). Hasła
   nigdy nie trafiają do dzienników; do pliku – tylko w eksporcie wyników resetu haseł albo zakładania kont, o który
-  operator wyraźnie poprosi. Okno *Przypisywanie kart* (w następnym wydaniu) trzyma numery kart i zdjęcia tylko
-  w pamięci, jego ustawienia zapamiętują wyłącznie wybory, a numery kart trafiają do pliku tylko wtedy, gdy sam
-  wyeksportujesz listę (*Eksportuj listę…*).
+  operator wyraźnie poprosi. Okna z kartami – *Przypisywanie kart* i, w następnym wydaniu, *Wyszukiwanie właściciela
+  karty* – trzymają numery kart, zdjęcia, odpowiedzi i ich historię tylko w pamięci, ich ustawienia zapamiętują
+  wyłącznie wybory, a numery kart trafiają do pliku tylko wtedy, gdy sam wyeksportujesz listę (*Eksportuj listę…*).
 - 🔑 **Różne poświadczenia** – logowanie bieżącym kontem Windows albo innym (helpdesk, administrator); Kerberos z
   podpisywaniem i szyfrowaniem, LDAPS lub StartTLS; cała sesja pracuje z jednym kontrolerem domeny, który można zmienić
   w trakcie pracy (**„Zmień kontroler domeny…”** – lista DC z lokacją, GC i RODC, bez ponownego wpisywania hasła, otwarte
@@ -404,7 +409,7 @@ Legenda statusu: ✅ zrobione · 🟡 pierwsza wersja gotowa, wymaga dopracowani
 flowchart TB
     subgraph A["Ścieżka główna · fazy 0–3"]
         direction LR
-        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡 – w następnym wydaniu)"]
+        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡,<br/>właściciel karty: 🟡 – w następnym wydaniu)"]
     end
     subgraph B["Ścieżka główna · fazy 4–7"]
         direction LR
@@ -432,7 +437,7 @@ flowchart TB
 | 0 | Fundamenty | Rozwiązanie, CI, laboratorium Samba AD, rdzeń LDAP, kontrakty, prototyp wydajności | ✅ |
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
-| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 zbudowane, w następnym wydaniu, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
+| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 zbudowane, w następnym wydaniu (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
 | 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
@@ -692,8 +697,8 @@ Wartość kopiuje się jednym kliknięciem albo skrótem – bez zaznaczania tek
 
 **Cel:** zakładanie kont z CSV i szablonów przypisanych do OU, przypisywanie kart RFID użytkownikom, edytor arkuszowy,
 koszyk obiektów, kreatory (nieaktywne konta, zmiana nazwiska) i pełna obsługa poczty. Pierwsza część – kreator
-**Zakładanie wielu kont** (F3) – ma pierwszą wersję; **przypisywanie kart RFID** jest zbudowane i wejdzie do następnego
-wydania.
+**Zakładanie wielu kont** (F3) – ma pierwszą wersję; **przypisywanie kart RFID** weszło do 0.17.0, a **wyszukiwanie
+właściciela karty** jest zbudowane i wejdzie do następnego wydania.
 
 <details>
 <summary><b>Szczegóły fazy 3</b> – zakładanie wielu kont, karty RFID, szablony per OU, edytor arkuszowy, kreatory, poczta</summary>
@@ -721,8 +726,8 @@ wydania.
   testami UI (zrzuty 40–43 – tylko CI na Windows); las z wieloma domenami i reguły kont komputerów Windows – pilotaż.
   Opis: [docs/ZAKLADANIE-KONT.md](docs/ZAKLADANIE-KONT.md), projekt:
   [docs/dev/phase3-bulk-create.md](docs/dev/phase3-bulk-create.md).
-- 🟡 **Przypisywanie kart RFID** (w następnym wydaniu; menu *Akcja* i menu kontekstowe listy → *Przypisz karty…*, dla
-  zaznaczonych użytkowników). Edytor zbiorczy z własnym pierwszym krokiem, *Skanowanie kart*: karty MIFARE Classic 1K
+- 🟡 **Przypisywanie kart RFID** (0.17.0; menu *Akcja* i menu kontekstowe listy → *Przypisz karty…*, dla zaznaczonych
+  użytkowników). Edytor zbiorczy z własnym pierwszym krokiem, *Skanowanie kart*: karty MIFARE Classic 1K
   skanuje się jedną po drugiej czytnikiem w trybie klawiatury (np. Elatec TWN4), a każdy skan wpisuje UID karty do
   wybranego atrybutu (domyślnie `serialNumber`) w formacie, którego oczekuje system kontroli dostępu – do znalezienia
   przez sprawdzenie czytnika i *Porównaj z zapisaną kartą*. Każdy skan jest od razu sprawdzany z kartami już
@@ -733,6 +738,20 @@ wydania.
   interfejsu na Windows, które symulują klawisze czytnika; z prawdziwym czytnikiem jeszcze niczego nie wypróbowano.
   Instrukcja: [docs/KARTY.md](docs/KARTY.md), projekt:
   [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
+- 🟡 **Wyszukiwanie właściciela karty** (w następnym wydaniu; *Narzędzia → Znajdź właściciela karty…*, Ctrl+Shift+K,
+  paleta „kart”). Zeskanowana karta albo wpisany wydrukowany numer jest szukany jednym wyszukiwaniem osób
+  (użytkowników, `inetOrgPerson`, kontaktów) domeny okna: w atrybucie karty z *Przypisz karty* i w najwyżej dwóch
+  atrybutach z *Szukaj także w* – np. we własnym `uLLegPracCSN`, który zapisuje inny system, przeszukiwanym bez
+  zapisywania go przez AD Managera – w każdym typowym zapisie (szesnastkowo i dziesiętnie, obie kolejności bajtów,
+  separatory, zera wiodące). Odpowiedź pokazuje zdjęcie, nazwisko, nazwę logowania, dział, stan konta i to, jak karta
+  jest zapisana; kilku właścicieli, brak właściciela z *Przeszukaj wszystkie zapisane wartości*, *Otwórz właściwości*,
+  *Pokaż w drzewie*, *Kopiuj*, *Przypisz nową kartę…* (nowa karta zastępuje zgubioną, przez przejście) i *Użyj tego
+  formatu przy przypisywaniu kart*; historia 20 ostatnich wyszukiwań tylko w pamięci. Wystarczy prawo odczytu; gdy okno
+  jest otwarte, ochrona okien z kartami obejmuje pozostałe okna programu. Tylko atrybuty tekstowe i cyfrowe (liczbowe i
+  binarne, gdy będzie znany atrybut właściciela). Sprawdzone testami na fałszywym katalogu, na laboratorium Samba (także
+  z 20 000 osób) i testami interfejsu na Windows; z prawdziwym czytnikiem jeszcze niczego nie wypróbowano. Instrukcja:
+  [docs/KARTY.md, rozdziały 11–12](docs/KARTY.md#11-wyszukiwanie-właściciela-karty), projekt:
+  [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
 - ⬜ Pozostała część fazy (zakres poniżej): „Kopiuj użytkownika”, edytor arkuszowy, koszyk, kreatory, pełna obsługa
   poczty, synchronizacja członkostwa.
 
@@ -744,8 +763,8 @@ wydania.
   nazewnictwa z transliteracją polskich znaków i licznikami unikalności (`jan.kowalski2`) – profile nazewnictwa F3,
   także domyślne dla kontenera (okno pojedynczego nowego obiektu ich nie używa).
 - 🟡 Przypisywanie kart RFID użytkownikom: skanowanie kart czytnikiem w trybie klawiatury do atrybutu (domyślnie
-  `serialNumber`) ze sprawdzaniem duplikatów w domenie – zbudowane, wejdzie do następnego wydania (zob. *Stan
-  realizacji*).
+  `serialNumber`) ze sprawdzaniem duplikatów w domenie – w 0.17.0; wyszukiwanie właściciela zeskanowanej karty –
+  zbudowane, wejdzie do następnego wydania (zob. *Stan realizacji*).
 - „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa).
 - Edytor arkuszowy (jak Excel) nad wynikami listy: wklejanie z Excela, wypełnianie w dół, zmiany trafiają do podglądu.
 - Koszyk obiektów z różnych OU, „wklej listę” (rozpoznawanie po sAMAccountName/UPN/mail/employeeID).
@@ -3205,16 +3224,22 @@ działa.
   tworzeniu i „Kopiuj użytkownika”. Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
-- **Przypisywanie kart RFID (w następnym wydaniu) – nie wypróbowane z prawdziwym czytnikiem.** Zbudowane i sprawdzone
-  testami na fałszywym katalogu, na laboratorium Samba i testami interfejsu na Windows, które symulują klawisze
-  czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na prawdziwych kartach i `serialNumber` w Windows Server
-  AD potwierdzi pilotaż ([lista](docs/KARTY.md#10-ograniczenia-i-pilotaż)). Tylko czytniki w trybie klawiatury (emulacja
+- **Przypisywanie kart RFID i wyszukiwanie właściciela karty (w następnym wydaniu) – nie wypróbowane z prawdziwym
+  czytnikiem.** Zbudowane i sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami interfejsu na
+  Windows, które symulują klawisze czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na prawdziwych kartach,
+  `serialNumber` w Windows Server AD, `uLLegPracCSN` właściciela i czas wyszukiwania w dużej domenie potwierdzi pilotaż
+  ([lista](docs/KARTY.md#10-ograniczenia-i-pilotaż)). Tylko czytniki w trybie klawiatury (emulacja
   klawiatury) – czytniki PC/SC (CCID) i na porcie COM nie są czytane. Okno z kartami musi być na wierzchu; odczytów,
   które trafią do innych programów, nie da się zatrzymać. Sprawdzanie duplikatów obejmuje jeden atrybut, osoby
   (użytkowników, `inetOrgPerson`, kontakty) i jedną domenę – nie widzi komputerów, innych domen lasu, wartości, których
   konto nie może odczytać, karty zapisanej przed chwilą na innym kontrolerze domeny ani skanów drugiego okna z kartami;
   wartości z samych cyfr mogą pasować w dwóch odczytaniach (szesnastkowo i dziesiętnie), bez możliwości obejścia. Brak
-  formatów Wiegand i kodu obiektu (facility code).
+  formatów Wiegand i kodu obiektu (facility code). Tylko atrybuty kart o składni tekstowej i cyfrowej (bez *Liczby
+  całkowitej*, *Dużej liczby całkowitej* i *Ciągu oktetów*), jeden atrybut karty dla wszystkich domen. *Znajdź
+  właściciela karty* przeszukuje jedną domenę przez jeden kontroler – bez wykazu globalnego i obiektów usuniętych – i
+  znajduje tylko wartości, które konto może odczytać; skan w innym oknie jest zatrzymywany, a nie wyszukiwany, a gdy
+  okno jest otwarte, zatrzymywane jest też szybkie wpisywanie zakończone klawiszem Enter w innych oknach programu
+  (automatyczne wpisanie hasła przez menedżer haseł).
 - **Przegląd kont (U2)** – sprawdzenia problemów (blokada, hasła, wygaśnięcia, nieaktywność, higiena haseł,
   gotowość do powiadomień) dotyczą tylko włączonych kont; „Wyłączone” i pozostałości – tylko wyłączonych (bez kont
   krytycznych systemu, np. krbtgt, Gość). „Nigdy nie logowane” używa tego samego N co „Nieaktywne” (`whenCreated`
@@ -3341,7 +3366,8 @@ działa.
 | Członkostwo zbiorczo | F2 | F2 | F2 (zagnieżdżanie) | F2 | – |
 | Import CSV (aktualizacja / tworzenie) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Poczta / Exchange | F1 (karta), F3 (pełna) | – | F3 | F1, F3 | – |
-| Przypisywanie kart RFID (w następnym wydaniu) | F3 | – | – | – | – |
+| Przypisywanie kart RFID | F3 | – | – | – | – |
+| Wyszukiwanie właściciela karty (w następnym wydaniu) | F3 | – | – | F3 | – |
 | Kosz AD | F4 | F4 | F4 | F4 | F4 (poddrzewo) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegacja, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
@@ -3406,8 +3432,9 @@ Pełna lista pytań: [RESEARCH.md](docs/RESEARCH.md#11-pytania-otwarte-do-zespo�
 - Okno *Korespondencja* (U5) i wysyłka wiadomości do użytkowników przez Outlooka wymagają **klasycznego Outlooka**
   (Microsoft 365 Apps albo Office 2016+) z profilem pocztowym na tym samym komputerze, uruchomionego na tym samym
   poziomie uprawnień co AD Manager (oba bez *Uruchom jako administrator*) – zob. [KORESPONDENCJA.md](docs/KORESPONDENCJA.md#1-wymagania).
-- Przypisywanie kart RFID (w następnym wydaniu) wymaga czytnika kart w trybie klawiatury (emulacja klawiatury), np.
-  Elatec TWN4 MultiTech – zob. [KARTY.md](docs/KARTY.md#2-czytnik).
+- Przypisywanie kart RFID wymaga czytnika kart w trybie klawiatury (emulacja klawiatury), np. Elatec TWN4 MultiTech –
+  zob. [KARTY.md](docs/KARTY.md#2-czytnik); wyszukiwanie właściciela karty (w następnym wydaniu) działa z takim
+  czytnikiem albo z numerem wpisanym ręcznie.
 - Do budowania: .NET SDK 10.0.
 
 **Gotowa wersja**
@@ -3550,7 +3577,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🛡 [AdMng Watchdog](docs/WATCHDOG.md) | funkcje i konfiguracja usługi monitorującej |
 | 🐧 [AdMng Watchdog na Linuksie](docs/WATCHDOG-LINUX.md) | wdrożenie krok po kroku: AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie |
 | 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż |
-| 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*; w następnym wydaniu): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż |
+| 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*; w następnym wydaniu): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
 | 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania; wymagania (zapora, grupa, inspekcja) |
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
