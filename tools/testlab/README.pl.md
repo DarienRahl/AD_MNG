@@ -193,6 +193,42 @@ dotnet AdMng.Directory.DisposeProbe.dll raw 60                     # kontrola po
 Gdyby przebieg znów skończył się kodem wyjścia 134, zadanie CI „Integration tests” wypisuje raport awarii procesu (krok
 „Crash reports”, `crash-report-summary.py`: wątek, który się wywrócił, z ramkami natywnymi i zarządzanymi).
 
+### Schemat kart (wyszukiwanie właściciela karty)
+
+Testy laboratoryjne wyszukiwania właściciela karty
+(`tests/AdMng.Directory.IntegrationTests/Integration/CardOwnerLookupLabTests.cs`, `docs/dev/phase3-card-lookup.md`,
+etap 1) potrzebują własnych atrybutów kart. `add-card-schema.sh` dodaje je z pliku `card-schema.ldf` poleceniem
+`samba-tool domain schemaupgrade --ldf-file`: klasę pomocniczą `admngTestCardHolder` z atrybutami `admngTestCsnText`
+(Unicode String, jednowartościowy) i `admngTestCsnPrintable` (Printable String, wielowartościowy), oba po 1–64 znaki i
+bez indeksu, dołączoną do klasy `user` (a więc także do inetOrgPerson i komputerów, nie do kontaktów).
+
+```bash
+sudo tools/testlab/add-card-schema.sh
+ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTests \
+  --filter "FullyQualifiedName~CardOwnerLookupLabTests" -- xUnit.DiagnosticMessages=true
+```
+
+- Tylko laboratorium: zmiany schematu nie da się cofnąć, a klasa `user` zachowuje nową klasę pomocniczą na stałe. Skrypt
+  można uruchamiać wielokrotnie – laboratorium, w którym klasa jest już dołączona do `user`, jest tylko sprawdzane – i
+  odmawia pracy, gdy schemat ma tylko część zmian.
+- Restart nie jest potrzebny: działająca Samba (w laboratorium 4.19) od razu korzysta z nowego schematu. Skrypt to
+  sprawdza – każde z 12 nowych połączeń musi wymienić nowe atrybuty w `allowedAttributes` istniejącego użytkownika
+  (każdy proces roboczy LDAP Samby ma własną kopię schematu) – i restartuje `samba` tylko wtedy, gdy nie nastąpi to w
+  ciągu `LAB_SCHEMA_WAIT` sekund (domyślnie 180).
+- Samba przy zmianie schematu przebudowuje indeks całej bazy, więc ten krok trwa tym dłużej, im większa jest baza: 1–2 s
+  w domyślnym laboratorium (26 MB), około 25 s w laboratorium przygotowanym z `LAB_BULK_USERS=20000` (860 MB). W
+  laboratorium, którego zestawy testów używały od tygodni (1,6 GB, głównie usunięte obiekty, 270 000 rekordów), trwało
+  to ponad 9 minut i zostało przerwane; takie laboratorium najpierw przygotuj od nowa (`setup-samba-dc.sh`).
+- Bez schematu testy są pomijane (z komunikatem wskazującym skrypt); z `ADMNG_TEST_CARD_SCHEMA=required` kończą się
+  błędem. CI uruchamia je w osobnym zadaniu („Card lookup lab tests”) na laboratorium przygotowanym tylko dla nich, więc
+  schemat nigdy nie trafia do laboratorium pozostałych zestawów testów.
+- Co testy zapisują (komunikaty diagnostyczne): dopasowanie równości przy innej wielkości liter – Unicode String ją
+  znajduje (bez rozróżniania wielkości liter, jak w AD), Printable String nie (z rozróżnianiem, jak `serialNumber`,
+  dlatego wyszukiwanie zawsze wysyła oba warianty); oraz czas wyszukiwania. W laboratorium z `LAB_BULK_USERS=20000`
+  (20 444 osoby, trzy nieindeksowane atrybuty kart, 66–69 warunków równości) szybkie wyszukiwanie trwało 680–720 ms, a
+  pełne przeszukanie 820–930 ms (trzy przebiegi); cel notatki – 1 s przy 20 000 osób – pozostaje pomiarem pilotażowym na
+  AD (A20).
+
 ## AdMng Watchdog
 
 Usługę monitorującą **AdMng Watchdog** uruchamia się przeciwko temu laboratorium skryptami z

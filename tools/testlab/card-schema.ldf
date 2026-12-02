@@ -1,0 +1,82 @@
+# Test lab only (tools/testlab/add-card-schema.sh): the card attributes of "Find card owner"
+# (docs/dev/phase3-card-lookup.md, unit 1) - an auxiliary class admngTestCardHolder with a Unicode String and a
+# Printable String card attribute, attached to the class user. Never apply it to a real domain: a schema change
+# cannot be undone.
+#
+# Applied with "samba-tool domain schemaupgrade --ldf-file" (DC=X is the domain; ntdsSchema* operations as in the
+# adprep files). OIDs: the Microsoft prefix for generated OIDs, 1.2.840.113556.1.8000.2554, with a fixed random arc.
+# samba-tool applies the records between blank lines one by one, so these comments belong to the first record.
+dn: CN=admngTestCsnText,CN=Schema,CN=Configuration,DC=X
+changetype: ntdsSchemaAdd
+objectClass: top
+objectClass: attributeSchema
+cn: admngTestCsnText
+lDAPDisplayName: admngTestCsnText
+attributeID: 1.2.840.113556.1.8000.2554.42418.21214.1.1
+attributeSyntax: 2.5.5.12
+oMSyntax: 64
+isSingleValued: TRUE
+rangeLower: 1
+rangeUpper: 64
+searchFlags: 0
+adminDescription: AD Manager test lab only: a card number as Unicode text
+showInAdvancedViewOnly: TRUE
+objectCategory: CN=Attribute-Schema,CN=Schema,CN=Configuration,DC=X
+
+dn: CN=admngTestCsnPrintable,CN=Schema,CN=Configuration,DC=X
+changetype: ntdsSchemaAdd
+objectClass: top
+objectClass: attributeSchema
+cn: admngTestCsnPrintable
+lDAPDisplayName: admngTestCsnPrintable
+attributeID: 1.2.840.113556.1.8000.2554.42418.21214.1.2
+attributeSyntax: 2.5.5.5
+oMSyntax: 19
+isSingleValued: FALSE
+rangeLower: 1
+rangeUpper: 64
+searchFlags: 0
+adminDescription: AD Manager test lab only: a card number as a Printable String
+showInAdvancedViewOnly: TRUE
+objectCategory: CN=Attribute-Schema,CN=Schema,CN=Configuration,DC=X
+
+dn:
+changetype: ntdsSchemaModify
+add: schemaUpdateNow
+schemaUpdateNow: 1
+-
+
+dn: CN=admngTestCardHolder,CN=Schema,CN=Configuration,DC=X
+changetype: ntdsSchemaAdd
+objectClass: top
+objectClass: classSchema
+cn: admngTestCardHolder
+lDAPDisplayName: admngTestCardHolder
+governsID: 1.2.840.113556.1.8000.2554.42418.21214.2.1
+objectClassCategory: 3
+subClassOf: top
+mayContain: admngTestCsnText
+mayContain: admngTestCsnPrintable
+adminDescription: AD Manager test lab only: the card attributes of Find card owner
+showInAdvancedViewOnly: TRUE
+defaultObjectCategory: CN=admngTestCardHolder,CN=Schema,CN=Configuration,DC=X
+objectCategory: CN=Class-Schema,CN=Schema,CN=Configuration,DC=X
+
+dn:
+changetype: ntdsSchemaModify
+add: schemaUpdateNow
+schemaUpdateNow: 1
+-
+
+dn: CN=User,CN=Schema,CN=Configuration,DC=X
+changetype: ntdsSchemaModify
+add: auxiliaryClass
+auxiliaryClass: admngTestCardHolder
+-
+
+dn:
+changetype: ntdsSchemaModify
+add: schemaUpdateNow
+schemaUpdateNow: 1
+-
+

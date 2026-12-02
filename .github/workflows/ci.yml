@@ -372,6 +372,36 @@ jobs:
           tools/testlab/watchdog/lab-scenario.sh --cleanup || true
           tools/testlab/watchdog/run-watchdog-lab.sh --stop
 
+  card-lookup-lab:
+    # Find card owner against custom card attributes (docs/dev/phase3-card-lookup.md, unit 1). The lab's card schema
+    # (tools/testlab/add-card-schema.sh) changes the class user for good, so it never runs in the lab of the job above:
+    # this job sets up a lab of its own, adds the schema and runs only CardOwnerLookupLabTests, which fail here (and skip
+    # elsewhere) when the schema is missing. A fresh lab also keeps the schema step short: Samba reindexes its whole
+    # database when the schema changes.
+    name: Card lookup lab tests (Samba lab with the card schema)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ADMNG_TEST_LDAP_SERVER: 127.0.0.1
+      ADMNG_TEST_LDAP_USER: Administrator@contoso.test
+      ADMNG_TEST_LDAP_PASSWORD: P@ssw0rd!2026
+      ADMNG_TEST_CARD_SCHEMA: required
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Set up Samba AD DC lab
+        run: sudo LAB_USERS=400 LAB_COMPUTERS=250 tools/testlab/setup-samba-dc.sh
+      - name: Add the card schema
+        run: sudo tools/testlab/add-card-schema.sh
+      # The diagnostic messages carry what the tests record: Samba's case matching per syntax and the lookup time.
+      - name: Card lookup lab tests
+        run: >-
+          dotnet test tests/AdMng.Directory.IntegrationTests -c Release
+          --filter "FullyQualifiedName~CardOwnerLookupLabTests"
+          -- xUnit.DiagnosticMessages=true
+
   readme-screenshots:
     name: Update the README screenshots
     needs: windows

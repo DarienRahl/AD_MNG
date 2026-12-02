@@ -191,6 +191,39 @@ dotnet AdMng.Directory.DisposeProbe.dll raw 60                     # positive co
 Should a run end with exit code 134 again, the CI job "Integration tests" prints the crash report of the dead process
 (step "Crash reports", `crash-report-summary.py`: the crashed thread with its native and managed frames).
 
+### Card schema (Find card owner)
+
+The lab tests of *Find card owner* (`tests/AdMng.Directory.IntegrationTests/Integration/CardOwnerLookupLabTests.cs`,
+`docs/dev/phase3-card-lookup.md` unit 1) need custom card attributes. `add-card-schema.sh` adds them from
+`card-schema.ldf` with `samba-tool domain schemaupgrade --ldf-file`: the auxiliary class `admngTestCardHolder` with
+`admngTestCsnText` (Unicode String, single-valued) and `admngTestCsnPrintable` (Printable String, multi-valued), both
+1–64 characters and not indexed, attached to the class `user` (so to inetOrgPersons and computers too, not to contacts).
+
+```bash
+sudo tools/testlab/add-card-schema.sh
+ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTests \
+  --filter "FullyQualifiedName~CardOwnerLookupLabTests" -- xUnit.DiagnosticMessages=true
+```
+
+- Lab only: a schema change cannot be undone, and the class `user` keeps the new auxiliary class for good. The script is
+  idempotent – a lab that has the class attached to `user` is only checked – and refuses a lab that has only part of it.
+- No restart is needed: the running Samba (4.19 in the lab) serves the new schema at once. The script checks it – every
+  one of 12 fresh connections must list the new attributes in an existing user's `allowedAttributes` (each LDAP worker
+  process of Samba has its own copy of the schema) – and restarts `samba` only when that has not happened within
+  `LAB_SCHEMA_WAIT` seconds (default 180).
+- Samba rewrites the index of its whole database when the schema changes, so the step takes as long as the database is
+  big: 1–2 s on the default lab (26 MB), about 25 s on a lab set up with `LAB_BULK_USERS=20000` (860 MB). On a lab that
+  the test suites had used for weeks (1.6 GB, mostly deleted objects, 270,000 records) it ran for more than 9 minutes
+  and was stopped; set such a lab up again first (`setup-samba-dc.sh`).
+- Without the schema the tests skip (with a message naming the script); with `ADMNG_TEST_CARD_SCHEMA=required` they fail
+  instead. CI runs them in a job of their own ("Card lookup lab tests") on a lab set up for it, so the schema never
+  reaches the lab of the other suites.
+- What the tests record (diagnostic messages): equality matching of the other case – Unicode String finds it
+  (case-insensitive, as in AD), Printable String does not (case-exact, as `serialNumber`, so the lookup always sends
+  both cases); and the lookup time. On a lab with `LAB_BULK_USERS=20000` (20,444 persons, three unindexed card
+  attributes, 66–69 equality terms) the quick search took 680–720 ms and the thorough read 820–930 ms (three runs); the
+  note's target of 1 s on 20,000 persons remains a pilot measurement against AD (A20).
+
 ## AdMng Watchdog
 
 The **AdMng Watchdog** monitoring service is run against this lab with the scripts from

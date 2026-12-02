@@ -1,7 +1,8 @@
 # Phase 3 – finding the owner of a card, and card attributes of any kind (design)
 
-State: **designed, nothing built.** Written on 2026-12-02 against 0.17.0 (`00d79a1d`) and revised the same day after a
-review (section 12 says what changed and what was not taken). It extends
+State: **unit 1 built** (the Core lookup for text attributes and the lab; nothing user-visible yet, section 9).
+Written on 2026-12-02 against 0.17.0 (`00d79a1d`) and revised the same day after a review (section 12 says what changed
+and what was not taken); what a unit settled where the note was silent is in an *As built (unit n)* line. It extends
 [phase3-card-assignment.md](phase3-card-assignment.md) (below: *the assignment note*; its decisions are D1–D17). This
 note's decisions are **L1–L14** (the lookup) and **T1–T8** (attribute kinds, formats and settings), so they never clash
 with D-numbers. Every new window follows the interface renewal ([v-interface-renewal.md](v-interface-renewal.md): status
@@ -152,6 +153,14 @@ Byte order does not matter here: every number is searched in both orders (L5). T
 – a lookup writes nothing. A line with any other character is rejected (*This is not a card number…*, rejection tone). A
 slow (typed) line is looked up the same way and marked with the existing `Cards.Marker.TypedByHand` (*Typed by hand* /
 *Wpisano ręcznie*).
+*As built (unit 1):* `CardLookupQuery.Parse` reads what is left after the prefix and suffix exactly as D12 reads a
+stored value (`CardValueReadings.Of`): the separators space, `:`, `-` and `.` are removed before **both** readings, so
+"digits only" means digits once the separators are gone (`12:34:56:78` also gives the decimal `12345678`), and the hex
+reading is padded to 4, 7 or 10 bytes. `Numbers` holds the hex reading, then the decimal one, each a `CardLookupNumber`
+with its `CardInputEncoding`; both are kept even when they give the same bytes (`0`–`9`). `Error`: `Empty` (nothing but
+separators), `NotANumber` (any other character) or `TooLong` (digits and separators only, but over 10 bytes in hex and
+2^80 or more in decimal). `Text` is the line without the prefix and suffix (what the history shows); `ToString` names
+the error and the number count only.
 
 **L5. One server-side search per lookup.** On the connection's **current** session taken at the start of the lookup;
 that session serves the whole lookup – search, photos, thorough read (rule 4). Base the default naming context, subtree,
@@ -183,12 +192,30 @@ attributes and `AccountStatus.Attributes`; **not** `thumbnailPhoto` (L8).
   CI gate – Samba's matching and timing are not AD's. The lab records its own time (unit 1). The guide suggests that a
   schema administrator index the card attribute (searchFlags bit 0) for large domains; AD Manager never changes the
   schema.
+- *As built (unit 1):* `CardLookupCandidates.For(query, storedFormat)` makes the forms in the table's order (per number:
+  hex as read and reversed, each upper then lower case with the five separators; without leading zeros; decimal plain
+  and full width in both orders; the fixed width last), the fixed-width forms only when the card settings' output is
+  *Decimal* with *Fixed* padding, a number never cut to the width. `ValuesFor(definition)` keeps for a *Text* attribute
+  every form `ValueRules.Validate` accepts (characters and length range), for a *Digits* attribute the forms of digits
+  only (a Numeric String ignores spaces when it matches, so the spaced forms add nothing) and nothing for an unsupported
+  kind. `CardOwnerSearch.FindAsync(reader, request, token)` takes an `IDirectoryReader` – the lookup cannot write – and
+  its `CardOwnerSearchRequest` carries the query, the attributes (1–3, a repeated name dropped), the card settings'
+  output format (for the fixed width), the size limit (20) and an optional name comparer for the order of the owners
+  (default: the invariant culture, case ignored; the window passes its own). `CardOwnerSearch.ResultAttributes` is the
+  list above without the searched attributes, which the search adds. The search stops at the size limit and
+  `LimitReached` says so when it returned that many. The session to use is the caller's: the view model of unit 3 takes
+  `Sessions.Current` at the start of each lookup (L13).
 
 **L6. Checking what the DC returned.** The entries go into a `CardHolderIndex` of their own (`Add`,
 CardHolderIndex.cs:107) and each query number is looked up with `Find` (:129): every hit gets its stored value, the
 attribute it was found in and the reading that matched (`CardHolderMatch`, :22) – the same readings as D12, so the
 lookup, the walk and the planner agree. This works unchanged for text values; binary values need `CardStoredValue` (T2).
 An entry no reading confirms (a matching rule the readings do not model) is still shown, with the reading *exact*.
+*As built (unit 1):* one `CardHolderIndex` per searched attribute; each match (`CardOwnerMatch`) carries the attribute,
+the stored value, the reading and the `CardLookupNumber` it matched, so L8's tones and T7's rules know whether the hit
+came from the reader's encoding. An entry nothing confirms keeps the first value of the first searched attribute it
+holds, reading `exact` (`CardOwnerSearch.ExactReading`), with no number; `CardOwnerHit.IsConfirmed` is false then. The
+name is displayName, else cn, else the RDN value (`CardHolderIndex.NameOf`, shared with D12's read).
 
 **L7. No owner, and the thorough search.**
 - A `c:EmptyState` (48 px card icon): *No one in contoso.test has this card in uLLegPracCSN*, with one action, *Search
@@ -202,6 +229,14 @@ An entry no reading confirms (a matching rule the readings do not model) is stil
 - When the thorough search finds the card: *Found in a format the quick search does not try – stored as {value}*, with
   T7's offer.
 - Too many: 20 entries is *At least 20 people have this value – check that uLLegPracCSN holds card numbers*.
+- *As built (unit 1):* `CardOwnerSearch.SearchEveryValueAsync(reader, request, progress, token)` runs
+  `CardHolderIndex.ReadAsync` (now on an `IDirectoryReader`) for each searched attribute of a supported kind – also one
+  whose length range let no form through (`CardSearchState.NoForm`, reported as searched in the thorough result) – with
+  progress per attribute (`CardStoredValuesProgress`), looks every number up, drops each index at once, and reads the
+  entry of each owner (keyed by objectGUID, at most the size limit, `LimitReached` from that many) with `GetAsync` and
+  `ResultAttributes`. `CardOwnerResult` says per attribute how it was searched (`CardSearchedAttribute`: name, kind,
+  state, number of terms – the *What was searched* expander), `FormCount`, `LimitReached`, `Thorough` and
+  `NothingSearched` (no attribute was searched: then no request reached the DC).
 
 **L8. What a result shows** (one result card per owner, sorted by name):
 - the photo: `thumbnailPhoto` read per hit with `GetAsync` **after** the search (as the walk does,
@@ -270,6 +305,9 @@ deleted objects. Only values the operator may read can match – the DC treats a
 `Digits` (NumericString), `Integer32` (Integer; not Enumeration), `Integer64` (Large Integer), `Bytes` (OctetString; not
 ReplicaLink), `Unsupported`. One function decides for the picker, the readings, the candidates and the output rules.
 Unit 1 builds `Text` and `Digits`; the others come in unit 5, and only those question 1 needs.
+*As built (unit 1):* `CardAttributeKind` has `Unsupported` (first, the default), `Text` and `Digits`;
+`CardAttributeKinds.Of(definition)` decides by syntax only (Integer, Large Integer, OctetString and the rest are
+`Unsupported` until unit 5). Nothing treats an attribute as read-only by kind (question 2's answer).
 
 **T2. Readings by kind** (`CardValueReadings`, D12).
 - *Signed reading (unit 5, with `Integer32`).* A value that is a leading `-` followed by digits only, within Int32,
@@ -308,6 +346,12 @@ valid for the syntax is never sent.
 - `CardFormatRules` (Core): `Allows(kind, output)`, `Fit(kind, output)` (the nearest allowed format), `Fits(...)`.
   *Apply*, *Use this format*, *Compare with a stored card* and a stored format that no longer fits the attribute go
   through it.
+- *As built (unit 1, text kinds):* `Allows` – *Text* every output, *Digits* *Decimal* only (not *As sent*: today's
+  picker lists a Numeric String only with decimal output), `Unsupported` none; `Fit` – the output itself when allowed,
+  for *Digits* the same output as *Decimal* (byte order and padding kept), else null; `Fits(definition, uid, output)`
+  and `Fits(definition, uid, sentText, output)` (for *As sent*) answer a `CardFormatFit` (`KindNotAllowed`,
+  `NotFormatted` – over the fixed width or no UID –, `InvalidValue` with the `ValueRuleResult`), no value in it. The
+  Presentation callers come with units 2 and 3.
 - `SignedDecimal` is appended to `CardOutputEncoding`; 0.17.0 reads it as the default `HexUpper`
   (`TolerantEnumJsonConverter`, CardAssignmentSettings.cs:33–34) and does not offer an Integer attribute, so it falls
   back to `serialNumber` (CardAssignmentViewModel.cs:1187–1198). The release notes say so (section 10).
@@ -339,6 +383,9 @@ Reasons: *it is not in the schema of {domain}*; *it holds binary data*; *it is s
 cannot be written to it*. The lookup never falls back: searching `serialNumber` when the operator meant `uLLegPracCSN`
 would answer *No owner* wrongly; it shows *{0} is not in the schema of {1} – choose the card attribute in Settings* and
 ⚙.
+*As built (unit 1, the lookup's side):* `CardOwnerSearch` reports such an attribute as `CardSearchState.NotInSchema` (an
+unsupported kind as `Unsupported`, no form fitting its length as `NoForm`) and searches only the others; when none is
+left it asks the DC nothing (`CardOwnerResult.NothingSearched`).
 
 **T7. Learning the format from a hit.** `CardFormatMatcher.Reproducing(uid, stored, kind, widths)` (Core) is the search
 part of `CardCheckScanViewModel.Reproducing` (CardCheckScanViewModel.cs:340–373, `AllOutputs` :376–395), moved out of
@@ -356,6 +403,12 @@ from the card settings and `CardFormatRules` allows it. What it saves depends on
 - **Scanned, matched only through the other encoding** → not offered; the result carries L8's *Matches only if the
   number is read as …* note.
 D6's *Compare with a stored card* stays, through `CardFormatMatcher` for every kind.
+*As built (unit 1):* `CardFormatMatcher.Reproducing(uid, stored, kind, widths)` returns `CardFormatMatch` (output format
+and the value it writes; `ToString` names the format only) for every output `CardFormatRules.Allows` for the kind, in
+the order of the old `AllOutputs`; `CardFormatMatcher.WidthsOf(stored)` gives the fixed widths (the stored lengths
+1–64). `CardCheckScanViewModel.Reproducing` keeps the input readings, *As sent* and the names and passes
+`CardAttributeKind.Text`, so *Compare with a stored card* offers what it offered before; the kind of the walk's
+attribute is applied when unit 2 sends the walk's formats through `CardFormatRules`.
 
 **T8. Settings** (`CardAssignmentSettings`, D16), two additions:
 - `LookupAttributes` – *Also look in*: at most two more attributes *Find card owner* searches besides the walk's
@@ -528,6 +581,32 @@ days of agent work.
    written raw (lower-case hex with dashes, a padded decimal) are found by the quick search; the thorough read finds a
    width the quick search lacks; Samba's case matching per syntax and `IsIndexed` recorded; the lookup time with
    `LAB_BULK_USERS=20000` recorded (not asserted). Nothing user-visible.
+   *As built (unit 1):* Core files as listed plus `CardOwnerSearch.cs` holding the request, result, hit and match
+   records (`ToString` with counts, rule 1); `CardHolderIndex.ReadAsync` takes an `IDirectoryReader` and
+   `CardHolderIndex.NameOf` is shared. `FakeSchema.Create(cardAttributes: true)` adds the auxiliary class
+   `admngTestCardHolder` in `user`'s `auxiliaryClass` list with `admngTestCsnText` (Unicode), `admngTestCsnPrintable`
+   (Printable, multi-valued) – as in the lab – and, fake only, `admngTestCsnCaseExact`, `admngTestCsnIa5`,
+   `admngTestCsnDigits` and `uLLegPracCSN` (Unicode String, 1..32: the most common syntax of a custom attribute, until
+   question 1 says otherwise); opt-in, so no list other tests pin changes. Tests: `CardAttributeKindTests`,
+   `CardLookupQueryTests`, `CardLookupCandidatesTests`, `CardOwnerSearchTests` (on the fake through a
+   `ReadOnlyDirectoryReader`, plus a scripted reader for the reading *exact*), `CardFormatMatcherTests`,
+   `CardFormatRulesTests`, `CardSchemaFakeTests`; the check scan's own tests guard the move. **Lab:** `card-schema.ldf`
+   keeps its comments in the first record (samba-tool applies the records between blank lines one by one, and a record
+   of comments alone fails to parse) and runs `schemaUpdateNow` after the attributes, the class and the change of
+   `user`; `add-card-schema.sh` runs as root on the DC, is idempotent (a lab with only part of the change is refused)
+   and checks that the running DC serves the class – every one of 12 fresh connections lists the new attributes in an
+   existing user's `allowedAttributes` – before it ends. **A running `samba` (4.19) picks the change up without a
+   restart** (served after 0–1 s); the script restarts it only after `LAB_SCHEMA_WAIT` (180 s) without the new schema.
+   Samba reindexes its whole database on a schema change: 1–2 s on the default lab, about 25 s on a lab with
+   `LAB_BULK_USERS=20000`, and more than 9 minutes (stopped) on a developer lab of 1.6 GB that weeks of test runs had
+   filled with deleted objects. **CI:** therefore the schema step is a job of its own (`card-lookup-lab`: a fresh lab,
+   `add-card-schema.sh`, then only `CardOwnerLookupLabTests` with `ADMNG_TEST_CARD_SCHEMA=required`, so a missing schema
+   fails there; elsewhere the class skips) – the lab of the other suites never gets the schema, and the reindex stays
+   short. Recorded by the lab tests: Samba matches Unicode String case-insensitively and Printable String case-exactly
+   (the lookup sends both cases); neither attribute is indexed; a read-only account (`odczyt.test`) finds the owner; a
+   contact is found through `serialNumber`. Lookup time on the lab with `LAB_BULK_USERS=20000` (20 444 persons, three
+   unindexed attributes, 66–69 terms): quick search 680–720 ms, thorough read 820–930 ms (three runs, Samba 4.19 – the 1
+   s target stays a pilot measurement against AD, A20).
 2. **Presentation: settings and the picker (M).** T5 (one builder, purposes, groups, the name once), T6, the walk's
    provisional attribute (T5, last bullet), T8 (`LookupAttributes`, `ShowPhotos`, snapshot), the *Find card owner*
    section of `CardSettingsDraftViewModel` (and of `CardSettingsView` in unit 4), strings. *Tests:* the walk and
