@@ -272,22 +272,25 @@ przy *Tak jak wysłano*), panel mówi dlaczego, a *Zastosuj* pozostaje niedostę
 - **Atrybut.** Każda pozycja pokazuje nazwę wyświetlaną atrybutu i jego nazwę LDAP (samą nazwę LDAP, gdy schemat nie ma
   nazwy wyświetlanej), rodzaj (*tekst* albo *cyfry*), czy jest jedno- czy wielowartościowy i limit długości. Najpierw
   *Sugerowane*: `serialNumber`, `employeeNumber`, `employeeID`, `extensionAttribute1`–`15` i
-  `msDS-cloudExtensionAttribute1`–`20`, jeśli schemat je ma; potem *Nazwa wskazuje na kartę* – atrybuty z całego schematu,
-  których nazwa LDAP zawiera `csn`, `card`, `kart`, `rfid`, `badge`, `mifare` albo `legit` (np. własny `uLLegPracCSN`);
-  potem *Inne atrybuty* (atrybuty tekstowe dozwolone zarówno u użytkowników, jak i u `inetOrgPerson`). Atrybut, który
-  wnosi tylko klasa pomocnicza części kont, ma dopisek *tylko na kontach, których klasy go dopuszczają*: przejście
-  odczytuje go z osobami, a osoba, której klasy go nie dopuszczają, ma stan *Pominięto* z powodem *Klasy tego konta nie
-  dopuszczają atrybutu …*. Atrybut przyjmujący tylko cyfry (Numeric String) jest na liście zawsze; jego wybór ustawia
-  zapis *Dziesiętnie*, a zapisu szesnastkowego panel dla niego nie przyjmuje. Nie są oferowane: tożsamości
-  (`sAMAccountName`, `userPrincipalName`, `mail`, `proxyAddresses`, `displayName`), `description` (u użytkowników jedna
-  wartość), atrybuty tajne i poufne oraz atrybuty tylko do odczytu, binarne, powiązane i z nazwą wyróżniającą. Pod listą:
-  dla `employeeID` i `employeeNumber` *Używany też jako numer kadrowy: klucz importu CSV, atrybut dopasowania kreatora
-  zakładania wielu kont; Watchdog zgłasza jego zmiany* oraz *Twoje konto może nie mieć prawa zapisu tego atrybutu u osoby
-  Jan Kowalski – podgląd sprawdzi wszystkich*, gdy skuteczne uprawnienia pierwszej osoby go nie obejmują. Domyślny jest
-  atrybut użyty ostatnio. Gdy nie można go użyć (nie ma go w schemacie domeny, przechowuje dane binarne, jest tajny lub
-  poufny albo nie można w nim zapisać numeru karty), przejście mówi to w uwadze na górze kroku i używa `serialNumber`
-  (potem `employeeNumber`) – ustawienie zmienia się dopiero po *Zastosuj*. Tam, gdzie las nie ma nazwy wyświetlanej dla
-  `serialNumber`, program nazywa go *Numer seryjny* – także w kolumnach listy.
+  `msDS-cloudExtensionAttribute1`–`20`, jeśli schemat je ma; potem *Nazwa wskazuje na kartę* – atrybuty z całego
+  schematu, których nazwa LDAP zawiera `csn`, `card`, `kart`, `rfid`, `badge`, `mifare` albo `legit` (np. własny
+  `uLLegPracCSN`); potem *Inne atrybuty* (atrybuty tekstowe i cyfrowe dozwolone zarówno u użytkowników, jak i u
+  `inetOrgPerson`, oraz atrybut użyty ostatnio, gdy dopuszczają go klasy tylko części kont). Atrybut, który wnosi tylko
+  klasa pomocnicza części kont, ma dopisek *tylko na kontach, których klasy go dopuszczają*: przejście odczytuje go z
+  osobami, a osoba, której klasy go nie dopuszczają, ma stan *Pominięto* z powodem *Klasy tego konta nie dopuszczają
+  atrybutu …* – karta już zeskanowana dla takiej osoby zostaje i czeka, aż zostanie zastosowany atrybut, który jej klasy
+  dopuszczają. Atrybut przyjmujący tylko cyfry (Numeric String) jest na liście zawsze; jego wybór ustawia zapis
+  *Dziesiętnie*, a zapisu szesnastkowego panel dla niego nie przyjmuje. Nie są oferowane: tożsamości (`sAMAccountName`,
+  `userPrincipalName`, `mail`, `proxyAddresses`, `displayName`), `description` (u użytkowników jedna wartość), atrybuty
+  tajne i poufne oraz atrybuty tylko do odczytu, binarne, powiązane i z nazwą wyróżniającą. Pod listą: dla `employeeID`
+  i `employeeNumber` *Używany też jako numer kadrowy: klucz importu CSV, atrybut dopasowania kreatora zakładania wielu
+  kont; Watchdog zgłasza jego zmiany* oraz *Twoje konto może nie mieć prawa zapisu tego atrybutu u osoby Jan Kowalski –
+  podgląd sprawdzi wszystkich*, gdy skuteczne uprawnienia pierwszej osoby go nie obejmują (dla atrybutu, który
+  dopuszczają klasy tylko części kont – tylko gdy dopuszczają go klasy tej osoby). Domyślny jest atrybut użyty ostatnio.
+  Gdy nie można go użyć (nie ma go w schemacie domeny, przechowuje dane binarne, jest tajny lub poufny albo nie można w
+  nim zapisać numeru karty), przejście mówi to w uwadze na górze kroku i używa `serialNumber` (potem `employeeNumber`) –
+  ustawienie zmienia się dopiero po *Zastosuj*. Tam, gdzie las nie ma nazwy wyświetlanej dla `serialNumber`, program
+  nazywa go *Numer seryjny* – także w kolumnach listy.
 - **Także osoby, które mają już kartę** (domyślnie wyłączone – rozdział 3).
 - **Wejście – co wysyła czytnik:** *Czytnik wysyła* (*Szesnastkowo* albo *Dziesiętnie*), *Przedrostek do usunięcia*,
   *Przyrostek do usunięcia*, *Akceptuj inne długości* (wiersze o innej długości mają uwagę *Nietypowa długość*), *Kończ

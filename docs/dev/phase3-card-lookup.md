@@ -360,7 +360,8 @@ valid for the syntax is never sent.
   `Fit(kind, output)` (a Numeric String: decimal, byte order and padding kept); an output the draft attribute's kind does
   not take is the pane's error *{0} takes digits only – choose the decimal format* (`Cards.OutputDigitsOnly`, a string the
   note did not list), so *Apply* is refused – the list no longer changes with the output. At opening, a stored output the
-  attribute's kind does not take (hex for a Numeric String, possible only by a hand-edited file) is read as `Fit` in the
+  attribute's kind does not take (hex for a Numeric String: a hand-edited file, or another walk window whose input offer
+  or check scan saves its own format after a third window applied a Numeric String attribute) is read as `Fit` in the
   walk's own copy, which then differs from the confirmed one: the walk starts with a check scan. The check scan takes the
   kind of the walk's attribute: its readings and *Compare with a stored card* (`CardCheckScanViewModel.Reproducing(…,
   kind)`, *As sent* included) offer only the outputs `Allows` – the T7 step left to this unit.
@@ -389,14 +390,21 @@ for the card attribute and for *Also look in* (both in the same `CardSettingsVie
   `Lookup`) and `CardAttributeGroup` (`Suggested`, `NameSuggestsCard`, `Other`); the words are `CardAttributeChoices.CardWords`
   (case ignored) and `CardAttributeChoice` carries `Kind`, `Group` and `InClassChains`. Both purposes keep the other
   exclusions of D9 (binary, linked, naming attributes, the identities `sAMAccountName`, `userPrincipalName`, `mail`,
-  `proxyAddresses`, `displayName`, `description`); *Lookup* drops only the writable rule. *Name suggests a card* and *Other
-  attributes* are each sorted by display name. `keep` lists a remembered attribute that exists and fits although outside
-  the chains and the words (in *Other attributes*, with the note) – that is how the walk keeps its attribute
-  provisionally, so every attribute that fits is in the picker. Only an attribute outside the static chains of users and
+  `proxyAddresses`, `displayName`, `description`); *Lookup* drops only the system-only part of the writable rule – a
+  constructed attribute (`canonicalName`) stays out, since a DC matches none in a search filter. *Name suggests a card*
+  and *Other attributes* are each sorted by display name. `keep` lists a remembered attribute that exists and fits
+  although outside the chains and the words (in *Other attributes*, with the note) – that is how the walk keeps its
+  attribute provisionally, so the remembered attribute is always in the picker when it exists and fits (an attribute
+  outside the chains with no card word is listed only then). Only an attribute outside the static chains of users and
   inetOrgPersons (`CardAttributeChoices.InClassChains`) is judged per person: in `ApplyPeople` each person's
   `objectClass` values go through `GetAllowedAttributes`, and a person whose classes do not allow it is
   `CardPersonRowViewModel.IsNotAllowed` – *Skipped*, never current, not planned, not counted as scanned; a later read of
-  another attribute takes the person back. `CardAttributeChoices.None(localizer)` is the *None* entry of *Also look in*.
+  another attribute takes the person back. Such a person keeps a scan made before the *Apply*: while *Skipped* the card
+  is neither counted nor written, and it waits for an attribute their classes allow; a person not found by a later read
+  is only *Not found*. The *may not write* note of D9 (assignment note) reads `allowedAttributesEffective` of the first
+  person found, which a DC computes from that person's own classes: it is said only when those classes allow the walk's
+  (or the draft's) attribute, naming that person – for another one the classes decide and the preview checks the
+  rights. `CardAttributeChoices.None(localizer)` is the *None* entry of *Also look in*.
 
 **T6. No silent fallback.** When the remembered walk attribute cannot be used, the walk says so in an attention note:
 *uLLegPracCSN cannot be used here: {reason}. serialNumber is used instead – choose another attribute in Settings.*
@@ -661,14 +669,17 @@ days of agent work.
    class lists – a person gets it as an `objectClass` value of its own – with `admngTestBadgeNumber` (a card word) and
    `admngTestStaffCode` (none); `CardWalkHarness` and `B2Harness` take `cardAttributes`. Tests: `CardAttributeChoicesTests`
    (purposes, groups, the name once and the kind word in both languages, the note outside the chains, contacts for
-   *Lookup*, `keep`, `AssignProblem`, *None*), `CardWalkAttributeTests` (the four T6 reasons and their Polish text, no note
-   for a usable attribute or without a session, the provisional attribute with *Skipped* people and the attribute that
-   takes them back, a kept attribute without a card word, a Numeric String with every output, a stored hex output for it,
-   the check scan's and *Compare*'s outputs by kind, the pane's *Find card owner* section, *Apply* of `LookupAttributes`
-   and `ShowPhotos` without a check scan, a remembered name the schema lacks, the walk's copy), `CardAssignmentSettingsTests`
+   *Lookup*, no constructed attribute in *Lookup*, `keep`, `AssignProblem`, *None*), `CardWalkAttributeTests` (the four
+   T6 reasons and their Polish text, no note for a usable attribute or without a session, the provisional attribute with
+   *Skipped* people and the attribute that takes them back, a kept attribute without a card word, the *may not write*
+   note only where the first person's classes allow the attribute – walk and pane –, a scan kept by an *Apply* of an
+   attribute the classes do not allow, a Numeric String with every output, a stored hex output for it – also one saved by
+   another window –, the check scan's and *Compare*'s outputs by kind, the pane's *Find card owner* section, *Apply* of
+   `LookupAttributes` and `ShowPhotos` without a check scan, a remembered name the schema lacks and a null selection of
+   the list, the walk's copy), `CardAssignmentSettingsTests`
    (defaults, `Normalize`, round trip, a 0.17.0 file, the list of persisted names), `CardSchemaFakeTests` (the new fake
    parts) and the changed picker texts in `CardAssignmentSettingsPaneTests`; Windows CI: the note in
-   `CardAssignmentWindowTests`. The guide's attribute paragraph (`docs/KARTY.md`, `docs/en/CARDS.md` chapter 5) says the
+   `CardAssignmentWindowTests` and its polite live region in `XamlSourceTests`. The guide's attribute paragraph (`docs/KARTY.md`, `docs/en/CARDS.md` chapter 5) says the
    new groups and the note, ahead of unit 6. A number entry's range (section 8) waits for unit 5.
 3. **Presentation: the lookup view model (L).** `Cards/CardOwnerLookupViewModel.cs` with result and history view models,
    `ICardScanTarget` (the walk implements it), `Services/IObjectLocator.cs` (the shell subscribes),

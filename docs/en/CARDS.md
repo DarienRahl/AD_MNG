@@ -261,24 +261,26 @@ again* – and **Cancel** (or Esc) drops them. When a scanned card does not fit 
 too long for the attribute, a prefix missing for *As sent*), the pane says why and *Apply* stays disabled: an Apply never
 drops a card.
 
-- **Attribute.** Each entry shows the attribute's display name and its LDAP name (the LDAP name alone where the schema has
-  no display name), its kind (*text* or *digits*), single- or multi-valued and the length limit. *Suggested* first:
+- **Attribute.** Each entry shows the attribute's display name and its LDAP name (the LDAP name alone where the schema
+  has no display name), its kind (*text* or *digits*), single- or multi-valued and the length limit. *Suggested* first:
   `serialNumber`, `employeeNumber`, `employeeID`, `extensionAttribute1`–`15` and `msDS-cloudExtensionAttribute1`–`20`
   where the schema has them; then *Name suggests a card* – attributes from the whole schema whose LDAP name contains
   `csn`, `card`, `kart`, `rfid`, `badge`, `mifare` or `legit` (a custom `uLLegPracCSN`, for example); then *Other
-  attributes* (text attributes allowed on both users and `inetOrgPerson`). An attribute that only an auxiliary class of
-  some accounts brings says *only on accounts whose classes allow it*: the walk reads it with the people, and a person
-  whose classes do not allow it is *Skipped* with *The classes of this account do not allow …*. An attribute of digits
-  only (Numeric String) is always listed; choosing it sets *Decimal*, and the pane does not take a hex output for it. Not
-  offered: identities (`sAMAccountName`, `userPrincipalName`, `mail`, `proxyAddresses`, `displayName`), `description` (one
-  value on users), secret and confidential attributes, and read-only, binary, linked and DN attributes. Under the list:
-  for `employeeID` and `employeeNumber` *Also used as an HR number: CSV import key, match attribute of the bulk creation
-  wizard; the Watchdog reports its changes*, and *Your account may not write it on Jan Kowalski – the preview checks
-  everyone* when the first person's effective rights lack it. The default is the attribute you used last. When it cannot
-  be used (not in the domain's schema, binary data, secret or confidential, or no card number can be written to it), the
-  walk says so in a note at the top of the step and uses `serialNumber` (else `employeeNumber`) – the setting changes
-  only with *Apply*. Where the forest has no display name for `serialNumber`, the program calls it *Serial number* – also
-  in the list's columns.
+  attributes* (text and digits attributes allowed on both users and `inetOrgPerson`, and the attribute you used last
+  when only some accounts' classes allow it). An attribute that only an auxiliary class of some accounts brings says
+  *only on accounts whose classes allow it*: the walk reads it with the people, and a person whose classes do not allow
+  it is *Skipped* with *The classes of this account do not allow …* – a card already scanned for such a person stays and
+  waits until an attribute their classes allow is applied. An attribute of digits only (Numeric String) is always
+  listed; choosing it sets *Decimal*, and the pane does not take a hex output for it. Not offered: identities
+  (`sAMAccountName`, `userPrincipalName`, `mail`, `proxyAddresses`, `displayName`), `description` (one value on users),
+  secret and confidential attributes, and read-only, binary, linked and DN attributes. Under the list: for `employeeID`
+  and `employeeNumber` *Also used as an HR number: CSV import key, match attribute of the bulk creation wizard; the
+  Watchdog reports its changes*, and *Your account may not write it on Jan Kowalski – the preview checks everyone* when
+  the first person's effective rights lack it (for an attribute that only some accounts' classes allow, only when that
+  person's classes allow it). The default is the attribute you used last. When it cannot be used (not in the domain's
+  schema, binary data, secret or confidential, or no card number can be written to it), the walk says so in a note at
+  the top of the step and uses `serialNumber` (else `employeeNumber`) – the setting changes only with *Apply*. Where the
+  forest has no display name for `serialNumber`, the program calls it *Serial number* – also in the list's columns.
 - **Also people who already have a card** (off by default – chapter 3).
 - **Input – what the reader sends:** *The reader sends* (*Hex* or *Decimal*), *Prefix to remove*, *Suffix to remove*,
   *Accept other lengths* (rows of other lengths are marked *Unusual length*), *End lines after a pause*.
