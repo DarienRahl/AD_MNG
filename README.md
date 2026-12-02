@@ -752,8 +752,9 @@ owner of a card** is built and comes in the next release.
   through the walk) and *Use this format for assigning cards*; a history of the last 20 lookups in memory only. Read
   rights are enough; while the window is open, the guard of the card windows covers the program's other windows.
   Text and digits attributes only (number and binary ones once the owner's attribute is known). Verified with tests on
-  a fake directory, in the Samba lab (also with 20,000 people) and with UI tests on Windows; nothing tried with a real
-  reader yet. Guide: [docs/en/CARDS.md, chapters 11–12](docs/en/CARDS.md#11-finding-the-owner-of-a-card), design:
+  a fake directory, in the Samba lab (its speed measured once with 20,000 people) and with UI tests on Windows; nothing
+  tried with a real reader yet. Guide:
+  [docs/en/CARDS.md, chapters 11–12](docs/en/CARDS.md#11-finding-the-owner-of-a-card), design:
   [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
 - ⬜ The rest of the phase (scope below): "Copy user", spreadsheet editor, basket, wizards, full mail support,
   membership synchronization.
@@ -3294,10 +3295,10 @@ simplifications in what already works.
   user". Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
-- **Assigning RFID cards and finding the owner of a card (next release) – not tried with a real reader.** Built and
-  verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a reader's keys;
-  the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server AD, the owner's
-  `uLLegPracCSN` and the lookup time in a large domain will be confirmed by the pilot
+- **Assigning RFID cards (in 0.17.0) and finding the owner of a card (next release) – not tried with a real reader.**
+  Built and verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
+  reader's keys; the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server
+  AD, the owner's `uLLegPracCSN` and the lookup time in a large domain will be confirmed by the pilot
   ([list](docs/en/CARDS.md#10-limitations-and-pilot)). Only readers in keyboard mode (keyboard emulation) – PC/SC (CCID)
   and COM-port readers are not read. The card window must be in front; scans that go into other programs cannot be
   stopped. The duplicate check covers one attribute, persons (users, `inetOrgPerson`, contacts) and one domain – not

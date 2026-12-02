@@ -748,9 +748,9 @@ właściciela karty** jest zbudowane i wejdzie do następnego wydania.
   *Pokaż w drzewie*, *Kopiuj*, *Przypisz nową kartę…* (nowa karta zastępuje zgubioną, przez przejście) i *Użyj tego
   formatu przy przypisywaniu kart*; historia 20 ostatnich wyszukiwań tylko w pamięci. Wystarczy prawo odczytu; gdy okno
   jest otwarte, ochrona okien z kartami obejmuje pozostałe okna programu. Tylko atrybuty tekstowe i cyfrowe (liczbowe i
-  binarne, gdy będzie znany atrybut właściciela). Sprawdzone testami na fałszywym katalogu, na laboratorium Samba (także
-  z 20 000 osób) i testami interfejsu na Windows; z prawdziwym czytnikiem jeszcze niczego nie wypróbowano. Instrukcja:
-  [docs/KARTY.md, rozdziały 11–12](docs/KARTY.md#11-wyszukiwanie-właściciela-karty), projekt:
+  binarne, gdy będzie znany atrybut właściciela). Sprawdzone testami na fałszywym katalogu, na laboratorium Samba
+  (szybkość zmierzona raz przy 20 000 osób) i testami interfejsu na Windows; z prawdziwym czytnikiem jeszcze niczego nie
+  wypróbowano. Instrukcja: [docs/KARTY.md, rozdziały 11–12](docs/KARTY.md#11-wyszukiwanie-właściciela-karty), projekt:
   [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
 - ⬜ Pozostała część fazy (zakres poniżej): „Kopiuj użytkownika”, edytor arkuszowy, koszyk, kreatory, pełna obsługa
   poczty, synchronizacja członkostwa.
@@ -3224,13 +3224,13 @@ działa.
   tworzeniu i „Kopiuj użytkownika”. Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
-- **Przypisywanie kart RFID i wyszukiwanie właściciela karty (w następnym wydaniu) – nie wypróbowane z prawdziwym
-  czytnikiem.** Zbudowane i sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami interfejsu na
-  Windows, które symulują klawisze czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na prawdziwych kartach,
-  `serialNumber` w Windows Server AD, `uLLegPracCSN` właściciela i czas wyszukiwania w dużej domenie potwierdzi pilotaż
-  ([lista](docs/KARTY.md#10-ograniczenia-i-pilotaż)). Tylko czytniki w trybie klawiatury (emulacja
-  klawiatury) – czytniki PC/SC (CCID) i na porcie COM nie są czytane. Okno z kartami musi być na wierzchu; odczytów,
-  które trafią do innych programów, nie da się zatrzymać. Sprawdzanie duplikatów obejmuje jeden atrybut, osoby
+- **Przypisywanie kart RFID (w 0.17.0) i wyszukiwanie właściciela karty (w następnym wydaniu) – nie wypróbowane z
+  prawdziwym czytnikiem.** Zbudowane i sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami
+  interfejsu na Windows, które symulują klawisze czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na
+  prawdziwych kartach, `serialNumber` w Windows Server AD, `uLLegPracCSN` właściciela i czas wyszukiwania w dużej
+  domenie potwierdzi pilotaż ([lista](docs/KARTY.md#10-ograniczenia-i-pilotaż)). Tylko czytniki w trybie klawiatury
+  (emulacja klawiatury) – czytniki PC/SC (CCID) i na porcie COM nie są czytane. Okno z kartami musi być na wierzchu;
+  odczytów, które trafią do innych programów, nie da się zatrzymać. Sprawdzanie duplikatów obejmuje jeden atrybut, osoby
   (użytkowników, `inetOrgPerson`, kontakty) i jedną domenę – nie widzi komputerów, innych domen lasu, wartości, których
   konto nie może odczytać, karty zapisanej przed chwilą na innym kontrolerze domeny ani skanów drugiego okna z kartami;
   wartości z samych cyfr mogą pasować w dwóch odczytaniach (szesnastkowo i dziesiętnie), bez możliwości obejścia. Brak
