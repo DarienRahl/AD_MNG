@@ -20,6 +20,7 @@ using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
 using AdMng.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AdMng.App.UiTests;
 
@@ -27,7 +28,8 @@ namespace AdMng.App.UiTests;
 /// <em>Find card owner</em> through the real window over the fake directory with the card schema (design note
 /// docs/dev/phase3-card-lookup.md L1–L14, section 8, unit 4): the shell command opens the window over its main window with the
 /// focus in the scan box, a reader line looks up the owner wherever the focus is and presses nothing, the result cards, the
-/// empty state and the history render in light, dark and High Contrast without a binding error, the summary is an assertive live
+/// empty state and the history render in light, dark and High Contrast without a binding error, Tab reaches the buttons of every
+/// result card, <em>Copy</em> ▾ opens the menu of its own card and keeps the keyboard there, the summary is an assertive live
 /// region, <em>Show in the tree</em> brings the main window to the front, and the guard's side effect: with only the lookup open,
 /// a fast run ended by Enter in a password box of another window is stopped. A walk and a lookup open together are
 /// <see cref="CardScanInputTests"/>.
@@ -141,7 +143,10 @@ public sealed class CardOwnerWindowTests
             await UiTestSupport.WaitForIdleAsync();
             Assert.Empty(lookup.History);
 
-            // Down in the scan box moves the selected result card; Alt+Enter opens the selected one (L9).
+            // Down in the scan box moves the selected result card; Alt+Enter opens the selected one (L9). The key binding's command is
+            // run here: a key gesture reads the real modifier keys, which a simulated key does not hold (only the guard sees its
+            // modifiers), so this proves the binding, its command and its target - the selected card - not the key's way through
+            // the window's keyboard behaviour (which leaves every key with Alt alone).
             keyboard.Wait(2_000);
             context.Directory.Session.SetValues(company.JanKowalski, Attr.SerialNumber, CardB);
             await FocusAsync(window.ScanBox);
@@ -382,7 +387,7 @@ public sealed class CardOwnerWindowTests
             UiTestSupport.ShowOffScreen(other);
             await ActivateAsync(other);
             await FocusAsync(password);
-            keyboard.Chars("Haslo2026", gap: 10);
+            keyboard.Chars("Haslo202", gap: 10);
             keyboard.Wait(10);
             var enter = keyboard.Press(Key.Enter);
 
@@ -401,6 +406,169 @@ public sealed class CardOwnerWindowTests
         finally
         {
             other.Close();
+            UiTestSupport.CloseAllWindows();
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
+    /// <summary>
+    /// The result cards are no list of one Tab stop (a list box is one by default, KeyboardNavigation.TabNavigation Once): Tab
+    /// goes from the selected card through its buttons - Open properties, Show in the tree, Copy ▾ - and on to the next card and
+    /// its buttons; Space on a focused Copy ▾ opens its menu, which keeps the keyboard; Down on a result card selects the next one
+    /// (L9, D4: an isolated Space still presses a focused button).
+    /// </summary>
+    [Fact]
+    public Task Tab_GoesThroughTheButtonsOfEveryResultCard_SpaceOnCopyOpensItsMenu_AndDownSelectsTheNextCard() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
+        var company = context.Company;
+        context.Directory.Session.SetValues(company.JanKowalski, Attr.SerialNumber, CardA);
+        context.Directory.Session.SetValues(company.LukaszWisniewski, Attr.SerialNumber, CardA);
+        await context.ConnectAsync();
+        var window = await OpenAsync(context);
+        var lookup = window.ViewModel;
+        using var keyboard = new SimulatedKeyboard();
+        ContextMenu? menu = null;
+        try
+        {
+            Assert.Equal(KeyboardNavigationMode.Continue, KeyboardNavigation.GetTabNavigation(window.ResultsList));
+            await ActivateAsync(window);
+            await FocusAsync(window.ScanBox);
+            Assert.True(keyboard.Line(CardA).Handled);
+            await UiWait.UntilAsync(() => lookup.Results.Count == 2, "two owners");
+            await UiTestSupport.WaitForIdleAsync();
+            var (first, second) = (lookup.Results[0], lookup.Results[1]);
+            Assert.Same(first, lookup.SelectedResult);
+
+            // From the selected card, Tab reaches its buttons in turn.
+            var firstCard = Card(window, first);
+            await FocusAsync(firstCard);
+            Assert.Same(Named<Button>(firstCard, "OpenPropertiesButton"), Tab());
+            Assert.Same(Named<Button>(firstCard, "ShowInTreeButton"), Tab());
+            var copy = Named<Button>(firstCard, "CopyButton");
+            Assert.Same(copy, Tab());
+
+            // Space on Copy ▾ presses it: its menu opens under it and keeps the keyboard - the scan box does not take it back.
+            menu = copy.ContextMenu!;
+            Assert.False(keyboard.Press(Key.Space).Handled);
+            await UiWait.UntilAsync(() => menu.IsOpen && menu.IsKeyboardFocusWithin, "the copy menu with the keyboard");
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.Same(copy, menu.PlacementTarget);
+            Assert.True(menu.IsKeyboardFocusWithin);
+            Assert.False(window.ScanBox.IsKeyboardFocused);
+            menu.IsOpen = false;
+            await UiWait.UntilAsync(() => !menu.IsOpen, "the copy menu closed");
+
+            // Tab goes on to the next card and its buttons: the list is not left after the first card.
+            await FocusAsync(copy);
+            var secondCard = Card(window, second);
+            var secondOpen = Named<Button>(secondCard, "OpenPropertiesButton");
+            for (var i = 0; i < 10 && !secondOpen.IsKeyboardFocused; i++)
+            {
+                Tab();
+            }
+
+            Assert.True(secondOpen.IsKeyboardFocused);
+
+            // Down on a result card selects the next one, as in any list (Down in the scan box is the reader line test's).
+            await FocusAsync(firstCard);
+            keyboard.Press(Key.Down);
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.Same(second, lookup.SelectedResult);
+            Assert.True(secondCard.IsKeyboardFocused);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            if (menu is not null)
+            {
+                menu.IsOpen = false;
+            }
+
+            UiTestSupport.CloseAllWindows();
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
+    /// <summary>
+    /// <em>Copy</em> ▾ of a result card (L9): clicked, its menu opens under the button and keeps the keyboard (after any other
+    /// click the scan box takes it back, CardScanInput), its items act on the card the menu belongs to - the second card here,
+    /// not the selected first one -, and a reader line typed into the open menu goes to the scan box and is looked up, with no
+    /// item of the menu run (D4 b).
+    /// </summary>
+    [Fact]
+    public Task CopyOfAResultCard_OpensTheMenuOfItsOwnCard_WhichKeepsTheKeyboard_AndAReaderLineTypedIntoItIsLookedUp() => WpfTestHost.RunAsync(async () =>
+    {
+        var clipboard = new RecordingClipboard();
+        await using var context = await UiTestContext.CreateAsync(
+            configure: services => services.Replace(ServiceDescriptor.Singleton<IClipboardService>(clipboard)),
+            schema: FakeSchema.Create(cards: true));
+        var company = context.Company;
+        context.Directory.Session.SetValues(company.JanKowalski, Attr.SerialNumber, CardA);
+        context.Directory.Session.SetValues(company.LukaszWisniewski, Attr.SerialNumber, CardA);
+        context.Directory.Session.SetValues(company.GrazynaDabrowska, Attr.SerialNumber, CardB);
+        await context.ConnectAsync();
+        var window = await OpenAsync(context);
+        var lookup = window.ViewModel;
+        using var keyboard = new SimulatedKeyboard();
+        ContextMenu? menu = null;
+        try
+        {
+            await ActivateAsync(window);
+            await FocusAsync(window.ScanBox);
+            Assert.True(keyboard.Line(CardA).Handled);
+            await UiWait.UntilAsync(() => lookup.Results.Count == 2, "two owners");
+            await UiTestSupport.WaitForIdleAsync();
+            var (first, second) = (lookup.Results[0], lookup.Results[1]);
+            Assert.Same(first, lookup.SelectedResult);
+
+            // Copy ▾ of the second card, as the operator clicks it: the menu under it, with the keyboard.
+            var copy = Named<Button>(Card(window, second), "CopyButton");
+            menu = copy.ContextMenu!;
+            Invoke(copy);
+            await UiWait.UntilAsync(() => menu.IsOpen && menu.IsKeyboardFocusWithin, "the copy menu with the keyboard");
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.Same(copy, menu.PlacementTarget);
+            Assert.True(menu.IsOpen);
+            Assert.True(menu.IsKeyboardFocusWithin);
+            Assert.False(window.ScanBox.IsKeyboardFocused);
+
+            // Name, Logon name, Distinguished name, the card value - each of the card the menu belongs to.
+            var items = menu.Items.OfType<MenuItem>().ToList();
+            Assert.Equal(4, items.Count);
+            Assert.Same(lookup.CopyNameCommand, items[0].Command);
+            Assert.Same(lookup.CopyLoginCommand, items[1].Command);
+            Assert.Same(lookup.CopyDnCommand, items[2].Command);
+            Assert.Same(lookup.CopyCardValueCommand, items[3].Command);
+            Assert.All(items, item => Assert.Same(second, item.CommandParameter));
+            ((IInvokeProvider)new MenuItemAutomationPeer(items[0]).GetPattern(PatternInterface.Invoke)!).Invoke();
+            await UiWait.UntilAsync(() => clipboard.Writes == 1, "the name on the clipboard");
+            Assert.Equal(second.Name, clipboard.Text);
+            await UiWait.UntilAsync(() => !menu.IsOpen, "the copy menu closed");
+
+            // Open again: a reader line typed into the open menu goes to the scan box and is looked up; no item runs.
+            keyboard.Wait(2_000);
+            Invoke(copy);
+            await UiWait.UntilAsync(() => menu.IsOpen && menu.IsKeyboardFocusWithin, "the copy menu again");
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.True(keyboard.Line(CardB).Handled);
+            await UiWait.UntilAsync(
+                () => lookup.Results.Count == 1
+                    && string.Equals(lookup.Results[0].DistinguishedName, company.GrazynaDabrowska, StringComparison.OrdinalIgnoreCase),
+                "Grażyna's result card");
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.Equal(1, clipboard.Writes);
+            Assert.Equal(2, lookup.History.Count);
+            Assert.Equal(string.Empty, window.ScanBox.Text);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            if (menu is not null)
+            {
+                menu.IsOpen = false;
+            }
+
             UiTestSupport.CloseAllWindows();
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
         }
@@ -440,6 +608,18 @@ public sealed class CardOwnerWindowTests
 
         box.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
     }
+
+    /// <summary>Tab, as <see cref="KeyboardNavigation"/> moves it: the next tab stop after the element with the keyboard.</summary>
+    private static FrameworkElement Tab()
+    {
+        var focused = Assert.IsAssignableFrom<UIElement>(Keyboard.FocusedElement);
+        Assert.True(focused.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)), "Tab found no next element");
+        return Assert.IsAssignableFrom<FrameworkElement>(Keyboard.FocusedElement);
+    }
+
+    /// <summary>A button pressed as the operator clicks it (UI Automation's invoke: a click, the focus left where it is).</summary>
+    private static void Invoke(Button button) =>
+        ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
 
     private static async Task ActivateAsync(Window window)
     {
@@ -493,4 +673,21 @@ public sealed class CardOwnerWindowTests
     }
 
     private static string Text(UiTestContext context, string key) => context.Services.GetRequiredService<ILocalizer>()[key];
+
+    /// <summary>The clipboard of the test: what was put on it last, and how often (nothing leaves the process).</summary>
+    private sealed class RecordingClipboard : IClipboardService
+    {
+        public string? Text { get; private set; }
+
+        public int Writes { get; private set; }
+
+        public bool SetText(string text)
+        {
+            Text = text;
+            Writes++;
+            return true;
+        }
+
+        public bool SetSecret(string secret) => SetText(secret);
+    }
 }

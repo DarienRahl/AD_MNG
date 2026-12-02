@@ -18,6 +18,7 @@
   the process-wide guard (Services/CardScanGuard) stops scans in the other windows while this one is open. No button is a default
   button and no text has a plain-letter access key: the shortcuts are key bindings with Alt (Alt+Enter opens the properties of the
   selected result card, Alt+O the settings), which a reader never sends; Up and Down in the scan box move the selected result card.
+  Tab goes through the buttons of every result card (the list is no list box of one Tab stop), and Find follows the scan box.
   Every tone has its visual twin: the scan card flashes in the accent, error or caution colour (code-behind).
 -->
 <Window x:Class="AdMng.App.Cards.CardOwnerWindow"
@@ -113,9 +114,9 @@
     </DataTemplate>
 
     <!--
-      One result card (L8, L9): the photo (or the picture of the kind and state at 48 px), the name at the subtitle size with the
-      state pills (a picture and a word, never colour alone), the lines of the person, the card line and how it was stored, its
-      notes, and the actions on this card.
+      One result card (L8, L9): the photo (or the picture of the kind and state at 48 px), the name in the program's title style
+      (Ad.Title, as the settings pane's title) with the state pills (a picture and a word, never colour alone), the lines of the
+      person, the card line and how it was stored, its notes, and the actions on this card.
     -->
     <DataTemplate x:Key="ResultCardTemplate" DataType="{x:Type cards:CardOwnerResultViewModel}">
       <Border x:Name="ResultCard"
@@ -173,10 +174,8 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock x:Name="OwnerNameText"
-                         FontSize="{StaticResource Ad.FontSize.Subtitle}"
-                         FontWeight="SemiBold"
-                         Text="{Binding Name, Mode=OneWay}"
-                         TextWrapping="Wrap" />
+                         Style="{StaticResource Ad.Title}"
+                         Text="{Binding Name, Mode=OneWay}" />
             </DockPanel>
             <TextBlock Style="{StaticResource WrappedSecondaryText}"
                        Text="{Binding IdentityLine, Mode=OneWay}"
@@ -327,20 +326,12 @@
                 Style="{StaticResource Ad.Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr CardOwner.ScanBoxLabel}" />
-            <DockPanel>
-              <c:ActionButton x:Name="FindButton"
-                              MinWidth="96"
-                              Margin="8,0,0,0"
-                              VerticalAlignment="Stretch"
-                              CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
-                              Click="OnFindClick"
-                              Command="{Binding FindCommand}"
-                              CommandParameter="{Binding Text, ElementName=ScanBox}"
-                              Content="{l:Tr CardOwner.Find}"
-                              DockPanel.Dock="Right"
-                              IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
-                              IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
-                              Style="{StaticResource Ad.AccentActionButton}" />
+            <!-- The scan box, then Find: the tab order is the order on the screen. -->
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
               <!-- The scan box (L3): no input method, no undo of its own; Enter or Tab ends the line. -->
               <Grid>
                 <TextBox x:Name="ScanBox"
@@ -360,7 +351,20 @@
                            TextTrimming="CharacterEllipsis"
                            Visibility="{Binding Text, ElementName=ScanBox, Converter={StaticResource Ad.EmptyToVisible}}" />
               </Grid>
-            </DockPanel>
+              <c:ActionButton x:Name="FindButton"
+                              Grid.Column="1"
+                              MinWidth="96"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Stretch"
+                              CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                              Click="OnFindClick"
+                              Command="{Binding FindCommand}"
+                              CommandParameter="{Binding Text, ElementName=ScanBox}"
+                              Content="{l:Tr CardOwner.Find}"
+                              IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                              IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
+                              Style="{StaticResource Ad.AccentActionButton}" />
+            </Grid>
 
             <!--
               The ready note (L2, L3): ready, or why the window takes no card now (no keyboard, the settings, no session). A polite
@@ -509,12 +513,16 @@
               <TextBlock Text="{Binding FormatNote, Mode=OneWay}" TextWrapping="Wrap" />
             </ContentControl>
 
-            <!-- One result card per owner, sorted by name; the selected one is what Alt+Enter acts on (L9). -->
+            <!--
+              One result card per owner, sorted by name; the selected one is what Alt+Enter acts on (L9). Not a list of one Tab stop
+              (a list box's default): Tab goes through the buttons of every card; the arrow keys still move the selection.
+            -->
             <ListBox x:Name="ResultsList"
                      AutomationProperties.Name="{l:Tr CardOwner.Owners}"
                      ItemContainerStyle="{StaticResource ResultItemStyle}"
                      ItemTemplate="{StaticResource ResultCardTemplate}"
                      ItemsSource="{Binding Results, Mode=OneWay}"
+                     KeyboardNavigation.TabNavigation="Continue"
                      SelectedItem="{Binding SelectedResult}"
                      SelectionMode="Single"
                      VirtualizingPanel.IsVirtualizing="False"

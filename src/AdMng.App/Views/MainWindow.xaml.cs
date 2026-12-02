@@ -194,7 +194,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// <em>Show in the tree</em> from a window of this connection (docs/dev/phase3-card-lookup.md L9): the shell opens the object's
-    /// container and selects it; the window is restored and activated, so the operator sees it. The DN is not kept.
+    /// container and selects it; the window is activated, so the operator sees it. A minimized window would be restored first, for
+    /// a requester that is not owned by it - the lookup is, and is hidden while its owner is minimized. The DN is not kept.
     /// </summary>
     private void OnObjectLocatorRequested(object? sender, string distinguishedName)
     {

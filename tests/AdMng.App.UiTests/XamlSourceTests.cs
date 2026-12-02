@@ -573,6 +573,13 @@ public sealed partial class XamlSourceTests
         Assert.Matches(@"x:Name=""ReadyNoteHost""[^>]*ToolTip=""\{Binding GuardNote, Mode=OneWay\}""", window);
         Assert.Matches(@"x:Name=""AnnouncementText""\s+AutomationProperties.LiveSetting=""Assertive""", window);
         Assert.Matches(@"<c:ActionButton x:Name=""FindButton""", window);
+        // Find follows the scan box in the tab order, as it does on the screen.
+        Assert.True(window.IndexOf("x:Name=\"ScanBox\"", StringComparison.Ordinal) < window.IndexOf("x:Name=\"FindButton\"", StringComparison.Ordinal),
+            "the scan box is declared after Find, so Tab from the box skips it");
+
+        // The result cards are no list of one Tab stop (a list box's default): Tab reaches the buttons of every card (L9).
+        var results = Regex.Match(window, @"<ListBox x:Name=""ResultsList""[^>]*>", RegexOptions.Singleline).Value;
+        Assert.Contains("KeyboardNavigation.TabNavigation=\"Continue\"", results, StringComparison.Ordinal);
         Assert.Matches(@"<c:EmptyState x:Name=""OwnerEmptyState""[^>]*Icon=""\{x:Static icons:ObjectIcon.Card\}""", window);
 
         Assert.DoesNotContain("IsDefault", window, StringComparison.Ordinal);
