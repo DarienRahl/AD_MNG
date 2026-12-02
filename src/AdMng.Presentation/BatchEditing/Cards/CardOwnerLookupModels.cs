@@ -118,7 +118,7 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
     private readonly ILocalizer _localizer;
     private readonly Func<CardAssignmentSettings> _settings;
     private readonly AccountStatus? _status;
-    private readonly (CardOwnerMatch Match, CardFormatMatch Format)? _stored;
+    private readonly IReadOnlyList<StoredReading> _readings;
     private readonly bool _onlyOtherReading;
 
     internal CardOwnerResultViewModel(
@@ -136,7 +136,7 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
         _status = IsContact ? null : AccountStatus.Evaluate(entry, context.Now, context.TimeZone);
         var numbered = hit.Matches.Where(m => m.Number is not null).ToList();
         _onlyOtherReading = !context.Typed && numbered.Count > 0 && numbered.TrueForAll(m => m.Number!.Encoding != context.InputEncoding);
-        _stored = StoredFormatOf(hit, context);
+        _readings = ReadingsOf(hit, context);
         EmployeeId = context.Attributes.Contains(Attr.EmployeeId, StringComparer.OrdinalIgnoreCase) ? null : entry.GetString(Attr.EmployeeId);
         Path = entry.Dn.Parent is { IsRoot: false } parent ? AddressResolver.ToDisplayPath(parent.ToString()) : string.Empty;
     }
@@ -179,8 +179,11 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
     [ObservableProperty]
     public partial byte[]? Photo { get; internal set; }
 
-    /// <summary>The first match: the attribute and the value that mean the card (null for an entry the DC returned without one).</summary>
-    public CardOwnerMatch? Match => Hit.Matches.Count > 0 ? Hit.Matches[0] : null;
+    /// <summary>
+    /// The match the card line, <em>Stored as</em> and <em>Copy the card value</em> name: the one <see cref="StoredAsText"/> came
+    /// from, else the first (null for an entry the DC returned without one).
+    /// </summary>
+    public CardOwnerMatch? Match => Shown()?.Match ?? (Hit.Matches.Count > 0 ? Hit.Matches[0] : null);
 
     /// <summary>"uLLegPracCSN = 3283263748 (decimal, reversed)".</summary>
     public string CardLine => Match is { } match
@@ -244,9 +247,12 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
         ? _localizer.Format(L.CardOwner.OtherReading, CardOwnerLookupViewModel.EncodingWord(_localizer, Other(Context.InputEncoding)))
         : null;
 
-    /// <summary><em>Stored as Decimal, Reversed, without leading zeros</em> (T7), or null when no format writes the stored value.</summary>
-    public string? StoredAsText => _stored is { } stored
-        ? _localizer.Format(L.CardOwner.StoredAs, CardCheckScanViewModel.OutputName(_localizer, stored.Format.Output))
+    /// <summary>
+    /// <em>Stored as Decimal, Reversed, without leading zeros</em> (T7): the card settings' own output when it writes the stored
+    /// value, else the first output that does; null when none does.
+    /// </summary>
+    public string? StoredAsText => Shown() is { } shown
+        ? _localizer.Format(L.CardOwner.StoredAs, CardCheckScanViewModel.OutputName(_localizer, shown.Format.Output))
         : null;
 
     /// <summary><em>Found in a format the quick search does not try – stored as …</em>: a hit of the thorough read (L7).</summary>
@@ -273,19 +279,27 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
     }
 
     /// <summary>
-    /// <em>Use this format for assigning cards</em> applies (T7): the card was stored in the walk's attribute in a format that
-    /// differs from the card settings, and the line was typed or its number came from the reader's encoding. <em>As sent</em>
-    /// writes what the reader sent: it differs only when the stored value is not the scanned text.
+    /// <em>Use this format for assigning cards</em> applies (T7): the card was stored in the walk's attribute, the line was typed
+    /// or its number came from the reader's encoding, and none of the outputs that write such a stored value is the card
+    /// settings' own (the settings already write it – another output of the same value, such as <em>without leading zeros</em>
+    /// for <em>full width</em>, would only write other cards differently). <em>As sent</em> writes what the reader sent: it
+    /// already writes a stored value that is the scanned text as it stands.
     /// </summary>
-    public bool CanUseFormat =>
-        _stored is { } stored
-        && string.Equals(stored.Match.Attribute, _settings().Attribute, StringComparison.OrdinalIgnoreCase)
-        && (Context.Typed || stored.Match.Number?.Encoding == Context.InputEncoding)
-        && !SameOutput(stored.Format.Output, _settings().Format.ToOutputFormat())
-        && !WrittenAsSent(stored.Match);
+    public bool CanUseFormat
+    {
+        get
+        {
+            var settings = _settings();
+            var own = settings.Format.ToOutputFormat();
+            var offered = Offered(settings);
+            return offered.Count > 0
+                && !offered.Any(r => r.Formats.Any(f => SameOutput(f.Output, own)) || WrittenAsSent(r.Match));
+        }
+    }
 
-    /// <summary>The format <em>Use this format</em> saves, and the match it came from.</summary>
-    internal (CardOwnerMatch Match, CardFormatMatch Format)? StoredFormat => _stored;
+    /// <summary>The format <em>Use this format</em> saves, and the match it came from: the first output of the first offered reading.</summary>
+    internal (CardOwnerMatch Match, CardFormatMatch Format)? StoredFormat =>
+        Offered(_settings()) is [var first, ..] ? (first.Match, first.Formats[0]) : null;
 
     /// <summary>The texts and the setting-dependent parts again (a new UI language, other card settings).</summary>
     internal void Refresh() => OnPropertyChanged(string.Empty);
@@ -303,25 +317,55 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
         encoding == CardInputEncoding.Hex ? CardInputEncoding.Decimal : CardInputEncoding.Hex;
 
     /// <summary>
-    /// The first match whose number some output format writes exactly as stored (T7), the numbers of the reader's encoding
-    /// first; the attribute's kind decides which formats count.
+    /// Every match whose number some output format writes exactly as stored, with all those outputs (T7), in the order the walk
+    /// would read the line: the numbers of the encoding of a typed number (<see cref="CardOwnerLookupContext.TypedEncoding"/>) or
+    /// of the reader's encoding first. The attribute's kind decides which outputs count.
     /// </summary>
-    private static (CardOwnerMatch, CardFormatMatch)? StoredFormatOf(CardOwnerHit hit, CardOwnerLookupContext context)
+    private static IReadOnlyList<StoredReading> ReadingsOf(CardOwnerHit hit, CardOwnerLookupContext context)
     {
-        var candidates = hit.Matches
-            .Where(m => m.Number is not null)
-            .OrderBy(m => m.Number!.Encoding == context.InputEncoding ? 0 : 1);
-        foreach (var match in candidates)
+        var preferred = context.Typed ? context.TypedEncoding : context.InputEncoding;
+        var readings = new List<StoredReading>();
+        foreach (var match in hit.Matches.Where(m => m.Number is not null).OrderBy(m => m.Number!.Encoding == preferred ? 0 : 1))
         {
             var kind = context.Schema.FindAttribute(match.Attribute) is { } definition ? CardAttributeKinds.Of(definition) : CardAttributeKind.Text;
             var formats = CardFormatMatcher.Reproducing(match.Number!.Uid, [match.StoredValue], kind, CardFormatMatcher.WidthsOf([match.StoredValue]));
             if (formats.Count > 0)
             {
-                return (match, formats[0]);
+                readings.Add(new StoredReading(match, formats));
             }
         }
 
-        return null;
+        return readings;
+    }
+
+    /// <summary>
+    /// The readings <em>Use this format</em> may learn from (T7), with the card settings of this moment: in the walk's attribute,
+    /// and typed or of the reader's encoding.
+    /// </summary>
+    private List<StoredReading> Offered(CardAssignmentSettings settings) =>
+        [.. _readings.Where(r =>
+            string.Equals(r.Match.Attribute, settings.Attribute, StringComparison.OrdinalIgnoreCase)
+            && (Context.Typed || r.Match.Number!.Encoding == Context.InputEncoding))];
+
+    /// <summary>
+    /// What <em>Stored as</em> names: among the offered readings (else all of them), the card settings' own output where it
+    /// writes the stored value, else the first output of the first reading.
+    /// </summary>
+    private (CardOwnerMatch Match, CardFormatMatch Format)? Shown()
+    {
+        var settings = _settings();
+        var own = settings.Format.ToOutputFormat();
+        var offered = Offered(settings);
+        IReadOnlyList<StoredReading> readings = offered.Count > 0 ? offered : _readings;
+        foreach (var reading in readings)
+        {
+            if (reading.Formats.FirstOrDefault(f => SameOutput(f.Output, own)) is { } format)
+            {
+                return (reading.Match, format);
+            }
+        }
+
+        return readings is [var first, ..] ? (first.Match, first.Formats[0]) : null;
     }
 
     /// <summary>The same output (the width counts only with the fixed padding, as the settings compare it).</summary>
@@ -329,21 +373,38 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
         a.Encoding == b.Encoding && a.ByteOrder == b.ByteOrder
         && (a.Encoding is not (CardOutputEncoding.HexUpper or CardOutputEncoding.HexLower) || a.Separator == b.Separator)
         && (a.Encoding != CardOutputEncoding.Decimal || (a.Padding == b.Padding && (a.Padding != CardDecimalPadding.Fixed || a.FixedWidth == b.FixedWidth)));
+
+    /// <summary>A match and every output that writes its number exactly as stored, in <see cref="CardFormatMatcher.Reproducing"/>'s order.</summary>
+    private sealed record StoredReading(CardOwnerMatch Match, IReadOnlyList<CardFormatMatch> Formats)
+    {
+        /// <summary>Counts only (rule 1).</summary>
+        public override string ToString() => $"StoredReading {{ Formats = {Formats.Count} }}";
+    }
 }
 
 /// <summary>
-/// What one lookup read with (L4, L5, L13): the session it ran on, the attributes it searched, the reader's input encoding of
-/// that moment, whether the line was typed, and the time the account states are judged at. Memory only.
+/// What one lookup read with (L4, L5, L13): the session it ran on, the attributes it searched, the reader's input of that moment
+/// (<em>Use this format</em> confirms the settings only while they still have it, T7), whether the line was typed, and the
+/// time the account states are judged at. Memory only.
 /// </summary>
 internal sealed record CardOwnerLookupContext(
     IDirectorySession Session,
     ReadOnlyDirectoryReader Reader,
     IReadOnlyList<string> Attributes,
-    CardInputEncoding InputEncoding,
+    CardInputFormat Input,
     bool Typed,
     DateTimeOffset Now,
     TimeZoneInfo TimeZone)
 {
+    /// <summary>The reader's input encoding of the lookup.</summary>
+    public CardInputEncoding InputEncoding => Input.Encoding;
+
+    /// <summary>The encoding the walk reads a typed number with (<see cref="CardAssignmentSettings.TypedEncoding"/>): a typed line's first reading.</summary>
+    public CardInputEncoding TypedEncoding { get; init; } = CardInputEncoding.Decimal;
+
+    /// <summary><em>End lines after a pause</em> of the lookup: part of the reader input a scan confirms.</summary>
+    public bool EndLinesAfterPause { get; init; }
+
     /// <summary>Found by the thorough read (L7).</summary>
     public bool Thorough { get; init; }
 

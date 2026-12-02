@@ -119,7 +119,10 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     [ObservableProperty]
     public partial CardWalkNote? Note { get; private set; }
 
-    /// <summary>The one-sentence summary of a lookup for the assertive live region (<em>Łucja Żółkiewska – Enabled, Locked out</em>).</summary>
+    /// <summary>
+    /// The one-sentence summary of a lookup for the assertive live region (<em>Łucja Żółkiewska – Enabled, Locked out</em>); null
+    /// from the start of a lookup until its answer, so the same answer again changes it and is announced again.
+    /// </summary>
     [ObservableProperty]
     public partial string? Announcement { get; private set; }
 
@@ -144,18 +147,23 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
                 return null;
             }
 
-            // Nothing searched because an attribute is missing or of a kind no card is searched in: why. When only no form of
-            // the number fits an attribute's length range (NoForm) there is no reason to give – the sentence below stands,
-            // and the thorough read reads that attribute too.
-            if (_result!.NothingSearched && AttributeNotes.FirstOrDefault() is { } why)
+            // The sentence names the attributes that were searched, and those no form of the number fits (NoForm: there is no
+            // reason to give, and the thorough read reads them too) – never one that is missing or of a kind no card is
+            // searched in; when no attribute is left, the first of those reasons stands instead (T6).
+            var searched = _result!.Attributes
+                .Where(a => a.State is CardSearchState.Searched or CardSearchState.NoForm)
+                .Select(a => a.Name)
+                .ToList();
+            if (searched.Count == 0 && AttributeNotes.FirstOrDefault() is { } why)
             {
                 return why;
             }
 
+            var names = searched.Count > 0 ? searched : context.Attributes;
             var domain = context.Reader.Info.DomainDnsName;
-            return context.Attributes.Count == 1
-                ? Localizer.Format(L.CardOwner.EmptyOne, domain, context.Attributes[0])
-                : Localizer.Format(L.CardOwner.EmptyMany, domain, string.Join(", ", context.Attributes));
+            return names.Count == 1
+                ? Localizer.Format(L.CardOwner.EmptyOne, domain, names[0])
+                : Localizer.Format(L.CardOwner.EmptyMany, domain, string.Join(", ", names));
         }
     }
 
@@ -363,15 +371,16 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             return;
         }
 
-        _previewLine = new PreviewLine(text, largestGap);
         var settings = CurrentSettings;
         var query = CardLookupQuery.Parse(text, settings.Format.ToInputFormat());
         if (query.Error == CardLookupError.Empty)
         {
-            // Nothing but separators: dropped quietly – no answer, no tone, and not the latest line of the repeat rule.
+            // Nothing but separators: dropped quietly – no answer, no tone, not the latest line of the repeat rule and not the
+            // live preview of the settings pane.
             return;
         }
 
+        _previewLine = new PreviewLine(text, largestGap);
         _recent = new RecentLine(text, now);
         if (Services.Sessions.Current is not { } session)
         {
@@ -400,7 +409,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         _generation++;
         _running = null;
         Status.Clear();
-        _photoCancel?.Cancel();
+        StopPhotos();
         ClearResult();
         var key = query.Error == CardLookupError.TooLong ? L.CardOwner.TooLong : L.CardOwner.NotANumber;
         SetNote(() => new CardWalkNote(CardNoteKind.Error, key, Localizer[key]));
@@ -416,7 +425,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         IDirectorySession session, CardLookupQuery query, CardAssignmentSettings settings, bool typed, string text, DateTimeOffset at)
     {
         var generation = ++_generation;
-        _photoCancel?.Cancel();
+        StopPhotos();
         ClearResult();
         _running = text;
         var reader = Reader(session);
@@ -427,8 +436,10 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             NameComparer = StringComparer.Create(Localizer.Culture, ignoreCase: true),
         };
         var context = new CardOwnerLookupContext(
-            session, reader, request.Attributes, settings.Format.InputEncoding, typed, Services.Time.GetUtcNow(), Services.Time.LocalTimeZone)
+            session, reader, request.Attributes, settings.Format.ToInputFormat(), typed, Services.Time.GetUtcNow(), Services.Time.LocalTimeZone)
         {
+            TypedEncoding = settings.TypedEncoding,
+            EndLinesAfterPause = settings.Format.EndLinesAfterPause,
             SentText = query.Text,
         };
         using var scope = Status.Begin(Localizer[L.CardOwner.Working], new PageStatusLog(L.CardOwner.Working));
@@ -472,26 +483,31 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     /// lookup it extends, the numbers looked up in memory and the read dropped at once.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanSearchEveryValue))]
-    private async Task SearchEveryValueAsync()
+    private Task SearchEveryValueAsync()
     {
         if (!CanSearchEveryValue() || _request is not { } request || _context is not { } context || _query is not { } query)
         {
-            return;
+            return Task.CompletedTask;
         }
 
+        // The whole read – its search and its answer – is the lookup that runs, as a line's lookup is.
+        return Lookup = ReadEveryValueAsync(request, context, query);
+    }
+
+    private async Task ReadEveryValueAsync(CardOwnerSearchRequest request, CardOwnerLookupContext context, CardOwnerLookupQuerySummary query)
+    {
         var entry = _entry;
         var generation = ++_generation;
-        _photoCancel?.Cancel();
+        StopPhotos();
         using var scope = Status.Begin(
             Localizer.Format(L.CardOwner.ReadingStored, request.Attributes[0], 0), new PageStatusLog(L.CardOwner.ReadingStored, 0));
         var token = scope.Token;
         var progress = new StoredValuesProgress(p => scope.Report(
             Localizer.Format(L.CardOwner.ReadingStored, p.Attribute, p.Read), log: new PageStatusLog(L.CardOwner.ReadingStored, p.Read)));
-        var task = Task.Run(() => CardOwnerSearch.SearchEveryValueAsync(context.Reader, request, progress, token), token).WaitAsync(token);
-        Lookup = task;
         try
         {
-            var result = await task.ConfigureAwait(true);
+            var result = await Task.Run(() => CardOwnerSearch.SearchEveryValueAsync(context.Reader, request, progress, token), token)
+                .WaitAsync(token).ConfigureAwait(true);
             if (generation != _generation || IsDisposed)
             {
                 return;
@@ -608,6 +624,10 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         _query = null;
         _entry = null;
         _formatNote = null;
+
+        // The live region speaks when the text changes: without this the same answer again (the same card a minute later)
+        // would be silent.
+        Announcement = null;
         RaiseResultChanged();
     }
 
@@ -632,10 +652,24 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     /// <summary>The thumbnailPhoto of each owner, after the search, on the lookup's session (L8). Memory only.</summary>
     private void ReadPhotos(CardOwnerLookupContext context, IReadOnlyList<CardOwnerResultViewModel> results)
     {
-        _photoCancel?.Cancel();
+        StopPhotos();
         var cancel = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _photoCancel = cancel;
         PhotoRead = ReadPhotosAsync(context.Reader, results, cancel.Token);
+    }
+
+    /// <summary>
+    /// Stops the read of the photos and disposes its source, which also takes its registration off the window's lifetime (a desk
+    /// window open all day would otherwise collect one per lookup). A read still running sees its token cancelled.
+    /// </summary>
+    private void StopPhotos()
+    {
+        if (_photoCancel is { } cancel)
+        {
+            _photoCancel = null;
+            cancel.Cancel();
+            cancel.Dispose();
+        }
     }
 
     private async Task ReadPhotosAsync(IDirectoryReader reader, IReadOnlyList<CardOwnerResultViewModel> results, CancellationToken token)
@@ -742,15 +776,18 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             format.Separator = output.Separator;
             format.Padding = output.Padding;
             format.FixedWidth = output.FixedWidth;
-            confirmed = confirm && format.InputEncoding == target.Context.InputEncoding;
+            confirmed = confirm
+                && format.ToInputFormat() == target.Context.Input
+                && format.EndLinesAfterPause == target.Context.EndLinesAfterPause;
             if (confirmed)
             {
                 s.CardAssignment.Confirm();
             }
         }).ConfigureAwait(true);
 
-        // The note says why the next walk checks the reader: the line was typed, or the input of the settings is no longer the
-        // one this scan was read with (another window changed it).
+        // The note says why the next walk checks the reader: the line was typed, or the reader input of the settings (its
+        // encoding, prefix, suffix, other lengths or line ends) is no longer the one this scan was read with (another window
+        // changed it).
         _formatNote = confirmed ? null : target.Context.Typed ? L.CardOwner.TypedNotConfirmed : L.CardOwner.ReaderChangedNotConfirmed;
         OnPropertyChanged(nameof(FormatNote));
     }
@@ -882,7 +919,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             _generation++;
             _running = null;
             Status.Operation?.Dispose();
-            _photoCancel?.Cancel();
+            StopPhotos();
         }
 
         if (_readerSession is not null && !ReferenceEquals(_readerSession, Services.Sessions.Current))
@@ -926,7 +963,8 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             Services.Sessions.SessionChanged -= OnSessionChanged;
             _generation++;
             _lifetime.Cancel();
-            _photoCancel?.Cancel();
+            StopPhotos();
+            _lifetime.Dispose();
             Status.Operation?.Dispose();
             CloseSettingsPane();
             SelectedResult = null;

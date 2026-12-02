@@ -740,6 +740,190 @@ public class CardOwnerLookupViewModelTests
         Assert.False(jan.CanUseFormat);
     }
 
+    [Theory]
+    [InlineData(CardDecimalPadding.FullWidth, "Stored as Decimal, Reversed, with leading zeros")]
+    [InlineData(CardDecimalPadding.Fixed, "Stored as Decimal, Reversed, Fixed width 10")]
+    public async Task UseThisFormat_IsNotOffered_WhenTheSettingsOwnOutputIsAmongThoseThatWriteTheStoredValue(CardDecimalPadding padding, string storedAs)
+    {
+        // Without, with full width and with a fixed width of 10, 3283263748 is written alike: the settings already write it, so
+        // moving the walk to "without leading zeros" would only drop the zeros of every shorter card.
+        using var w = await CardOwnerLookupHarness.CreateAsync(
+            settings: s =>
+            {
+                s.Format.OutputEncoding = CardOutputEncoding.Decimal;
+                s.Format.ByteOrder = CardByteOrder.Reversed;
+                s.Format.Padding = padding;
+                s.Format.FixedWidth = 10;
+            },
+            seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+
+        await w.ScanAsync(Card);
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Equal(storedAs, jan.StoredAsText);
+        Assert.False(jan.CanUseFormat);
+        Assert.False(w.Lookup.UseThisFormatCommand.CanExecute(jan));
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(jan);
+        Assert.Equal((CardOutputEncoding.Decimal, CardByteOrder.Reversed, padding),
+            (w.Settings.Format.OutputEncoding, w.Settings.Format.ByteOrder, w.Settings.Format.Padding));
+        Assert.False(w.Settings.NeedsCheck());
+    }
+
+    [Fact]
+    public async Task UseThisFormat_IsNotOffered_WhenTheSettingsCaseWritesAnAllDigitHexValue()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(
+            settings: s => s.Format.OutputEncoding = CardOutputEncoding.HexLower,
+            seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, "12345678"));
+
+        await w.ScanAsync("12345678");
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Equal("Stored as Hex, lower case, As read", jan.StoredAsText);
+        Assert.False(jan.CanUseFormat);
+        Assert.False(w.Lookup.UseThisFormatCommand.CanExecute(jan));
+    }
+
+    [Theory]
+    [InlineData(CardInputEncoding.Decimal, "Stored as Decimal, As read, without leading zeros", "serialNumber = 12345678 (decimal)", CardOutputEncoding.Decimal)]
+    [InlineData(CardInputEncoding.Hex, "Stored as Hex, upper case, As read", "serialNumber = 12345678 (hex)", CardOutputEncoding.HexUpper)]
+    public async Task ATypedLine_IsReadFirstWithTheEncodingOfTypedNumbers(
+        CardInputEncoding typedEncoding, string storedAs, string cardLine, CardOutputEncoding offered)
+    {
+        // 12345678 typed as stored: in hex it is 12 34 56 78, in decimal 00 BC 61 4E – the walk reads a typed number with the
+        // encoding of typed numbers, so that reading names the format and is the one offered.
+        using var w = await CardOwnerLookupHarness.CreateAsync(
+            settings: s =>
+            {
+                s.TypedEncoding = typedEncoding;
+                s.Format.OutputEncoding = CardOutputEncoding.Decimal;
+                s.Format.ByteOrder = CardByteOrder.Reversed;
+            },
+            seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, "12345678"));
+
+        await w.TypeAsync("12345678");
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Equal(storedAs, jan.StoredAsText);
+        Assert.Equal(cardLine, jan.CardLine);
+        Assert.True(jan.CanUseFormat);
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(jan);
+        Assert.Equal((offered, CardByteOrder.AsRead), (w.Settings.Format.OutputEncoding, w.Settings.Format.ByteOrder));
+    }
+
+    [Theory]
+    [InlineData("prefix")]
+    [InlineData("suffix")]
+    [InlineData("otherLengths")]
+    [InlineData("endLinesAfterPause")]
+    public async Task UseThisFormat_AfterAnotherInputSettingChanged_SavesTheOutputOnly_AndSaysWhy(string change)
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+
+        // Another window changes a reader setting this scan was not read with: it confirms nothing of the new input.
+        await w.Harness.Settings.UpdateAsync(s =>
+        {
+            var format = s.CardAssignment.Format;
+            switch (change)
+            {
+                case "prefix": format.Prefix = "x"; break;
+                case "suffix": format.Suffix = "#"; break;
+                case "otherLengths": format.AcceptOtherLengths = true; break;
+                default: format.EndLinesAfterPause = true; break;
+            }
+        }, TestContext.Current.CancellationToken);
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(jan);
+
+        Assert.Equal((CardOutputEncoding.Decimal, CardByteOrder.Reversed), (w.Settings.Format.OutputEncoding, w.Settings.Format.ByteOrder));
+        Assert.True(w.Settings.NeedsCheck());
+        Assert.Equal(
+            "The reader settings changed after this lookup – the next card walk starts with a check scan to confirm the reader",
+            w.Lookup.FormatNote);
+    }
+
+    [Fact]
+    public async Task TheEmptySentence_NamesOnlyTheAttributesThatWereSearched()
+    {
+        // One global setting: an "Also look in" attribute of another domain is not in this domain's schema.
+        using var w = await CardOwnerLookupHarness.CreateAsync(settings: s => s.LookupAttributes = ["badgeOfAnotherDomain"]);
+
+        await w.ScanAsync(Card);
+
+        Assert.Single(w.Searches);
+        Assert.Equal("No one in contoso.test has this card in serialNumber", w.Lookup.EmptyText);
+        Assert.Equal(["badgeOfAnotherDomain is not in the schema of contoso.test – choose the card attribute in Settings"], w.Lookup.AttributeNotes);
+    }
+
+    [Fact]
+    public async Task TheEmptySentence_NamesAnAttributeNoFormFits_NotTheReasonOfAMissingOne_AndTheThoroughReadIsOffered()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(settings: s =>
+        {
+            s.Attribute = "initials";
+            s.LookupAttributes = ["badgeOfAnotherDomain"];
+        });
+
+        await w.ScanAsync(Card);
+
+        Assert.Empty(w.Searches);
+        Assert.Equal("No one in contoso.test has this card in initials", w.Lookup.EmptyText);
+        Assert.Single(w.Lookup.AttributeNotes);
+        Assert.True(w.Lookup.SearchEveryValueCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task TwentyOwners_ReachTheSizeLimit_AndTheNoteSaysTheAttributeMayNotHoldCardNumbers()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            for (var i = 0; i < CardOwnerSearch.DefaultSizeLimit + 2; i++)
+            {
+                h.Builder.AddUser("Osoba", $"Testowa{i:D2}", attributes: new Dictionary<string, object?> { [Attr.SerialNumber] = Card });
+            }
+        });
+
+        await w.ScanAsync(Card);
+
+        Assert.Equal(CardOwnerSearch.DefaultSizeLimit, w.Lookup.Results.Count);
+        Assert.Equal("At least 20 people have this value – check that serialNumber holds card numbers", w.Lookup.TooManyNote);
+        Assert.Equal((PageStatusKind.Attention, "Number of owners found: 20"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+        Assert.Equal([ScanTone.Attention], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task TheSameAnswerAgain_IsAnnouncedAgain()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        var announced = new List<string?>();
+        w.Lookup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CardOwnerLookupViewModel.Announcement) && w.Lookup.Announcement is { } text)
+            {
+                announced.Add(text);
+            }
+        };
+
+        await w.ScanAsync(Card);
+        w.Harness.Time.Advance(TimeSpan.FromSeconds(2));
+        await w.ScanAsync(Card);
+
+        Assert.Equal(["Jan Kowalski – Enabled", "Jan Kowalski – Enabled"], announced);
+    }
+
+    [Fact]
+    public async Task TheThoroughRead_IsTheLookupThatRuns_AsAWhole()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+            CardOwnerLookupHarness.Cards(h, h.Company.MalgorzataWojcik, Attr.SerialNumber, "000077705923"));
+        await w.ScanAsync("77705923");
+
+        await w.Lookup.SearchEveryValueCommand.ExecuteAsync(null);
+
+        Assert.Same(w.Lookup.SearchEveryValueCommand.ExecutionTask, w.Lookup.Lookup);
+    }
+
     [Fact]
     public async Task ASettingsChangeOfAnotherWindow_IsUsedByTheNextLookup_AndRebuildsTheIdleStatus()
     {

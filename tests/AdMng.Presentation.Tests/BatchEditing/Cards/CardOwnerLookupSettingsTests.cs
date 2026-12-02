@@ -111,6 +111,19 @@ public class CardOwnerLookupSettingsTests
     }
 
     [Fact]
+    public async Task ALineOfSeparatorsOnly_IsNotTheLivePreview()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync();
+        await w.ScanAsync(Card);
+        w.Harness.Time.Advance(TimeSpan.FromSeconds(2));
+        await w.ScanAsync("::");
+
+        w.Lookup.OpenSettingsCommand.Execute(null);
+
+        Assert.Equal(Card, w.Lookup.SettingsPane!.LivePreview!.RawText);
+    }
+
+    [Fact]
     public async Task TheSettingsCannotBeOpened_WithoutASession()
     {
         using var w = await CardOwnerLookupHarness.CreateAsync();
