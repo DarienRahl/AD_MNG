@@ -426,9 +426,9 @@ Ograniczenia tej wersji:
   w innych oknach programu (automatyczne wpisanie hasła przez menedżer haseł) – rozdział 11.
 - **Tylko tekstowe i cyfrowe atrybuty kart** – atrybutów *Liczba całkowita*, *Duża liczba całkowita* i *Ciąg oktetów*
   nie da się ani przypisywać, ani przeszukiwać; jeden atrybut karty dla wszystkich domen (rozdział 12).
-- **Nie w tej wersji:** karty dla komputerów albo kontaktów, wybór osób w samym oknie, zdejmowanie zgubionej karty przez
-  jej zeskanowanie (służą do tego *Przypisz nową kartę…* z rozdziału 11, właściwości albo *Usuń wartości* edytora
-  zbiorczego), tryb kiosku przy biurku, wczytanie wyeksportowanej listy z powrotem.
+- **Nie w tej wersji:** przypisywanie kart komputerom albo kontaktom, wybór osób w samym oknie, zdejmowanie zgubionej
+  karty przez jej zeskanowanie (służą do tego *Przypisz nową kartę…* z rozdziału 11, właściwości albo *Usuń wartości*
+  edytora zbiorczego), tryb kiosku przy biurku, wczytanie wyeksportowanej listy z powrotem.
 
 **Nic nie zostało wypróbowane z prawdziwym czytnikiem.** Testy interfejsu na Windows symulują klawisze czytnika. Pilotaż
 potwierdzi – scenariusze A12–A21 w [PILOTAZ.md, rozdział 3.1](PILOTAZ.md#31-codzienna-praca-fazy-13):
@@ -543,9 +543,11 @@ przypisywaniu kart* zmienia ustawienie (rozdział 12).
 - **Niepowodzenie:** *Nie udało się wyszukać karty*, przyczyna i *Ponów*, które wyszukuje ten wiersz jeszcze raz.
 - **Dźwięki** (rozdział 7; błysk także przy wyłączonych dźwiękach): krótki wysoki dźwięk tylko przy jednym właścicielu,
   którego konta można teraz używać, znalezionym po numerze takim, jaki wysyła czytnik, albo po wpisanym numerze; dwa
-  dźwięki przy kilku właścicielach, koncie wyłączonym, zablokowanym albo wygasłym, kontakcie albo karcie znalezionej
-  tylko przez drugie odczytanie; niski dźwięk przy braku właściciela, wierszu, który nie jest numerem karty, i
-  niepowodzeniu. Czytnik ekranu odczytuje podsumowanie w jednym zdaniu – *Łucja Żółkiewska – Włączone, Zablokowane*.
+  dźwięki przy kilku właścicielach, koncie wyłączonym, zablokowanym albo wygasłym, koncie o nieznanym stanie, kontakcie,
+  karcie znalezionej tylko przez drugie odczytanie albo wartości, którą dopasował kontroler domeny, ale której nie
+  potwierdza żadne odczytanie (*dokładnie* w wierszu karty); niski dźwięk przy braku właściciela, wierszu, który nie
+  jest numerem karty, i niepowodzeniu. Czytnik ekranu odczytuje podsumowanie w jednym zdaniu – *Łucja Żółkiewska –
+  Włączone, Zablokowane*.
 
 ### Co można zrobić z wynikiem
 
@@ -586,8 +588,8 @@ skanować*). Jego sekcja **Wyszukiwanie właściciela karty** – *Atrybut karty
 dodać jeszcze dwa*:
 
 - **Szukaj także w** – dwie listy, każda z *Brak* albo atrybutem. Zawierają to, co lista atrybutu karty (rozdział 5), a
-  także atrybuty, które mają tylko kontakty, i atrybuty tylko do odczytu – wyszukiwanie nigdy ich nie zapisuje – ale nie
-  atrybuty tajne ani poufne (rozdział 12).
+  także atrybuty, które mają tylko `inetOrgPerson` albo kontakty, i atrybuty tylko do odczytu – wyszukiwanie nigdy ich
+  nie zapisuje – ale nie atrybuty tajne ani poufne (rozdział 12).
 - **Pokazuj zdjęcia** (domyślnie włączone) – zdjęcia pierwszych pięciu właścicieli, odczytywane po wyszukiwaniu. Przy
   wyłączonym żadne zdjęcie nie jest odczytywane.
 
@@ -609,8 +611,8 @@ jest niedostępne.
   *Resetuj hasło…* (co najmniej 6 znaków w tempie czytnika, potem Enter): Enter nie dociera, a pole hasła nie zostaje
   przywrócone (*Sprawdź tamto okno – pole hasła nigdy nie jest odczytywane, więc nie zostało przywrócone*) – wpisz hasło
   sam albo najpierw zamknij okno wyszukiwania. Wpisywanie ręczne działa jak zwykle. Gdy otwarte są oba okna, *Przypisz
-  karty* i *Znajdź właściciela karty*, każde przyjmuje swoje skany, a skan do trzeciego okna trafia do tego, którego
-  użyto ostatnio.
+  karty* i *Znajdź właściciela karty*, każde przyjmuje swoje skany, a skan do trzeciego okna jest zatrzymywany i
+  zgłaszany w tym, którego użyto ostatnio.
 - **Wstrzymano.** *Wstrzymano – to okno nie ma klawiatury*: kliknij okno. *Wstrzymano – sesja tego okna została
   zakończona*: okno połączenia zostało rozłączone; wyniki zostają czytelne, a żadna karta nie jest wyszukiwana, dopóki
   nie zostanie połączone ponownie.
@@ -642,7 +644,8 @@ jest niedostępne.
 ### Które atrybuty mogą przechowywać numery kart
 
 To, co atrybut może przechowywać, zależy od jego składni. Pokazuje ją kolumna *Składnia* na karcie *Edytor atrybutów*
-we właściwościach osoby w AD Managerze (w ADUC: kolumna *Syntax*, z nazwami w nawiasach poniżej):
+we właściwościach osoby w AD Managerze (w interfejsie angielskim *Syntax*, z nazwami w nawiasach poniżej); dla dowolnego
+atrybutu podaje ją (`attributeSyntax`) polecenie PowerShell niżej:
 
 | Składnia | `attributeSyntax` | W tej wersji |
 |---|---|---|
@@ -659,7 +662,9 @@ wyszukiwanie *W atrybucie … nie można wyszukiwać numerów kart – wybierz i
 liczbowe i binarne przyjdą w późniejszej wersji, gdy będzie wiadomo, którego z nich używa domena właściciela. Nie są
 też oferowane atrybuty tajne i poufne (`searchFlags` 128). Atrybut, który pokazuje *Edytor atrybutów*, a którego nie ma
 na listach, jest więc poufny, ma składnię, której ta wersja nie przyjmuje, jest tylko do odczytu (dotyczy to tylko
-atrybutu karty) albo należy do atrybutów, których według rozdziału 5 lista nie oferuje.
+atrybutu karty), należy do atrybutów, których według rozdziału 5 lista nie oferuje, albo wnosi go tylko klasa pomocnicza
+części kont (przy atrybucie karty także: mają go tylko `inetOrgPerson` albo kontakty), a jego nazwa nie zawiera słowa
+wskazującego na kartę (rozdział 5) i ustawienia go nie pamiętają.
 
 Wszystko o atrybucie w jednym poleceniu PowerShell (moduł `ActiveDirectory`):
 
@@ -685,7 +690,7 @@ zapisywać karty dokładnie tak jak system kontroli dostępu, poznaj jego format
    system kontroli dostępu. Wynik mówi, jak jest zapisana (*Zapisano jako Dziesiętnie, Odwrócona, bez zer wiodących*).
    Przycisk jest dostępny, gdy karta została znaleziona w atrybucie karty z *Przypisz karty*, jej numer przyszedł tak,
    jak wysyła go czytnik (albo został wpisany), a ustawienia zapisałyby tę kartę inaczej. Zapisuje wyjście: zapis,
-   kolejność bajtów, separator i zera wiodące.
+   kolejność bajtów, separator i zera wiodące, razem z polem *Szerokość* przy *Stałej szerokości*.
 
 Co jeszcze zapisuje, zależy od tego, jak przyszedł numer:
 

@@ -409,9 +409,9 @@ Limitations of this version:
   stopped too (chapter 11).
 - **Card attributes of text and digits only** – Integer, Large Integer and Octet String attributes can be neither
   assigned nor searched; one card attribute for every domain (chapter 12).
-- **Not in this version:** cards for computers or contacts, choosing people inside the window, removing a lost card by
-  scanning it (use *Assign a new card…* of chapter 11, the properties or the batch editor's *Remove values*), a kiosk
-  mode for a desk, loading an exported list back.
+- **Not in this version:** assigning cards to computers or contacts, choosing people inside the window, removing a lost
+  card by scanning it (use *Assign a new card…* of chapter 11, the properties or the batch editor's *Remove values*), a
+  kiosk mode for a desk, loading an exported list back.
 
 **Nothing has been tried with a real reader.** The UI tests on Windows simulate a reader's keys. The pilot confirms –
 scenarios A12–A21 in [PILOT.md, chapter 3.1](PILOT.md#31-everyday-work-phases-13):
@@ -521,9 +521,10 @@ assigning cards* changes a setting (chapter 12).
 - **A failure:** *The card could not be looked up*, the reason and *Retry*, which looks up that line again.
 - **The tones** (chapter 7; the flash comes also with *Sounds* off): the short high tone only for one owner whose account
   can be used now, found by the number as the reader sends it or by a typed number; two tones for several owners, a
-  disabled, locked-out or expired account, a contact, or a card found only through the other reading; the low tone for
-  no owner, a line that is not a card number, and a failure. A screen reader reads a one-sentence summary – *Łucja
-  Żółkiewska – Enabled, Locked out*.
+  disabled, locked-out or expired account, an account whose state is unknown, a contact, a card found only through the
+  other reading, or a value the domain controller matched that no reading confirms (*exact* on the card line); the low
+  tone for no owner, a line that is not a card number, and a failure. A screen reader reads a one-sentence summary –
+  *Łucja Żółkiewska – Enabled, Locked out*.
 
 ### What you can do with a result
 
@@ -560,8 +561,8 @@ of card settings. While the pane is open the window takes no card (*Paused – c
 **Find card owner** – *The card attribute above is always searched; add up to two more*:
 
 - **Also look in** – two pickers, each *None* or an attribute. They list what the card attribute lists (chapter 5) and
-  also attributes that only contacts have and read-only attributes – the lookup never writes them – but no secret or
-  confidential attribute (chapter 12).
+  also attributes that only `inetOrgPerson` or contacts have and read-only attributes – the lookup never writes them –
+  but no secret or confidential attribute (chapter 12).
 - **Show photos** (on by default) – the photos of the first five owners, read after the search. Off, no photo is read.
 
 **Apply** saves **every field of the pane**, as in the walk: a format another card window confirmed with a check scan
@@ -577,11 +578,11 @@ while the pane was open is replaced by the pane's, and a changed format makes th
   tool tip of the note *Ready – scan a card* says so. A scan into a property sheet opened from a result does not press
   its *OK* (a property sheet saves without a preview); the lookup comes to the front with the attention tone and *A card
   was read into "…" and was not used* – that card is **not** looked up: scan it again. The guard also stops a password
-  manager's auto-type into the connect window or *Reset password…* (6 or more characters at reader speed, then Enter):
+  manager's auto-type into the connect window or *Reset Password…* (6 or more characters at reader speed, then Enter):
   the Enter does not arrive and a password field is not restored (*Check that window – a password field is never read,
   so it was not restored*) – type the password yourself, or close the lookup first. Typing by hand works as usual. With
-  *Assign cards* and *Find card owner* both open, each takes its own scans, and a scan into a third window goes to the
-  one used last.
+  *Assign cards* and *Find card owner* both open, each takes its own scans, and a scan into a third window is stopped
+  and reported in the one used last.
 - **Paused.** *Paused – this window does not have the keyboard*: click the window. *Paused – the session of this window
   ended*: the connection window was disconnected; the results stay readable, and no card is looked up until it is
   connected again.
@@ -611,8 +612,8 @@ while the pane was open is replaced by the pane's, and a changed format makes th
 
 ### Which attributes can hold card numbers
 
-What an attribute can hold depends on its syntax. The *Attribute Editor* tab of a person's properties – in AD Manager or
-in ADUC – shows it in the column *Syntax*:
+What an attribute can hold depends on its syntax. The *Attribute Editor* tab of a person's properties in AD Manager
+shows it in the column *Syntax*; for any attribute, the PowerShell command below gives it (`attributeSyntax`):
 
 | Syntax | `attributeSyntax` | In this version |
 |---|---|---|
@@ -628,7 +629,9 @@ attribute the walk says *a card number cannot be written to it* or *it holds bin
 searched for card numbers – choose another attribute in Settings*. Number and binary card attributes come in a later
 version, once it is known which one the owner's domain uses. Secret and confidential attributes (`searchFlags` 128) are
 not offered either. An attribute the *Attribute Editor* shows but the lists do not is therefore confidential, of a syntax
-this version does not take, read-only (for the card attribute) or one of the attributes chapter 5 names as not offered.
+this version does not take, read-only (for the card attribute), one of the attributes chapter 5 names as not offered, or
+one that only an auxiliary class of some accounts brings (for the card attribute also one that only `inetOrgPerson` or
+contacts have) while its name has no card word (chapter 5) and the settings do not remember it.
 
 Everything about an attribute in one PowerShell command (the `ActiveDirectory` module):
 
@@ -653,7 +656,7 @@ system does, learn its format from a card it stored:
    stored. The result says how it is stored (*Stored as Decimal, Reversed, without leading zeros*). The button is there
    when the card was found in the card attribute of *Assign cards*, its number came as the reader sends it (or was
    typed), and the settings would write that card differently. It saves the output: encoding, byte order, separator and
-   leading zeros.
+   leading zeros, with the *Width* of *Fixed width*.
 
 What else it saves depends on how the number came:
 
