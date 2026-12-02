@@ -1,9 +1,11 @@
 # Phase 3 – finding the owner of a card, and card attributes of any kind (design)
 
-State: **units 1–4 built** (the Core lookup for text attributes and the lab; the card settings of the lookup and the one
-attribute picker, with the walk's note instead of a silent fallback; the lookup's view model, its settings pane, the shell's
-command and `IObjectLocator`; the window, its menu entry, *Show in the tree* and the *Find card owner* section of the card
-settings; the guide chapters and the pilot scenarios not yet, unit 6 of section 9).
+State: **built for text and digits attributes – units 1–4 and 6** (the Core lookup for text attributes and the lab; the
+card settings of the lookup and the one attribute picker, with the walk's note instead of a silent fallback; the lookup's
+view model, its settings pane, the shell's command and `IObjectLocator`; the window, its menu entry, *Show in the tree*
+and the *Find card owner* section of the card settings; the guide's chapters 11–12, the pilot scenarios A18–A21, the main
+page and the release notes draft). Unit 5 (number and binary kinds) waits for question 1's description of `uLLegPracCSN`;
+units 7 and 8 stay optional. Nothing has been tried with a real reader or on the owner's AD.
 Written on 2026-12-02 against 0.17.0 (`00d79a1d`) and revised the same day after a review (section 12 says what changed
 and what was not taken); what a unit settled where the note was silent is in an *As built (unit n)* line. It extends
 [phase3-card-assignment.md](phase3-card-assignment.md) (below: *the assignment note*; its decisions are D1–D17). This
@@ -17,6 +19,8 @@ is – the walk's *Settings…* and this window's ⚙ (section 5). File:line ref
 
 **First step, before any code: question 1 (section 13) goes to the owner now.** Its answer decides which attribute kinds
 are built at all (unit 5).
+*As built:* the owner accepted every recommended answer of section 13 (question 2 with the answer recorded there); the
+description of `uLLegPracCSN` that question 1 asks for has not come yet, so the text path is built and unit 5 is not.
 
 ## 1. Goal and the owner's words
 
@@ -871,6 +875,27 @@ days of agent work.
    looked up; A20 the lookup time on the largest domain, indexed or not; A21 a desk session with a property sheet open,
    a scan stopped by the guard, and a password manager's auto-type with the lookup open), and "A12–A17" becomes
    "A12–A21" at PILOTAZ.md:85 and :223 and PILOT.md:87 and :225; `docs/dev/README.md`; this note's as-built part.
+   *As built (unit 6):* documentation only – no code, so no test of the program changed; the "test first" of the unit was
+   `tools/docs/check_docs.py`, which failed on the pilot pair's links to chapter 12 before the chapters existed and on the
+   heading structure while only the English chapters did. **Guide:** chapters 11 (*Where it is*, scanning or typing, what
+   is searched with the lab's speed of unit 1 and the indexing advice, the answer, the actions, the history, the settings
+   pane – its *Apply* saves every field, as unit 3's review asked – and *At a desk*: read rights, the guard's side effect
+   with the password manager, the paused notes, a card attribute another system owns, replication) and 12 (the card
+   attribute and *Also look in*, one setting for every domain, which syntaxes hold card numbers – named as the program's
+   *Attribute Editor* names them, with the `attributeSyntax` OIDs – the PowerShell query of an attribute's schema entry
+   for question 1, and learning the format from a hit with T7's three cases) are appended; chapters 1, 5, 7, 9 and 10 got
+   a row, a bullet or a clause each and no heading changed, so every anchor stays. The palette word is "kart" (both
+   guides; "card" in English too, L1). **Pilot:** A18–A21 as listed, written so that a `uLLegPracCSN` the lists do not
+   offer (a number or binary syntax) is reported with its syntax; besides the four places of the range, the guides'
+   chapter 10 names "A12–A21", the card reader row of the environment asks for people whose cards another system stored,
+   and the to-be-confirmed list gets `uLLegPracCSN`'s syntax, value shape and `searchFlags`. **Main page:** the README
+   pair marks the lookup "(next release)" everywhere it lists what phase 3 holds; the card assignment had kept its own
+   "(next release)" marks after 0.17.0 shipped it, so they went too – and with them the same stale sentences of
+   GOALS.md / CELE.md and the ROADMAP pair (not listed above; the smallest change that keeps those pages true).
+   **NEXT.md:** the actions *Use this format* and *Look up again*, users and contacts, read rights, the photo switch, a
+   link to chapter 11, a known limitation for number and binary attributes (unit 5 not built) and a concrete downgrade
+   line (0.17.0 drops *Also look in* and *Show photos* when it saves its settings, `JsonSettingsStore` keeps no unknown
+   member); the TODO comments of the introduction, *Co dalej* and the English summary stay for the release.
 7. **Optional, after question 3: per-domain card settings** (attribute, stored format and its confirmed copy,
    `LookupAttributes`, keyed by the domain's DNS name; the reader's input, scan gap and sounds stay global).
 8. **Optional, after questions 1 and 2: writing OctetString card attributes** (`PipelineValues` schema-driven, executor,
@@ -960,6 +985,9 @@ The draft was reviewed against `00d79a1d`; every finding was checked in the code
   tested through the lookup's results and history (section 8).
 
 ## 13. Open questions for the owner (with the recommended answer)
+
+*As built:* the owner accepted every recommended answer below (2 December 2026); question 2 got the answer recorded under
+it, and question 1's description of `uLLegPracCSN` is still to come.
 
 1. **What is `uLLegPracCSN`? (please answer first – it decides what is built)** In the test AD: (1) open the properties
    of a person whose card you have at hand; (2) go to *Attribute Editor* and find `uLLegPracCSN`; (3) write down its
