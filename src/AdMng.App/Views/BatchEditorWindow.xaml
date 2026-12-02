@@ -30,7 +30,7 @@
         Height="796"
         MinWidth="860"
         MinHeight="540"
-        b:CardScanInput.Walk="{Binding Cards, Mode=OneWay}"
+        b:CardScanInput.Target="{Binding Cards, Mode=OneWay}"
         WindowStartupLocation="CenterOwner">
   <Window.Resources>
     <!-- The editor view model for places that have another DataContext (operation cards, CSV mapping rows). -->

@@ -54,7 +54,12 @@ public sealed class CardScanInputTests
             await ActivateAsync(window);
             var input = Assert.IsType<CardScanInput>(CardScanInput.Of(window));
             Assert.True(input.TakesLines);
-            Assert.Same(view, input.View);
+
+            // The window's behaviour takes any card window of the keyboard (docs/dev/phase3-card-lookup.md L3): the walk is its
+            // target and the card step its view.
+            Assert.Same(walk, CardScanInput.GetTarget(window));
+            Assert.Same(walk, input.Target);
+            Assert.Same(view, Assert.IsAssignableFrom<ICardScanView>(input.View));
             Assert.True(CardScanGuard.IsHooked);
             Assert.Contains(input, CardScanGuard.Windows);
             var (jan, lukasz, malgorzata, grazyna, zbigniew, pawel) = (walk.Rows[0], walk.Rows[1], walk.Rows[2], walk.Rows[3], walk.Rows[4], walk.Rows[5]);
