@@ -628,7 +628,7 @@ attribute the walk says *a card number cannot be written to it* or *it holds bin
 searched for card numbers – choose another attribute in Settings*. Number and binary card attributes come in a later
 version, once it is known which one the owner's domain uses. Secret and confidential attributes (`searchFlags` 128) are
 not offered either. An attribute the *Attribute Editor* shows but the lists do not is therefore confidential, of a syntax
-this version does not take, or read-only (the card attribute only).
+this version does not take, read-only (for the card attribute) or one of the attributes chapter 5 names as not offered.
 
 Everything about an attribute in one PowerShell command (the `ActiveDirectory` module):
 

@@ -658,8 +658,8 @@ atrybut karty przejście mówi o nim *nie można w nim zapisać numeru karty* al
 wyszukiwanie *W atrybucie … nie można wyszukiwać numerów kart – wybierz inny atrybut w ustawieniach*. Atrybuty kart
 liczbowe i binarne przyjdą w późniejszej wersji, gdy będzie wiadomo, którego z nich używa domena właściciela. Nie są
 też oferowane atrybuty tajne i poufne (`searchFlags` 128). Atrybut, który pokazuje *Edytor atrybutów*, a którego nie ma
-na listach, jest więc poufny, ma składnię, której ta wersja nie przyjmuje, albo jest tylko do odczytu (to ostatnie
-dotyczy tylko atrybutu karty).
+na listach, jest więc poufny, ma składnię, której ta wersja nie przyjmuje, jest tylko do odczytu (dotyczy to tylko
+atrybutu karty) albo należy do atrybutów, których według rozdziału 5 lista nie oferuje.
 
 Wszystko o atrybucie w jednym poleceniu PowerShell (moduł `ActiveDirectory`):
 
