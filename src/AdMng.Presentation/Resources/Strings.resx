@@ -26412,7 +26412,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Suggested</value>
   </data>
   <data name="Cards.GroupOther" xml:space="preserve">
-    <value>Other text attributes</value>
+    <value>Other attributes</value>
   </data>
   <data name="Cards.AttributeEntry" xml:space="preserve">
     <value>{0} ({1})</value>
@@ -26431,6 +26431,39 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <data name="Cards.MayNotWrite" xml:space="preserve">
     <value>Your account may not write it on {0} – the preview checks everyone</value>
+  </data>
+  <data name="Cards.GroupNameSuggestsCard" xml:space="preserve">
+    <value>Name suggests a card</value>
+  </data>
+  <data name="Cards.OnlySomeAccounts" xml:space="preserve">
+    <value>only on accounts whose classes allow it</value>
+  </data>
+  <data name="Cards.Kind.Text" xml:space="preserve">
+    <value>text</value>
+  </data>
+  <data name="Cards.Kind.Digits" xml:space="preserve">
+    <value>digits</value>
+  </data>
+  <data name="Cards.AttributeFallback" xml:space="preserve">
+    <value>{0} cannot be used here: {1}. {2} is used instead – choose another attribute in Settings</value>
+  </data>
+  <data name="Cards.FallbackNotInSchema" xml:space="preserve">
+    <value>it is not in the schema of {0}</value>
+  </data>
+  <data name="Cards.FallbackBinary" xml:space="preserve">
+    <value>it holds binary data</value>
+  </data>
+  <data name="Cards.FallbackSecret" xml:space="preserve">
+    <value>it is secret or confidential</value>
+  </data>
+  <data name="Cards.FallbackNotWritable" xml:space="preserve">
+    <value>a card number cannot be written to it</value>
+  </data>
+  <data name="Cards.ClassesDoNotAllow" xml:space="preserve">
+    <value>The classes of this account do not allow {0}</value>
+  </data>
+  <data name="Cards.OutputDigitsOnly" xml:space="preserve">
+    <value>{0} takes digits only – choose the decimal format</value>
   </data>
   <data name="Cards.ReadingPeople" xml:space="preserve">
     <value>Reading the people: {0}</value>
@@ -26697,4 +26730,21 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Serial number</value>
   </data>
   <!-- Card assignment: end -->
+  <!-- Card owner lookup (docs/dev/phase3-card-lookup.md section 7) -->
+  <data name="CardOwner.SettingsSection" xml:space="preserve">
+    <value>Find card owner</value>
+  </data>
+  <data name="CardOwner.SettingsSectionHint" xml:space="preserve">
+    <value>The card attribute above is always searched; add up to two more</value>
+  </data>
+  <data name="CardOwner.AlsoLookIn" xml:space="preserve">
+    <value>Also look in</value>
+  </data>
+  <data name="CardOwner.None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="CardOwner.ShowPhotos" xml:space="preserve">
+    <value>Show photos</value>
+  </data>
+  <!-- Card owner lookup: end -->
 </root>

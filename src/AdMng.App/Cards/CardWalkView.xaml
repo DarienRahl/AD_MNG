@@ -1,8 +1,9 @@
 <!--
   The card step of the batch editor in Cards mode (CardAssignmentViewModel, docs/dev/phase3-card-assignment.md D3, D4, D6, D8,
   D15): the operator scans one card after another; each scan assigns the card to the current person and the walk moves on.
-  Left: the check scan (while it runs) or the current person with the photo, the scan box, the ready note, the typed entry,
-  the Last line, the question, the note and the late conflicts. Right: every person with a state pill (a picture and a word,
+  Left: the note about a remembered attribute that cannot be used (docs/dev/phase3-card-lookup.md T6), the check scan (while
+  it runs) or the current person with the photo, the scan box, the ready note, the typed entry, the Last line, the question,
+  the note and the late conflicts. Right: every person with a state pill (a picture and a word,
   never colour alone) and the card, and the details of the row selected (a click inspects, it does not make current). The
   settings pane lies over the step with Apply and Cancel (CardSettingsView).
   Feedback (track V, stage V2): the walk says its summary, its reads with Stop and their failures with Retry in the batch
@@ -271,6 +272,19 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
           <StackPanel x:Name="WalkColumn" Margin="0,0,8,0">
+            <!--
+              The remembered attribute cannot be used (docs/dev/phase3-card-lookup.md T6, never a silent fallback): the reason and
+              the attribute used instead, until the next Apply of the settings.
+            -->
+            <ContentControl x:Name="AttributeWarningNote"
+                            Margin="0,0,0,8"
+                            Style="{StaticResource Ad.Note.Attention}"
+                            Visibility="{Binding AttributeWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock x:Name="AttributeWarningText"
+                         Text="{Binding AttributeWarning, Mode=OneWay}"
+                         TextWrapping="Wrap" />
+            </ContentControl>
+
             <!-- The check scan (D6): it assigns nothing; the operator scans any card twice, then chooses. -->
             <Border x:Name="CheckPanel"
                     Margin="0,0,0,8"

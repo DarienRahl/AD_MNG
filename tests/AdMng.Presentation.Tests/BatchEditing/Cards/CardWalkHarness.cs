@@ -50,6 +50,7 @@ internal sealed class CardWalkHarness : IDisposable
     /// <param name="leftOut">Selected objects of other kinds.</param>
     /// <param name="initialize">Reads the people and waits for the assigned cards (the default).</param>
     /// <param name="caseExactSerialNumber">The fake matches serialNumber case-exactly.</param>
+    /// <param name="cardAttributes">The fake's schema has the custom card attributes (docs/dev/phase3-card-lookup.md, FakeSchema.Cards.cs).</param>
     public static async Task<CardWalkHarness> CreateAsync(
         Func<SampleCompany, IReadOnlyList<string>>? people = null,
         CultureInfo? culture = null,
@@ -58,9 +59,10 @@ internal sealed class CardWalkHarness : IDisposable
         Action<B2Harness>? seed = null,
         int leftOut = 0,
         bool initialize = true,
-        bool caseExactSerialNumber = false)
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false)
     {
-        var harness = await B2Harness.CreateAsync(culture, cardsSchema: true, caseExactSerialNumber: caseExactSerialNumber);
+        var harness = await B2Harness.CreateAsync(culture, cardsSchema: true, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes);
         seed?.Invoke(harness);
         await harness.Settings.UpdateAsync(s =>
         {

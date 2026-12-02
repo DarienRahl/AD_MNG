@@ -114,6 +114,10 @@ public sealed class CardAssignmentWindowTests
             Assert.False(first.HasScan);
             Assert.Same(first, walk.CurrentRow);
             Assert.Equal(Visibility.Collapsed, view.LastLinePanel.Visibility);
+
+            // serialNumber, the remembered attribute, is used: no note about it (docs/dev/phase3-card-lookup.md T6).
+            Assert.Null(walk.AttributeWarning);
+            Assert.Equal(Visibility.Collapsed, view.AttributeWarningNote.Visibility);
             context.AssertHealthy();
         }
         finally
@@ -386,6 +390,40 @@ public sealed class CardAssignmentWindowTests
             window.Close();
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
             themes.Apply(ThemePreference.System);
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
+    /// <summary>
+    /// A remembered card attribute the walk cannot use (docs/dev/phase3-card-lookup.md T6): the step says so in an attention
+    /// note at the top of the walk – never a silent fallback to serialNumber – with no binding error.
+    /// </summary>
+    [Fact]
+    public Task ARememberedAttributeThatCannotBeUsed_IsSaidInAnAttentionNoteOfTheStep() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
+        await context.ConnectAsync();
+        await context.Services.GetRequiredService<ISettingsStore>().UpdateAsync(s =>
+        {
+            s.CardAssignment.Attribute = "numerKarty";
+            s.CardAssignment.Confirm();
+        });
+        var (window, walk, view) = await OpenAsync(context, [context.Company.JanKowalski]);
+        try
+        {
+            Assert.Equal(Attr.SerialNumber, walk.Attribute);
+            Assert.Equal(Visibility.Visible, view.AttributeWarningNote.Visibility);
+            Assert.Same(Application.Current.FindResource("Ad.Note.Attention"), view.AttributeWarningNote.Style);
+            Assert.Equal(walk.AttributeWarning, view.AttributeWarningText.Text);
+            Assert.Equal(
+                "numerKarty cannot be used here: it is not in the schema of contoso.test. serialNumber is used instead – choose another attribute in Settings",
+                view.AttributeWarningText.Text);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            DropTheCards(walk);
+            window.Close();
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
         }
     });

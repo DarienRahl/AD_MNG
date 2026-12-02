@@ -29,6 +29,10 @@ public sealed class CardAssignmentSettingsTests
         Assert.Equal(KeyboardLineClassifier.DefaultScanGap, settings.ScanGap);
         Assert.Null(settings.Confirmed);
         Assert.True(settings.NeedsCheck());
+
+        // docs/dev/phase3-card-lookup.md T8: Find card owner searches the card attribute only, and shows photos.
+        Assert.Empty(settings.LookupAttributes);
+        Assert.True(settings.ShowPhotos);
     }
 
     [Fact]
@@ -82,6 +86,8 @@ public sealed class CardAssignmentSettingsTests
         settings.ScanGap = 80;
         settings.TypedEncoding = CardInputEncoding.Hex;
         settings.TypedByteOrder = CardByteOrder.Reversed;
+        settings.LookupAttributes = ["uLLegPracCSN"];
+        settings.ShowPhotos = false;
 
         Assert.False(settings.NeedsCheck());
     }
@@ -198,6 +204,37 @@ public sealed class CardAssignmentSettingsTests
     }
 
     [Fact]
+    public void Normalize_KeepsAtMostTwoLookupAttributes_WithoutDuplicatesTheCardAttributeOrBadNames()
+    {
+        // T8: "Also look in" holds at most two attributes besides the card attribute, normalized like it.
+        var settings = new CardAssignmentSettings
+        {
+            Attribute = "serialNumber",
+            LookupAttributes = [" uLLegPracCSN ", "SERIALNUMBER", "ullegpraccsn", "(cn=*)", "", null!, "employeeID", "extensionAttribute1"],
+        };
+
+        settings.Normalize();
+
+        Assert.Equal(["uLLegPracCSN", "employeeID"], settings.LookupAttributes);
+
+        settings.LookupAttributes = null!;
+        settings.Normalize();
+        Assert.Empty(settings.LookupAttributes);
+    }
+
+    [Fact]
+    public void Normalize_DropsTheCardAttributeFromTheLookupAttributes_AfterItWasRepaired()
+    {
+        // A bad card attribute becomes serialNumber first; "Also look in" then never repeats it.
+        var settings = new CardAssignmentSettings { Attribute = " ", LookupAttributes = ["serialNumber", "employeeNumber"] };
+
+        settings.Normalize();
+
+        Assert.Equal("serialNumber", settings.Attribute);
+        Assert.Equal(["employeeNumber"], settings.LookupAttributes);
+    }
+
+    [Fact]
     public void Normalize_ClampsTheGapAndTheWidth_AndDropsControlCharactersOfThePrefix()
     {
         var settings = new CardAssignmentSettings { ScanGap = 1_000 };
@@ -227,10 +264,17 @@ public sealed class CardAssignmentSettingsTests
         cards.Format.EndLinesAfterPause = true;
         cards.Sounds = false;
         cards.ScanGap = 72;
+        cards.LookupAttributes = ["uLLegPracCSN", "employeeNumber"];
+        cards.ShowPhotos = false;
         cards.Confirm();
 
         var json = JsonSettingsStore.Serialize(settings);
         var read = JsonSerializer.Deserialize<AppSettings>(json, JsonSettingsStore.SerializerOptions)!.CardAssignment;
+
+        Assert.Contains("\"lookupAttributes\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"showPhotos\": false", json, StringComparison.Ordinal);
+        Assert.Equal(["uLLegPracCSN", "employeeNumber"], read.LookupAttributes);
+        Assert.False(read.ShowPhotos);
 
         Assert.Equal("employeeID", read.Attribute);
         Assert.True(read.IncludePeopleWithCard);
@@ -306,11 +350,32 @@ public sealed class CardAssignmentSettingsTests
         // D16: a new property must be a choice or a timing; this list is the review point for anything added later. Every
         // public property is listed - the serializer writes read-only ones too.
         Assert.Equal(
-            ["Attribute", "Confirmed", "Format", "IncludePeopleWithCard", "ScanGap", "Sounds", "TypedByteOrder", "TypedEncoding"],
+            ["Attribute", "Confirmed", "Format", "IncludePeopleWithCard", "LookupAttributes", "ScanGap", "ShowPhotos", "Sounds", "TypedByteOrder", "TypedEncoding"],
             PersistedNames(typeof(CardAssignmentSettings)));
         Assert.Equal(
             ["AcceptOtherLengths", "ByteOrder", "EndLinesAfterPause", "FixedWidth", "InputEncoding", "OutputEncoding", "Padding", "Prefix", "Separator", "Suffix"],
             PersistedNames(typeof(CardFormatSettings)));
+    }
+
+    [Fact]
+    public void AFileOfAnOlderVersion_WithoutTheLookupChoices_ReadsAsTheDefaults()
+    {
+        const string json = """{ "cardAssignment": { "attribute": "employeeNumber" } }""";
+
+        var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonSettingsStore.SerializerOptions)!;
+        settings.Normalize();
+
+        Assert.Empty(settings.CardAssignment.LookupAttributes);
+        Assert.True(settings.CardAssignment.ShowPhotos);
+    }
+
+    [Fact]
+    public void ToString_CountsTheLookupAttributes_WithoutNamingThem()
+    {
+        var settings = new CardAssignmentSettings { LookupAttributes = ["uLLegPracCSN"] };
+
+        Assert.DoesNotContain("uLLegPracCSN", settings.ToString(), StringComparison.Ordinal);
+        Assert.Contains("LookupAttributes = 1", settings.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -28,7 +28,7 @@ public sealed partial class CardAssignmentViewModel
         }
 
         var pane = new CardSettingsDraftViewModel(
-            _localizer, CardSettings, Attribute, decimalOutput => CardAttributeChoices.Build(Schema, _localizer, decimalOutput));
+            _localizer, CardSettings, Attribute, (purpose, kept) => CardAttributeChoices.Build(Schema, _localizer, purpose, kept));
         pane.PropertyChanged += OnPaneChanged;
         SettingsPane = pane;
         UpdatePane();
@@ -58,6 +58,8 @@ public sealed partial class CardAssignmentViewModel
         var typedEncoding = pane.TypedEncoding;
         var typedOrder = pane.TypedByteOrder;
         var sounds = pane.Sounds;
+        var lookupAttributes = pane.LookupAttributes();
+        var showPhotos = pane.ShowPhotos;
 
         // The pane's error was computed when a choice changed: every scanned card must still fit now, or Apply would leave
         // the cards it cannot render in the old format (D8: no card is dropped or left behind by an Apply).
@@ -83,6 +85,9 @@ public sealed partial class CardAssignmentViewModel
             reading = ReadAllAsync();
         }
 
+        // The operator chose the attribute now (T6): the note about the remembered one goes.
+        SetAttributeWarning(null);
+
         await SaveSettingsAsync(settings =>
         {
             settings.Attribute = attribute;
@@ -91,6 +96,8 @@ public sealed partial class CardAssignmentViewModel
             settings.TypedEncoding = typedEncoding;
             settings.TypedByteOrder = typedOrder;
             settings.Sounds = sounds;
+            settings.LookupAttributes = [.. lookupAttributes];
+            settings.ShowPhotos = showPhotos;
         }).ConfigureAwait(true);
         if (_disposed || IsSessionEnded)
         {
@@ -100,7 +107,7 @@ public sealed partial class CardAssignmentViewModel
         _source.Classifier = CardSettings.Classifier();
         TypedEncoding = typedEncoding;
         TypedByteOrder = typedOrder;
-        AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, format.OutputEncoding == CardOutputEncoding.Decimal);
+        AttributeChoices = BuildChoices(attribute);
         if (reading is not null)
         {
             await reading.ConfigureAwait(true);
@@ -170,7 +177,7 @@ public sealed partial class CardAssignmentViewModel
             : readAgain ? Rows.Count(r => r.HasScan)
             : values.Count(v => !string.Equals(v.Value, v.Row.Scan?.Value, StringComparison.Ordinal));
         pane.ApplyText = CardWalkText.ApplyText(_localizer, shown, readAgain);
-        pane.Error = error;
+        pane.Error = KindError(attribute, format) ?? error;
         pane.AttributeNotes = NotesFor(attribute);
         pane.Example = CardUidFormatter.TryFormat(ExampleCard, ExampleCard.ToHex(), format.ToOutputFormat(), out var example)
             ? _localizer.Format(L.Cards.FormatExample, example)
@@ -178,6 +185,17 @@ public sealed partial class CardAssignmentViewModel
         pane.LivePreview = LivePreviewOf(format, attribute);
         ApplySettingsCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>
+    /// Why the draft's output does not fit the kind of its attribute (docs/dev/phase3-card-lookup.md T4: <em>Apply</em> goes
+    /// through <see cref="CardFormatRules"/>), or null: a Numeric String takes decimal values only.
+    /// </summary>
+    private string? KindError(string attribute, CardFormatSettings format) =>
+        Schema.FindAttribute(attribute) is { } definition
+        && CardAttributeKinds.Of(definition) == CardAttributeKind.Digits
+        && !CardFormatRules.Allows(CardAttributeKind.Digits, format.ToOutputFormat())
+            ? _localizer.Format(L.Cards.OutputDigitsOnly, attribute)
+            : null;
 
     /// <summary>
     /// The live preview of the draft (D8): the last line of the reader with its invisible characters made visible, its bytes,
@@ -410,7 +428,8 @@ public sealed partial class CardAssignmentViewModel
     // ---- The check scan (D6) -----------------------------------------------------------------------------
 
     private CardCheckScanViewModel NewCheck() =>
-        new(_localizer, CardSettings.Format, () => [.. Rows.Where(r => r.IsRead && !r.IsMissing && r.CurrentValues.Count > 0)]);
+        new(_localizer, CardSettings.Format, () => [.. Rows.Where(r => r.IsRead && !r.IsLeftOut && r.CurrentValues.Count > 0)],
+            AttributeKind);
 
     /// <summary><em>Check the reader…</em>: a check scan that assigns nothing, at any time but while a question is pending.</summary>
     [RelayCommand(CanExecute = nameof(CanCheckReader))]
@@ -460,7 +479,7 @@ public sealed partial class CardAssignmentViewModel
     }
 
     private bool CanCompareStored(CardPersonRowViewModel? row) =>
-        CheckScan is not null && ArePeopleRead && row is { IsRead: true, IsMissing: false } && row.CurrentValues.Count > 0;
+        CheckScan is not null && ArePeopleRead && row is { IsRead: true, IsLeftOut: false } && row.CurrentValues.Count > 0;
 
     /// <summary>
     /// <em>Confirm and start</em>: the chosen format and the learned scan gap are saved with the copy of the confirmed choices

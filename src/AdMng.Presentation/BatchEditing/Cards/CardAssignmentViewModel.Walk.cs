@@ -665,14 +665,14 @@ public sealed partial class CardAssignmentViewModel
     }
 
     private bool CanMakeCurrent(CardPersonRowViewModel? row) =>
-        row is { IsRead: true, IsMissing: false } && !_disposed && !IsSessionEnded && Rows.Contains(row);
+        row is { IsRead: true, IsLeftOut: false } && !_disposed && !IsSessionEnded && Rows.Contains(row);
 
     /// <summary><em>Previous person</em> (Alt+P): the row before the current one (after the end, the last row).</summary>
     [RelayCommand(CanExecute = nameof(CanWalk))]
     private void Previous()
     {
         var before = CurrentRow?.Index ?? Rows.Count;
-        if (Rows.Take(before).LastOrDefault(r => r.IsRead && !r.IsMissing) is { } previous)
+        if (Rows.Take(before).LastOrDefault(r => r.IsRead && !r.IsLeftOut) is { } previous)
         {
             MakeCurrent(previous);
         }

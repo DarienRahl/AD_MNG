@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Cards;
 using AdMng.Core.Directory;
+using AdMng.Core.Model;
 using AdMng.Core.Schema;
 using AdMng.Testing;
 
@@ -57,6 +58,49 @@ public sealed class CardSchemaFakeTests
         Assert.All(FakeSchema.CardAttributeNames, n => Assert.False(schema.FindAttribute(n)!.IsIndexed));
         Assert.True(schema.FindAttribute(FakeSchema.CsnText)!.IsSingleValued);
         Assert.False(schema.FindAttribute(FakeSchema.CsnPrintable)!.IsSingleValued);
+    }
+
+    [Fact]
+    public void ThePickerAttributes_AreOneSystemOnlyAndOneConfidential_OnTheStaticClass_AndTwoOnADynamicClass()
+    {
+        // docs/dev/phase3-card-lookup.md T5 (unit 2): the picker's rules for read-only, confidential and dynamic attributes.
+        var schema = FakeSchema.Create(cards: true, cardAttributes: true);
+        string[] user = ["top", "person", "organizationalPerson", ObjectClasses.User];
+
+        Assert.True(schema.FindAttribute(FakeSchema.CsnReadOnly)!.IsReadOnly);
+        Assert.True(schema.FindAttribute(FakeSchema.CsnSecret)!.IsConfidential);
+        Assert.True(SecretAttributes.IsSecret(FakeSchema.CsnSecret, schema));
+        Assert.Contains(FakeSchema.CsnReadOnly, schema.GetAllowedAttributes(user), StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(FakeSchema.CsnSecret, schema.GetAllowedAttributes(user), StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(FakeSchema.CsnReadOnly, FakeSchema.CardAttributeNames);
+
+        var dynamic = schema.FindClass(FakeSchema.DynamicCardHolderClass);
+        Assert.NotNull(dynamic);
+        Assert.Equal(ClassCategory.Auxiliary, dynamic.Category);
+        Assert.DoesNotContain(schema.Classes, c => c.AuxiliaryClasses.Contains(FakeSchema.DynamicCardHolderClass, StringComparer.OrdinalIgnoreCase));
+        foreach (var name in new[] { FakeSchema.BadgeNumber, FakeSchema.StaffCode })
+        {
+            Assert.Equal(CardAttributeKind.Text, CardAttributeKinds.Of(schema.FindAttribute(name)!));
+            Assert.DoesNotContain(name, schema.GetAllowedAttributes(user), StringComparer.OrdinalIgnoreCase);
+            Assert.Contains(name, schema.GetAllowedAttributes([.. user, FakeSchema.DynamicCardHolderClass]), StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task APerson_WithTheDynamicClass_TakesItsAttribute_AnotherDoesNot()
+    {
+        var builder = new FakeDirectoryBuilder(schema: FakeSchema.Create(cards: true, cardAttributes: true));
+        var company = builder.AddSampleCompany();
+        var classes = builder.Session.GetValues(company.JanKowalski, Attr.ObjectClass).ToList();
+        builder.Session.SetValues(company.JanKowalski, Attr.ObjectClass, [.. classes, FakeSchema.DynamicCardHolderClass]);
+
+        await builder.Session.ModifyAsync(company.JanKowalski, [AttributeModification.Replace(FakeSchema.BadgeNumber, "04A1B2C3")], null, Ct);
+
+        Assert.Equal(["04A1B2C3"], builder.Session.GetValues(company.JanKowalski, FakeSchema.BadgeNumber));
+        Assert.Equal(ObjectKind.User, (await builder.Session.GetAsync(company.JanKowalski, [Attr.ObjectClass], Ct))!.Kind);
+        var refused = await Assert.ThrowsAsync<DirectoryException>(
+            () => builder.Session.ModifyAsync(company.LukaszWisniewski, [AttributeModification.Replace(FakeSchema.BadgeNumber, "0BB2C3D4")], null, Ct));
+        Assert.Equal(DirectoryErrorKind.ObjectClassViolation, refused.Kind);
     }
 
     [Fact]

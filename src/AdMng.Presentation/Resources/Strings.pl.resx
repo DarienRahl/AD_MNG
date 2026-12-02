@@ -26412,7 +26412,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Sugerowane</value>
   </data>
   <data name="Cards.GroupOther" xml:space="preserve">
-    <value>Inne atrybuty tekstowe</value>
+    <value>Inne atrybuty</value>
   </data>
   <data name="Cards.AttributeEntry" xml:space="preserve">
     <value>{0} ({1})</value>
@@ -26431,6 +26431,39 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="Cards.MayNotWrite" xml:space="preserve">
     <value>Twoje konto może nie mieć prawa zapisu tego atrybutu u osoby {0} – podgląd sprawdzi wszystkich</value>
+  </data>
+  <data name="Cards.GroupNameSuggestsCard" xml:space="preserve">
+    <value>Nazwa wskazuje na kartę</value>
+  </data>
+  <data name="Cards.OnlySomeAccounts" xml:space="preserve">
+    <value>tylko na kontach, których klasy go dopuszczają</value>
+  </data>
+  <data name="Cards.Kind.Text" xml:space="preserve">
+    <value>tekst</value>
+  </data>
+  <data name="Cards.Kind.Digits" xml:space="preserve">
+    <value>cyfry</value>
+  </data>
+  <data name="Cards.AttributeFallback" xml:space="preserve">
+    <value>Nie można tu użyć atrybutu {0}: {1}. Zamiast niego używany jest atrybut {2} – wybierz inny atrybut w ustawieniach</value>
+  </data>
+  <data name="Cards.FallbackNotInSchema" xml:space="preserve">
+    <value>nie ma go w schemacie domeny {0}</value>
+  </data>
+  <data name="Cards.FallbackBinary" xml:space="preserve">
+    <value>przechowuje dane binarne</value>
+  </data>
+  <data name="Cards.FallbackSecret" xml:space="preserve">
+    <value>jest tajny lub poufny</value>
+  </data>
+  <data name="Cards.FallbackNotWritable" xml:space="preserve">
+    <value>nie można w nim zapisać numeru karty</value>
+  </data>
+  <data name="Cards.ClassesDoNotAllow" xml:space="preserve">
+    <value>Klasy tego konta nie dopuszczają atrybutu {0}</value>
+  </data>
+  <data name="Cards.OutputDigitsOnly" xml:space="preserve">
+    <value>Atrybut {0} przyjmuje tylko cyfry – wybierz zapis dziesiętny</value>
   </data>
   <data name="Cards.ReadingPeople" xml:space="preserve">
     <value>Odczytywanie osób: {0}</value>
@@ -26697,4 +26730,21 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Numer seryjny</value>
   </data>
   <!-- Card assignment: end -->
+  <!-- Card owner lookup (docs/dev/phase3-card-lookup.md section 7) -->
+  <data name="CardOwner.SettingsSection" xml:space="preserve">
+    <value>Wyszukiwanie właściciela karty</value>
+  </data>
+  <data name="CardOwner.SettingsSectionHint" xml:space="preserve">
+    <value>Atrybut karty powyżej jest przeszukiwany zawsze; można dodać jeszcze dwa</value>
+  </data>
+  <data name="CardOwner.AlsoLookIn" xml:space="preserve">
+    <value>Szukaj także w</value>
+  </data>
+  <data name="CardOwner.None" xml:space="preserve">
+    <value>Brak</value>
+  </data>
+  <data name="CardOwner.ShowPhotos" xml:space="preserve">
+    <value>Pokazuj zdjęcia</value>
+  </data>
+  <!-- Card owner lookup: end -->
 </root>

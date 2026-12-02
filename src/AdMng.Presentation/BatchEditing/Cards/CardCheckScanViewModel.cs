@@ -63,16 +63,30 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     private readonly CardFormatSettings _current;
     private readonly List<int> _gaps = [];
     private readonly Func<IReadOnlyList<CardPersonRowViewModel>> _candidates;
+
+    // The kind of the walk's attribute: the readings and Compare with a stored card offer only the outputs it takes (T7, T4).
+    private readonly CardAttributeKind _kind;
     private string? _first;
 
     // The last read: a resend of it is ignored once the reads agree.
     private string? _previous;
 
-    internal CardCheckScanViewModel(ILocalizer localizer, CardFormatSettings current, Func<IReadOnlyList<CardPersonRowViewModel>> candidates)
+    /// <param name="localizer">The texts of the window.</param>
+    /// <param name="current">The walk's format when the check opens.</param>
+    /// <param name="candidates">The people <em>Compare with a stored card</em> offers.</param>
+    /// <param name="kind">
+    /// The kind of the walk's attribute (docs/dev/phase3-card-lookup.md T4, T7): only the outputs it takes are offered.
+    /// </param>
+    internal CardCheckScanViewModel(
+        ILocalizer localizer,
+        CardFormatSettings current,
+        Func<IReadOnlyList<CardPersonRowViewModel>> candidates,
+        CardAttributeKind kind = CardAttributeKind.Text)
     {
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
         _current = (current ?? throw new ArgumentNullException(nameof(current))).Clone();
         _candidates = candidates ?? throw new ArgumentNullException(nameof(candidates));
+        _kind = kind;
     }
 
     [ObservableProperty]
@@ -337,12 +351,18 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     /// The settings that reproduce one of <paramref name="stored"/> exactly from a line: hex and decimal input, every output
     /// encoding, byte order, separator and padding (a fixed width of each stored value's length), and <em>As sent</em>. The
     /// output search is <see cref="CardFormatMatcher.Reproducing"/> (Core, shared with <em>Find card owner</em>); the input
-    /// readings, <em>As sent</em> and the names stay here. Every output is tried as for a text attribute: the kind of the
-    /// walk's attribute is applied when the walk's settings go through <see cref="CardFormatRules"/>
-    /// (docs/dev/phase3-card-lookup.md T4, unit 2).
+    /// readings, <em>As sent</em> and the names stay here. Only the outputs <paramref name="kind"/> takes are tried
+    /// (<see cref="CardFormatRules.Allows"/>; docs/dev/phase3-card-lookup.md T4, T7): a Numeric String is reproduced in decimal
+    /// only, never as sent.
     /// </summary>
     public static IReadOnlyList<CardCheckReading> Reproducing(
-        ILocalizer localizer, string body, string prefix, string suffix, bool acceptOtherLengths, IReadOnlyList<string> stored)
+        ILocalizer localizer,
+        string body,
+        string prefix,
+        string suffix,
+        bool acceptOtherLengths,
+        IReadOnlyList<string> stored,
+        CardAttributeKind kind = CardAttributeKind.Text)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(stored);
@@ -356,16 +376,16 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
                 continue;
             }
 
-            foreach (var match in CardFormatMatcher.Reproducing(uid, stored, CardAttributeKind.Text, widths))
+            foreach (var match in CardFormatMatcher.Reproducing(uid, stored, kind, widths))
             {
                 found.Add(new CardCheckReading(input, match.Output, match.Value, Name(localizer, input, match.Output)));
             }
         }
 
-        if (stored.Contains(body, StringComparer.Ordinal))
+        var asSent = new CardOutputFormat { Encoding = CardOutputEncoding.AsSent };
+        if (stored.Contains(body, StringComparer.Ordinal) && CardFormatRules.Allows(kind, asSent))
         {
             var input = new CardInputFormat { Prefix = prefix, Suffix = suffix, AcceptOtherLengths = acceptOtherLengths };
-            var asSent = new CardOutputFormat { Encoding = CardOutputEncoding.AsSent };
             found.Add(new CardCheckReading(input, asSent, body, Name(localizer, input, asSent)));
         }
 
@@ -480,7 +500,8 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
         RawText = Visible(line);
         (Prefix, Suffix) = FindAffixes(line, _current);
         var body = Body(line);
-        Readings = ReadingsOf(_localizer, body, Prefix, Suffix, _current.AcceptOtherLengths);
+        Readings = [.. ReadingsOf(_localizer, body, Prefix, Suffix, _current.AcceptOtherLengths)
+            .Where(r => CardFormatRules.Allows(_kind, r.Output))];
         var hex = CardUidParser.Parse(body, new CardInputFormat { AcceptOtherLengths = true });
         var dec = CardUidParser.Parse(body, new CardInputFormat { Encoding = CardInputEncoding.Decimal, AcceptOtherLengths = true });
         ByteCount = hex.Uid?.Length ?? dec.Uid?.Length;
@@ -509,7 +530,7 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     {
         var (prefix, suffix) = FindAffixes(line, _current);
         var body = line.Length >= prefix.Length + suffix.Length ? line[prefix.Length..^suffix.Length] : line;
-        CompareResults = Reproducing(_localizer, body, prefix, suffix, _current.AcceptOtherLengths, person.CurrentValues);
+        CompareResults = Reproducing(_localizer, body, prefix, suffix, _current.AcceptOtherLengths, person.CurrentValues, _kind);
         CompareText = _localizer.Format(CompareResults.Count > 0 ? L.Cards.CompareFound : L.Cards.CompareNone, person.Name);
         Stage = CardCheckStage.Answer;
     }

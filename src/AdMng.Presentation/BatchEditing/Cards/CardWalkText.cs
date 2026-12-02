@@ -69,6 +69,9 @@ public static class CardWalkText
 
     public static string PaddingKey(CardDecimalPadding padding) => "Cards.Padding." + padding;
 
+    /// <summary>The word of an attribute's kind in the picker (<em>text</em>, <em>digits</em>; docs/dev/phase3-card-lookup.md T5).</summary>
+    public static string KindKey(CardAttributeKind kind) => "Cards.Kind." + kind;
+
     /// <summary>The key of a reading's name, or null for a token this version does not know.</summary>
     public static string? ReadingKey(string token) =>
         token is not null && Readings.TryGetValue(token, out var part) ? "Cards.Reading." + part : null;
@@ -85,6 +88,7 @@ public static class CardWalkText
             .Concat(Enum.GetValues<CardByteOrder>().Select(ByteOrderKey))
             .Concat(Enum.GetValues<CardHexSeparator>().Select(SeparatorKey))
             .Concat(Enum.GetValues<CardDecimalPadding>().Select(PaddingKey))
+            .Concat(Enum.GetValues<CardAttributeKind>().Where(k => k != CardAttributeKind.Unsupported).Select(KindKey))
             .Concat(Readings.Keys.Select(t => ReadingKey(t)!));
 
     /// <summary>The picture of a state's pill (the word is <see cref="StateKey"/>).</summary>

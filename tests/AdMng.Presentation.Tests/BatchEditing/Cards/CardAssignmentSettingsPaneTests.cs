@@ -269,12 +269,12 @@ public sealed class CardAssignmentSettingsPaneTests
         }
 
         var serial = choices[0];
-        Assert.Equal("Serial number (serialNumber) · multi-valued · up to 64 characters", serial.Text);
+        Assert.Equal("Serial number (serialNumber) · text · multi-valued · up to 64 characters", serial.Text);
         Assert.Equal("Suggested", serial.GroupText);
         var employeeId = choices.Single(c => c.LdapName == Attr.EmployeeId);
         Assert.True(employeeId.IsSingleValued);
         Assert.Equal(16, employeeId.MaxLength);
-        Assert.Equal("Other text attributes", choices.First(c => !c.IsSuggested).GroupText);
+        Assert.Equal("Other attributes", choices.First(c => !c.IsSuggested).GroupText);
         var others = choices.Where(c => !c.IsSuggested).Select(c => c.DisplayName).ToList();
         Assert.Equal(others.Order(StringComparer.Create(w.Harness.Localizer.Culture, ignoreCase: true)), others);
     }
@@ -286,7 +286,13 @@ public sealed class CardAssignmentSettingsPaneTests
         using var gone = await CardWalkHarness.CreateAsync(settings: s => s.Attribute = "extensionAttribute7");
 
         Assert.Equal(Attr.EmployeeNumber, remembered.Walk.Attribute);
+        Assert.Null(remembered.Walk.AttributeWarning);
         Assert.Equal(Attr.SerialNumber, gone.Walk.Attribute);
+
+        // docs/dev/phase3-card-lookup.md T6: never a silent fallback.
+        Assert.Equal(
+            "extensionAttribute7 cannot be used here: it is not in the schema of contoso.test. serialNumber is used instead – choose another attribute in Settings",
+            gone.Walk.AttributeWarning);
     }
 
     [Fact]

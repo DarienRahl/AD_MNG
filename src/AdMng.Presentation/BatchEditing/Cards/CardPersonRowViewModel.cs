@@ -30,7 +30,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         nameof(State), nameof(StateText), nameof(PillKind), nameof(CardText), nameof(Markers), nameof(MarkerTexts),
         nameof(MarkersText), nameof(NeedsAttention), nameof(StoredAs), nameof(OtherValues), nameof(CanKeepOldCard),
         nameof(CanStoreInChosenFormat), nameof(HasScan), nameof(KeepOldCard), nameof(StoreInChosenFormat), nameof(Skipped),
-        nameof(Replaced), nameof(MovedFrom), nameof(IsMissing),
+        nameof(Replaced), nameof(MovedFrom), nameof(IsMissing), nameof(IsNotAllowed), nameof(IsLeftOut),
     ];
 
     private readonly ILocalizer _localizer;
@@ -81,6 +81,15 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
 
     /// <summary>The person could not be read (deleted, no access): left out, shown as <em>Not found</em>.</summary>
     public bool IsMissing { get; private set; }
+
+    /// <summary>
+    /// The classes of this account do not allow the card attribute (an attribute outside the static class chains, read
+    /// provisionally; docs/dev/phase3-card-lookup.md T5): left out, shown as <em>Skipped</em> with the reason.
+    /// </summary>
+    public bool IsNotAllowed { get; private set; }
+
+    /// <summary>The walk leaves the person out whatever the operator does: not found, or the attribute not allowed.</summary>
+    public bool IsLeftOut => IsMissing || IsNotAllowed;
 
     /// <summary>The current values of the card attribute (read with the person; read again after an attribute change).</summary>
     public IReadOnlyList<string> CurrentValues { get; private set; } = [];
@@ -144,7 +153,7 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     {
         get
         {
-            if (Skipped || IsMissing)
+            if (Skipped || IsLeftOut)
             {
                 return CardRowState.Skipped;
             }
@@ -290,6 +299,13 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         Changed();
     }
 
+    /// <summary>Whether the classes of this account allow the card attribute (after the read; T5).</summary>
+    public void SetAllowed(bool allowed)
+    {
+        IsNotAllowed = !allowed;
+        Changed();
+    }
+
     /// <summary>The current values of the card attribute and whether it is single-valued (after the read, D3, D9, D14).</summary>
     public void SetCurrentValues(IReadOnlyList<string> values, bool singleValued)
     {
@@ -407,14 +423,14 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The row's request to the planner (D13), or null when there is nothing to plan: no card of this walk, skipped, or the
-    /// person not read. <em>Already holds</em> rows go too (the planner makes them a no-op with its own note), and so do
-    /// <em>In use</em> ones (the preview shows them as errors, D12). The markers go as warning codes; <em>2 cards</em> is the
-    /// planner's own warning, and <em>Replaces</em> shows in the preview's before → after.
+    /// The row's request to the planner (D13), or null when there is nothing to plan: no card of this walk, skipped, the person
+    /// not read, or its classes not allowing the attribute. <em>Already holds</em> rows go too (the planner makes them a no-op
+    /// with its own note), and so do <em>In use</em> ones (the preview shows them as errors, D12). The markers go as warning
+    /// codes; <em>2 cards</em> is the planner's own warning, and <em>Replaces</em> shows in the preview's before → after.
     /// </summary>
     public ValueAssignment? ToAssignment()
     {
-        if (Scan is not { } scan || ObjectGuid is not { } guid || Skipped || IsMissing)
+        if (Scan is not { } scan || ObjectGuid is not { } guid || Skipped || IsLeftOut)
         {
             return null;
         }

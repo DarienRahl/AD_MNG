@@ -11,6 +11,11 @@ namespace AdMng.Testing;
 /// <see cref="CardHolderClass"/>, none of them indexed.
 /// </summary>
 /// <remarks>
+/// <para>For the attribute picker (docs/dev/phase3-card-lookup.md T5, unit 2) <c>cardAttributes: true</c> also adds, fake only,
+/// a system-only (<see cref="CsnReadOnly"/>) and a confidential (<see cref="CsnSecret"/>) text attribute on
+/// <see cref="CardHolderClass"/>, and the auxiliary class <see cref="DynamicCardHolderClass"/> that no class lists – an object
+/// gets it as an <c>objectClass</c> value of its own, as a dynamic auxiliary class – with <see cref="BadgeNumber"/> (a name
+/// that suggests a card) and <see cref="StaffCode"/> (a name that does not).</para>
 /// <c>caseExactSerialNumber: true</c> gives <c>serialNumber</c> the CaseExactString syntax instead – the fake's only lever for
 /// case-exact equality matching (its filters and modify operations follow the syntax) – which proves that nothing relies
 /// on how the DC matches the attribute. Its characters are then checked as a directory string, not as PrintableString.
@@ -41,6 +46,24 @@ public static partial class FakeSchema
     /// </summary>
     public const string ULLegPracCsn = "uLLegPracCSN";
 
+    /// <summary>Unicode String, single-valued, 1..64, system-only (fake only): the lookup may search it, the walk cannot write it.</summary>
+    public const string CsnReadOnly = "admngTestCsnReadOnly";
+
+    /// <summary>Unicode String, single-valued, 1..64, confidential (searchFlags 0x80; fake only): no card picker lists it.</summary>
+    public const string CsnSecret = "admngTestCsnSecret";
+
+    /// <summary>
+    /// An auxiliary class that no class lists in its <c>auxiliaryClass</c> (fake only): an object holds its attributes only
+    /// when its own <c>objectClass</c> names it – a dynamic auxiliary class.
+    /// </summary>
+    public const string DynamicCardHolderClass = "admngTestBadgeHolder";
+
+    /// <summary>Unicode String, single-valued, 1..32, on <see cref="DynamicCardHolderClass"/> only; its name suggests a card.</summary>
+    public const string BadgeNumber = "admngTestBadgeNumber";
+
+    /// <summary>Unicode String, single-valued, 1..32, on <see cref="DynamicCardHolderClass"/> only; its name suggests no card.</summary>
+    public const string StaffCode = "admngTestStaffCode";
+
     /// <summary>The custom card attributes of <c>cardAttributes: true</c>, in their schema order.</summary>
     public static IReadOnlyList<string> CardAttributeNames { get; } = [CsnText, CsnPrintable, CsnCaseExact, CsnIa5, CsnDigits, ULLegPracCsn];
 
@@ -63,6 +86,10 @@ public static partial class FakeSchema
         Def(CsnIa5, AttributeSyntax.IA5String, lower: 1, upper: 64),
         Def(CsnDigits, AttributeSyntax.NumericString, lower: 1, upper: 32),
         Def(ULLegPracCsn, AttributeSyntax.UnicodeString, lower: 1, upper: 32),
+        Def(CsnReadOnly, AttributeSyntax.UnicodeString, lower: 1, upper: 64, systemOnly: true),
+        Def(CsnSecret, AttributeSyntax.UnicodeString, lower: 1, upper: 64) with { IsConfidential = true },
+        Def(BadgeNumber, AttributeSyntax.UnicodeString, lower: 1, upper: 32),
+        Def(StaffCode, AttributeSyntax.UnicodeString, lower: 1, upper: 32),
     ];
 
     /// <summary>
@@ -76,7 +103,14 @@ public static partial class FakeSchema
             LdapName = CardHolderClass,
             Category = ClassCategory.Auxiliary,
             SubClassOf = "top",
-            MayContain = [.. CardAttributeNames],
+            MayContain = [.. CardAttributeNames, CsnReadOnly, CsnSecret],
+        });
+        classes.Add(new ClassDefinition
+        {
+            LdapName = DynamicCardHolderClass,
+            Category = ClassCategory.Auxiliary,
+            SubClassOf = "top",
+            MayContain = [BadgeNumber, StaffCode],
         });
         var user = classes.FindIndex(c => string.Equals(c.LdapName, "user", StringComparison.OrdinalIgnoreCase));
         classes[user] = classes[user] with { AuxiliaryClasses = [.. classes[user].AuxiliaryClasses, CardHolderClass] };
