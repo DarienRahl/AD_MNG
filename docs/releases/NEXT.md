@@ -19,6 +19,11 @@
 ## Inne zmiany
 
 <!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
+- Lista atrybutów kart ma grupę *Nazwa wskazuje na kartę*; gdy zapamiętanego atrybutu nie można użyć, okno mówi dlaczego,
+  zamiast po cichu przejść na `serialNumber`. Atrybut, który wnosi tylko klasa pomocnicza części kont, ma dopisek *tylko na
+  kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają, są pomijane z podaniem powodu; atrybut
+  przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
+  [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
 
 ## AdMng Watchdog {{VERSION}}
 
