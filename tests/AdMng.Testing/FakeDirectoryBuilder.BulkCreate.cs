@@ -13,7 +13,7 @@ namespace AdMng.Testing;
 /// (Global, Domain Local, Universal and one with a fine-grained password policy), an OU where users cannot be created, the
 /// forest reads (the domain's crossRef, <c>uPNSuffixes</c> contoso.com and firma.pl), the domain policy (<c>minPwdLength</c>
 /// 7, complexity) and a RID set on the DC. Works with the default and the bulk-create schema
-/// (<see cref="FakeSchema.Create(string, bool, bool, bool)"/>); the SAM rules of the fake are switched on unless asked otherwise.
+/// (<see cref="FakeSchema.Create(string, bool, bool, bool, bool)"/>); the SAM rules of the fake are switched on unless asked otherwise.
 /// </summary>
 public sealed partial class FakeDirectoryBuilder
 {

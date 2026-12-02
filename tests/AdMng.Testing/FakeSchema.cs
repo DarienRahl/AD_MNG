@@ -14,19 +14,25 @@ public static partial class FakeSchema
     /// <param name="bulkCreate">Adds the attributes of the bulk creation wizard (<c>FakeSchema.BulkCreate.cs</c>; opt-in).</param>
     /// <param name="cards">Adds <c>serialNumber</c> on person for the card walk (<c>FakeSchema.Cards.cs</c>; opt-in).</param>
     /// <param name="caseExactSerialNumber">With <paramref name="cards"/>: <c>serialNumber</c> is matched case-exactly.</param>
+    /// <param name="cardAttributes">
+    /// Adds the auxiliary class <see cref="CardHolderClass"/> with the custom text card attributes, attached to <c>user</c>
+    /// (<c>FakeSchema.Cards.cs</c>; opt-in).
+    /// </param>
     public static SchemaCatalog Create(
         string schemaNamingContext = DefaultSchemaNamingContext,
         bool bulkCreate = false,
         bool cards = false,
-        bool caseExactSerialNumber = false) =>
-        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber);
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false) =>
+        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber, cardAttributes);
 
     private static SchemaCatalog CreateCore(
         string schemaNamingContext,
         bool mailboxes,
         bool bulkCreate = false,
         bool cards = false,
-        bool caseExactSerialNumber = false)
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaNamingContext);
         var attributes = CreateAttributes();
@@ -43,6 +49,12 @@ public static partial class FakeSchema
         {
             attributes.AddRange(CreateCardAttributes(caseExactSerialNumber));
             ExtendForCards(classes);
+        }
+
+        if (cardAttributes)
+        {
+            attributes.AddRange(CreateCustomCardAttributes());
+            ExtendForCustomCardAttributes(classes);
         }
 
         if (mailboxes)

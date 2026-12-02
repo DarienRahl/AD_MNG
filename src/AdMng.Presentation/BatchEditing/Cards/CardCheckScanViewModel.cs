@@ -335,15 +335,18 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
 
     /// <summary>
     /// The settings that reproduce one of <paramref name="stored"/> exactly from a line: hex and decimal input, every output
-    /// encoding, byte order, separator and padding (a fixed width of each stored value's length), and <em>As sent</em>.
+    /// encoding, byte order, separator and padding (a fixed width of each stored value's length), and <em>As sent</em>. The
+    /// output search is <see cref="CardFormatMatcher.Reproducing"/> (Core, shared with <em>Find card owner</em>); the input
+    /// readings, <em>As sent</em> and the names stay here. Every output is tried as for a text attribute: the kind of the
+    /// walk's attribute is applied when the walk's settings go through <see cref="CardFormatRules"/>
+    /// (docs/dev/phase3-card-lookup.md T4, unit 2).
     /// </summary>
     public static IReadOnlyList<CardCheckReading> Reproducing(
         ILocalizer localizer, string body, string prefix, string suffix, bool acceptOtherLengths, IReadOnlyList<string> stored)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(stored);
-        var wanted = new HashSet<string>(stored, StringComparer.Ordinal);
-        var widths = stored.Select(v => v.Length).Where(l => l is >= CardOutputFormat.MinFixedWidth and <= CardOutputFormat.MaxFixedWidth).Distinct().ToList();
+        var widths = CardFormatMatcher.WidthsOf(stored);
         var found = new List<CardCheckReading>();
         foreach (var encoding in Enum.GetValues<CardInputEncoding>())
         {
@@ -353,16 +356,13 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
                 continue;
             }
 
-            foreach (var output in AllOutputs(widths))
+            foreach (var match in CardFormatMatcher.Reproducing(uid, stored, CardAttributeKind.Text, widths))
             {
-                if (CardUidFormatter.TryFormat(uid, output, out var value) && wanted.Contains(value))
-                {
-                    found.Add(new CardCheckReading(input, output, value, Name(localizer, input, output)));
-                }
+                found.Add(new CardCheckReading(input, match.Output, match.Value, Name(localizer, input, match.Output)));
             }
         }
 
-        if (wanted.Contains(body))
+        if (stored.Contains(body, StringComparer.Ordinal))
         {
             var input = new CardInputFormat { Prefix = prefix, Suffix = suffix, AcceptOtherLengths = acceptOtherLengths };
             var asSent = new CardOutputFormat { Encoding = CardOutputEncoding.AsSent };
@@ -370,28 +370,6 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
         }
 
         return found;
-    }
-
-    /// <summary>Every output format: hex upper and lower in both orders with each separator, decimal in both orders with each padding.</summary>
-    private static IEnumerable<CardOutputFormat> AllOutputs(IReadOnlyList<int> widths)
-    {
-        foreach (var order in Enum.GetValues<CardByteOrder>())
-        {
-            foreach (var encoding in new[] { CardOutputEncoding.HexUpper, CardOutputEncoding.HexLower })
-            {
-                foreach (var separator in Enum.GetValues<CardHexSeparator>())
-                {
-                    yield return new CardOutputFormat { Encoding = encoding, ByteOrder = order, Separator = separator };
-                }
-            }
-
-            yield return new CardOutputFormat { Encoding = CardOutputEncoding.Decimal, ByteOrder = order };
-            yield return new CardOutputFormat { Encoding = CardOutputEncoding.Decimal, ByteOrder = order, Padding = CardDecimalPadding.FullWidth };
-            foreach (var width in widths)
-            {
-                yield return new CardOutputFormat { Encoding = CardOutputEncoding.Decimal, ByteOrder = order, Padding = CardDecimalPadding.Fixed, FixedWidth = width };
-            }
-        }
     }
 
     /// <summary>"Hex, Decimal, Reversed, without leading zeros".</summary>
