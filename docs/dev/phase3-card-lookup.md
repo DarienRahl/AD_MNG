@@ -884,8 +884,9 @@ days of agent work.
    attribute and *Also look in*, one setting for every domain, which syntaxes hold card numbers – named as the program's
    *Attribute Editor* names them, with the `attributeSyntax` OIDs – the PowerShell query of an attribute's schema entry
    for question 1, and learning the format from a hit with T7's three cases) are appended; chapters 1, 5, 7, 9 and 10 got
-   a row, a bullet or a clause each and no heading changed, so every anchor stays. The palette word is "kart" (both
-   guides; "card" in English too, L1). **Pilot:** A18–A21 as listed, written so that a `uLLegPracCSN` the lists do not
+   a row, a bullet or a clause each and no heading changed, so every anchor stays. The palette word is "kart" in
+   the Polish guide and "card" in the English one (the palette matches the title in the interface's language: "kart"
+   finds nothing in English, L1). **Pilot:** A18–A21 as listed, written so that a `uLLegPracCSN` the lists do not
    offer (a number or binary syntax) is reported with its syntax; besides the four places of the range, the guides'
    chapter 10 names "A12–A21", the card reader row of the environment asks for people whose cards another system stored,
    and the to-be-confirmed list gets `uLLegPracCSN`'s syntax, value shape and `searchFlags`. **Main page:** the README

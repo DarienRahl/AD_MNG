@@ -742,7 +742,7 @@ owner of a card** is built and comes in the next release.
   only. Verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; nothing has been tried with a real reader yet. Guide: [docs/en/CARDS.md](docs/en/CARDS.md), design:
   [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
-- 🟡 **Finding the owner of a card** (next release; *Tools → Find card owner…*, Ctrl+Shift+K, palette "kart" or
+- 🟡 **Finding the owner of a card** (next release; *Tools → Find card owner…*, Ctrl+Shift+K, palette
   "card"). A scanned card or a typed printed number is looked up with one search of the persons (users,
   `inetOrgPerson`, contacts) of the window's domain: in the card attribute of *Assign cards* and up to two *Also look
   in* attributes – e.g. a custom `uLLegPracCSN` that another system writes, searched without AD Manager writing it – in

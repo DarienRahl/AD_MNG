@@ -443,7 +443,7 @@ assigning cards* changes a setting (chapter 12).
 
 | Place | What it gives |
 |---|---|
-| *Tools → Find card owner…* (Ctrl+Shift+K), palette `tools.cardOwner` (type "kart" or "card") | the window **Find card owner** of the connection window |
+| *Tools → Find card owner…* (Ctrl+Shift+K), palette `tools.cardOwner` (type "card") | the window **Find card owner** of the connection window |
 
 - The command is enabled while the window is connected. A connection window has one lookup window: the command brings an
   open one to the front. It belongs to its connection window and stays in front of it.
