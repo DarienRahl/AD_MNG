@@ -4,6 +4,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Cards;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Presentation.Tests.GroupPolicy;
 using AdMng.Testing;
@@ -565,6 +566,59 @@ public class CardOwnerLookupViewModelTests
         Assert.DoesNotContain(zbigniew.Pills, p => p.Text == "Enabled");
         Assert.Equal([ScanTone.Attention], w.Feedback.Tones);
         Assert.Equal("Zbigniew Kaźmierczak – Disabled", w.Lookup.Announcement);
+    }
+
+    [Fact]
+    public async Task AResultCard_HasTheKindIcon_TheIdentityLine_AndTheWorkLine_OfTheWindow()
+    {
+        string? contact = null;
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            h.Session.SetValues(h.Company.JanKowalski, Attr.Office, "Budynek A, pok. 12");
+            CardOwnerLookupHarness.Cards(h, h.Company.ZbigniewKazmierczak, Attr.SerialNumber, Card);
+            contact = h.Builder.AddContact("Zofia", "Kontaktowa", h.Company.ItOu);
+            CardOwnerLookupHarness.Cards(h, contact, Attr.SerialNumber, Card);
+        });
+
+        await w.ScanAsync(Card);
+
+        // The picture shown without a photo (L8): the kind of the object with its state, as the tree draws it.
+        var jan = w.Result(w.Company.JanKowalski);
+        Assert.Equal(ObjectIcon.User, jan.Icon);
+        Assert.Equal(ObjectIcon.UserDisabled, w.Result(w.Company.ZbigniewKazmierczak).Icon);
+        var zofia = w.Result(contact!);
+        Assert.Equal(ObjectIcon.Contact, zofia.Icon);
+
+        // Login · UPN, and department · title · company · office – the parts a person has, in that order.
+        Assert.Equal("jan.kowalski · jan.kowalski@contoso.test", jan.IdentityLine);
+        Assert.Equal("IT · Administrator systemów · Contoso Sp. z o.o. · Budynek A, pok. 12", jan.WorkLine);
+        Assert.Equal(string.Empty, zofia.IdentityLine);
+        Assert.Equal(string.Empty, zofia.WorkLine);
+    }
+
+    [Fact]
+    public async Task WhatWasSearched_NamesTheAttributesOfTheAnswerShown_NotThoseOfTheSettingsOfThisMoment()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(settings: s => s.LookupAttributes = [FakeSchema.ULLegPracCsn]);
+        Assert.Null(w.Lookup.SearchedAttributesText);
+
+        await w.ScanAsync(Card);
+
+        Assert.True(w.Lookup.IsEmpty);
+        Assert.Equal("Attributes searched: serialNumber, uLLegPracCSN", w.Lookup.SearchedAttributesText);
+
+        // Another window takes uLLegPracCSN out of "Also look in": the answer shown keeps what it searched.
+        var changed = new List<string?>();
+        w.Lookup.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        await w.Harness.Settings.UpdateAsync(s => s.CardAssignment.LookupAttributes = [], TestContext.Current.CancellationToken);
+        Assert.Equal("Attributes searched: serialNumber", w.Lookup.SearchedInText);
+        Assert.Equal("Attributes searched: serialNumber, uLLegPracCSN", w.Lookup.SearchedAttributesText);
+
+        // A line that is no number clears the answer, and with it what was searched.
+        w.Lookup.SubmitLine("Łódź", CardWalkHarness.TypedTiming("Łódź"));
+        Assert.Null(w.Lookup.SearchedAttributesText);
+        Assert.Contains(nameof(CardOwnerLookupViewModel.SearchedAttributesText), changed);
     }
 
     [Fact]

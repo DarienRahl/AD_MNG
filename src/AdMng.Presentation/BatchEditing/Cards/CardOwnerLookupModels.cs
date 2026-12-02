@@ -3,6 +3,7 @@ using AdMng.Core.Cards;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
@@ -175,6 +176,20 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
     /// <summary>The canonical path of the container ("contoso.test/Firma/Pracownicy/IT").</summary>
     public string Path { get; }
 
+    /// <summary>
+    /// The picture of the result card without a photo (L8): the kind of the object with its state, as the tree draws it – a
+    /// disabled or locked-out account has its own picture.
+    /// </summary>
+    public ObjectIcon Icon => IsContact
+        ? ObjectIcon.Contact
+        : ObjectIcons.For(Kind, _status is { HasAccountControl: true, IsDisabled: true }, _status is { HasAccountControl: true, IsLocked: true });
+
+    /// <summary>Login · UPN (the parts the person has; empty for a contact without them).</summary>
+    public string IdentityLine => JoinLine(Login, Upn);
+
+    /// <summary>Department · title · company · office (the parts the person has).</summary>
+    public string WorkLine => JoinLine(Department, Title, Company, Office);
+
     /// <summary>thumbnailPhoto, read after the search with <em>Show photos</em> (L8); null without one.</summary>
     [ObservableProperty]
     public partial byte[]? Photo { get; internal set; }
@@ -312,6 +327,9 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
         _settings().Format.OutputEncoding == CardOutputEncoding.AsSent
         && !Context.Typed
         && string.Equals(match.StoredValue, Context.SentText, StringComparison.Ordinal);
+
+    /// <summary>The parts that have a value, joined with a middle dot (a line of the result card).</summary>
+    private static string JoinLine(params string?[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
 
     private static CardInputEncoding Other(CardInputEncoding encoding) =>
         encoding == CardInputEncoding.Hex ? CardInputEncoding.Decimal : CardInputEncoding.Hex;

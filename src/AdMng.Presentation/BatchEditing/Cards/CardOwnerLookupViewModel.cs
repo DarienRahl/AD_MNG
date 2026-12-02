@@ -175,6 +175,14 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     /// <summary><em>What was searched</em>: <em>{n} forms: hex with and without separators, …</em>.</summary>
     public string? SearchedFormsText => _result is { } result ? Localizer.Format(L.CardOwner.SearchedForms, result.FormCount) : null;
 
+    /// <summary>
+    /// <em>What was searched</em>: <em>Attributes searched: serialNumber, uLLegPracCSN</em> – the attributes of the answer shown
+    /// (another window may change the card settings meanwhile); null while no answer is shown.
+    /// </summary>
+    public string? SearchedAttributesText => _result is { } result
+        ? Localizer.Format(L.CardOwner.SearchedIn, string.Join(", ", result.Attributes.Select(a => a.Name)))
+        : null;
+
     /// <summary><em>Attributes searched: uLLegPracCSN, serialNumber</em> – the attributes of the card settings of this moment.</summary>
     public string SearchedInText => Localizer.Format(L.CardOwner.SearchedIn, string.Join(", ", AttributesOf(CurrentSettings)));
 
@@ -641,6 +649,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(SearchedNumbersText));
+        OnPropertyChanged(nameof(SearchedAttributesText));
         OnPropertyChanged(nameof(SearchedFormsText));
         OnPropertyChanged(nameof(AttributeNotes));
         OnPropertyChanged(nameof(SeveralOwnersNote));
