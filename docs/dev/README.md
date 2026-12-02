@@ -24,6 +24,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 | [v5-settings.md](v5-settings.md) | V – interface renewal, stage V5a (settings as cards, more settings) | design for the owner, nothing built: 11 categories, new settings N1–N13, units 1–5 in section 9, open questions in section 10 |
 | [ideas-logontracer.md](ideas-logontracer.md) | E – event logs | ideas for later review |
 | [phase3-card-lookup.md](phase3-card-lookup.md) | Phase 3 – finding the owner of a scanned card; card attributes of any kind (the test AD keeps the card number in `uLLegPracCSN`) | designed, nothing built; question 1 (what `uLLegPracCSN` is) goes to the owner first, the other decisions for the owner in section 13 |
+| [microsoft-store.md](microsoft-store.md) | Distribution – the Microsoft Store edition (an MSIX package of the same `AdMng.exe`, built and install-tested in CI) | design for the owner, nothing built: units M1–M8 in section 7, the owner's Partner Center checklist in section 9, open questions in section 10; the AppData behaviour under MSIX (F1) is measured in M3 before anything is promised to users |
 
 ## Design notes of what is built
 
