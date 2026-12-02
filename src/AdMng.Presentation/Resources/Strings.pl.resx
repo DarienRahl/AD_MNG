@@ -26819,13 +26819,13 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Sprawdzone formy zapisu: {0} – szesnastkowo z separatorami i bez, wielkimi i małymi literami, dziesiętnie z zerami wiodącymi i bez, każda w obu kolejnościach bajtów</value>
   </data>
   <data name="CardOwner.NumberReadAs" xml:space="preserve">
-    <value>{0} odczytany jako {1}</value>
+    <value>{0} odczytany {1}</value>
   </data>
   <data name="CardOwner.EncodingHex" xml:space="preserve">
-    <value>liczba szesnastkowa</value>
+    <value>szesnastkowo</value>
   </data>
   <data name="CardOwner.EncodingDecimal" xml:space="preserve">
-    <value>liczba dziesiętna</value>
+    <value>dziesiętnie</value>
   </data>
   <data name="CardOwner.TooMany" xml:space="preserve">
     <value>Tę wartość ma co najmniej {0} osób – sprawdź, czy atrybut {1} zawiera numery kart</value>
@@ -26837,13 +26837,16 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Zapisano jako {0}</value>
   </data>
   <data name="CardOwner.OtherReading" xml:space="preserve">
-    <value>Pasuje tylko, jeśli numer jest odczytany jako {0} – sprawdź ustawienia czytnika</value>
+    <value>Pasuje tylko, jeśli numer jest odczytany {0} – sprawdź ustawienia czytnika</value>
   </data>
   <data name="CardOwner.UseFormat" xml:space="preserve">
     <value>Użyj tego formatu przy przypisywaniu kart</value>
   </data>
   <data name="CardOwner.TypedNotConfirmed" xml:space="preserve">
     <value>Ten numer został wpisany ręcznie – następne przypisywanie kart zacznie się od skanu kontrolnego, który potwierdzi czytnik</value>
+  </data>
+  <data name="CardOwner.ReaderChangedNotConfirmed" xml:space="preserve">
+    <value>Ustawienia czytnika zmieniły się po tym wyszukiwaniu – następne przypisywanie kart zacznie się od skanu kontrolnego, który potwierdzi czytnik</value>
   </data>
   <data name="CardOwner.ReissueDisabled" xml:space="preserve">
     <value>Karta została znaleziona w atrybucie {0}; przypisywanie kart zapisuje atrybut {1} – stara karta zostałaby w {0}</value>

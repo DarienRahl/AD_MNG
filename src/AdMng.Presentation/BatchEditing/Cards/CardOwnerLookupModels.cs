@@ -232,6 +232,13 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
     /// <summary>The hit came only from the other reading of a scanned line (L8): the reader settings may be wrong.</summary>
     public bool MatchesOnlyThroughOtherReading => _onlyOtherReading;
 
+    /// <summary>
+    /// The hit came from the number of the reader's input encoding or from a typed line (L8): a reading of the line confirms it
+    /// (not only the DC's matching rule, <see cref="CardOwnerSearch.ExactReading"/>), and not only through the other reading
+    /// of a scan. Only such a hit of a usable account plays <em>Accepted</em>.
+    /// </summary>
+    public bool IsCertain => Hit.IsConfirmed && !_onlyOtherReading;
+
     /// <summary><em>Matches only if the number is read as decimal – check the reader settings</em>, or null.</summary>
     public string? OtherReadingNote => _onlyOtherReading
         ? _localizer.Format(L.CardOwner.OtherReading, CardOwnerLookupViewModel.EncodingWord(_localizer, Other(Context.InputEncoding)))
@@ -267,13 +274,15 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
 
     /// <summary>
     /// <em>Use this format for assigning cards</em> applies (T7): the card was stored in the walk's attribute in a format that
-    /// differs from the card settings, and the line was typed or its number came from the reader's encoding.
+    /// differs from the card settings, and the line was typed or its number came from the reader's encoding. <em>As sent</em>
+    /// writes what the reader sent: it differs only when the stored value is not the scanned text.
     /// </summary>
     public bool CanUseFormat =>
         _stored is { } stored
         && string.Equals(stored.Match.Attribute, _settings().Attribute, StringComparison.OrdinalIgnoreCase)
         && (Context.Typed || stored.Match.Number?.Encoding == Context.InputEncoding)
-        && !SameOutput(stored.Format.Output, _settings().Format.ToOutputFormat());
+        && !SameOutput(stored.Format.Output, _settings().Format.ToOutputFormat())
+        && !WrittenAsSent(stored.Match);
 
     /// <summary>The format <em>Use this format</em> saves, and the match it came from.</summary>
     internal (CardOwnerMatch Match, CardFormatMatch Format)? StoredFormat => _stored;
@@ -283,6 +292,12 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
 
     /// <summary>The kind and the match count only: names, DNs and values are directory data (rule 1).</summary>
     public override string ToString() => $"CardOwnerResult {{ Kind = {Kind}, Matches = {Hit.Matches.Count} }}";
+
+    /// <summary>The settings write <em>As sent</em>, and a scan's text is the stored value as it stands.</summary>
+    private bool WrittenAsSent(CardOwnerMatch match) =>
+        _settings().Format.OutputEncoding == CardOutputEncoding.AsSent
+        && !Context.Typed
+        && string.Equals(match.StoredValue, Context.SentText, StringComparison.Ordinal);
 
     private static CardInputEncoding Other(CardInputEncoding encoding) =>
         encoding == CardInputEncoding.Hex ? CardInputEncoding.Decimal : CardInputEncoding.Hex;
@@ -331,6 +346,9 @@ internal sealed record CardOwnerLookupContext(
 {
     /// <summary>Found by the thorough read (L7).</summary>
     public bool Thorough { get; init; }
+
+    /// <summary>The line without the reader's prefix and suffix – what <em>As sent</em> would write (a card value: never logged).</summary>
+    public string SentText { get; init; } = string.Empty;
 
     public Core.Schema.ISchemaCatalog Schema => Reader.Schema;
 

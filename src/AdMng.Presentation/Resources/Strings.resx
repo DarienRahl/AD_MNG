@@ -26845,6 +26845,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="CardOwner.TypedNotConfirmed" xml:space="preserve">
     <value>This number was typed – the next card walk starts with a check scan to confirm the reader</value>
   </data>
+  <data name="CardOwner.ReaderChangedNotConfirmed" xml:space="preserve">
+    <value>The reader settings changed after this lookup – the next card walk starts with a check scan to confirm the reader</value>
+  </data>
   <data name="CardOwner.ReissueDisabled" xml:space="preserve">
     <value>The card was found in {0}; Assign cards writes {1} – the old card would stay in {0}</value>
   </data>

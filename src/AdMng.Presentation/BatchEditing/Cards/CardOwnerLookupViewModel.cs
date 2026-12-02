@@ -46,13 +46,17 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     private readonly IScanFeedback _feedback;
     private readonly IObjectLocator? _locator;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly List<ReadOnlyDirectoryReader> _readers = [];
+
+    // The read-only view of the session the lookups run on: one per session, detached when another session takes its place
+    // or the window closes (a desk window open all day keeps no reader – and so no session – of an earlier connection).
+    private ReadOnlyDirectoryReader? _reader;
+    private IDirectorySession? _readerSession;
 
     // The latest line of the scan box and when it ended (the repeated-read rule); the line of the lookup that runs.
     private RecentLine? _recent;
     private string? _running;
 
-    // The line Look up again and Retry look up again.
+    // The last line: what Look up again without a history entry looks up again.
     private (string RawLine, bool Typed)? _lastLine;
 
     // The last line read, for the live preview of the settings pane (section 5).
@@ -73,8 +77,8 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     // Rebuilds Note in a new UI language; null when there is none.
     private Func<CardWalkNote>? _note;
 
-    // Use this format was taken from a typed line: the next walk checks the reader (T7).
-    private bool _formatTyped;
+    // Use this format saved the output without the confirmed copy (T7): why the next walk checks the reader, else null.
+    private string? _formatNote;
 
     /// <param name="services">The dialog services of the connection window.</param>
     /// <param name="cards">The tones (D2); null = none.</param>
@@ -140,9 +144,12 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
                 return null;
             }
 
-            if (_result!.NothingSearched)
+            // Nothing searched because an attribute is missing or of a kind no card is searched in: why. When only no form of
+            // the number fits an attribute's length range (NoForm) there is no reason to give – the sentence below stands,
+            // and the thorough read reads that attribute too.
+            if (_result!.NothingSearched && AttributeNotes.FirstOrDefault() is { } why)
             {
-                return AttributeNotes.FirstOrDefault();
+                return why;
             }
 
             var domain = context.Reader.Info.DomainDnsName;
@@ -181,8 +188,11 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         ? Localizer.Format(L.CardOwner.TooMany, request.SizeLimit, string.Join(", ", result.Owners.SelectMany(o => o.Matches.Select(m => m.Attribute)).Distinct(StringComparer.OrdinalIgnoreCase)))
         : null;
 
-    /// <summary>After <em>Use this format</em> from a typed line: the next walk starts with a check scan (T7); else null.</summary>
-    public string? FormatNote => _formatTyped ? Localizer[L.CardOwner.TypedNotConfirmed] : null;
+    /// <summary>
+    /// After <em>Use this format</em> saved the output only – a typed line, or reader settings that changed after the lookup –
+    /// the next walk starts with a check scan (T7); else null.
+    /// </summary>
+    public string? FormatNote => _formatNote is { } key ? Localizer[key] : null;
 
     /// <summary>The ready note (L2): <em>Ready – scan a card</em>, or why the window takes no card now.</summary>
     public string ReadyText =>
@@ -302,8 +312,8 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     private bool CanFind(string? text) => TakesLines && !string.IsNullOrWhiteSpace(text);
 
     /// <summary>
-    /// <em>Look up again</em>: the line of a history entry, or the last line (also the Retry of a failure) – looked up fresh,
-    /// never a cached answer (L11).
+    /// <em>Look up again</em>: the line of a history entry (also the Retry of a failed lookup, with the entry of its line), or
+    /// the last line – looked up fresh on the current session, never a cached answer (L11, L13).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanLookUpAgain))]
     private void LookUpAgain(CardOwnerHistoryEntryViewModel? entry)
@@ -353,19 +363,20 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             return;
         }
 
-        _recent = new RecentLine(text, now);
         _previewLine = new PreviewLine(text, largestGap);
         var settings = CurrentSettings;
+        var query = CardLookupQuery.Parse(text, settings.Format.ToInputFormat());
+        if (query.Error == CardLookupError.Empty)
+        {
+            // Nothing but separators: dropped quietly – no answer, no tone, and not the latest line of the repeat rule.
+            return;
+        }
+
+        _recent = new RecentLine(text, now);
         if (Services.Sessions.Current is not { } session)
         {
             SetNote(() => new CardWalkNote(CardNoteKind.Error, L.Cards.PausedSessionEnded, Localizer[L.Cards.PausedSessionEnded]));
             Play(ScanTone.Rejected);
-            return;
-        }
-
-        var query = CardLookupQuery.Parse(text, settings.Format.ToInputFormat());
-        if (query.Error == CardLookupError.Empty)
-        {
             return;
         }
 
@@ -380,12 +391,15 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         Lookup = RunLookupAsync(session, query, settings, typed, text, now);
     }
 
-    /// <summary>A line that is no card number (L4): the note, the rejection tone and the history; no search, and no old result.</summary>
+    /// <summary>
+    /// A line that is no card number (L4): the note, the rejection tone and the history; no search, and no old answer – neither
+    /// the result cards nor what the status line said about them (a result, a failure and its Retry), L12.
+    /// </summary>
     private void Reject(CardLookupQuery query, string text, bool typed, DateTimeOffset at)
     {
         _generation++;
         _running = null;
-        Status.Operation?.Dispose();
+        Status.Clear();
         _photoCancel?.Cancel();
         ClearResult();
         var key = query.Error == CardLookupError.TooLong ? L.CardOwner.TooLong : L.CardOwner.NotANumber;
@@ -413,7 +427,10 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             NameComparer = StringComparer.Create(Localizer.Culture, ignoreCase: true),
         };
         var context = new CardOwnerLookupContext(
-            session, reader, request.Attributes, settings.Format.InputEncoding, typed, Services.Time.GetUtcNow(), Services.Time.LocalTimeZone);
+            session, reader, request.Attributes, settings.Format.InputEncoding, typed, Services.Time.GetUtcNow(), Services.Time.LocalTimeZone)
+        {
+            SentText = query.Text,
+        };
         using var scope = Status.Begin(Localizer[L.CardOwner.Working], new PageStatusLog(L.CardOwner.Working));
         var token = scope.Token;
         try
@@ -435,7 +452,10 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         {
             if (generation == _generation && !IsDisposed)
             {
-                Failed(ex, AddHistory(query, text, typed, at), scope);
+                // Retry looks up this line again – never whatever line came later.
+                var entry = AddHistory(query, text, typed, at);
+                entry.SetOutcome(CardOwnerOutcome.Failed);
+                Failed(ex, scope, new PageStatusAction(Localizer[L.Common.Retry], LookUpAgainCommand, entry));
             }
         }
         finally
@@ -488,7 +508,8 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         {
             if (generation == _generation && !IsDisposed)
             {
-                Failed(ex, entry, scope);
+                // The quick search's No owner stays the line's outcome; Retry reads every value again.
+                Failed(ex, scope, new PageStatusAction(Localizer[L.Common.Retry], SearchEveryValueCommand));
             }
         }
     }
@@ -513,7 +534,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         _context = context;
         _query = new CardOwnerLookupQuerySummary(query);
         _entry = entry;
-        _formatTyped = false;
+        _formatNote = null;
         foreach (var hit in result.Owners)
         {
             Results.Add(new CardOwnerResultViewModel(Localizer, () => CurrentSettings, hit, context));
@@ -527,7 +548,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             scope.CompleteDone(Localizer[L.CardOwner.OwnerFound], new PageStatusLog(L.CardOwner.OwnerFound));
             entry?.SetOutcome(CardOwnerOutcome.OneOwner, first!.Name);
             Announcement = Localizer.Format(L.CardOwner.Summary, first!.Name, string.Join(", ", first.Pills.Select(p => p.Text)));
-            Play(first.HasUsableAccount && !first.MatchesOnlyThroughOtherReading ? ScanTone.Accepted : ScanTone.Attention);
+            Play(first.HasUsableAccount && first.IsCertain ? ScanTone.Accepted : ScanTone.Attention);
         }
         else if (count > 1)
         {
@@ -552,16 +573,12 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         }
     }
 
-    /// <summary>A failed lookup (L12): the error with Retry, the rejection tone, <em>Failed</em> in the history.</summary>
-    private void Failed(Exception ex, CardOwnerHistoryEntryViewModel? entry, OperationScope scope)
+    /// <summary>A failed lookup or thorough read (L12): the error with its Retry, the rejection tone.</summary>
+    private void Failed(Exception ex, OperationScope scope, PageStatusAction retry)
     {
         var code = ResultCode.Of(ex);
         var text = PageStatusText.Failure(Localizer[L.CardOwner.Failed], Errors.Translate(ex), Localizer[L.Feedback.RetryNext], code);
-        scope.CompleteError(
-            text,
-            new PageStatusLog(L.CardOwner.Failed).WithCode(code),
-            new PageStatusAction(Localizer[L.Common.Retry], LookUpAgainCommand));
-        entry?.SetOutcome(CardOwnerOutcome.Failed);
+        scope.CompleteError(text, new PageStatusLog(L.CardOwner.Failed).WithCode(code), retry);
         Announcement = text;
         Play(ScanTone.Rejected);
         RaiseResultChanged();
@@ -590,7 +607,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         _context = null;
         _query = null;
         _entry = null;
-        _formatTyped = false;
+        _formatNote = null;
         RaiseResultChanged();
     }
 
@@ -716,6 +733,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
 
         var output = stored.Format.Output;
         var confirm = !target.Context.Typed && stored.Match.Number?.Encoding == target.Context.InputEncoding;
+        var confirmed = false;
         await Services.Settings.UpdateAsync(s =>
         {
             var format = s.CardAssignment.Format;
@@ -724,12 +742,16 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             format.Separator = output.Separator;
             format.Padding = output.Padding;
             format.FixedWidth = output.FixedWidth;
-            if (confirm && format.InputEncoding == target.Context.InputEncoding)
+            confirmed = confirm && format.InputEncoding == target.Context.InputEncoding;
+            if (confirmed)
             {
                 s.CardAssignment.Confirm();
             }
         }).ConfigureAwait(true);
-        _formatTyped = !confirm;
+
+        // The note says why the next walk checks the reader: the line was typed, or the input of the settings is no longer the
+        // one this scan was read with (another window changed it).
+        _formatNote = confirmed ? null : target.Context.Typed ? L.CardOwner.TypedNotConfirmed : L.CardOwner.ReaderChangedNotConfirmed;
         OnPropertyChanged(nameof(FormatNote));
     }
 
@@ -782,12 +804,28 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     private static IReadOnlyList<string> AttributesOf(CardAssignmentSettings settings) =>
         [.. new[] { settings.Attribute }.Concat(settings.LookupAttributes ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    /// <summary>A read-only view of the session for one lookup; detached when the window closes.</summary>
+    /// <summary>
+    /// The read-only view of <paramref name="session"/>: the lookups of one session share it; the reader of an earlier session is
+    /// detached (its result can no longer read, rule 4 and L13).
+    /// </summary>
     private ReadOnlyDirectoryReader Reader(IDirectorySession session)
     {
-        var reader = ReadOnlyDirectoryReader.Of(session);
-        _readers.Add(reader);
-        return reader;
+        if (_reader is { } reader && ReferenceEquals(_readerSession, session))
+        {
+            return reader;
+        }
+
+        DetachReader();
+        _reader = ReadOnlyDirectoryReader.Of(session);
+        _readerSession = session;
+        return _reader;
+    }
+
+    private void DetachReader()
+    {
+        _reader?.Detach();
+        _reader = null;
+        _readerSession = null;
     }
 
     private void RefreshCommands()
@@ -847,6 +885,11 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             _photoCancel?.Cancel();
         }
 
+        if (_readerSession is not null && !ReferenceEquals(_readerSession, Services.Sessions.Current))
+        {
+            DetachReader();
+        }
+
         if (Services.Sessions.Current is null)
         {
             CloseSettingsPane();
@@ -901,25 +944,20 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             _note = null;
             Note = null;
             Announcement = null;
-            foreach (var reader in _readers)
-            {
-                reader.Detach();
-            }
-
-            _readers.Clear();
+            DetachReader();
         }
 
         base.Dispose(disposing);
     }
 
     /// <summary>The latest line of the scan box and when it ended (memory only).</summary>
-    private sealed record RecentLine(string Text, DateTimeOffset At)
+    internal sealed record RecentLine(string Text, DateTimeOffset At)
     {
         public override string ToString() => $"RecentLine {{ Length = {Text.Length} }}";
     }
 
     /// <summary>The last line read with its largest gap: the live preview of the settings pane (memory only).</summary>
-    private sealed record PreviewLine(string RawText, int? LargestGap)
+    internal sealed record PreviewLine(string RawText, int? LargestGap)
     {
         public override string ToString() => $"PreviewLine {{ Length = {RawText.Length} }}";
     }

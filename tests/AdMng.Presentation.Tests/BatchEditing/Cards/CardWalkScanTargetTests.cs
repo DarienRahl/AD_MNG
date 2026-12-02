@@ -53,7 +53,7 @@ public class CardWalkScanTargetTests
         Assert.Contains("Replaces 0A0B0C0D", w.Jan.MarkerTexts);
         Assert.Equal(Core.Batch.ValueAssignmentKind.Replace, Assert.Single(w.Walk.BuildAssignmentRequest().Assignments).Kind);
 
-        // Apply of the pane without touching the option does not save it; turning it off does.
+        // Apply of the pane without touching the option does not save it.
         w.Walk.OpenSettingsCommand.Execute(null);
         Assert.True(w.Walk.SettingsPane!.IncludePeopleWithCard);
         w.Walk.SettingsPane.Sounds = false;
@@ -62,6 +62,24 @@ public class CardWalkScanTargetTests
         Assert.False(w.Settings.Sounds);
         Assert.Same(w.Jan, w.Walk.Rows.Single());
         Assert.Equal(CardA, w.Jan.Scan?.Value);
+    }
+
+    [Fact]
+    public async Task AReissueWindow_SavesTheOption_WhenTheOperatorTurnsItOffThere()
+    {
+        // The setting is on: a reissue window shows it on too, and turning it off in that window is the operator's choice.
+        using var w = await CardWalkHarness.CreateAsync(
+            people: c => [c.JanKowalski],
+            reissue: true,
+            settings: s => s.IncludePeopleWithCard = true,
+            seed: h => CardWalkHarness.Cards(h, h.Company.JanKowalski, "0A0B0C0D"));
+
+        w.Walk.OpenSettingsCommand.Execute(null);
+        Assert.True(w.Walk.SettingsPane!.IncludePeopleWithCard);
+        w.Walk.SettingsPane.IncludePeopleWithCard = false;
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+
+        Assert.False(w.Settings.IncludePeopleWithCard);
     }
 
     [Fact]

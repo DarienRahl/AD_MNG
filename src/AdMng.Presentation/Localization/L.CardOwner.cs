@@ -127,6 +127,9 @@ public static partial class L
         /// <summary>After <em>Use this format</em> from a typed line (T7).</summary>
         public const string TypedNotConfirmed = "CardOwner.TypedNotConfirmed";
 
+        /// <summary>After <em>Use this format</em> from a scan when another window changed the reader's input encoding since (T7).</summary>
+        public const string ReaderChangedNotConfirmed = "CardOwner.ReaderChangedNotConfirmed";
+
         /// <summary>Why <em>Assign a new card…</em> is off: {0} the attribute of the hit, {1} the walk's attribute.</summary>
         public const string ReissueDisabled = "CardOwner.ReissueDisabled";
 

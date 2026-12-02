@@ -213,12 +213,150 @@ public class CardOwnerLookupViewModelTests
         Assert.Equal([ScanTone.Rejected], w.Feedback.Tones);
         Assert.Empty(w.Lookup.Results);
 
-        status.Action!.Command.Execute(status.Action.Parameter);
+        // Retry is bound to the line that failed (its history entry), never to whatever line came last.
+        Assert.Same(w.Lookup.History[0], status.Action!.Parameter);
+        status.Action.Command.Execute(status.Action.Parameter);
         await w.WaitAsync();
 
         Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
         Assert.Equal(2, w.Lookup.History.Count);
         Assert.Equal((PageStatusKind.Done, "Owner found"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+    }
+
+    [Fact]
+    public async Task ARejectedLine_AfterAnOwnerWasFound_ClosesThatAnswerOnTheStatusLine()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+        Assert.Equal((PageStatusKind.Done, "Owner found"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+
+        w.Harness.Time.Advance(TimeSpan.FromSeconds(2));
+        await w.ScanAsync("JAN-X");
+
+        Assert.Empty(w.Lookup.Results);
+        Assert.Equal((PageStatusKind.Idle, "Looking up cards in serialNumber (contoso.test)"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+        Assert.Equal("This is not a card number – it has characters other than digits, A–F and separators", w.Lookup.Note!.Text);
+    }
+
+    [Fact]
+    public async Task ARejectedLine_AfterAFailure_TakesTheErrorAndItsRetryAway()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        w.Session.FailNext(FakeOperationKind.Search, null, Core.Directory.DirectoryErrorKind.Busy);
+        await w.ScanAsync(Card);
+        Assert.NotNull(w.Lookup.Status.Current.Action);
+
+        w.Harness.Time.Advance(TimeSpan.FromSeconds(2));
+        await w.ScanAsync("JAN-X");
+
+        Assert.Equal(PageStatusKind.Idle, w.Lookup.Status.Current.Kind);
+        Assert.Null(w.Lookup.Status.Current.Action);
+        Assert.Equal(["Not a card number", "Failed"], w.Lookup.History.Select(e => e.OutcomeText));
+    }
+
+    [Fact]
+    public async Task AFailedThoroughRead_KeepsTheQuickAnswerInTheHistory_AndItsRetryReadsEveryValueAgain()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+            CardOwnerLookupHarness.Cards(h, h.Company.MalgorzataWojcik, Attr.SerialNumber, "000077705923"));
+        await w.ScanAsync("77705923");
+        w.Session.FailNext(FakeOperationKind.Search, null, Core.Directory.DirectoryErrorKind.Busy);
+
+        await w.Lookup.SearchEveryValueCommand.ExecuteAsync(null);
+
+        var status = w.Lookup.Status.Current;
+        Assert.Equal(PageStatusKind.Error, status.Kind);
+        Assert.Equal("No owner", Assert.Single(w.Lookup.History).OutcomeText);
+        Assert.True(w.Lookup.IsEmpty);
+
+        status.Action!.Command.Execute(status.Action.Parameter);
+        await w.WaitAsync();
+
+        Assert.Equal("Małgorzata Wójcik", Assert.Single(w.Lookup.Results).Name);
+        Assert.Equal("Małgorzata Wójcik", Assert.Single(w.Lookup.History).OutcomeText);
+    }
+
+    [Theory]
+    [InlineData("initials", Card)]
+    [InlineData(Attr.EmployeeId, "FFEEDDCCBBAA99887766")]
+    public async Task AnAttributeNoFormOfTheNumberFits_SaysTheEmptySentence_AndOffersTheThoroughRead(string attribute, string line)
+    {
+        // initials holds 1–6 characters, employeeID 0–16: no form of the number fits, so nothing is sent (CardSearchState.NoForm).
+        using var w = await CardOwnerLookupHarness.CreateAsync(settings: s => s.Attribute = attribute);
+
+        await w.ScanAsync(line);
+
+        Assert.Empty(w.Searches);
+        Assert.True(w.Lookup.IsEmpty);
+        Assert.Empty(w.Lookup.AttributeNotes);
+        Assert.Equal($"No one in contoso.test has this card in {attribute}", w.Lookup.EmptyText);
+        Assert.Equal(w.Lookup.EmptyText, w.Lookup.Announcement);
+        Assert.True(w.Lookup.SearchEveryValueCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task TheSameLineAgain_WhileItsLookupStillRuns_IsDropped_AlsoAfterThe1Point5Seconds()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        using (var held = new HeldDirectoryCall(w.Session, o => o.Kind == FakeOperationKind.Search))
+        {
+            w.Lookup.SubmitLine(Card, CardWalkHarness.ScanTiming(Card));
+            var first = w.Lookup.Lookup;
+            await held.Reached.WaitAsync(CardOwnerLookupHarness.Limit, TestContext.Current.CancellationToken);
+            w.Harness.Time.Advance(TimeSpan.FromSeconds(3));
+            w.Lookup.SubmitLine(Card, CardWalkHarness.ScanTiming(Card));
+
+            Assert.Same(first, w.Lookup.Lookup);
+            held.Release();
+            await first.WaitAsync(CardOwnerLookupHarness.Limit, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Single(w.Searches);
+        Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
+        Assert.Single(w.Lookup.History);
+    }
+
+    [Fact]
+    public async Task ALineOfSeparatorsOnly_IsDroppedQuietly_AlsoWithoutASession_AndIsNotTheLatestLine()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+
+        // The resend 1 s after the card still repeats it: the line of separators between them does not count.
+        w.Harness.Time.Advance(TimeSpan.FromMilliseconds(500));
+        await w.ScanAsync("::");
+        w.Harness.Time.Advance(TimeSpan.FromMilliseconds(500));
+        await w.ScanAsync(Card);
+
+        Assert.Single(w.Searches);
+        Assert.Single(w.Lookup.History);
+        Assert.Null(w.Lookup.Note);
+
+        await w.Harness.Sessions.DisconnectAsync();
+        await w.ScanAsync("::");
+
+        Assert.Null(w.Lookup.Note);
+        Assert.Equal([ScanTone.Accepted], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task TheLookupsOfOneSession_ShareOneReader_AndAnotherSessionDetachesIt()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            CardOwnerLookupHarness.Cards(h, h.Company.LukaszWisniewski, Attr.SerialNumber, "0A0B0C0D");
+        });
+        await w.ScanAsync(Card);
+        var reader = Assert.Single(w.Lookup.Results).Context.Reader;
+        await w.ScanAsync("0A0B0C0D");
+
+        Assert.Same(reader, Assert.Single(w.Lookup.Results).Context.Reader);
+        Assert.False(reader.IsDetached);
+
+        // A desk window open all day keeps no reader – and so no session – of an earlier connection.
+        await w.Harness.ReconnectAsync(new FakeDomainControllerSession(w.Session, "dc02.contoso.test"));
+        await B2Harness.WaitUntilAsync(() => reader.IsDetached);
     }
 
     [Fact]
@@ -537,6 +675,58 @@ public class CardOwnerLookupViewModelTests
     }
 
     [Fact]
+    public async Task AHitNoReadingConfirms_IsNotCertain_SoItWouldNotGetTheAcceptedTone()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.True(jan.IsCertain);
+
+        // A DC matching rule the readings do not model returned the entry (CardOwnerSearch.ExactReading, no number).
+        var unconfirmed = new CardOwnerResultViewModel(
+            w.Harness.Services.Localizer,
+            () => w.Settings,
+            jan.Hit with { Matches = [new CardOwnerMatch(Attr.SerialNumber, "０４Ａ１Ｂ２Ｃ３", CardOwnerSearch.ExactReading, null)] },
+            jan.Context);
+
+        Assert.True(unconfirmed.HasUsableAccount);
+        Assert.False(unconfirmed.MatchesOnlyThroughOtherReading);
+        Assert.False(unconfirmed.IsCertain);
+    }
+
+    [Fact]
+    public async Task UseThisFormat_AfterTheReaderSettingsChanged_SavesTheOutputOnly_AndSaysWhy()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+
+        // Another window sets the reader to decimal: this scan no longer confirms the input of the settings.
+        await w.Harness.Settings.UpdateAsync(s => s.CardAssignment.Format.InputEncoding = CardInputEncoding.Decimal, TestContext.Current.CancellationToken);
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(jan);
+
+        Assert.Equal((CardOutputEncoding.Decimal, CardByteOrder.Reversed), (w.Settings.Format.OutputEncoding, w.Settings.Format.ByteOrder));
+        Assert.True(w.Settings.NeedsCheck());
+        Assert.Equal(
+            "The reader settings changed after this lookup – the next card walk starts with a check scan to confirm the reader",
+            w.Lookup.FormatNote);
+    }
+
+    [Fact]
+    public async Task UseThisFormat_IsNotOffered_WhenAsSentAlreadyWritesTheStoredValue()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(
+            settings: s => s.Format.OutputEncoding = CardOutputEncoding.AsSent,
+            seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+
+        await w.ScanAsync(Card);
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.NotNull(jan.StoredAsText);
+        Assert.False(jan.CanUseFormat);
+    }
+
+    [Fact]
     public async Task UseThisFormat_IsNotOfferedForAHitInAnotherAttribute()
     {
         using var w = await CardOwnerLookupHarness.CreateAsync(
@@ -592,6 +782,11 @@ public class CardOwnerLookupViewModelTests
         await w.TypeAsync("0A0B0C0D");
         Assert.Equal("Nikt w domenie contoso.test nie ma tej karty w atrybucie serialNumber", w.Lookup.EmptyText);
         Assert.Equal("Brak właściciela", w.Lookup.History[0].OutcomeText);
+
+        // 77705923 is the decimal of 04 A1 B2 C3: Zbigniew matches only through the other reading.
+        await w.ScanAsync("77705923");
+        Assert.Equal("77 70 59 23 odczytany szesnastkowo, 04 A1 B2 C3 odczytany dziesiętnie", w.Lookup.SearchedNumbersText);
+        Assert.Equal("Pasuje tylko, jeśli numer jest odczytany dziesiętnie – sprawdź ustawienia czytnika", Assert.Single(w.Lookup.Results).OtherReadingNote);
     }
 
     [Fact]
@@ -672,9 +867,17 @@ public class CardOwnerLookupViewModelTests
             w.Lookup.Results[0].ToString(),
             w.Lookup.Results[0].Pills[0].ToString(),
             w.Lookup.History[0].ToString(),
+            w.Lookup.Results[0].Context.ToString(),
+            new CardOwnerLookupQuerySummary(CardLookupQuery.Parse(Card, new CardInputFormat())).ToString(),
+            new CardOwnerLookupViewModel.RecentLine(Card, w.Harness.Time.GetUtcNow()).ToString(),
+            new CardOwnerLookupViewModel.PreviewLine(Card, 10).ToString(),
         };
 
         Assert.Equal("CardOwnerLookupViewModel { Results = 1, History = 1 }", texts[0]);
+        Assert.Equal("CardOwnerLookupContext { Attributes = 1, Typed = False, Thorough = False }", texts[4]);
+        Assert.Equal("CardOwnerLookupQuerySummary { Numbers = 1 }", texts[5]);
+        Assert.Equal("RecentLine { Length = 8 }", texts[6]);
+        Assert.Equal("PreviewLine { Length = 8 }", texts[7]);
         foreach (var text in texts)
         {
             Assert.DoesNotContain(Card, text, StringComparison.OrdinalIgnoreCase);
@@ -688,9 +891,11 @@ public class CardOwnerLookupViewModelTests
     {
         var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
         await w.ScanAsync(Card);
+        var reader = w.Lookup.Results[0].Context.Reader;
 
         w.Dispose();
 
+        Assert.True(reader.IsDetached);
         Assert.Empty(w.Lookup.Results);
         Assert.Empty(w.Lookup.History);
         Assert.Null(w.Lookup.SelectedResult);
