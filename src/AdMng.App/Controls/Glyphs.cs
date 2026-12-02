@@ -102,6 +102,9 @@ public static class Glyphs
     /// <summary>A certificate, a CA or a template (P1: the PKI node and documents).</summary>
     public const string Certificate = "\uEB95";
 
+    /// <summary>An access card (Find card owner: a card with a magnetic stripe, the font's payment card).</summary>
+    public const string Card = "\uE8C7";
+
     /// <summary>Badge of the well-known containers in the navigation tree (a house: the default container).</summary>
     public const string WellKnown = "\uE80F";
 
@@ -131,6 +134,7 @@ public static class Glyphs
         ObjectIcon.WmiFilter => Filter,
         ObjectIcon.Site => Site,
         ObjectIcon.Certificate => Certificate,
+        ObjectIcon.Card => Card,
         _ => Unknown,
     };
 

@@ -283,6 +283,52 @@
     </DrawingImage.Drawing>
   </DrawingImage>
 
+  <!-- areas/card.svg -->
+  <DrawingImage x:Key="Icon.Card" po:Freeze="True">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="Transparent">
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="0,0,48,48" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush MappingMode="Absolute" StartPoint="0,3" EndPoint="0,45">
+              <GradientStop Offset="0" Color="#FF3B7BFF" />
+              <GradientStop Offset="1" Color="#FF3A4FE0" />
+            </LinearGradientBrush>
+          </GeometryDrawing.Brush>
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="7,3,34,42" RadiusX="5" RadiusY="5" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#FF27348F">
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="18,7.5,12,4" RadiusX="2" RadiusY="2" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#FFFFFFFF">
+          <GeometryDrawing.Geometry>
+            <EllipseGeometry Center="24,20.5" RadiusX="5" RadiusY="5" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#FFFFFFFF" Geometry="F1 M 14,32 C 14,28 18.5,26.5 24,26.5 C 29.5,26.5 34,28 34,32 A 1.5,1.5 0 0 1 32.5,33.5 H 15.5 A 1.5,1.5 0 0 1 14,32 Z" />
+        <GeometryDrawing>
+          <GeometryDrawing.Brush>
+            <LinearGradientBrush MappingMode="Absolute" StartPoint="0,37.5" EndPoint="0,42">
+              <GradientStop Offset="0" Color="#FFFFC53D" />
+              <GradientStop Offset="1" Color="#FFF2960F" />
+            </LinearGradientBrush>
+          </GeometryDrawing.Brush>
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="13,37.5,22,4.5" RadiusX="2.25" RadiusY="2.25" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
   <!-- objects/certificate.svg -->
   <DrawingImage x:Key="Icon.Certificate" po:Freeze="True">
     <DrawingImage.Drawing>

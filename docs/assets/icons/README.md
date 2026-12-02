@@ -209,6 +209,7 @@ root). No shape was taken from another icon set.
 | <img src="areas/powershell.svg" width="32" height="32" alt="powershell"> | `powershell` | `Icon.Powershell` | PowerShell (generated scripts, the console) |
 | <img src="areas/dns.svg" width="32" height="32" alt="dns"> | `dns` | `Icon.Dns` | DNS |
 | <img src="areas/dhcp.svg" width="32" height="32" alt="dhcp"> | `dhcp` | `Icon.Dhcp` | DHCP |
+| <img src="areas/card.svg" width="32" height="32" alt="card"> | `card` | `Icon.Card` | Access cards (RFID): Find card owner and the card settings |
 
 ### Statuses
 

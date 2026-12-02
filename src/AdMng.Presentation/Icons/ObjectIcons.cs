@@ -48,6 +48,9 @@ public enum ObjectIcon
 
     /// <summary>A certificate, a CA or a template and the "Usługi kluczy publicznych" node and documents (P1).</summary>
     Certificate,
+
+    /// <summary>An access card (RFID): the empty state of <em>Find card owner</em> (docs/dev/phase3-card-lookup.md L7).</summary>
+    Card,
 }
 
 /// <summary>Chooses the icon of a directory object (ADUC conventions: down arrow for disabled accounts, padlock for locked).</summary>

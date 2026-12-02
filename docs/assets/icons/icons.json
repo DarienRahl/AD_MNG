@@ -235,6 +235,10 @@
         {
           "name": "dhcp",
           "meaning": "DHCP"
+        },
+        {
+          "name": "card",
+          "meaning": "Access cards (RFID): Find card owner and the card settings"
         }
       ]
     },

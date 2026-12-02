@@ -178,6 +178,9 @@ public static class AppIcons
     /// <summary>DHCP</summary>
     public const string Dhcp = "Icon.Dhcp";
 
+    /// <summary>Access cards (RFID): Find card owner and the card settings</summary>
+    public const string Card = "Icon.Card";
+
     // Statuses
     /// <summary>Healthy, passed, done</summary>
     public const string StatusOk = "Icon.StatusOk";
@@ -217,7 +220,7 @@ public static class AppIcons
     public static IReadOnlyList<string> All { get; } =
     [
         Unknown, User, UserDisabled, UserLocked, Computer, ComputerDisabled, Server, DomainController, Group, GroupDistribution, Contact, OrganizationalUnit, Container, Domain, Builtin, ForeignPrincipal, ServiceAccount, Printer, SharedFolder, Query, QuickFilter, Pinned, Folder, Watchdog, GroupPolicy, WmiFilter, Site, Certificate,
-        Home, Directory, Search, RecycleBin, BulkEdit, BulkCreate, AccountReview, Privileges, Messages, Correspondence, Computers, EventLogs, LockoutSource, CertificateAuthority, CertificateTemplate, SecurityReview, Readiness, Settings, Compare, Activity, Connection, Export, Powershell, Dns, Dhcp,
+        Home, Directory, Search, RecycleBin, BulkEdit, BulkCreate, AccountReview, Privileges, Messages, Correspondence, Computers, EventLogs, LockoutSource, CertificateAuthority, CertificateTemplate, SecurityReview, Readiness, Settings, Compare, Activity, Connection, Export, Powershell, Dns, Dhcp, Card,
         StatusOk, StatusWarning, StatusError, StatusInfo, StatusUnknown,
         OverlayDisabled, OverlayLocked, OverlayMail, OverlayService, OverlayAdd, OverlayReview,
     ];
@@ -253,6 +256,7 @@ public static class AppIcons
         ObjectIcon.WmiFilter => WmiFilter,
         ObjectIcon.Site => Site,
         ObjectIcon.Certificate => Certificate,
+        ObjectIcon.Card => Card,
         _ => Unknown,
     };
 
