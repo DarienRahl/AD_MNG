@@ -360,10 +360,16 @@ public sealed class CardScanInput
     /// <summary>
     /// After every action - a button, a check box, a link of a note - the scan box has the focus again (D4 a). The parts of other
     /// controls that are buttons too (the toggle of a combo box, a column header, the arrows of a scroll bar) are no action: a
-    /// drop-down that opens keeps its focus.
+    /// drop-down that opens keeps its focus, and so does a button that opened its own menu (<em>Copy</em> ▾ of the lookup's
+    /// result card, L9) - a reader's line typed into the open menu still goes to the scan box (D4 b).
     /// </summary>
     private void OnClick(object sender, RoutedEventArgs e)
     {
+        if (e.OriginalSource is Button { ContextMenu.IsOpen: true })
+        {
+            return;
+        }
+
         if (e.OriginalSource is Button or CheckBox)
         {
             FocusTheScanBoxLater();

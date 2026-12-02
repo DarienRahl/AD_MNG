@@ -69,6 +69,7 @@ public sealed partial class XamlSourceTests
     /// </summary>
     private static readonly string[] PagesWithAStatusLine =
     [
+        "Cards/CardOwnerWindow.xaml",
         "Computers/ComputerReviewWindow.xaml",
         "Computers/RemoteComputerWindow.xaml",
         "Correspondence/CorrespondenceWindow.xaml",
@@ -541,6 +542,47 @@ public sealed partial class XamlSourceTests
         var polish = Resources.GetResourceSet(CultureInfo.GetCultureInfo("pl"), createIfNotExists: true, tryParents: false)!;
         var keys = TrKey().Matches(step + pane).Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal).ToList();
         Assert.True(keys.Count > 50, $"only {keys.Count} texts");
+        Assert.Equal([], keys.Where(k => (english.GetString(k) ?? string.Empty).Contains('_') || (polish.GetString(k) ?? string.Empty).Contains('_')));
+    }
+
+    /// <summary>
+    /// The window of <em>Find card owner</em> (docs/dev/phase3-card-lookup.md L2, L3, L8): one status line; the window is a card
+    /// window of the keyboard (<c>b:CardScanInput.Target</c>); its scan box takes no input method and has no undo of its own, and
+    /// there is no Ctrl+Z (the lookup has no undo); the ready note is a polite live region with the guard's note as its tool tip,
+    /// the summary an assertive one; <em>Find</em> is an action button; the empty state shows the card picture; no button is a
+    /// default button, every key binding with a letter has Ctrl or Alt and no text of the window has an underscore, so no key of a
+    /// scan presses a button.
+    /// </summary>
+    [Fact]
+    public void TheLookupWindow_HasOneStatusLine_IsACardWindowOfTheKeyboard_AndNoKeyOfAScanPressesAButton()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+        var window = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Cards", "CardOwnerWindow.xaml")));
+        var pane = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Cards", "CardSettingsView.xaml")));
+
+        AssertOneStatusLine("Cards/CardOwnerWindow.xaml", window);
+        Assert.Contains("b:CardScanInput.Target=\"{Binding Mode=OneWay}\"", window, StringComparison.Ordinal);
+        Assert.Contains("<local:CardSettingsView />", window, StringComparison.Ordinal);
+
+        var scanBox = Regex.Match(window, @"<TextBox x:Name=""ScanBox""[^>]*/>", RegexOptions.Singleline).Value;
+        Assert.Contains("InputMethod.IsInputMethodEnabled=\"False\"", scanBox, StringComparison.Ordinal);
+        Assert.Contains("IsUndoEnabled=\"False\"", scanBox, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"<KeyBinding Key=""Z""", window);
+
+        Assert.Matches(@"x:Name=""ReadyNoteText""\s+AutomationProperties.LiveSetting=""Polite""", window);
+        Assert.Matches(@"x:Name=""ReadyNoteHost""[^>]*ToolTip=""\{Binding GuardNote, Mode=OneWay\}""", window);
+        Assert.Matches(@"x:Name=""AnnouncementText""\s+AutomationProperties.LiveSetting=""Assertive""", window);
+        Assert.Matches(@"<c:ActionButton x:Name=""FindButton""", window);
+        Assert.Matches(@"<c:EmptyState x:Name=""OwnerEmptyState""[^>]*Icon=""\{x:Static icons:ObjectIcon.Card\}""", window);
+
+        Assert.DoesNotContain("IsDefault", window, StringComparison.Ordinal);
+        var letters = Regex.Matches(window, @"<KeyBinding Key=""[A-Z]""[^>]*>").Select(m => m.Value).ToList();
+        Assert.All(letters, binding => Assert.Matches(@"Modifiers=""(Control|Alt)""", binding));
+
+        var english = Resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false)!;
+        var polish = Resources.GetResourceSet(CultureInfo.GetCultureInfo("pl"), createIfNotExists: true, tryParents: false)!;
+        var keys = TrKey().Matches(window + pane).Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal).ToList();
+        Assert.True(keys.Count > 30, $"only {keys.Count} texts");
         Assert.Equal([], keys.Where(k => (english.GetString(k) ?? string.Empty).Contains('_') || (polish.GetString(k) ?? string.Empty).Contains('_')));
     }
 

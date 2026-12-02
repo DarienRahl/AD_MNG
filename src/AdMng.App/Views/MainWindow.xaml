@@ -537,6 +537,7 @@
         </MenuItem>
         <Separator />
         <MenuItem b:CommandMenu.Id="tools.powershell" />
+        <MenuItem b:CommandMenu.Id="tools.cardOwner" />
         <MenuItem b:CommandMenu.Id="tools.sessionLog" />
         <MenuItem x:Name="PowerShellHistoryMenuItem"
                   Click="OnPowerShellHistoryClick"

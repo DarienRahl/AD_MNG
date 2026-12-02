@@ -26782,6 +26782,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="CardOwner.OwnerFound" xml:space="preserve">
     <value>Znaleziono właściciela</value>
   </data>
+  <data name="CardOwner.Owners" xml:space="preserve">
+    <value>Właściciele karty</value>
+  </data>
   <data name="CardOwner.OwnersFound" xml:space="preserve">
     <value>Liczba znalezionych właścicieli: {0}</value>
   </data>

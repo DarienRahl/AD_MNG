@@ -5,7 +5,7 @@ namespace AdMng.App.Cards;
 /// <summary>
 /// The view of a card window of the keyboard (design note docs/dev/phase3-card-lookup.md L3): what the window's keyboard behaviour
 /// (<see cref="Behaviors.CardScanInput"/>) needs from the element that holds the scan box – the card step of the walk
-/// (<see cref="CardWalkView"/>) and the window of <em>Find card owner</em>. The view attaches itself
+/// (<see cref="CardWalkView"/>) and the window of <em>Find card owner</em> (<see cref="CardOwnerWindow"/>). The view attaches itself
 /// to the behaviour of its window when it is loaded and detaches when it is unloaded; lines go to the scan box only while it is
 /// attached.
 /// </summary>

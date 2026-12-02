@@ -104,6 +104,17 @@ public sealed class HostTests
         Assert.True(windows.IsRegistered(typeof(AccountReviewViewModel)));
         Assert.True(windows.IsRegistered(typeof(Presentation.Filters.SavedFiltersViewModel)));
         Assert.True(windows.IsRegistered(typeof(Presentation.Filters.FilterEditorViewModel)));
+
+        // Find card owner (docs/dev/phase3-card-lookup.md L2): the window of the lookup's view model, which the factory of a connection
+        // window creates with that window's tones and its Show in the tree.
+        Assert.True(windows.IsRegistered(typeof(Presentation.BatchEditing.Cards.CardOwnerLookupViewModel)));
+        Assert.Contains(
+            services.GetServices<WindowRegistration>(),
+            r => r.ViewModelType == typeof(Presentation.BatchEditing.Cards.CardOwnerLookupViewModel) && r.WindowType == typeof(Cards.CardOwnerWindow));
+        using (var lookup = services.GetRequiredService<Presentation.Dialogs.IDialogViewModelFactory>().CreateCardOwnerLookup())
+        {
+            Assert.Same(cards.Feedback, lookup.Feedback);
+        }
         Assert.Same(services.GetRequiredService<DialogService>(), services.GetRequiredService<IObjectComparisonLauncher>());
         Assert.Same(services.GetRequiredService<ILocalizer>(), TranslationSource.Localizer);
 

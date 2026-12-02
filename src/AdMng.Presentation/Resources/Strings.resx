@@ -26782,6 +26782,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="CardOwner.OwnerFound" xml:space="preserve">
     <value>Owner found</value>
   </data>
+  <data name="CardOwner.Owners" xml:space="preserve">
+    <value>Card owners</value>
+  </data>
   <data name="CardOwner.OwnersFound" xml:space="preserve">
     <value>Number of owners found: {0}</value>
   </data>

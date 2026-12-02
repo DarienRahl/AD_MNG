@@ -64,6 +64,9 @@ public static partial class L
         /// <summary>The status after one owner was found.</summary>
         public const string OwnerFound = "CardOwner.OwnerFound";
 
+        /// <summary>The automation name of the list of result cards (unit 4).</summary>
+        public const string Owners = "CardOwner.Owners";
+
         /// <summary>The status after several owners were found ({0}).</summary>
         public const string OwnersFound = "CardOwner.OwnersFound";
 

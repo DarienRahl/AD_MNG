@@ -735,6 +735,77 @@ public sealed class CardScanInputTests
         }
     });
 
+    /// <summary>
+    /// Two kinds of card windows (docs/dev/phase3-card-lookup.md L3): with a walk and a lookup both open each takes its own lines,
+    /// and a scan typed into another window of the program is stopped and reported by the card window activated last.
+    /// </summary>
+    [Fact]
+    public Task AWalkAndALookup_BothOpen_EachTakeTheirOwnLines_AndAStrayGoesToTheOneActivatedLast() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(schema: FakeSchema.Create(cards: true));
+        var company = context.Company;
+        context.Directory.Session.SetValues(company.GrazynaDabrowska, Attr.SerialNumber, "0CC3D4E5");
+        await context.ConnectAsync();
+        await ConfirmTheReaderAsync(context);
+        var (window, walk, view) = await OpenAsync(context, [company.JanKowalski, company.LukaszWisniewski]);
+        var lookupWindow = await CardOwnerWindowTests.OpenAsync(context);
+        var lookup = lookupWindow.ViewModel;
+        var box = new TextBox { Text = "Kraków" };
+        var other = new Window { Title = "Another window", Width = 200, Height = 100, Content = box };
+        using var keyboard = new SimulatedKeyboard();
+        try
+        {
+            Assert.Equal(2, CardScanGuard.Windows.Count);
+            Assert.Same(lookup, CardScanInput.GetTarget(lookupWindow));
+            Assert.Same(walk, CardScanInput.GetTarget(window));
+
+            // The walk takes its line: Jan gets the card, the lookup looks nothing up.
+            await ActivateAsync(window);
+            await FocusAsync(view.ScanBox);
+            keyboard.Line("04A1B2C3");
+            AssertAssigned(walk.Rows[0], "04A1B2C3", "04A1B2C3");
+            Assert.Empty(lookup.History);
+
+            // The lookup takes its line: Grażyna is found, Łukasz gets no card.
+            keyboard.Wait(1_000);
+            await ActivateAsync(lookupWindow);
+            await FocusAsync(lookupWindow.ScanBox);
+            keyboard.Line("0CC3D4E5");
+            await UiWait.UntilAsync(() => lookup.Results.Count == 1, "Grażyna's result card");
+            Assert.Equal("Grażyna Dąbrowska", lookup.Results[0].Name);
+            Assert.False(walk.Rows[1].HasScan);
+
+            // A scan into another window after the lookup was activated last: the lookup says so, the walk does not.
+            UiTestSupport.ShowOffScreen(other);
+            keyboard.Wait(1_000);
+            await ActivateAsync(other);
+            await FocusAsync(box);
+            Assert.True(keyboard.Line("0DD4E5F6").Handled);
+            Assert.Equal(L.Cards.StrayOtherWindow, lookup.Note?.Key);
+            Assert.Null(walk.Note);
+            await UiWait.UntilAsync(() => lookupWindow.IsActive, "the lookup comes to the front");
+
+            // The walk activated last: the next stray is the walk's.
+            keyboard.Wait(1_000);
+            await ActivateAsync(window);
+            await ActivateAsync(other);
+            await FocusAsync(box);
+            Assert.True(keyboard.Line("0EE5F6A7").Handled);
+            Assert.Equal(L.Cards.StrayOtherWindow, walk.Note?.Key);
+            await UiWait.UntilAsync(() => window.IsActive, "the walk comes to the front");
+            Assert.Equal("Kraków", box.Text);
+            context.AssertHealthy();
+        }
+        finally
+        {
+            other.Close();
+            DropTheCards(walk);
+            lookupWindow.Close();
+            window.Close();
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+    });
+
     /// <summary>The window in Cards mode over <paramref name="people"/>, shown off-screen (not activated), the people and their cards read.</summary>
     private static async Task<(BatchEditorWindow Window, CardAssignmentViewModel Walk, CardWalkView View)> OpenAsync(UiTestContext context, IReadOnlyList<string> people)
     {

@@ -1,0 +1,621 @@
+<!--
+  Find card owner (CardOwnerLookupViewModel, design note docs/dev/phase3-card-lookup.md L1-L14, section 5): a card is scanned (a
+  reader in keyboard emulation) or its printed number typed, and the window shows the person it belongs to. Modeless, one per
+  connection window (ToolWindows.ShowCardOwner), over that connection's main window.
+  Top to bottom: the status line; the scan card - the scan box with Find, the ready note (its tool tip says the guard's side
+  effect), the attributes searched with the settings button, the note of a rejected line, a stray scan or a missing line end; the
+  answer - the notes of several owners, of too many, of attributes that could not be searched and of a format saved without its
+  confirmation, one result card per owner (photo or kind picture, name, state pills, login and UPN, department, title, company and
+  office, employee ID, the container, the card line, how it was stored, the notes of the other reading and of the thorough read,
+  and its actions), or the empty state with "Search every stored value" and "What was searched"; the history of this window. The
+  card settings pane (the walk's own CardSettingsView) lies over the window with Apply and Cancel.
+  Feedback (track V, stage V2): the one status line says what the window looks in (idle), "Looking up the card…" with Stop, how a
+  lookup ended (owner found, owners found, no owner), a failure with Retry, the thorough read with its count; Find is an action
+  button (Cancel while a lookup runs). What stays in the window are notes. The ready note is a polite live region, the one-sentence
+  summary of a lookup an assertive one (the code-behind announces them; WPF raises no live region event).
+  The keyboard is the window's (Behaviors/CardScanInput, docs/dev/phase3-card-lookup.md L3): text typed anywhere in the window goes
+  to the scan box, Enter or Tab ends its line, a reader's Space presses nothing, an isolated Space still presses a focused button;
+  the process-wide guard (Services/CardScanGuard) stops scans in the other windows while this one is open. No button is a default
+  button and no text has a plain-letter access key: the shortcuts are key bindings with Alt (Alt+Enter opens the properties of the
+  selected result card, Alt+O the settings), which a reader never sends; Up and Down in the scan box move the selected result card.
+  Every tone has its visual twin: the scan card flashes in the accent, error or caution colour (code-behind).
+-->
+<Window x:Class="AdMng.App.Cards.CardOwnerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:AdMng.App.Behaviors"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:cards="clr-namespace:AdMng.Presentation.BatchEditing.Cards;assembly=AdMng.Presentation"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:local="clr-namespace:AdMng.App.Cards"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="780"
+        Height="780"
+        MinWidth="560"
+        MinHeight="480"
+        b:CardScanInput.Target="{Binding Mode=OneWay}"
+        WindowStartupLocation="CenterOwner">
+  <!-- The shortcuts (L9): Alt only, so no key of a scan can press them. -->
+  <Window.InputBindings>
+    <KeyBinding Key="Enter"
+                Command="{Binding OpenPropertiesCommand}"
+                Modifiers="Alt" />
+    <KeyBinding Key="O"
+                Command="{Binding OpenSettingsCommand}"
+                Modifiers="Alt" />
+  </Window.InputBindings>
+
+  <Window.Resources>
+    <!-- The lookup for places that have another DataContext (a result card, a history entry, a menu). -->
+    <c:BindingProxy x:Key="Lookup" Data="{Binding}" />
+
+    <!-- The thumbnailPhoto of an owner: decoded small, in memory only (L8, rule 1). -->
+    <conv:MessageImageThumbnailConverter x:Key="PhotoConverter" Height="192" />
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,0,0,3" />
+    </Style>
+
+    <Style x:Key="WrappedSecondaryText" TargetType="TextBlock" BasedOn="{StaticResource Ad.SecondaryText}">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextTrimming" Value="None" />
+    </Style>
+
+    <Style x:Key="CardActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+    </Style>
+
+    <!--
+      The note under the scan box (CardWalkNote): the style of its kind, its text as a live region - assertive for a rejection,
+      a stray scan or a missing line end - and its buttons (End lines after a pause). A label is shown as text, so nothing in it
+      becomes an access key.
+    -->
+    <DataTemplate x:Key="LookupNoteTemplate" DataType="{x:Type cards:CardWalkNote}">
+      <StackPanel Margin="0,8,0,0">
+        <ContentControl x:Name="NoteBox" Style="{StaticResource Ad.Note.Info}">
+          <TextBlock x:Name="NoteText"
+                     AutomationProperties.LiveSetting="Polite"
+                     Text="{Binding Text, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </ContentControl>
+        <ItemsControl Margin="18,4,0,0"
+                      Focusable="False"
+                      ItemsSource="{Binding Actions, Mode=OneWay}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type cards:CardNoteAction}">
+              <Button Margin="0,0,6,4"
+                      Command="{Binding Command, Mode=OneWay}"
+                      CommandParameter="{Binding Parameter, Mode=OneWay}">
+                <TextBlock Text="{Binding Label, Mode=OneWay}" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static cards:CardNoteKind.Attention}">
+          <Setter TargetName="NoteBox" Property="Style" Value="{StaticResource Ad.Note.Attention}" />
+          <Setter TargetName="NoteText" Property="AutomationProperties.LiveSetting" Value="Assertive" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static cards:CardNoteKind.Error}">
+          <Setter TargetName="NoteBox" Property="Style" Value="{StaticResource Ad.Note.Error}" />
+          <Setter TargetName="NoteText" Property="AutomationProperties.LiveSetting" Value="Assertive" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!--
+      One result card (L8, L9): the photo (or the picture of the kind and state at 48 px), the name at the subtitle size with the
+      state pills (a picture and a word, never colour alone), the lines of the person, the card line and how it was stored, its
+      notes, and the actions on this card.
+    -->
+    <DataTemplate x:Key="ResultCardTemplate" DataType="{x:Type cards:CardOwnerResultViewModel}">
+      <Border x:Name="ResultCard"
+              Padding="14,10"
+              Style="{StaticResource Ad.Card}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Width="96"
+                  Height="96"
+                  Margin="0,0,14,0"
+                  VerticalAlignment="Top"
+                  Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                  CornerRadius="{StaticResource Ad.Radius.Card}">
+            <Grid>
+              <c:ObjectIconView x:Name="KindIcon"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Icon="{Binding Icon, Mode=OneWay}"
+                                Size="48"
+                                Visibility="{Binding Photo, Mode=OneWay, Converter={StaticResource Ad.EmptyToVisible}}" />
+              <Image x:Name="PhotoImage"
+                     Source="{Binding Photo, Mode=OneWay, Converter={StaticResource PhotoConverter}}"
+                     Stretch="UniformToFill"
+                     Visibility="{Binding Photo, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                <AutomationProperties.Name>
+                  <MultiBinding Converter="{StaticResource Ad.Format}">
+                    <l:TrBinding Key="Cards.Photo" />
+                    <Binding Mode="OneWay" Path="Name" />
+                  </MultiBinding>
+                </AutomationProperties.Name>
+              </Image>
+            </Grid>
+          </Border>
+          <StackPanel Grid.Column="1">
+            <DockPanel>
+              <ItemsControl x:Name="PillsList"
+                            MaxWidth="320"
+                            Margin="12,4,0,0"
+                            VerticalAlignment="Top"
+                            DockPanel.Dock="Right"
+                            Focusable="False"
+                            ItemsSource="{Binding Pills, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type cards:CardOwnerPill}">
+                    <c:StatusPill Margin="6,0,0,4" Kind="{Binding Kind, Mode=OneWay}" Text="{Binding Text, Mode=OneWay}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="OwnerNameText"
+                         FontSize="{StaticResource Ad.FontSize.Subtitle}"
+                         FontWeight="SemiBold"
+                         Text="{Binding Name, Mode=OneWay}"
+                         TextWrapping="Wrap" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource WrappedSecondaryText}"
+                       Text="{Binding IdentityLine, Mode=OneWay}"
+                       Visibility="{Binding IdentityLine, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <TextBlock Text="{Binding WorkLine, Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding WorkLine, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <TextBlock TextWrapping="Wrap" Visibility="{Binding EmployeeId, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <Run Text="{l:Tr Attribute.employeeID}" /><Run Text=": " /><Run Text="{Binding EmployeeId, Mode=OneWay}" />
+            </TextBlock>
+            <TextBlock Style="{StaticResource WrappedSecondaryText}"
+                       Text="{Binding Path, Mode=OneWay}"
+                       Visibility="{Binding Path, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <TextBlock x:Name="CardLineText"
+                       Margin="0,6,0,0"
+                       FontFamily="{StaticResource Ad.Font.Mono}"
+                       Text="{Binding CardLine, Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding CardLine, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <TextBlock Style="{StaticResource WrappedSecondaryText}"
+                       Text="{Binding StoredAsText, Mode=OneWay}"
+                       Visibility="{Binding StoredAsText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <ContentControl Margin="0,6,0,0"
+                            Style="{StaticResource Ad.Note.Attention}"
+                            Visibility="{Binding OtherReadingNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding OtherReadingNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <ContentControl Margin="0,6,0,0"
+                            Style="{StaticResource Ad.Note.Info}"
+                            Visibility="{Binding ThoroughNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding ThoroughNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+
+            <!-- The actions on this card (L9); Alt+Enter opens the properties of the selected one. -->
+            <WrapPanel Margin="0,10,0,0">
+              <Button x:Name="OpenPropertiesButton"
+                      Command="{Binding Data.OpenPropertiesCommand, Source={StaticResource Lookup}}"
+                      CommandParameter="{Binding Mode=OneWay}"
+                      Content="{l:Tr CardOwner.OpenProperties}"
+                      Style="{StaticResource CardActionButton}">
+                <Button.ToolTip>
+                  <MultiBinding Converter="{StaticResource Ad.Format}">
+                    <l:TrBinding Key="Cards.ShortcutHint" />
+                    <l:TrBinding Key="CardOwner.OpenProperties" />
+                    <Binding Source="Alt+Enter" />
+                  </MultiBinding>
+                </Button.ToolTip>
+              </Button>
+              <Button x:Name="ShowInTreeButton"
+                      Command="{Binding Data.ShowInTreeCommand, Source={StaticResource Lookup}}"
+                      CommandParameter="{Binding Mode=OneWay}"
+                      Content="{l:Tr CardOwner.ShowInTree}"
+                      Style="{StaticResource CardActionButton}" />
+              <Button x:Name="CopyButton"
+                      AutomationProperties.Name="{l:Tr CardOwner.Copy}"
+                      Click="OnCopyClick"
+                      Style="{StaticResource CardActionButton}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{l:Tr CardOwner.Copy}" />
+                  <TextBlock Margin="6,1,0,0"
+                             VerticalAlignment="Center"
+                             FontSize="10"
+                             Style="{StaticResource Ad.GlyphText}"
+                             Text="{x:Static c:Glyphs.ChevronDown}" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Command="{Binding Data.CopyNameCommand, Source={StaticResource Lookup}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Header="{l:Tr Copy.Name}" />
+                    <MenuItem Command="{Binding Data.CopyLoginCommand, Source={StaticResource Lookup}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Header="{l:Tr Copy.Login}" />
+                    <MenuItem Command="{Binding Data.CopyDnCommand, Source={StaticResource Lookup}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Header="{l:Tr Copy.DistinguishedName}" />
+                    <MenuItem Command="{Binding Data.CopyCardValueCommand, Source={StaticResource Lookup}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Header="{l:Tr CardOwner.CopyCardValue}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+              <Button x:Name="AssignNewCardButton"
+                      Command="{Binding Data.AssignNewCardCommand, Source={StaticResource Lookup}}"
+                      CommandParameter="{Binding Mode=OneWay}"
+                      Content="{l:Tr CardOwner.AssignNewCard}"
+                      Style="{StaticResource CardActionButton}"
+                      ToolTip="{Binding ReissueDisabledReason, Mode=OneWay}" />
+              <Button x:Name="UseFormatButton"
+                      Command="{Binding Data.UseThisFormatCommand, Source={StaticResource Lookup}}"
+                      CommandParameter="{Binding Mode=OneWay}"
+                      Content="{l:Tr CardOwner.UseFormat}"
+                      Style="{StaticResource CardActionButton}"
+                      Visibility="{Binding CanUseFormat, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <Button x:Name="LookUpAgainButton"
+                      Command="{Binding Data.LookUpAgainCommand, Source={StaticResource Lookup}}"
+                      Content="{l:Tr CardOwner.LookUpAgain}"
+                      Style="{StaticResource CardActionButton}" />
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <!-- A result card in the list: the whole width, the selection of the theme around the card, named by the person. -->
+    <Style x:Key="ResultItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <!-- A line of the history (L11): double-click or Enter looks it up again. -->
+    <Style x:Key="HistoryRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Number, Mode=OneWay}" />
+      <Setter Property="AutomationProperties.ItemStatus" Value="{Binding OutcomeText, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnHistoryDoubleClick" />
+    </Style>
+
+    <DataTemplate x:Key="SettingsPaneTemplate" DataType="{x:Type cards:CardSettingsDraftViewModel}">
+      <local:CardSettingsView />
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid>
+    <DockPanel>
+      <!--
+        Status line (design note 6.1): the attributes and the domain looked in, the lookup that runs with Stop, how it ended, a
+        failure with Retry, the thorough read with its count - and that the window has no session. Always present.
+      -->
+      <c:StatusLine x:Name="PageStatus"
+                    Margin="8,8,8,0"
+                    CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                    DockPanel.Dock="Top"
+                    Status="{Binding Status.Current, Mode=OneWay}" />
+
+      <DockPanel x:Name="LookupPanel"
+                 Margin="16,10,16,12"
+                 IsEnabled="{Binding IsSettingsOpen, Mode=OneWay, Converter={StaticResource Ad.InverseBool}}">
+        <!-- ===== The scan card: the scan box with Find, the ready note, the attributes searched, the note ===== -->
+        <Border x:Name="ScanCard"
+                Padding="14,10"
+                DockPanel.Dock="Top"
+                Style="{StaticResource Ad.Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr CardOwner.ScanBoxLabel}" />
+            <DockPanel>
+              <c:ActionButton x:Name="FindButton"
+                              MinWidth="96"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Stretch"
+                              CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                              Click="OnFindClick"
+                              Command="{Binding FindCommand}"
+                              CommandParameter="{Binding Text, ElementName=ScanBox}"
+                              Content="{l:Tr CardOwner.Find}"
+                              DockPanel.Dock="Right"
+                              IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                              IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
+                              Style="{StaticResource Ad.AccentActionButton}" />
+              <!-- The scan box (L3): no input method, no undo of its own; Enter or Tab ends the line. -->
+              <Grid>
+                <TextBox x:Name="ScanBox"
+                         AcceptsReturn="False"
+                         AcceptsTab="False"
+                         AutomationProperties.HelpText="{Binding ReadyText, Mode=OneWay}"
+                         AutomationProperties.Name="{l:Tr CardOwner.ScanBoxLabel}"
+                         FontFamily="{StaticResource Ad.Font.Mono}"
+                         FontSize="{StaticResource Ad.FontSize.Subtitle}"
+                         InputMethod.IsInputMethodEnabled="False"
+                         IsUndoEnabled="False" />
+                <TextBlock Margin="12,0,0,0"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False"
+                           Style="{StaticResource Ad.HintText}"
+                           Text="{l:Tr CardOwner.ScanBoxHint}"
+                           TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding Text, ElementName=ScanBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+              </Grid>
+            </DockPanel>
+
+            <!--
+              The ready note (L2, L3): ready, or why the window takes no card now (no keyboard, the settings, no session). A polite
+              live region; its tool tip is the guard's side effect, said openly.
+            -->
+            <DockPanel Margin="0,8,0,0">
+              <Button x:Name="SettingsButton"
+                      Margin="8,0,0,0"
+                      VerticalAlignment="Top"
+                      AutomationProperties.Name="{l:Tr Cards.SettingsTitle}"
+                      Command="{Binding OpenSettingsCommand}"
+                      Content="{x:Static c:Glyphs.Settings}"
+                      DockPanel.Dock="Right"
+                      Style="{StaticResource Ad.IconButton}"
+                      ToolTipService.ShowOnDisabled="True">
+                <Button.ToolTip>
+                  <MultiBinding Converter="{StaticResource Ad.Format}">
+                    <l:TrBinding Key="Cards.ShortcutHint" />
+                    <l:TrBinding Key="Cards.SettingsTitle" />
+                    <Binding Source="Alt+O" />
+                  </MultiBinding>
+                </Button.ToolTip>
+              </Button>
+              <TextBlock x:Name="SearchedInLine"
+                         MaxWidth="340"
+                         Margin="12,0,0,0"
+                         VerticalAlignment="Center"
+                         DockPanel.Dock="Right"
+                         Style="{StaticResource Ad.SecondaryText}"
+                         Text="{Binding SearchedInText, Mode=OneWay}"
+                         ToolTip="{Binding SearchedInText, Mode=OneWay}" />
+              <ContentControl x:Name="ReadyNoteHost"
+                              VerticalAlignment="Center"
+                              Style="{StaticResource Ad.Note.Info}"
+                              ToolTip="{Binding GuardNote, Mode=OneWay}">
+                <TextBlock x:Name="ReadyNoteText"
+                           AutomationProperties.LiveSetting="Polite"
+                           Text="{Binding ReadyText, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+              </ContentControl>
+            </DockPanel>
+
+            <!-- The note: a line that is no card number, a stray scan, a reader without a line end, a window paused by its session. -->
+            <ContentControl x:Name="NoteHost"
+                            Content="{Binding Note, Mode=OneWay}"
+                            ContentTemplate="{StaticResource LookupNoteTemplate}"
+                            Focusable="False"
+                            Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- ===== Recent lookups (this window only, memory only; L11) ===== -->
+        <DockPanel x:Name="HistoryPanel"
+                   Margin="0,10,0,0"
+                   DockPanel.Dock="Bottom"
+                   Visibility="{Binding History.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+          <DockPanel Margin="0,0,0,4" DockPanel.Dock="Top">
+            <Button x:Name="ClearHistoryButton"
+                    Command="{Binding ClearHistoryCommand}"
+                    Content="{l:Tr Common.Clear}"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Ad.LinkButton}" />
+            <TextBlock VerticalAlignment="Center"
+                       Style="{StaticResource Ad.SectionHeader}"
+                       Text="{l:Tr CardOwner.History}" />
+          </DockPanel>
+          <!-- Enter or a double-click on a line looks it up again - fresh, never a cached answer (L11; code-behind). -->
+          <ListView x:Name="HistoryList"
+                    MaxHeight="190"
+                    AutomationProperties.Name="{l:Tr CardOwner.History}"
+                    ItemContainerStyle="{StaticResource HistoryRowStyle}"
+                    ItemsSource="{Binding History, Mode=OneWay}"
+                    PreviewKeyDown="OnHistoryKeyDown"
+                    SelectionMode="Single">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <!-- The sketch's lines: time, number, typed by hand, outcome - no header row. -->
+                <GridView.ColumnHeaderContainerStyle>
+                  <Style TargetType="GridViewColumnHeader">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </Style>
+                </GridView.ColumnHeaderContainerStyle>
+                <GridViewColumn Width="84" DisplayMemberBinding="{Binding TimeText, Mode=OneWay}" />
+                <GridViewColumn Width="210">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type cards:CardOwnerHistoryEntryViewModel}">
+                      <TextBlock FontFamily="{StaticResource Ad.Font.Mono}"
+                                 Text="{Binding Number, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding Number, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="130" DisplayMemberBinding="{Binding TypedText, Mode=OneWay}" />
+                <GridViewColumn Width="260">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type cards:CardOwnerHistoryEntryViewModel}">
+                      <TextBlock Text="{Binding OutcomeText, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding OutcomeText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </DockPanel>
+
+        <!-- ===== The answer: its notes, the result cards or the empty state ===== -->
+        <ScrollViewer x:Name="AnswerScroller"
+                      Margin="0,10,0,0"
+                      Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="AnswerPanel">
+            <!-- Several owners (L10): no automatic fix - a removal is a write. -->
+            <ContentControl x:Name="SeveralOwnersNoteHost"
+                            Margin="0,0,0,8"
+                            Style="{StaticResource Ad.Note.Attention}"
+                            Visibility="{Binding SeveralOwnersNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding SeveralOwnersNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <ContentControl x:Name="TooManyNoteHost"
+                            Margin="0,0,0,8"
+                            Style="{StaticResource Ad.Note.Attention}"
+                            Visibility="{Binding TooManyNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding TooManyNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <!-- An attribute that could not be searched, and why (T6: never a fallback to another attribute). -->
+            <ItemsControl x:Name="AttributeNotesList"
+                          Focusable="False"
+                          ItemsSource="{Binding AttributeNotes, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <ContentControl Margin="0,0,0,8" Style="{StaticResource Ad.Note.Attention}">
+                    <TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+                  </ContentControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Use this format saved the output only (T7): the next walk starts with a check scan. -->
+            <ContentControl x:Name="FormatNoteHost"
+                            Margin="0,0,0,8"
+                            Style="{StaticResource Ad.Note.Info}"
+                            Visibility="{Binding FormatNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding FormatNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+
+            <!-- One result card per owner, sorted by name; the selected one is what Alt+Enter acts on (L9). -->
+            <ListBox x:Name="ResultsList"
+                     AutomationProperties.Name="{l:Tr CardOwner.Owners}"
+                     ItemContainerStyle="{StaticResource ResultItemStyle}"
+                     ItemTemplate="{StaticResource ResultCardTemplate}"
+                     ItemsSource="{Binding Results, Mode=OneWay}"
+                     SelectedItem="{Binding SelectedResult}"
+                     SelectionMode="Single"
+                     VirtualizingPanel.IsVirtualizing="False"
+                     Visibility="{Binding Results.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <ListBox.Template>
+                <!-- No scroll viewer of its own: the answer scrolls as a whole. -->
+                <ControlTemplate TargetType="ListBox">
+                  <ItemsPresenter />
+                </ControlTemplate>
+              </ListBox.Template>
+            </ListBox>
+
+            <!-- No owner (L7): the sentence, Search every stored value, and what was searched. -->
+            <c:EmptyState x:Name="OwnerEmptyState"
+                          ActionCommand="{Binding SearchEveryValueCommand}"
+                          ActionText="{l:Tr CardOwner.SearchEveryValue}"
+                          FocusTarget="{Binding ElementName=ScanBox}"
+                          Icon="{x:Static icons:ObjectIcon.Card}"
+                          Message="{Binding EmptyText, Mode=OneWay}" />
+            <Expander x:Name="WhatWasSearchedExpander"
+                      Margin="0,0,0,8"
+                      HorizontalAlignment="Center"
+                      Header="{l:Tr CardOwner.WhatWasSearched}"
+                      Visibility="{Binding IsEmpty, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+              <StackPanel MaxWidth="520" Margin="0,6,0,0">
+                <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{Binding SearchedNumbersText, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{Binding SearchedAttributesText, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource WrappedSecondaryText}" Text="{Binding SearchedFormsText, Mode=OneWay}" />
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </DockPanel>
+
+    <!--
+      The one-sentence summary of a lookup (L8: "Łucja Żółkiewska – Enabled, Locked out", the empty state's sentence, a rejection
+      or a failure): an assertive live region for a screen reader. What it says is shown by the result card, the empty state or the
+      note, so it takes no room of its own; it stays in the automation tree.
+    -->
+    <TextBlock x:Name="AnnouncementText"
+               AutomationProperties.LiveSetting="Assertive"
+               Height="1"
+               VerticalAlignment="Bottom"
+               Focusable="False"
+               IsHitTestVisible="False"
+               Opacity="0"
+               Text="{Binding Announcement, Mode=OneWay}" />
+
+    <!-- ===== The card settings pane over the window (section 5): the walk's own view, Apply and Cancel ===== -->
+    <Border x:Name="SettingsShade"
+            Background="{DynamicResource SmokeFillColorDefaultBrush}"
+            Visibility="{Binding IsSettingsOpen, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+    <Border x:Name="SettingsPanel"
+            Width="560"
+            HorizontalAlignment="Right"
+            AutomationProperties.Name="{l:Tr Cards.SettingsTitle}"
+            Style="{StaticResource Ad.Overlay}"
+            Visibility="{Binding IsSettingsOpen, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <Border.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelSettingsCommand}" />
+      </Border.InputBindings>
+      <DockPanel Margin="6,4">
+        <TextBlock Margin="0,0,0,6"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{l:Tr Cards.SettingsTitle}" />
+        <StackPanel Margin="0,10,0,0" DockPanel.Dock="Bottom">
+          <!-- Why Apply cannot be pressed: the draft's format does not fit its attribute (T4). -->
+          <ContentControl Style="{StaticResource Ad.Note.Error}" Visibility="{Binding SettingsPane.Error, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock x:Name="SettingsErrorText"
+                       AutomationProperties.LiveSetting="Assertive"
+                       Text="{Binding SettingsPane.Error, Mode=OneWay}"
+                       TextWrapping="Wrap" />
+          </ContentControl>
+          <WrapPanel Margin="0,8,0,0" HorizontalAlignment="Right">
+            <Button x:Name="ApplySettingsButton"
+                    MaxWidth="400"
+                    Margin="0,0,6,0"
+                    Command="{Binding ApplySettingsCommand}"
+                    Style="{StaticResource Ad.AccentDialogButton}">
+              <TextBlock Text="{Binding SettingsPane.ApplyText, Mode=OneWay}" TextWrapping="Wrap" />
+            </Button>
+            <Button x:Name="CancelSettingsButton"
+                    Margin="0"
+                    Command="{Binding CancelSettingsCommand}"
+                    Content="{l:Tr Common.Cancel}"
+                    Style="{StaticResource Ad.DialogButton}" />
+          </WrapPanel>
+        </StackPanel>
+        <ScrollViewer x:Name="SettingsScroller"
+                      Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <ContentControl x:Name="SettingsHost"
+                          Margin="0,0,8,0"
+                          Content="{Binding SettingsPane, Mode=OneWay}"
+                          ContentTemplate="{StaticResource SettingsPaneTemplate}"
+                          Focusable="False" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

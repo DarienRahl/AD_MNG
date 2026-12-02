@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly ILocalizer _localizer;
     private readonly ToolWindows _tools;
     private readonly ConnectionWindowManager? _windows;
+    private readonly IObjectLocator? _locator;
     private GridLength _detailsWidth = new(300);
     private bool _closeConfirmed;
     private bool _confirmingClose;
@@ -46,7 +47,8 @@ public partial class MainWindow : Window
     /// <remarks>
     /// <c>connection</c> and <c>windows</c>: this window's connection and the application's connection windows (null in
     /// hosts without them). The shell is the scope's: a second main window of the same scope, or one over a shell whose
-    /// window already closed, fails (<see cref="ShellViewModel.AttachToWindow"/>).
+    /// window already closed, fails (<see cref="ShellViewModel.AttachToWindow"/>). <c>locator</c>: <em>Show in the tree</em> of
+    /// the connection's windows (docs/dev/phase3-card-lookup.md L9) - the shell selects the object, this window comes to the front.
     /// </remarks>
     public MainWindow(
         ShellViewModel shell,
@@ -57,7 +59,8 @@ public partial class MainWindow : Window
         ILocalizer localizer,
         ToolWindows tools,
         ConnectionContext? connection = null,
-        ConnectionWindowManager? windows = null)
+        ConnectionWindowManager? windows = null,
+        IObjectLocator? locator = null)
     {
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -89,6 +92,13 @@ public partial class MainWindow : Window
         shell.RenameRequested += OnRenameRequested;
         shell.PropertyChanged += OnShellPropertyChanged;
         shell.CommandPalette.PropertyChanged += OnPaletteChanged;
+
+        // The shell answers Show in the tree itself (it is subscribed with its own locator); the window comes to the front.
+        _locator = locator;
+        if (locator is not null)
+        {
+            locator.Requested += OnObjectLocatorRequested;
+        }
     }
 
     /// <summary>The shell view model (DataContext).</summary>
@@ -173,8 +183,32 @@ public partial class MainWindow : Window
         Shell.RenameRequested -= OnRenameRequested;
         Shell.PropertyChanged -= OnShellPropertyChanged;
         Shell.CommandPalette.PropertyChanged -= OnPaletteChanged;
+        if (_locator is not null)
+        {
+            _locator.Requested -= OnObjectLocatorRequested;
+        }
+
         Shell.Dispose();
         base.OnClosed(e);
+    }
+
+    /// <summary>
+    /// <em>Show in the tree</em> from a window of this connection (docs/dev/phase3-card-lookup.md L9): the shell opens the object's
+    /// container and selects it; the window is restored and activated, so the operator sees it. The DN is not kept.
+    /// </summary>
+    private void OnObjectLocatorRequested(object? sender, string distinguishedName)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
     }
 
     private async void ConfirmClose()

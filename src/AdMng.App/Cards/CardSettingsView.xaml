@@ -1,10 +1,12 @@
 <!--
-  The settings pane of the card walk (CardSettingsDraftViewModel, docs/dev/phase3-card-assignment.md D8, D9, D16): a draft of
-  the choices - the attribute with its notes, "Also people who already have a card", the input (what the reader sends: hex or
-  decimal, a prefix and a suffix to remove, other lengths, lines ended after a pause), the output (what is stored: encoding,
-  byte order, separator, leading zeros), the format of typed numbers, Sounds - with the example card and the live preview of
-  the last scan (memory only). Apply and Cancel, the count text and the error are the card step's (CardWalkView), which holds
-  this view over the step.
+  The card settings pane (CardSettingsDraftViewModel, docs/dev/phase3-card-assignment.md D8, D9, D16 and
+  docs/dev/phase3-card-lookup.md section 5, T8): one view for both card windows - the card step of the walk (CardWalkView) and
+  Find card owner (CardOwnerWindow) hold it over their content with their own Apply and Cancel. A draft of the choices - the
+  attribute with its notes, "Also people who already have a card", Find card owner (up to two more attributes it searches,
+  Show photos), the input (what the reader sends: hex or decimal, a prefix and a suffix to remove, other lengths, lines ended
+  after a pause), the output (what is stored: encoding, byte order, separator, leading zeros), the format of typed numbers,
+  Sounds - with the example card and the live preview of the last line read (memory only). Apply and Cancel, the count text and
+  the error are the window's.
   Feedback (track V, stage V2): no status line - the pane is part of the first step of the batch editor, which says its status
   in its one line; what stays here are notes (the attribute's notes).
   The lists keep type-to-find (D8).
@@ -39,29 +41,33 @@
     <Style x:Key="PaneCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
       <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
+
+    <!-- An entry of an attribute picker (T5): the name, the kind, single or multi-valued, the length; the group on the right. -->
+    <DataTemplate x:Key="AttributeChoiceTemplate" DataType="{x:Type cards:CardAttributeChoice}">
+      <DockPanel>
+        <TextBlock Margin="12,0,0,0"
+                   DockPanel.Dock="Right"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{Binding GroupText, Mode=OneWay}" />
+        <TextBlock Text="{Binding Text, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </DataTemplate>
+
+    <Style x:Key="AttributePicker" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="MaxDropDownHeight" Value="360" />
+      <Setter Property="ItemTemplate" Value="{StaticResource AttributeChoiceTemplate}" />
+      <Setter Property="TextSearch.TextPath" Value="Text" />
+    </Style>
   </UserControl.Resources>
 
   <StackPanel>
     <!-- The attribute (D9): display name, LDAP name, single or multi-valued, the length limit; the group in the second column. -->
     <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr Cards.SettingsAttribute}" />
     <ComboBox x:Name="AttributeBox"
-              MaxDropDownHeight="360"
               AutomationProperties.Name="{l:Tr Cards.SettingsAttribute}"
               ItemsSource="{Binding AttributeChoices, Mode=OneWay}"
               SelectedItem="{Binding Attribute}"
-              TextSearch.TextPath="Text">
-      <ComboBox.ItemTemplate>
-        <DataTemplate DataType="{x:Type cards:CardAttributeChoice}">
-          <DockPanel>
-            <TextBlock Margin="12,0,0,0"
-                       DockPanel.Dock="Right"
-                       Style="{StaticResource Ad.SecondaryText}"
-                       Text="{Binding GroupText, Mode=OneWay}" />
-            <TextBlock Text="{Binding Text, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
-          </DockPanel>
-        </DataTemplate>
-      </ComboBox.ItemTemplate>
-    </ComboBox>
+              Style="{StaticResource AttributePicker}" />
     <ItemsControl x:Name="AttributeNotesList"
                   Focusable="False"
                   ItemsSource="{Binding AttributeNotes, Mode=OneWay}">
@@ -77,6 +83,41 @@
               Content="{l:Tr Cards.IncludeWithCard}"
               IsChecked="{Binding IncludePeopleWithCard}"
               Style="{StaticResource PaneCheckBox}" />
+
+    <!--
+      Find card owner (docs/dev/phase3-card-lookup.md T8, section 5): the card attribute above is always searched, "Also look in"
+      adds up to two more (None first; the pickers of purpose Lookup, T5) - the walk still writes only the card attribute - and
+      Show photos. Shown in both windows: one setting set, one view.
+    -->
+    <StackPanel x:Name="LookupSection">
+      <TextBlock Style="{StaticResource PaneSection}" Text="{l:Tr CardOwner.SettingsSection}" />
+      <TextBlock Margin="0,2,0,0"
+                 Style="{StaticResource PaneText}"
+                 Text="{l:Tr CardOwner.SettingsSectionHint}" />
+      <TextBlock Style="{StaticResource PaneLabel}" Text="{l:Tr CardOwner.AlsoLookIn}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ComboBox x:Name="LookupAttribute1Box"
+                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookIn}"
+                  ItemsSource="{Binding LookupChoices, Mode=OneWay}"
+                  SelectedItem="{Binding LookupAttribute1}"
+                  Style="{StaticResource AttributePicker}" />
+        <ComboBox x:Name="LookupAttribute2Box"
+                  Grid.Column="2"
+                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookIn}"
+                  ItemsSource="{Binding LookupChoices, Mode=OneWay}"
+                  SelectedItem="{Binding LookupAttribute2}"
+                  Style="{StaticResource AttributePicker}" />
+      </Grid>
+      <CheckBox x:Name="ShowPhotosBox"
+                Content="{l:Tr CardOwner.ShowPhotos}"
+                IsChecked="{Binding ShowPhotos}"
+                Style="{StaticResource PaneCheckBox}" />
+    </StackPanel>
 
     <!-- Input: what the reader sends (D7). -->
     <TextBlock Style="{StaticResource PaneSection}" Text="{l:Tr Cards.SettingsInput}" />

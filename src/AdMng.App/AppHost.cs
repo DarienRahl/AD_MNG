@@ -154,6 +154,10 @@ public static class AppHost
         services.AddSingleton(_ => new ScanFeedback(mutedTones));
         services.AddSingleton(sp => new CardServices(sp.GetRequiredService<ScanFeedback>()));
 
+        // Find card owner (docs/dev/phase3-card-lookup.md L2): its window, opened through ToolWindows (one per connection window);
+        // the view model comes from the connection's factory with these card services and the connection's IObjectLocator.
+        services.AddWindow<CardOwnerLookupViewModel, Cards.CardOwnerWindow>();
+
         // Motion (track V): one answer for the whole application; off for the whole run in a UI test run and in the
         // smoke test, so tests and screenshots always see final values.
         services.AddSingleton(sp => new MotionService(

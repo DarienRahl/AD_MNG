@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AdMng.App.Services;
 
 /// <summary>
-/// Opens the batch editor, the CSV import, the session log, the PowerShell history, the AD Recycle Bin, the account review, the saved filters, the problem report and the settings dialog: creates the
+/// Opens the batch editor, the CSV import, the session log, the PowerShell window and its history, Find card owner, the AD Recycle Bin, the account review, the saved filters, the problem report and the settings dialog: creates the
 /// view model through <see cref="IDialogViewModelFactory"/> and shows it with <see cref="IWindowService"/> (the windows
 /// host it with <see cref="Infrastructure.WindowViewModelLifecycle"/>). Used by <see cref="DialogService"/> and by the
 /// main window's Tools menu (PowerShell history has no <see cref="IDialogService"/> entry). UI thread only.
@@ -26,6 +26,12 @@ public sealed partial class ToolWindows(IServiceProvider services, IWindowServic
 
     /// <summary>Singleton key of the PowerShell window (track R; one per connection window, so one runspace per connection window).</summary>
     public const string PowerShellKey = "tools:powershell";
+
+    /// <summary>
+    /// Singleton key of the window of <em>Find card owner</em> (docs/dev/phase3-card-lookup.md L2; one per connection window: it looks
+    /// up on that connection's session and asks that connection's main window to <em>Show in the tree</em>).
+    /// </summary>
+    public const string CardOwnerKey = "tools:card-owner";
 
     /// <summary>Singleton key of the AD Recycle Bin window (one per connection window).</summary>
     public const string RecycleBinKey = "tools:recycle-bin";
@@ -67,6 +73,9 @@ public sealed partial class ToolWindows(IServiceProvider services, IWindowServic
 
     /// <summary>The PowerShell window of this connection (track R, stage R1; modeless; an open one is activated).</summary>
     public Window ShowPowerShell() => ShowSingleton(PowerShellKey, () => Factory.CreatePowerShell());
+
+    /// <summary><em>Find card owner</em> of this connection (docs/dev/phase3-card-lookup.md L2; modeless; an open one is activated).</summary>
+    public Window ShowCardOwner() => ShowSingleton(CardOwnerKey, () => Factory.CreateCardOwnerLookup());
 
     /// <summary>The grid of <c>Out-AdmGrid</c> over <paramref name="table"/> (modeless; a new window for every call).</summary>
     public Window ShowPowerShellGrid(Core.PowerShell.PowerShellGridTable table)
