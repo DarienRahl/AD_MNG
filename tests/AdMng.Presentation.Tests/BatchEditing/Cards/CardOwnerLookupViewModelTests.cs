@@ -174,6 +174,54 @@ public class CardOwnerLookupViewModelTests
     }
 
     [Fact]
+    public async Task ALineThatIsNoNumber_StopsTheRunningLookup_AndItsLineIsLookedUpWhenItComesAgain()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        using (var held = new HeldDirectoryCall(w.Session, o => o.Kind == FakeOperationKind.Search))
+        {
+            w.Lookup.SubmitLine(Card, CardWalkHarness.ScanTiming(Card));
+            var first = w.Lookup.Lookup;
+            await held.Reached.WaitAsync(CardOwnerLookupHarness.Limit, TestContext.Current.CancellationToken);
+            await w.ScanAsync("KARTA-X");
+            held.Release();
+            await first.WaitAsync(CardOwnerLookupHarness.Limit, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty(w.Lookup.Results);
+        Assert.Equal("Not a card number", Assert.Single(w.Lookup.History).OutcomeText);
+
+        w.Harness.Time.Advance(TimeSpan.FromSeconds(2));
+        await w.ScanAsync(Card);
+
+        Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
+        Assert.Equal(2, w.Lookup.History.Count);
+    }
+
+    [Fact]
+    public async Task AFailedLookup_SaysWhyWithRetry_AndRetryLooksTheLineUpAgain()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        w.Session.FailNext(FakeOperationKind.Search, null, Core.Directory.DirectoryErrorKind.Busy);
+
+        await w.ScanAsync(Card);
+
+        var status = w.Lookup.Status.Current;
+        Assert.Equal(PageStatusKind.Error, status.Kind);
+        Assert.StartsWith("The card could not be looked up: ", status.Message, StringComparison.Ordinal);
+        Assert.Equal("CardOwner.Failed", status.Log.Key);
+        Assert.Equal("Failed", Assert.Single(w.Lookup.History).OutcomeText);
+        Assert.Equal([ScanTone.Rejected], w.Feedback.Tones);
+        Assert.Empty(w.Lookup.Results);
+
+        status.Action!.Command.Execute(status.Action.Parameter);
+        await w.WaitAsync();
+
+        Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
+        Assert.Equal(2, w.Lookup.History.Count);
+        Assert.Equal((PageStatusKind.Done, "Owner found"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+    }
+
+    [Fact]
     public async Task TheSameLineAgain_Within1Point5Seconds_IsDroppedQuietly_AndLaterLookedUpAgain()
     {
         using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));

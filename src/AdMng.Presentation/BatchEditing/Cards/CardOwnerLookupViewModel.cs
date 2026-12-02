@@ -384,6 +384,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
     private void Reject(CardLookupQuery query, string text, bool typed, DateTimeOffset at)
     {
         _generation++;
+        _running = null;
         Status.Operation?.Dispose();
         _photoCancel?.Cancel();
         ClearResult();
