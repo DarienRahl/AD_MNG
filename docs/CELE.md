@@ -57,13 +57,13 @@ edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0),
 czytelność i diagnostyka GPO (0.11.0), dzienniki zdarzeń (0.12.0), stabilizacja i gotowość do pilotażu (0.13.0),
 wyszukiwanie, kopiowanie i porządki w GPO (0.14.0), zakładanie wielu kont z Excela i przegląd AD CS tylko do odczytu
 (0.15.0), odnowa interfejsu (etapy V1 i V2) i okno PowerShell z poleceniami odczytu (0.16.0) oraz wydanie poprawkowe
-bez nowych funkcji (0.16.1). Od tamtej pory powstało przypisywanie kart RFID użytkownikom (faza 3); jeszcze go nie
-wydano – wejdzie do następnej wersji.
+bez nowych funkcji (0.16.1) oraz przypisywanie kart RFID użytkownikom (0.17.0). Od tamtej pory powstało wyszukiwanie
+właściciela zeskanowanej karty (faza 3); jeszcze go nie wydano – wejdzie do następnej wersji.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
-Windows Server AD – są fazy 1 i 2, zakładanie wielu kont i przypisywanie kart RFID (w następnym wydaniu) z fazy 3,
-Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1 i R1, etapy V1 i V2 odnowy interfejsu oraz etap S (stabilizacja
-i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
+Windows Server AD – są fazy 1 i 2, zakładanie wielu kont i przypisywanie kart RFID (a w następnym wydaniu wyszukiwanie
+właściciela karty) z fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1 i R1, etapy V1 i V2 odnowy interfejsu oraz
+etap S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
 
 ## Cele najbliższych wydań (propozycja)
 
@@ -86,8 +86,10 @@ Właściciel zdecydował 10 listopada 2026: aplikację WPF rozwijamy w miejscu (
 [decyzję technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), drzewo zostaje główną
 nawigacją z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 weszły do wersji 0.16.0, a ich
 poprawki – do 0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu.
-Następne są V3 i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością po wersji 0.16.1
-powstało przypisywanie kart RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)); wejdzie do następnej wersji.
+Następne są V3 i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie
+kart RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a po niej powstało wyszukiwanie
+właściciela zeskanowanej karty ([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)); wejdzie do
+następnej wersji.
 
 ## Droga do wersji 1.0 (propozycja)
 
