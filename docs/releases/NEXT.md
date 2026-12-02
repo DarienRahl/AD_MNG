@@ -12,9 +12,23 @@
 
 {{DOWNLOADS}}
 
-## Nowe: <!-- TODO: nazwa funkcji -->
+## Nowe: Wyszukiwanie właściciela karty
 
-<!-- TODO: **Gdzie:** wejścia w interfejsie, potem lista najważniejszych możliwości i link do instrukcji w docs/ (z tagiem v{{VERSION}}) -->
+**Gdzie:** Narzędzia → *Znajdź właściciela karty…* (Ctrl+Shift+K) albo paleta poleceń (wpisz „kart”).
+
+- Zeskanuj kartę (czytnik w trybie klawiatury) albo wpisz wydrukowany numer – okno pokazuje osobę, do której karta jest
+  przypisana: zdjęcie, imię i nazwisko, login, dział, stanowisko i stan konta (włączone, wyłączone, zablokowane, wygasłe).
+- Karta jest szukana w atrybutach wybranych w ustawieniach kart (⚙ w oknie wyszukiwania albo *Ustawienia…* w *Przypisz
+  karty…*; domyślnie w atrybucie, który zapisuje *Przypisz karty…*, a w polu *Szukaj także w* można wskazać jeszcze dwa,
+  np. własny atrybut `uLLegPracCSN`), w każdym typowym zapisie: szesnastkowo i dziesiętnie, w obu kolejnościach bajtów,
+  z separatorami i zerami wiodącymi lub bez; okno mówi, w jakim formacie znalazło numer.
+- Kilku właścicieli, brak właściciela (z listą sprawdzonych form i pełnym przeszukaniem zapisanych wartości), historia
+  wyszukiwań tylko w pamięci okna.
+- Akcje: właściwości, pokaż w drzewie, kopiuj, *Przypisz nową kartę…* (nowa karta zastępuje starą; tylko gdy karta
+  została znaleziona w atrybucie, który zapisuje *Przypisz karty…*).
+- Gdy to okno jest otwarte, bardzo szybkie wpisywanie zakończone klawiszem Enter w innych oknach programu jest
+  zatrzymywane – także automatyczne wpisywanie hasła przez menedżer haseł.
+- Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
 
 ## Inne zmiany
 
@@ -40,6 +54,10 @@
 
 <!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
+- *Znajdź właściciela karty…* szuka w jednej domenie, na jednym kontrolerze domeny (bez wykazu globalnego i bez obiektów
+  usuniętych) i znajduje tylko wartości, które konto operatora może odczytać; karta zapisana przed chwilą na innym
+  kontrolerze może nie być jeszcze zreplikowana. Skan, który trafi do innego okna programu, jest zatrzymywany, a nie
+  wyszukiwany. Wyszukiwania nie sprawdzono jeszcze z prawdziwym czytnikiem w domenie właściciela.
 
 ## Co dalej
 

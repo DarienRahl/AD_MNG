@@ -1,8 +1,9 @@
 # Phase 3 – finding the owner of a card, and card attributes of any kind (design)
 
-State: **units 1–3 built** (the Core lookup for text attributes and the lab; the card settings of the lookup and the one
+State: **units 1–4 built** (the Core lookup for text attributes and the lab; the card settings of the lookup and the one
 attribute picker, with the walk's note instead of a silent fallback; the lookup's view model, its settings pane, the shell's
-command and `IObjectLocator`; the window itself not yet, section 9).
+command and `IObjectLocator`; the window, its menu entry, *Show in the tree* and the *Find card owner* section of the card
+settings; the guide chapters and the pilot scenarios not yet, unit 6 of section 9).
 Written on 2026-12-02 against 0.17.0 (`00d79a1d`) and revised the same day after a review (section 12 says what changed
 and what was not taken); what a unit settled where the note was silent is in an *As built (unit n)* line. It extends
 [phase3-card-assignment.md](phase3-card-assignment.md) (below: *the assignment note*; its decisions are D1–D17). This
@@ -116,6 +117,12 @@ P, R, S, U). Enabled when connected; `DisabledReason` is the existing `Errors.No
 *Find* is a `c:ActionButton` (start, *Cancel*, *Stopping…*). The ready note is an `Ad.Note.Info` polite live region as
 in D4; its tool tip carries the guard note of L3. ⚙ opens the card settings pane in this window – the walk's own
 `CardSettingsView`, not a pane of the lookup's own design (section 5).
+*As built (unit 4):* `Cards/CardOwnerWindow.xaml` as sketched, opened through `ToolWindows.ShowCardOwner` (key
+`tools:card-owner`) and `DialogService.ShowCardOwnerAsync`, owned by the connection's main window like every tool window. No
+footer: the window closes from its title bar. *Find* is the accent action button beside the scan box; it takes the box's text
+(a typed line) and the box is emptied after the command, as the end of a line empties it. ⚙ is an icon button with Alt+O (the
+walk's shortcut of *Settings…*). The result cards are a list box without a scroll viewer of its own inside the scroll viewer of
+the answer; the history is a list without a header row under it.
 
 **L3. Keyboard: the lookup is a card window of the guard.** `CardScanInput` (App) is tied to the walk today
 (`WalkProperty`, CardScanInput.cs:44–45; `TakesLines`, :94). It is generalized to a Presentation interface
@@ -144,7 +151,14 @@ typed box); the attached property becomes `CardScanInput.Target`. The walk imple
   lookup runs, or within 1.5 s of its line end, is dropped quietly (a reader resends while the card stays in the field).
 - *Not taken:* looking up a stray scan from another window instead of stopping it – the guard deliberately keeps no text
   of a run (StrayScanRuns.cs, D5), and that stays (question 11).
-- *As built (unit 3):* `ICardScanTarget` (Presentation, `BatchEditing/Cards`) has `Classifier`, `TakesLines`, `HasKeyboard`,
+- *As built (unit 4):* `ICardScanView` (App, `Cards/`) has `ScanBox`, `ScanLine`, `OpenTypedBox` (the walk's typed entry while
+it is open, the lookup none) and `FocusInput`; the card step and the lookup window implement it and attach to
+`CardScanInput` when loaded. `CardScanInput.Target` (an `ICardScanTarget`) replaces `Walk`; a window takes lines while its view
+is attached and its target takes them, and Ctrl+Z is handled only for a target with an `UndoCommand`. `CardScanGuard` needed no
+change of code: it already holds every `CardScanInput`, and a stray goes to the one activated last. One rule was added: a click
+on a button that opened its own context menu (*Copy* ▾) leaves the keyboard in that menu instead of moving it to the scan box –
+a reader's line typed into the open menu still goes to the box.
+*As built (unit 3):* `ICardScanTarget` (Presentation, `BatchEditing/Cards`) has `Classifier`, `TakesLines`, `HasKeyboard`,
   `EndLinesAfterPause`, `UndoCommand`, `SubmitLine`, `ReportStrayScan`, `ReportNoLineEnd`; its `TakesLines` is the view
   model's part (walk: Edit step shown, pane and typed entry closed; lookup: open, pane closed) – the App adds "the scan box is
   loaded" in unit 4, and `CardScanInput` binds the walk until then. The walk implements it unchanged (`UndoCommand` = *Undo
@@ -244,6 +258,9 @@ name is displayName, else cn, else the RDN value (`CardHolderIndex.NameOf`, shar
 - When the thorough search finds the card: *Found in a format the quick search does not try – stored as {value}*, with
   T7's offer.
 - Too many: 20 entries is *At least 20 people have this value – check that uLLegPracCSN holds card numbers*.
+- *As built (unit 4):* `c:EmptyState` takes an `ObjectIcon`, so the card picture is the new `ObjectIcon.Card` (`card.svg` in
+  the areas of the icon set, the font's payment card glyph in the monochrome style); *What was searched* names the attributes
+  of the answer shown (`SearchedAttributesText`), not those of the settings of this moment.
 - *As built (unit 1):* `CardOwnerSearch.SearchEveryValueAsync(reader, request, progress, token)` runs
   `CardHolderIndex.ReadAsync` (now on an `IDirectoryReader`) for each searched attribute of a supported kind – also one
   whose length range let no form through (`CardSearchState.NoForm`, reported as searched in the thorough result) – with
@@ -284,6 +301,10 @@ name is displayName, else cn, else the RDN value (`CardHolderIndex.NameOf`, shar
   only if the number is read as {decimal} – check the reader settings* (a desk must not get a confident answer from a
   reinterpretation); *Rejected* for no owner, not a number, or a failure. Each with its flash, as D4;
 - the one-sentence summary goes to an assertive live region (*Łucja Żółkiewska – enabled, locked out*).
+*As built (unit 4):* without a photo the card shows `CardOwnerResultViewModel.Icon` (the kind with its state, as the tree draws
+it); the lines are `IdentityLine` (login · UPN) and `WorkLine` (department · title · company · office), the employee ID with the
+attribute's display name. The summary's live region is a text block of one pixel without opacity – what it says is shown by
+the result card, the empty state or the note – announced by the window, as the walk announces its notes.
 *As built (unit 3):* `CardOwnerResultViewModel` – *Enabled* whenever the account is not disabled (also next to *Locked out*,
 as the sketch), *Account expires {date}* for 0–30 days left (`QuickFilters.ExpiringDays`), *State unknown* when
 userAccountControl could not be read. A contact has no usable account, so one contact found plays *Attention* (L8 read
@@ -314,6 +335,11 @@ the first one is selected after every lookup, arrow keys move the selection):
 - *Use this format for assigning cards* – T7;
 - *Look up again*.
 After an action that opens another window the ready note says *Paused – this window does not have the keyboard*.
+*As built (unit 4):* Alt+Enter is a key binding of the window; Up and Down in the scan box move the selected result card (in
+the list itself the arrow keys do too). *Copy* ▾ is a button that opens its menu (*Name*, *Logon name*, *Distinguished name* of
+`L.Copy`, *Copy the card value*). *Assign a new card…* says why it is off in its tool tip. The main window takes the connection's
+`IObjectLocator` and, on a request, restores itself if minimized and activates; its shell selects the object. The lookup is an
+owned window of that main window, so it stays above it: the main window gets the keyboard, the lookup stays in view.
 *As built (unit 3):* the actions are commands of `CardOwnerLookupViewModel` that take a result card (null: the selected one) –
 `OpenProperties`, `ShowInTree`, `CopyName`, `CopyLogin`, `CopyDn` (the *Copy* menu reuses `L.Copy`'s words), `CopyCardValue`,
 `AssignNewCard`, `UseThisFormat`, `LookUpAgain` (a history entry, or the last line; also the Retry of a failed lookup, bound to
@@ -332,6 +358,8 @@ should have one owner. Check which of them holds it.* No automatic fix: removing
 removed), *Typed by hand* when typed, the outcome (the name / *2 owners* / *No owner* / *Not a card number* / *Failed*).
 A double-click or *Look up again* looks it up again – fresh, never a cached answer. *Clear* empties it; `Dispose` drops
 it. Never in the settings, a log, the status log or an export (rule 1).
+*As built (unit 4):* a double-click or Enter on a line of the history looks it up again (code-behind of the window: an Enter that
+reaches the list is no reader's line end – that one is taken by the window's keyboard behaviour before it).
 *As built (unit 3):* `CardOwnerHistoryEntryViewModel` keeps the line as it came (with the prefix and suffix) for *Look up
 again*, which reads it with the settings of that moment. The outcome words are new keys: `HistoryOwners` (*Owners: 2* –
 no Polish plural noun), `HistoryNotANumber`, `HistoryFailed`; *No owner* is the status text. A lookup that is stopped or
@@ -567,6 +595,9 @@ list lacks (one setting for every domain, question 3: another domain's attribute
 entry, and a null selection from the list is not taken as a choice – until the operator picks an entry, so *Apply* never
 drops it silently. The walk's *Apply* saves both and its `Snapshot` copies them. The section of the view is unit 4.
 
+*As built (unit 4):* the section of `CardSettingsView` follows *Also people who already have a card*, in both windows: its title
+and hint, *Also look in* as two pickers side by side (the same entry template as the card attribute's) and *Show photos*. The
+lookup window holds the view over its content in the walk's overlay, with *Apply*, *Cancel*, the pane's error and Escape.
 *As built (unit 3):* `CardOwnerLookupViewModel.Settings.cs` – ⚙ is `OpenSettings` (only with a session: the choices come from its
 schema); the draft starts from the saved settings and the remembered `Attribute`; *Apply* (`ApplySettings`) saves every
 choice of the draft to the shared settings; `CancelSettings` drops it. The pane's error is the walk's
@@ -796,6 +827,22 @@ days of agent work.
    `AppHost` registration, the Tools menu entry, the main window's `IObjectLocator` hook, `card.svg` (section 5), the
    *Find card owner* section of `CardSettingsView` and its pane in the window, `SmokeTest`, the UI tests. `NEXT.md`: the
    section of section 10.
+   *As built (unit 4):* App as listed – `Cards/CardOwnerWindow.xaml` (+ code-behind), `Cards/ICardScanView.cs`, the generalized
+   `Behaviors/CardScanInput.cs`, `ToolWindows.ShowCardOwner`, `DialogService.ShowCardOwnerAsync`, `AddWindow` in `AppHost`, the
+   Tools entry after *PowerShell…* (Ctrl+Shift+K comes from the command's descriptor; menu entries have no pictures yet), the main
+   window's locator hook, `card.svg` with `ObjectIcon.Card`, the section of `CardSettingsView`. Presentation got the members the
+   window binds (`Icon`, `IdentityLine`, `WorkLine`, `SearchedAttributesText`) and one string, `CardOwner.Owners` (*Card owners* /
+   *Właściciele karty*, the automation name of the result list). **Smoke test:** the published program has no directory, so –
+   as for the walk – it renders the window disconnected with the note a line gets without a session; the result cards, the empty
+   state, the history and the settings pane are rendered by the UI tests over the fake directory, and the pane's new section by
+   the walk's pane in the smoke test. **Tests** (Windows CI): `CardOwnerWindowTests` (the command, one window per connection and
+   the focus; a reader line with the focus on a result button; Down and Alt+Enter; an isolated Space; every part in light, dark
+   and High Contrast; the live regions; *Show in the tree*; the guard with only the lookup open and a password box), a walk and a
+   lookup together in `CardScanInputTests`, the window's source rules in `XamlSourceTests`, its registration in `HostTests`.
+   **NEXT.md:** section 10's text says the settings are chosen in *Ustawienia* → *Karty*, a page that does not exist yet (the
+   lookup came first, question 13); it names the card settings instead – ⚙ in the lookup window or *Settings…* in *Assign
+   cards…* – with *Also look in* for up to two more attributes, and the known limitations of section 10 are in its *Znane
+   ograniczenia*.
 5. **Only the kinds question 1 needs (S–M).** Integer32 (T2 signed reading, `SignedDecimal`, ranges on every scan, the
    picker's range text, *Nothing searched*), Integer64, Bytes lookup (`CardStoredValue`, `OfBytes`) – each only if the
    answer names it; the lab adds the matching attribute (`admngTestCsnInt` 2.5.5.9, `admngTestCsnLarge` 2.5.5.16,
