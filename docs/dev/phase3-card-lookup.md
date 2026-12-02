@@ -897,6 +897,15 @@ days of agent work.
    link to chapter 11, a known limitation for number and binary attributes (unit 5 not built) and a concrete downgrade
    line (0.17.0 drops *Also look in* and *Show photos* when it saves its settings, `JsonSettingsStore` keeps no unknown
    member); the TODO comments of the introduction, *Co dalej* and the English summary stay for the release.
+   **Review of unit 6:** the English guide and README give the palette word "card"; the guide's tones (an unknown account
+   state and an *exact* match play two tones), *Also look in* (inetOrgPerson's attributes too), a third window's scan
+   (stopped and reported), *Use this format* (the *Width* too) and the attributes the lists leave out (one only an
+   auxiliary class brings, without a card word) now follow the code; the *Syntax* column is named for AD Manager only –
+   ADUC's attribute list may not show one – with the PowerShell query for any attribute; the README's limitation heading
+   marks the assignment "(in 0.17.0)" and the lookup "(next release)". The downgrade line says *możliwy* instead of
+   *bez ograniczeń*, which section 10 kept for a stage without unit 5: 0.17.0 does not list a card attribute outside
+   the class chains (a name-suggests-card attribute of an auxiliary class) and its `DefaultAttribute` replaces it with
+   `serialNumber` without a word – the silent fallback T6 removed – so the line asks to check the settings first.
 7. **Optional, after question 3: per-domain card settings** (attribute, stored format and its confirmed copy,
    `LookupAttributes`, keyed by the domain's DNS name; the reader's input, scan gap and sounds stay global).
 8. **Optional, after questions 1 and 2: writing OctetString card attributes** (`PipelineValues` schema-driven, executor,

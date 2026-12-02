@@ -51,9 +51,11 @@
 - **AD Manager:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
 - **AdMng Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
-- **Powrót do {{PREVIOUS}}:** bez ograniczeń. {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy
-  zapisze swoje ustawienia, po ponownej aktualizacji wracają one do wartości domyślnych (brak dodatkowych atrybutów,
-  zdjęcia włączone).
+- **Powrót do {{PREVIOUS}}:** możliwy. {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy zapisze
+  swoje ustawienia, po ponownej aktualizacji wracają one do wartości domyślnych (brak dodatkowych atrybutów, zdjęcia
+  włączone). Atrybut karty, którego {{PREVIOUS}} nie ma na swojej liście (np. atrybut z grupy *Nazwa wskazuje na kartę*,
+  który wnosi tylko klasa pomocnicza części kont), {{PREVIOUS}} po cichu zastępuje atrybutem `serialNumber` – po
+  powrocie sprawdź atrybut w *Przypisz karty…* → *Ustawienia…*, zanim przypiszesz pierwszą kartę.
 
 ## Znane ograniczenia
 
