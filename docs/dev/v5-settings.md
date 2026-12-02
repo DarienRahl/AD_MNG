@@ -343,6 +343,12 @@ without a reader only forces the next check scan (card note D6). The page shows:
   reader is: in Find card owner (⚙) or in Assign cards (Settings…).* / *Atrybut i format zmieniasz tam, gdzie jest
   czytnik: w wyszukiwaniu właściciela karty (⚙) albo w Przypisz karty (Ustawienia…).* Button *Find card owner…* /
   *Znajdź właściciela karty…* (the lookup's command, once built).
+- **Owner's decision (2 December 2026): the card attribute is settable on this page too** (*„Zapisywanie karty do ma być
+  ustawialne”*). Next to the summary the *Cards* category has the attribute picker of the card lookup note's T5 (the same
+  builder and groups; it needs the window's schema – without a session it is disabled with *Connect to choose the card
+  attribute.* / *Połącz się, aby wybrać atrybut kart.*) and the *Also look in* pickers; a change of the attribute marks
+  the format not confirmed (the next walk starts with a check scan, card note D6). Only the reader's formats stay where a
+  reader is (Find card owner ⚙, Assign cards → Settings…); the note under the summary says so.
 - **One attribute.** The lookup searches `cardAssignment.attribute` – the attribute the walk writes – plus at most two
   optional extra attributes (`LookupAttributes`, lookup note T8); never a second, independent card attribute. In the
   owner's domain both therefore use `uLLegPracCSN`. Equality matching differs by syntax (the lab found that Samba matches

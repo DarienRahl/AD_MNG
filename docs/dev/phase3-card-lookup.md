@@ -663,6 +663,14 @@ The draft was reviewed against `00d79a1d`; every finding was checked in the code
    we replaced could become valid again. *Assign a new card…* then stays off for cards found in `uLLegPracCSN`.
    *Alternative:* make `uLLegPracCSN` the card attribute of *Assign cards…*; then *Assign a new card…* works from the
    lookup, and the guide warns that the other system may undo a replacement.
+   **Owner's answer (2 December 2026): the attribute cards are written to must be settable** (*„Zapisywanie karty do ma
+   być ustawialne”*). Nothing in this design restricts it: the walk's `Attribute` stays the operator's choice in the one
+   picker of T5 – every eligible attribute, custom ones such as `uLLegPracCSN` included (provisional attribute, T5 last
+   bullet) – and the default stays `serialNumber` until the operator picks another. When the operator makes
+   `uLLegPracCSN` the walk's attribute, cards are written there and *Assign a new card…* works from the lookup for hits in
+   it; the guide (unit 6) carries the warning that the system owning that attribute may undo a replacement. No code may
+   treat a custom or "lookup" attribute as read-only by kind; T6 only refuses attributes that cannot be written (syntax,
+   system-only, confidential), with the reason shown.
 3. **Is the card attribute the same in every domain?** Recommended: if production uses another attribute than the test
    AD, make the card attribute and the stored format per domain (unit 7); the reader settings stay one per computer.
    *Alternative:* one setting for all domains (today's behaviour) – change it by hand when switching.
