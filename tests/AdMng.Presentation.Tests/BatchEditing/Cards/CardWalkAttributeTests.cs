@@ -1,6 +1,7 @@
 using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Cards;
+using AdMng.Core.Directory;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Localization;
 using AdMng.Testing;
@@ -35,6 +36,22 @@ public sealed class CardWalkAttributeTests
 
         // The setting is not changed behind the operator's back: only an Apply chooses another attribute.
         Assert.Equal(remembered, w.Settings.Attribute);
+    }
+
+    [Theory]
+    [InlineData("numerKarty", "nie ma go w schemacie domeny contoso.test")]
+    [InlineData(FakeSchema.CsnSecret, "jest tajny lub poufny")]
+    [InlineData(Attr.ThumbnailPhoto, "przechowuje dane binarne")]
+    [InlineData(FakeSchema.CsnReadOnly, "nie można w nim zapisać numeru karty")]
+    public async Task TheFallbackNote_NamesEachReasonInPolish(string remembered, string reason)
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            culture: CultureInfo.GetCultureInfo("pl-PL"), settings: s => s.Attribute = remembered, cardAttributes: true);
+
+        Assert.Equal(Attr.SerialNumber, w.Walk.Attribute);
+        Assert.Equal(
+            $"Nie można tu użyć atrybutu {remembered}: {reason}. Zamiast niego używany jest atrybut serialNumber – wybierz inny atrybut w ustawieniach",
+            w.Walk.AttributeWarning);
     }
 
     [Fact]
@@ -156,6 +173,85 @@ public sealed class CardWalkAttributeTests
         Assert.Equal(FakeSchema.StaffCode, w.Walk.SettingsPane!.Attribute?.LdapName);
     }
 
+    [Fact]
+    public async Task TheRightsNote_IsNotSaid_ForAnAttributeTheFirstPersonsClassesDoNotAllow()
+    {
+        // A DC computes allowedAttributesEffective from the object's own classes, so it never lists an attribute those classes
+        // do not allow: for Jan it says nothing about rights on admngTestBadgeNumber. His classes decide (T5), the preview checks
+        // the rights.
+        using var w = await CardWalkHarness.CreateAsync(
+            settings: s => s.Attribute = FakeSchema.BadgeNumber,
+            cardAttributes: true,
+            seed: h =>
+            {
+                GiveDynamicClass(h.Session, h.Company.LukaszWisniewski);
+                h.Session.SetPermissions(h.Company.JanKowalski, Writable(Attr.SerialNumber, Attr.Department));
+            });
+
+        Assert.True(w.Jan.IsNotAllowed);
+        Assert.Empty(w.Walk.AttributeNotes);
+        w.Walk.SelectedRow = w.Jan;
+        Assert.Equal("The classes of this account do not allow admngTestBadgeNumber", w.Walk.Details?.Text);
+    }
+
+    [Fact]
+    public async Task TheRightsNote_NamesTheFirstPerson_WhenTheirClassesAllowTheAttribute()
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            settings: s => s.Attribute = FakeSchema.BadgeNumber,
+            cardAttributes: true,
+            seed: h =>
+            {
+                GiveDynamicClass(h.Session, h.Company.JanKowalski);
+                h.Session.SetPermissions(h.Company.JanKowalski, Writable(Attr.SerialNumber, Attr.Department));
+            });
+
+        Assert.False(w.Jan.IsNotAllowed);
+        Assert.Equal(["Your account may not write it on Jan Kowalski – the preview checks everyone"], w.Walk.AttributeNotes);
+    }
+
+    [Fact]
+    public async Task ThePanesRightsNote_JudgesTheDraftAttributeByTheFirstPersonsClasses()
+    {
+        using var w = await CardWalkHarness.CreateAsync(
+            cardAttributes: true,
+            seed: h => h.Session.SetPermissions(h.Company.JanKowalski, Writable(Attr.SerialNumber, Attr.Department)));
+        Assert.Empty(w.Walk.AttributeNotes);
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == FakeSchema.BadgeNumber);
+        Assert.Empty(pane.AttributeNotes);
+
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == FakeSchema.ULLegPracCsn);
+        Assert.Equal(["Your account may not write it on Jan Kowalski – the preview checks everyone"], pane.AttributeNotes);
+    }
+
+    [Fact]
+    public async Task AnApplyOfAnAttributeTheClassesDoNotAllow_KeepsTheScan_WhichWaitsForAnotherAttribute()
+    {
+        // The card is not dropped: the person is Skipped while the attribute is theirs to lack, and is counted again once an
+        // attribute their classes allow is applied.
+        using var w = await CardWalkHarness.CreateAsync(cardAttributes: true);
+        w.Scan(CardA);
+        Assert.Equal(1, w.Walk.ScannedCount);
+
+        await ApplyAttributeAsync(w, FakeSchema.BadgeNumber);
+
+        Assert.True(w.Jan.IsNotAllowed);
+        Assert.Equal(CardRowState.Skipped, w.Jan.State);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.Equal(0, w.Walk.ScannedCount);
+        Assert.Empty(w.Walk.CardsToWrite);
+
+        await ApplyAttributeAsync(w, FakeSchema.ULLegPracCsn);
+
+        Assert.False(w.Jan.IsNotAllowed);
+        Assert.Equal(CardA, w.Jan.Scan?.Value);
+        Assert.Equal(1, w.Walk.ScannedCount);
+        Assert.Equal(new[] { w.Jan }, w.Walk.CardsToWrite);
+    }
+
     // ---- T4: a Numeric String attribute -------------------------------------------------------------------
 
     [Fact]
@@ -209,6 +305,36 @@ public sealed class CardWalkAttributeTests
         Assert.False(w.Settings.NeedsCheck());
         w.Scan(CardA);
         Assert.Equal("77705923", w.Jan.Scan?.Value);
+    }
+
+    [Fact]
+    public async Task AHexOutputSavedByAnotherWindowForADigitsAttribute_IsReadAsDecimal_ByTheNextWalk()
+    {
+        // T4 as built: window B (serialNumber, hex) was open when window A applied a Numeric String attribute; B's input offer
+        // saves B's whole format, hex output included, beside A's attribute.
+        using var b = await CardWalkHarness.CreateAsync(cardAttributes: true);
+        using (var a = new CardAssignmentViewModel(b.Harness.Services, new CardAssignmentRequest([b.Company.PawelLewandowski])))
+        {
+            await a.InitializeAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+            a.OpenSettingsCommand.Execute(null);
+            a.SettingsPane!.Attribute = a.SettingsPane.AttributeChoices.Single(c => c.LdapName == FakeSchema.CsnDigits);
+            await a.ApplySettingsCommand.ExecuteAsync(null);
+        }
+
+        Assert.Equal(CardOutputEncoding.Decimal, b.Settings.Format.OutputEncoding);
+        await b.Walk.ReadAsDecimalCommand.ExecuteAsync(null);
+        Assert.Equal(FakeSchema.CsnDigits, b.Settings.Attribute);
+        Assert.Equal(CardOutputEncoding.HexUpper, b.Settings.Format.OutputEncoding);
+
+        using var c = new CardAssignmentViewModel(b.Harness.Services, new CardAssignmentRequest([b.Company.JanKowalski]));
+        await c.InitializeAsync().WaitAsync(CardWalkHarness.Limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(FakeSchema.CsnDigits, c.Attribute);
+        Assert.NotNull(c.CheckScan);
+        c.KeepMySettingsCommand.Execute(null);
+        await c.ConfirmCheckCommand.ExecuteAsync(null);
+        Assert.Equal(CardOutputEncoding.Decimal, b.Settings.Format.OutputEncoding);
+        Assert.Equal(CardInputEncoding.Decimal, b.Settings.Format.InputEncoding);
     }
 
     [Fact]
@@ -308,11 +434,15 @@ public sealed class CardWalkAttributeTests
         var pane = w.Walk.SettingsPane!;
 
         Assert.Null(pane.LookupAttribute1);
-        pane.LookupAttribute1 = null;
+
+        // A null selection from the list (when its items are built again) is not a choice: the name chosen before stays.
+        pane.LookupAttribute2 = pane.LookupChoices.Single(c => c.LdapName == FakeSchema.ULLegPracCsn);
+        pane.LookupAttribute2 = null;
+        Assert.Equal(["numerKarty", FakeSchema.ULLegPracCsn], pane.LookupAttributes());
         pane.Sounds = false;
         await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
 
-        Assert.Equal(["numerKarty"], w.Settings.LookupAttributes);
+        Assert.Equal(["numerKarty", FakeSchema.ULLegPracCsn], w.Settings.LookupAttributes);
         Assert.False(w.Settings.Sounds);
     }
 
@@ -339,6 +469,23 @@ public sealed class CardWalkAttributeTests
 
         Assert.Equal(FakeSchema.ULLegPracCsn, w.Walk.SettingsPane!.LookupAttribute1?.LdapName);
         Assert.True(w.Walk.SettingsPane.ShowPhotos);
+    }
+
+    /// <summary>Known effective rights: the bound account may write <paramref name="attributes"/> only.</summary>
+    private static EffectivePermissions Writable(params string[] attributes) => new()
+    {
+        IsKnown = true,
+        WritableAttributes = new HashSet<string>(attributes, StringComparer.OrdinalIgnoreCase),
+    };
+
+    /// <summary>Applies another card attribute in the settings pane and waits for the read of the cards assigned to it.</summary>
+    private static async Task ApplyAttributeAsync(CardWalkHarness w, string attribute)
+    {
+        w.Walk.OpenSettingsCommand.Execute(null);
+        var pane = w.Walk.SettingsPane!;
+        pane.Attribute = pane.AttributeChoices.Single(c => c.LdapName == attribute);
+        await w.Walk.ApplySettingsCommand.ExecuteAsync(null);
+        await w.IndexReadAsync();
     }
 
     /// <summary>Gives a person the dynamic auxiliary class of the fake (and, optionally, a value of its card attribute).</summary>

@@ -76,8 +76,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     // Apply changes Attribute before its values are read (D8), so the two differ until that read ends (D14: CardsToWrite).
     private string? _valuesAttribute;
 
-    // allowedAttributesEffective of the first person (one read, D9); null until read, empty when unknown.
-    private HashSet<string>? _firstWritable;
+    // allowedAttributesEffective of the first person found (one read, D9) with that person's DN and objectClass values; null
+    // until read, Writable empty when unknown. A DC computes the list from the object's own classes, so it says nothing about
+    // rights on an attribute those classes do not allow (docs/dev/phase3-card-lookup.md T5).
+    private FirstPersonRights? _firstRights;
 
     // A newer read of the people makes an older one's results void.
     private int _generation;
@@ -623,9 +625,12 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
                 reading.Report(ReadingPeopleText(done, total), PageProgress.Of(done, total), new PageStatusLog(L.Cards.ReadingPeople, done, total));
             }
 
-            if (_firstWritable is null && dns.Select(dn => found.GetValueOrDefault(DnKey.For(dn))).FirstOrDefault(o => o is not null) is { } first)
+            if (_firstRights is null && dns.Select(dn => found.GetValueOrDefault(DnKey.For(dn))).FirstOrDefault(o => o is not null) is { } first)
             {
-                _firstWritable = await ReadWritableAsync(session, first.DistinguishedName, token).ConfigureAwait(true);
+                _firstRights = new FirstPersonRights(
+                    DnKey.For(first.DistinguishedName),
+                    first.GetStrings(Attr.ObjectClass),
+                    await ReadWritableAsync(session, first.DistinguishedName, token).ConfigureAwait(true));
             }
 
             if (reading.IsEnded || generation != _generation)
@@ -985,7 +990,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             }
 
             CurrentPhoto = current is not null && _photos.TryGetValue(current, out var photo) ? photo : null;
-            missing = [.. keep.Where(r => r.IsRead && !r.IsMissing && !_photos.ContainsKey(r))];
+            missing = [.. keep.Where(r => r.IsRead && !r.IsLeftOut && !_photos.ContainsKey(r))];
         }
 
         if (missing.Count == 0 || _session() is not { } session || IsSessionEnded)
@@ -1208,13 +1213,33 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             notes.Add(_localizer[L.Cards.HrNumberNote]);
         }
 
-        if (_firstWritable is { Count: > 0 } writable && !writable.Contains(attribute)
-            && Rows.FirstOrDefault(r => r.IsRead && !r.IsMissing) is { } first)
+        // The rights of the first person found say something only about an attribute their classes allow (T5): for another
+        // one each person's classes decide, and the preview checks the rights.
+        if (_firstRights is { Writable.Count: > 0 } rights && !rights.Writable.Contains(attribute)
+            && ClassesAllow(Schema, rights.Classes, attribute)
+            && Rows.FirstOrDefault(r => r.IsRead && !r.IsMissing && DnKey.For(r.DistinguishedName) == rights.Key) is { } first)
         {
             notes.Add(_localizer.Format(L.Cards.MayNotWrite, first.Name));
         }
 
         return notes;
+    }
+
+    /// <summary>
+    /// The classes allow <paramref name="attribute"/> on a person: through the static class chains of users and inetOrgPersons,
+    /// or through the person's own <c>objectClass</c> values (a dynamic auxiliary class, T5).
+    /// </summary>
+    private static bool ClassesAllow(ISchemaCatalog schema, IReadOnlyList<string> classes, string attribute) =>
+        CardAttributeChoices.InClassChains(schema, attribute, CardAttributePurpose.Assign)
+        || schema.GetAllowedAttributes(classes).Contains(attribute, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// allowedAttributesEffective of the first person found (D9), with that person's DN key and classes – kept in memory
+    /// while the window is open, never shown or written (rule 1).
+    /// </summary>
+    private sealed record FirstPersonRights(string Key, IReadOnlyList<string> Classes, HashSet<string> Writable)
+    {
+        public override string ToString() => $"FirstPersonRights {{ Writable = {Writable.Count} }}";
     }
 
     /// <summary>The two lists of the typed entry in the language of <paramref name="localizer"/>.</summary>
@@ -1232,9 +1257,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         CardAttributeChoices.Build(Schema, _localizer, CardAttributePurpose.Assign, [kept]);
 
     /// <summary>
-    /// The remembered attribute when it is listed (an attribute that exists and fits always is, T5), else <c>serialNumber</c>,
-    /// else <c>employeeNumber</c>, else the first one – and then <see cref="AttributeWarning"/> says why (T6). Without a schema
-    /// (no session) nothing can be judged: the remembered attribute stays, with no note.
+    /// The remembered attribute when it is listed (a remembered attribute that exists and fits always is, T5), else
+    /// <c>serialNumber</c>, else <c>employeeNumber</c>, else the first one – and then <see cref="AttributeWarning"/> says why
+    /// (T6). Without a schema (no session) nothing can be judged: the remembered attribute stays, with no note.
     /// </summary>
     private string DefaultAttribute(string remembered)
     {

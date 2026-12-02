@@ -281,6 +281,7 @@
                             Style="{StaticResource Ad.Note.Attention}"
                             Visibility="{Binding AttributeWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
               <TextBlock x:Name="AttributeWarningText"
+                         AutomationProperties.LiveSetting="Polite"
                          Text="{Binding AttributeWarning, Mode=OneWay}"
                          TextWrapping="Wrap" />
             </ContentControl>

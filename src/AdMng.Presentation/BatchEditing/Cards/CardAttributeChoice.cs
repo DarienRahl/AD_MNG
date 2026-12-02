@@ -11,14 +11,17 @@ namespace AdMng.Presentation.BatchEditing.Cards;
 public enum CardAttributePurpose
 {
     /// <summary>
-    /// The card attribute: the walk writes the cards there and <em>Find card owner</em> always searches it. Allowed on users
-    /// and inetOrgPersons through their class chains, writable, of a kind a card number can be written in.
+    /// The card attribute: the walk writes the cards there and <em>Find card owner</em> always searches it. Writable, of a kind
+    /// a card number can be written in; allowed on users and inetOrgPersons through their class chains – or, listed with the
+    /// note <em>only on accounts whose classes allow it</em>, an attribute outside them whose name suggests a card or that is
+    /// remembered (each person's classes decide in the walk).
     /// </summary>
     Assign,
 
     /// <summary>
     /// <em>Also look in</em> of <em>Find card owner</em>: allowed on users, inetOrgPersons or contacts through their class
-    /// chains, writable or not, of any kind the lookup searches.
+    /// chains (or, with the note, outside them when its name suggests a card or it is remembered), writable or system-only –
+    /// never constructed: a DC matches no constructed attribute in a search filter –, of any kind the lookup searches.
     /// </summary>
     Lookup,
 }
@@ -176,14 +179,16 @@ public static class CardAttributeChoices
     /// <summary>
     /// The attribute can be offered for <paramref name="purpose"/>: a kind a card number is searched in or written to
     /// (<see cref="CardAttributeKinds.Of"/>), not binary, not linked, not a naming attribute or an identity, not secret or
-    /// confidential, and – for <see cref="CardAttributePurpose.Assign"/> – writable. The class chains are not checked here.
+    /// confidential, and – for <see cref="CardAttributePurpose.Assign"/> – writable; for
+    /// <see cref="CardAttributePurpose.Lookup"/> a system-only attribute fits, a constructed one does not (a DC matches none in
+    /// a search filter). The class chains are not checked here.
     /// </summary>
     public static bool Fits(AttributeDefinition definition, ISchemaCatalog schema, CardAttributePurpose purpose)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(schema);
         return CardAttributeKinds.Of(definition) != CardAttributeKind.Unsupported
-            && (purpose == CardAttributePurpose.Lookup || !definition.IsReadOnly)
+            && (purpose == CardAttributePurpose.Lookup ? !definition.IsConstructed : !definition.IsReadOnly)
             && !definition.IsBinary
             && !schema.IsBinary(definition.LdapName)
             && !definition.IsLinked

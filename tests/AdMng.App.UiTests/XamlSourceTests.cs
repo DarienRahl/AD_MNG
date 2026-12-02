@@ -494,7 +494,7 @@ public sealed partial class XamlSourceTests
     /// <summary>
     /// The card step (docs/dev/phase3-card-assignment.md D3, D4, D15): the batch editor keeps its one status line and the step adds
     /// none; the scan box takes no input method and has no undo of its own, and Ctrl+Z on it is <em>Undo last scan</em>; the
-    /// notes are live regions (the ready note polite); no button of the step is a default button, every key binding with a
+    /// notes are live regions (the ready note and the attribute's attention note polite); no button of the step is a default button, every key binding with a
     /// letter has Ctrl or Alt (a reader in keyboard mode sends no modifiers), and no text of the step has an underscore, so no
     /// button gets a plain-letter access key.
     /// </summary>
@@ -523,6 +523,7 @@ public sealed partial class XamlSourceTests
         Assert.Matches(@"<KeyBinding Key=""Z""\s+Command=""\{Binding UndoLastScanCommand\}""\s+Modifiers=""Control"" />", scanBox);
 
         Assert.Matches(@"x:Name=""ReadyNoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
+        Assert.Matches(@"x:Name=""AttributeWarningText""\s+AutomationProperties.LiveSetting=""Polite""", step);
         Assert.Matches(@"x:Name=""NoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
         Assert.Matches(@"x:Name=""ConflictText""\s+AutomationProperties.LiveSetting=""Assertive""", step);
         Assert.Equal(2, Regex.Matches(step, @"Property=""AutomationProperties.LiveSetting"" Value=""Assertive""").Count);

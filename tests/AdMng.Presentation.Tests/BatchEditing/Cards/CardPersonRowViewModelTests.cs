@@ -404,6 +404,22 @@ public sealed class CardPersonRowViewModelTests
     }
 
     [Fact]
+    public void APersonNotFoundOnALaterRead_IsMissing_AndNoLongerNotAllowed()
+    {
+        // docs/dev/phase3-card-lookup.md T5: whether the classes allow the attribute was a fact of the earlier read only.
+        var row = Jan();
+        row.SetAllowed(false);
+        Assert.True(row.IsNotAllowed);
+
+        row.MarkNotFound();
+
+        Assert.True(row.IsMissing);
+        Assert.False(row.IsNotAllowed);
+        Assert.True(row.IsLeftOut);
+        Assert.Equal("Not found", row.StateText);
+    }
+
+    [Fact]
     public void RemoveCard_GoesBackToWaiting_OrHasACard()
     {
         var waiting = Jan();

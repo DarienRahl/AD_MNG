@@ -292,10 +292,14 @@ public sealed partial class CardPersonRowViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>The person could not be read: left out of the walk and of the plan.</summary>
+    /// <summary>
+    /// The person could not be read: left out of the walk and of the plan. Whether their classes allowed the attribute was a
+    /// fact of an earlier read, so it goes too.
+    /// </summary>
     public void MarkNotFound()
     {
         IsMissing = true;
+        IsNotAllowed = false;
         Changed();
     }
 

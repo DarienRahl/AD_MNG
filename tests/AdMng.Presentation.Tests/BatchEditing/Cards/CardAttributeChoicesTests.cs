@@ -80,7 +80,7 @@ public sealed class CardAttributeChoicesTests
     }
 
     [Fact]
-    public void Lookup_TakesReadOnlyAttributes_ButNeverASecretOrAnIdentity()
+    public void Lookup_TakesReadOnlyAttributes_ButNeverASecretAnIdentityOrAConstructedOne()
     {
         var lookup = CardAttributeChoices.Build(Schema, English, CardAttributePurpose.Lookup);
 
@@ -88,7 +88,14 @@ public sealed class CardAttributeChoicesTests
         Assert.Contains(lookup, c => c.LdapName == FakeSchema.BadgeNumber && !c.InClassChains);
         Assert.Contains(lookup, c => c.LdapName == FakeSchema.ULLegPracCsn);
         Assert.Contains(lookup, c => c.LdapName == Attr.SerialNumber && c.IsSuggested);
-        foreach (var never in new[] { FakeSchema.CsnSecret, Attr.SamAccountName, Attr.UserPrincipalName, Attr.Mail, Attr.Cn, Attr.ThumbnailPhoto, Attr.Manager, "unicodePwd" })
+
+        // A DC matches no constructed attribute in a search filter (canonicalName is a text one on top): such a choice could
+        // never find a card.
+        foreach (var never in new[]
+                 {
+                     FakeSchema.CsnSecret, Attr.SamAccountName, Attr.UserPrincipalName, Attr.Mail, Attr.Cn, Attr.ThumbnailPhoto, Attr.Manager,
+                     "unicodePwd", Attr.CanonicalName,
+                 })
         {
             Assert.DoesNotContain(lookup, c => string.Equals(c.LdapName, never, StringComparison.OrdinalIgnoreCase));
         }
@@ -97,15 +104,24 @@ public sealed class CardAttributeChoicesTests
     [Fact]
     public void Lookup_TakesTheAttributesOfContactsToo()
     {
-        // L14: Find card owner searches users, inetOrgPersons and contacts – an attribute allowed on contacts only is offered.
+        // L14: Find card owner searches users, inetOrgPersons and contacts – an attribute allowed on contacts only is offered,
+        // through the contact's class chain alone: its name has no card word.
+        const string ContactOnly = "msExtContactStaffId";
+        Assert.False(CardAttributeChoices.SuggestsCard(ContactOnly));
         var schema = FakeSchema.Create(cards: true, cardAttributes: true);
-        var contactOnly = schema.Classes.Single(c => c.LdapName == "contact");
+        var contact = schema.Classes.Single(c => c.LdapName == "contact");
         var extended = new SchemaCatalog(
-            [.. schema.Attributes, new AttributeDefinition { LdapName = "msExtContactCardId", Syntax = AttributeSyntax.UnicodeString, IsSingleValued = true, RangeUpper = 20 }],
-            [.. schema.Classes.Where(c => c != contactOnly), contactOnly with { MayContain = [.. contactOnly.MayContain, "msExtContactCardId"] }]);
+            [.. schema.Attributes, new AttributeDefinition { LdapName = ContactOnly, Syntax = AttributeSyntax.UnicodeString, IsSingleValued = true, RangeUpper = 20 }],
+            [.. schema.Classes.Where(c => c != contact), contact with { MayContain = [.. contact.MayContain, ContactOnly] }]);
 
-        Assert.Contains(CardAttributeChoices.Build(extended, English, CardAttributePurpose.Lookup), c => c.LdapName == "msExtContactCardId" && c.InClassChains);
-        Assert.Contains(CardAttributeChoices.Build(extended, English, CardAttributePurpose.Assign), c => c.LdapName == "msExtContactCardId" && !c.InClassChains);
+        var lookup = CardAttributeChoices.Build(extended, English, CardAttributePurpose.Lookup).Single(c => c.LdapName == ContactOnly);
+        Assert.True(lookup.InClassChains);
+        Assert.Equal(CardAttributeGroup.Other, lookup.Group);
+        Assert.True(CardAttributeChoices.InClassChains(extended, ContactOnly, CardAttributePurpose.Lookup));
+
+        // The card attribute is written to users and inetOrgPersons only: outside their chains, with no card word, not listed.
+        Assert.False(CardAttributeChoices.InClassChains(extended, ContactOnly, CardAttributePurpose.Assign));
+        Assert.DoesNotContain(CardAttributeChoices.Build(extended, English, CardAttributePurpose.Assign), c => c.LdapName == ContactOnly);
     }
 
     [Fact]
