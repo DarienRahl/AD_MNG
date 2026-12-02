@@ -37,7 +37,7 @@ namespace AdMng.Presentation.BatchEditing.Cards;
 /// settings keep choices and the scan gap only (D16); the status line logs keys and counts only (D15);
 /// <see cref="ToString"/> names counts.</para>
 /// </remarks>
-public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPageStatus, IDisposable
+public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPageStatus, IDisposable, ICardScanTarget
 {
     /// <summary>The card the settings pane shows its example with (D8): <c>04 A1 B2 C3</c>.</summary>
     private static readonly CardUid ExampleCard = new([0x04, 0xA1, 0xB2, 0xC3]);
@@ -113,6 +113,14 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         _session = session ?? (() => services.Sessions.Current);
         _feedback = cards?.Feedback ?? SilentScanFeedback.Instance;
         _settings = Snapshot(services.Settings.Current.CardAssignment);
+
+        // Assign a new card… of Find card owner (docs/dev/phase3-card-lookup.md L9): the person already has a card, which the new
+        // one replaces (D10) – for this window only; the setting itself stays as it is.
+        if (request.Reissue)
+        {
+            _settings.IncludePeopleWithCard = true;
+        }
+
         Status = new PageStatusHolder(_localizer, services.Dispatcher, services.Lists.StatusLog);
         Rows = [.. request.DistinguishedNames.Select((dn, i) => new CardPersonRowViewModel(_localizer, i, dn))];
         AttributeChoices = BuildChoices(CardSettings.Attribute);
@@ -305,6 +313,16 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
     /// <summary><em>End lines after a pause</em> (the behaviour ends a line after 300 ms of silence, D4).</summary>
     public bool EndLinesAfterPause => CardSettings.Format.EndLinesAfterPause;
+
+    /// <summary>
+    /// The walk takes lines from the scan box (docs/dev/phase3-card-lookup.md L3): its Edit step is shown and the settings pane and
+    /// the typed entry are closed. It rejects a line itself while it cannot use one (people being read, a question, the end of
+    /// the session).
+    /// </summary>
+    public bool TakesLines => !_disposed && IsShown && !IsSettingsOpen && !IsTypedEntryOpen;
+
+    /// <summary>Ctrl+Z is <em>Undo last scan</em> (D4 e).</summary>
+    IRelayCommand? ICardScanTarget.UndoCommand => UndoLastScanCommand;
 
     /// <summary>
     /// Scan or typed by timing, with the window's scan gap (the settings' one, or the gap a check scan learned): the window's

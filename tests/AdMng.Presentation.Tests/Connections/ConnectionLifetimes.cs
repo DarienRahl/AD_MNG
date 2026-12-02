@@ -62,6 +62,7 @@ internal static class ConnectionLifetimes
         typeof(Presentation.Pki.PkiViewModelFactory),
         typeof(Func<WatchdogDocumentViewModel>),
         typeof(ConnectionContext),
+        typeof(Presentation.Services.IObjectLocator),
         typeof(ShellViewModel),
     ];
 

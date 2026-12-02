@@ -306,6 +306,12 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    public Task ShowCardOwnerAsync()
+    {
+        Shown.Add("cardOwner");
+        return Task.CompletedTask;
+    }
+
     /// <summary>The tables the grids were asked to show.</summary>
     public List<AdMng.Core.PowerShell.PowerShellGridTable> PowerShellGrids { get; } = [];
 

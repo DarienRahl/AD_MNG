@@ -144,6 +144,9 @@ public static class ServiceCollectionExtensions
         // per connection window; everything the checks read comes from the features registered above.
         services.AddAdMngReadiness();
 
+        // "Show in the tree" of a connection's windows (Find card owner, docs/dev/phase3-card-lookup.md L9): the shell of the same
+        // connection answers it.
+        services.TryAddScoped<Services.IObjectLocator, Services.ObjectLocator>();
         services.TryAddScoped<IDialogViewModelFactory, DialogViewModelFactory>();
 
         // View models (one per window / dialog). The shell is per connection window: the window, its tools and the

@@ -66,7 +66,8 @@ public sealed class CardAssignmentRequestTests
     {
         var request = new CardAssignmentRequest([Jan, Anna]) { LeftOut = 1 };
 
-        Assert.Equal("CardAssignmentRequest { People = 2, LeftOut = 1 }", request.ToString());
+        Assert.Equal("CardAssignmentRequest { People = 2, LeftOut = 1, Reissue = False }", request.ToString());
+        Assert.Equal("CardAssignmentRequest { People = 1, LeftOut = 0, Reissue = True }", new CardAssignmentRequest([Jan]) { Reissue = true }.ToString());
         Assert.DoesNotContain("Kowalski", request.ToString(), StringComparison.Ordinal);
     }
 

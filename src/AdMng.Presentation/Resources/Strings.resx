@@ -26746,5 +26746,161 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="CardOwner.ShowPhotos" xml:space="preserve">
     <value>Show photos</value>
   </data>
+  <data name="CardOwner.Command" xml:space="preserve">
+    <value>Find card owner…</value>
+  </data>
+  <data name="CardOwner.WindowTitle" xml:space="preserve">
+    <value>Find card owner</value>
+  </data>
+  <data name="CardOwner.ScanBoxLabel" xml:space="preserve">
+    <value>Card number</value>
+  </data>
+  <data name="CardOwner.ScanBoxHint" xml:space="preserve">
+    <value>Scan a card, or type the number printed on it and press Enter</value>
+  </data>
+  <data name="CardOwner.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="CardOwner.Ready" xml:space="preserve">
+    <value>Ready – scan a card</value>
+  </data>
+  <data name="CardOwner.GuardNote" xml:space="preserve">
+    <value>While this window is open, very fast typing ending with Enter in other windows of the program is stopped</value>
+  </data>
+  <data name="CardOwner.SearchedIn" xml:space="preserve">
+    <value>Attributes searched: {0}</value>
+  </data>
+  <data name="CardOwner.IdleOne" xml:space="preserve">
+    <value>Looking up cards in {0} ({1})</value>
+  </data>
+  <data name="CardOwner.IdleMany" xml:space="preserve">
+    <value>Looking up cards in {0} ({1})</value>
+  </data>
+  <data name="CardOwner.Working" xml:space="preserve">
+    <value>Looking up the card…</value>
+  </data>
+  <data name="CardOwner.OwnerFound" xml:space="preserve">
+    <value>Owner found</value>
+  </data>
+  <data name="CardOwner.OwnersFound" xml:space="preserve">
+    <value>Number of owners found: {0}</value>
+  </data>
+  <data name="CardOwner.NoOwner" xml:space="preserve">
+    <value>No owner</value>
+  </data>
+  <data name="CardOwner.Failed" xml:space="preserve">
+    <value>The card could not be looked up</value>
+  </data>
+  <data name="CardOwner.NotANumber" xml:space="preserve">
+    <value>This is not a card number – it has characters other than digits, A–F and separators</value>
+  </data>
+  <data name="CardOwner.TooLong" xml:space="preserve">
+    <value>This is not a card number – it is longer than any card number (10 bytes)</value>
+  </data>
+  <data name="CardOwner.EmptyOne" xml:space="preserve">
+    <value>No one in {0} has this card in {1}</value>
+  </data>
+  <data name="CardOwner.EmptyMany" xml:space="preserve">
+    <value>No one in {0} has this card in {1}</value>
+  </data>
+  <data name="CardOwner.SearchEveryValue" xml:space="preserve">
+    <value>Search every stored value</value>
+  </data>
+  <data name="CardOwner.ReadingStored" xml:space="preserve">
+    <value>Reading the stored cards ({0}) – {1:N0} read</value>
+  </data>
+  <data name="CardOwner.FoundByThoroughRead" xml:space="preserve">
+    <value>Found in a format the quick search does not try – stored as {0}</value>
+  </data>
+  <data name="CardOwner.WhatWasSearched" xml:space="preserve">
+    <value>What was searched</value>
+  </data>
+  <data name="CardOwner.SearchedForms" xml:space="preserve">
+    <value>{0} forms: hex with and without separators, upper and lower case, decimal with and without leading zeros, each in both byte orders</value>
+  </data>
+  <data name="CardOwner.NumberReadAs" xml:space="preserve">
+    <value>{0} read as {1}</value>
+  </data>
+  <data name="CardOwner.EncodingHex" xml:space="preserve">
+    <value>hex</value>
+  </data>
+  <data name="CardOwner.EncodingDecimal" xml:space="preserve">
+    <value>decimal</value>
+  </data>
+  <data name="CardOwner.TooMany" xml:space="preserve">
+    <value>At least {0} people have this value – check that {1} holds card numbers</value>
+  </data>
+  <data name="CardOwner.SeveralOwners" xml:space="preserve">
+    <value>This card is assigned to {0} people – a card should have one owner. Check which of them holds it</value>
+  </data>
+  <data name="CardOwner.StoredAs" xml:space="preserve">
+    <value>Stored as {0}</value>
+  </data>
+  <data name="CardOwner.OtherReading" xml:space="preserve">
+    <value>Matches only if the number is read as {0} – check the reader settings</value>
+  </data>
+  <data name="CardOwner.UseFormat" xml:space="preserve">
+    <value>Use this format for assigning cards</value>
+  </data>
+  <data name="CardOwner.TypedNotConfirmed" xml:space="preserve">
+    <value>This number was typed – the next card walk starts with a check scan to confirm the reader</value>
+  </data>
+  <data name="CardOwner.ReissueDisabled" xml:space="preserve">
+    <value>The card was found in {0}; Assign cards writes {1} – the old card would stay in {0}</value>
+  </data>
+  <data name="CardOwner.ContactNoCard" xml:space="preserve">
+    <value>Cards are assigned to user accounts only</value>
+  </data>
+  <data name="CardOwner.PillContact" xml:space="preserve">
+    <value>Contact – no account</value>
+  </data>
+  <data name="CardOwner.PillExpires" xml:space="preserve">
+    <value>Account expires {0}</value>
+  </data>
+  <data name="CardOwner.PillUnknown" xml:space="preserve">
+    <value>State unknown</value>
+  </data>
+  <data name="CardOwner.OpenProperties" xml:space="preserve">
+    <value>Open properties</value>
+  </data>
+  <data name="CardOwner.ShowInTree" xml:space="preserve">
+    <value>Show in the tree</value>
+  </data>
+  <data name="CardOwner.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CardOwner.CopyCardValue" xml:space="preserve">
+    <value>Copy the card value</value>
+  </data>
+  <data name="CardOwner.AssignNewCard" xml:space="preserve">
+    <value>Assign a new card…</value>
+  </data>
+  <data name="CardOwner.LookUpAgain" xml:space="preserve">
+    <value>Look up again</value>
+  </data>
+  <data name="CardOwner.History" xml:space="preserve">
+    <value>Recent lookups (this window only)</value>
+  </data>
+  <data name="CardOwner.HistoryOwners" xml:space="preserve">
+    <value>Owners: {0}</value>
+  </data>
+  <data name="CardOwner.HistoryNotANumber" xml:space="preserve">
+    <value>Not a card number</value>
+  </data>
+  <data name="CardOwner.HistoryFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="CardOwner.AttributeMissing" xml:space="preserve">
+    <value>{0} is not in the schema of {1} – choose the card attribute in Settings</value>
+  </data>
+  <data name="CardOwner.AttributeUnsupported" xml:space="preserve">
+    <value>{0} cannot be searched for card numbers – choose another attribute in Settings</value>
+  </data>
+  <data name="CardOwner.CardLine" xml:space="preserve">
+    <value>{0} = {1} ({2})</value>
+  </data>
+  <data name="CardOwner.Summary" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
   <!-- Card owner lookup: end -->
 </root>

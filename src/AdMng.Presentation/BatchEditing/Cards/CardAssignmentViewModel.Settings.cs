@@ -91,7 +91,13 @@ public sealed partial class CardAssignmentViewModel
         await SaveSettingsAsync(settings =>
         {
             settings.Attribute = attribute;
-            settings.IncludePeopleWithCard = include;
+
+            // A window of Assign a new card… turned the option on for itself only: it is saved only when the operator changed it.
+            if (includeChanged || !Request.Reissue)
+            {
+                settings.IncludePeopleWithCard = include;
+            }
+
             settings.Format = format.Clone();
             settings.TypedEncoding = typedEncoding;
             settings.TypedByteOrder = typedOrder;

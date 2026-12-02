@@ -184,7 +184,8 @@ internal sealed class B2Harness
     }
 
     /// <summary>The main window's view model over the same services (real engines, fake directory).</summary>
-    public ShellViewModel CreateShell() => new(
+    /// <param name="locator">The connection's <em>Show in the tree</em> (docs/dev/phase3-card-lookup.md L9); none by default.</param>
+    public ShellViewModel CreateShell(IObjectLocator? locator = null) => new(
         Lists,
         new NavigationTreeViewModel(Sessions, Settings, Localizer, Dispatcher, Errors, Views, Changes),
         Activities,
@@ -195,7 +196,8 @@ internal sealed class B2Harness
         Clipboard,
         Notifications,
         new CsvCodec(),
-        Regional);
+        Regional,
+        locator: locator);
 
     /// <summary>
     /// The operator disconnects and connects again - to <paramref name="next"/>, a new session (e.g. another identity

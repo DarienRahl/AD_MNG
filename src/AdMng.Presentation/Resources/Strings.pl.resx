@@ -26746,5 +26746,161 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="CardOwner.ShowPhotos" xml:space="preserve">
     <value>Pokazuj zdjęcia</value>
   </data>
+  <data name="CardOwner.Command" xml:space="preserve">
+    <value>Znajdź właściciela karty…</value>
+  </data>
+  <data name="CardOwner.WindowTitle" xml:space="preserve">
+    <value>Wyszukiwanie właściciela karty</value>
+  </data>
+  <data name="CardOwner.ScanBoxLabel" xml:space="preserve">
+    <value>Numer karty</value>
+  </data>
+  <data name="CardOwner.ScanBoxHint" xml:space="preserve">
+    <value>Zeskanuj kartę albo wpisz wydrukowany na niej numer i naciśnij Enter</value>
+  </data>
+  <data name="CardOwner.Find" xml:space="preserve">
+    <value>Szukaj</value>
+  </data>
+  <data name="CardOwner.Ready" xml:space="preserve">
+    <value>Gotowy – zeskanuj kartę</value>
+  </data>
+  <data name="CardOwner.GuardNote" xml:space="preserve">
+    <value>Gdy to okno jest otwarte, bardzo szybkie wpisywanie zakończone klawiszem Enter w innych oknach programu jest zatrzymywane</value>
+  </data>
+  <data name="CardOwner.SearchedIn" xml:space="preserve">
+    <value>Przeszukiwane atrybuty: {0}</value>
+  </data>
+  <data name="CardOwner.IdleOne" xml:space="preserve">
+    <value>Karty są wyszukiwane w atrybucie {0} (domena {1})</value>
+  </data>
+  <data name="CardOwner.IdleMany" xml:space="preserve">
+    <value>Karty są wyszukiwane w atrybutach: {0} (domena {1})</value>
+  </data>
+  <data name="CardOwner.Working" xml:space="preserve">
+    <value>Wyszukiwanie karty…</value>
+  </data>
+  <data name="CardOwner.OwnerFound" xml:space="preserve">
+    <value>Znaleziono właściciela</value>
+  </data>
+  <data name="CardOwner.OwnersFound" xml:space="preserve">
+    <value>Liczba znalezionych właścicieli: {0}</value>
+  </data>
+  <data name="CardOwner.NoOwner" xml:space="preserve">
+    <value>Brak właściciela</value>
+  </data>
+  <data name="CardOwner.Failed" xml:space="preserve">
+    <value>Nie udało się wyszukać karty</value>
+  </data>
+  <data name="CardOwner.NotANumber" xml:space="preserve">
+    <value>To nie jest numer karty – zawiera znaki inne niż cyfry, A–F i separatory</value>
+  </data>
+  <data name="CardOwner.TooLong" xml:space="preserve">
+    <value>To nie jest numer karty – jest dłuższy niż numer jakiejkolwiek karty (10 bajtów)</value>
+  </data>
+  <data name="CardOwner.EmptyOne" xml:space="preserve">
+    <value>Nikt w domenie {0} nie ma tej karty w atrybucie {1}</value>
+  </data>
+  <data name="CardOwner.EmptyMany" xml:space="preserve">
+    <value>Nikt w domenie {0} nie ma tej karty w atrybutach: {1}</value>
+  </data>
+  <data name="CardOwner.SearchEveryValue" xml:space="preserve">
+    <value>Przeszukaj wszystkie zapisane wartości</value>
+  </data>
+  <data name="CardOwner.ReadingStored" xml:space="preserve">
+    <value>Odczytywanie zapisanych kart ({0}) – odczytano {1:N0}</value>
+  </data>
+  <data name="CardOwner.FoundByThoroughRead" xml:space="preserve">
+    <value>Karta została znaleziona w formacie, którego szybkie wyszukiwanie nie sprawdza – zapisano ją jako {0}</value>
+  </data>
+  <data name="CardOwner.WhatWasSearched" xml:space="preserve">
+    <value>Co zostało sprawdzone</value>
+  </data>
+  <data name="CardOwner.SearchedForms" xml:space="preserve">
+    <value>Sprawdzone formy zapisu: {0} – szesnastkowo z separatorami i bez, wielkimi i małymi literami, dziesiętnie z zerami wiodącymi i bez, każda w obu kolejnościach bajtów</value>
+  </data>
+  <data name="CardOwner.NumberReadAs" xml:space="preserve">
+    <value>{0} odczytany jako {1}</value>
+  </data>
+  <data name="CardOwner.EncodingHex" xml:space="preserve">
+    <value>liczba szesnastkowa</value>
+  </data>
+  <data name="CardOwner.EncodingDecimal" xml:space="preserve">
+    <value>liczba dziesiętna</value>
+  </data>
+  <data name="CardOwner.TooMany" xml:space="preserve">
+    <value>Tę wartość ma co najmniej {0} osób – sprawdź, czy atrybut {1} zawiera numery kart</value>
+  </data>
+  <data name="CardOwner.SeveralOwners" xml:space="preserve">
+    <value>Ta karta jest przypisana do kilku osób (liczba: {0}) – karta powinna mieć jednego właściciela. Sprawdź, kto ją ma</value>
+  </data>
+  <data name="CardOwner.StoredAs" xml:space="preserve">
+    <value>Zapisano jako {0}</value>
+  </data>
+  <data name="CardOwner.OtherReading" xml:space="preserve">
+    <value>Pasuje tylko, jeśli numer jest odczytany jako {0} – sprawdź ustawienia czytnika</value>
+  </data>
+  <data name="CardOwner.UseFormat" xml:space="preserve">
+    <value>Użyj tego formatu przy przypisywaniu kart</value>
+  </data>
+  <data name="CardOwner.TypedNotConfirmed" xml:space="preserve">
+    <value>Ten numer został wpisany ręcznie – następne przypisywanie kart zacznie się od skanu kontrolnego, który potwierdzi czytnik</value>
+  </data>
+  <data name="CardOwner.ReissueDisabled" xml:space="preserve">
+    <value>Karta została znaleziona w atrybucie {0}; przypisywanie kart zapisuje atrybut {1} – stara karta zostałaby w {0}</value>
+  </data>
+  <data name="CardOwner.ContactNoCard" xml:space="preserve">
+    <value>Karty przypisuje się tylko kontom użytkowników</value>
+  </data>
+  <data name="CardOwner.PillContact" xml:space="preserve">
+    <value>Kontakt – bez konta</value>
+  </data>
+  <data name="CardOwner.PillExpires" xml:space="preserve">
+    <value>Konto wygasa {0}</value>
+  </data>
+  <data name="CardOwner.PillUnknown" xml:space="preserve">
+    <value>Stan nieznany</value>
+  </data>
+  <data name="CardOwner.OpenProperties" xml:space="preserve">
+    <value>Otwórz właściwości</value>
+  </data>
+  <data name="CardOwner.ShowInTree" xml:space="preserve">
+    <value>Pokaż w drzewie</value>
+  </data>
+  <data name="CardOwner.Copy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="CardOwner.CopyCardValue" xml:space="preserve">
+    <value>Kopiuj wartość karty</value>
+  </data>
+  <data name="CardOwner.AssignNewCard" xml:space="preserve">
+    <value>Przypisz nową kartę…</value>
+  </data>
+  <data name="CardOwner.LookUpAgain" xml:space="preserve">
+    <value>Wyszukaj ponownie</value>
+  </data>
+  <data name="CardOwner.History" xml:space="preserve">
+    <value>Ostatnie wyszukiwania (tylko w tym oknie)</value>
+  </data>
+  <data name="CardOwner.HistoryOwners" xml:space="preserve">
+    <value>Właściciele: {0}</value>
+  </data>
+  <data name="CardOwner.HistoryNotANumber" xml:space="preserve">
+    <value>To nie numer karty</value>
+  </data>
+  <data name="CardOwner.HistoryFailed" xml:space="preserve">
+    <value>Niepowodzenie</value>
+  </data>
+  <data name="CardOwner.AttributeMissing" xml:space="preserve">
+    <value>Atrybutu {0} nie ma w schemacie domeny {1} – wybierz atrybut karty w ustawieniach</value>
+  </data>
+  <data name="CardOwner.AttributeUnsupported" xml:space="preserve">
+    <value>W atrybucie {0} nie można wyszukiwać numerów kart – wybierz inny atrybut w ustawieniach</value>
+  </data>
+  <data name="CardOwner.CardLine" xml:space="preserve">
+    <value>{0} = {1} ({2})</value>
+  </data>
+  <data name="CardOwner.Summary" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
   <!-- Card owner lookup: end -->
 </root>

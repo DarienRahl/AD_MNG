@@ -72,6 +72,12 @@ public interface IDialogService
     Task ShowPowerShellAsync();
 
     /// <summary>
+    /// "Tools → Find card owner…" (design note docs/dev/phase3-card-lookup.md L1, L2): the card owner lookup of this connection
+    /// window (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowCardOwnerAsync();
+
+    /// <summary>
     /// The grid of <c>Out-AdmGrid</c> (track R, stage R1): the objects of a pipeline as rows that can be sorted, filtered, copied,
     /// exported and opened in the program (modeless, a new window for every call, like <c>Out-GridView</c>).
     /// </summary>

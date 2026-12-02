@@ -66,6 +66,12 @@ public interface IDialogViewModelFactory
     /// </summary>
     PowerShell.PowerShellWindowViewModel CreatePowerShell();
 
+    /// <summary>
+    /// <em>Find card owner</em> of this connection window (docs/dev/phase3-card-lookup.md L2; modeless, one per connection
+    /// window): looks cards up on the connection's current session, with the window's tones and <em>Show in the tree</em>.
+    /// </summary>
+    BatchEditing.Cards.CardOwnerLookupViewModel CreateCardOwnerLookup();
+
     /// <summary>The grid of <c>Out-AdmGrid</c> (track R, stage R1; modeless, one per call) over the objects the command made into a table.</summary>
     PowerShell.PowerShellGridViewModel CreatePowerShellGrid(Core.PowerShell.PowerShellGridTable table);
 
@@ -128,7 +134,8 @@ public sealed class DialogViewModelFactory(
     EventLogs.EventLogLauncher? eventLogs = null,
     Diagnostics.ProblemReportServices? problemReport = null,
     PowerShell.PowerShellServices? powerShell = null,
-    BatchEditing.Cards.CardServices? cards = null) : IDialogViewModelFactory
+    BatchEditing.Cards.CardServices? cards = null,
+    IObjectLocator? locator = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
@@ -170,6 +177,8 @@ public sealed class DialogViewModelFactory(
 
     public PowerShell.PowerShellWindowViewModel CreatePowerShell() =>
         new(services, powerShell ?? throw new InvalidOperationException("The PowerShell window's services are not registered."));
+
+    public BatchEditing.Cards.CardOwnerLookupViewModel CreateCardOwnerLookup() => new(services, cards, locator);
 
     public PowerShell.PowerShellGridViewModel CreatePowerShellGrid(Core.PowerShell.PowerShellGridTable table) => new(services, engines.Csv, table);
 

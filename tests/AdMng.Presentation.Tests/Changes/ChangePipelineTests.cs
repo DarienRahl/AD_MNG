@@ -680,6 +680,8 @@ public class ChangePipelineTests
 
         public Task ShowPowerShellAsync() => inner.ShowPowerShellAsync();
 
+        public Task ShowCardOwnerAsync() => inner.ShowCardOwnerAsync();
+
         public Task ShowPowerShellGridAsync(Core.PowerShell.PowerShellGridTable table, Action? closed = null) => inner.ShowPowerShellGridAsync(table, closed);
 
         public Task ShowProblemReportAsync() => inner.ShowProblemReportAsync();

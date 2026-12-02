@@ -88,6 +88,8 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowPowerShellAsync() => Task.CompletedTask;
 
+    public Task ShowCardOwnerAsync() => Task.CompletedTask;
+
     public List<AdMng.Core.PowerShell.PowerShellGridTable> PowerShellGrids { get; } = [];
 
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null)

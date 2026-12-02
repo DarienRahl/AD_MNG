@@ -94,6 +94,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowPowerShellAsync() => Inner.ShowPowerShellAsync();
 
+    public Task ShowCardOwnerAsync() => Inner.ShowCardOwnerAsync();
+
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null) => Inner.ShowPowerShellGridAsync(table, closed);
 
     public Task ShowProblemReportAsync() => Inner.ShowProblemReportAsync();

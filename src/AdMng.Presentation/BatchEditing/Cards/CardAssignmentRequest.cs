@@ -15,6 +15,13 @@ public sealed record CardAssignmentRequest(IReadOnlyList<string> DistinguishedNa
     /// <summary>Selected objects of other kinds, left out of the walk.</summary>
     public int LeftOut { get; init; }
 
+    /// <summary>
+    /// <em>Assign a new card…</em> of <em>Find card owner</em> (docs/dev/phase3-card-lookup.md L9): <em>Also people who already
+    /// have a card</em> is on for this window only – without it the walk would skip the person (D3) – and the new card replaces
+    /// the old one (D10). The setting itself is not changed.
+    /// </summary>
+    public bool Reissue { get; init; }
+
     /// <summary>At least one person: the command is enabled only then (D1).</summary>
     public bool HasPeople => DistinguishedNames.Count > 0;
 
@@ -47,5 +54,5 @@ public sealed record CardAssignmentRequest(IReadOnlyList<string> DistinguishedNa
     }
 
     /// <summary>The counts only.</summary>
-    public override string ToString() => $"CardAssignmentRequest {{ People = {DistinguishedNames.Count}, LeftOut = {LeftOut} }}";
+    public override string ToString() => $"CardAssignmentRequest {{ People = {DistinguishedNames.Count}, LeftOut = {LeftOut}, Reissue = {Reissue} }}";
 }

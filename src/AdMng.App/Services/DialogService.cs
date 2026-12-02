@@ -295,6 +295,11 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return true;
     });
 
+    // ---- Find card owner (docs/dev/phase3-card-lookup.md L1, L2; modeless, one per connection window) ----
+    // The view model, its factory method and the shell's command exist (unit 3); the window, ToolWindows.ShowCardOwner and
+    // this method's body come with unit 4 of the note. Until then the command opens nothing.
+    public Task ShowCardOwnerAsync() => Task.CompletedTask;
+
     public async Task ShowPowerShellGridAsync(Core.PowerShell.PowerShellGridTable table, Action? closed = null)
     {
         ArgumentNullException.ThrowIfNull(table);

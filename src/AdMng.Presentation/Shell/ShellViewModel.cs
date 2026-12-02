@@ -79,7 +79,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         Comparison.IObjectComparisonLauncher? comparison = null,
         Correspondence.ICorrespondenceLauncher? correspondence = null,
         EventLogs.EventLogServices? eventLogs = null,
-        Func<Readiness.ReadinessDocumentViewModel>? readinessFactory = null)
+        Func<Readiness.ReadinessDocumentViewModel>? readinessFactory = null,
+        IObjectLocator? locator = null)
     {
         _lists = lists ?? throw new ArgumentNullException(nameof(lists));
         Tree = tree ?? throw new ArgumentNullException(nameof(tree));
@@ -114,6 +115,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         AttachGroupPolicy();
         AttachEventLogs();
         AttachPki();
+        AttachObjectLocator(locator);
         Sessions.SessionChanged += OnSessionChanged;
         Settings.Changed += OnSettingsChanged;
         Localizer.CultureChanged += OnCultureChanged;
@@ -558,6 +560,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         DetachGroupPolicy();
         DetachEventLogs();
         DetachPki();
+        DetachObjectLocator();
         _activities.PropertyChanged -= OnActivitiesChanged;
         _views.Changed -= OnViewsChanged;
         Sessions.SessionChanged -= OnSessionChanged;

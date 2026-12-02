@@ -1,0 +1,664 @@
+using System.Globalization;
+using System.Text.Json;
+using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Cards;
+using AdMng.Presentation.BatchEditing.Cards;
+using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Tests.Dialogs;
+using AdMng.Presentation.Tests.GroupPolicy;
+using AdMng.Testing;
+
+namespace AdMng.Presentation.Tests.BatchEditing.Cards;
+
+/// <summary>
+/// <em>Find card owner</em> (design note docs/dev/phase3-card-lookup.md L2–L14, section 8): a scanned or typed line is looked
+/// up on the window's current session, and the window shows the owners with their account state, the empty state with the
+/// thorough read, its history and its tones. Nothing of it reaches the settings or the status log.
+/// </summary>
+public class CardOwnerLookupViewModelTests
+{
+    private const string Card = "04A1B2C3";
+
+    // The decimal of C3 B2 A1 04 – the number many access systems print on the card (04 A1 B2 C3 reversed).
+    private const string PrintedNumber = "3283263748";
+
+    [Fact]
+    public async Task OneOwner_IsShown_WithTheReading_ThePills_AndTheAcceptedTone()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+
+        await w.ScanAsync(Card);
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Same(jan, w.Lookup.SelectedResult);
+        Assert.Equal("Jan Kowalski", jan.Name);
+        Assert.Equal("jan.kowalski", jan.Login);
+        Assert.Equal("jan.kowalski@contoso.test", jan.Upn);
+        Assert.Equal("IT", jan.Department);
+        Assert.Equal("Administrator systemów", jan.Title);
+        Assert.Equal("Contoso Sp. z o.o.", jan.Company);
+        Assert.Equal("contoso.test/Firma/Pracownicy/IT", jan.Path);
+        Assert.Equal("serialNumber = 3283263748 (decimal, reversed)", jan.CardLine);
+        Assert.Equal("Stored as Decimal, Reversed, without leading zeros", jan.StoredAsText);
+        Assert.Null(jan.OtherReadingNote);
+        Assert.False(jan.IsContact);
+        Assert.Equal([(StatusPillKind.Ok, "Enabled")], jan.Pills.Select(p => (p.Kind, p.Text)));
+        Assert.Equal([ScanTone.Accepted], w.Feedback.Tones);
+        Assert.Equal((PageStatusKind.Done, "Owner found"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+        Assert.Equal("Jan Kowalski – Enabled", w.Lookup.Announcement);
+        Assert.False(w.Lookup.IsEmpty);
+        Assert.Null(w.Lookup.SeveralOwnersNote);
+
+        var entry = Assert.Single(w.Lookup.History);
+        Assert.Equal((Card, "Jan Kowalski", false), (entry.Number, entry.OutcomeText, entry.IsTyped));
+    }
+
+    [Fact]
+    public async Task TheLookup_IsOneSearchOfPersons_OnTheCurrentSession_WithTheWalksAttributeAndTheLookupAttributes()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(settings: s => s.LookupAttributes = [FakeSchema.ULLegPracCsn]);
+
+        await w.ScanAsync(Card);
+
+        var search = Assert.Single(w.Searches).Search!;
+        Assert.StartsWith("(&(objectCategory=person)(|", search.Filter, StringComparison.Ordinal);
+        Assert.Contains($"({Attr.SerialNumber}={Card})", search.Filter, StringComparison.Ordinal);
+        Assert.Contains($"({FakeSchema.ULLegPracCsn}={Card})", search.Filter, StringComparison.Ordinal);
+        Assert.Equal(CardOwnerSearch.DefaultSizeLimit, search.SizeLimit);
+        Assert.DoesNotContain(Attr.ThumbnailPhoto, search.Attributes);
+        Assert.DoesNotContain(w.Session.Operations, o => o.IsWrite);
+        Assert.Equal("Attributes searched: serialNumber, uLLegPracCSN", w.Lookup.SearchedInText);
+    }
+
+    [Fact]
+    public async Task SeveralOwners_AreShownSortedByName_UnderTheAttentionNote()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.LukaszWisniewski, Attr.SerialNumber, "04:a1:b2:c3");
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+        });
+
+        await w.ScanAsync(Card);
+
+        Assert.Equal(["Jan Kowalski", "Łukasz Wiśniewski"], w.Lookup.Results.Select(r => r.Name));
+        Assert.Same(w.Lookup.Results[0], w.Lookup.SelectedResult);
+        Assert.Equal("This card is assigned to 2 people – a card should have one owner. Check which of them holds it", w.Lookup.SeveralOwnersNote);
+        Assert.Equal((PageStatusKind.Attention, "Number of owners found: 2"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+        Assert.Equal([ScanTone.Attention], w.Feedback.Tones);
+        Assert.Equal("Owners: 2", Assert.Single(w.Lookup.History).OutcomeText);
+    }
+
+    [Fact]
+    public async Task NoOwner_ShowsTheEmptyState_WhatWasSearched_AndTheThoroughReadFindsAWidthTheQuickSearchLacks()
+    {
+        // 12 digits: a fixed width the quick search does not try (the card settings' output is hex).
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+            CardOwnerLookupHarness.Cards(h, h.Company.MalgorzataWojcik, Attr.SerialNumber, "000077705923"));
+
+        await w.ScanAsync("77705923");
+
+        Assert.Empty(w.Lookup.Results);
+        Assert.True(w.Lookup.IsEmpty);
+        Assert.Equal("No one in contoso.test has this card in serialNumber", w.Lookup.EmptyText);
+        Assert.Equal("77 70 59 23 read as hex, 04 A1 B2 C3 read as decimal", w.Lookup.SearchedNumbersText);
+        Assert.StartsWith("Attributes searched: serialNumber", w.Lookup.SearchedInText, StringComparison.Ordinal);
+        Assert.Matches("^[0-9]+ forms: hex with and without separators", w.Lookup.SearchedFormsText);
+        Assert.Equal((PageStatusKind.Done, "No owner"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+        Assert.Equal([ScanTone.Rejected], w.Feedback.Tones);
+        Assert.Equal("No owner", Assert.Single(w.Lookup.History).OutcomeText);
+
+        var seen = new StatusRecorder(w.Lookup.Status);
+        Assert.True(w.Lookup.SearchEveryValueCommand.CanExecute(null));
+        await w.Lookup.SearchEveryValueCommand.ExecuteAsync(null);
+        await w.WaitAsync();
+
+        Assert.Contains(seen.Plain, s => s.Kind == PageStatusKind.Working && s.Message.StartsWith("Reading the stored cards (serialNumber) – ", StringComparison.Ordinal));
+        var malgorzata = Assert.Single(w.Lookup.Results);
+        Assert.Equal("Małgorzata Wójcik", malgorzata.Name);
+        Assert.Equal("Found in a format the quick search does not try – stored as 000077705923", malgorzata.ThoroughNote);
+        Assert.False(w.Lookup.IsEmpty);
+        Assert.Equal((PageStatusKind.Done, "Owner found"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+    }
+
+    [Fact]
+    public async Task AnAttributeTheSchemaLacks_IsSaid_AndNothingFallsBack()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(settings: s => s.Attribute = "badgeOfAnotherDomain");
+
+        await w.ScanAsync(Card);
+
+        Assert.Empty(w.Searches);
+        Assert.True(w.Lookup.IsEmpty);
+        Assert.Equal(["badgeOfAnotherDomain is not in the schema of contoso.test – choose the card attribute in Settings"], w.Lookup.AttributeNotes);
+        Assert.False(w.Lookup.SearchEveryValueCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ALineThatIsNoCardNumber_IsRejected_WithoutASearch()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync();
+
+        await w.ScanAsync("JAN-KOWALSKI");
+
+        Assert.Empty(w.Searches);
+        Assert.Equal("This is not a card number – it has characters other than digits, A–F and separators", w.Lookup.Note!.Text);
+        Assert.Equal(CardNoteKind.Error, w.Lookup.Note.Kind);
+        Assert.Equal([ScanTone.Rejected], w.Feedback.Tones);
+        Assert.Equal("Not a card number", Assert.Single(w.Lookup.History).OutcomeText);
+        Assert.Empty(w.Lookup.Results);
+        Assert.False(w.Lookup.IsEmpty);
+    }
+
+    [Fact]
+    public async Task TheLatestLineWins_AnOlderLookupThatEndsLaterShowsNothing()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            CardOwnerLookupHarness.Cards(h, h.Company.LukaszWisniewski, Attr.SerialNumber, "0A0B0C0D");
+        });
+        using var held = new HeldDirectoryCall(w.Session, o => o.Kind == FakeOperationKind.Search);
+
+        w.Lookup.SubmitLine(Card, CardWalkHarness.ScanTiming(Card));
+        var first = w.Lookup.Lookup;
+        await held.Reached.WaitAsync(CardOwnerLookupHarness.Limit, TestContext.Current.CancellationToken);
+        await w.ScanAsync("0A0B0C0D");
+        held.Release();
+        await first.WaitAsync(CardOwnerLookupHarness.Limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Łukasz Wiśniewski", Assert.Single(w.Lookup.Results).Name);
+        Assert.Equal("0A0B0C0D", Assert.Single(w.Lookup.History).Number);
+        Assert.Equal((PageStatusKind.Done, "Owner found"), (w.Lookup.Status.Current.Kind, w.Lookup.Status.Current.Message));
+    }
+
+    [Fact]
+    public async Task TheSameLineAgain_Within1Point5Seconds_IsDroppedQuietly_AndLaterLookedUpAgain()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+
+        w.Harness.Time.Advance(TimeSpan.FromMilliseconds(1_000));
+        await w.ScanAsync(Card);
+        w.Harness.Time.Advance(TimeSpan.FromMilliseconds(1_000));
+        await w.ScanAsync(Card);
+
+        Assert.Single(w.Searches);
+        Assert.Single(w.Lookup.History);
+        Assert.Equal([ScanTone.Accepted], w.Feedback.Tones);
+
+        w.Harness.Time.Advance(TimeSpan.FromMilliseconds(1_600));
+        await w.ScanAsync(Card);
+
+        Assert.Equal(2, w.Searches.Count);
+        Assert.Equal(2, w.Lookup.History.Count);
+    }
+
+    [Fact]
+    public async Task ATypedLine_IsLookedUpTheSameWay_AndMarkedTypedByHand()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+
+        await w.TypeAsync(PrintedNumber);
+
+        Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
+        var entry = Assert.Single(w.Lookup.History);
+        Assert.True(entry.IsTyped);
+        Assert.Equal("Typed by hand", entry.TypedText);
+        Assert.Equal([ScanTone.Accepted], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task FindWithTheBoxText_IsATypedLine()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+
+        Assert.True(w.Lookup.FindCommand.CanExecute(Card));
+        w.Lookup.FindCommand.Execute(Card);
+        await w.WaitAsync();
+
+        Assert.True(Assert.Single(w.Lookup.History).IsTyped);
+        Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
+    }
+
+    [Fact]
+    public async Task AfterTheSessionEnded_TheResultsStay_ReadingActionsAreOff_AndANewLineIsPaused()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+
+        await w.Harness.Sessions.DisconnectAsync();
+        w.Session.ClearOperations();
+        await w.ScanAsync("0A0B0C0D");
+
+        Assert.Same(jan, Assert.Single(w.Lookup.Results));
+        Assert.Empty(w.Session.Operations);
+        Assert.Equal("Paused – the session of this window ended", w.Lookup.Note!.Text);
+        Assert.Equal("Paused – the session of this window ended", w.Lookup.ReadyText);
+        Assert.Equal(ScanTone.Rejected, w.Feedback.Tones[^1]);
+        Assert.False(w.Lookup.OpenPropertiesCommand.CanExecute(jan));
+        Assert.False(w.Lookup.ShowInTreeCommand.CanExecute(jan));
+        Assert.False(w.Lookup.AssignNewCardCommand.CanExecute(jan));
+        Assert.False(w.Lookup.LookUpAgainCommand.CanExecute(null));
+        Assert.True(w.Lookup.CopyNameCommand.CanExecute(jan));
+    }
+
+    [Fact]
+    public async Task TheHistory_KeepsTheLast20_NewestFirst_ClearEmptiesIt_AndLookUpAgainIsFresh()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        for (var i = 0; i < 21; i++)
+        {
+            await w.ScanAsync((0x0A000000 + i).ToString("X8", CultureInfo.InvariantCulture));
+        }
+
+        Assert.Equal(20, w.Lookup.History.Count);
+        Assert.Equal("0A000014", w.Lookup.History[0].Number);
+        Assert.Equal("0A000001", w.Lookup.History[^1].Number);
+
+        await w.ScanAsync(Card);
+        var before = w.Searches.Count;
+        w.Lookup.LookUpAgainCommand.Execute(w.Lookup.History[0]);
+        await w.WaitAsync();
+
+        Assert.Equal(before + 1, w.Searches.Count);
+        Assert.Equal("Jan Kowalski", w.Lookup.History[0].OutcomeText);
+        Assert.Equal(Card, w.Lookup.History[1].Number);
+
+        w.Lookup.ClearHistoryCommand.Execute(null);
+        Assert.Empty(w.Lookup.History);
+    }
+
+    [Fact]
+    public async Task Photos_AreReadPerHitAfterTheSearch_OnlyWithShowPhotos()
+    {
+        var photo = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3 };
+        void Seed(B2Harness h)
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            h.Session.SetValues(h.Company.JanKowalski, Attr.ThumbnailPhoto, photo);
+        }
+
+        using (var w = await CardOwnerLookupHarness.CreateAsync(seed: Seed))
+        {
+            await w.ScanAsync(Card);
+
+            Assert.Equal(photo, Assert.Single(w.Lookup.Results).Photo);
+            Assert.Contains(w.Session.Operations, o => o.Kind == FakeOperationKind.Get && o.Attributes.Contains(Attr.ThumbnailPhoto));
+        }
+
+        using (var w = await CardOwnerLookupHarness.CreateAsync(seed: Seed, settings: s => s.ShowPhotos = false))
+        {
+            await w.ScanAsync(Card);
+
+            Assert.Null(Assert.Single(w.Lookup.Results).Photo);
+            Assert.DoesNotContain(w.Session.Operations, o => o.Attributes.Contains(Attr.ThumbnailPhoto));
+        }
+    }
+
+    [Fact]
+    public async Task ShowInTheTree_AsksTheLocatorOfTheConnection()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        var requested = new List<string>();
+        w.Locator.Requested += (_, dn) => requested.Add(dn);
+        await w.ScanAsync(Card);
+
+        Assert.True(w.Lookup.ShowInTreeCommand.CanExecute(null));
+        w.Lookup.ShowInTreeCommand.Execute(null);
+
+        Assert.Equal([w.Company.JanKowalski], requested);
+    }
+
+    [Fact]
+    public async Task OpenProperties_ActsOnTheSelectedResult_TheFirstAfterALookup()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            CardOwnerLookupHarness.Cards(h, h.Company.LukaszWisniewski, Attr.SerialNumber, Card);
+        });
+        await w.ScanAsync(Card);
+
+        await w.Lookup.OpenPropertiesCommand.ExecuteAsync(null);
+        w.Lookup.SelectedResult = w.Lookup.Results[1];
+        await w.Lookup.OpenPropertiesCommand.ExecuteAsync(null);
+        await w.Lookup.OpenPropertiesCommand.ExecuteAsync(w.Lookup.Results[0]);
+
+        Assert.Equal([w.Company.JanKowalski, w.Company.LukaszWisniewski, w.Company.JanKowalski], w.Harness.Dialogs.PropertiesShown);
+    }
+
+    [Fact]
+    public async Task Copy_PutsTheNameTheLoginTheDnOrTheStoredValueOnTheClipboard()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+        await w.ScanAsync(Card);
+
+        w.Lookup.CopyNameCommand.Execute(null);
+        Assert.Equal("Jan Kowalski", w.Harness.Clipboard.Text);
+        w.Lookup.CopyLoginCommand.Execute(null);
+        Assert.Equal("jan.kowalski", w.Harness.Clipboard.Text);
+        w.Lookup.CopyDnCommand.Execute(null);
+        Assert.Equal(w.Company.JanKowalski, w.Harness.Clipboard.Text);
+        w.Lookup.CopyCardValueCommand.Execute(null);
+        Assert.Equal(PrintedNumber, w.Harness.Clipboard.Text);
+    }
+
+    [Fact]
+    public async Task AContact_IsFound_WithItsPill_AndCannotGetACard()
+    {
+        string? contact = null;
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            contact = h.Builder.AddContact("Zofia", "Kontaktowa", h.Company.ItOu);
+            CardOwnerLookupHarness.Cards(h, contact, Attr.SerialNumber, Card);
+        });
+
+        await w.ScanAsync(Card);
+
+        var zofia = Assert.Single(w.Lookup.Results);
+        Assert.Equal(contact, zofia.DistinguishedName);
+        Assert.True(zofia.IsContact);
+        Assert.Equal([(StatusPillKind.Info, "Contact – no account")], zofia.Pills.Select(p => (p.Kind, p.Text)));
+        Assert.False(w.Lookup.AssignNewCardCommand.CanExecute(zofia));
+        Assert.Equal("Cards are assigned to user accounts only", zofia.ReissueDisabledReason);
+        Assert.Equal([ScanTone.Attention], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task ADisabledOwner_GetsTheAttentionTone_AndItsPill()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.ZbigniewKazmierczak, Attr.SerialNumber, Card));
+
+        await w.ScanAsync(Card);
+
+        var zbigniew = Assert.Single(w.Lookup.Results);
+        Assert.Contains((StatusPillKind.Error, "Disabled"), zbigniew.Pills.Select(p => (p.Kind, p.Text)));
+        Assert.DoesNotContain(zbigniew.Pills, p => p.Text == "Enabled");
+        Assert.Equal([ScanTone.Attention], w.Feedback.Tones);
+        Assert.Equal("Zbigniew Kaźmierczak – Disabled", w.Lookup.Announcement);
+    }
+
+    [Fact]
+    public async Task AnAccountThatExpiresWithin30Days_GetsTheExpiresPill()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            var expires = h.Time.GetUtcNow().AddDays(10);
+            h.Session.SetValues(h.Company.JanKowalski, Attr.AccountExpires, AdConvert.ToFileTime(expires).ToString(CultureInfo.InvariantCulture));
+        });
+
+        await w.ScanAsync(Card);
+
+        var pills = Assert.Single(w.Lookup.Results).Pills;
+        Assert.Contains(pills, p => p.Kind == StatusPillKind.Attention && p.Text.StartsWith("Account expires ", StringComparison.Ordinal));
+        Assert.Contains(pills, p => p.Kind == StatusPillKind.Ok && p.Text == "Enabled");
+    }
+
+    [Fact]
+    public async Task AssignANewCard_IsOnForAHitInTheWalksAttribute_AndAsksForAReissueWindow()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+
+        Assert.True(w.Lookup.AssignNewCardCommand.CanExecute(jan));
+        Assert.Null(jan.ReissueDisabledReason);
+        await w.Lookup.AssignNewCardCommand.ExecuteAsync(jan);
+
+        var request = Assert.Single(w.Harness.Dialogs.BatchEditorRequests);
+        var cards = Assert.IsType<CardAssignmentRequest>(request.Cards);
+        Assert.Equal([w.Company.JanKowalski], cards.DistinguishedNames);
+        Assert.True(cards.Reissue);
+        Assert.False(w.Settings.IncludePeopleWithCard);
+    }
+
+    [Fact]
+    public async Task AssignANewCard_IsOffForAHitInAnAlsoLookInAttribute_WithTheReason()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(
+            settings: s => s.LookupAttributes = [FakeSchema.ULLegPracCsn],
+            seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, FakeSchema.ULLegPracCsn, Card));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+
+        Assert.False(w.Lookup.AssignNewCardCommand.CanExecute(jan));
+        Assert.Equal(
+            "The card was found in uLLegPracCSN; Assign cards writes serialNumber – the old card would stay in uLLegPracCSN",
+            jan.ReissueDisabledReason);
+        await w.Lookup.AssignNewCardCommand.ExecuteAsync(jan);
+        Assert.Empty(w.Harness.Dialogs.BatchEditorRequests);
+
+        // The owner makes uLLegPracCSN the walk's attribute in another window: the hit is now in the attribute it writes.
+        await w.Harness.Settings.UpdateAsync(s => s.CardAssignment.Attribute = FakeSchema.ULLegPracCsn, TestContext.Current.CancellationToken);
+        Assert.True(w.Lookup.AssignNewCardCommand.CanExecute(jan));
+        Assert.Null(jan.ReissueDisabledReason);
+    }
+
+    [Fact]
+    public async Task UseThisFormat_FromAScanMatchedInTheReadersEncoding_SavesTheOutputAndTheConfirmedCopy()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+
+        Assert.True(jan.CanUseFormat);
+        Assert.True(w.Lookup.UseThisFormatCommand.CanExecute(jan));
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(jan);
+
+        Assert.Equal((CardOutputEncoding.Decimal, CardByteOrder.Reversed, CardDecimalPadding.None),
+            (w.Settings.Format.OutputEncoding, w.Settings.Format.ByteOrder, w.Settings.Format.Padding));
+        Assert.False(w.Settings.NeedsCheck());
+        Assert.Null(w.Lookup.FormatNote);
+        Assert.False(jan.CanUseFormat);
+    }
+
+    [Fact]
+    public async Task UseThisFormat_FromATypedLine_SavesTheOutputOnly_SoTheNextWalkChecksTheReader()
+    {
+        // The owner types 3283263748, printed on the card: the decimal of C3 B2 A1 04, stored as such.
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber));
+        await w.TypeAsync(PrintedNumber);
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Equal("Stored as Decimal, As read, without leading zeros", jan.StoredAsText);
+
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(jan);
+
+        Assert.Equal((CardOutputEncoding.Decimal, CardByteOrder.AsRead), (w.Settings.Format.OutputEncoding, w.Settings.Format.ByteOrder));
+        Assert.True(w.Settings.NeedsCheck());
+        Assert.Equal(CardOutputEncoding.HexUpper, w.Settings.Confirmed!.OutputEncoding);
+        Assert.Equal("This number was typed – the next card walk starts with a check scan to confirm the reader", w.Lookup.FormatNote);
+    }
+
+    [Fact]
+    public async Task AHitOnlyThroughTheOtherReading_OffersNoFormat_AndGetsTheAttentionTone()
+    {
+        // The reader is set to hex and sends 77705923 – the decimal of 04 A1 B2 C3, which Jan holds.
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+
+        await w.ScanAsync("77705923");
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Equal("Matches only if the number is read as decimal – check the reader settings", jan.OtherReadingNote);
+        Assert.False(jan.CanUseFormat);
+        Assert.False(w.Lookup.UseThisFormatCommand.CanExecute(jan));
+        Assert.Equal([ScanTone.Attention], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task UseThisFormat_IsNotOfferedForAHitInAnotherAttribute()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(
+            settings: s => s.LookupAttributes = [FakeSchema.ULLegPracCsn],
+            seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, FakeSchema.ULLegPracCsn, PrintedNumber));
+
+        await w.ScanAsync(Card);
+
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.Equal("Stored as Decimal, Reversed, without leading zeros", jan.StoredAsText);
+        Assert.False(jan.CanUseFormat);
+    }
+
+    [Fact]
+    public async Task ASettingsChangeOfAnotherWindow_IsUsedByTheNextLookup_AndRebuildsTheIdleStatus()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, FakeSchema.ULLegPracCsn, Card));
+        Assert.Equal("Looking up cards in serialNumber (contoso.test)", w.Lookup.Status.Current.Message);
+        Assert.Equal(KeyboardLineClassifier.DefaultScanGap, w.Lookup.Classifier.ScanGap);
+
+        await w.Harness.Settings.UpdateAsync(s =>
+        {
+            s.CardAssignment.Attribute = FakeSchema.ULLegPracCsn;
+            s.CardAssignment.LookupAttributes = [Attr.EmployeeNumber];
+            s.CardAssignment.Format.Prefix = "x";
+            s.CardAssignment.ScanGap = 80;
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Looking up cards in uLLegPracCSN, employeeNumber (contoso.test)", w.Lookup.Status.Current.Message);
+        Assert.Equal(80, w.Lookup.Classifier.ScanGap);
+        await w.ScanAsync("x" + Card);
+
+        Assert.Equal("Jan Kowalski", Assert.Single(w.Lookup.Results).Name);
+        Assert.Equal(Card, Assert.Single(w.Lookup.History).Number);
+    }
+
+    [Fact]
+    public async Task TheTexts_ArePolish_InAPolishWindow()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(CultureInfo.GetCultureInfo("pl-PL"), seed: h =>
+            CardOwnerLookupHarness.Cards(h, h.Company.ZbigniewKazmierczak, Attr.SerialNumber, Card));
+        Assert.Equal("Wyszukiwanie właściciela karty", w.Lookup.WindowTitle);
+        Assert.Equal("Karty są wyszukiwane w atrybucie serialNumber (domena contoso.test)", w.Lookup.Status.Current.Message);
+        Assert.Equal("Gotowy – zeskanuj kartę", w.Lookup.ReadyText);
+
+        await w.TypeAsync(Card);
+
+        var zbigniew = Assert.Single(w.Lookup.Results);
+        Assert.Equal("serialNumber = 04A1B2C3 (szesnastkowo)", zbigniew.CardLine);
+        Assert.Contains((StatusPillKind.Error, "Wyłączone"), zbigniew.Pills.Select(p => (p.Kind, p.Text)));
+        Assert.Equal("Wpisano ręcznie", Assert.Single(w.Lookup.History).TypedText);
+
+        await w.TypeAsync("0A0B0C0D");
+        Assert.Equal("Nikt w domenie contoso.test nie ma tej karty w atrybucie serialNumber", w.Lookup.EmptyText);
+        Assert.Equal("Brak właściciela", w.Lookup.History[0].OutcomeText);
+    }
+
+    [Fact]
+    public async Task AStrayScanAndAMissingLineEnd_AreSaidInTheNote_WithTheAttentionTone()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync();
+
+        w.Lookup.ReportStrayScan("Properties – Jan Kowalski", CardStrayOutcome.Restored);
+        Assert.Equal("A card was read into “Properties – Jan Kowalski” and was not used. The field was restored", w.Lookup.Note!.Text);
+
+        w.Lookup.ReportNoLineEnd();
+        Assert.Equal("The reader sends no line end", w.Lookup.Note!.Text);
+        var action = Assert.Single(w.Lookup.Note.Actions);
+        action.Command.Execute(action.Parameter);
+        await B2Harness.WaitUntilAsync(() => w.Settings.Format.EndLinesAfterPause);
+        Assert.True(w.Lookup.EndLinesAfterPause);
+        Assert.Equal([ScanTone.Attention, ScanTone.Attention], w.Feedback.Tones);
+    }
+
+    [Fact]
+    public async Task TheReadyNote_FollowsTheKeyboardAndCarriesTheGuardNote()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync();
+
+        Assert.True(w.Lookup.TakesLines);
+        Assert.Equal("Ready – scan a card", w.Lookup.ReadyText);
+        Assert.Equal(
+            "While this window is open, very fast typing ending with Enter in other windows of the program is stopped",
+            w.Lookup.GuardNote);
+        w.Lookup.HasKeyboard = false;
+        Assert.Equal("Paused – this window does not have the keyboard", w.Lookup.ReadyText);
+        Assert.Null(((ICardScanTarget)w.Lookup).UndoCommand);
+    }
+
+    [Fact]
+    public async Task NothingOfALookup_ReachesTheSettingsOrTheStatusLog()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, PrintedNumber);
+            CardOwnerLookupHarness.Cards(h, h.Company.LukaszWisniewski, Attr.SerialNumber, "0A0B0C0D");
+            CardOwnerLookupHarness.Cards(h, h.Company.MalgorzataWojcik, Attr.SerialNumber, "0A:0B:0C:0D");
+        });
+        var logs = new List<string>();
+        w.Lookup.Status.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PageStatusHolder.Current))
+            {
+                logs.Add(w.Lookup.Status.Current.Log.ToString());
+            }
+        };
+
+        await w.ScanAsync(Card);
+        await w.Lookup.UseThisFormatCommand.ExecuteAsync(null);
+        await w.TypeAsync("0A0B0C0D");
+        await w.ScanAsync("1122334455");
+        await w.Lookup.SearchEveryValueCommand.ExecuteAsync(null);
+        await w.ScanAsync("ZZZ");
+
+        Assert.NotEmpty(logs);
+        var settings = JsonSerializer.Serialize(w.Harness.Settings.Current);
+        foreach (var value in new[] { Card, PrintedNumber, "0A0B0C0D", "1122334455", "ZZZ", "Jan", "Kowalski", "Łukasz", "Małgorzata", "contoso" })
+        {
+            Assert.DoesNotContain(logs, l => l.Contains(value, StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(value, settings, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task ToString_NamesCountsOnly()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+
+        var texts = new[]
+        {
+            w.Lookup.ToString(),
+            w.Lookup.Results[0].ToString(),
+            w.Lookup.Results[0].Pills[0].ToString(),
+            w.Lookup.History[0].ToString(),
+        };
+
+        Assert.Equal("CardOwnerLookupViewModel { Results = 1, History = 1 }", texts[0]);
+        foreach (var text in texts)
+        {
+            Assert.DoesNotContain(Card, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Kowalski", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Enabled", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Dispose_DropsTheResultsAndTheHistory()
+    {
+        var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+
+        w.Dispose();
+
+        Assert.Empty(w.Lookup.Results);
+        Assert.Empty(w.Lookup.History);
+        Assert.Null(w.Lookup.SelectedResult);
+        Assert.False(w.Lookup.TakesLines);
+        w.Lookup.SubmitLine(Card, CardWalkHarness.ScanTiming(Card));
+        Assert.Single(w.Searches);
+    }
+
+    [Fact]
+    public async Task TheFactory_CreatesTheLookup()
+    {
+        var harness = await B2Harness.CreateAsync(cardsSchema: true);
+
+        using var lookup = harness.Factory.CreateCardOwnerLookup();
+
+        Assert.Equal("Find card owner", lookup.WindowTitle);
+        Assert.True(lookup.TakesLines);
+    }
+}

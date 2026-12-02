@@ -393,15 +393,20 @@ public sealed partial class CardCheckScanViewModel : ObservableObject
     }
 
     /// <summary>"Hex, Decimal, Reversed, without leading zeros".</summary>
-    private static string Name(ILocalizer localizer, CardInputFormat input, CardOutputFormat output)
-    {
-        var parts = new List<string>();
-        if (output.Encoding != CardOutputEncoding.AsSent)
-        {
-            parts.Add(localizer[CardWalkText.InputKey(input.Encoding)]);
-        }
+    private static string Name(ILocalizer localizer, CardInputFormat input, CardOutputFormat output) =>
+        output.Encoding == CardOutputEncoding.AsSent
+            ? OutputName(localizer, output)
+            : $"{localizer[CardWalkText.InputKey(input.Encoding)]}, {OutputName(localizer, output)}";
 
-        parts.Add(localizer[CardWalkText.OutputKey(output.Encoding)]);
+    /// <summary>
+    /// The name of an output format alone, "Decimal, Reversed, without leading zeros" – how a stored card was written
+    /// (<em>Find card owner</em>: <em>Stored as …</em>, docs/dev/phase3-card-lookup.md T7).
+    /// </summary>
+    internal static string OutputName(ILocalizer localizer, CardOutputFormat output)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+        ArgumentNullException.ThrowIfNull(output);
+        var parts = new List<string> { localizer[CardWalkText.OutputKey(output.Encoding)] };
         if (output.Encoding != CardOutputEncoding.AsSent)
         {
             parts.Add(localizer[CardWalkText.ByteOrderKey(output.ByteOrder)]);
