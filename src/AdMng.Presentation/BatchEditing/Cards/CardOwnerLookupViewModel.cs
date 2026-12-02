@@ -801,11 +801,17 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
         OnPropertyChanged(nameof(FormatNote));
     }
 
-    private bool CanUseFormat(CardOwnerResultViewModel? result) => !IsDisposed && Target(result) is { CanUseFormat: true };
+    private bool CanUseFormat(CardOwnerResultViewModel? result) => Acts && Target(result) is { CanUseFormat: true };
 
     private CardOwnerResultViewModel? Target(CardOwnerResultViewModel? result) => result ?? SelectedResult;
 
-    private bool HasTarget(CardOwnerResultViewModel? result) => !IsDisposed && Target(result) is not null;
+    private bool HasTarget(CardOwnerResultViewModel? result) => Acts && Target(result) is not null;
+
+    /// <summary>
+    /// The actions of a result card can run: not while the settings pane lies over the window - its Alt+Enter is a key binding of
+    /// the whole window, which the disabled lookup under the pane does not stop.
+    /// </summary>
+    private bool Acts => !IsDisposed && !IsSettingsOpen;
 
     /// <summary>An action that reads: the result was found on the session that is still the connection's (rule 4, L13).</summary>
     private bool CanRead(CardOwnerResultViewModel? result) =>

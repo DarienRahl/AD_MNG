@@ -123,6 +123,42 @@ public class CardOwnerLookupSettingsTests
         Assert.Equal(Card, w.Lookup.SettingsPane!.LivePreview!.RawText);
     }
 
+    /// <summary>
+    /// While the pane is open the actions of a result card are off: the window's Alt+Enter is a key binding of the whole window,
+    /// which the disabled lookup panel under the pane does not stop - it must not open the property sheet of a card behind the pane.
+    /// </summary>
+    [Fact]
+    public async Task TheActionsOfAResultCard_AreOff_WhileThePaneIsOpen()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
+        await w.ScanAsync(Card);
+        var jan = Assert.Single(w.Lookup.Results);
+        Assert.True(w.Lookup.OpenPropertiesCommand.CanExecute(null));
+        Assert.True(w.Lookup.ShowInTreeCommand.CanExecute(jan));
+        Assert.True(w.Lookup.CopyNameCommand.CanExecute(jan));
+        Assert.True(w.Lookup.AssignNewCardCommand.CanExecute(jan));
+
+        w.Lookup.OpenSettingsCommand.Execute(null);
+
+        Assert.False(w.Lookup.OpenPropertiesCommand.CanExecute(null));
+        Assert.False(w.Lookup.OpenPropertiesCommand.CanExecute(jan));
+        Assert.False(w.Lookup.ShowInTreeCommand.CanExecute(jan));
+        Assert.False(w.Lookup.CopyNameCommand.CanExecute(jan));
+        Assert.False(w.Lookup.CopyLoginCommand.CanExecute(jan));
+        Assert.False(w.Lookup.CopyDnCommand.CanExecute(jan));
+        Assert.False(w.Lookup.CopyCardValueCommand.CanExecute(jan));
+        Assert.False(w.Lookup.AssignNewCardCommand.CanExecute(jan));
+        Assert.False(w.Lookup.UseThisFormatCommand.CanExecute(jan));
+        await w.Lookup.OpenPropertiesCommand.ExecuteAsync(null);
+        Assert.Empty(w.Harness.Dialogs.PropertiesShown);
+
+        w.Lookup.CancelSettingsCommand.Execute(null);
+
+        Assert.True(w.Lookup.OpenPropertiesCommand.CanExecute(null));
+        await w.Lookup.OpenPropertiesCommand.ExecuteAsync(null);
+        Assert.Equal([w.Company.JanKowalski], w.Harness.Dialogs.PropertiesShown);
+    }
+
     [Fact]
     public async Task TheSettingsCannotBeOpened_WithoutASession()
     {
