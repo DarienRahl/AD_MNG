@@ -1,0 +1,905 @@
+# Rename to Sternik AD – scope note
+
+Status: **design for the owner** (2026-12-02), written after release 0.17.0. Nothing is renamed yet. The owner chose the
+product name **Sternik AD** for the desktop program (today "AD Manager") on 2026-12-02 and checked it on the web for
+conflicts; it is also the name of the future Microsoft Store listing ([microsoft-store.md](microsoft-store.md), D25). The
+Linux service (today "AdMng Watchdog") becomes **Sternik Watchdog** unless the owner picks another name (RN-Q1).
+
+This note scopes the rename: where the old names are seen today (section 1), what changes and what stays (section 2),
+the units of work and how each is checked (section 3), the risks (section 4) and the questions for the owner (section 5).
+Decision ids are `RN-D…`, units `RN-U…`, risks `RN-R…`, questions `RN-Q…` (RN = rename; the plain letters are taken by
+the roadmap tracks and stages).
+
+**Principle.** Change what users and readers *see*; keep every *identifier* that installations, files, scripts, rules
+and links depend on – unless there is a strong reason. Identifiers that stay: the namespaces and project names
+`AdMng.*`, `AdMng.exe`, the settings folder `%APPDATA%\AdMng` and its file names, the export formats, the Debian packages
+`admng-watchdog` / `admng-openwec` and their configuration files, system users, systemd unit names, the service account
+`ADMNG-WD$`, the API routes and `X-AdMng-*` headers, the repository name `AD_MNG`, past release notes
+`docs/releases/v*.md` and the ADR history. The full list is RN-D4.
+
+**Coordination with the other notes.**
+
+- [microsoft-store.md](microsoft-store.md) owns the MSIX identity, publisher, package file name, Store listing text and
+  Store logos, and where the Store edition keeps its settings (its D14: the AppData behaviour under MSIX is measured in
+  its unit M3 before anything is promised). It already uses the display name of RN-D1 (its D25) and keeps the `AdMng-`
+  file names (RN-D7). Its D29 makes a title without "Active Directory Users and Computers" a precondition of the first
+  submission – RN-D5 delivers it. Its listing copyright *© 2025–2026 AD_MNG contributors* follows RN-D6 / RN-Q4.
+- [v5-settings.md](v5-settings.md) (settings renewal) keeps the folder `%APPDATA%\AdMng` (RN-D4). Two of its planned
+  texts touch the rename: the Watchdog card's line *The AdMng Watchdog service this computer talks to.* / *Usługa AdMng
+  Watchdog, z którą łączy się ten komputer.* (its 4.10) is written with "Sternik Watchdog" if it is built after RN-U1,
+  and the guard of RN-U10 catches it otherwise; its export format marker `AdMng.Settings` is an identifier (stays), and
+  its default file name `AdMng-settings-<date>.json` follows the file name rule of RN-D7.
+- [phase3-card-lookup.md](phase3-card-lookup.md) adds strings; they follow the naming rule once RN-U1 is in
+  `CLAUDE.md`.
+
+## 1. Inventory of the old names
+
+Counted on commit `2645bc25` (branch `claude/active-directory-manager-w9v9i8`, 0.17.0 published) with the commands of
+1.16. The counts outside history are the same as on `00d79a1d`; history grew by the three design notes written since.
+
+Three kinds of finds, counted separately because a line-based search sees only the first:
+
+- **Lines** that hold, on one line, `AD Manager` (and the Polish forms *AD Managera, AD Managerze, AD Managerem,
+  AD Managerowi*), `AdMng Watchdog`, `AD Watchdog`, `AD_MNG:` (the program named by the repository name in notifications)
+  or the user agent token `ADManager"`.
+- **Wrapped** names: the two words split by a line break, often with a comment or quote marker in between
+  (`AdMng` / `/// Watchdog`, `AdMng` / `> Watchdog`). 27 in 15 files outside history.
+- **`AD_MNG` used as the program's name** in running text ("the Watchdog tab in AD_MNG"), as opposed to the repository
+  (`github.com/DarienRahl/AD_MNG`, "AD_MNG contributors", "the AD_MNG repository") or lab identifiers.
+
+Not counted: identifiers (`AdMng.exe`, `admng-watchdog`, `AdMng-Watchdog-Admins`, `X-AdMng-*`, the GPO names
+`AdMng - WEF` …) and "ManageEngine ADManager Plus" (a competitor in `docs/RESEARCH.md` and ADR-0004).
+
+### 1.1 Totals by place
+
+| Place | Lines | Files | Wrapped | `AD_MNG` as name | Treatment (section 2) |
+|---|---:|---:|---:|---:|---|
+| `Strings.resx` + `Strings.pl.resx` (desktop UI) | 162 | 2 | – | – | change (81 keys per language) |
+| `CommandStrings*.resx` (PowerShell commands) | 4 | 2 | – | – | change |
+| `NotificationStrings*.resx` (Watchdog mail and Teams) | 14 | 2 | – | (in the lines) | change |
+| `src/**/*.cs` – code strings that reach a user or a file | 54 | 29 | – | – | change |
+| `src/**/*.cs` – SQL comments of the applied migrations `Migration0001`–`0007` | 7 | 7 | – | – | keep (history, N4 of the review) |
+| `src/**/*.cs` – comments and XML docs (incl. one trailing comment, `SmtpSettings.cs:35`) | 137 | 93 | 2 | 5 | sweep (RN-U11) |
+| other `src` files (XAML and csproj comments, help XML, Windows deploy scripts, `appsettings.json`) | 22 | 12 | – | 1 | help XML changes; comments in RN-U11; Windows 0.2.0 leftovers stay |
+| `tests/**` | 179 | 87 | 1 | 6 | assertions follow; sample data of stored configuration stays |
+| `README.md` + `README.pl.md` | 217 | 2 | 12 | 16 | change, with transition lines |
+| user guides `docs/*.md` (Polish) | 207 | 14 | 5 | 13 | change; `RESEARCH.md` stays (RN-D13) |
+| user guides `docs/en/*.md` (English) | 208 | 14 | 5 | 13 | change; `RESEARCH.md` stays |
+| `docs/assets` (banners, icon set README) | 11 | 3 | – | – | change |
+| `docs/releases/NEXT.md` (draft, template text only) | 4 | 1 | – | – | change |
+| `packaging/admng-watchdog` (without changelog) | 21 | 14 | – | (repository) | change texts, keep names; **conffiles stay byte-identical** (RN-D12) |
+| `packaging/admng-openwec` (without changelog) | 7 | 6 | 1 | (repository) | defer (RN-Q9); its conffile stays byte-identical |
+| `tools/release` | 13 | 3 | – | (repository) | change |
+| `tools/icon` | 5 | 2 | – | – | change (+ regenerate) |
+| `tools/testlab` (scripts and READMEs) | 30 | 13 | – | 2 | READMEs change; lab data may stay (RN-U4) |
+| `.github/workflows` | 10 | 2 | – | – | titles and step names change; asset names stay |
+| `CLAUDE.md`, `CONTRIBUTING.md`, `NOTICE`, `Directory.Build.props`, `Directory.Packages.props` | 13 | 5 | 1 | 3 | change (props comments in RN-U11) |
+| **Outside history** | **1325** | **303** | **27** | | |
+| History: `docs/dev` design notes | 156 | 17 | 7 | 18 | keep, except the index and `releasing.md` |
+| History: ADRs `docs/adr`, `docs/en/adr` | 63 | 6 | 3 | 8 | keep; new ADR-0011 pair |
+| History: release notes `docs/releases/v*.md` | 219 | 19 | 6 | 1 | keep |
+| History: `packaging/*/debian/changelog` | 36 | 2 | 2 | – | keep old entries |
+| **History** | **474** | **44** | | | |
+
+The whole-file proof of 1.16 (G1) finds **1500 matches in 319 files** outside history today, every kind together,
+`AD_MNG` in repository URLs included; RN-U10 turns it into a check with an allow list.
+
+### 1.2 Desktop UI strings – `src/AdMng.Presentation/Resources/Strings(.pl).resx`
+
+81 keys per language name the program or the service (53 "AD Manager", 28 "AdMng Watchdog"; both languages have the
+same keys). The Polish file has 22 inflected forms (19 *AD Managera*, 2 *AD Managerze*, 1 *AD Managerowi*) – those need
+a person, not a search and replace (RN-D3). No value contains `AD_MNG` (`WatchdogLocalizationTests.cs:157` already
+asserts it).
+
+| Kind | Keys | Representative (EN file:line) |
+|---|---:|---|
+| Program's own name, About, version, start-up failure | 4 | `App.ShortTitle` :71 ("AD Manager"), `Ui.About` :2095, `Shell.VersionToolTip` :1966, `Ui.StartupFailed` :2154 |
+| Messages to users: transports, Watchdog codes, test message, SMTP password hint | 33 | `UserMessages.TransportHint` :9294, `UserMessages.SampleSubject` :9375 ("AD Manager – test message" – an e-mail subject that reaches mailboxes), `UserMessages.Code.watchdog.*` (13 keys) |
+| Readiness check texts | 8 | `Readiness.WindowsNotWindows` :20664, `Readiness.LapsNone` |
+| PowerShell window (welcome lines, trusted mode, policies, status) | 6 | `PowerShell.Welcome.Help` :25704 (seen in screenshot 44) |
+| Group Policy (copy, cleanup, settings report, findings, backups, plan issues) | 12 | `GpoSettings.ReportNote` :17323 ("Report written by AD Manager" – lands in exported HTML) |
+| Watchdog tab | 4 | `Watchdog.Ui.OpenInAdMng` :6597 ("Show in AD Manager" – seen in screenshot 10), `Watchdog.Ui.UserMessagingEnabled` :9684 |
+| Problem report | 3 | `ProblemReport.Heading` :19849, `ProblemReport.Watchdog` :19912 |
+| Correspondence (Outlook elevated, import, delivery hint) | 3 | `Correspondence.Outlook.Code.outlook.elevated` :13037 |
+| Others (filters file, event logs, computers, remote actions, release catalogue, window background) | 8 | `Filters.InvalidFile`, `EvtLog.NotSupported`, `Computers.ToolsNotAvailable` |
+
+Findings beyond the counts:
+
+- **The window title does not carry the product name.** `App.Title` (:74) is "Active Directory Users and Computers"
+  (PL "Użytkownicy i komputery usługi Active Directory"); the main window title is `{domain} – {account} – App.Title`,
+  or `App.Title` alone without a connection (`src/AdMng.Presentation/Shell/ShellViewModel.cs:188-191`), the connection
+  window "New connection – App.Title" (`src/AdMng.App/Connections/ConnectionNavigator.cs:89`, the same in
+  `SmokeTest.cs:268`), the start-up failure box caption `App.Title` (`src/AdMng.App/App.xaml.cs:109`). See RN-D5. Tests
+  assert this title, not an old name, so a search for the old names does not find them (1.8, G9).
+- `Readiness.Doc.WatchdogRoles` and `Readiness.RemedyWatchdogRole` name the role groups `AdMng-Watchdog-Admins` /
+  `-Viewers` – identifiers in customers' directories (configured by SID), they stay.
+- `Readiness.WebView2Disabled` shows the environment variable `ADMNG_UI_NO_WEBVIEW2` – an identifier, stays.
+- `Watchdog.Ui.OpenInAdMngHint` says the button opens a **deleted** object in the AD Recycle Bin – the reason for the
+  wording of RN-D14.
+
+### 1.3 PowerShell command strings – `src/AdMng.PowerShell/Resources/CommandStrings(.pl).resx`
+
+2 keys per language: `Context.Missing` :59 ("…only in an AD Manager PowerShell window…"), `Search.Secret` :176.
+
+### 1.4 Watchdog notification strings – `src/AdMng.Watchdog.Core/Resources/NotificationStrings(.pl).resx`
+
+7 keys per language; the service also uses a third name, "AD Watchdog", and the repository name "AD_MNG":
+
+| Key (EN file:line) | Today | Seen in |
+|---|---|---|
+| `Card.OpenInWatchdog` :395 | Open in AD Watchdog | Teams card button |
+| `Card.TestTitle` :410 | AD Watchdog test message | Teams test card, **and the `message` field of the test webhook** (`Webhooks/WebhookPayloadFormatter.cs:102`, also its `Title` :104) – SIEM receivers see it |
+| `Kind.Test.Sentence` :1508 | This is a test message of AD Watchdog. | test e-mail and card |
+| `Email.InAdMng` :782, `Email.InAdMngList` :785 | In AD_MNG: Tools → Watchdog → event no. {0} | every alert e-mail |
+| `Email.ServiceStopped` :791, `Subject.ServiceStopped` :1928 | AdMng Watchdog stopped – check systemctl status admng-watchdog | **no production code uses them** (only `NotificationStringsTests.cs:31,167`); they are the planned texts of design 12.1, and the visible text today is the journald line of `admng-watchdog-failed.service:10` (1.13) – no stop e-mail exists |
+
+Code defaults and literals of the service that reach mail, Teams, webhooks or logs:
+
+| Place | Today |
+|---|---|
+| `src/AdMng.Watchdog.Contracts/Configuration/GeneralSettings.cs:5` | `InstanceName = "AD Watchdog"` (status line in the Watchdog tab, test body, Teams header, webhook `instance`) |
+| `src/AdMng.Watchdog.Contracts/Configuration/NotificationSettings.cs:6` | `SubjectPrefix = "[AD Watchdog]"` (every e-mail subject and the HTML event page title) |
+| `src/AdMng.Watchdog.Core/Formatting/NotificationContext.cs:36,39`, `StartupChecks.cs:82` | the same two values as fallbacks |
+| `src/AdMng.Watchdog.Core/Formatting/AdaptiveCards/TeamsAlertCardFormatter.cs:50,78,122,187`, `TeamsDigestCardFormatter.cs:27` | Teams fallback text `"AD Watchdog: " + title` (notification preview on phones) |
+| `src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs:20` | `MigrationAccount = "AdMng Watchdog"` (the "changed by" of automatic config migrations, shown in the config audit) |
+| `src/AdMng.Watchdog.Service/Hosting/StartupChecks.cs:502` | journald line "AdMng Watchdog {Version} started (instance {Instance})." |
+| `src/AdMng.Watchdog.Service/Hosting/StartupFailureLog.cs:15` | "AdMng Watchdog: the service could not be configured…" |
+| `src/AdMng.Watchdog.Service/Notifications/HttpChannelSender.cs:19` | `User-Agent: AdMng-Watchdog/{version}` on every Teams and webhook POST (RN-D2) |
+
+The values in the first two rows are **stored**: the Watchdog tab sends the whole configuration back on every save, so
+every configured installation has `"instanceName": "AD Watchdog"` and `"subjectPrefix": "[AD Watchdog]"` in its database;
+a new default reaches only unconfigured installations and "reset to default" (`GET /config/defaults`). Unconfigured
+installations use the defaults at version 0, and the start-up migrations save only stored documents. The desktop
+program has no field for either value (only the API). See RN-D10.
+
+### 1.5 Code strings that reach the UI, a file or another system (outside resx)
+
+54 lines in `src/**/*.cs` (the line-based count of 62 also holds the 7 SQL comments of the migrations and the trailing
+comment `SmtpSettings.cs:35`). The ones outside the Watchdog service (1.4) and the PowerShell engine (1.6):
+
+| Place | Today | Reaches |
+|---|---|---|
+| `src/AdMng.Presentation/UserMessages/UserMessageTransports.cs:87-88` | `"AdMng Watchdog (host)"` | composer status line, session log "server" column |
+| `src/AdMng.Core/Batch/PowerShellExporter.cs:99`, `src/AdMng.Presentation/Computers/RemoteScripts.cs:42` | `# Generated by AD Manager - review before running.` | exported `.ps1` scripts |
+| `src/AdMng.Remote/RemoteCommands.cs:71` | task description "AD Manager: Group Policy refresh of the logged-on users" | Task Scheduler on the remote computer (the task name `AdMng-UserPolicyRefresh-*` stays) |
+| `src/AdMng.Presentation/GroupPolicy/AdministrativeTemplates/PolicyTemplatePackageLoader.cs:226` | `User-Agent: ADManager/1.0` | HTTP requests to the Edge, Chrome and Firefox template downloads |
+| `src/AdMng.Core/GroupPolicy/Management/GroupPolicyPlanner.CopySettings.cs:151,226,624` | issue default texts "…by AD Manager." | plan issues (the UI shows the resx text of the code; the literal shows where a code has no text) |
+| `FilterLibrary.cs:95`, `ViewLibrary.cs:110`, `UserMessageTemplateLibrary.cs:171`, `CorrespondenceTemplateLibrary.cs:302,307` | `FormatException("Not an AD Manager … file.")` | caught by the view models (e.g. `SavedFiltersViewModel.cs:143`), which show the resx text; change for the proof |
+| `src/AdMng.App/SmokeTest.PowerShell.cs:51` | "The commands of AD Manager are…" | CI log of the smoke test |
+
+XAML: **no literal text** names the program; three comments do (`UserMessagesWindow.xaml:127`,
+`WatchdogChannelsView.xaml:262`, `WatchdogEventDetailsView.xaml:4` – "open in AD_MNG"); every visible text comes from
+resx.
+
+### 1.6 The PowerShell window's engine (`src/AdMng.PowerShell`)
+
+- `$Host.Name` = "AD Manager PowerShell" (`Hosting/WindowHost.cs:26`), `$Host.UI.RawUI.WindowTitle` the same
+  (`Hosting/WindowHostRawUserInterface.cs:55`). The engine writes the host's name into the **"Host Name" field of the
+  module logging event 4103** (the log context takes `EngineHostInterface.Name`), and the guide tells security teams so
+  (`docs/en/POWERSHELL.md:425`, `docs/POWERSHELL.md:422`, chapter 8). Transcripts do **not** carry it: their header's
+  "Host Application" is the process command line (`AdMng.exe …`), which stays. AppLocker does not look at it. See RN-D15.
+- 20 English messages of guards and host shown as errors in the window, all "…in the AD Manager PowerShell window…":
+  `Guards/CommandGuards.cs:90-121` (8), `Guards/InputGuard.cs:21-33` (5), `Guards/ReplacementCommands.cs:57,190`,
+  `Guards/ScriptFileGuard.cs:19`, `PowerShellSession.cs:517`, `Hosting/WindowHost.cs:56`,
+  `Hosting/WindowHostRawUserInterface.cs:62`, `Hosting/WindowHostUserInterface.cs:113`. The guide's trouble-shooting
+  table quotes one of them (`docs/en/POWERSHELL.md:514`, `docs/POWERSHELL.md:511`).
+- Help of `Get-AdmVersion`: `Help/AdMng.PowerShell.dll-Help.xml:7,11` (+ comment :2).
+- Thread names "AD Manager PowerShell stop/completion stop/input parser" (`PowerShellSession.cs:1075,1088`,
+  `Input/InputParser.cs:70`) – debugger only.
+- Stays: the command names `…-Adm…`, the type names `AdMng.User/Computer/Group/Object` (`Formats/AdmFormats.cs:15`,
+  seen in `Get-Member`), `Get-AdmVersion`'s property `ApplicationVersion` (no product name in output), the PSDrive
+  `ADMNG` that exported scripts create (`src/AdMng.Core/Batch/PowerShellExporter.cs:323`).
+
+### 1.7 Assembly attributes, manifest, icon, taskbar
+
+| Item | Today | Seen in |
+|---|---|---|
+| `Directory.Build.props:12` `<Product>` | AD Manager – **for every assembly**, so also `AdMng.Watchdog.dll` and `admng-watchdog-keytab` of the service | exe Properties → Details "Product name"; AppLocker publisher rules once signed |
+| `Directory.Build.props:13` `<Company>` | AD_MNG | Process Explorer, some inventory tools |
+| `Directory.Build.props:14` `<Copyright>` | AD_MNG contributors | exe Properties → Details |
+| `<AssemblyTitle>` (not set; SDK default = `AssemblyName` `AdMng`, `src/AdMng.App/AdMng.App.csproj:8`) | AdMng | **"File description"**: Task Manager process name, Explorer tooltip of `AdMng.exe`, firewall and "Open with" dialogs |
+| `src/AdMng.App/app.manifest:3` | `name="AdMng.App"` | not shown – stays |
+| `src/AdMng.App/AppHost.cs:73` `ApplicationName` | AdMng | internal (host) – stays |
+| XAML pack URIs `/AdMng;component/…` (14 in `src`) | assembly name | not shown – one more reason `AssemblyName` stays |
+| icon `src/AdMng.App/Assets/AdMng.ico` (sources `tools/icon/admng-icon*.svg`) | org-tree glyph, no text | stays (RN-Q6) |
+| taskbar | `TaskbarItemInfo.Description` = connection label (`MainWindow.xaml.cs:384`), no tray icon, no AppUserModelID | nothing to change |
+
+`release.yml:266` already reads `(Get-Item publish/AdMng.exe).VersionInfo` (product version only); RN-U2 makes it and
+the CI smoke step assert the names (RN-D6).
+
+### 1.8 Tests that assert names or the title
+
+Test files with an old name, by project: Presentation.Tests 31, Watchdog.Core.Tests 18, Watchdog.Service.Tests 10,
+Watchdog.Testing 5, App.UiTests 4, Core.Tests 4 (one assertion, `Batch/PowerShellExporterTests.cs:98`; the rest are
+comments), PowerShell.Tests 4, Testing 4, Watchdog.IntegrationTests 3, Directory.IntegrationTests 2, Outlook.Tests 1,
+Directory.DisposeProbe 1.
+
+- **The ADUC title** (RN-D5; not found by a search for the old names – G9):
+  `tests/AdMng.Presentation.Tests/Connections/ConnectionIdentityTests.cs:136,138`,
+  `Shell/ShellChangeDomainControllerTests.cs:64`, `Shell/ShellViewModelTests.cs:28,1089`,
+  `Localization/LocalizationTests.cs:106`, `tests/AdMng.App.UiTests/MainWindowTests.cs:328`, and the doc comment
+  `src/AdMng.Presentation/Shell/ShellViewModel.cs:184`.
+- UI tests: `WatchdogViewTests.cs:408` ("Pokaż w AD Manager"), `SettingsStatusUiTests.cs:267`,
+  `UserMessagesRichHtmlWindowTests.cs:201`, `ScreenshotTestsPowerShell.cs:32-33` (the screenshot's PL/EN caption).
+- `src/AdMng.App/SmokeTest*.cs` – no title assertion; one message (1.5).
+- Presentation.Tests: `Watchdog/WatchdogLocalizationTests.cs:148-160` (`Texts_NameTheProductAsAdManager`, asserts both
+  button texts), `Diagnostics/ProblemReportTests.cs:61,87,149`, the user agent
+  `GroupPolicy/CentralStoreUpdateTests.cs:289`.
+- PowerShell.Tests: `CommandCatalogTests.cs:126`, `HostRoutingTests.cs:393` (`$Host.Name`),
+  `Reading/WindowCommandsTests.cs:183`, one more file with comments.
+- Watchdog tests: "AD Watchdog" in 31 files, mostly configured sample data; the default prefix in
+  `Rules/DefaultConfigurationFactoryTests.cs`, `IntegrationTests/EndToEnd/ServiceEndToEndTests.cs:99`, the GECOS line in
+  `Service.Tests/Hosting/PackagingFilesTests.cs:97`, the stop text in `Core.Tests/Formatting/NotificationStringsTests.cs:167`.
+- Test **method names** with the old name appear in CI reports: `Texts_NameTheProductAsAdManager`,
+  `TheLimits_EqualAdManagers`, `AMessageRenderedLikeAdManagerDoes_IsAccepted_AndDelivered`,
+  `AMessageWithoutImages_AsAnOlderAdManagerSendsIt_…`, `TheServicesBody_IsTheBodyOfAdManagersDirectSmtp` (RN-U11).
+- Lab identifiers that stay: the OU descriptions "AD_MNG integration tests" and "AD_MNG PowerShell engine lab tests"
+  (`LabFixture.cs:33`, `LabCleanupTests.cs:19`, `PowerShellLabFixture.cs:81`) – the lab clean-up finds earlier runs by
+  them (`LabRunOwner.Find`).
+
+### 1.9 README pair
+
+`README.md` 111 lines (75 "AD Manager", 37 "AdMng Watchdog"), `README.pl.md` 106; wrapped names: 4 and 8
+(`README.md:224,2205,2856,2863`, `README.pl.md:33,222,1134,1657,2708,2790,2797,2867`); `AD_MNG` as the program's name:
+8 lines each (`README.md:268,442,903,931,950,1154,3454,3652`, `README.pl.md:266,440,897,923,941,1137,3379,3571`). Places:
+
+- banner `<img alt>` :8, the features intro :40, the "How it works" Mermaid labels :74, :82 and the two bullets :93, :95;
+- headings `### 🛡 AdMng Watchdog – change monitoring` :260, `### AD Manager vs. ADUC` :296,
+  `### AdMng Watchdog – AD change monitor 🟡` :896 (linked from `docs/ROADMAP.md:20` / `docs/en/ROADMAP.md:20`);
+- picture alt texts :369 ("AdMng Watchdog – event details"), :379 ("PowerShell window – AD Manager's read commands");
+- download section :3492-3531: the asset name `AdMng-<version>-win-x64.zip`, the CI artifact **AdMng-win-x64**, the old
+  `AdMng-Watchdog-0.2.0-win-x64.zip` – identifiers (RN-D7); the program name around them changes;
+- privacy policy :3671-3682 (heading "Privacy policy" stays – it is the Store's privacy URL candidate), footer `<sub>`;
+- "Code signing policy" names SignPath Foundation (:3501, :3656-3660) – no product name, but SignPath must be told
+  (owner action, section 3);
+- badges (:13-15) carry only the repository path `DarienRahl/AD_MNG`, no product name.
+
+### 1.10 User guides `docs/` and `docs/en/`
+
+207 + 208 lines in 14 + 14 files, plus 5 + 5 wrapped names (`docs/ARCHITECTURE.md:50`, `DZIENNIKI-ZDARZEN.md:106`,
+`POWERSHELL.md:345`, `ZASADY-GRUPY.md:168,721`; `docs/en/ARCHITECTURE.md:50`, `CORRESPONDENCE.md:700`,
+`POWERSHELL.md:54,541`, `WATCHDOG.md:519`) and 13 + 13 lines with `AD_MNG` as the program's name. Largest:
+`WATCHDOG-LINUX.md` 59 (EN 60), `WATCHDOG.md` 38 (EN 37), `POWERSHELL.md` 27 (EN 26), `KORESPONDENCJA.md` 26 /
+`CORRESPONDENCE.md` 25, `ZASADY-GRUPY.md` 12 / `GROUP-POLICY.md` 14, `PILOTAZ.md` 10. Polish inflected forms: 91 in the
+guides and 39 in `README.pl.md` (e.g. `POWERSHELL.md` 18 *AD Managera*, `WATCHDOG-LINUX.md` 14 *AD Managerze*).
+
+- `AD_MNG` as the program's name: `ARCHITECTURE.md` :582, 586, 605, 615, 627 (EN :587, 591, 610, 620, 632), `WATCHDOG.md:9`
+  "AD Manager (AD_MNG)" (both languages), and `RESEARCH.md` (H1 "Raport z badań – AD_MNG" and 6 more lines, the same in
+  English) – RESEARCH is a dated report (13 October 2026), treated as history (RN-D13).
+- Headings that carry a name: every guide's H1 ("Dzienniki zdarzeń w AD Managerze", "AD Manager – goals"…),
+  `DZIENNIKI-ZDARZEN.md:129` / `EVENT-LOGS.md:128` "6. What AD Manager writes to disk", `ZASADY-GRUPY.md:796` /
+  `GROUP-POLICY.md:798`, `KORESPONDENCJA.md:511` / `CORRESPONDENCE.md:523`, `PILOTAZ.md:154` / `PILOT.md:156`,
+  `WATCHDOG.md:486` / `docs/en/WATCHDOG.md:489` "5.8 Messages to users (from AD Manager)" (linked from README :978 and
+  README.pl :968), `WATCHDOG.md:584` / `:593` "6. The Watchdog tab in AD Manager", `WATCHDOG-LINUX.md:3366` / `:3431`
+  "6. AD Manager". The 21 `Readiness.Doc.*` strings name chapters by number and title; none of those titles carries
+  the product name (chapter 2.3 names the role groups, which stay), so they need no change.
+- **GPO names the guides tell administrators to create and later address by name**: `'AdMng - WEF'`,
+  `'AdMng - inspekcja DC'`, `'AdMng - ograniczenia konta Watchdog'` – 14 lines in each `WATCHDOG-LINUX.md`
+  (`New-GPO -Name`, `Set-GPLink -Name`, `Set-GPRegistryValue -Name`, `Remove-GPO -Name`, the uninstall table). They exist
+  in customers' domains; a renamed GPO in the guide would make the later `-Name` commands fail on existing installations.
+  Identifiers – they stay (RN-D4).
+- Examples the admin types: the sender `AD Watchdog <watchdog@contoso.com>` (`WATCHDOG.md:341`, `WATCHDOG-LINUX.md:90,3403`
+  and the English lines) – example text, changes to `Sternik Watchdog <…>`. The guides keep the stored prefix
+  `[AD Watchdog]` where they explain existing installations (RN-D10).
+- The PowerShell guide's chapter 8 names the host for security teams (1.6) and chapter 11 quotes a guard message.
+
+### 1.11 Design notes, ADRs, release notes
+
+- `docs/dev`: 156 lines in 17 notes (`watchdog-linux-design.md` 37, `watchdog-spec.md` 32 – incl. 19 "AD Watchdog",
+  `r1-powershell-window.md` 18, `u1c-u1d-…` 15, `k-computers-and-gpo.md` 12); the index `docs/dev/README.md:3` and
+  `docs/dev/releasing.md:1,65,136` are living documents.
+- ADRs: 63 lines in 0008, 0009, 0010 (both languages); ADR-0004 names "ManageEngine ADManager Plus".
+- Release notes `v0.1.0`…`v0.17.0`: 219 lines; `NEXT.md` / `tools/release/NEXT.template.md`: the required heading
+  `## AdMng Watchdog {{VERSION}}` (:23) and the update bullets (:29-30), the English summary hint (:45).
+
+### 1.12 Repository files and tools
+
+- `CLAUDE.md:1,17,27,29,41,83,107` (:1 and :17 use `AD_MNG` as the program's name, :41 is wrapped), `CONTRIBUTING.md:1`,
+  `NOTICE:1` ("AD Manager (AD_MNG)"); `LICENSE` has no name.
+- `tools/release/notes.py:33` (`REQUIRED_SECTIONS` holds "AdMng Watchdog"), `:101,103` (download table: "AD Manager –
+  `AdMng.exe`…", "usługa AdMng Watchdog"), `:121` (finds the Watchdog section by its heading), `:2,144`;
+  `tools/release/release.sh:2,16,107` (the Debian changelog line "Rebuilt for AD Manager <version>.");
+  `tools/release/check_release.py` checks the draft's sections through `notes.py` (past notes are not checked).
+- `.github/workflows/release.yml:500` (release title "AD Manager ${VERSION}", used by `gh release create` and also by
+  `gh release edit` at :507 when the release already exists, e.g. a retried draft), `:550` (the **notes** job sets the
+  same title again – it would rename an old release whose notes are corrected later), `:217` (log line), `:266` (reads
+  the exe's `VersionInfo`), `:305-319` (asset names `AdMng-$version-win-x64.zip`, `AdMng-$version-<screenshot>.png` –
+  identifiers); `ci.yml:150` (smoke step of the published app), `:173` (artifact `AdMng-win-x64`), `:176,179,185` (step
+  names "Publish/Smoke test published AdMng Watchdog" – the Windows 0.2.0 build).
+- `tools/icon/build-icon-set.py:2,858,1228,1325` – `:858` writes the header of the generated
+  `src/AdMng.App/Controls/AppIcons.cs` ("Resource keys of the AD Manager icon set"), `:1228` the heading of the contact
+  sheets `docs/assets/icons/preview-{light,dark}.png` (the PNGs show "AD Manager icon set"); `tools/icon/build-icon.sh:2`.
+- `tools/testlab`: READMEs (`README(.pl).md:85,156,178,194-196`, `watchdog/README(.pl).md:3,5,46,48` – :46 "the Watchdog
+  tab in AD_MNG", :48 the example subject "[AD Watchdog][WYSOKI] …", which comes from the default prefix because
+  `configure-lab.sh` never sets `subjectPrefix`), script comments and log texts, lab data (`configure-lab.sh:79,85`
+  instance name "AD Watchdog – laboratorium", sender).
+- Tool descriptions that name the **repository** ("Documentation consistency checks of AD_MNG",
+  `tools/docs/check_docs.py:309`; `check_release.py:162`; `tools/testlab/generate_ldif.py:2`, `setup-samba-dc.sh:2`) stay
+  with the repository name (RN-Q4).
+
+### 1.13 Packaging
+
+| File | Today | Conffile? |
+|---|---|---|
+| `packaging/admng-watchdog/debian/control.in:11,14` | `Description: AdMng Watchdog - Active Directory change monitor`; "…is used by AD Manager." | no |
+| `debian/control.in:4` (both packages) | `Maintainer: AD_MNG contributors <admng-watchdog@contoso.com>` – a placeholder address, shown by `apt show` (RN-Q11) | no |
+| `debian/README.Debian:1`, `debian/copyright:2` (`Upstream-Name`) | AdMng Watchdog | no |
+| `systemd/admng-watchdog.service:2`, `-keytab.service:2`, `-failed.service:5`, `admng-wec-rotate.service:2` | `Description=AdMng Watchdog - …` (shown by `systemctl status`; installed to `/usr/lib/systemd/system`) | no |
+| `systemd/admng-watchdog-failed.service:10` | journald crit line "AdMng Watchdog zatrzymany – sprawdź systemctl status admng-watchdog" | no |
+| `sysusers.d/admng-watchdog.conf:2` | GECOS "AdMng Watchdog" (sysusers never rewrites an existing user) | no |
+| `bin/admng-watchdog:22,24,74`, `bin/admng-watchdog-functions:88` | "…in AD Manager" (fingerprint, secrets) | no |
+| comments in `tmpfiles.d`, `bin/*` headers | AdMng Watchdog | no |
+| `etc/ldap.conf:1` → `/etc/admng-watchdog/ldap.conf` | comment "AdMng Watchdog – private libldap configuration" | **yes** |
+| `default/admng-wec-rotate:1` → `/etc/default/admng-wec-rotate` | comment "AdMng Watchdog – clean-up of the OpenWEC output files…" | **yes** |
+| `packaging/admng-openwec/etc/openwec.conf.toml:1` → `/etc/openwec.conf.toml` | comment "OpenWEC configuration of AdMng Watchdog" | **yes** (of `admng-openwec`) |
+| `packaging/admng-openwec/debian/control.in:13,15`, `README.Debian:1,4` (wrapped), `copyright:8`, `systemd/openwecd.service:5` | "…for AdMng Watchdog", `Description=OpenWEC Windows Event Collector (AdMng)` | no |
+| man pages | none exist | – |
+
+`debian/conffiles` of `admng-watchdog` lists `/etc/admng-watchdog/{appsettings.json,krb5.conf,ldap.conf,smb-client.conf}`
+and `/etc/default/admng-wec-rotate`; administrators edit them (`SASL_SECPROPS`, `MAX_UNCONSUMED_*`). Any byte change of a
+conffile an administrator has edited makes dpkg ask on upgrade; without `--force-conf*` a non-interactive upgrade fails
+("EOF on stdin at conffile prompt") and `unattended-upgrades` skips the package. The three conffiles have not changed
+since 0.17.0. See RN-D12.
+
+### 1.14 Watchdog web and API
+
+- API: routes `/api/v1/*`, headers `X-AdMng-Watchdog-Api`, `X-AdMng-Client` (`WatchdogRoutes.cs:7-8`), JSON carries the
+  product name only through `StatusDto.InstanceName` (configured value). Stays.
+- HTML event page `GET /events/{id}` (`EventPageEndpoint.cs`): its title is the e-mail subject, so it shows the
+  configured `SubjectPrefix`; the 404 text names no product.
+- Alert e-mail headers `X-AdMng-Severity`, `X-AdMng-Rule`, `X-AdMng-Event-Id` (`EmailAlertFormatter.cs:127-137`) – mail
+  and transport rules may key on them. Stay.
+- Windows 0.2.0 leftovers (compiled until removed, not shipped since 0.3.0): `Deploy/Install-AdMngWatchdog.ps1`,
+  `Uninstall-…`, `Hosting/LoggingSetup.cs:19` event source "AdMng Watchdog", `appsettings.json:36` of the service project.
+  Stay until removed.
+
+### 1.15 Identifiers in files, headers, stores and other systems
+
+Everything in this table stays (RN-D4); the "why" column is the reason a change would break something.
+
+| Item | Where | Why it stays |
+|---|---|---|
+| Korespondencja journal header `AdMng.CorrespondenceJournal\t1` and DPAPI entropy `AdMng.CorrespondenceJournal` | `JournalEntry.cs:85`, `DpapiKeyProtector.cs:16` | **must stay** – a changed entropy makes the journal key unreadable |
+| Watchdog Data Protection `ApplicationName = "AdMng.Watchdog"` | `Secrets/DataProtectionSetup.cs:19` | **must stay** – isolates the key ring; a change makes every stored channel secret unreadable |
+| Watchdog secret purpose `"AdMng.Watchdog.Secrets.v1"` | `Secrets/SecretProtector.cs:16` | **must stay** – the stored secrets are protected under it |
+| associated data `"AdMng.Watchdog.DataProtection|…"` of the key ring encryptor | `Secrets/SystemdCredentialXmlEncryptor.cs:64` | **must stay** – the encrypted key ring does not decrypt with other associated data |
+| Content-ID domain `@admng` of inline images | `src/AdMng.Core/Messaging/Images/MessageImage.cs:17`, checked by the service (`UserMessageDtos.cs:23`) | contract between the desktop and the service: old and new versions must accept each other's messages |
+| MAPI named properties `AdMngCampaign`, `AdMngKeys` on Sent Items | `src/AdMng.Outlook/OutlookMailBuilder.cs:40,43` | campaigns and votes are read back from messages already sent – renaming loses them |
+| PSDrive `ADMNG` in exported scripts | `src/AdMng.Core/Batch/PowerShellExporter.cs:323` | scripts already exported and edited by operators |
+| environment variables `ADMNG_UI_NO_WEBVIEW2` (shown in `Readiness.WebView2Disabled`), `ADMNG_WATCHDOG_CONFIG`, the prefix `ADMNG_WATCHDOG__` | `WebView2Host.cs:29`, `ConfigurationSetup.cs:17-18` | UI tests, lab scripts, systemd drop-ins (`Environment=ADMNG_WATCHDOG__…`) |
+| GPO names `AdMng - WEF`, `AdMng - inspekcja DC`, `AdMng - ograniczenia konta Watchdog` | `WATCHDOG-LINUX.md` pair (1.10) | GPOs exist in customers' domains and are addressed by `-Name` |
+| WEC subscription `admng-dc-security` | `WecSubscription.cs:19` | configured on the collector and seen by the DCs |
+| GPO write leftovers `*.admng-*.tmp` | `GpoTransaction.cs:86` | the finding that cleans them up matches the infix, also for leftovers of older versions |
+| GPO backup sidecar `admng.json` and its property `"admng"` (product version) | `GpmcBackupFormat.cs:30,309` | in backups operators keep; older versions read the property |
+| Kerberos claim type `admng:sidSource` | `KerberosSidClaimsTransformation.cs:30` | internal to the service, but logged and tested; no reason to change |
+| HTTP `User-Agent: AdMng-Watchdog/{version}` of the service | `HttpChannelSender.cs:19` | proxy allow-lists and webhook receivers may filter on it (RN-D2) |
+| user messages `X-AdMng-Message: user-notification` | `AdMng.Mail/UserMimeMessageBuilder.cs:48`, `AdMng.Outlook/OutlookUserMessageTransport.cs:31` | mail rules |
+| export formats `AdMng.Views`, `AdMng.Filters`, `AdMng.MessageTemplates`, `AdMng.CorrespondenceTemplates` (and the planned `AdMng.Settings`) | in files operators share | old and new versions read each other's files |
+| clipboard formats `AdMng.DistinguishedNames`, `AdMng.ConnectionId`, `AdMng.RichMessageEditor`, `AdMng.HorizontalRule`; CF_HTML sentinels `admng-fragment-*` | runtime | exchanged between running versions |
+| temp folders `AdMng-WebView2-*`, `AdMng-Outlook-*`, `admng-admx-*` | `%TEMP%` | stale clean-up matches the prefix |
+| remote task name `AdMng-UserPolicyRefresh-*` | `RemoteCommands.cs:81` | clean-up on remote computers matches it |
+| default save names `admng-problem-report-<time>.txt`, `admng-<time>.ps1` (PowerShell history) | `ProblemReportViewModel.cs:77`, `PowerShellHistoryViewModel.cs:80` | RN-D7: file names keep the identifier form |
+| Watchdog: stored `InstanceName` / `SubjectPrefix`, config audit rows by "AdMng Watchdog" | database | stored values stay (RN-D10) |
+| `X-Mailer`, footers, signatures | none set by the program; Message-IDs carry no name | – |
+
+### 1.16 Reproducible commands
+
+Run from the repository root. G1 reads whole files, so names split across lines are found; G2–G7 are line-based helpers.
+
+```bash
+# G1 – the proof: every old name outside history, whole files (wrapped names included), with file:line
+python3 -I - <<'PY'
+import fnmatch, re, subprocess
+HIST = ["docs/releases/v*", "docs/adr/*", "docs/en/adr/*", "docs/dev/*", "packaging/*/debian/changelog"]
+SEP = r"(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+"   # spaces, or a line break with a comment/quote marker
+OLD = re.compile(rf"AD{SEP}Manager\w*|AdMng{SEP}Watchdog|AD{SEP}Watchdog|ADManager\b|\bAD_MNG\b")
+files = [f for f in subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split("\n") if f]
+hits, where = 0, set()
+for f in files:
+    if any(fnmatch.fnmatch(f, p) for p in HIST):
+        continue
+    try:
+        text = open(f, encoding="utf-8").read()
+    except (UnicodeDecodeError, OSError):
+        continue
+    for m in OLD.finditer(text):
+        hits, _ = hits + 1, where.add(f)
+        print(f"{f}:{text.count(chr(10), 0, m.start()) + 1}: {' '.join(m.group(0).split())}")
+print(hits, "matches in", len(where), "files")
+PY
+# today: 1500 matches in 319 files (repository URLs and lab identifiers included)
+
+OLD='AD Manager[a-ząćęłńóśźż]*|AdMng Watchdog|AD Watchdog|AD_MNG:|ADManager"'
+HIST=(':!docs/releases/v*' ':!docs/adr' ':!docs/en/adr' ':!docs/dev' ':!packaging/*/debian/changelog')
+
+# G2 – line totals by place (the numbers of 1.1), one place at a time (glob pathspecs: docs/*.md does not match docs/en)
+git grep -cE "$OLD" -- . "${HIST[@]}" | awk -F: '{s+=$2; n++} END{print s" lines in "n" files"}'
+git grep -cE "$OLD" -- ':(glob)docs/*.md'
+git grep -cE "$OLD" -- ':(glob)docs/en/*.md'
+
+# G3 – code strings vs comments in C# (the SQL comments of the migrations start with "--")
+git grep -nE "$OLD" -- 'src/*.cs' 'tests/*.cs' | grep -vE '^[^:]+:[0-9]+:\s*(///|//|\*|--)'   # code
+git grep -nE "$OLD" -- 'src/*.cs' 'tests/*.cs' | grep -E  '^[^:]+:[0-9]+:\s*(///|//|\*|--)'   # comments
+
+# G4 – resx values by key (all three pairs)
+python3 -I - <<'PY'
+import glob, re, xml.etree.ElementTree as ET
+old = re.compile(r"AD\s+Manager|AdMng\s+Watchdog|AD\s+Watchdog|AD_MNG")
+for path in sorted(glob.glob("src/**/*.resx", recursive=True)):
+    for data in ET.parse(path).getroot().iter("data"):
+        value = data.findtext("value") or ""
+        if old.search(value):
+            print(f"{path}: {data.get('name')}: {' '.join(value.split())[:100]}")
+PY
+# prints 180 keys today: Strings 81 + 81, CommandStrings 2 + 2, NotificationStrings 7 + 7
+
+# G5 – Polish inflected forms (22 in Strings.pl.resx, 91 in the guides, 39 in README.pl.md today)
+git grep -ohE "AD Manager[a-ząćęłńóśźż]+" -- . "${HIST[@]}" | sort | uniq -c
+
+# G6 – headings and the links that use their anchors
+git grep -nE "^#{1,6} .*(AD Manager|AdMng Watchdog)" -- README.md README.pl.md ':(glob)docs/*.md' ':(glob)docs/en/*.md'
+git grep -noE "\]\([^)]*#[^)]*(ad-manager|admng-watchdog)[^)]*\)" -- .
+
+# G7 – repository URLs (for a later repository rename, RN-Q4)
+git grep -c 'github.com/DarienRahl/AD_MNG' -- . ':!docs/releases'
+
+# G8 – AD_MNG used as a name (not a URL, not the copyright holder, not a lab identifier)
+git grep -nE '\bAD_MNG\b' -- . "${HIST[@]}" \
+  | grep -vE 'github\.com/[^ )]*AD_MNG|shields\.io/[^ )]*AD_MNG|AD_MNG contributors|AD_MNG (integration tests|PowerShell engine lab)'
+
+# G9 – the Microsoft snap-in title (RN-D5; not an old name, so G1 does not see it)
+git grep -nE 'Active Directory Users and Computers|Użytkownicy i komputery usługi' -- src tests ':!*.resx'
+
+# G10 – the conffiles are byte-identical to the last release (RN-D12; the tag is on the remote)
+git fetch origin tag v0.17.0 --no-tags
+git diff --quiet v0.17.0 -- packaging/admng-watchdog/etc packaging/admng-watchdog/default packaging/admng-openwec/etc \
+  && echo "conffiles unchanged"
+```
+
+## 2. Decisions
+
+**RN-D1 – Display names.** The program is **Sternik AD** in both languages; the service is **Sternik Watchdog**
+(default, RN-Q1). Short forms in context stay as today: "Watchdog" for the tab, the menu item *Tools → Watchdog* and
+"the Watchdog" in running text. "Sternik" alone is not used as a name, and "Sternik AD" is never abbreviated (no "SAD").
+The PowerShell window is "the Sternik AD PowerShell window", its host "Sternik AD PowerShell". `AD_MNG` is the name of
+the repository only, never of the program.
+
+**RN-D2 – Identifier form of the new name, and user agents.** Where a name cannot have a space: `SternikAD` (the
+desktop's user agent `SternikAD/1.0`, any future file or package names the Store note chooses); lower case with a
+hyphen, `sternik-ad`, for URLs (a possible repository name, RN-Q4). No existing identifier is renamed to it (RN-D4).
+The two user agents are treated differently on purpose:
+
+- the desktop's template downloads `ADManager/1.0` → `SternikAD/1.0`: the requests go to Microsoft, Google and Mozilla
+  download servers, which do not filter on it, and no customer system sees them except a web proxy that logs them;
+- the service's Teams and webhook deliveries keep `AdMng-Watchdog/{version}`: they go to customers' proxies, Teams
+  Workflows and SIEM webhook receivers, whose allow-lists and parsers may match the token. It is an identifier (like the
+  package name it repeats).
+
+**RN-D3 – Polish grammar.** "Sternik" is an ordinary Polish noun and is declined; "AD" never changes:
+
+| Case | Form | Example |
+|---|---|---|
+| mianownik | Sternik AD | Sternik AD działa tylko w Windows. |
+| dopełniacz | Sternika AD | do zamknięcia Sternika AD |
+| celownik | Sternikowi AD | (rare) |
+| biernik (personal noun, = dopełniacz) | Sternika AD | Uruchom Sternika AD bez „Uruchom jako administrator”. |
+| narzędnik | Sternikiem AD | połączenie ze Sternikiem AD |
+| miejscownik | **avoid** *w Sterniku AD* – write *w programie Sternik AD* | Dzienniki zdarzeń można czytać tylko w programie Sternik AD uruchomionym w Windows. |
+
+"Sternik Watchdog" is not declined; the head noun carries the case: *usługa Sternik Watchdog, usługi Sternik Watchdog,
+w usłudze Sternik Watchdog, przez usługę Sternik Watchdog* (as "AdMng Watchdog" today). Because of the 22 inflected forms
+in `Strings.pl.resx`, 91 in the guides and 39 in `README.pl.md`, Polish texts are rewritten by reading, not by search and
+replace, and the form *Sterniku AD* is rejected by the guard (RN-U10) and by the resx guard tests (RN-U2–U4).
+
+**RN-D4 – What stays, and why.**
+
+| Stays | Why |
+|---|---|
+| namespaces, project and assembly names `AdMng.*`, `AdMng.slnx`, resx key names (`Watchdog.Ui.OpenInAdMng`, `Email.InAdMng`), XAML element names, pack URIs `/AdMng;component/…` | not visible; renaming churns every file and every open branch |
+| `AdMng.exe` | AppLocker/WDAC path and hash rules, firewall rules, pinned shortcuts, scripts, CI smoke steps, the Store package's alias (Store note D5) |
+| `%APPDATA%\AdMng` and its file names (`AppPaths.FolderName`) | existing settings, profiles, saved views and the Korespondencja journal must keep working. Where the **Store edition** keeps its settings is not decided here: packaged apps get AppData file-system virtualization, and the Store note measures it first (its D14, F1) |
+| the identifiers of 1.15: export formats, GPO sidecar, journal header and DPAPI entropy, Data Protection application name, secret purpose and associated data, Content-ID domain `@admng`, MAPI properties `AdMngCampaign`/`AdMngKeys`, PSDrive `ADMNG`, environment variables, clipboard formats, temp prefixes, task and WEC subscription names, the `*.admng-*.tmp` infix, the service's user agent | stored or exchanged data – a change breaks reading it or a system that matches it |
+| PowerShell command names `…-Adm…` and type names `AdMng.*` | typed muscle memory, the guide, `Get-Member` output |
+| Debian packages `admng-watchdog`, `admng-openwec`, system users, groups `admng-keytab`, systemd units, `/etc/admng-watchdog`, `/var/lib/admng-watchdog`, the `admng-watchdog` command and the journald identifier, `admng-watchdog-keytab` | apt upgrade path, monitoring, sudo rules, keytab permissions (renaming = a transitional package and migration of every path – out of scope) |
+| **the conffiles, byte for byte** (`/etc/admng-watchdog/*`, `/etc/default/admng-wec-rotate`, `/etc/openwec.conf.toml`) – their comments keep "AdMng Watchdog" | an edited conffile whose packaged version changes makes dpkg ask on upgrade; non-interactive upgrades fail, `unattended-upgrades` skips the package (RN-D12) |
+| service account `ADMNG-WD$`, recommended role groups `AdMng-Watchdog-Admins/-Viewers`, the GPO names `AdMng - WEF`, `AdMng - inspekcja DC`, `AdMng - ograniczenia konta Watchdog`, example host `admng-wd.contoso.com` | objects in customers' directories, configured by SID or addressed by name |
+| API routes, `X-AdMng-*` headers (API and mail) | API compatibility between versions; mail and transport rules |
+| repository name `AD_MNG`, the Company/Copyright holder "AD_MNG contributors", tool descriptions that name the repository, the lab OU descriptions | until the owner decides on the repository (RN-Q4); the lab clean-up finds old runs by their description |
+| `docs/releases/v*.md`, ADRs 0001–0010, design notes, `docs/RESEARCH.md` pair, old Debian changelog entries, the SQL comments of the applied migrations, titles of published GitHub releases | history stays as written |
+| release asset names and default save names (RN-D7) | download links, scripts, support instructions |
+| Windows 0.2.0 hosting leftovers (1.14) | removed later with the Windows code; not shipped |
+
+**RN-D5 – Window titles name the product.** `App.Title` becomes "Sternik AD" in both languages (the key stays), so the
+main window reads `contoso.com – CONTOSO\anna – Sternik AD`, the window without a connection "Sternik AD", the connection
+window "New connection – Sternik AD" and the start-up failure box caption "Sternik AD". Reason: today the title is the
+name of Microsoft's snap-in ("Active Directory Users and Computers"), which hides the product in Alt+Tab, the taskbar
+and screenshots and can be read as passing for the snap-in – not acceptable for a Store listing (Store note D29).
+`App.ShortTitle` and `App.Title` then hold the same value; merging the keys is not part of the rename. The seven test
+assertions and the doc comment of 1.8 change with it (G9 is empty afterwards).
+
+**RN-D6 – Assembly attributes.** `Directory.Build.props` keeps one `<Product>` for every assembly, now "Sternik AD";
+the projects whose output ships only in the Debian package – `src/AdMng.Watchdog.Service`, `src/AdMng.Watchdog.Keytab`
+and `src/AdMng.Watchdog.Core` – set `<Product>Sternik Watchdog</Product>` in their csproj (the shared
+`Watchdog.Contracts` and `Watchdog.Client` ship in both and keep the default). `src/AdMng.App/AdMng.App.csproj` sets
+`<AssemblyTitle>Sternik AD</AssemblyTitle>` (Task Manager and Explorer show "Sternik AD" for `AdMng.exe`). `Company`
+and `Copyright` stay "AD_MNG" / "AD_MNG contributors" until RN-Q4. Done before the first signed release, so AppLocker
+publisher rules made from signed files name the final product. The check is permanent: the CI smoke step
+(`ci.yml:150`) and the release step (`release.yml:266`) assert `VersionInfo.ProductName` and `FileDescription` are
+"Sternik AD" and fail otherwise.
+
+**RN-D7 – File names keep the identifier form.** The zip keeps the pattern **`AdMng-<version>-win-x64.zip`** (and the
+screenshots `AdMng-<version>-NN-*.png`, the CI artifact `AdMng-win-x64`): the file names the program inside it
+(`AdMng.exe`), like the `.deb` files name their packages, and existing download scripts keep working. A second, renamed
+copy of the zip is not published (double size, two checksums for one build, confusion). The same rule for the names
+the program proposes in a save dialog: the existing `admng-problem-report-<time>.txt` and `admng-<time>.ps1` stay
+(support instructions and scripts look for them), and a new default name that needs a program prefix uses `AdMng-`, as
+the settings export of `v5-settings.md` (`AdMng-settings-<date>.json`) already does; the other default names name their
+content (`session-log-…`, `gpo-comparison.csv`) and are not affected. The download table, the release title and the
+README call the program "Sternik AD". The future **MSIX** has no history to protect: its display name is "Sternik AD";
+identity name, file name and publisher are decided in `microsoft-store.md` (which keeps the `AdMng-` prefix too, its D10).
+
+**RN-D8 – Release titles.** New releases are titled "Sternik AD X.Y.Z" (`release.yml:500`). A title is set only when a
+release is **created**: the `gh release edit` of an existing release (`release.yml:507`, a retried draft) and the
+**notes** job (`release.yml:550`) stop passing `--title`, so re-running the workflow for an old tag or correcting the
+notes of an old release does not rename it. Published releases keep their titles "AD Manager X.Y.Z".
+
+**RN-D9 – Transition text.** Exact wording: EN "Sternik AD (formerly AD Manager)", PL "Sternik AD (dawniej AD
+Manager)"; for the service "Sternik Watchdog (formerly AdMng Watchdog)" / "Sternik Watchdog (dawniej AdMng Watchdog)".
+
+| Where | What | How long |
+|---|---|---|
+| README pair, the tagline under the banner | "**Sternik AD** (formerly AD Manager) – a fast, modern successor…" | until 1.0.0, not before 2027-03-01 |
+| README pair, end of "Download and run" | one sentence: "Sternik AD was called AD Manager up to version 0.17.0, and Sternik Watchdog was AdMng Watchdog." / "Do wersji 0.17.0 Sternik AD nazywał się AD Manager, a Sternik Watchdog – AdMng Watchdog." | permanent (findability) |
+| About dialog (`Ui.AboutText`) | last line "Formerly AD Manager." / "Dawniej AD Manager." | until 1.0.0 |
+| first paragraph of `WATCHDOG.md`, `WATCHDOG-LINUX.md` (both languages) | the service transition text | until 1.0.0 |
+| `WATCHDOG-LINUX.md` pair, a short paragraph | "names of files, packages, GPOs and the account are kept from the earlier name" (`admng-…`, `AdMng - WEF`, `ADMNG-WD$`) | permanent |
+| `WATCHDOG.md` pair, notifications chapter | existing installations keep the stored prefix `[AD Watchdog]` and instance name (RN-D10) | permanent |
+| `POWERSHELL.md` pair, chapter 8 | the host name in event 4103 is "Sternik AD PowerShell", "AD Manager PowerShell" before 0.18.0 (RN-D15) | until 1.0.0 |
+| `debian/control` long description | last line " Formerly AdMng Watchdog." (`apt search` finds both names) | until 1.0.0 |
+| release notes 0.18.0 | intro, bullets and English summary (3.2) | as written (history) |
+| `docs/dev/README.md` | "Notes written before 0.18.0 call the program AD Manager and the service AdMng Watchdog." | permanent |
+| GitHub repository description (owner, in Settings) | "Sternik AD (formerly AD Manager) – …" | until 1.0.0 |
+| Microsoft Store listing | **no** old name (RN-R5) | – |
+
+Every one of these lines is an entry of the guard's allow file (RN-U10); marker words in the text are not used, so the
+wording can be natural ("nazywał się", "is now called", a quoted `[AD Watchdog]`). When the transition ends, its
+entries are deleted with the lines – the guard fails on an entry that matches nothing.
+
+**RN-D10 – Watchdog: stored configuration is not migrated.** The defaults become `InstanceName = "Sternik Watchdog"` and
+`SubjectPrefix = "[Sternik Watchdog]"` (records, `NotificationContext` and `StartupChecks` fallbacks). Installations
+that saved a configuration keep "AD Watchdog" / "[AD Watchdog]" until an administrator changes them – a silent new
+subject would break Outlook/Exchange rules and monitoring that match "[AD Watchdog]". Changing them needs either the
+API or the small fields of RN-U5 (RN-Q3). Texts of notifications that do not come from the configuration are built
+from it where they name the installation, so an existing installation does not mix two names:
+
+- the Teams fallback text uses `context.InstanceName` instead of the literal "AD Watchdog" – a phone preview matches the
+  installation's own e-mails;
+- `Card.TestTitle` becomes "{0} – test message" / "{0} – wiadomość testowa" and `Kind.Test.Sentence` "This is a test
+  message of {0}." / "To jest wiadomość testowa usługi {0}.", both with the instance name – so the test webhook's
+  `message`, which SIEM receivers see, follows the configured name too;
+- `Card.OpenInWatchdog` becomes "Open in the browser" / "Otwórz w przeglądarce" (the same words as the e-mail link row;
+  the button opens the HTML event page);
+- `Email.InAdMng(List)` becomes "In Sternik AD: Tools → Watchdog → event no. {0}" / "W programie Sternik AD: Narzędzia
+  → Watchdog → zdarzenie nr {0}" (it names the desktop program, not the installation);
+- `Email.ServiceStopped` and `Subject.ServiceStopped` (unused, the planned texts of design 12.1) name "Sternik Watchdog"
+  in step with the journald line of RN-D11;
+- `ConfigurationMigration.MigrationAccount` becomes "Sternik Watchdog" (new audit rows only; old rows keep their text).
+
+**RN-D11 – Watchdog logs.** journald texts follow the name: "Sternik Watchdog {Version} started…", the start-up failure
+line and the crit line of `admng-watchdog-failed.service` ("Sternik Watchdog zatrzymany – sprawdź systemctl status
+admng-watchdog"). The identifier `admng-watchdog`, the priority `crit` and the event ids stay – the release notes tell
+operators to match on those, not on the text.
+
+**RN-D12 – Debian texts change, names and conffiles stay.** `admng-watchdog`: `Description: Sternik Watchdog - Active
+Directory change monitor`, "…used by Sternik AD", transition line (RN-D9), `Upstream-Name`, `README.Debian`, the four
+unit `Description=` lines, the GECOS in `sysusers.d` (new installations only; existing users keep "AdMng Watchdog" –
+harmless), wrapper messages, comments of files that are not conffiles. **The conffiles stay byte-identical**:
+`etc/ldap.conf:1` and `default/admng-wec-rotate:1` keep their comment "AdMng Watchdog", and so does
+`packaging/admng-openwec/etc/openwec.conf.toml:1` when `admng-openwec` is rebuilt (RN-Q9) – a comment is not worth a
+conffile question on every server whose administrator edited the file (1.13). The three lines are allow-file entries,
+G10 is part of RN-U4's check, and `PackagingFilesTests` gets a permanent test that the conffiles' SHA-256 equal a list
+in the test, so changing a conffile is always a deliberate act with a release-note line. `release.sh` writes "Rebuilt
+for Sternik AD <version>." from now on; old changelog entries stay. `admng-openwec` texts wait for its next rebuild with
+a new Debian revision (RN-Q9): changing its description under the same version would publish two different packages
+with one version.
+
+**RN-D13 – Documents.** Updated: README pair, all user guides in `docs/` and `docs/en/` except `RESEARCH.md`,
+`docs/assets` (banners, icon set README), the testlab READMEs, `CLAUDE.md`, `CONTRIBUTING.md`, `NOTICE` ("Sternik AD
+(formerly AD Manager), repository AD_MNG"), `docs/dev/README.md`, `docs/dev/releasing.md`. Kept as written: design
+notes, ADRs 0001–0010, release notes, and the `RESEARCH.md` pair – a research report dated 13 October 2026 that compares
+"AD_MNG" with other products; it gets one sentence under its date table, "Written before the program was named Sternik
+AD; AD_MNG here is the program." / "Napisany przed nadaniem nazwy Sternik AD; AD_MNG to tu program." (an allow-file
+entry; the file itself is a path entry). New: **ADR-0011** pair (`docs/adr/0011-nazwa-produktu-sternik-ad.md`,
+`docs/en/adr/0011-product-name-sternik-ad.md`) recording RN-D1 to RN-D4 – future agents read ADRs and `CLAUDE.md`, not
+this scope note. Renamed headings keep their old anchors as explicit `<a id="…"></a>` until 1.0.0 (check_docs knows
+explicit anchors), for: README "AdMng Watchdog – change monitoring", "AD Manager vs. ADUC", "AdMng Watchdog – AD change
+monitor"; `WATCHDOG.md` 5.8 and 6; `WATCHDOG-LINUX.md` 6 (both languages). Headings that outside pages are likely to
+link ("Privacy policy", "Code signing policy", "Download and run") do not change.
+
+**RN-D14 – Self-references inside the program.** Where the program names itself inside its own window and the name
+adds nothing, the text drops it instead of swapping it: `Watchdog.Ui.OpenInAdMng` "Show in AD Manager" (a button in the
+program's own Watchdog tab) becomes **"Show object" / "Pokaż obiekt"** (RN-Q7) – not "Show in the tree", because a
+deleted object opens the AD Recycle Bin (`Watchdog.Ui.OpenInAdMngHint`). `WatchdogViewTests.cs:408` and
+`WatchdogLocalizationTests.cs:158-159` follow. Messages that explain a limit of the program ("…runs on Windows only",
+"…does not read these files") keep the name.
+
+**RN-D15 – PowerShell window.** `$Host.Name` and the raw UI title become "Sternik AD PowerShell", the guard messages
+"…in the Sternik AD PowerShell window…". No saved script can depend on `$Host.Name` (the window runs no script files
+and loads no profile), but **security monitoring can**: the engine writes the host name into the "Host Name" field of
+module logging event 4103, and the guide tells security teams that these events name "AD Manager PowerShell". SIEM
+queries and detections keyed on that value stop matching. Mitigation: a release-note bullet addressed to security teams
+(3.2), and chapter 8 of both `POWERSHELL.md` guides names both values until 1.0.0 (RN-D9). "Host Application"
+(`AdMng.exe` with its arguments) and transcripts do not change.
+
+**RN-D16 – One release, guarded.** All units land before the next release is cut (0.18.0); no release ships half
+renamed. RN-U10 adds a permanent check so the old names do not come back (agents copy wording from nearby text).
+
+**RN-D17 – Code comments and test names.** Comments, XML docs and test method names that name the product are swept in
+a separate, mechanical last unit (RN-U11, recommended): leaving ~190 comment lines with "AD Manager" invites new
+user-visible text in the old name, and the five test names appear in CI reports. The SQL comments of the applied
+migrations `Migration0001`–`0007` are not swept – they are applied scripts, i.e. history (no checksum is kept, so a
+change would be harmless at run time, but pointless).
+
+## 3. Units
+
+| Unit | Content | Size | Depends on |
+|---|---|---|---|
+| RN-U1 | rule and record: ADR-0011 pair, `CLAUDE.md` naming bullet, `docs/dev/README.md` line, `CONTRIBUTING.md` title | S – docs ~150 lines | owner's answers to RN-Q1, RN-Q2 |
+| RN-U2 | desktop strings, title, attributes, exe metadata checks | M – ~350 lines; ~40 test files | RN-U1 |
+| RN-U3 | PowerShell window engine + the guide lines that quote it | S – ~80 lines | RN-U1 |
+| RN-U4 | Watchdog service texts and packaging (conffiles untouched) | M – ~200 lines | RN-U1 |
+| RN-U5 | (optional) Watchdog tab: instance name and subject prefix fields | M – ~200 lines | RN-U4, RN-Q3 |
+| RN-U6 | README pair, banners, icon set, testlab READMEs, `NOTICE` | M – ~300 lines (217 + 12 wrapped + 16 `AD_MNG`) | RN-U2–U4 |
+| RN-U7 | user guides PL and EN | L – ~440 lines in 28 files (415 + 10 wrapped + 10 `AD_MNG` lines of `ARCHITECTURE.md`), 91 Polish inflections | RN-U2–U4 |
+| RN-U8 | release tooling and workflows, `NEXT.md` heading | S – ~40 lines | RN-U2 (paragraph in NEXT.md) |
+| RN-U9 | README pictures | S – one CI run | RN-U2, RN-U3 on the branch |
+| RN-U10 | names guard, allow file and the final proof | S–M – ~150 lines of check + ~60 allow entries | all above |
+| RN-U11 | (recommended) comment and test-name sweep | M mechanical – ~190 lines in ~135 files + 3 wrapped + 5 test names | RN-U10 (then tighten the guard) |
+
+### 3.1 Unit details and checks
+
+Every unit ends with `dotnet build AdMng.slnx` at **0 warnings**, `tools/release/release.sh check` (versions, notes
+draft, Polish/English pairs, links and anchors, resx key parity) and a push with green CI (Linux and Windows jobs). Every
+unit that rewrites Polish text lists in its commit message the inflected forms it rewrote (G5 before and after), and a
+second reader goes over exactly those spots – 22 in `Strings.pl.resx` (RN-U2), 39 in `README.pl.md` (RN-U6), 91 in the
+guides (RN-U7).
+
+**RN-U1 – Rule and record.** ADR-0011 pair (status, context, decision RN-D1–D4, consequences). `CLAUDE.md`: first line
+"Sternik AD – developer notes", the program named "Sternik AD" in rule 1 (today "AD_MNG (App, Presentation, …)"), a
+"Naming" bullet under Conventions (display names, identifier form, what stays, the Polish declension table in short, "AD_MNG is
+the repository, never the program"), "AdMng Watchdog" → "Sternik Watchdog" in rules 1–2 and the layout table (incl. the
+wrapped name at :41). *Check:* check_docs (ADR pair by number, links).
+
+**RN-U2 – Desktop strings, title and attributes.** 81 keys × 2 in `Strings(.pl).resx` (RN-D3 by reading; RN-D5
+`App.Title`; RN-D9 About line; RN-D14 button); code strings of 1.5 (transport label, script headers, task description,
+user agent `SternikAD/1.0`, issue defaults, format exceptions, smoke message); `Directory.Build.props` Product, the
+Watchdog projects' Product, App `AssemblyTitle` (RN-D6). Tests: the ADUC-title assertions of 1.8 (G9), Presentation.Tests
+(31 files with an old name), Core.Tests (`PowerShellExporterTests.cs:98`), UI tests of 1.8;
+`WatchdogLocalizationTests.Texts_NameTheProductAsAdManager` becomes a guard test over both `Strings` files: no value
+contains an old name (the whole-value form of G1's pattern, so a wrapped name is caught too) or *Sterniku AD*, except
+`Ui.AboutText`'s transition line. Exe metadata: the smoke step of `ci.yml:150` and the step of `release.yml:266` assert
+`ProductName` and `FileDescription` "Sternik AD" (RN-D6). Adds the rename paragraph to `NEXT.md` (3.2). *Check:* Core,
+Presentation, Remote tests on Linux; Windows CI: `AdMng.App.UiTests` (`ADMNG_UI_TESTS=1`, titles in `MainWindowTests`,
+`WatchdogViewTests`), the published `AdMng.exe --smoke-test` and the new metadata assertion; G9 prints nothing.
+
+**RN-U3 – PowerShell window.** `CommandStrings(.pl).resx` 2 × 2, the 20 guard and host messages, `$Host.Name`, raw UI
+title, help XML, thread names; the `POWERSHELL.md` pair: chapter 8 names both host names (RN-D15), chapter 11 quotes the
+new message. Guard test in PowerShell.Tests over `CommandStrings`. Adds the security-team bullet to `NEXT.md` (3.2).
+*Check:* `dotnet test tests/AdMng.PowerShell.Tests` on Linux and Windows CI (`HostRoutingTests` `$Host.Name`,
+`CommandCatalogTests`, `WindowCommandsTests`, `CommandHelpTests`), smoke test (`SmokeTest.PowerShell`).
+
+**RN-U4 – Watchdog and packaging.** `NotificationStrings(.pl).resx` 7 × 2 (RN-D10, the two test texts with the instance
+name), defaults and fallbacks, Teams fallback through `InstanceName`, `MigrationAccount`, journald texts (RN-D11);
+packaging texts of 1.13 except the conffiles (RN-D12), the failed-unit line together with `Email.ServiceStopped`;
+Product of the Watchdog projects if not done in RN-U2; `release.sh` changelog line. The conffile hash test in
+`Service.Tests/Hosting/PackagingFilesTests.cs`. Tests: Watchdog.Core.Tests (`NotificationStringsTests:167`,
+`DefaultConfigurationFactoryTests`, card fallback and test-card tests, webhook test payload), Service.Tests
+(`PackagingFilesTests:97` GECOS), IntegrationTests (`ServiceEndToEndTests:99` – the lab test configures its own prefix or
+asserts the new default). Tests that used the default prefix only by accident pin "[AD Watchdog]" in their sample
+configuration – it is what real installations keep. Guard test over `NotificationStrings`. Lab: `configure-lab.sh`
+**pins** `.notifications.subjectPrefix = "[AD Watchdog]"` next to its instance name "AD Watchdog – laboratorium", so the
+lab runs the path of an existing installation (stored values kept) and the example subject in
+`tools/testlab/watchdog/README(.pl).md:48` stays true; the end-to-end test covers the new default. Adds the Watchdog
+bullets to `NEXT.md` (3.2). *Check:* `dotnet test` of Watchdog.Core.Tests and Watchdog.Service.Tests; G10 ("conffiles
+unchanged"); CI `.deb` build, lintian and the install test on Debian 12 and 13 (`test-deb-install.sh`, plain
+containers without systemd), which gains three assertions: `dpkg-query -W -f='${Description}' admng-watchdog` starts with
+"Sternik Watchdog", `grep '^Description=Sternik Watchdog' /usr/lib/systemd/system/admng-*.service` matches the four
+units, and `getent passwd admng-watchdog` has the GECOS "Sternik Watchdog" (a fresh install); the lab scenario
+(`run-watchdog-lab.sh --reset --background && configure-lab.sh --test && lab-scenario.sh --verify`) with Mailpit
+subjects still "[AD Watchdog]…".
+
+**RN-U5 – (optional) Instance name and subject prefix in the Watchdog tab.** Two fields (General) with the existing
+`GeneralValidator`, a hint that mail rules may match the prefix, strings × 2, view model and UI tests, `WATCHDOG.md`
+pair. Lets administrators of existing installations switch to "Sternik Watchdog" when their rules are ready. If the
+settings renewal (`v5-settings.md`) is built first, the fields go where it puts Watchdog settings. *Check:*
+Presentation tests, UI test, config round trip against the in-process service tests.
+
+**RN-U6 – README pair and assets.** README pair (217 lines, the 12 wrapped names and the 16 lines with `AD_MNG` as the
+program's name of 1.9; transition lines RN-D9; Mermaid labels; picture alt texts; download section keeps the asset
+names; explicit old anchors RN-D13), `docs/assets/banner-{light,dark}.svg` (title, desc, the 72 px word mark
+"Sternik AD", the chip "Sternik Watchdog" – about 24 px wider, the "EN · PL" chip moves right),
+`docs/assets/icons/README.md`, `tools/icon/build-icon-set.py` texts → regenerate `AppIcons.cs` (`build-icon-set.py`; CI
+runs `--check`) and the contact sheets (`--preview`, needs Node with Playwright; if not available, list the two PNGs as a
+known leftover), `tools/icon/build-icon.sh`, testlab READMEs (both languages; :46 "the Watchdog tab in Sternik AD"),
+`NOTICE`. *Check:* check_docs (README pair sections and order, links, anchors incl. `ROADMAP.md:20` pair), G1 on the
+two READMEs prints only allow-file lines, `build-icon-set.py --check`, the banners viewed in a browser in both themes.
+
+**RN-U7 – User guides.** 14 + 14 guides (H1 titles, named headings with explicit old anchors where linked, running
+text, the wrapped names and `AD_MNG` lines of 1.10, examples `Sternik Watchdog <watchdog@contoso.com>`), Polish by
+reading (RN-D3); `ARCHITECTURE.md` pair, `CELE.md` / `GOALS.md`, `ROADMAP.md` pair, `PILOTAZ.md` / `PILOT.md` (pilots
+tick these lines); `RESEARCH.md` pair only the one sentence of RN-D13. **Not changed:** the GPO names in the
+`WATCHDOG-LINUX.md` pair (14 lines each) and the stored prefix `[AD Watchdog]` where the guide explains existing
+installations; the `WATCHDOG-LINUX.md` pair gets the "names kept" paragraph of RN-D9. *Check:* check_docs (same headings,
+numbering and order in both languages; links), G1 on `docs/*.md` and `docs/en/*.md` prints only allow-file lines,
+`git grep -c "'AdMng - " -- docs/WATCHDOG-LINUX.md docs/en/WATCHDOG-LINUX.md` still 14 and 14.
+
+**RN-U8 – Release tooling and workflows.** `notes.py` (`REQUIRED_SECTIONS` "Sternik Watchdog", the section lookup
+`:121`, download table texts – file names unchanged), `NEXT.template.md` and `NEXT.md` heading `## Sternik Watchdog
+{{VERSION}}` and the update bullets **in the same commit**, `release.sh` texts, `release.yml` title, the `edit` without
+`--title` and the notes job (RN-D8), `ci.yml` step names, `docs/dev/releasing.md`. *Check:* `tools/release/release.sh
+check`, `tools/release/release.sh status`, `tools/release/release.sh 0.18.0 --dry-run` (renders the notes with the new
+download table and section).
+
+**RN-U9 – README pictures.** CI job `readme-screenshots` (*Run workflow*, "Also commit the README pictures") on the
+branch after RN-U2 and RN-U3: `10-watchdog-event-details.png` shows the renamed button, `44-powershell.png` the welcome
+lines; the other pictures change only if the window title shows (it does not in off-screen renders) – the job commits
+whatever differs. The caption strings in `ScreenshotTestsPowerShell.cs:32-33` change in RN-U3. *Check:* look at the
+committed pictures; README alt texts match.
+
+**RN-U10 – Names guard and proof.** A fourth check `names` in `tools/docs/check_docs.py` (beside `structure`, `links`,
+`resx`), so `release.sh check` and the CI job `checks` run it:
+
+- **Scope:** every file `git ls-files` lists that decodes as UTF-8 – code, resx, XAML, scripts, packaging, workflows,
+  not only Markdown.
+- **Pattern:** G1's whole-file pattern (spaces, or a line break with an optional `///`, `//`, `#`, `>`, `*` or `--`
+  between the words): `AD Manager*`, `AdMng Watchdog`, `AD Watchdog`, `ADManager`, `AD_MNG`, and the Polish form
+  `Sterniku AD` (RN-D3).
+- **Allow file** `tools/docs/old-names.allow`, one entry per line, `#` comments; three kinds:
+  - `<path glob>` – a whole file or folder: `docs/releases/v*.md`, `docs/releases/NEXT.md` (the notes of the rename quote
+    the old names), `docs/adr/*`, `docs/en/adr/*`, `docs/dev/*` with `!docs/dev/README.md` and `!docs/dev/releasing.md`,
+    `packaging/*/debian/changelog`, the `RESEARCH.md` pair, the Windows 0.2.0 leftovers (1.14);
+  - `<path glob> | <text>` – an old name is allowed where it lies inside an occurrence of `<text>` in a matching file
+    (`<text>` is matched with the same tolerance between words): the transition lines of RN-D9, the three conffile
+    comments (RN-D12), the SQL comments of the migrations (`… | AdMng Watchdog database`), the stored-configuration
+    samples in Watchdog tests and lab data (`tests/AdMng.Watchdog.* | AD Watchdog`, `tools/testlab/watchdog/* | AD
+    Watchdog`), until RN-U11 the comments of `src` and `tests`;
+  - `* | <text>` – anywhere: `github.com/DarienRahl/AD_MNG`, `shields.io/github/…/DarienRahl/AD_MNG`, `AD_MNG
+    contributors`, `AD_MNG repository`, `AD_MNG integration tests`, `AD_MNG PowerShell engine lab tests`, `ManageEngine
+    ADManager Plus`.
+- **Stale entries fail:** an entry that matches nothing is an error, so the list shrinks with the text it allowed (the
+  end of the transition, RN-U11).
+- **Why an allow file and not inline markers:** the conffiles must not change by a byte (RN-D12), resx values and JSON
+  have no comment that leaves the visible text alone, and one file shows reviewers every place the old name is kept.
+- The check's own cases (no test project exists for `tools/docs`): the unit shows in its commit message that the check
+  fails on a planted wrapped name, on a planted `Sterniku AD` and on a stale entry, and passes on the tree.
+
+*Proof:* G1 of 1.16 and the new check print only allow-file matches; G9 prints nothing; G10 says the conffiles are
+unchanged. The remaining list is pasted into the unit's commit message.
+
+**RN-U11 – Comment and test-name sweep (recommended).** Comments and XML docs in `src`, `tests`, csproj/props,
+workflows and scripts (~190 lines in ~135 files of `src` and `tests`, the three wrapped names in
+`src/AdMng.Core/Messaging/Transport.cs:20`, `src/AdMng.Watchdog.Service/Storage/SqliteOutboxStore.cs:10`,
+`tests/AdMng.Watchdog.Service.Tests/Notifications/UserMessageInlineImageMimeTests.cs:16`, and the `AD_MNG` comments of
+1.5/1.12): "AD Manager" / "AD_MNG" (the program) → "Sternik AD", "AdMng Watchdog" → "Sternik Watchdog" (English only, so
+mechanical is safe), reviewed diff. `PlatformServices.cs:84` also gets the real folder name (`%APPDATA%\AdMng`, not
+`AD_MNG`). The five test methods of 1.8 are renamed (`Texts_NameTheProduct`, `TheLimits_EqualTheDesktops`, …). Not
+swept: the SQL comments of the migrations (RN-D17). The guard drops the comment entries. *Check:* build at 0 warnings
+(XML docs), all tests unchanged in number and result.
+
+**Owner actions outside the code** (any time after RN-U6, before the first signed release):
+
+- GitHub repository description, topics ("sternik-ad", "active-directory") and social preview image;
+- tell **SignPath Foundation** the new product name before the first signed release – the project's display name and
+  the `ProductName` of the signed files (RN-D6) – so the signing policy and the files agree;
+- reserve "Sternik AD" in Partner Center (Store note, section 9 step 2);
+- the Maintainer address of the Debian packages (RN-Q11).
+
+### 3.2 `NEXT.md` text (Polish; the paragraph and the window bullet in RN-U2, the security bullet in RN-U3, the Watchdog bullets in RN-U4)
+
+```markdown
+## Nowa nazwa: Sternik AD
+
+Od tej wersji program nazywa się **Sternik AD** (dawniej AD Manager), a usługa – **Sternik Watchdog** (dawniej AdMng
+Watchdog). Zmieniły się nazwy, które widać: tytuły okien (kończą się teraz nazwą programu zamiast „Użytkownicy
+i komputery usługi Active Directory”), okno *O programie*, komunikaty, raport problemu, okno PowerShell, nagłówek
+eksportowanych skryptów, powiadomienia usługi, opisy pakietów i dokumentacja. Bez zmian zostaje wszystko, na czym może
+polegać instalacja albo skrypt: plik `AdMng.exe` i archiwum `AdMng-<wersja>-win-x64.zip`, folder ustawień
+`%APPDATA%\AdMng` (ustawienia, profile połączeń, zapisane widoki i dziennik Korespondencji działają dalej), pliki
+eksportu widoków, filtrów i szablonów (starsze i nowsze wersje czytają je nawzajem), polecenia `…-Adm…` okna
+PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracyjnymi, jednostki systemd, konto
+`ADMNG-WD$`, nazwy obiektów GPO z instrukcji, adresy API i nagłówki `X-AdMng-*`.
+
+- **Dla zespołu bezpieczeństwa:** zdarzenie 4103 (rejestrowanie modułów PowerShell) podaje teraz w polu *Host Name*
+  `Sternik AD PowerShell` zamiast `AD Manager PowerShell`. Reguły SIEM, które szukają starej nazwy, trzeba poprawić;
+  pole *Host Application* (`AdMng.exe`) i transkrypcje się nie zmieniły.
+- Skrypty, które szukają okna po tytule (np. AutoHotkey z „Active Directory Users and Computers”), trzeba przestawić na
+  `Sternik AD` albo na nazwę procesu `AdMng.exe`.
+
+## Sternik Watchdog {{VERSION}}
+
+- Nowa nazwa w opisie pakietu i jednostek systemd oraz w dzienniku: wpis o zatrzymaniu usługi brzmi teraz „Sternik
+  Watchdog zatrzymany – …”. Identyfikator `admng-watchdog`, priorytet `crit` i numery zdarzeń się nie zmieniły –
+  monitoring, który szuka starego tekstu, przestaw na identyfikator.
+- Pliki konfiguracyjne w `/etc/admng-watchdog` i `/etc/default/admng-wec-rotate` są bez zmian, więc aktualizacja nie
+  pyta o nie (także w `unattended-upgrades`).
+- Usługa z zapisaną konfiguracją wysyła powiadomienia z dotychczasowym przedrostkiem tematu (`[AD Watchdog]`) i nazwą
+  instancji, więc reguły poczty działają jak dotąd; nowe instalacje dostają `[Sternik Watchdog]`. Wiadomość i karta
+  testowa (także pole `message` testowego webhooka) podają teraz nazwę instancji.
+- Nagłówek `User-Agent` wysyłek do Teams i webhooków zostaje `AdMng-Watchdog/<wersja>`, więc listy dozwolonych
+  w proxy działają dalej.
+```
+
+English summary line: "AD Manager is now called **Sternik AD**, and AdMng Watchdog is **Sternik Watchdog**. Only the
+names you see have changed: `AdMng.exe`, the settings folder `%APPDATA%\AdMng`, the Debian packages and their
+configuration files, the service's API and the subject prefix of configured installations stay the same. Security
+teams: PowerShell event 4103 now names the host `Sternik AD PowerShell`."
+
+## 4. Risks
+
+**RN-R1 – Links from outside.** Release asset URLs (`…/releases/download/vX.Y.Z/AdMng-X.Y.Z-win-x64.zip`) do not
+change (RN-D7). Tag-pinned links in old release notes (`blob/v0.6.0/docs/WATCHDOG.md#58-…`) keep working. Links to the
+current README or guides with an anchor of a renamed heading would land at the top of the page – explicit old anchors
+(RN-D13) keep them working until 1.0.0. A repository rename (RN-Q4) is redirected by GitHub as long as no new
+repository takes the name `AD_MNG`; it would change 3 links in each README, 2 in each `WATCHDOG.md`, 4 in each
+`WATCHDOG-LINUX.md`, `NEXT.template.md:9`, `packaging/admng-watchdog/debian/copyright:3`, the badges, the SignPath
+project, the Store note's licence URL and any Store support/privacy URL (G7).
+
+**RN-R2 – Search engines and findability.** The old name stays findable through the permanent README sentence, the
+unchanged repository name and old release titles, the transition lines until 1.0.0 and `apt search` (description line).
+Search results update with the next crawl of the README; nothing is lost if both names appear on the main page.
+
+**RN-R3 – Users' muscle memory.** The exe, its folder, menus, shortcuts, the Watchdog tab and the PowerShell command
+names do not change. What changes: the window title (Alt+Tab, taskbar, tools that find the window by title – an
+AutoHotkey script matching "Active Directory Users and Computers" stops matching; a release-note bullet, 3.2), and Task
+Manager shows "Sternik AD" instead of "AdMng".
+
+**RN-R4 – Debian package names.** Kept, so `apt upgrade` works with no transitional package. Cost: `apt show`
+says "Sternik Watchdog" while the package and paths say `admng-` – documented in `WATCHDOG-LINUX.md` (RN-D9). A later
+rename of packages would need `Replaces/Breaks/Provides`, conffile and data-directory moves, new users and unit names –
+not planned.
+
+**RN-R5 – The Store listing, trademarks and signing.** The listing uses only "Sternik AD"; it does not mention "AD
+Manager" (close to the commercial "ManageEngine ADManager Plus" – Store metadata must not name other products, and the
+rename is the moment to leave that proximity behind). "Active Directory" and "AD" are Microsoft trademarks; the listing
+describes the program *for* Active Directory and never as a Microsoft product (wording owned by the Store note; the
+owner checked the name, this is not legal advice). SignPath Foundation signs files whose `ProductName` changes with
+this rename; it is told first (owner action, section 3).
+
+**RN-R6 – Mail rules, monitoring and SIEM.** Mail rules: avoided for existing installations by RN-D10 (stored prefix
+kept) and RN-D11 (identifiers kept); the journald text change is announced in the release notes. Proxies and webhook
+receivers: the service's user agent stays (RN-D2). SIEM rules on PowerShell event 4103: the host name changes; announced
+to security teams in the release notes and the guide (RN-D15).
+
+**RN-R7 – Conffile prompts.** A sweep that "fixes" the comment of a conffile would make every edited server ask on
+upgrade and stop unattended upgrades. Prevented by RN-D12: the conffiles are allow-file entries, G10 is part of RN-U4,
+and the hash test in `PackagingFilesTests` fails on any change.
+
+**RN-R8 – Parallel work.** Other agents write design notes and code at the same time. Units are small and land one by
+one; RN-U2 and RN-U7 touch large shared files (`Strings*.resx`, guides) – each is done in one sitting after a fetch, and
+units that add strings meanwhile follow the rule from RN-U1. The guard of RN-U10 catches what slips in afterwards.
+
+**RN-R9 – Half-renamed release, or a rename the proof cannot see.** Prevented by RN-D16 and the whole-file guard: it
+fails `release.sh check` while an old name is left outside the allow list, including names split across lines and
+`AD_MNG` used as the program's name. What no pattern sees is the window title (G9) – checked by the tests of RN-D5.
+
+## 5. Open questions for the owner
+
+| Id | Question | Recommendation |
+|---|---|---|
+| RN-Q1 | Name of the service: "Sternik Watchdog", "Sternik AD Watchdog" or another? | **"Sternik Watchdog"** – short, keeps the familiar "Watchdog" (tab, menu, role groups, package), clearly part of the family |
+| RN-Q2 | Window title: replace "Active Directory Users and Computers" with "Sternik AD" (RN-D5)? | **Yes** – the product becomes visible in Alt+Tab and screenshots, and the title no longer reads as Microsoft's snap-in (a precondition of the Store submission, Store note D29) |
+| RN-Q3 | Existing Watchdog installations keep "[AD Watchdog]" until changed; add the two fields of RN-U5, or leave it to the API? | **Keep stored values and add RN-U5** – no silent change of mail subjects, and administrators get a supported way to switch |
+| RN-Q4 | Rename the repository `AD_MNG` (e.g. to `sternik-ad`)? | **Not now.** If yes, do it once, before the Store submission (so Store URLs are final), together with Company/Copyright, the badges and the links of G7; GitHub redirects the rest |
+| RN-Q5 | File names: keep `AdMng-<version>-win-x64.zip`, `admng-problem-report-…`, `admng-<time>.ps1` and `AdMng-` for new default names (RN-D7), or rename? | **Keep** – they name the `AdMng.exe` inside, like the `.deb` names; scripts and support instructions find them; revisit only with RN-Q4 |
+| RN-Q6 | New icon or logo for the new name (a helm wheel)? | **Not in the rename** – the current icon has no text; a new mark is a design task of its own (and the Store note's logos) |
+| RN-Q7 | "Show in AD Manager" in the Watchdog tab: "Show in Sternik AD" or the neutral "Show object" (RN-D14)? | **"Show object" / "Pokaż obiekt"** – the button is inside the program, and a deleted object opens the Recycle Bin, not the tree |
+| RN-Q8 | How long do the transition lines stay (RN-D9)? | **Until 1.0.0, and not before 2027-03-01**; the README sentence, the "names kept" paragraph, the stored-prefix note and the `docs/dev` line stay for good |
+| RN-Q9 | `admng-openwec` texts: bump its Debian revision now or wait? | **Wait** for the next OpenWEC upgrade; the package is seen only by `apt show`; its conffile stays unchanged either way |
+| RN-Q10 | Sweep code comments and test names (RN-U11)? | **Yes**, last – it stops agents from copying the old name into new text |
+| RN-Q11 | The Debian packages name the maintainer `AD_MNG contributors <admng-watchdog@contoso.com>` – an example address (contoso.com is not ours), shown by `apt show`. Which address should be there? | **A real address the owner reads** (or a dedicated one for the project), set in both `control.in` while RN-U4 edits them; Debian expects a working maintainer address |
+
+## 6. Not covered
+
+The MSIX package, Store listing, Partner Center steps, Store artwork and where the Store edition keeps its settings
+(`microsoft-store.md`); a new icon (RN-Q6); renaming identifiers, packages or the repository (RN-D4, RN-Q4); the
+settings renewal (`v5-settings.md`) beyond keeping `%APPDATA%\AdMng` and its two texts named in the coordination list.

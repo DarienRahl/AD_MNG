@@ -25,6 +25,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 | [ideas-logontracer.md](ideas-logontracer.md) | E – event logs | ideas for later review |
 | [phase3-card-lookup.md](phase3-card-lookup.md) | Phase 3 – finding the owner of a scanned card; card attributes of any kind (the test AD keeps the card number in `uLLegPracCSN`) | designed, nothing built; question 1 (what `uLLegPracCSN` is) goes to the owner first, the other decisions for the owner in section 13 |
 | [microsoft-store.md](microsoft-store.md) | Distribution – the Microsoft Store edition (an MSIX package of the same `AdMng.exe`, built and install-tested in CI) | design for the owner, nothing built: units M1–M8 in section 7, the owner's Partner Center checklist in section 9, open questions in section 10; the AppData behaviour under MSIX (F1) is measured in M3 before anything is promised to users |
+| [rename-sternik-ad.md](rename-sternik-ad.md) | Product name – "AD Manager" becomes **Sternik AD**, "AdMng Watchdog" becomes Sternik Watchdog; visible names change, identifiers (`AdMng.exe`, `%APPDATA%\AdMng`, `admng-*` packages and conffiles, API) stay | scope note for the owner, nothing renamed: inventory in section 1, decisions RN-D1–D17, units RN-U1–U11 in section 3 (all in one release, guarded by a names check), questions RN-Q1–Q11 in section 5 |
 
 ## Design notes of what is built
 
