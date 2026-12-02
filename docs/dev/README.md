@@ -23,6 +23,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 | [v-interface-renewal.md](v-interface-renewal.md) | V – interface renewal (look, motion, icons) | V1 and V2 built (as-built notes V1a–V1c, V2a–V2b-5b and the D-A repair in section 8, each under headings of its own; nothing of V2 seen on a screen yet), V3–V7 planned; decisions for the owner in section 9; clickable prototype: [prototypes/interface-renewal.html](prototypes/interface-renewal.html) |
 | [v5-settings.md](v5-settings.md) | V – interface renewal, stage V5a (settings as cards, more settings) | design for the owner, nothing built: 11 categories, new settings N1–N13, units 1–5 in section 9, open questions in section 10 |
 | [ideas-logontracer.md](ideas-logontracer.md) | E – event logs | ideas for later review |
+| [phase3-card-lookup.md](phase3-card-lookup.md) | Phase 3 – finding the owner of a scanned card; card attributes of any kind (the test AD keeps the card number in `uLLegPracCSN`) | designed, nothing built; question 1 (what `uLLegPracCSN` is) goes to the owner first, the other decisions for the owner in section 13 |
 
 ## Design notes of what is built
 

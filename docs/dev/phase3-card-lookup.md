@@ -1,0 +1,695 @@
+# Phase 3 – finding the owner of a card, and card attributes of any kind (design)
+
+State: **designed, nothing built.** Written on 2026-12-02 against 0.17.0 (`00d79a1d`) and revised the same day after a
+review (section 12 says what changed and what was not taken). It extends
+[phase3-card-assignment.md](phase3-card-assignment.md) (below: *the assignment note*; its decisions are D1–D17). This
+note's decisions are **L1–L14** (the lookup) and **T1–T8** (attribute kinds, formats and settings), so they never clash
+with D-numbers. Every new window follows the interface renewal ([v-interface-renewal.md](v-interface-renewal.md): status
+line, action button, notes, status pills, empty state; 6.6 for settings) and the recipe of
+[v2-status-controls.md](v2-status-controls.md); per-connection services follow [multi-window.md](multi-window.md). The
+settings page is designed in [v5-settings.md](v5-settings.md) (V5a): its *Cards* category (its D14) shows a summary of
+the card settings with *Show photos* and *Sounds*, and sends changes of the attribute and the format to where the reader
+is – the walk's *Settings…* and this window's ⚙ (section 5). File:line references are to `00d79a1d`.
+
+**First step, before any code: question 1 (section 13) goes to the owner now.** Its answer decides which attribute kinds
+are built at all (unit 5).
+
+## 1. Goal and the owner's words
+
+Owner (Polish, verbatim): *„jeszcze jedna kwestia że po zeskanowniu karty da się odnaleźć konkretną osobę do której jest
+zprowana ta karta i akurat w ad w którym to testuję serial number karty jest pod parametrem: uLLegPracCSN”*.
+
+In English: after scanning a card it must be possible to find the person the card is assigned to; in the AD the owner
+tests with, the card serial number (CSN) is stored in the custom attribute `uLLegPracCSN`.
+
+Not known yet about `uLLegPracCSN`: its syntax, single- or multi-valued, whether it is confidential, which classes allow
+it, and the shape of its values (hex or decimal, byte order, case, separators, leading zeros, signed). Another system
+probably writes it. The owner can find all of it out today in the Attribute Editor (question 1), so the design builds
+the lookup for text attributes first and the other kinds only as the answer requires.
+
+## 2. What the code does today
+
+**There is no lookup.** *Who has this card?* is listed as not built (assignment note section 6). The only scan-to-holder
+path is the walk's *In use* check, which needs a selection of people and reads every holder first
+(`CardHolderIndex.ReadAsync`, CardHolderIndex.cs:65–104).
+
+**A custom card attribute in the walk, by syntax:**
+
+| Syntax | In the picker? (`CardAttributeChoices.Fits`, CardAttributeChoice.cs:88–103) | Read by index, planner, walk (`GetStrings`: CardHolderIndex.cs:82, ValueAssignmentPlanner.cs:330, CardAssignmentViewModel.cs:687) | Written by the planner (PlanValidation.cs:483–496) | Result today |
+|---|---|---|---|---|
+| Unicode, CaseIgnore, CaseExact | yes, if allowed on users **and** inetOrgPersons through their class chains | text | yes | works |
+| PrintableString, IA5 | yes | text | yes (strict PrintableString through `ValueRules`) | works |
+| NumericString | only while the output is decimal (CardAttributeChoice.cs:94) | text | digits and spaces | works with decimal output; not listed with hex output |
+| Integer (2.5.5.9) | **no** | decimal text | Int32 only (PlanValidation.cs:483–489) | cannot be chosen; a stored **negative** value is read wrongly: `-` is a separator (CardValueReadings.cs:49, 72), so `-1011703548` (the signed 32-bit form of `C3 B2 A1 04`) reads as the card `1011703548` – a silent miss |
+| Large Integer (2.5.5.16) | **no** | decimal text | Int64 (PlanValidation.cs:490–496) | cannot be chosen; reading works |
+| OctetString (2.5.5.10) | **no** (`IsBinary`) | the DC's bytes are kept as `byte[]` (EntryReader.cs:41–55) and `GetStrings` decodes them as UTF-8 (DirectoryObject.cs:41–42) | binary values are written only for `logonHours` (PipelineValues.cs:15–18; BatchExecutor.cs:720–733) | cannot be chosen, never found, cannot be written |
+
+**Other findings:**
+- **Silent fallback.** A remembered attribute that is not in the list gives way to `serialNumber`, then
+  `employeeNumber`, without a word (`DefaultAttribute`, CardAssignmentViewModel.cs:1187–1198); only the change title
+  *Assign cards (serialNumber)* shows it.
+- **Classes.** The picker takes the attributes allowed on **both** `user` and `inetOrgPerson` through their static class
+  chains (CardAttributeChoice.cs:61–65). An attribute that a dynamic auxiliary class brings (an `objectClass` value of
+  the object, not an `auxiliaryClass` of `user`) is not listed.
+- **The walk picks before it reads.** It builds its choices and the attribute in its constructor
+  (CardAssignmentViewModel.cs:112–113), then reads that one attribute with the people (`ApplyPeople`, :677–688); it
+  works from a snapshot of the settings taken at opening (:109).
+- **Confidential attributes are out.** `SecretAttributes.IsSecret` is true for searchFlags 0x80
+  (SecretAttributes.cs:48–60), and `Fits` excludes them (CardAttributeChoice.cs:102).
+- **Naming.** Without a display specifier the name falls back to the LDAP name (DisplayNames.cs:143–144), so the entry
+  reads `uLLegPracCSN (uLLegPracCSN) · single-valued · up to 32 characters` (`Cards.AttributeEntry`,
+  CardAttributeChoice.cs:110). For a number attribute `RangeUpper` would be shown as a length (:113–116), although it is
+  a numeric bound.
+- **Number ranges are checked late.** `ValueRules.Validate` checks nothing for Integer and Large Integer
+  (ValueRules.cs:58–68); their rangeLower/rangeUpper are checked only at Preview (PlanValidation.cs:527–536).
+- **What already fits.** `LdapFilter.Equal(attribute, long)`, `EqualBinary`, `Or` (LdapFilter.cs:70, 78, 166);
+  `DirectorySearch.SizeLimit` (Search.cs:33), honoured in the paged search (LdapDirectorySession.cs:657–692);
+  `AccountStatus.Evaluate` (AccountStatus.cs:127, attributes :42–45); `ISettingsStore.Changed`
+  (JsonSettingsStore.cs:32); the fake compares Integer syntaxes as numbers, binary values as bytes and every string
+  syntax except CaseExact case-insensitively (FakeDirectorySession.cs:1043–1063); *Compare with a stored card* finds the
+  output settings that reproduce a stored value (`CardCheckScanViewModel.Reproducing`,
+  CardCheckScanViewModel.cs:340–373).
+
+## 3. Decisions – the card owner lookup
+
+**L1. Entry point.** A command *Find card owner…* / *Znajdź właściciela karty…*, palette id `tools.cardOwner`, category
+Tools, shortcut **Ctrl+Shift+K** (free: ShellViewModel.Palette.cs:35–125 uses Ctrl+Shift with A, B, C, E, G, L, M, N, O,
+P, R, S, U). Enabled when connected; `DisabledReason` is the existing `Errors.NotConnected`. In the Tools menu after
+*PowerShell…*. The palette matches by subsequence (CommandPaletteViewModel.cs:166–169): "card" and "kart" find it,
+"karta" does not – the guide says "kart".
+- *Not taken:* a row in the quick search (Ctrl+E) for card-like text – it would never be pre-selected
+  (ShellViewModel.Search.cs:63–69), so a scan and Enter there still run ANR; while the lookup is open the guard stops
+  scans in the main window anyway (L3); and it needs a new suggestion kind and template for little gain. A document tab
+  (a tab is no window, so the guard of D5 cannot make it a scan target). A field of the Find dialog (Find builds LDAP
+  filters; its Enter runs a search with no scan handling).
+
+**L2. The window.** A modeless window *Find card owner* / *Wyszukiwanie właściciela karty*, one per connection window
+(`ToolWindows.ShowSingleton`, like PowerShell, ToolWindows.cs:69, and the Recycle Bin, :85–87). Its view model
+`CardOwnerLookupViewModel` comes from a new `IDialogViewModelFactory.CreateCardOwnerLookup()` that passes `CardServices`
+(as `CreatePowerShell`, DialogViewModelFactory.cs:67, :171); `AddWindow` only maps the view model to its window
+(WindowService.cs:28–35). Opening it again activates it. Layout (status line first, V2 skeleton):
+
+```
+┌ Find card owner ─────────────────────────────────────────────────────────┐
+│ [status line]  Looking up cards in uLLegPracCSN (contoso.test)           │
+│ ┌ card ───────────────────────────────────────────────────────────────┐  │
+│ │ Card number  [ 04A1B2C3                               ] [Find ▸Stop] │  │
+│ │ ⓘ Ready – scan a card               Attributes searched: … ⚙        │  │
+│ └─────────────────────────────────────────────────────────────────────┘  │
+│ ┌ result card (selected) ─────────────────────────────────────────────┐  │
+│ │ [photo 96]  Łucja Żółkiewska                (Enabled) (Locked out)  │  │
+│ │             lzolkiewska · lzolkiewska@contoso.test                  │  │
+│ │             Kadry · Specjalistka · Budynek A, pok. 12               │  │
+│ │             contoso.test/Firma/Pracownicy/Kadry                     │  │
+│ │             uLLegPracCSN = 3283263748 (decimal, reversed)           │  │
+│ │ [Open properties] [Show in the tree] [Copy ▾] [Assign a new card…]  │  │
+│ └─────────────────────────────────────────────────────────────────────┘  │
+│ Recent lookups (this window only)                              [Clear]   │
+│  12:04:51  04A1B2C3   Łucja Żółkiewska                                    │
+│  12:03:10  0A0B0C0D   No owner                                            │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+*Find* is a `c:ActionButton` (start, *Cancel*, *Stopping…*). The ready note is an `Ad.Note.Info` polite live region as
+in D4; its tool tip carries the guard note of L3. ⚙ opens the card settings pane in this window – the walk's own
+`CardSettingsView`, not a pane of the lookup's own design (section 5).
+
+**L3. Keyboard: the lookup is a card window of the guard.** `CardScanInput` (App) is tied to the walk today
+(`WalkProperty`, CardScanInput.cs:44–45; `TakesLines`, :94). It is generalized to a Presentation interface
+`ICardScanTarget` (classifier, `TakesLines`, `HasKeyboard`, `EndLinesAfterPause`, `SubmitLine`, `ReportStrayScan`,
+`ReportNoLineEnd`, an optional undo command) and a small App view contract `ICardScanView` (the scan box, the optional
+typed box); the attached property becomes `CardScanInput.Target`. The walk implements it unchanged.
+- The lookup's `TakesLines` = the window is shown, not disposed, and its settings pane is closed – the walk's rule
+  (CardScanInput.cs:94). Not the session: like the walk, which keeps taking lines and rejects them itself while it
+  cannot use them (:91–93), the lookup answers a line after its session ended with `Cards.PausedSessionEnded` (L13). Its
+  classifier and `EndLinesAfterPause` come from the current settings (L4).
+- Rules (b), (c), (d), (f) of D4 hold: text typed anywhere in the window goes to the scan box, Enter or Tab ends the
+  line wherever the focus is, a reader's second line end within 150 ms is dropped, an isolated Space still presses a
+  focused button. No Ctrl+Z, no separate typed entry.
+- `CardScanGuard` registers the lookup like a walk: the hook is on while **any** card window is open
+  (CardScanGuard.cs:79–98), also when the lookup is the only one – it opens property sheets whose OK writes without a
+  preview (D1, D5). A reader's line into another window of the program is stopped there and the card window activated
+  last says so (:240–266). With a walk and a lookup both open each takes its own lines; a stray goes to the one
+  activated last.
+- **Side effect, said openly.** A lookup left open all day keeps the guard on for every window of the process. A
+  password manager's auto-type into *Connect* or *Reset password* (6 or more characters at reader speed, then Enter)
+  gets its Enter stopped, and a `PasswordBox` is never restored (StrayScanRuns.cs:270–271, rule 2). The window's ready
+  note tool tip and the desk chapter of the guide say: *While this window is open, very fast typing ending with Enter in
+  other windows of the program is stopped*. A UI test proves it (section 8); question 10 asks whether a switch to turn
+  this off is wanted.
+- **Latest wins.** A new line while a lookup runs cancels it and starts the new one. The same line again while its
+  lookup runs, or within 1.5 s of its line end, is dropped quietly (a reader resends while the card stays in the field).
+- *Not taken:* looking up a stray scan from another window instead of stopping it – the guard deliberately keeps no text
+  of a run (StrayScanRuns.cs, D5), and that stays (question 11).
+
+**L4. Reading the line** (`CardLookupQuery.Parse(line, input)`, Core, pure). The settings are read **at the start of
+every lookup** from `ISettingsStore.Current.CardAssignment` – never a snapshot taken at opening (unlike the walk,
+CardAssignmentViewModel.cs:109): a desk window open for hours follows another window's *Apply* or check scan. The
+reader's prefix and suffix are removed when present (not required: a typed number has none). The line gives up to **two
+numbers**: its hex reading (hex digits and the separators of D12, 1–10 bytes, padded as D12 pads) and its decimal
+reading (digits only, below 2^80) – both, whatever the input setting; each keeps which encoding it came from (L8, T7).
+Byte order does not matter here: every number is searched in both orders (L5). The 4/7/10-byte rule of D7 does not apply
+– a lookup writes nothing. A line with any other character is rejected (*This is not a card number…*, rejection tone). A
+slow (typed) line is looked up the same way and marked with the existing `Cards.Marker.TypedByHand` (*Typed by hand* /
+*Wpisano ręcznie*).
+
+**L5. One server-side search per lookup.** On the connection's **current** session taken at the start of the lookup;
+that session serves the whole lookup – search, photos, thorough read (rule 4). Base the default naming context, subtree,
+`SizeLimit` 20, filter `(&(objectCategory=person)(|<terms>))` built only with `LdapFilter.And`, `Or`, `Equal`,
+`Equal(long)` and `EqualBinary` (rule 3). Attributes searched: the walk's `Attribute` and the up to two
+`LookupAttributes` (T8). It reads `objectGUID`, `objectClass`, `displayName`, `cn`, `name`, `sAMAccountName`,
+`userPrincipalName`, `department`, `title`, `company`, `physicalDeliveryOfficeName`, `employeeID`, the searched
+attributes and `AccountStatus.Attributes`; **not** `thumbnailPhoto` (L8).
+- **Why a filter of candidate encodings, and not D12's index of every stored value:** *fresh* (a card assigned a minute
+  ago is found; a desk window stays open for hours); *nothing held* (the window keeps the result it shows, not every
+  card number of the domain all day, rule 1); *no warm-up*; *less traffic* (under the `objectCategory` index the DC
+  walks the persons as D12's presence read does, but returns 0–2 entries; with an indexed card attribute it is an index
+  lookup). D12 chose the index for the walk because the walk checks hundreds of scans against one set.
+- **The candidates** (`CardLookupCandidates`, Core, pure), per number and per byte order:
+
+  | Family | Forms | Per number (both orders) |
+  |---|---|---|
+  | hex | upper and lower case × no separator, `:`, space, `-`, `.` | 20 |
+  | hex without leading zeros | upper and lower, no separator (a writer that dropped them) | 4 |
+  | decimal | no padding; full width (10/17/25 digits) | 4 |
+  | decimal at the card settings' fixed width | when it differs from the two above | 2 |
+  | signed 32-bit decimal (unit 5) | 4-byte numbers with the top bit set: `C3 B2 A1 04` → `-1011703548` | 2 |
+
+  At most 32 forms per number, two numbers: at most 64 equality terms per attribute (duplicates dropped), three
+  attributes at most (T8). Each attribute gets only the forms its kind takes (T3). Both cases are always sent because
+  the stored case is unknown: AD and Samba both match PrintableString and IA5 case-exactly (assignment note D12 as
+  built), and CaseExact by definition.
+- **Speed:** an answer within 1 s on 20 000 persons with an unindexed attribute is a **pilot measurement** (A20), not a
+  CI gate – Samba's matching and timing are not AD's. The lab records its own time (unit 1). The guide suggests that a
+  schema administrator index the card attribute (searchFlags bit 0) for large domains; AD Manager never changes the
+  schema.
+
+**L6. Checking what the DC returned.** The entries go into a `CardHolderIndex` of their own (`Add`,
+CardHolderIndex.cs:107) and each query number is looked up with `Find` (:129): every hit gets its stored value, the
+attribute it was found in and the reading that matched (`CardHolderMatch`, :22) – the same readings as D12, so the
+lookup, the walk and the planner agree. This works unchanged for text values; binary values need `CardStoredValue` (T2).
+An entry no reading confirms (a matching rule the readings do not model) is still shown, with the reading *exact*.
+
+**L7. No owner, and the thorough search.**
+- A `c:EmptyState` (48 px card icon): *No one in contoso.test has this card in uLLegPracCSN*, with one action, *Search
+  every stored value*. Under it an expander *What was searched*: the numbers (for the line `77705923`: *77 70 59 23 read
+  as hex, 04 A1 B2 C3 read as decimal*), the attributes and *{n} forms: hex with and without separators, …*.
+- When nothing could be searched – every searched attribute is a 32-bit number and the scan has 7 bytes (unit 5) – the
+  empty state says why instead: *uLLegPracCSN holds 32-bit numbers – a 7-byte card cannot be stored there*.
+- The action runs D12's one read per searched attribute (`CardHolderIndex.ReadAsync`, presence filter, status line
+  *Reading the stored cards (uLLegPracCSN) – 3 200 read* with Stop) and looks the numbers up in memory. The index is
+  dropped right after.
+- When the thorough search finds the card: *Found in a format the quick search does not try – stored as {value}*, with
+  T7's offer.
+- Too many: 20 entries is *At least 20 people have this value – check that uLLegPracCSN holds card numbers*.
+
+**L8. What a result shows** (one result card per owner, sorted by name):
+- the photo: `thumbnailPhoto` read per hit with `GetAsync` **after** the search (as the walk does,
+  CardAssignmentViewModel.cs:969–970), at most 5 hits, decoded small in memory; only with *Show photos* (T8); without
+  one, the kind icon at 48 px;
+- the name (displayName, else cn) at the title size; *Contact* for a contact;
+- login and UPN; department · title; company; office; employee ID (unless it is a searched attribute); the canonical
+  path;
+- **account state** as `c:StatusPill`s from `AccountStatus.Evaluate`: *Enabled* (Ok), *Disabled*, *Locked out*,
+  *Expired* (Error) – reusing `Chip.Enabled`, `Chip.Disabled`, `Chip.Locked`, `Chip.Expired`; *Account expires {date}*
+  (Attention) within 30 days – the period of the *Expiring in 30 days* chip, and `lists.expiringDays` once the settings
+  note builds it (v5-settings.md N5); not `Chip.Expiring`, which is a filter's name, and not *Expires*, which reads like
+  password expiry; a contact gets *Contact – no account* (Info); unreadable state *State unknown* (Unknown);
+- the card line `uLLegPracCSN = 3283263748 (decimal, reversed)` with the reading words of `Cards.Reading.*`;
+- **tones** (`IScanFeedback`, the *Sounds* setting): *Accepted* only for one owner with a usable account whose hit came
+  from the number of the reader's input encoding (or from a typed line); *Attention* for several owners, a disabled,
+  locked-out or expired owner, or a hit found **only** through the other reading – that result carries the note *Matches
+  only if the number is read as {decimal} – check the reader settings* (a desk must not get a confident answer from a
+  reinterpretation); *Rejected* for no owner, not a number, or a failure. Each with its flash, as D4;
+- the one-sentence summary goes to an assertive live region (*Łucja Żółkiewska – enabled, locked out*).
+
+**L9. Actions** (buttons of each result card act on that card; keyboard shortcuts act on the **selected** result card –
+the first one is selected after every lookup, arrow keys move the selection):
+- *Open properties* (Alt+Enter) – `Dialogs.ShowPropertiesAsync(dn)`;
+- *Show in the tree* – a new scoped `IObjectLocator` (Presentation) with `Request(dn)` and an event: the shell of the
+  same connection calls `LocateAsync` (ShellViewModel.cs:324), and the App's main window, subscribed in its code-behind,
+  restores and activates itself (`IWindowService` has no such member, WindowService.cs:46–81). Both unsubscribe when
+  they close;
+- *Copy* ▾ – name, login, DN, the stored card value;
+- *Assign a new card…* – opens *Assign cards* for that person (`BatchEditorRequest { Cards = … }`) with a new
+  `CardAssignmentRequest.Reissue` that turns *Also people who already have a card* on for that window only (without it
+  the walk skips the person, D3); the new card then replaces the old one (D10). **Enabled only when the attribute the
+  card was found in is the walk's `Attribute`** – the walk writes only there, so a hit in another attribute would leave
+  the lost card valid. Otherwise disabled with *The card was found in {0}; Assign cards writes {1} – the old card would
+  stay in {0}*. For a contact: *Cards are assigned to user accounts only*;
+- *Use this format for assigning cards* – T7;
+- *Look up again*.
+After an action that opens another window the ready note says *Paused – this window does not have the keyboard*.
+
+**L10. Several owners.** One result card each, under an attention note: *This card is assigned to 2 people – a card
+should have one owner. Check which of them holds it.* No automatic fix: removing a card is a write (question 8).
+
+**L11. History, in memory only.** Newest first, at most 20 entries: time, the number as read (prefix and suffix
+removed), *Typed by hand* when typed, the outcome (the name / *2 owners* / *No owner* / *Not a card number* / *Failed*).
+A double-click or *Look up again* looks it up again – fresh, never a cached answer. *Clear* empties it; `Dispose` drops
+it. Never in the settings, a log, the status log or an export (rule 1).
+
+**L12. Status line** (`PageStatusHolder`, V2). Idle: *Looking up cards in uLLegPracCSN (contoso.test)* – rebuilt when
+`ISettingsStore.Changed` fires (subscribed by the scoped view model, unsubscribed in `Dispose`). Working: *Looking up
+the card…* with Stop. Results: *Owner found* (Ok), *Number of owners found: 2* (Attention), *No owner* (Info), a failure
+through `PageStatusText.Failure` with Retry. `PageStatusLog` carries keys and counts only – never a card value, a name
+or a DN.
+
+**L13. Session and lifetime.** The window follows its connection's current session (unlike the walk, which pins one
+because it builds a plan): each lookup takes `Sessions.Current` at its start. Without a session the results stay
+readable, actions that read are disabled, and a new line gives `Cards.PausedSessionEnded`. `Dispose` cancels and drops
+results, photos and history.
+
+**L14. Which objects.** `objectCategory=person`: users, inetOrgPersons and contacts; not computers (`serialNumber` there
+holds hardware serials, D12). One domain, one DC, no global catalog (rule 4; a custom attribute is seldom in the GC), no
+deleted objects. Only values the operator may read can match – the DC treats an unreadable attribute as absent.
+
+## 4. Decisions – card attributes of any kind, formats and settings
+
+**T1. `CardAttributeKind`** (Core, from `AttributeDefinition`): `Text` (Unicode, CaseIgnore, CaseExact, Printable, IA5),
+`Digits` (NumericString), `Integer32` (Integer; not Enumeration), `Integer64` (Large Integer), `Bytes` (OctetString; not
+ReplicaLink), `Unsupported`. One function decides for the picker, the readings, the candidates and the output rules.
+Unit 1 builds `Text` and `Digits`; the others come in unit 5, and only those question 1 needs.
+
+**T2. Readings by kind** (`CardValueReadings`, D12).
+- *Signed reading (unit 5, with `Integer32`).* A value that is a leading `-` followed by digits only, within Int32,
+  reads as its 4-byte two's complement in both orders: `-1011703548` → `C3 B2 A1 04` (`decimal-signed`) and `04 A1 B2
+  C3` (`decimal-signed-reversed`). Such a value **loses** the readings it has today (`-` dropped as a separator: hex `10
+  11 70 35 48` padded, decimal `1011703548`): no format of the program writes a leading `-`, and those readings name
+  another card. Because `CardUidKeyer.KeysOf` (CardUidKeyer.cs:40–59) uses these readings, the planner's *Already holds*
+  and the *In use* search (ValueAssignmentPlanner.cs:330) change with it: a stored `-1011703548` now is the card
+  `04A1B2C3` / `C3B2A104` and no longer the card `3C4D5EFC`. A `-` anywhere else stays a separator.
+- *Binary values (unit 5, only if question 1 says OctetString).* `CardHolder.Values` is a list of strings
+  (CardHolderIndex.cs:12) and the keys come from strings (CardUidKeyer.cs:40–59), so bytes need a new record
+  `CardStoredValue(string Display, IReadOnlyList<CardReading> Readings)`: `CardHolder.Values` becomes a list of them and
+  `CardHolderIndex.Add` keys by `Readings` (a value without readings keeps its text key). `CardStoredValues.Of(entry,
+  attribute, kind)` builds them: text through `CardValueReadings.Of(string)`, bytes through `OfBytes(bytes)` – the bytes
+  in both orders (`binary`, `binary-reversed`), and, when every byte is printable ASCII, the readings of that text. The
+  display of bytes is hex with spaces (`04 A1 B2 C3`).
+
+**T3. Candidates by kind** (L5). *Text* – every form that passes `ValueRules.Validate` for the syntax; *Digits* –
+digit-only forms; *Integer32* – one Int32 per number and order (plain decimal, or the signed form when the top bit is
+set), sent with `Equal(attribute, long)`; *Integer64* – the decimal forms of 4- and 7-byte numbers; *Bytes* –
+`EqualBinary` of the bytes in both orders plus the ASCII bytes of the hex-upper and decimal forms. A value that is not
+valid for the syntax is never sent.
+
+**T4. Assigning into each kind** (the walk).
+- *Text:* as today. *Digits:* always listed (not only with decimal output); choosing it sets decimal output.
+- *Integer32 (unit 5):* a new output encoding **`SignedDecimal`** – *Decimal, signed 32-bit number* / *Dziesiętnie,
+  liczba 32-bitowa ze znakiem* – in either byte order, no padding; 4-byte numbers only (*{0} bytes – {1} holds 4-byte
+  numbers only*). *Integer64 (unit 5):* decimal, no padding; 4- and 7-byte numbers.
+- **Number ranges on every scan.** `CardFormatRules.Fits(definition, uid, output)` also checks rangeLower/rangeUpper of
+  a number attribute for each scan (rangeLower=0 rules out a `SignedDecimal` card with the top bit set), with *{0} takes
+  numbers from {1} to {2} – this card would be {3}*; Preview's check (PlanValidation.cs:527–536) stays the last word.
+  The list entry of a number attribute shows *numbers {lower}–{upper}*, never *up to N characters*.
+- *Bytes:* **never in the walk's picker** – a choice that could only leave Preview off is a dead end; the lookup offers
+  it (T5). Writing bytes is unit 8 (schema-driven `PipelineValues`, the executor's wire conversion, rollback, the
+  PowerShell export), built only if question 1 says OctetString and question 2 says *write*.
+- `CardFormatRules` (Core): `Allows(kind, output)`, `Fit(kind, output)` (the nearest allowed format), `Fits(...)`.
+  *Apply*, *Use this format*, *Compare with a stored card* and a stored format that no longer fits the attribute go
+  through it.
+- `SignedDecimal` is appended to `CardOutputEncoding`; 0.17.0 reads it as the default `HexUpper`
+  (`TolerantEnumJsonConverter`, CardAssignmentSettings.cs:33–34) and does not offer an Integer attribute, so it falls
+  back to `serialNumber` (CardAssignmentViewModel.cs:1187–1198). The release notes say so (section 10).
+
+**T5. The attribute picker** (D9 revisited) – **one** builder, `CardAttributeChoices.Build(schema, localizer, purpose)`,
+for the card attribute and for *Also look in* (both in the same `CardSettingsView`, section 5):
+- *Static chains:* for *Assign* the attributes allowed on `user` **and** `inetOrgPerson` (as today); for *Lookup* those
+  allowed on `user`, `inetOrgPerson` **or** `contact`.
+- *Groups:* *Suggested* (D9); **Name suggests a card** – taken from the **whole schema**: LDAP names containing `csn`,
+  `card`, `karta`, `kart`, `rfid`, `badge`, `mifare`, `legit` (not `uid`) – where `uLLegPracCSN` lands even when only a
+  dynamic auxiliary class allows it; then *Other attributes* (the existing `Cards.GroupOther` renamed, today *Other text
+  attributes*). An entry outside the static chains says *only on accounts whose classes allow it*.
+- *Kinds:* *Assign* – Text, Digits, and Integer32/Integer64 once unit 5 builds them; writable. *Lookup* – every built
+  kind (Bytes too once built), writable or not. Secret and confidential attributes stay out of both
+  (`SecretAttributes.IsSecret`, as today).
+- *Entry text:* the LDAP name **once** when there is no display name (no more `uLLegPracCSN (uLLegPracCSN)`), the kind
+  word (*text*, *digits*, *number (32-bit)*, *number (64-bit)*, *binary data*), single/multi, then the length (text) or
+  the range (numbers). No schema description: reading `adminDescription` (SchemaLoader,
+  src/AdMng.Directory/SchemaLoader.cs:18, :43–47) is not worth a schema-loader change.
+- *An attribute outside the walk's static chains* (S2 of the review): the walk does not build its list from the people.
+  It keeps a remembered attribute that exists in the schema and fits *Assign* **provisionally**, reads it with the
+  people as today (`ApplyPeople`), and then lets each person's `objectClass` decide
+  (`ISchemaCatalog.GetAllowedAttributes` of its classes, SchemaModel.cs:170): a person whose classes do not allow it
+  becomes *Skipped* with *The classes of this account do not allow {0}*.
+
+**T6. No silent fallback.** When the remembered walk attribute cannot be used, the walk says so in an attention note:
+*uLLegPracCSN cannot be used here: {reason}. serialNumber is used instead – choose another attribute in Settings.*
+Reasons: *it is not in the schema of {domain}*; *it holds binary data*; *it is secret or confidential*; *a card number
+cannot be written to it*. The lookup never falls back: searching `serialNumber` when the operator meant `uLLegPracCSN`
+would answer *No owner* wrongly; it shows *{0} is not in the schema of {1} – choose the card attribute in Settings* and
+⚙.
+
+**T7. Learning the format from a hit.** `CardFormatMatcher.Reproducing(uid, stored, kind, widths)` (Core) is the search
+part of `CardCheckScanViewModel.Reproducing` (CardCheckScanViewModel.cs:340–373, `AllOutputs` :376–395), moved out of
+Presentation and called by the check scan too; the naming (`Name`, :398, built with `ILocalizer`) stays in Presentation.
+A hit says *Stored as decimal, reversed, 10 digits*. *Use this format for assigning cards* is offered only when the
+hit's attribute is the walk's `Attribute` (the format of another attribute says nothing about it), the result differs
+from the card settings and `CardFormatRules` allows it. What it saves depends on how the line came:
+- **Scanned, and the matched number is of the reader's configured input encoding** → the output **and** the confirmed
+  copy of D6 (the input is unchanged, so this read confirms it).
+- **Typed** → the output only, never the confirmed copy, with the note *This number was typed – the next card walk
+  starts with a check scan to confirm the reader*. (Example: the owner types `3283263748`, printed on the card. That is
+  the decimal of `C3B2A104`; the reader, set to hex, sends `04A1B2C3`. Saving "decimal, as read" with the confirmed copy
+  would make the next walk write `77705923` with no check scan – `NeedsCheck`, CardAssignmentSettings.cs:177, would be
+  false.)
+- **Scanned, matched only through the other encoding** → not offered; the result carries L8's *Matches only if the
+  number is read as …* note.
+D6's *Compare with a stored card* stays, through `CardFormatMatcher` for every kind.
+
+**T8. Settings** (`CardAssignmentSettings`, D16), two additions:
+- `LookupAttributes` – *Also look in*: at most two more attributes *Find card owner* searches besides the walk's
+  `Attribute`, empty by default. Normalized like `Attribute` (name rules, length, duplicates and the walk's attribute
+  dropped). The walk's `Attribute` stays the **only** write target, so the owner can look cards up in `uLLegPracCSN`
+  without making AD Manager write it (question 2) – and a hit there never offers a write into another attribute (L9).
+  This is the settings note's "one attribute" rule (v5-settings.md D14).
+- `ShowPhotos` – true.
+Both are copied by the walk's `Snapshot` (CardAssignmentViewModel.cs:1205–1215) and listed by
+`CardAssignmentSettingsTests`. Still never a scan, a number, a name, a DN or a result. Per-domain card settings are
+question 3.
+
+## 5. Settings: where the card settings are changed
+
+The settings page shows a summary of the card settings and the *Show photos* and *Sounds* switches; it does not host the
+walk's editor (v5-settings.md D14 says why: the editor is driven by a window with a reader, and a format changed without
+one only forces the next check scan). The attribute and the format are changed where the reader is. So the lookup's ⚙
+opens the **walk's own `CardSettingsView`** as a pane in the lookup window, over a `CardSettingsDraftViewModel` that the
+lookup drives (`CardOwnerLookupViewModel.Settings.cs`: the choices of T5 from the window's session, the attribute notes,
+the example and the error, *Apply* saves through `ISettingsStore.UpdateAsync`; the live preview shows the last line read
+before the pane opened). One view and one picker for both windows – no pane of the lookup's own design, no *Type the
+attribute name* box, no list of every schema attribute. While the pane is open the lookup takes no lines (L3). A format
+changed here makes the next walk start with a check scan (`NeedsCheck`, CardAssignmentSettings.cs:177), as in the walk.
+
+The view gets one new section, shown in both windows:
+
+| Section (EN / PL) | One line (EN / PL) | Holds |
+|---|---|---|
+| Find card owner / Wyszukiwanie właściciela karty | The card attribute above is always searched; add up to two more / Atrybut karty powyżej jest przeszukiwany zawsze; można dodać jeszcze dwa | *Also look in* (`LookupAttributes`, two pickers of T5 with purpose *Lookup*, each with *None*); *Show photos* (`ShowPhotos`) |
+
+The icon `card.svg` (`docs/assets/icons/areas/`, generated into `Icon.Card` by `tools/icon/build-icon-set.py`) is drawn
+in **this note's unit 4** (the window, its menu entry and *Assign cards…* need it); v5-settings.md D3 lets its own unit
+draw it instead if the settings page is built first – one drawing either way.
+
+## 6. Rules 1–6
+
+1. **Nothing on disk.** Query numbers, candidates, results, photos, the history and a thorough read's index live in the
+   view model only and are dropped with it. The settings get choices only (T8). Logs and the status log get keys and
+   counts. Records that carry card values or results override `ToString()` with counts: `CardLookupQuery`,
+   `CardOwnerHit`, `CardOwnerResult`, `CardStoredValue`.
+2. **No passwords.** Nothing new; the guard never reads a `PasswordBox` (L3).
+3. **Escaping.** Every term through `LdapFilter`; a number or byte is never concatenated into a filter (L5, T3).
+4. **One DC.** Each lookup on one session; no GC, no second DC.
+5. **Writes.** The lookup writes nothing. *Assign a new card…* leads to the walk's plan (D13), *Use this format* to a
+   setting. No new write path.
+6. **UI never blocks.** The search, the photos and the thorough read are async with a token and Stop; parsing,
+   candidates and the in-memory check are pure and take microseconds.
+
+## 7. Strings (EN / PL)
+
+New keys in `L.CardOwner` (`Strings.resx` / `Strings.pl.resx`); state pills reuse `Chip.*`, pauses and strays `Cards.*`,
+the typed marker `Cards.Marker.TypedByHand`. Counts avoid Polish plural nouns where the number varies, as `L.Cards`
+does.
+
+| Purpose | English | Polish |
+|---|---|---|
+| Command | Find card owner… | Znajdź właściciela karty… |
+| Window title | Find card owner | Wyszukiwanie właściciela karty |
+| Scan box label | Card number | Numer karty |
+| Scan box hint | Scan a card, or type the number printed on it and press Enter | Zeskanuj kartę albo wpisz wydrukowany na niej numer i naciśnij Enter |
+| Action button | Find | Szukaj |
+| Ready note | Ready – scan a card | Gotowy – zeskanuj kartę |
+| Guard note (tool tip, guide) | While this window is open, very fast typing ending with Enter in other windows of the program is stopped | Gdy to okno jest otwarte, bardzo szybkie wpisywanie zakończone klawiszem Enter w innych oknach programu jest zatrzymywane |
+| Searched in | Attributes searched: {0} | Przeszukiwane atrybuty: {0} |
+| Idle status, one attribute | Looking up cards in {0} ({1}) | Karty są wyszukiwane w atrybucie {0} (domena {1}) |
+| Idle status, several | Looking up cards in {0} ({1}) | Karty są wyszukiwane w atrybutach: {0} (domena {1}) |
+| Working | Looking up the card… | Wyszukiwanie karty… |
+| One owner | Owner found | Znaleziono właściciela |
+| Several | Number of owners found: {0} | Liczba znalezionych właścicieli: {0} |
+| None | No owner | Brak właściciela |
+| Failure | The card could not be looked up | Nie udało się wyszukać karty |
+| Not a number | This is not a card number – it has characters other than digits, A–F and separators | To nie jest numer karty – zawiera znaki inne niż cyfry, A–F i separatory |
+| Empty state, one attribute | No one in {0} has this card in {1} | Nikt w domenie {0} nie ma tej karty w atrybucie {1} |
+| Empty state, several | No one in {0} has this card in {1} | Nikt w domenie {0} nie ma tej karty w atrybutach: {1} |
+| Nothing searched (unit 5) | {0} holds 32-bit numbers – a 7-byte card cannot be stored there | Atrybut {0} przechowuje liczby 32-bitowe – nie zmieści karty 7-bajtowej |
+| Empty state action | Search every stored value | Przeszukaj wszystkie zapisane wartości |
+| Thorough read | Reading the stored cards ({0}) – {1:N0} read | Odczytywanie zapisanych kart ({0}) – odczytano {1:N0} |
+| Found by thorough read | Found in a format the quick search does not try – stored as {0} | Karta została znaleziona w formacie, którego szybkie wyszukiwanie nie sprawdza – zapisano ją jako {0} |
+| Expander | What was searched | Co zostało sprawdzone |
+| Searched forms | {0} forms: hex with and without separators, upper and lower case, decimal with and without leading zeros, each in both byte orders | Sprawdzone formy zapisu: {0} – szesnastkowo z separatorami i bez, wielkimi i małymi literami, dziesiętnie z zerami wiodącymi i bez, każda w obu kolejnościach bajtów |
+| Too many | At least {0} people have this value – check that {1} holds card numbers | Tę wartość ma co najmniej {0} osób – sprawdź, czy atrybut {1} zawiera numery kart |
+| Several owners | This card is assigned to {0} people – a card should have one owner. Check which of them holds it | Ta karta jest przypisana do kilku osób (liczba: {0}) – karta powinna mieć jednego właściciela. Sprawdź, kto ją ma |
+| Stored as | Stored as {0} | Zapisano jako {0} |
+| Other reading | Matches only if the number is read as {0} – check the reader settings | Pasuje tylko, jeśli numer jest odczytany jako {0} – sprawdź ustawienia czytnika |
+| Use the format | Use this format for assigning cards | Użyj tego formatu przy przypisywaniu kart |
+| Typed, not confirmed | This number was typed – the next card walk starts with a check scan to confirm the reader | Ten numer został wpisany ręcznie – następne przypisywanie kart zacznie się od skanu kontrolnego, który potwierdzi czytnik |
+| Reissue disabled | The card was found in {0}; Assign cards writes {1} – the old card would stay in {0} | Karta została znaleziona w atrybucie {0}; przypisywanie kart zapisuje atrybut {1} – stara karta zostałaby w {0} |
+| Contact cannot get a card | Cards are assigned to user accounts only | Karty przypisuje się tylko kontom użytkowników |
+| Contact pill | Contact – no account | Kontakt – bez konta |
+| Expiring pill | Account expires {0} | Konto wygasa {0} |
+| Unknown pill | State unknown | Stan nieznany |
+| Actions | Open properties · Show in the tree · Copy · Copy the card value · Assign a new card… · Look up again | Otwórz właściwości · Pokaż w drzewie · Kopiuj · Kopiuj wartość karty · Przypisz nową kartę… · Wyszukaj ponownie |
+| History | Recent lookups (this window only) · Clear | Ostatnie wyszukiwania (tylko w tym oknie) · Wyczyść |
+| Attribute missing | {0} is not in the schema of {1} – choose the card attribute in Settings | Atrybutu {0} nie ma w schemacie domeny {1} – wybierz atrybut karty w ustawieniach |
+| Settings section | Find card owner – The card attribute above is always searched; add up to two more | Wyszukiwanie właściciela karty – Atrybut karty powyżej jest przeszukiwany zawsze; można dodać jeszcze dwa |
+| Settings fields | Also look in · None · Show photos | Szukaj także w · Brak · Pokazuj zdjęcia |
+| Picker groups | Name suggests a card · Other attributes (renames `Cards.GroupOther`) | Nazwa wskazuje na kartę · Inne atrybuty |
+| Picker note | only on accounts whose classes allow it | tylko na kontach, których klasy go dopuszczają |
+| Skipped person | The classes of this account do not allow {0} | Klasy tego konta nie dopuszczają atrybutu {0} |
+| Fallback note | {0} cannot be used here: {1}. {2} is used instead – choose another attribute in Settings | Nie można tu użyć atrybutu {0}: {1}. Zamiast niego używany jest atrybut {2} – wybierz inny atrybut w ustawieniach |
+| Fallback reasons | it is not in the schema of {0} · it holds binary data · it is secret or confidential · a card number cannot be written to it | nie ma go w schemacie domeny {0} · przechowuje dane binarne · jest tajny lub poufny · nie można w nim zapisać numeru karty |
+| Kind words | text · digits · number (32-bit) · number (64-bit) · binary data | tekst · cyfry · liczba (32 bity) · liczba (64 bity) · dane binarne |
+| Number range (unit 5) | numbers {0}–{1} · numbers from {0} · numbers up to {0} | liczby {0}–{1} · liczby od {0} · liczby do {0} |
+| Range reject (unit 5) | {0} takes numbers from {1} to {2} – this card would be {3} | Atrybut {0} przyjmuje liczby od {1} do {2} – ta karta dałaby {3} |
+| New output (unit 5) | Decimal, signed 32-bit number | Dziesiętnie, liczba 32-bitowa ze znakiem |
+| Length reject (unit 5) | {0} bytes – {1} holds 4-byte numbers only | Liczba bajtów: {0} – atrybut {1} przyjmuje tylko numery 4-bajtowe |
+| Readings (unit 5) | decimal, signed · decimal, signed, reversed · binary · binary, reversed | dziesiętnie ze znakiem · dziesiętnie ze znakiem, odwrócona kolejność bajtów · binarnie · binarnie, odwrócona kolejność bajtów |
+
+## 8. Tests
+
+- **Core (Linux, unit 1).** `CardLookupQueryTests` (prefix present or not, the hex and decimal readings of a digits-only
+  line, letters rejected, separators); `CardLookupCandidatesTests` (counts per kind, both cases, no candidate invalid
+  for its syntax, every filter through `LdapFilter`); `CardOwnerSearchTests` on `FakeDirectorySession` with Polish names
+  (one owner, two owners, none, a contact, `SizeLimit`, a **CaseExact** attribute holding lower-case hex – the fake
+  compares Printable and IA5 case-insensitively, FakeDirectorySession.cs:1063 – the thorough read finding a fixed width
+  the quick search lacks, Stop); `CardFormatMatcherTests` (the moved tests of `Reproducing`); `CardFormatRulesTests`.
+  `FakeSchema` gets custom card attributes on an auxiliary class (text kinds in unit 1, the other kinds in unit 5).
+- **Core (unit 5).** `CardAttributeKindTests` (every syntax; Enumeration and ReplicaLink excluded);
+  `CardValueReadingsTests` (signed both orders: `-1011703548` → `C3B2A104` / `04A1B2C3`; `-` inside a value still a
+  separator; bytes and ASCII-in-bytes); **planner and keyer regressions** – `ValueAssignmentPlanner` *Already holds* for
+  a stored `-1011703548` and a scan of `04A1B2C3` written as hex, *In use* across two people, and a stored `-1011703548`
+  no longer matching the card `3C4D5EFC`; `CardFormatRulesTests` (numeric range: rangeLower=0 rejects a top-bit card in
+  `SignedDecimal`; a 7-byte card in an Integer32 attribute).
+- **Presentation (Linux).**
+  - `CardOwnerLookupViewModelTests`: one owner with its reading, tone and pills; several owners with the attention note;
+    none with the empty state and the thorough read; not a number; latest wins (`HeldDirectoryCall`); a repeated read
+    dropped; a typed line; session ended; history (20, Clear, re-lookup is fresh); *Show photos* off reads no photo;
+    *Show in the tree* reaches `IObjectLocator`; a contact; nothing in the settings file or the status log
+    (`StatusRecorder`); `ToString` of every record.
+  - **Assign a new card…** enabled for a hit in the walk's attribute (asks for a `Reissue` request) and **disabled**
+    with the reason for a hit in an *Also look in* attribute.
+  - **The confirm rule of T7:** a scanned line matched in the reader's encoding saves output and confirmed copy; a typed
+    line saves the output only and `NeedsCheck` stays true (the `3283263748` example); a match only through the other
+    encoding offers nothing and plays *Attention*.
+  - **Settings change while open:** another window's update of `CardAssignment` (attribute, prefix, scan gap) is used by
+    the next lookup and rebuilds the idle status line.
+  - **The settings pane:** ⚙ opens it with the saved values; *Apply* saves the attribute, the format, `LookupAttributes`
+    and `ShowPhotos`; a changed format leaves `NeedsCheck` true; a line while it is open is not looked up.
+  - **Alt+Enter with two result cards** opens the selected one (the first after the lookup; the second after a Down).
+  - Walk: the picker (purposes, groups, the name once, a number entry shows a range and not a length), the T6 note, an
+    attribute outside the static chains read provisionally with a *Skipped* person, `LookupAttributes`/`ShowPhotos` in
+    `CardAssignmentSettingsTests` and the snapshot.
+  - Shell: the command (enabled when connected, palette by "kart" and "card", Ctrl+Shift+K). `ConnectionLifetimes` gets
+    `IObjectLocator` only – the window view model comes from the factory.
+- **Windows CI (`ADMNG_UI_TESTS=1`).** `CardOwnerWindowTests`: the command opens the window with the focus in the scan
+  box; a reader line (`SimulatedKeyboard`) with the focus on a result button looks up and presses nothing; an isolated
+  Space still presses; result card, pills, empty state and history render in light, dark and High Contrast with no
+  binding error; the live region is raised; *Show in the tree* brings the main window to the front. **Guard side
+  effect:** with only the lookup open, a run of 8 characters at 10 ms and Enter into a `PasswordBox` of another window
+  is stopped and the lookup reports it. `CardScanInputTests` against `ICardScanTarget` with a walk and a lookup both
+  open (each takes its own lines; a stray goes to the one activated last). `XamlSourceTests` (the window carries
+  `b:CardScanInput.Target`, one status line, no plain access keys), `HostTests`, `SmokeTest` (the window with a result
+  and an empty state).
+- **Lab** – unit 1 and unit 5.
+
+## 9. Units
+
+Each unit ends with 0 warnings, green tests and `tools/release/release.sh check`. Sizes: S < 1 day, M 1–2 days, L 3–4
+days of agent work.
+
+1. **Core lookup for text attributes, and the lab (M).** `Cards/CardAttributeKind.cs` (Text, Digits, Unsupported),
+   `CardLookupQuery`, `CardLookupCandidates` (text forms), `CardOwnerSearch` (search, verification, thorough read),
+   `CardFormatMatcher` (search part moved), `CardFormatRules` (text kinds), `FakeSchema` text card attributes. If
+   question 1 is answered by then and names another kind, that kind's T2/T3 part joins this unit. **Lab:**
+   `tools/testlab/card-schema.ldf` + `tools/testlab/add-card-schema.sh` (lab only, idempotent) add an auxiliary class
+   `admngTestCardHolder` with `admngTestCsnText` (2.5.5.12) and `admngTestCsnPrintable` (2.5.5.5/19), attached to
+   `user`, through `samba-tool domain schemaupgrade --ldf-file`. The schema change alters `user` for every later suite,
+   so in CI it runs **after** the existing lab suites (a last step of the lab job) or in its own job; the unit records
+   whether a running `samba` picks the change up without a restart. *Lab tests* `CardOwnerLookupLabTests`: values
+   written raw (lower-case hex with dashes, a padded decimal) are found by the quick search; the thorough read finds a
+   width the quick search lacks; Samba's case matching per syntax and `IsIndexed` recorded; the lookup time with
+   `LAB_BULK_USERS=20000` recorded (not asserted). Nothing user-visible.
+2. **Presentation: settings and the picker (M).** T5 (one builder, purposes, groups, the name once), T6, the walk's
+   provisional attribute (T5, last bullet), T8 (`LookupAttributes`, `ShowPhotos`, snapshot), the *Find card owner*
+   section of `CardSettingsDraftViewModel` (and of `CardSettingsView` in unit 4), strings. *Tests:* the walk and
+   settings tests of section 8. `NEXT.md`: the picker bullet.
+3. **Presentation: the lookup view model (L).** `Cards/CardOwnerLookupViewModel.cs` with result and history view models,
+   `ICardScanTarget` (the walk implements it), `Services/IObjectLocator.cs` (the shell subscribes),
+   `Shell/ShellViewModel.CardOwner.cs` (command, descriptor), `IDialogViewModelFactory.CreateCardOwnerLookup()`,
+   `CardOwnerLookupViewModel.Settings.cs` (the pane of section 5), `CardAssignmentRequest.Reissue`, T7's rules,
+   `L.CardOwner` in both languages. *Tests:* the lookup and shell tests of section 8.
+4. **App: the window (L, Windows CI).** `Cards/CardOwnerWindow.xaml`, `CardScanInput.Target` with `ICardScanView`,
+   `CardScanGuard` with two kinds of card windows, `ToolWindows.ShowCardOwner`, `DialogService.ShowCardOwnerAsync`,
+   `AppHost` registration, the Tools menu entry, the main window's `IObjectLocator` hook, `card.svg` (section 5), the
+   *Find card owner* section of `CardSettingsView` and its pane in the window, `SmokeTest`, the UI tests. `NEXT.md`: the
+   section of section 10.
+5. **Only the kinds question 1 needs (S–M).** Integer32 (T2 signed reading, `SignedDecimal`, ranges on every scan, the
+   picker's range text, *Nothing searched*), Integer64, Bytes lookup (`CardStoredValue`, `OfBytes`) – each only if the
+   answer names it; the lab adds the matching attribute (`admngTestCsnInt` 2.5.5.9, `admngTestCsnLarge` 2.5.5.16,
+   `admngTestCsnOctet` 2.5.5.10) with a planner round trip and undo for a number attribute. `NEXT.md`: the kinds bullet
+   and the downgrade bullet of section 10 when a number output or kind is added.
+6. **Docs and closing (M).** The guide pair `docs/KARTY.md` / `docs/en/CARDS.md` gets two chapters **appended** as 11
+   and 12 – *11. Wyszukiwanie właściciela karty* / *11. Finding the owner of a card* (with the desk notes: the guard
+   side effect, indexing advice, what is searched, and the warning that a system which owns the card attribute may undo
+   a replacement) and *12. Atrybuty kart i ich formaty* / *12. Card attributes and their formats* – so chapters 1–10 and
+   the anchors `#10-limitations-and-pilot` / `#10-ograniczenia-i-pilotaż` linked from README.md:3282, README.pl.md:3211,
+   docs/en/PILOT.md:88 and docs/PILOTAZ.md:86 keep working (`check_docs.py` checks them). Chapter 10 lists the lookup's
+   pilot points. The README pair bullet; pilot scenarios **A18–A21** in `docs/PILOTAZ.md` / `docs/en/PILOT.md` (A18 a
+   lookup with the TWN4 on the test AD's `uLLegPracCSN`; A19 *Use this format* from a hit, then a card assigned and
+   looked up; A20 the lookup time on the largest domain, indexed or not; A21 a desk session with a property sheet open,
+   a scan stopped by the guard, and a password manager's auto-type with the lookup open), and "A12–A17" becomes
+   "A12–A21" at PILOTAZ.md:85 and :223 and PILOT.md:87 and :225; `docs/dev/README.md`; this note's as-built part.
+7. **Optional, after question 3: per-domain card settings** (attribute, stored format and its confirmed copy,
+   `LookupAttributes`, keyed by the domain's DNS name; the reader's input, scan gap and sounds stay global).
+8. **Optional, after questions 1 and 2: writing OctetString card attributes** (`PipelineValues` schema-driven, executor,
+   rollback, PowerShell export).
+
+Order: 1 → 2 → 3 → 4 → 6 give the owner's lookup for a text attribute; 5 slots in before 6 when question 1 needs it.
+
+## 10. NEXT.md (Polish)
+
+```markdown
+## Nowe: Wyszukiwanie właściciela karty
+
+**Gdzie:** Narzędzia → *Znajdź właściciela karty…* (Ctrl+Shift+K) albo paleta poleceń (wpisz „kart”).
+
+- Zeskanuj kartę (czytnik w trybie klawiatury) albo wpisz wydrukowany numer – okno pokazuje osobę, do której karta jest
+  przypisana: zdjęcie, imię i nazwisko, login, dział, stanowisko i stan konta (włączone, wyłączone, zablokowane, wygasłe).
+- Karta jest szukana w atrybutach wybranych w *Ustawienia* → *Karty* (domyślnie w atrybucie, który zapisuje *Przypisz
+  karty…*; można wskazać np. własny atrybut `uLLegPracCSN`), w każdym typowym zapisie: szesnastkowo i dziesiętnie, w obu
+  kolejnościach bajtów, z separatorami i zerami wiodącymi lub bez; okno mówi, w jakim formacie znalazło numer.
+- Kilku właścicieli, brak właściciela (z listą sprawdzonych form i pełnym przeszukaniem zapisanych wartości), historia
+  wyszukiwań tylko w pamięci okna.
+- Akcje: właściwości, pokaż w drzewie, kopiuj, *Przypisz nową kartę…* (nowa karta zastępuje starą; tylko gdy karta
+  została znaleziona w atrybucie, który zapisuje *Przypisz karty…*).
+- Gdy to okno jest otwarte, bardzo szybkie wpisywanie zakończone klawiszem Enter w innych oknach programu jest
+  zatrzymywane – także automatyczne wpisywanie hasła przez menedżer haseł.
+- Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
+
+## Inne zmiany
+
+- Lista atrybutów kart ma grupę *Nazwa wskazuje na kartę*; gdy zapamiętanego atrybutu nie można użyć, okno mówi dlaczego,
+  zamiast po cichu przejść na `serialNumber`.
+```
+
+Only with unit 5, under *Inne zmiany* and *Aktualizacja z {{PREVIOUS}}* (the latter replaces "bez ograniczeń"):
+
+```markdown
+- Atrybut karty może być liczbą: Integer (zapis *Dziesiętnie, liczba 32-bitowa ze znakiem*) albo Large Integer.
+- **Powrót do {{PREVIOUS}}:** możliwy, ale {{PREVIOUS}} nie zna atrybutów liczbowych ani zapisu *Dziesiętnie, liczba
+  32-bitowa ze znakiem* – po cichu wybierze `serialNumber` i zapis szesnastkowy. Po powrocie otwórz *Przypisz karty…* →
+  *Ustawienia* i sprawdź atrybut karty i format zapisu, zanim przypiszesz pierwszą kartę.
+```
+
+*Znane ograniczenia:* one domain and one DC, no GC, no deleted objects; only values the operator may read; a card just
+written on another DC may not be replicated yet; a stray scan into another window is stopped, not looked up; nothing
+tried with a real reader on the owner's AD yet.
+
+## 11. Not in this stage
+
+The quick-search row (L1); a settings pane of the lookup's own design, a *Type the attribute name* box and a list of
+every schema attribute (one view and one picker, section 5 and T5); *Look at stored values* (a profile of 20 stored
+values – the Attribute Editor answers question 1 for one person, and a hit names the format, T7); reading
+`adminDescription`; writing OctetString attributes (unit 8); removing a lost card from its owner in the lookup (question
+8); a kiosk mode; looking up stray scans from other windows; deleted objects and other domains of the forest; Wiegand
+and facility-code numbers; changing the schema (indexing) from the program.
+
+## 12. Review
+
+The draft was reviewed against `00d79a1d`; every finding was checked in the code.
+
+- **Fixed (blocking).** The lookup's extra attributes are a setting of their own (*Also look in*), the walk's attribute
+  stays the only write target, and *Assign a new card…* is enabled only for a hit in the walk's attribute (T8, L9); *Use
+  this format* saves the confirmed copy only for a scan matched in the reader's encoding (T7); question 1 goes to the
+  owner first with Attribute Editor steps, and the units build text attributes first and other kinds only on its answer
+  (sections 9, 13).
+- **Fixed (should).** The signed example is `-1011703548` (0xC3B2A104 = 3 283 263 748 = 2^32 − 1 011 703 548;
+  `-1011637500` was `C3 B3 A3 04`). The walk keeps an attribute outside its chains provisionally and lets `objectClass`
+  decide per person (T5). Number ranges are checked per scan and shown as ranges (T4, T5). The view model comes from the
+  factory; the main window is activated by an App hook (L2, L9). The guard's side effect is said, tested and asked (L3,
+  question 10). The lookup reads the settings per lookup and follows changes (L4, L12). Tones depend on the reading
+  (L8). Bytes need `CardStoredValue`; a leading `-` keeps no unsigned reading (T2). The guide chapters are appended as
+  11–12 and the pilot ranges updated (unit 6). The downgrade bullet (section 10). The missing tests (section 8). The
+  lab's schema step runs after the other suites; speed is a pilot measurement (unit 1, L5). The quick-search row, the
+  attribute-name box and the list of every schema attribute are cut; one picker (L1, T5); the lookup's settings pane
+  stays, see below.
+- **Nits taken.** Palette words; `SchemaLoader` is in Directory and `adminDescription` is cut; the case statement;
+  photos per hit after the search; ToolWindows lines; `TakesLines` without the session; rule numbering in section 6;
+  *Account expires* within the chip's 30 days; the existing typed marker; Bytes out of the walk's picker; only the
+  search part of `Reproducing` moves; the *Nothing searched* empty state.
+- **Not taken, with the reason.** *⚙ opens Settings → Cards, which hosts the walk's view*: the settings note as
+  committed (v5-settings.md D14) no longer hosts the walk's editor and sends attribute and format changes to this
+  window's ⚙ and the walk's *Settings…*; opening the page from ⚙ would go in a circle. So ⚙ opens the walk's own
+  `CardSettingsView` as a pane here (section 5), and `TakesLines` keeps "pane closed" as in the walk. The settings are
+  still one setting set and one view; only the place differs. The review's alternative *offer Check the reader…* for a
+  typed line: *Check the reader…* lives in the walk and needs a reader at hand; the note and the walk's own check scan
+  cover it. The review's test (h) and nit about *Look at stored values* (100 values, "not a random sample", nothing in
+  logs): the feature is cut (section 11), so they have nothing to test; the rule that no card value reaches a log stays
+  tested through the lookup's results and history (section 8).
+
+## 13. Open questions for the owner (with the recommended answer)
+
+1. **What is `uLLegPracCSN`? (please answer first – it decides what is built)** In the test AD: (1) open the properties
+   of a person whose card you have at hand; (2) go to *Attribute Editor* and find `uLLegPracCSN`; (3) write down its
+   syntax (the column next to the name, e.g. *Unicode String*, *Integer*, *Octet String*), whether it is single- or
+   multi-valued, and what the value looks like (how many characters, digits only or also A–F, separators, a minus sign);
+   (4) open Notepad, scan the same card with the TWN4 and compare: the same, the same reversed, or different?; (5) open
+   *Assign cards…* → *Settings* and check whether `uLLegPracCSN` is in the attribute list. If the Attribute Editor shows
+   it but the list does not, it is confidential or not allowed on all user accounts – an administrator can tell in ADSI
+   Edit (the attribute's schema entry: `searchFlags` with 128 means confidential). Recommended: send the description,
+   not the number. *Alternative:* none – without it, other kinds (numbers, binary) are built blind.
+2. **Should AD Manager only read `uLLegPracCSN`, or also write new cards into it?** Recommended: **only read** at first
+   – put `uLLegPracCSN` under *Also look in*, so *Find card owner* searches it, while *Assign cards…* keeps writing its
+   own attribute (e.g. `serialNumber`). The system that owns `uLLegPracCSN` may overwrite or undo our changes, so a card
+   we replaced could become valid again. *Assign a new card…* then stays off for cards found in `uLLegPracCSN`.
+   *Alternative:* make `uLLegPracCSN` the card attribute of *Assign cards…*; then *Assign a new card…* works from the
+   lookup, and the guide warns that the other system may undo a replacement.
+3. **Is the card attribute the same in every domain?** Recommended: if production uses another attribute than the test
+   AD, make the card attribute and the stored format per domain (unit 7); the reader settings stay one per computer.
+   *Alternative:* one setting for all domains (today's behaviour) – change it by hand when switching.
+4. **How many attributes should the lookup search?** Recommended: the one *Assign cards…* writes, plus up to two under
+   *Also look in* (empty by default). *Alternative:* exactly one – then looking up in `uLLegPracCSN` means writing it
+   too.
+5. **Who uses the lookup – administrators, or a reception or security desk with a read-only account?** Recommended: it
+   needs read rights only and works for both; a kiosk mode (only this window) is not in this stage. *Alternative:* plan
+   the kiosk mode next.
+6. **Photos at the desk?** Recommended: shown by default, with *Show photos* to turn them off. *Alternative:* off by
+   default.
+7. **History of lookups in the window?** Recommended: yes – memory only, 20 entries, *Clear*, never saved.
+   *Alternative:* no history.
+8. **A "lost card" action in the lookup (remove the card from its owner)?** Recommended: later, as a change with a
+   preview; today *Assign a new card…* (which replaces the card) or *Open properties*. *Alternative:* build it now.
+9. **Contacts too?** Recommended: yes, users and contacts; computers no. *Alternative:* users only.
+10. **While the lookup is open, the protection against scans in the wrong window covers every window of the program – it
+    also stops a password manager that types a password very fast and presses Enter. Do you want a switch to turn the
+    protection off?** Recommended: no switch now – the protection keeps a scan from pressing OK in an open property
+    sheet; if a password manager is used at the desk, the pilot shows it and a switch is added then. *Alternative:* a
+    setting *Protect other windows while Find card owner is open* (on by default).
+11. **A scan that lands in another window while the lookup is open: look it up instead of stopping it?** Recommended: no
+    – the program keeps no text of such a scan by design; the note asks to scan again. *Alternative:* look it up (the
+    guard would have to keep the text for a moment).
+12. **Which cards: MIFARE Classic (4-byte number) or newer cards with a 7-byte number?** Recommended: nothing to decide
+    for the lookup (it takes 1–10 bytes); it matters only if `uLLegPracCSN` is a 32-bit number, which holds 4-byte
+    numbers only. *Alternative:* –
+13. **What first: the card owner lookup or the new settings page?** Recommended: the lookup first – it is the concrete
+    need, and it does not wait for the page (its settings are changed in its own window, section 5); the page's *Cards*
+    summary shows the lookup's options once both exist. *Alternative:* the settings page first, then the lookup.
