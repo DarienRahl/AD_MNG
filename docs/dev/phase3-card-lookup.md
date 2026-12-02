@@ -151,7 +151,7 @@ typed box); the attached property becomes `CardScanInput.Target`. The walk imple
   last scan*); the lookup's is null. The 1.5 s of a repeated line slide: each dropped resend renews them, so a card left in
   the field is not looked up again every 1.5 s. *Find* with the box's text follows the same rule (Enter and *Find* of one
   text within 1.5 s give one lookup); *Look up again* and Retry are always fresh. A line of separators only is not the latest
-  line: it neither starts nor renews the 1.5 s.
+  line: it neither starts nor renews the 1.5 s, and it is not the line the settings pane's live preview shows (section 5).
 
 **L4. Reading the line** (`CardLookupQuery.Parse(line, input)`, Core, pure). The settings are read **at the start of
 every lookup** from `ISettingsStore.Current.CardAssignment` – never a snapshot taken at opening (unlike the walk,
@@ -255,11 +255,13 @@ name is displayName, else cn, else the RDN value (`CardHolderIndex.NameOf`, shar
 - *As built (unit 3):* the thorough read runs on the session (a `ReadOnlyDirectoryReader`) of the lookup it extends and only
   while that session is still the connection's; its answer replaces the empty state and the outcome of the line's history
   entry (no second entry). A failed thorough read leaves that outcome as the quick search gave it (*No owner*) and its Retry
-  runs the thorough read again. When nothing could be searched because an attribute is missing or of a kind no card number
-  is searched in, the empty state says the first reason of the attribute notes (*{0} is not in the schema of {1} – choose the
-  card attribute in Settings*, or the new `CardOwner.AttributeUnsupported`); when only no form of the number fits an
-  attribute's length range (`NoForm`, e.g. a 4-byte card and `initials`, 1–6 characters) there is no reason to give: the empty
-  state says *No one in {0} has this card in {1}* and offers the thorough read, which reads that attribute too. *What was
+  runs the thorough read again. The empty state's *No one in {0} has this card in {1}* names only the attributes that were
+  searched or that no form of the number fits (`NoForm`, e.g. a 4-byte card and `initials`, 1–6 characters: there is no
+  reason to give, and the thorough read, which is offered, reads that attribute too) – never one that is missing from the
+  schema (one setting for every domain, question 3: an *Also look in* attribute of another domain) or of a kind no card
+  number is searched in; each of those has its attribute note (*{0} is not in the schema of {1} – choose the card attribute
+  in Settings*, or the new `CardOwner.AttributeUnsupported`). When no attribute is left to name, the empty state says the
+  first of those notes instead. *What was
   searched* says each number as *77 70 59 23 read as hex* (`NumberReadAs` with the words `EncodingHex` / `EncodingDecimal`,
   new keys; Polish *77 70 59 23 odczytany szesnastkowo*, the words being adverbs).
 
@@ -290,8 +292,10 @@ returned through a matching rule no reading models (`CardOwnerSearch.ExactReadin
 only through the other reading. Photos are read through the lookup's read-only reader for the first 5 owners, contacts
 included. The summary is `CardOwner.Summary` (*{name} – {pills}*, the pill words as they are) in `Announcement`; with no owner
 it is the empty state's sentence (*No one in contoso.test has this card in serialNumber*, or why nothing was searched); with
-several owners, a rejected line or a failure it is the text of the status or the note. The card line is `CardOwner.CardLine`
-(*{0} = {1} ({2})*).
+several owners, a rejected line or a failure it is the text of the status or the note. `Announcement` is cleared with the
+answer shown when a lookup starts, so the same answer again (the same card a minute later) changes it and is announced
+again. The card line is `CardOwner.CardLine` (*{0} = {1} ({2})*) of the match *Stored as* names (T7), else of the first
+match; *Copy the card value* copies that match's value.
 
 **L9. Actions** (buttons of each result card act on that card; keyboard shortcuts act on the **selected** result card –
 the first one is selected after every lookup, arrow keys move the selection):
@@ -502,13 +506,20 @@ the order of the old `AllOutputs`; `CardFormatMatcher.WidthsOf(stored)` gives th
 1–64). `CardCheckScanViewModel.Reproducing` keeps the input readings, *As sent* and the names and passes
 `CardAttributeKind.Text`, so *Compare with a stored card* offers what it offered before; the kind of the walk's
 attribute is applied when unit 2 sends the walk's formats through `CardFormatRules`.
-*As built (unit 3):* a hit's format is the first output that writes a match's number as stored, the numbers of the reader's
-encoding tried first, the kind of the match's attribute deciding which outputs count; *Stored as {0}* names the output alone
-(`CardCheckScanViewModel.OutputName`, *Decimal, Reversed, without leading zeros*). *Use this format* is offered when that
-match is in the walk's attribute, the line was typed or the number came from the reader's encoding, and the output differs
-from the settings (the width compared only with the fixed padding). It saves the output fields; the confirmed copy only for
-a scan whose number came from the reader's encoding while the settings still have that input; after a typed line the window
-says `CardOwner.TypedNotConfirmed`, after a scan whose input another window changed since the new
+*As built (unit 3):* a hit keeps every match whose number some output writes exactly as stored, with **all** those outputs
+(in `Reproducing`'s order; the kind of the match's attribute decides which count), the numbers of the encoding the walk
+would read the line with first – the reader's input encoding for a scan, `TypedEncoding` for a typed line (a typed
+`12345678` stored as such is the decimal `00 BC 61 4E` before it is the hex `12 34 56 78`). *Use this format* learns from
+the matches in the walk's attribute whose line was typed or whose number came from the reader's encoding, and is offered
+only when **none** of the outputs that write their stored value is the settings' own (the width compared only with the
+fixed padding): `3283263748` is written alike without leading zeros, with full width and with a fixed width of 10, so
+settings with full width are never moved to *without leading zeros*, which would drop the zeros of every shorter card, and
+an all-digit hex value never moves lower case to upper case. It saves the first output of the first such match. *Stored as
+{0}* names the output alone (`CardCheckScanViewModel.OutputName`, *Decimal, Reversed, without leading zeros*): the settings'
+own when it is among those outputs, else that first output (with no such match, the same over every match). The button
+writes the output fields; the confirmed copy only for a scan whose number came from the reader's encoding while the settings still have
+the reader input that scan was read with (encoding, prefix, suffix, *Accept other lengths*, *End lines after a pause*);
+after a typed line the window says `CardOwner.TypedNotConfirmed`, after a scan whose input another window changed since the new
 `CardOwner.ReaderChangedNotConfirmed` (*The reader settings changed after this lookup – the next card walk starts with a check
 scan to confirm the reader*). Under *As sent* it is not offered for a scan whose text is the stored value as it stands – *As
 sent* already writes it.
@@ -560,8 +571,8 @@ drops it silently. The walk's *Apply* saves both and its `Snapshot` copies them.
 schema); the draft starts from the saved settings and the remembered `Attribute`; *Apply* (`ApplySettings`) saves every
 choice of the draft to the shared settings; `CancelSettings` drops it. The pane's error is the walk's
 `Cards.OutputDigitsOnly`; its notes are the HR-number note only (the lookup reads no people, so there is no *may not write*
-note); *Apply* says just *Apply* (no scanned cards); the live preview's value is checked against the draft's attribute
-(`CardFormatRules.Fits`).
+note); *Apply* says just *Apply* (no scanned cards); the live preview shows the last line read that was not dropped (a line of
+separators only is not one, L3), and its value is checked against the draft's attribute (`CardFormatRules.Fits`).
 
 ## 6. Rules 1–6
 
