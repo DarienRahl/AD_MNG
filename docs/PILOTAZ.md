@@ -24,7 +24,7 @@ Korespondencji są w ich instrukcjach (odnośniki niżej) – tu ich nie powtarz
 | AdMng Watchdog (opcjonalnie) | Debian 13 według [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md) |
 | Korespondencja (opcjonalnie) | klasyczny Outlook z profilem Exchange (lokalny lub Exchange Online) |
 | Usługi certyfikatów (opcjonalnie, P1) | AD CS z urzędem głównym i urzędem przedsiębiorstwa wystawiającym, listy CRL publikowane w AD i pod adresem HTTP; celowo podatne kopie szablonów tylko w domenie testowej (przepis laboratorium: [WATCHDOG-LINUX.md, 1.7](WATCHDOG-LINUX.md#17-urząd-certyfikacji-w-laboratorium-opcjonalnie)) |
-| Czytnik kart (opcjonalnie) | Elatec TWN4 MultiTech w trybie emulacji klawiatury na stacji administratora, kilkanaście kart MIFARE Classic 1K (część z wydrukowanym numerem) i – jeśli jest – podgląd numerów, które przechowuje system kontroli dostępu |
+| Czytnik kart (opcjonalnie) | Elatec TWN4 MultiTech w trybie emulacji klawiatury na stacji administratora, kilkanaście kart MIFARE Classic 1K (część z wydrukowanym numerem) i – jeśli jest – podgląd numerów, które przechowuje system kontroli dostępu; do *Znajdź właściciela karty* kilka osób, których karty inny system zapisał w katalogu (w testowym AD właściciela: w `uLLegPracCSN`) |
 | Narzędzia do porównań | GPMC, `gpresult /h`, `secedit`, LockoutStatus i EventCombMT, Podgląd zdarzeń, ADUC/ADAC, PowerShell `ActiveDirectory` i `GroupPolicy`; dla PKI: `pkiview.msc`, `certtmpl.msc`, `certlm.msc`, `certutil`, Certipy (`certipy find -vulnerable`) i Locksmith |
 
 Pliki AD Managera nie są jeszcze podpisane cyfrowo: SmartScreen, AppLocker albo WDAC mogą zablokować `AdMng.exe` –
@@ -65,6 +65,10 @@ Wpisujcie wynik w tabeli z rozdziału 5. *Porównaj z* – narzędzie Microsoftu
 | A15 | Po A12: *Cofnij* w wynikach; wcześniej inny operator dodaje drugą wartość jednej z 10 osób | 10 kart zostaje zdjętych; u osoby z wartością innego operatora znika tylko karta, a dodana wartość zostaje | `Get-ADUser -Properties serialNumber`, dziennik sesji |
 | A16 | Przejście przez pulpit zdalny (czytnik przy komputerze lokalnym, program w sesji zdalnej): *Sprawdź czytnik…*, potem 5 kart | zapisz *Największy odstęp* ze sprawdzenia; z odstępem, którego nauczyło się sprawdzenie, skany nie mają uwagi *Wpisano ręcznie* – jeśli mają, zapisz to | – |
 | A17 | Największa dostępna domena: *Przypisz karty…* dla jednego użytkownika; zmierzenie czasu *Odczytywanie kart już przypisanych (serialNumber)* w wierszu stanu i skanowanie w jego trakcie | odczyt się kończy (zapisz czas i liczbę); skany w tym czasie mają stan *Sprawdzanie…* i po jego końcu stają się *Zeskanowano* albo *W użyciu*; okno nie zamarza | – |
+| A18 | Wyszukiwanie właściciela karty (tylko z czytnikiem kart; w testowym AD właściciela numery kart są w `uLLegPracCSN`): *Narzędzia → Znajdź właściciela karty…* (Ctrl+Shift+K); ⚙ → *Szukaj także w* `uLLegPracCSN` (atrybut karty zostaje `serialNumber`), *Zastosuj*; zeskanowanie kart trzech osób, których numery są w `uLLegPracCSN`, jednej karty, której nikt nie ma (potem *Przeszukaj wszystkie zapisane wartości*), i jeszcze raz jednej z trzech kart – wpisanej numerem wydrukowanym na karcie; jeśli *Szukaj także w* nie oferuje `uLLegPracCSN`, zapisz jego składnię z *Edytora atrybutów* ([KARTY.md, rozdział 12](KARTY.md#12-atrybuty-kart-i-ich-formaty)) | *Przeszukiwane atrybuty: serialNumber, uLLegPracCSN*; każda z trzech kart pokazuje swoją osobę – zdjęcie, nazwisko, nazwę logowania, dział, stan konta – z wierszem karty `uLLegPracCSN = … (…)` i dźwiękiem przyjęcia (dwa dźwięki przy koncie wyłączonym, zablokowanym albo wygasłym); *Przypisz nową kartę…* jest niedostępne z powodem *Karta została znaleziona w atrybucie uLLegPracCSN; przypisywanie kart zapisuje atrybut serialNumber – stara karta zostałaby w uLLegPracCSN*; karta, której nikt nie ma: *Nikt w domenie … nie ma tej karty w atrybutach: serialNumber, uLLegPracCSN*, niski dźwięk, *Co zostało sprawdzone* wymienia numery, a *Przeszukaj wszystkie zapisane wartości* kończy się tą samą odpowiedzią; wpisany numer znajduje tę samą osobę, a *Ostatnie wyszukiwania* oznaczają go *Wpisano ręcznie* | *Edytor atrybutów* (`uLLegPracCSN` trzech osób), system kontroli dostępu |
+| A19 | *Użyj tego formatu* z wyniku (tylko z czytnikiem kart; OU testowa): na koncie testowym zapisanie karty tak, jak zapisuje ją system kontroli dostępu, w atrybucie, który zapisuje *Przypisz karty…*, i w formacie innym niż format programu (np. dziesiętnie w odwróconej kolejności `3283263748` w `serialNumber`, gdy program zapisuje szesnastkowo); w *Znajdź właściciela karty* zeskanowanie tej karty i *Użyj tego formatu przy przypisywaniu kart*; potem *Przypisz karty…* dla drugiego konta testowego bez karty – jedna nowa karta, *Podgląd*, *Wykonaj* – i zeskanowanie tej nowej karty w *Znajdź właściciela karty* | wynik mówi *Zapisano jako Dziesiętnie, Odwrócona, bez zer wiodących* (albo format, którego używa system kontroli dostępu); po *Użyj tego formatu* przycisku już nie ma, a *Przypisz karty…* zaczyna się bez sprawdzenia czytnika; nowa karta jest zapisana w tym samym formacie co pierwsza; wyszukiwanie znajduje drugie konto z tym samym *Zapisano jako* i dźwiękiem przyjęcia | *Edytor atrybutów*, `Get-ADUser -Properties serialNumber` |
+| A20 | Czas wyszukiwania w największej dostępnej domenie: atrybuty z A18; zeskanowanie karty, którą ktoś ma, i karty, której nikt nie ma, po trzy razy (między odczytami zabierz kartę), potem *Przeszukaj wszystkie zapisane wartości* dla drugiej; pytanie do administratora schematu, czy przeszukiwane atrybuty są indeksowane (bit 0 `searchFlags` – polecenie PowerShell w [KARTY.md, rozdział 12](KARTY.md#12-atrybuty-kart-i-ich-formaty)) | zapisz czas od skanu do odpowiedzi (cel: do 1 s), czy atrybuty są indeksowane, oraz czas i liczbę z *Odczytywanie zapisanych kart (…) – odczytano …*; okno nie zamarza, a nowy skan w trakcie wyszukiwania je zastępuje | – |
+| A21 | Praca przy biurku (tylko z czytnikiem kart): *Znajdź właściciela karty* otwarte jako jedyne okno z kartami przez godzinę zwykłej pracy w oknie głównym; *Otwórz właściwości* jednego wyniku, potem skan, gdy ten arkusz właściwości jest na wierzchu z kursorem w polu *Opis*; jeśli przy biurku używa się menedżera haseł – jego automatyczne wpisanie hasła w oknie połączenia albo w *Resetuj hasło…*, gdy wyszukiwanie jest otwarte | pole arkusza właściwości wraca do poprzedniego tekstu, *OK* nie zostaje naciśnięte, nic nie jest zapisane; wyszukiwanie wychodzi na wierzch z dźwiękiem uwagi i *Karta została odczytana do okna „…” i nie została użyta. Pole zostało przywrócone*, a ta karta nie jest wyszukiwana – następny skan w oknie wyszukiwania już tak; automatycznie wpisany Enter jest zatrzymywany (*Sprawdź tamto okno – pole hasła nigdy nie jest odczytywane, więc nie zostało przywrócone*) – zapisz, czy to przeszkadza przy biurku (nie ma przełącznika, który wyłącza ochronę); wpisywanie ręczne w innych oknach działa jak zwykle | dziennik sesji |
 
 **Zakładanie wielu kont – do potwierdzenia na kontrolerach Windows** (fałszywy katalog testów i laboratorium Samba z jedną
 domeną w lesie tego nie rozstrzygną; szczegóły:
@@ -82,7 +86,7 @@ domeną w lesie tego nie rozstrzygną; szczegóły:
 - logowanie nowym kontem przez inny kontroler przed zakończeniem replikacji;
 - administrator OU z delegowanymi uprawnieniami bez prawa resetu hasła – zatrzymanie po pierwszym koncie (scenariusz A9).
 
-**Przypisywanie kart – do potwierdzenia na kontrolerach Windows i z czytnikiem** (A12–A17 wymagają czytnika kart;
+**Przypisywanie kart – do potwierdzenia na kontrolerach Windows i z czytnikiem** (A12–A21 wymagają czytnika kart;
 laboratorium Samba tego nie rozstrzygnie; szczegóły: [KARTY.md, rozdział 10](KARTY.md#10-ograniczenia-i-pilotaż)):
 
 - kto może odczytać `serialNumber`: `Get-ADUser <konto> -Properties serialNumber` zwykłym kontem użytkownika, i czy
@@ -91,7 +95,11 @@ laboratorium Samba tego nie rozstrzygnie; szczegóły: [KARTY.md, rozdział 10](
 - informacyjnie, nic w programie od tego nie zależy: czy porównanie równości `serialNumber` uwzględnia wielkość liter –
   `Get-ADUser -LDAPFilter '(serialNumber=0bb2c3d4)'` dla wartości zapisanej jako `0BB2C3D4` (laboratorium Samba porównuje
   dokładnie);
-- nazwy ustawień TWN4 w narzędziu konfiguracyjnym Elateca ([KARTY.md, rozdział 2](KARTY.md#2-czytnik)).
+- nazwy ustawień TWN4 w narzędziu konfiguracyjnym Elateca ([KARTY.md, rozdział 2](KARTY.md#2-czytnik));
+- dla *Znajdź właściciela karty*: składnia `uLLegPracCSN` w testowym AD (przeszukiwane są składnie tekstowe i *Numeric
+  String*, jeszcze nie *Integer*, *Large Integer* ani *Octet String*), postać jego wartości obok wyjścia TWN4 w Notatniku
+  oraz to, czy jest poufny albo indeksowany (`searchFlags` 128 i 1) –
+  [KARTY.md, rozdział 12](KARTY.md#12-atrybuty-kart-i-ich-formaty).
 
 ### 3.2 Komputery (K1)
 
@@ -220,6 +228,6 @@ narzędzie Microsoftu. Zrzuty ekranu i eksporty z nazwami z katalogu przekazujci
 | A1 | | | | |
 | … | | | | |
 
-Pilotaż kończy się, gdy wszystkie scenariusze A, G, E, P, PW i I (A12–A17 tylko z czytnikiem kart) oraz lista kontrolna
+Pilotaż kończy się, gdy wszystkie scenariusze A, G, E, P, PW i I (A12–A21 tylko z czytnikiem kart) oraz lista kontrolna
 komputerów z rozdziału 3.2 (a także listy Watchdoga i Korespondencji, jeśli są używane) mają wynik „zgodne” albo
 zgłoszone i poprawione różnice; wtedy wersję można uznać za stabilną.

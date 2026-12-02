@@ -8,7 +8,11 @@ MultiTech** in keyboard emulation). Each scan puts the card's serial number – 
 by default `serialNumber`. Nothing is written while you scan: the cards are written together, through the same change
 plan as every bulk edit – a preview of before → after, validation, a report and undo.
 
-Developer design note (in English): [dev/phase3-card-assignment.md](../dev/phase3-card-assignment.md).
+**Find card owner…** answers the reverse question – whose card is this? – for a scanned card or the number printed on it
+(chapter 11). Chapter 12 says which attributes can hold card numbers and how to learn the format a badge system stores.
+
+Developer design notes (in English): [dev/phase3-card-assignment.md](../dev/phase3-card-assignment.md) (assigning) and
+[dev/phase3-card-lookup.md](../dev/phase3-card-lookup.md) (finding the owner, card attributes).
 
 > **State:** built and tested automatically – on a fake directory, in the Samba lab and in UI tests on Windows that
 > simulate the keys of a reader. Nobody has used it with a real reader, real cards or a Windows Server domain yet; the
@@ -21,6 +25,7 @@ Developer design note (in English): [dev/phase3-card-assignment.md](../dev/phase
 | Place | What it gives |
 |---|---|
 | The *Action* menu and the object list's context menu → *Assign cards…*, palette `object.assignCards` | the window **Assign cards – 12 people** for the selected user accounts (also `inetOrgPerson`) |
+| *Tools → Find card owner…* (Ctrl+Shift+K), palette `tools.cardOwner` | the window **Find card owner**: scan a card or type its number and see whose it is (chapter 11) |
 
 - One selected user is enough – a single card goes through the same window. Other selected objects (groups, computers,
   contacts) are left out, and the window says how many: *3 selected objects are not users*. With no user selected the
@@ -295,11 +300,13 @@ drops a card.
   somewhere else*.
 - **Last scan:** the raw text of the last line, its bytes, the largest gap, the *Value to store* in the draft's format and
   the *Other formats* – to match a printed number while you change the settings. In memory only.
+- **Find card owner:** *Also look in* – up to two more attributes the lookup searches – and *Show photos* (chapter 11).
 
 The program remembers the choices only – the attribute, *Also people who already have a card*, the input, the output, the
-typed numbers' format, *Sounds*, the scan gap and the confirmed choices – never a card number, a scan, a name or a photo.
-Each card window works with the settings it opened with and changes them only by its own *Apply*, check scan and offers;
-a second card window's *Apply* does not change the cards of the first.
+typed numbers' format, *Sounds*, the scan gap, the confirmed choices, *Also look in* and *Show photos* – never a card
+number, a scan, a name or a photo. *Assign cards* works with the settings it opened with and changes them only by its own
+*Apply*, check scan and offers; a second card window's *Apply* does not change the cards of the first. *Find card owner*
+reads them anew for every card (chapter 11).
 
 ## 6. Keep the card stack away from the reader
 
@@ -326,13 +333,13 @@ the wrong person – and the window finds out only when that card is scanned aga
   says *A card was read while the window was not ready – it was not used* (on the other steps: *… Go Back to assign more
   cards*). A read that lands in the typed entry itself is rejected there: *This came from the reader – close the entry to
   scan*.
-- **Other windows of the program – the guard.** While a card window is open, a read into any other window of AD Manager
-  – the main window and its list, another connection window, a property sheet, a dialog – is stopped: when an Enter or a
-  Tab follows a run of at least 6 characters at reader speed, the Enter or Tab is not delivered, so a property sheet's *OK*
-  is not pressed and the list opens nothing. A text box gets its text back and a drop-down list its selection; a password
-  field is never read, and the selection of a list is not restored – the note says so. The card window comes to the front
-  with the attention tone and the note *A card was read into "<window title>" and was not used. The field was restored*
-  (or *Check that window*). It stays behind an open modal dialog.
+- **Other windows of the program – the guard.** While a card window – *Assign cards* or *Find card owner* – is open, a
+  read into any other window of AD Manager – the main window and its list, another connection window, a property sheet,
+  a dialog – is stopped: when an Enter or a Tab follows a run of at least 6 characters at reader speed, the Enter or Tab
+  is not delivered, so a property sheet's *OK* is not pressed and the list opens nothing. A text box gets its text back
+  and a drop-down list its selection; a password field is never read, and the selection of a list is not restored – the
+  note says so. The card window comes to the front with the attention tone and the note *A card was read into "<window
+  title>" and was not used. The field was restored* (or *Check that window*). It stays behind an open modal dialog.
 - **Other programs cannot be protected.** A read while another program has the keyboard – Notepad, a browser, a chat –
   goes into that program, and AD Manager cannot see or stop it. The sign: **the reader beeps on every read; a beep
   without the program's tone means the read went somewhere else**.
@@ -378,9 +385,9 @@ this version: such a card is refused by the window and by the preview.
   set (it has no `attributeSecurityGUID`), is not indexed and is not in the global catalog; on Windows Server AD this is
   not confirmed yet – the pilot checks it.
 - **The Watchdog** reports changes of `employeeID` and `employeeNumber`, not of `serialNumber`.
-- **Nothing on disk.** Card numbers, the people, their photos and the assigned cards exist only in the window's memory
-  and go with it; the settings keep choices only (chapter 5). The one exception is the list you export yourself – it holds
-  card numbers, so keep it as safe as the badge system's data.
+- **Nothing on disk.** Card numbers, the people, their photos, the assigned cards and the answers and history of *Find
+  card owner* exist only in the window's memory and go with it; the settings keep choices only (chapter 5). The one
+  exception is the list you export yourself – it holds card numbers, so keep it as safe as the badge system's data.
 - Every write goes through the change plan: preview, validation, the session log and undo.
 
 ## 10. Limitations and pilot
@@ -395,12 +402,19 @@ Limitations of this version:
 - **No Wiegand or facility-code formats** – *As sent* stores such a line unchanged.
 - **Random IDs** (phones, some DESFire cards) are found only by the check scan, not during the walk.
 - **AZERTY layouts** break the digits.
+- **Find card owner** searches one domain through the window's domain controller – no global catalog, other domains or
+  deleted objects – and finds only values your account may read; a card written moments ago on another domain
+  controller may not be found yet. A scan into another window of the program is stopped, not looked up, and while the
+  lookup is open, fast typing that ends with Enter in the program's other windows (a password manager's auto-type) is
+  stopped too (chapter 11).
+- **Card attributes of text and digits only** – Integer, Large Integer and Octet String attributes can be neither
+  assigned nor searched; one card attribute for every domain (chapter 12).
 - **Not in this version:** cards for computers or contacts, choosing people inside the window, removing a lost card by
-  scanning it (use the batch editor's *Remove values*), finding the holder of a card by scanning it, loading an exported
-  list back.
+  scanning it (use *Assign a new card…* of chapter 11, the properties or the batch editor's *Remove values*), a kiosk
+  mode for a desk, loading an exported list back.
 
 **Nothing has been tried with a real reader.** The UI tests on Windows simulate a reader's keys. The pilot confirms –
-scenarios A12–A17 in [PILOT.md, chapter 3.1](PILOT.md#31-everyday-work-phases-13):
+scenarios A12–A21 in [PILOT.md, chapter 3.1](PILOT.md#31-everyday-work-phases-13):
 
 - the TWN4's output and key timing in keyboard mode, also over a remote desktop, and the names of its settings
   (chapter 2);
@@ -408,4 +422,250 @@ scenarios A12–A17 in [PILOT.md, chapter 3.1](PILOT.md#31-everyday-work-phases-
 - the check scan and *Compare with a stored card* on real cards and real stored values;
 - `serialNumber` on Windows Server AD: who can read it, its property set and whether its equality matching is
   case-sensitive (the Samba lab matches it case-exactly; nothing in the program depends on it);
-- how long the read of the assigned cards takes in a large domain.
+- how long the read of the assigned cards takes in a large domain;
+- *Find card owner* with the TWN4 on the owner's test AD: the syntax and the values of `uLLegPracCSN`, and that its
+  cards are found (A18);
+- *Use this format for assigning cards* from a card the badge system stored, and a card assigned that way found again
+  (A19);
+- the time of a lookup in the largest domain, with and without an index on the card attribute (A20);
+- a desk session: a scan stopped by the guard while a property sheet is open, and a password manager's auto-type while
+  the lookup is open (A21).
+
+## 11. Finding the owner of a card
+
+**Find card owner…** answers the reverse question of *Assign cards…*: whose card is this? Scan a card with the reader
+(keyboard emulation, chapter 2) or type the number printed on it, and the window shows the person the card is assigned
+to. It only reads – an account with read rights is enough, for example at a reception or a security desk – and writes
+nothing by itself: *Assign a new card…* leads to the walk of chapter 3 with its preview, and *Use this format for
+assigning cards* changes a setting (chapter 12).
+
+### Where it is
+
+| Place | What it gives |
+|---|---|
+| *Tools → Find card owner…* (Ctrl+Shift+K), palette `tools.cardOwner` (type "kart" or "card") | the window **Find card owner** of the connection window |
+
+- The command is enabled while the window is connected. A connection window has one lookup window: the command brings an
+  open one to the front. It belongs to its connection window and stays in front of it.
+- From the top: the status line (*Looking up cards in serialNumber, uLLegPracCSN (contoso.test)*), the **Card number**
+  box with **Find**, the note *Ready – scan a card*, *Attributes searched: …* and ⚙ (*Card settings*, Alt+O); under them
+  the answer, and at the bottom *Recent lookups (this window only)* with *Clear*.
+
+### Scanning a card or typing its number
+
+- **A scan** – the reader types the number and a line end – is looked up at once. **A typed number** is looked up with
+  Enter or **Find**; *Recent lookups* marks it *Typed by hand*. As in *Assign cards* (chapter 7), what is typed anywhere
+  in the window goes into the box, Enter or Tab ends the line wherever the focus is, and a second line end the reader
+  sends within 150 ms is dropped, so a scan presses no button; a Space you press yourself still does. A reader that sends
+  no line end gets the note *The reader sends no line end* with *End lines after a pause*.
+- **What a card number is:** hex digits in either letter case, with or without the separators space, `:`, `-` and `.`, up
+  to 10 bytes. The reader's prefix and suffix (chapter 5) are removed when they are there – a typed number has none. A
+  number of digits only is searched **both** as hex and as decimal, whatever *The reader sends* says: `77705923` is
+  searched as the hex `77 70 59 23` and as the decimal number of the card `04 A1 B2 C3`. The byte order does not matter –
+  every number is searched in both orders – and the walk's rule of 4, 7 or 10 bytes does not apply. A line with other
+  characters gets *This is not a card number – it has characters other than digits, A–F and separators*, a longer one
+  *This is not a card number – it is longer than any card number (10 bytes)*, each with the low tone.
+- **The latest line wins.** A new line stops the lookup that runs and clears the answer shown. The same line again while
+  it is looked up, or within 1.5 s after it, is dropped quietly – a reader sends the card again while it stays in the
+  field, so take the card away. *Look up again* always looks up anew.
+- **The settings of this moment.** The attributes, the reader's input and the output format are read for every card, so
+  an *Apply* in another card window counts from the next card.
+
+### What is searched
+
+- **The attributes:** the card attribute of *Assign cards…* (chapter 5, `serialNumber` by default) and up to two **Also
+  look in** attributes (*Settings* below). The status line and *Attributes searched* name them.
+- **The objects:** users, `inetOrgPerson` and contacts of the window's domain, through the window's domain controller –
+  not computers (their `serialNumber` often holds the hardware's serial number), not other domains of the forest (no
+  global catalog), not deleted objects. Only values your account may read can match: the domain controller treats an
+  attribute you may not read as empty.
+- **One search per card.** The domain controller is asked once for the card in every usual way of writing it: hex in
+  upper and lower case, without a separator and with `:`, a space, `-` or `.`, and without leading zeros; decimal without
+  leading zeros, at full width (10, 17 or 25 digits) and – when the card settings write *Decimal* at a *Fixed width* – at
+  that width; each in both byte orders. Each attribute is asked only for the forms it can hold (digits for a digits-only
+  attribute, nothing longer than the attribute takes). At most 20 people come back. What comes back is checked in memory
+  with the readings of the duplicate check (chapter 8), so the lookup and *Assign cards* agree on what matches, and the
+  answer says which reading matched.
+- **Speed.** The search returns only the owners, but on an attribute without an index the domain controller still goes
+  through every person of the domain. In the Samba lab with about 20,000 people and three attributes without an index
+  an answer took about 0.7 s. In a large domain ask a schema administrator to index the card attribute (`searchFlags`
+  bit 0, chapter 12); AD Manager never changes the schema. The pilot measures the time on Windows Server AD (A20).
+
+### The answer
+
+- **One owner** (*Owner found*): a result card with the photo (`thumbnailPhoto`, with *Show photos*; otherwise the
+  picture of the account's kind and state), the name and the account state as pills – *Enabled* or *Disabled*, *Locked
+  out*, *Expired*, and *Account expires* with the date when it expires within 30 days; *Contact – no account* for a
+  contact, *State unknown* when the state cannot be read – then the logon name and UPN, department · title · company ·
+  office, the employee ID, the folder in the domain (`contoso.test/Firma/Pracownicy/Kadry`), the card line
+  **`uLLegPracCSN = 3283263748 (decimal, reversed)`** – the attribute, the value as stored and the reading that matched
+  – and *Stored as Decimal, Reversed, without leading zeros*, the output setting that writes such a value.
+- **Several owners** (*Number of owners found: 2*): a result card each, sorted by name, under *This card is assigned to 2
+  people – a card should have one owner. Check which of them holds it*. The program fixes nothing by itself: take the card
+  off the wrong person in the properties or with the batch editor's *Remove values*.
+- **20 people**, the most a search returns: *At least 20 people have this value – check that uLLegPracCSN holds card
+  numbers*.
+- ***Matches only if the number is read as decimal – check the reader settings*** under a result: the card was found
+  only through the other reading of a scanned number of digits (the reader is set to hex). Do not trust such an answer
+  before the reader settings are right (chapters 2 and 5).
+- **No owner** (*No owner*): *No one in contoso.test has this card in serialNumber, uLLegPracCSN* with **Search every
+  stored value**, and the expander *What was searched* – the numbers (*77 70 59 23 read as hex, 04 A1 B2 C3 read as
+  decimal*), the attributes and the number of forms. *Search every stored value* reads every value of the searched
+  attributes once, as the walk's duplicate check does (*Reading the stored cards (uLLegPracCSN) – 3,200 read*, with
+  *Stop*), looks the card up in any format the program reads – for example at a width the quick search does not try –
+  and drops what it read at once. A card it finds says *Found in a format the quick search does not try – stored as …*.
+- **An attribute that cannot be searched** is named and never replaced by another one: *uLLegPracCSN is not in the schema
+  of contoso.test – choose the card attribute in Settings* (one setting for every domain, chapter 12) or *uLLegPracCSN
+  cannot be searched for card numbers – choose another attribute in Settings* (not a text or digits attribute, chapter
+  12). The other attributes are still searched.
+- **A failure:** *The card could not be looked up*, the reason and *Retry*, which looks up that line again.
+- **The tones** (chapter 7; the flash comes also with *Sounds* off): the short high tone only for one owner whose account
+  can be used now, found by the number as the reader sends it or by a typed number; two tones for several owners, a
+  disabled, locked-out or expired account, a contact, or a card found only through the other reading; the low tone for
+  no owner, a line that is not a card number, and a failure. A screen reader reads a one-sentence summary – *Łucja
+  Żółkiewska – Enabled, Locked out*.
+
+### What you can do with a result
+
+The buttons of a result card act on that card; Alt+Enter acts on the selected card – the first one after every lookup;
+Up and Down move the selection, also from the scan box.
+
+- **Open properties** (Alt+Enter) – the person's property sheet.
+- **Show in the tree** – the main window of the connection comes to the front and selects the person; the lookup stays
+  in front of it.
+- **Copy** ▾ – *Name*, *Logon name (sAMAccountName)*, *Distinguished name (DN)*, *Copy the card value* (the value as
+  stored).
+- **Assign a new card…** – for a lost card: *Assign cards* for this person, with *Also people who already have a card*
+  turned on for that window; the card you scan there replaces the old one (chapter 3, *People who already have a card*)
+  through the preview. Its tool tip says why it is off: *Cards are assigned to user accounts only* for a contact, and
+  *The card was found in uLLegPracCSN; Assign cards writes serialNumber – the old card would stay in uLLegPracCSN* for a
+  card found in an attribute *Assign cards* does not write – a new card in `serialNumber` would leave the lost one valid.
+- **Use this format for assigning cards** – chapter 12.
+- **Look up again** – the same line, looked up anew.
+
+*Open properties*, *Show in the tree*, *Assign a new card…* and *Search every stored value* need the connection the
+answer was found on. When the connection has changed since, the result stays readable and *Look up again* reads anew.
+
+### Recent lookups
+
+The newest first, at most 20: the time, the number as read (without the reader's prefix and suffix), *Typed by hand*
+when it was typed, and the outcome – the name, *Owners: 2*, *No owner*, *Not a card number* or *Failed*. A double-click or
+Enter on a line looks it up again – anew, never an answer kept from before. *Clear* empties the list. It lives only in
+the window's memory: it is never saved, logged or exported, and it is gone when the window closes.
+
+### Settings
+
+⚙ (Alt+O) opens the **Card settings** pane of *Assign cards* over the window (chapter 5) – the two windows share one set
+of card settings. While the pane is open the window takes no card (*Paused – close the settings to scan*). Its section
+**Find card owner** – *The card attribute above is always searched; add up to two more*:
+
+- **Also look in** – two pickers, each *None* or an attribute. They list what the card attribute lists (chapter 5) and
+  also attributes that only contacts have and read-only attributes – the lookup never writes them – but no secret or
+  confidential attribute (chapter 12).
+- **Show photos** (on by default) – the photos of the first five owners, read after the search. Off, no photo is read.
+
+**Apply** saves **every field of the pane**, as in the walk: a format another card window confirmed with a check scan
+while the pane was open is replaced by the pane's, and a changed format makes the next walk start with the check scan.
+**Cancel** (or Esc) drops the draft. Without a connection ⚙ is off.
+
+### At a desk
+
+- **A read-only account is enough** – nothing in the lookup needs write rights. There is no kiosk mode: the window
+  belongs to a connection window of the whole program.
+- **The guard is on while the window is open.** *Find card owner* is a card window like *Assign cards* (chapter 7):
+  **while this window is open, very fast typing ending with Enter in other windows of the program is stopped** – the
+  tool tip of the note *Ready – scan a card* says so. A scan into a property sheet opened from a result does not press
+  its *OK* (a property sheet saves without a preview); the lookup comes to the front with the attention tone and *A card
+  was read into "…" and was not used* – that card is **not** looked up: scan it again. The guard also stops a password
+  manager's auto-type into the connect window or *Reset password…* (6 or more characters at reader speed, then Enter):
+  the Enter does not arrive and a password field is not restored (*Check that window – a password field is never read,
+  so it was not restored*) – type the password yourself, or close the lookup first. Typing by hand works as usual. With
+  *Assign cards* and *Find card owner* both open, each takes its own scans, and a scan into a third window goes to the
+  one used last.
+- **Paused.** *Paused – this window does not have the keyboard*: click the window. *Paused – the session of this window
+  ended*: the connection window was disconnected; the results stay readable, and no card is looked up until it is
+  connected again.
+- **A card attribute another system owns.** When the card attribute of *Assign cards* is an attribute the badge system
+  writes – `uLLegPracCSN` chosen as the card attribute, for example – *Assign a new card…* works from the lookup, but that
+  system may overwrite or undo the replacement, and the lost card may become valid again. After a replacement, check it
+  in the badge system. To only look cards up there, keep such an attribute under *Also look in*.
+- **Replication.** A card assigned moments ago on another domain controller may not be found yet.
+- **A large domain.** Ask for the card attribute to be indexed (*What is searched*, *Speed*).
+
+## 12. Card attributes and their formats
+
+### The card attribute and the attributes looked in
+
+- **The card attribute** (*Attribute* in the card settings, chapter 5) is the one attribute *Assign cards* writes –
+  `serialNumber` by default, or any attribute of the list, custom ones such as `uLLegPracCSN` included. *Find card
+  owner* always searches it.
+- **Also look in** – up to two more attributes *Find card owner* searches. The program never writes them, so the badge
+  system's attribute can be searched without AD Manager writing it; *Assign a new card…* stays off for a card found there
+  (chapter 11).
+- **One setting for every domain.** The card settings belong to your account on this computer, not to a domain. When
+  another domain keeps its cards in another attribute, change the setting when you switch. A remembered attribute the
+  domain lacks is named, never replaced silently: the walk says *uLLegPracCSN cannot be used here: it is not in the
+  schema of contoso.test. serialNumber is used instead – choose another attribute in Settings*, the lookup *uLLegPracCSN
+  is not in the schema of contoso.test – choose the card attribute in Settings*, and the setting keeps the name until you
+  choose another attribute.
+
+### Which attributes can hold card numbers
+
+What an attribute can hold depends on its syntax. The *Attribute Editor* tab of a person's properties – in AD Manager or
+in ADUC – shows it in the column *Syntax*:
+
+| Syntax | `attributeSyntax` | In this version |
+|---|---|---|
+| Unicode String | 2.5.5.12 | *text* – every output format |
+| Case Insensitive String, Case Sensitive String | 2.5.5.4, 2.5.5.3 | *text* |
+| Printable String, IA5-String | 2.5.5.5 | *text* |
+| Numerical String | 2.5.5.6 | *digits* – the decimal output only |
+| Integer, Large Integer/Interval | 2.5.5.9, 2.5.5.16 | not listed, not searched |
+| Octet String (binary data) | 2.5.5.10 | not listed, not searched |
+
+A list entry names the kind (*text*, *digits*). An attribute of another syntax is in neither list; as the remembered card
+attribute the walk says *a card number cannot be written to it* or *it holds binary data*, and the lookup *… cannot be
+searched for card numbers – choose another attribute in Settings*. Number and binary card attributes come in a later
+version, once it is known which one the owner's domain uses. Secret and confidential attributes (`searchFlags` 128) are
+not offered either. An attribute the *Attribute Editor* shows but the lists do not is therefore confidential, of a syntax
+this version does not take, or read-only (the card attribute only).
+
+Everything about an attribute in one PowerShell command (the `ActiveDirectory` module):
+
+```powershell
+Get-ADObject -SearchBase (Get-ADRootDSE).schemaNamingContext -LDAPFilter '(lDAPDisplayName=uLLegPracCSN)' `
+    -Properties attributeSyntax, oMSyntax, isSingleValued, rangeLower, rangeUpper, searchFlags
+```
+
+`isSingleValued` says whether the attribute has one value; `rangeUpper` is the longest value (of a text); `searchFlags`
+with bit 0 (1) means indexed, with 128 confidential. Before a card attribute is chosen, compare a stored value with what
+the reader sends for the same card in Notepad: the same, the same reversed, decimal or something else.
+
+### The format of the stored values
+
+How a card is written is the output of the card settings (chapter 5); how a stored value is found does not depend on it
+– the duplicate check (chapter 8) and the lookup find a card in any usual format. To store cards exactly as the badge
+system does, learn its format from a card it stored:
+
+1. **Compare with a stored card** in the check scan of *Assign cards* (chapter 4), for a person of the walk whose row is
+   *Has a card*.
+2. **Use this format for assigning cards** in *Find card owner*: scan the card of a person whose card the badge system
+   stored. The result says how it is stored (*Stored as Decimal, Reversed, without leading zeros*). The button is there
+   when the card was found in the card attribute of *Assign cards*, its number came as the reader sends it (or was
+   typed), and the settings would write that card differently. It saves the output: encoding, byte order, separator and
+   leading zeros.
+
+What else it saves depends on how the number came:
+
+- **Scanned:** the read also confirms the reader settings, so the next walk starts without the check scan.
+- **Typed:** *This number was typed – the next card walk starts with a check scan to confirm the reader.* A printed number
+  says nothing about what the reader sends. Example: you type `3283263748`, printed on the card – the reversed decimal of
+  the card `04 A1 B2 C3`; a reader set to hex sends `04A1B2C3`, and only the check scan tells the walk which of the two
+  it gets.
+- **The reader settings changed meanwhile** in another window: *The reader settings changed after this lookup – the next
+  card walk starts with a check scan to confirm the reader*.
+
+It is not offered for a card found in an *Also look in* attribute (its format says nothing about the card attribute),
+for a card found only through the other reading (*Matches only if the number is read as …*, chapter 11), or when the
+settings already write that value – `3283263748` is written alike without leading zeros and at full width, so settings
+with full width stay as they are.

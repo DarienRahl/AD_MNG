@@ -24,7 +24,7 @@ Correspondence are in their guides (links below) – we do not repeat them here.
 | AdMng Watchdog (optional) | Debian 13 according to [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md) |
 | Correspondence (optional) | classic Outlook with an Exchange profile (on-premises or Exchange Online) |
 | Certificate Services (optional, P1) | AD CS with a root CA and an issuing enterprise CA, CRLs published in AD and at an HTTP URL; deliberately vulnerable template copies only in the test domain (lab recipe: [WATCHDOG-LINUX.md, 1.7](WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional)) |
-| Card reader (optional) | an Elatec TWN4 MultiTech in keyboard emulation on the administrator workstation, a dozen MIFARE Classic 1K cards (some with a printed number) and, if there is one, the badge system's view of the numbers it stores |
+| Card reader (optional) | an Elatec TWN4 MultiTech in keyboard emulation on the administrator workstation, a dozen MIFARE Classic 1K cards (some with a printed number) and, if there is one, the badge system's view of the numbers it stores; for *Find card owner* a few people whose cards another system has stored in the directory (in the owner's test AD: in `uLLegPracCSN`) |
 | Comparison tools | GPMC, `gpresult /h`, `secedit`, LockoutStatus and EventCombMT, Event Viewer, ADUC/ADAC, PowerShell `ActiveDirectory` and `GroupPolicy`; for the PKI: `pkiview.msc`, `certtmpl.msc`, `certlm.msc`, `certutil`, Certipy (`certipy find -vulnerable`) and Locksmith |
 
 AD Manager files are not digitally signed yet: SmartScreen, AppLocker or WDAC may block `AdMng.exe` – for the duration of
@@ -65,6 +65,10 @@ Enter the results in the table in chapter 5. *Compare with* – the Microsoft to
 | A15 | After A12: *Undo* in the results; before that, another operator adds a second value to one of the 10 people | the 10 cards are removed; at the person with the other operator's value only the card goes, and the added value stays | `Get-ADUser -Properties serialNumber`, session log |
 | A16 | The walk over Remote Desktop (the reader on the local computer, the program in the remote session): *Check the reader…*, then 5 cards | note the *Largest gap* of the check; with the gap it learned the scans are not marked *Typed by hand* – if they are, note it | – |
 | A17 | The largest domain available: *Assign cards…* for one user; time *Reading the cards already assigned (serialNumber)* in the status line and scan while it runs | the read ends (note the time and the count); scans meanwhile are *Checking…* and become *Scanned* or *In use* when it ends; the window does not freeze | – |
+| A18 | Find card owner (only with a card reader; in the owner's test AD the card numbers are in `uLLegPracCSN`): *Tools → Find card owner…* (Ctrl+Shift+K); ⚙ → *Also look in* `uLLegPracCSN` (the card attribute stays `serialNumber`), *Apply*; scan the cards of three people whose numbers are in `uLLegPracCSN`, one card that is nobody's (then *Search every stored value*) and one of the three cards again, typed by the number printed on it; if *Also look in* does not offer `uLLegPracCSN`, note its syntax in the *Attribute Editor* ([CARDS.md, chapter 12](CARDS.md#12-card-attributes-and-their-formats)) | *Attributes searched: serialNumber, uLLegPracCSN*; each of the three cards shows its person – photo, name, logon name, department, account state – with the card line `uLLegPracCSN = … (…)` and the accepted tone (two tones for a disabled, locked-out or expired account); *Assign a new card…* is off with *The card was found in uLLegPracCSN; Assign cards writes serialNumber – the old card would stay in uLLegPracCSN*; the card nobody has: *No one in … has this card in serialNumber, uLLegPracCSN*, the low tone, *What was searched* lists the numbers, and *Search every stored value* ends with the same answer; the typed number finds the same person, and *Recent lookups* marks it *Typed by hand* | the *Attribute Editor* (`uLLegPracCSN` of the three people), the badge system |
+| A19 | *Use this format* from a hit (only with a card reader; a test OU): on a test account, store a card the way the badge system stores it, in the attribute *Assign cards…* writes and in a format other than the program's (e.g. reversed decimal `3283263748` in `serialNumber` while the program writes hex); in *Find card owner* scan that card and press *Use this format for assigning cards*; then *Assign cards…* for a second test account without a card – one new card, *Preview*, *Execute* – and scan that new card in *Find card owner* | the hit says *Stored as Decimal, Reversed, without leading zeros* (or the format the badge system uses); after *Use this format* the button is gone and *Assign cards…* starts without the check scan; the new card is stored in the same format as the first one; the lookup finds the second account with the same *Stored as* and the accepted tone | the *Attribute Editor*, `Get-ADUser -Properties serialNumber` |
+| A20 | Lookup time in the largest domain available: the attributes of A18; scan a card that is someone's and a card that is nobody's, three times each (take the card away between the reads), then *Search every stored value* for the second; ask a schema administrator whether the searched attributes are indexed (`searchFlags` bit 0 – the PowerShell command in [CARDS.md, chapter 12](CARDS.md#12-card-attributes-and-their-formats)) | note the time from the scan to the answer (target: within 1 s), whether the attributes are indexed, and the time and count of *Reading the stored cards (…) – … read*; the window does not freeze, and a new scan during a lookup replaces it | – |
+| A21 | A desk session (only with a card reader): *Find card owner* open as the only card window during an hour of ordinary work in the main window; *Open properties* of a result, then a scan while that property sheet is in front with the cursor in *Description*; if the desk uses a password manager, its auto-type into the connect window or *Reset password…* while the lookup is open | the property sheet's field gets its text back, *OK* is not pressed, nothing is written; the lookup comes to the front with the attention tone and *A card was read into "…" and was not used. The field was restored*, and that card is not looked up – the next scan in the lookup is; the auto-typed Enter is stopped (*Check that window – a password field is never read, so it was not restored*) – note whether this hinders the desk (there is no switch that turns the guard off); typing by hand in other windows works as usual | session log |
 
 **Creating multiple accounts – to be confirmed on Windows domain controllers** (the fake directory of the tests and the
 Samba lab with one domain in the forest cannot settle this; details:
@@ -84,7 +88,7 @@ Samba lab with one domain in the forest cannot settle this; details:
 - an OU administrator with delegated permissions but without the right to reset passwords – the stop after the first
   account (scenario A9).
 
-**Assigning cards – to be confirmed on Windows domain controllers and with the reader** (A12–A17 need a card reader;
+**Assigning cards – to be confirmed on Windows domain controllers and with the reader** (A12–A21 need a card reader;
 the Samba lab cannot settle this; details: [CARDS.md, chapter 10](CARDS.md#10-limitations-and-pilot)):
 
 - who can read `serialNumber`: `Get-ADUser <account> -Properties serialNumber` with an ordinary user account, and whether
@@ -93,7 +97,11 @@ the Samba lab cannot settle this; details: [CARDS.md, chapter 10](CARDS.md#10-li
 - informational, nothing in the program depends on it: whether equality matching of `serialNumber` is case-sensitive –
   `Get-ADUser -LDAPFilter '(serialNumber=0bb2c3d4)'` for a value stored as `0BB2C3D4` (the Samba lab matches it
   case-exactly);
-- the names of the TWN4 settings in Elatec's configuration tool ([CARDS.md, chapter 2](CARDS.md#2-the-reader)).
+- the names of the TWN4 settings in Elatec's configuration tool ([CARDS.md, chapter 2](CARDS.md#2-the-reader));
+- for *Find card owner*: the syntax of the test AD's `uLLegPracCSN` (text syntaxes and *Numeric String* are searched;
+  *Integer*, *Large Integer* and *Octet String* not yet), the shape of its values next to the TWN4's output in Notepad,
+  and whether it is confidential or indexed (`searchFlags` 128 and 1) –
+  [CARDS.md, chapter 12](CARDS.md#12-card-attributes-and-their-formats).
 
 ### 3.2 Computers (K1)
 
@@ -222,6 +230,6 @@ organization's rules.
 | A1 | | | | |
 | … | | | | |
 
-The pilot ends when all A, G, E, P, PW and I scenarios (A12–A17 only with a card reader) and the computer checklist of
+The pilot ends when all A, G, E, P, PW and I scenarios (A12–A21 only with a card reader) and the computer checklist of
 section 3.2 (and the Watchdog and Correspondence checklists, if used) have the result "match" or reported and fixed
 differences; the version can then be considered stable.

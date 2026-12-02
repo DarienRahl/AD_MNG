@@ -8,7 +8,12 @@ TWN4 MultiTech** w trybie emulacji klawiatury). Każdy skan wpisuje numer seryjn
 wybierzesz, domyślnie `serialNumber`. W trakcie skanowania nic nie jest zapisywane: karty zapisują się razem, przez ten
 sam plan zmian co każda edycja zbiorcza – podgląd „przed → po”, walidację, raport i cofnięcie.
 
-Projekt dla programistów (po angielsku): [dev/phase3-card-assignment.md](dev/phase3-card-assignment.md).
+**Znajdź właściciela karty…** odpowiada na pytanie odwrotne – czyja to karta? – dla zeskanowanej karty albo wydrukowanego
+na niej numeru (rozdział 11). Rozdział 12 mówi, które atrybuty mogą przechowywać numery kart i jak poznać format, w którym
+zapisuje je system kontroli dostępu.
+
+Projekty dla programistów (po angielsku): [dev/phase3-card-assignment.md](dev/phase3-card-assignment.md) (przypisywanie)
+i [dev/phase3-card-lookup.md](dev/phase3-card-lookup.md) (wyszukiwanie właściciela, atrybuty kart).
 
 > **Stan:** zbudowane i sprawdzone testami automatycznymi – na fałszywym katalogu, w laboratorium Samba i w testach
 > interfejsu na Windows, które symulują klawisze czytnika. Nikt jeszcze nie użył tego z prawdziwym czytnikiem, prawdziwymi
@@ -21,6 +26,7 @@ Projekt dla programistów (po angielsku): [dev/phase3-card-assignment.md](dev/ph
 | Miejsce | Co daje |
 |---|---|
 | Menu *Akcja* i menu kontekstowe listy obiektów → *Przypisz karty…*, paleta `object.assignCards` | okno **Przypisywanie kart – 12 osób** dla zaznaczonych kont użytkowników (także `inetOrgPerson`) |
+| *Narzędzia → Znajdź właściciela karty…* (Ctrl+Shift+K), paleta `tools.cardOwner` | okno **Wyszukiwanie właściciela karty**: zeskanuj kartę albo wpisz jej numer i zobacz, czyja jest (rozdział 11) |
 
 - Wystarczy jeden zaznaczony użytkownik – pojedyncza karta przechodzi przez to samo okno. Inne zaznaczone obiekty (grupy,
   komputery, kontakty) są pomijane, a okno mówi, ile ich było: *3 zaznaczone obiekty nie są użytkownikami*. Bez
@@ -307,11 +313,14 @@ przy *Tak jak wysłano*), panel mówi dlaczego, a *Zastosuj* pozostaje niedostę
   trafił gdzie indziej*.
 - **Ostatni skan:** surowy tekst ostatniego wiersza, jego bajty, największy odstęp, *Wartość do zapisania* w formacie
   wersji roboczej i *Inne formaty* – żeby dopasować wydrukowany numer w trakcie zmiany ustawień. Tylko w pamięci.
+- **Wyszukiwanie właściciela karty:** *Szukaj także w* – najwyżej dwa kolejne atrybuty, które przeszukuje wyszukiwanie –
+  i *Pokazuj zdjęcia* (rozdział 11).
 
 Program zapamiętuje wyłącznie wybory – atrybut, *Także osoby, które mają już kartę*, wejście, wyjście, format wpisywanych
-numerów, *Dźwięki*, odstęp skanu i potwierdzone wybory – nigdy numeru karty, skanu, nazwiska ani zdjęcia. Każde okno z
-kartami pracuje na ustawieniach, z którymi zostało otwarte, i zmienia je tylko własnym *Zastosuj*, sprawdzeniem czytnika
-i propozycjami; *Zastosuj* w drugim oknie z kartami nie zmienia kart pierwszego.
+numerów, *Dźwięki*, odstęp skanu, potwierdzone wybory, *Szukaj także w* i *Pokazuj zdjęcia* – nigdy numeru karty, skanu,
+nazwiska ani zdjęcia. *Przypisz karty* pracuje na ustawieniach, z którymi zostało otwarte, i zmienia je tylko własnym
+*Zastosuj*, sprawdzeniem czytnika i propozycjami; *Zastosuj* w drugim oknie z kartami nie zmienia kart pierwszego.
+*Znajdź właściciela karty* odczytuje je od nowa przy każdej karcie (rozdział 11).
 
 ## 6. Stos kart z dala od czytnika
 
@@ -339,13 +348,14 @@ dowie się o tym dopiero wtedy, gdy ta karta zostanie zeskanowana ponownie (*Ju�
   poprzedniej treści, a okno mówi *Karta została odczytana, gdy okno nie było gotowe – nie została użyta* (na innych
   krokach: *… Wróć, aby przypisać więcej kart*). Odczyt, który trafi do samego pola wpisywania, jest odrzucany tam: *To
   przyszło z czytnika – zamknij pole wpisywania, aby skanować*.
-- **Inne okna programu – ochrona.** Dopóki okno z kartami jest otwarte, odczyt w dowolnym innym oknie AD Managera – w oknie
-  głównym i jego liście, w innym oknie połączenia, w arkuszu właściwości, w oknie dialogowym – jest zatrzymywany: gdy
-  Enter albo Tab przychodzi po ciągu co najmniej 6 znaków w tempie czytnika, Enter albo Tab nie dociera, więc *OK*
-  arkusza właściwości nie zostaje naciśnięte, a lista niczego nie otwiera. Pole tekstowe dostaje z powrotem swój tekst, a
-  lista rozwijana swój wybór; pole hasła nigdy nie jest odczytywane, a zaznaczenie listy nie jest przywracane – notatka to
-  mówi. Okno z kartami wychodzi na wierzch z dźwiękiem uwagi i notatką *Karta została odczytana do okna „<tytuł okna>” i
-  nie została użyta. Pole zostało przywrócone* (albo *Sprawdź tamto okno*). Zostaje za otwartym oknem modalnym.
+- **Inne okna programu – ochrona.** Dopóki okno z kartami – *Przypisz karty* albo *Znajdź właściciela karty* – jest
+  otwarte, odczyt w dowolnym innym oknie AD Managera – w oknie głównym i jego liście, w innym oknie połączenia, w
+  arkuszu właściwości, w oknie dialogowym – jest zatrzymywany: gdy Enter albo Tab przychodzi po ciągu co najmniej 6
+  znaków w tempie czytnika, Enter albo Tab nie dociera, więc *OK* arkusza właściwości nie zostaje naciśnięte, a lista
+  niczego nie otwiera. Pole tekstowe dostaje z powrotem swój tekst, a lista rozwijana swój wybór; pole hasła nigdy nie
+  jest odczytywane, a zaznaczenie listy nie jest przywracane – notatka to mówi. Okno z kartami wychodzi na wierzch z
+  dźwiękiem uwagi i notatką *Karta została odczytana do okna „<tytuł okna>” i nie została użyta. Pole zostało
+  przywrócone* (albo *Sprawdź tamto okno*). Zostaje za otwartym oknem modalnym.
 - **Innych programów nie da się ochronić.** Odczyt, gdy klawiaturę ma inny program – Notatnik, przeglądarka, komunikator
   – trafia do tego programu, a AD Manager nie może go zobaczyć ani zatrzymać. Znak: **czytnik piszczy przy każdym
   odczycie; piknięcie bez dźwięku programu oznacza, że odczyt trafił gdzie indziej**.
@@ -392,9 +402,9 @@ podgląd odrzucają taką kartę.
   `serialNumber` nie należy do żadnego zestawu właściwości (nie ma `attributeSecurityGUID`), nie jest indeksowany i nie ma
   go w wykazie globalnym; w Windows Server AD nie zostało to jeszcze potwierdzone – sprawdzi to pilotaż.
 - **Watchdog** zgłasza zmiany `employeeID` i `employeeNumber`, a nie `serialNumber`.
-- **Nic na dysku.** Numery kart, osoby, ich zdjęcia i karty już przypisane istnieją tylko w pamięci okna i znikają z nim;
-  ustawienia przechowują wyłącznie wybory (rozdział 5). Jedynym wyjątkiem jest lista, którą sam wyeksportujesz – zawiera
-  numery kart, więc chroń ją jak dane systemu kontroli dostępu.
+- **Nic na dysku.** Numery kart, osoby, ich zdjęcia, karty już przypisane oraz odpowiedzi i historia *Znajdź właściciela
+  karty* istnieją tylko w pamięci okna i znikają z nim; ustawienia przechowują wyłącznie wybory (rozdział 5). Jedynym
+  wyjątkiem jest lista, którą sam wyeksportujesz – zawiera numery kart, więc chroń ją jak dane systemu kontroli dostępu.
 - Każdy zapis idzie przez plan zmian: podgląd, walidacja, dziennik sesji i cofnięcie.
 
 ## 10. Ograniczenia i pilotaż
@@ -409,16 +419,286 @@ Ograniczenia tej wersji:
 - **Brak formatów Wiegand i kodu obiektu (facility code)** – *Tak jak wysłano* zapisuje taki wiersz bez zmian.
 - **Losowe identyfikatory** (telefony, niektóre karty DESFire) wykrywa tylko sprawdzenie czytnika, a nie samo przejście.
 - **Układy AZERTY** psują cyfry.
+- **Znajdź właściciela karty** przeszukuje jedną domenę przez kontroler domeny okna – bez wykazu globalnego, innych
+  domen i obiektów usuniętych – i znajduje tylko wartości, które Twoje konto może odczytać; karty zapisanej przed chwilą
+  na innym kontrolerze domeny może jeszcze nie być. Skan, który trafi do innego okna programu, jest zatrzymywany, a nie
+  wyszukiwany, a gdy okno wyszukiwania jest otwarte, zatrzymywane jest też szybkie wpisywanie zakończone klawiszem Enter
+  w innych oknach programu (automatyczne wpisanie hasła przez menedżer haseł) – rozdział 11.
+- **Tylko tekstowe i cyfrowe atrybuty kart** – atrybutów *Liczba całkowita*, *Duża liczba całkowita* i *Ciąg oktetów*
+  nie da się ani przypisywać, ani przeszukiwać; jeden atrybut karty dla wszystkich domen (rozdział 12).
 - **Nie w tej wersji:** karty dla komputerów albo kontaktów, wybór osób w samym oknie, zdejmowanie zgubionej karty przez
-  jej zeskanowanie (służy do tego *Usuń wartości* edytora zbiorczego), znajdowanie właściciela karty przez jej
-  zeskanowanie, wczytanie wyeksportowanej listy z powrotem.
+  jej zeskanowanie (służą do tego *Przypisz nową kartę…* z rozdziału 11, właściwości albo *Usuń wartości* edytora
+  zbiorczego), tryb kiosku przy biurku, wczytanie wyeksportowanej listy z powrotem.
 
 **Nic nie zostało wypróbowane z prawdziwym czytnikiem.** Testy interfejsu na Windows symulują klawisze czytnika. Pilotaż
-potwierdzi – scenariusze A12–A17 w [PILOTAZ.md, rozdział 3.1](PILOTAZ.md#31-codzienna-praca-fazy-13):
+potwierdzi – scenariusze A12–A21 w [PILOTAZ.md, rozdział 3.1](PILOTAZ.md#31-codzienna-praca-fazy-13):
 
 - wyjście TWN4 i tempo klawiszy w trybie klawiatury, także przez pulpit zdalny, oraz nazwy jego ustawień (rozdział 2);
 - numery wydrukowane na prawdziwych kartach w porównaniu z tabelą z rozdziału 4;
 - sprawdzenie czytnika i *Porównaj z zapisaną kartą* na prawdziwych kartach i prawdziwych zapisanych wartościach;
 - `serialNumber` w Windows Server AD: kto może go odczytać, jego zestaw właściwości i to, czy porównanie równości
   uwzględnia wielkość liter (laboratorium Samba porównuje dokładnie; nic w programie od tego nie zależy);
-- czas odczytu kart już przypisanych w dużej domenie.
+- czas odczytu kart już przypisanych w dużej domenie;
+- *Znajdź właściciela karty* z TWN4 w testowym AD właściciela: składnia i wartości `uLLegPracCSN` oraz to, że jego karty
+  są znajdowane (A18);
+- *Użyj tego formatu przy przypisywaniu kart* z karty zapisanej przez system kontroli dostępu i karta przypisana w ten
+  sposób, znaleziona ponownie (A19);
+- czas wyszukiwania w największej domenie, z indeksem atrybutu karty i bez niego (A20);
+- praca przy biurku: skan zatrzymany przez ochronę przy otwartym arkuszu właściwości i automatyczne wpisanie hasła przez
+  menedżer haseł przy otwartym oknie wyszukiwania (A21).
+
+## 11. Wyszukiwanie właściciela karty
+
+**Znajdź właściciela karty…** odpowiada na pytanie odwrotne do *Przypisz karty…*: czyja to karta? Zeskanuj kartę
+czytnikiem (emulacja klawiatury, rozdział 2) albo wpisz wydrukowany na niej numer, a okno pokaże osobę, do której karta
+jest przypisana. Okno tylko czyta – wystarczy konto z prawem odczytu, np. w recepcji albo w ochronie – i samo niczego nie
+zapisuje: *Przypisz nową kartę…* prowadzi do przejścia z rozdziału 3 z jego podglądem, a *Użyj tego formatu przy
+przypisywaniu kart* zmienia ustawienie (rozdział 12).
+
+### Gdzie to jest
+
+| Miejsce | Co daje |
+|---|---|
+| *Narzędzia → Znajdź właściciela karty…* (Ctrl+Shift+K), paleta `tools.cardOwner` (wpisz „kart”) | okno **Wyszukiwanie właściciela karty** okna połączenia |
+
+- Polecenie jest dostępne, gdy okno jest połączone. Okno połączenia ma jedno okno wyszukiwania: polecenie wyciąga
+  otwarte na wierzch. Należy ono do swojego okna połączenia i zostaje przed nim.
+- Od góry: wiersz stanu (*Karty są wyszukiwane w atrybutach: serialNumber, uLLegPracCSN (domena contoso.test)*), pole
+  **Numer karty** z przyciskiem **Szukaj**, notatka *Gotowy – zeskanuj kartę*, *Przeszukiwane atrybuty: …* i ⚙
+  (*Ustawienia kart*, Alt+O); pod nimi odpowiedź, a na dole *Ostatnie wyszukiwania (tylko w tym oknie)* z *Wyczyść*.
+
+### Skanowanie karty albo wpisanie numeru
+
+- **Skan** – czytnik wpisuje numer i koniec wiersza – jest wyszukiwany od razu. **Wpisany numer** jest wyszukiwany po
+  naciśnięciu Enter albo **Szukaj**; *Ostatnie wyszukiwania* oznaczają go *Wpisano ręcznie*. Tak jak w *Przypisz karty*
+  (rozdział 7) to, co zostanie wpisane w dowolnym miejscu okna, trafia do pola, Enter albo Tab kończy wiersz
+  gdziekolwiek jest fokus, a drugi koniec wiersza, który czytnik wysyła w ciągu 150 ms, jest pomijany, więc skan nie
+  naciska żadnego przycisku; spacja naciśnięta przez Ciebie nadal działa. Czytnik, który nie wysyła końca wiersza,
+  dostaje notatkę *Czytnik nie wysyła końca wiersza* z *Kończ wiersz po przerwie*.
+- **Co jest numerem karty:** cyfry szesnastkowe w dowolnej wielkości liter, z separatorami spacja, `:`, `-` i `.` albo
+  bez nich, najwyżej 10 bajtów. Przedrostek i przyrostek czytnika (rozdział 5) są usuwane, jeśli są – wpisany numer ich
+  nie ma. Numer z samych cyfr jest szukany **zarówno** szesnastkowo, jak i dziesiętnie, bez względu na *Czytnik wysyła*:
+  `77705923` jest szukany jako szesnastkowe `77 70 59 23` i jako liczba dziesiętna karty `04 A1 B2 C3`. Kolejność bajtów
+  nie ma znaczenia – każdy numer jest szukany w obu kolejnościach – a zasada przejścia o 4, 7 albo 10 bajtach nie
+  obowiązuje. Wiersz z innymi znakami dostaje *To nie jest numer karty – zawiera znaki inne niż cyfry, A–F i
+  separatory*, dłuższy *To nie jest numer karty – jest dłuższy niż numer jakiejkolwiek karty (10 bajtów)*, oba z niskim
+  dźwiękiem.
+- **Wygrywa ostatni wiersz.** Nowy wiersz zatrzymuje trwające wyszukiwanie i czyści pokazaną odpowiedź. Ten sam wiersz
+  ponownie, gdy jest wyszukiwany albo w ciągu 1,5 s po nim, jest pomijany po cichu – czytnik wysyła kartę ponownie,
+  dopóki leży w jego polu, więc zabierz kartę. *Wyszukaj ponownie* zawsze wyszukuje od nowa.
+- **Ustawienia z tej chwili.** Atrybuty, wejście czytnika i format zapisu są odczytywane przy każdej karcie, więc
+  *Zastosuj* w innym oknie z kartami działa od następnej karty.
+
+### Co jest przeszukiwane
+
+- **Atrybuty:** atrybut karty z *Przypisz karty…* (rozdział 5, domyślnie `serialNumber`) i najwyżej dwa atrybuty z
+  **Szukaj także w** (*Ustawienia* niżej). Wymieniają je wiersz stanu i *Przeszukiwane atrybuty*.
+- **Obiekty:** użytkownicy, `inetOrgPerson` i kontakty domeny okna, przez kontroler domeny okna – nie komputery (ich
+  `serialNumber` często zawiera numer seryjny sprzętu), nie inne domeny lasu (bez wykazu globalnego), nie obiekty
+  usunięte. Pasować mogą tylko wartości, które Twoje konto może odczytać: kontroler domeny traktuje atrybut, którego nie
+  możesz odczytać, jak pusty.
+- **Jedno wyszukiwanie na kartę.** Kontroler domeny jest pytany raz o kartę w każdym typowym zapisie: szesnastkowo
+  wielkimi i małymi literami, bez separatora i z `:`, spacją, `-` albo `.`, a także bez zer wiodących; dziesiętnie bez
+  zer wiodących, w pełnej szerokości (10, 17 albo 25 cyfr) i – gdy ustawienia kart zapisują *Dziesiętnie* w *Stałej
+  szerokości* – w tej szerokości; każdy w obu kolejnościach bajtów. Każdy atrybut jest pytany tylko o formy, które może
+  przechowywać (o cyfry atrybut przyjmujący tylko cyfry, o nic dłuższego, niż przyjmuje atrybut). Wraca najwyżej 20 osób.
+  To, co wraca, jest sprawdzane w pamięci odczytaniami ze sprawdzania duplikatów (rozdział 8), więc wyszukiwanie i
+  *Przypisz karty* zgadzają się co do tego, co pasuje, a odpowiedź mówi, które odczytanie pasowało.
+- **Szybkość.** Wyszukiwanie zwraca tylko właścicieli, ale przy atrybucie bez indeksu kontroler domeny i tak przechodzi
+  przez wszystkie osoby domeny. W laboratorium Samba z około 20 000 osób i trzema atrybutami bez indeksu odpowiedź
+  trwała około 0,7 s. W dużej domenie poproś administratora schematu o zaindeksowanie atrybutu karty (bit 0
+  `searchFlags`, rozdział 12); AD Manager nigdy nie zmienia schematu. Czas w Windows Server AD zmierzy pilotaż (A20).
+
+### Odpowiedź
+
+- **Jeden właściciel** (*Znaleziono właściciela*): karta wyniku ze zdjęciem (`thumbnailPhoto`, przy *Pokazuj
+  zdjęcia*; inaczej obrazek rodzaju i stanu konta), nazwiskiem i stanem konta jako plakietkami – *Włączone* albo
+  *Wyłączone*, *Zablokowane*, *Wygasłe* oraz *Konto wygasa* z datą, gdy wygasa w ciągu 30 dni; *Kontakt – bez konta* przy
+  kontakcie, *Stan nieznany*, gdy stanu nie da się odczytać – a dalej nazwą logowania i UPN, działem · stanowiskiem ·
+  firmą · biurem, identyfikatorem pracownika, folderem w domenie (`contoso.test/Firma/Pracownicy/Kadry`), wierszem karty
+  **`uLLegPracCSN = 3283263748 (dziesiętnie, odwrócona kolejność bajtów)`** – atrybut, wartość tak, jak jest zapisana, i
+  odczytanie, które pasowało – oraz *Zapisano jako Dziesiętnie, Odwrócona, bez zer wiodących*, czyli ustawieniem zapisu,
+  które zapisuje taką wartość.
+- **Kilku właścicieli** (*Liczba znalezionych właścicieli: 2*): karta wyniku dla każdego, w kolejności nazwisk, pod
+  uwagą *Ta karta jest przypisana do kilku osób (liczba: 2) – karta powinna mieć jednego właściciela. Sprawdź, kto ją ma*.
+  Program niczego sam nie poprawia: zdejmij kartę niewłaściwej osobie w jej właściwościach albo poleceniem edytora
+  zbiorczego *Usuń wartości*.
+- **20 osób**, najwięcej, ile zwraca wyszukiwanie: *Tę wartość ma co najmniej 20 osób – sprawdź, czy atrybut uLLegPracCSN
+  zawiera numery kart*.
+- ***Pasuje tylko, jeśli numer jest odczytany dziesiętnie – sprawdź ustawienia czytnika*** pod wynikiem: karta została
+  znaleziona tylko przez drugie odczytanie zeskanowanego numeru z samych cyfr (czytnik jest ustawiony na zapis
+  szesnastkowy). Nie ufaj takiej odpowiedzi, dopóki ustawienia czytnika nie są właściwe (rozdziały 2 i 5).
+- **Brak właściciela** (*Brak właściciela*): *Nikt w domenie contoso.test nie ma tej karty w atrybutach: serialNumber,
+  uLLegPracCSN* z **Przeszukaj wszystkie zapisane wartości** i rozwijaną sekcją *Co zostało sprawdzone* – numery (*77 70
+  59 23 odczytany szesnastkowo, 04 A1 B2 C3 odczytany dziesiętnie*), atrybuty i liczba form zapisu. *Przeszukaj
+  wszystkie zapisane wartości* raz odczytuje wszystkie wartości przeszukiwanych atrybutów, tak jak sprawdzanie duplikatów
+  w przejściu (*Odczytywanie zapisanych kart (uLLegPracCSN) – odczytano 3 200*, z *Zatrzymaj*), szuka karty w każdym
+  formacie, który czyta program – np. w szerokości, której szybkie wyszukiwanie nie sprawdza – i od razu odrzuca to, co
+  odczytało. Karta znaleziona w ten sposób ma uwagę *Karta została znaleziona w formacie, którego szybkie wyszukiwanie
+  nie sprawdza – zapisano ją jako …*.
+- **Atrybut, którego nie da się przeszukać,** jest nazwany i nigdy nie zostaje zastąpiony innym: *Atrybutu uLLegPracCSN
+  nie ma w schemacie domeny contoso.test – wybierz atrybut karty w ustawieniach* (jedno ustawienie dla wszystkich domen,
+  rozdział 12) albo *W atrybucie uLLegPracCSN nie można wyszukiwać numerów kart – wybierz inny atrybut w ustawieniach*
+  (atrybut ani tekstowy, ani cyfrowy, rozdział 12). Pozostałe atrybuty są przeszukiwane.
+- **Niepowodzenie:** *Nie udało się wyszukać karty*, przyczyna i *Ponów*, które wyszukuje ten wiersz jeszcze raz.
+- **Dźwięki** (rozdział 7; błysk także przy wyłączonych dźwiękach): krótki wysoki dźwięk tylko przy jednym właścicielu,
+  którego konta można teraz używać, znalezionym po numerze takim, jaki wysyła czytnik, albo po wpisanym numerze; dwa
+  dźwięki przy kilku właścicielach, koncie wyłączonym, zablokowanym albo wygasłym, kontakcie albo karcie znalezionej
+  tylko przez drugie odczytanie; niski dźwięk przy braku właściciela, wierszu, który nie jest numerem karty, i
+  niepowodzeniu. Czytnik ekranu odczytuje podsumowanie w jednym zdaniu – *Łucja Żółkiewska – Włączone, Zablokowane*.
+
+### Co można zrobić z wynikiem
+
+Przyciski karty wyniku działają na tę kartę; Alt+Enter działa na zaznaczoną kartę – pierwszą po każdym wyszukiwaniu;
+strzałki w górę i w dół przesuwają zaznaczenie, także z pola skanowania.
+
+- **Otwórz właściwości** (Alt+Enter) – arkusz właściwości osoby.
+- **Pokaż w drzewie** – okno główne połączenia wychodzi na wierzch i zaznacza osobę; okno wyszukiwania zostaje przed
+  nim.
+- **Kopiuj** ▾ – *Nazwa*, *Nazwa logowania (sAMAccountName)*, *Nazwa wyróżniająca (DN)*, *Kopiuj wartość karty* (wartość
+  tak, jak jest zapisana).
+- **Przypisz nową kartę…** – przy zgubionej karcie: *Przypisz karty* dla tej osoby z włączonym dla tego okna *Także
+  osoby, które mają już kartę*; karta zeskanowana tam zastępuje starą (rozdział 3, *Osoby, które mają już kartę*) przez
+  podgląd. Podpowiedź przycisku mówi, dlaczego jest niedostępny: *Karty przypisuje się tylko kontom użytkowników* przy
+  kontakcie i *Karta została znaleziona w atrybucie uLLegPracCSN; przypisywanie kart zapisuje atrybut serialNumber –
+  stara karta zostałaby w uLLegPracCSN* przy karcie znalezionej w atrybucie, którego *Przypisz karty* nie zapisuje – nowa
+  karta w `serialNumber` zostawiłaby zgubioną ważną.
+- **Użyj tego formatu przy przypisywaniu kart** – rozdział 12.
+- **Wyszukaj ponownie** – ten sam wiersz, wyszukany od nowa.
+
+*Otwórz właściwości*, *Pokaż w drzewie*, *Przypisz nową kartę…* i *Przeszukaj wszystkie zapisane wartości* potrzebują
+połączenia, w którym znaleziono odpowiedź. Gdy połączenie się od tego czasu zmieniło, wynik zostaje czytelny, a
+*Wyszukaj ponownie* czyta od nowa.
+
+### Ostatnie wyszukiwania
+
+Najnowsze na górze, najwyżej 20: godzina, numer tak, jak został odczytany (bez przedrostka i przyrostka czytnika),
+*Wpisano ręcznie*, gdy był wpisany, i wynik – nazwisko, *Właściciele: 2*, *Brak właściciela*, *To nie numer karty* albo
+*Niepowodzenie*. Dwukrotne kliknięcie albo Enter na wierszu wyszukuje go ponownie – od nowa, nigdy nie podaje
+zapamiętanej odpowiedzi. *Wyczyść* opróżnia listę. Lista istnieje tylko w pamięci okna: nigdy nie jest zapisywana,
+rejestrowana w dzienniku ani eksportowana i znika po zamknięciu okna.
+
+### Ustawienia
+
+⚙ (Alt+O) otwiera nad oknem panel **Ustawienia kart** z *Przypisz karty* (rozdział 5) – oba okna mają jeden wspólny
+zestaw ustawień kart. Gdy panel jest otwarty, okno nie przyjmuje kart (*Wstrzymano – zamknij ustawienia, aby
+skanować*). Jego sekcja **Wyszukiwanie właściciela karty** – *Atrybut karty powyżej jest przeszukiwany zawsze; można
+dodać jeszcze dwa*:
+
+- **Szukaj także w** – dwie listy, każda z *Brak* albo atrybutem. Zawierają to, co lista atrybutu karty (rozdział 5), a
+  także atrybuty, które mają tylko kontakty, i atrybuty tylko do odczytu – wyszukiwanie nigdy ich nie zapisuje – ale nie
+  atrybuty tajne ani poufne (rozdział 12).
+- **Pokazuj zdjęcia** (domyślnie włączone) – zdjęcia pierwszych pięciu właścicieli, odczytywane po wyszukiwaniu. Przy
+  wyłączonym żadne zdjęcie nie jest odczytywane.
+
+**Zastosuj** zapisuje **wszystkie pola panelu**, tak jak w przejściu: format, który inne okno z kartami potwierdziło
+sprawdzeniem czytnika, gdy panel był otwarty, zostaje zastąpiony formatem z panelu, a zmieniony format sprawia, że
+następne przejście zaczyna się od sprawdzenia czytnika. **Anuluj** (albo Esc) odrzuca wersję roboczą. Bez połączenia ⚙
+jest niedostępne.
+
+### Przy biurku
+
+- **Wystarczy konto tylko do odczytu** – nic w wyszukiwaniu nie wymaga prawa zapisu. Nie ma trybu kiosku: okno należy do
+  okna połączenia pełnego programu.
+- **Gdy okno jest otwarte, działa ochrona.** *Znajdź właściciela karty* to okno z kartami tak jak *Przypisz karty*
+  (rozdział 7): **gdy to okno jest otwarte, bardzo szybkie wpisywanie zakończone klawiszem Enter w innych oknach programu
+  jest zatrzymywane** – mówi to podpowiedź notatki *Gotowy – zeskanuj kartę*. Skan do arkusza właściwości otwartego z
+  wyniku nie naciska jego *OK* (arkusz właściwości zapisuje bez podglądu); okno wyszukiwania wychodzi na wierzch z
+  dźwiękiem uwagi i *Karta została odczytana do okna „…” i nie została użyta* – ta karta **nie** jest wyszukiwana:
+  zeskanuj ją ponownie. Ochrona zatrzymuje też automatyczne wpisanie hasła przez menedżer haseł w oknie połączenia albo w
+  *Resetuj hasło…* (co najmniej 6 znaków w tempie czytnika, potem Enter): Enter nie dociera, a pole hasła nie zostaje
+  przywrócone (*Sprawdź tamto okno – pole hasła nigdy nie jest odczytywane, więc nie zostało przywrócone*) – wpisz hasło
+  sam albo najpierw zamknij okno wyszukiwania. Wpisywanie ręczne działa jak zwykle. Gdy otwarte są oba okna, *Przypisz
+  karty* i *Znajdź właściciela karty*, każde przyjmuje swoje skany, a skan do trzeciego okna trafia do tego, którego
+  użyto ostatnio.
+- **Wstrzymano.** *Wstrzymano – to okno nie ma klawiatury*: kliknij okno. *Wstrzymano – sesja tego okna została
+  zakończona*: okno połączenia zostało rozłączone; wyniki zostają czytelne, a żadna karta nie jest wyszukiwana, dopóki
+  nie zostanie połączone ponownie.
+- **Atrybut karty należący do innego systemu.** Gdy atrybutem karty w *Przypisz karty* jest atrybut, który zapisuje
+  system kontroli dostępu – np. `uLLegPracCSN` wybrany jako atrybut karty – *Przypisz nową kartę…* działa z okna
+  wyszukiwania, ale ten system może nadpisać albo cofnąć zastąpienie, a zgubiona karta może znów stać się ważna. Po
+  zastąpieniu karty sprawdź ją w systemie kontroli dostępu. Żeby tylko wyszukiwać tam karty, zostaw taki atrybut w
+  *Szukaj także w*.
+- **Replikacja.** Karty przypisanej przed chwilą na innym kontrolerze domeny może jeszcze nie być.
+- **Duża domena.** Poproś o zaindeksowanie atrybutu karty (*Co jest przeszukiwane*, *Szybkość*).
+
+## 12. Atrybuty kart i ich formaty
+
+### Atrybut karty i atrybuty przeszukiwane dodatkowo
+
+- **Atrybut karty** (*Atrybut* w ustawieniach kart, rozdział 5) to jedyny atrybut, który zapisuje *Przypisz karty* –
+  domyślnie `serialNumber` albo dowolny atrybut z listy, także własny, np. `uLLegPracCSN`. *Znajdź właściciela karty*
+  przeszukuje go zawsze.
+- **Szukaj także w** – najwyżej dwa kolejne atrybuty, które przeszukuje *Znajdź właściciela karty*. Program nigdy ich
+  nie zapisuje, więc atrybut systemu kontroli dostępu można przeszukiwać bez zapisywania go przez AD Managera; przy
+  karcie znalezionej w takim atrybucie *Przypisz nową kartę…* jest niedostępne (rozdział 11).
+- **Jedno ustawienie dla wszystkich domen.** Ustawienia kart należą do Twojego konta na tym komputerze, a nie do domeny.
+  Gdy inna domena przechowuje karty w innym atrybucie, zmień ustawienie przy przejściu do niej. Zapamiętany atrybut,
+  którego domena nie ma, jest nazwany, a nigdy po cichu zastąpiony: przejście mówi *Nie można tu użyć atrybutu
+  uLLegPracCSN: nie ma go w schemacie domeny contoso.test. Zamiast niego używany jest atrybut serialNumber – wybierz inny
+  atrybut w ustawieniach*, wyszukiwanie *Atrybutu uLLegPracCSN nie ma w schemacie domeny contoso.test – wybierz atrybut
+  karty w ustawieniach*, a ustawienie zachowuje tę nazwę, dopóki nie wybierzesz innego atrybutu.
+
+### Które atrybuty mogą przechowywać numery kart
+
+To, co atrybut może przechowywać, zależy od jego składni. Pokazuje ją kolumna *Składnia* na karcie *Edytor atrybutów*
+we właściwościach osoby w AD Managerze (w ADUC: kolumna *Syntax*, z nazwami w nawiasach poniżej):
+
+| Składnia | `attributeSyntax` | W tej wersji |
+|---|---|---|
+| Ciąg Unicode (Unicode String) | 2.5.5.12 | *tekst* – każdy format zapisu |
+| Ciąg bez uwzględniania wielkości liter, Ciąg z uwzględnieniem wielkości liter (Case Insensitive String, Case Sensitive String) | 2.5.5.4, 2.5.5.3 | *tekst* |
+| Ciąg drukowalny, Ciąg IA5 (Printable String, IA5-String) | 2.5.5.5 | *tekst* |
+| Ciąg numeryczny (Numerical String) | 2.5.5.6 | *cyfry* – tylko zapis dziesiętny |
+| Liczba całkowita, Duża liczba całkowita/interwał (Integer, Large Integer/Interval) | 2.5.5.9, 2.5.5.16 | nie ma na listach, nie jest przeszukiwany |
+| Ciąg oktetów – dane binarne (Octet String) | 2.5.5.10 | nie ma na listach, nie jest przeszukiwany |
+
+Pozycja listy podaje rodzaj (*tekst*, *cyfry*). Atrybutu o innej składni nie ma na żadnej liście; jako zapamiętany
+atrybut karty przejście mówi o nim *nie można w nim zapisać numeru karty* albo *przechowuje dane binarne*, a
+wyszukiwanie *W atrybucie … nie można wyszukiwać numerów kart – wybierz inny atrybut w ustawieniach*. Atrybuty kart
+liczbowe i binarne przyjdą w późniejszej wersji, gdy będzie wiadomo, którego z nich używa domena właściciela. Nie są
+też oferowane atrybuty tajne i poufne (`searchFlags` 128). Atrybut, który pokazuje *Edytor atrybutów*, a którego nie ma
+na listach, jest więc poufny, ma składnię, której ta wersja nie przyjmuje, albo jest tylko do odczytu (to ostatnie
+dotyczy tylko atrybutu karty).
+
+Wszystko o atrybucie w jednym poleceniu PowerShell (moduł `ActiveDirectory`):
+
+```powershell
+Get-ADObject -SearchBase (Get-ADRootDSE).schemaNamingContext -LDAPFilter '(lDAPDisplayName=uLLegPracCSN)' `
+    -Properties attributeSyntax, oMSyntax, isSingleValued, rangeLower, rangeUpper, searchFlags
+```
+
+`isSingleValued` mówi, czy atrybut ma jedną wartość; `rangeUpper` to najdłuższa wartość (tekstu); `searchFlags` z
+bitem 0 (1) oznacza atrybut indeksowany, ze 128 – poufny. Zanim wybierzesz atrybut karty, porównaj zapisaną wartość z
+tym, co dla tej samej karty wysyła czytnik do Notatnika: to samo, to samo w odwróconej kolejności, zapis dziesiętny czy
+coś innego.
+
+### Format zapisanych wartości
+
+To, jak karta jest zapisywana, określa wyjście ustawień kart (rozdział 5); to, jak zapisana wartość jest znajdowana, od
+niego nie zależy – sprawdzanie duplikatów (rozdział 8) i wyszukiwanie znajdują kartę w każdym typowym formacie. Żeby
+zapisywać karty dokładnie tak jak system kontroli dostępu, poznaj jego format z karty, którą zapisał:
+
+1. **Porównaj z zapisaną kartą** w sprawdzeniu czytnika w *Przypisz karty* (rozdział 4), dla osoby z przejścia, której
+   wiersz ma stan *Ma kartę*.
+2. **Użyj tego formatu przy przypisywaniu kart** w *Znajdź właściciela karty*: zeskanuj kartę osoby, której kartę zapisał
+   system kontroli dostępu. Wynik mówi, jak jest zapisana (*Zapisano jako Dziesiętnie, Odwrócona, bez zer wiodących*).
+   Przycisk jest dostępny, gdy karta została znaleziona w atrybucie karty z *Przypisz karty*, jej numer przyszedł tak,
+   jak wysyła go czytnik (albo został wpisany), a ustawienia zapisałyby tę kartę inaczej. Zapisuje wyjście: zapis,
+   kolejność bajtów, separator i zera wiodące.
+
+Co jeszcze zapisuje, zależy od tego, jak przyszedł numer:
+
+- **Zeskanowany:** odczyt potwierdza też ustawienia czytnika, więc następne przejście zaczyna się bez sprawdzenia
+  czytnika.
+- **Wpisany:** *Ten numer został wpisany ręcznie – następne przypisywanie kart zacznie się od skanu kontrolnego, który
+  potwierdzi czytnik.* Wydrukowany numer nic nie mówi o tym, co wysyła czytnik. Przykład: wpisujesz `3283263748`,
+  wydrukowany na karcie – to odwrócona liczba dziesiętna karty `04 A1 B2 C3`; czytnik ustawiony na zapis szesnastkowy
+  wysyła `04A1B2C3`, a dopiero sprawdzenie czytnika mówi przejściu, które z nich dostaje.
+- **Ustawienia czytnika zmieniły się w międzyczasie** w innym oknie: *Ustawienia czytnika zmieniły się po tym
+  wyszukiwaniu – następne przypisywanie kart zacznie się od skanu kontrolnego, który potwierdzi czytnik*.
+
+Przycisku nie ma przy karcie znalezionej w atrybucie z *Szukaj także w* (jej format nic nie mówi o atrybucie karty),
+przy karcie znalezionej tylko przez drugie odczytanie (*Pasuje tylko, jeśli numer jest odczytany …*, rozdział 11) ani
+wtedy, gdy ustawienia już zapisują tę wartość – `3283263748` wygląda tak samo bez zer wiodących i w pełnej szerokości,
+więc ustawienia z pełną szerokością zostają bez zmian.
