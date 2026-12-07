@@ -1,4 +1,4 @@
-# AD_MNG – developer notes
+# Sternik AD – developer notes
 
 Modern, fast replacement for ADUC (dsa.msc). WPF on .NET 10 with the Fluent theme, live LDAP via
 System.DirectoryServices.Protocols. The main page `README.md` is in English and `README.pl.md` is its Polish version –
@@ -15,39 +15,39 @@ Code, comments, commit messages and these notes are in English.
 
 ## Non-negotiable rules
 
-1. **No local directory data in the app.** AD_MNG (App, Presentation, Core, Directory) never writes directory content
-   (objects, attribute values, search results, schema dumps, snapshots) to disk, registry, temp files or logs. Everything
-   is read live from the DC and kept in memory only while displayed. Allowed on disk: settings (UI layout, language,
-   connection profiles without passwords, saved views = names + DNs + LDAP filters, the Watchdog service URL),
-   diagnostic logs WITHOUT directory values, files the operator explicitly exports, and the Korespondencja journal
-   (U5, `<settings>/correspondence/`: keyed hashes of recipient addresses (for mailbox owner queries: of the address
-   together with the mailbox's address or DN) – HMAC-SHA-256 with a per-user key protected by DPAPI – send times and
-   the subjects as typed, its key, lock file and `journal-<date>.old` backups; no address, name or other directory
-   value). Outlook gets images and attachments as temp files that are deleted once the item is
-   saved (operator content, never directory values).
-   **Only exception:** the AdMng Watchdog service host (`src/AdMng.Watchdog.Service` and the store implementations it
+1. **No local directory data in the app.** Sternik AD (App, Presentation, Core, Directory) never writes directory
+   content (objects, attribute values, search results, schema dumps, snapshots) to disk, registry, temp files or logs.
+   Everything is read live from the DC and kept in memory only while displayed. Allowed on disk: settings (UI layout,
+   language, connection profiles without passwords, saved views = names + DNs + LDAP filters, the Watchdog service URL),
+   diagnostic logs WITHOUT directory values, files the operator explicitly exports, and the Korespondencja journal (U5,
+   `<settings>/correspondence/`: keyed hashes of recipient addresses (for mailbox owner queries: of the address together
+   with the mailbox's address or DN) – HMAC-SHA-256 with a per-user key protected by DPAPI – send times and the subjects
+   as typed, its key, lock file and `journal-<date>.old` backups; no address, name or other directory value). Outlook
+   gets images and attachments as temp files that are deleted once the item is saved (operator content, never directory
+   values).
+   **Only exception:** the Sternik Watchdog service host (`src/AdMng.Watchdog.Service` and the store implementations it
    hosts) stores snapshots of watched attributes, GPO settings snapshots (never `cpassword` or other secrets), events,
-   normalized DC log records (logon records 48 h), its outbox (alerts and, when switched on, AD Manager's user messages –
-   content deleted once sent) and the user-message audit (who, when, recipient count, address hash – no content) in
-   its own data folder, under the conditions of
-   ADR-0008 as amended by ADR-0009 (never secrets, retention, enforced permissions, encrypted channel secrets,
-   diagnostic logs still value-free). On Linux (the only shipped platform from 0.3.0) that folder is
-   `/var/lib/admng-watchdog` (owner `admng-watchdog`, 0700, checked at every start). Second, short-lived place: the
-   OpenWEC output files `/var/lib/openwec/out` (raw DC Security events, rotated hourly, deleted once the service has
-   consumed them, unconsumed ones after 7 days / 8 GB); RAM only: `/run/admng-watchdog` (Samba cache, WEC progress).
-   `AdMng.Watchdog.Keytab` writes only the keytab (rule 2) and `/var/lib/admng-watchdog-keytab/status.json` (own
-   principal, kvno, times – no other directory data). `AdMng.Watchdog.Client`, `.Contracts`, `.Core` (outside the
-   service host), Presentation and App stay under the strict rule – the WPF process never persists watchdog data.
-2. **Never persist or log passwords.** `PlannedChange.Password`, `ResetPasswordOperation.FixedPassword` and
-   credentials stay in memory; override `ToString()` on anything that carries them. **Only exceptions:** (a) AdMng
-   Watchdog channel credentials (SMTP password, OAuth client secrets, Teams/webhook URLs, webhook signing keys) are
-   persisted solely through `ISecretStore` (ASP.NET Core Data Protection; on Linux the key ring is encrypted with the
-   32-byte key of the systemd encrypted credential `/etc/admng-watchdog/credentials/dp-key.cred` – TPM2 + host key or
-   host key – the 0.2.0 Windows service used DPAPI-NG to the gMSA), bound to their destination host; they are
-   write-only through the API and never appear in the config JSON, logs, exceptions or `ToString()`; (b) the Kerberos
-   keys (never the password) of the service account `ADMNG-WD$` in the keytab `/etc/admng-watchdog/admng-wd.keytab`
-   (root:admng-keytab 0640), written only by `admng-watchdog-keytab` (ADR-0009); the random account password exists only
-   in a zeroed in-memory buffer of that tool, and the TGT cache of the service is the tmpfs `/run/admng-watchdog`.
+   normalized DC log records (logon records 48 h), its outbox (alerts and, when switched on, Sternik AD's user messages
+   – content deleted once sent) and the user-message audit (who, when, recipient count, address hash – no content) in
+   its own data folder, under the conditions of ADR-0008 as amended by ADR-0009 (never secrets, retention, enforced
+   permissions, encrypted channel secrets, diagnostic logs still value-free). On Linux (the only shipped platform from
+   0.3.0) that folder is `/var/lib/admng-watchdog` (owner `admng-watchdog`, 0700, checked at every start). Second,
+   short-lived place: the OpenWEC output files `/var/lib/openwec/out` (raw DC Security events, rotated hourly, deleted
+   once the service has consumed them, unconsumed ones after 7 days / 8 GB); RAM only: `/run/admng-watchdog` (Samba
+   cache, WEC progress). `AdMng.Watchdog.Keytab` writes only the keytab (rule 2) and
+   `/var/lib/admng-watchdog-keytab/status.json` (own principal, kvno, times – no other directory data).
+   `AdMng.Watchdog.Client`, `.Contracts`, `.Core` (outside the service host), Presentation and App stay under the strict
+   rule – the WPF process never persists watchdog data.
+2. **Never persist or log passwords.** `PlannedChange.Password`, `ResetPasswordOperation.FixedPassword` and credentials
+   stay in memory; override `ToString()` on anything that carries them. **Only exceptions:** (a) Sternik Watchdog
+   channel credentials (SMTP password, OAuth client secrets, Teams/webhook URLs, webhook signing keys) are persisted
+   solely through `ISecretStore` (ASP.NET Core Data Protection; on Linux the key ring is encrypted with the 32-byte key
+   of the systemd encrypted credential `/etc/admng-watchdog/credentials/dp-key.cred` – TPM2 + host key or host key – the
+   0.2.0 Windows service used DPAPI-NG to the gMSA), bound to their destination host; they are write-only through the
+   API and never appear in the config JSON, logs, exceptions or `ToString()`; (b) the Kerberos keys (never the password)
+   of the service account `ADMNG-WD$` in the keytab `/etc/admng-watchdog/admng-wd.keytab` (root:admng-keytab 0640),
+   written only by `admng-watchdog-keytab` (ADR-0009); the random account password exists only in a zeroed in-memory
+   buffer of that tool, and the TGT cache of the service is the tmpfs `/run/admng-watchdog`.
 3. **Escape everything.** Build filters with `AdMng.Core.Ldap.LdapFilter`, DNs with `DistinguishedName`
    (`EscapeValue`, `Child`, `WithParent`). Never concatenate user input into filters/DNs.
 4. **One DC per session.** All reads and writes of an `IDirectorySession` go to the same DC. The only network paths
@@ -81,7 +81,7 @@ Code, comments, commit messages and these notes are in English.
 | `tests/AdMng.Directory.IntegrationTests` | net10.0 | Unit tests + integration tests against the lab DC (skipped without `ADMNG_TEST_LDAP_*`) |
 | `tests/AdMng.Directory.DisposeProbe` | net10.0 | Child process of `CloseWhileRequestRunsTests` (audit finding DLR-4): closes sessions and plain S.DS.P connections against the lab DC while a large search builds its entries; exit code 134/139 means the double free of S.DS.P (`tools/testlab/README.md`) |
 | `tests/AdMng.App.UiTests` | net10.0-windows | WPF UI tests (STA, off-screen windows, binding-error listener); run on Windows only |
-| `src/AdMng.Watchdog.Contracts` | net10.0 | AdMng Watchdog event model, API DTOs, runtime configuration, routes, JSON (`WatchdogJson.Options`); no references |
+| `src/AdMng.Watchdog.Contracts` | net10.0 | Sternik Watchdog event model, API DTOs, runtime configuration, routes, JSON (`WatchdogJson.Options`); no references |
 | `src/AdMng.Watchdog.Core` | net10.0 | Watchdog engine (detection, attribution, rules, notification planning, formatters) against `Abstractions/` + `Model/` (frozen); `AddWatchdogCore()` |
 | `src/AdMng.Watchdog.Service` | net10.0 (Sdk.Web, `AdMng.Watchdog`) | Watchdog service – from 0.3.0 the systemd unit `admng-watchdog.service` on Debian 12/13 (the Windows hosting code of 0.2.0 is still compiled until its removal, `docs/dev/watchdog-linux-design.md` 17): HTTPS + Kerberos API, job hosts, SQLite store, transports, OpenWEC file tailer, SYSVOL reader (smbclient) – the only project that stores directory data (ADR-0008, ADR-0009) |
 | `src/AdMng.Watchdog.Keytab` | net10.0 (`admng-watchdog-keytab`) | Password rotation and keytab of the service account `ADMNG-WD$` (`init`, `rotate`, `verify`, `status`; MIT libkrb5 through P/Invoke) |
@@ -105,7 +105,7 @@ dotnet test tests/AdMng.Presentation.Tests
 # integration tests against the Samba lab (see tools/testlab/README.md)
 export ADMNG_TEST_LDAP_SERVER=127.0.0.1 ADMNG_TEST_LDAP_USER='Administrator@contoso.test' ADMNG_TEST_LDAP_PASSWORD='P@ssw0rd!2026'
 dotnet test tests/AdMng.Directory.IntegrationTests
-# AdMng Watchdog (one project per `dotnet test` call)
+# Sternik Watchdog (one project per `dotnet test` call)
 dotnet test tests/AdMng.Watchdog.Core.Tests
 dotnet test tests/AdMng.Watchdog.Service.Tests
 # lab: Samba + Mailpit (tools/testlab/watchdog/README.md)
@@ -162,5 +162,22 @@ that subscribes to an application-wide event must unsubscribe in `Dispose`. Add 
   the PowerShell window's `…-Adm…` commands – their errors, warnings and cell texts, in the window's language:
   `AdMng.PowerShell/Resources/CommandStrings*.resx` through `Reading/AdmText`; watchdog notifications:
   `AdMng.Watchdog.Core/Resources/NotificationStrings*.resx`), both `en` and `pl` entries required.
+- Naming ([ADR-0011](docs/en/adr/0011-product-name-sternik-ad.md); the rename is scoped in
+  `docs/dev/rename-sternik-ad.md`): in every text a user or reader sees, in both languages, the program is
+  **Sternik AD** and the Linux service **Sternik Watchdog**; "Watchdog" alone for the tab, the menu item and in running
+  text; never "Sternik" alone and no abbreviation. `AD_MNG` is the repository, never the program. "AD Manager",
+  "AdMng Watchdog" and "AD Watchdog" are the names up to 0.17.0 and stay only in history (release notes
+  `docs/releases/v*.md`, ADRs 0001–0010, design notes, old changelog entries) and in the transition lines of the scope
+  note's RN-D9. Where a name cannot have a space: `SternikAD` (user agent `SternikAD/1.0`), `sternik-ad` in URLs.
+  Identifiers never follow the name: namespaces and projects `AdMng.*`, resx key names, `AdMng.exe`, `%APPDATA%\AdMng`
+  and its files, file names (`AdMng-<version>-win-x64.zip`, `admng-problem-report-<time>.txt`, `admng-<time>.ps1`,
+  `AdMng-settings-<date>.json`; a new default name that needs a program prefix uses `AdMng-`), export and clipboard
+  formats (`AdMng.Views`, `AdMng.Settings`, …), the `…-Adm…` commands, the packages `admng-watchdog` and `admng-openwec`
+  with their users, units and paths, their conffiles byte for byte (comments included), `ADMNG-WD$`, the role groups and
+  GPO names of the guides, API routes, `X-AdMng-*` headers, the service's user agent `AdMng-Watchdog/{version}`, and the
+  subject prefix `[AD Watchdog]` and instance name that configured installations stored. Polish: "Sternik" is declined,
+  "AD" never – Sternik AD, Sternika AD (dopełniacz and biernik), Sternikowi AD, Sternikiem AD; never "w Sterniku AD",
+  write "w programie Sternik AD"; "Sternik Watchdog" is not declined, the head noun carries the case (usługa / usługi /
+  w usłudze Sternik Watchdog). Rewrite Polish text by reading it, never by search and replace.
 - Every user-visible change adds its paragraph to `docs/releases/NEXT.md`, the draft of the next release notes
   (`docs/dev/releasing.md`); releases are made with `tools/release/release.sh`, never by editing the version by hand.

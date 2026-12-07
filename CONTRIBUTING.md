@@ -1,4 +1,4 @@
-# Contributing to AD Manager
+# Contributing to Sternik AD
 
 Thank you for helping. This page is the short version; the full developer notes are in [CLAUDE.md](CLAUDE.md) and the
 design notes are indexed in [docs/dev/README.md](docs/dev/README.md).
@@ -32,6 +32,9 @@ The WPF UI tests run on Windows only (CI does that on every push). Integration t
 - **Both languages**: every user-visible string in `Strings.resx` and `Strings.pl.resx`; documentation in `docs/`
   (Polish) and `docs/en/` (English) with the same headings; `README.md` and `README.pl.md` in step.
 - **Release notes**: a user-visible change adds its paragraph to `docs/releases/NEXT.md`.
+- **Names**: the program is *Sternik AD* and the Linux service *Sternik Watchdog* in every text people see;
+  identifiers such as `AdMng.exe`, the `AdMng.*` namespaces and the `admng-watchdog` package keep their form – see the
+  naming bullet in [CLAUDE.md](CLAUDE.md) and [ADR-0011](docs/en/adr/0011-product-name-sternik-ad.md).
 - **Dependencies** must have an OSI-approved licence compatible with Apache-2.0.
 - **Icons and pictures** must be original work – see [docs/assets/icons](docs/assets/icons/README.md).
 
