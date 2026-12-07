@@ -185,14 +185,39 @@ public sealed partial class PackagingFilesTests
             .ToList();
 
         var found = files
-            .SelectMany(file => OldName().Matches(RepositoryFiles.ReadAllText(file))
-                .Select(m => (File: file, Name: string.Join(' ', m.Value.Split())))
-                .Where(m => !KeptInThePackage(m.File, m.Name))
-                .Select(m => $"{m.File}: {m.Name}"))
+            .SelectMany(file => OldNamesIn(file)
+                .Where(m => !KeptInThePackage(file, m.Name, m.Line))
+                .Select(m => $"{file}: {m.Name}"))
             .ToList();
 
         Assert.True(files.Count >= 20, $"{files.Count} files");
         Assert.Equal([], found);
+    }
+
+    /// <summary>
+    /// The exceptions of <see cref="NoTextOfThePackage_NamesAnOldName"/> hold only on their own lines: an old name added
+    /// anywhere else in the same files – the long description, the README – is reported.
+    /// </summary>
+    [Theory]
+    [InlineData("debian/control.in", " Formerly AdMng Watchdog.", true)]
+    [InlineData("debian/control.in", "Maintainer: AD_MNG contributors <admng-watchdog@contoso.com>", true)]
+    [InlineData("debian/copyright", "Source: https://github.com/DarienRahl/AD_MNG", true)]
+    [InlineData("debian/copyright", "Copyright: 2025-2026 AD_MNG contributors", true)]
+    [InlineData("debian/README.Debian", "instructions docs/WATCHDOG-LINUX.md of the AD_MNG repository (in Polish).", true)]
+    [InlineData("debian/control.in", " AdMng Watchdog watches Active Directory changes.", false)]
+    [InlineData("debian/control.in", " Formerly AdMng Watchdog, used by AD_MNG.", false)]
+    [InlineData("debian/control.in", " The HTTPS + Kerberos API is used by AD_MNG.", false)]
+    [InlineData("debian/control.in", " Written by AD_MNG contributors.", false)]
+    [InlineData("debian/copyright", "Comment: packaged by AD_MNG contributors", false)]
+    [InlineData("debian/README.Debian", "Formerly AdMng Watchdog.", false)]
+    [InlineData("debian/copyright", "Upstream-Name: AD_MNG", false)]
+    [InlineData("systemd/admng-watchdog.service", " Formerly AdMng Watchdog.", false)]
+    public void TheKeptOldNames_AreKeptOnlyOnTheirOwnLines(string file, string line, bool kept)
+    {
+        var names = OldName().Matches(line).Select(m => string.Join(' ', m.Value.Split())).ToList();
+
+        Assert.NotEmpty(names);
+        Assert.Equal(kept, names.All(name => KeptInThePackage(Package + file, name, line)));
     }
 
     /// <summary>
@@ -241,9 +266,32 @@ public sealed partial class PackagingFilesTests
         return sources;
     }
 
-    private static bool KeptInThePackage(string file, string name) =>
-        (name == "AD_MNG" && file is Package + "debian/control.in" or Package + "debian/copyright" or Package + "debian/README.Debian")
-        || (name == "AdMng Watchdog" && file == Package + "debian/control.in");
+    /// <summary>
+    /// The old names the package keeps, each on its own kind of line only: "AdMng Watchdog" in the transition line of RN-D9
+    /// (the last line of the description), "AD_MNG" in the maintainer line (RN-Q11), in the source address and the
+    /// copyright holder of <c>debian/copyright</c> and where <c>README.Debian</c> points to the repository (RN-Q4).
+    /// </summary>
+    private static bool KeptInThePackage(string file, string name, string line) => (name, file) switch
+    {
+        ("AdMng Watchdog", Package + "debian/control.in") => line == " Formerly AdMng Watchdog.",
+        ("AD_MNG", Package + "debian/control.in") => line.StartsWith("Maintainer: AD_MNG contributors <", StringComparison.Ordinal),
+        ("AD_MNG", Package + "debian/copyright") => line == "Source: https://github.com/DarienRahl/AD_MNG"
+            || (line.StartsWith("Copyright: ", StringComparison.Ordinal) && line.EndsWith(" AD_MNG contributors", StringComparison.Ordinal)),
+        ("AD_MNG", Package + "debian/README.Debian") => line.Contains(" of the AD_MNG repository", StringComparison.Ordinal),
+        _ => false,
+    };
+
+    /// <summary>The old names in a file, each with the line it starts on.</summary>
+    private static IEnumerable<(string Name, string Line)> OldNamesIn(string file)
+    {
+        var text = RepositoryFiles.ReadAllText(file).ReplaceLineEndings("\n");
+        foreach (Match m in OldName().Matches(text))
+        {
+            var start = m.Index == 0 ? 0 : text.LastIndexOf('\n', m.Index - 1) + 1;
+            var end = text.IndexOf('\n', m.Index);
+            yield return (string.Join(' ', m.Value.Split()), text[start..(end < 0 ? text.Length : end)]);
+        }
+    }
 
     /// <summary>The example ruleset equals the instructions' (3.3) byte for byte (design 16).</summary>
     [Fact]

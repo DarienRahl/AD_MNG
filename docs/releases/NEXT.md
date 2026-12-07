@@ -159,6 +159,13 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
 
 ## AdMng Watchdog {{VERSION}}
 
+<!-- TODO: przed wydaniem przygotuj wiersze wpisu debian/changelog pakietu admng-watchdog i podaj je release.sh jako
+--watchdog-note "…" (każdy wiersz osobno; docs/dev/releasing.md): nowa nazwa w opisie pakietu i jednostek oraz
+w dzienniku; domyślny przedrostek tematu i nazwa instancji nowych instalacji (zapisane konfiguracje bez zmian); teksty
+powiadomień; konto migracji; pliki konfiguracyjne bez zmian, bez migracji bazy. Domyślny wpis („No change in how the
+service works and no database migration.”, „Rebuilt for Sternik AD …”) nie mówi, co się zmieniło
+(docs/dev/rename-sternik-ad.md, RN-U4). Usuń ten komentarz, gdy wiersze są gotowe – release.sh odmawia wydania, dopóki
+on tu jest. -->
 - Nowa nazwa w opisie pakietu i jednostek systemd oraz w dzienniku: wpis o zatrzymaniu usługi brzmi teraz „Sternik
   Watchdog zatrzymany – …”, a wpis o starcie „Sternik Watchdog … started …”. Identyfikator `admng-watchdog`, priorytet
   `crit` i numery zdarzeń się nie zmieniły – monitoring, który szuka starego tekstu, przestaw na identyfikator. Nowa
@@ -172,8 +179,8 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
   *Otwórz w przeglądarce*, a e-maile wskazują zdarzenie słowami „W programie Sternik AD: Narzędzia → Watchdog → …”.
 - Nagłówek `User-Agent` wysyłek do Teams i webhooków zostaje `AdMng-Watchdog/<wersja>`, więc listy dozwolonych
   w proxy działają dalej.
-- Bez migracji bazy; automatyczne zmiany konfiguracji *Historia zmian konfiguracji* przypisuje teraz kontu „Sternik
-  Watchdog” (wpisy sprzed aktualizacji zachowują „AdMng Watchdog”).
+- Bez migracji bazy; w *Historii zmian konfiguracji* automatyczne zmiany konfiguracji są teraz zapisywane na konto
+  „Sternik Watchdog” (wpisy sprzed aktualizacji zachowują „AdMng Watchdog”).
 
 ## Aktualizacja z {{PREVIOUS}}
 
