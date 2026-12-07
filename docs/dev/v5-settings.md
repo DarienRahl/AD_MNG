@@ -613,7 +613,8 @@ last GPO backup folder.
 6. **UI never blocks.** Export and import are async file operations with a cancellation token; nothing reads the
    directory except N7's existence check of the start DN, which is the first tab's own read. *As built:* it is one
    async base read of the start DN by the shell, before the first tab's own read (an extra read, under the connection's
-   lifetime; the default *the domain* makes none).
+   lifetime; the default *the domain* makes none). Export and import take no cancellation token: the file is a few
+   kilobytes (an import reads at most 5 MB), as the saved filters' export does.
 
 ## 8. Fit with the roadmap
 
@@ -853,12 +854,14 @@ entries, `CardSettingsSummaryViewModel` (D14; coordinated with the card owner lo
 - *As built (unit 4):* `Settings/SettingsTransfer.cs` writes D15's file; each exported descriptor's paths are copied from
   the saved settings, a null written out (the store's options leave nulls out), so an import empties the value too. An
   import reads at most 5 MB, wants the format marker and a `settings` object, takes the groups the file names
-  (*Preferences and configuration* always) and of them only the descriptors whose every path the file holds (a file of an
-  older version resets nothing it never had); the values are read into a fresh `AppSettings` with this computer's SMTP pin
+  (*Preferences and configuration* always; a group by its name only, any case - a number or a list of flags is none)
+  and of them only the descriptors whose every path the file holds (a file of an older version resets nothing it never
+  had); the values are read into a fresh `AppSettings` with this computer's SMTP pin
   and TLS confirmation and `Normalize`d, so trust falls back as D15 says (`SettingsImportResult.TrustFallback`).
   `SettingsViewModel` has `ExportCommand` (disabled while `UnsavedCount > 0`, `ExportBlockedText` beside it and as its
   tool tip), `ExportMailSender` (ticked), `ExportConnections`, `ImportCommand` (into the draft through `Load`; it waits,
-  like a reset, while a section shows a value that is not valid), `SettingsFolder` and `OpenSettingsFolderCommand`
+  like a reset, while a section shows a value that is not valid - `Recount` tells it as it tells the resets, so the
+  button turns off and on with them), `SettingsFolder` and `OpenSettingsFolderCommand`
   (`IFolderLauncher`, App `FolderLauncher`, application-wide; it creates a missing folder and logs only the kind of a
   failure), and `OpenLinkCommand(commandId)`: the close question of Cancel, then `LinkCommandId` and the close;
   `IDialogService.ShowSettingsAsync(categoryId)` returns the id, `ShellViewModel.ShowSettingsAsync` runs it when the palette
@@ -885,18 +888,26 @@ entries, `CardSettingsSummaryViewModel` (D14; coordinated with the card owner lo
   `{0}` (the path is shown in the card). The *Cards* summary of D14 is spread over its cards: the attribute card shows
   `AttributeSummary` (*uLLegPracCSN · Unicode String · schema of contoso.test*, *… · not in the schema of …*, the name only
   without a session) and one note for D14's two texts, *Connect to choose the card attribute and see its type.*; *Also
-  look in* without a session lists its names (*Also searched: …*); the format card shows *The reader sends*, *Stored as*,
-  the pill and *Find card owner…*. Not done: choosing a digits-only attribute here does not fit the stored output as the
-  walk's pane does - the format stays as saved, and the walk, which reads it as `Fit`, starts with a check scan anyway.
+  look in* without a session lists its names (*Also searched: …*), and its two pickers are named *Also look in – first
+  attribute* and *– second attribute* (also in `CardSettingsView`); the format card shows *The reader sends*, *Stored
+  as*, the pill and *Find card owner…*. Choosing a digits-only attribute here does not change the saved output as the
+  walk's pane does - the format stays as saved - but *Stored as* shows it as the walk reads it (`CardFormatRules.Fit` of
+  the attribute's kind when the schema knows the attribute, the saved output without one), and the walk then starts
+  with a check scan anyway. The pill compares with the saved settings, not with the draft: confirmed when the saved
+  confirmation matches the draft's format and the draft's attribute is the saved one - what Save keeps, as the window
+  never writes the confirmation - so the saved attribute picked back after a restore or an import shows confirmed again.
   New glyphs `Volume`, `Download`, `Photo`; new strings under `Settings.Transfer.*`, `Settings.Link.*`, `Settings.Cards.*`,
   `Settings.PaletteEntry`. Tests: the list's tests (`SettingsTransferTests`, `SettingsLinksTests`,
   `CardSettingsSummaryTests`) plus `ExportThenImport_CarriesEveryExportedValue_AndAddsConnectionsByName`,
   `Export_WaitsForUnsavedChanges_AndWritesTheSavedSettings`, `SettingsFolder_IsShown_AndOpened`,
-  `PolishImportLine_ReadsRight_For1_2_5_22`, `CardsPicker_SavesTheAttributeAndAlsoLookIn_AndTheFormatIsNotConfirmedAfterwards`;
+  `PolishImportLine_ReadsRight_For1_2_5_22`, `CardsPicker_SavesTheAttributeAndAlsoLookIn_AndTheFormatIsNotConfirmedAfterwards`,
+  and after review 1 `Import_WaitsWhileASectionHasAValueThatIsNotValid`, `Parse_TakesGroupNamesOnly`,
+  `CardsSummary_Pill_ComparesWithTheSavedSettings`, `CardsSummary_StoredAs_IsWhatTheWalkStoresForTheAttribute`;
   UI `SettingsDataUiTests` (export, import, a link, the *Cards* page with and without a session). Only the Windows CI
   confirms: those UI tests, `HostTests` with `FolderLauncher`, that the pickers keep their selection after a reset or an
-  import, that every new button, box and picker is named (`EveryCard_NamesItsControl_ByItsTitle`), and the glyph code
-  points. Unit 5 still owes the *Guide* link of D4 and the user guides.
+  import (the UI test's attribute is in the old and the new list; an imported attribute that only the new list has is
+  not tested), that every new button, box and picker is named (`EveryCard_NamesItsControl_ByItsTitle`) and the two
+  *Also look in* pickers by their own names, and the glyph code points. Unit 5 still owes the *Guide* link of D4 and the user guides.
 
 **Unit 5 – Docs (S–M).** A new guide pair **`docs/USTAWIENIA.md` / `docs/en/SETTINGS.md`**: one numbered chapter per
 category in the same order (the *Guide* links of D4 point at them), a table "what is kept where" (rule 1), export and
