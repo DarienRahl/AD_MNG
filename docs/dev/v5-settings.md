@@ -1,7 +1,7 @@
 # V5a – Settings as cards: one settings window, more settings (design)
 
 State: **accepted by the owner** (every answer of section 10 as recommended, D14 as amended), written against 0.17.0
-(`00d79a1d`); unit 1 is built (section 9, *As built*). It pulls the settings part of stage V5 of
+(`00d79a1d`); units 1 and 2 are built (section 9, *As built*). It pulls the settings part of stage V5 of
 [v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the 6.9 wireframe *Settings, page
 Appearance*) forward and adds the settings the owner asked for. Decisions have ids **D1–D20**, new settings **N1–N13**;
 section 9 is the build plan, section 10 the open questions with a recommended answer each, section 11 says how the
@@ -700,6 +700,44 @@ user-visible unit adds its `docs/releases/NEXT.md` paragraph. Sizes are rough (c
   `CorrespondenceWindowTests.cs:486-510`, `UserMessagesSalutationWindowTests`, `ComputerWindowsTests`,
   `PkiOverviewUiTests`, `ToolWindowTests` – keep the control names and select categories by id.
 - `NEXT.md`: the new settings window.
+
+- *As built (unit 2):* `SettingsWindow.xaml` is rewritten in place: 960 × 680 DIP (capped to the work area), `MinWidth`
+  760, `MinHeight` 560, resizable; the status line above both columns, the search box `SettingsSearchBox` and
+  `CategoryList` (style `Ad.SettingsNav`, items `Ad.SettingsNavItem`: 32 DIP, the group line 1 + 4 + 4, the accent bar
+  and semi-bold text of the selected one, the dot and the error glyph named by `AutomationName`, text search by title) on
+  the left, the page host `SettingsTabs` (`Controls/SettingsPages.cs`, style `Ad.SettingsPages`: no tab strip, a pane for
+  UI Automation, no keys of a tab control, the page entrance of catalogue row 4) and the error note with *Show* on the
+  right, the footer with `UnsavedChangesText`. The host is bound one way to `ShownPageId`, the list two ways to
+  `SelectedCategoryId`; the tab items take a stretching style from the host's resources (they are no containers of a
+  panel). A third control, `Controls/SettingsExpander.cs` (style `Ad.SettingsExpander`), was needed beside
+  `SettingsCard` (`Ad.SettingsCard`, and `Ad.SettingsRow` for the rows of an expander): the expander's header carries a
+  glyph, a description, a value or control (`HeaderValue`: *Direct SMTP* shows the server) and the marks of a card, over a
+  toggle button `HeaderSite`; both controls share `SettingsCards` (texts, the named control, the click, the focus) and the
+  highlight. A card names its catalog card (`CardId`): its title and description are the catalog's texts until the window
+  gives it its `SettingsCardItem` (`State`), whose `Description` has the counts filled in; for that the Presentation items
+  grew `Title`, `Description`, `ValueText` (the draft's value as a short text, read again only when it changed) and
+  `IconKey`. Its control is named by the title, described by the description and carries *Custom* as item status unless
+  the markup named it or it has words of its own (a button, a check box with text). `Ad.Switch` is the switch;
+  `Ad.SettingsResult` the row of a result (a button, so Enter or a click opens it); `Glyphs.ForArea` and the converter
+  `Ad.AreaGlyph` give the area icons their glyphs; new glyphs `Undo`, `Dot`, `Language`, `Color`, `Clock`, `Power`,
+  `List`. `Motion.Highlight` fades the card's tint from 0.3 over the token; without motion the card shows its 2 px
+  outline for the same time (`IsHighlighted`, `ShowsHighlightOutline`). Focus never activates the window (the lesson of
+  0.17.0): in a window that is not active only its logical focus moves. Choices where the note is silent: *Icons*,
+  *Background* and *Motion* are expanders whose bodies keep `IconStyleHint`, `WindowBackgroundHint` and `MotionHint`
+  (D4 says so for *Motion*), with the restart note under *Background* while it is changed; the sections of *E-mail
+  messages* and *Computers* open expanded, except *Salutations* (the expander of the card `messages.salutations`), and
+  *Advanced* of *Connections* opens collapsed; *Default language of messages* is under *Limits and safety*, as its
+  catalog section says; the SMTP password is a card without an id (rule 2: not a setting); a search result of a card
+  that has no element of its own opens the card that holds it (`messages.salutationLists` the Salutations,
+  `messages.smtpInsecureConfirmed` the TLS choice); *Show* selects the category of the value (focusing the very field
+  needs the view model to name it - left for later); *Not set* is shown for the read-only Watchdog address only (the
+  other configuration values are boxes that are simply empty); units follow a box only where the title has none (*s*,
+  *objects*). Left for unit 4, as unit 1 says: the *Cards* page shows only the card attribute and where the reader's
+  format is changed, both read only and without a restore (the picker, *Also look in*, *Show photos*, *Sounds* and the
+  page's *Restore defaults* come with its section), and the link cards; for unit 5 the *Guide* link of D4. New strings:
+  `Settings.Search.Title`, `.AdvancedSection`, `.CategoriesName`, `.Unit.Seconds`, `.Unit.Objects`. The UI tests
+  (`SettingsPageUiTests`, the highlight test of `MotionUiTests`, a source test of `XamlSourceTests`) and the smoke test,
+  which shows every category with its expanders open and the search, run in the Windows CI only.
 
 **Unit 3 – The new settings at work (M, about 700 + 700 lines).** N1 (`App.Start` + Shift, `OpenNewConnection(bool)`,
 navigator, `ConnectAtStartAsync`), N2, N3–N4 (`ConnectViewModel` and *Change domain controller*), N5, N6, N7 if the owner

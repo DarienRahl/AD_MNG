@@ -33,6 +33,35 @@
   zatrzymywane – także automatyczne wpisywanie hasła przez menedżer haseł.
 - Instrukcja: [KARTY.md, rozdziały 11 i 12](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md#11-wyszukiwanie-właściciela-karty).
 
+## Nowe: okno ustawień
+
+**Gdzie:** Narzędzia → *Ustawienia* (Ctrl+,).
+
+- Nowy układ okna: po lewej pole *Szukaj w ustawieniach* i jedenaście kategorii w trzech grupach (*Ogólne*,
+  *Połączenia*, *Listy i eksport*, *Zmiany*; *Wiadomości e-mail*, *Korespondencja (Outlook)*, *Karty*, *Komputery*,
+  *Zasady grupy i certyfikaty*, *Watchdog*; *Zapisane dane*), po prawej strona wybranej kategorii: każde ustawienie na
+  własnej karcie z jednym zdaniem, co robi, a dłuższe działy (np. *Bezpośrednio przez SMTP*, *Zdalne akcje*) w
+  rozwijanych kartach. Okno można powiększać; przy najmniejszym rozmiarze mieści się na ekranie 1366 × 768 przy
+  skalowaniu 125 %, a lista kategorii nie musi się przewijać. Jasny, ciemny i duży kontrast.
+- Preferencja, która różni się od domyślnej, ma znacznik *Własne* (podpowiedź: wartość domyślna), a każde ustawienie
+  inne niż domyślne – przycisk przywracający wartość domyślną; na dole strony *Przywróć domyślne w tej kategorii*, a w *Zapisanych danych*
+  *Przywróć wszystkie domyślne…* (konfiguracja – m.in. nadawca i serwer SMTP, WinRM – tylko po zaznaczeniu pola). Nic
+  nie zmienia się przed kliknięciem *Zapisz*.
+- Liczba niezapisanych zmian jest na dole okna, a kategoria ze zmianami ma kropkę na liście; kategoria z niepoprawną
+  wartością ma znak błędu, a przycisk *Pokaż* przy komunikacie o błędzie przechodzi do niej. Zamknięcie okna z
+  niezapisanymi zmianami (*Anuluj*, Esc albo przycisk zamykania okna) pyta *Odrzucić niezapisane zmiany (N)?* – Enter i
+  Esc odpowiadają „nie” i okno zostaje. *Zapisz* zapisuje tylko wartości zmienione w oknie; bez żadnej zmiany niczego nie
+  zapisuje (plik ustawień zostaje bez zmian).
+- Wyszukiwanie (Ctrl+F albo F3) przeszukuje nazwy, opisy i słowa kluczowe ustawień – bez polskich znaków też
+  (*wyglad* znajduje *Wygląd*), a w polskim interfejsie także angielskie nazwy techniczne (SMTP, TLS, CSV). Enter otwiera
+  pierwszy wynik: kategorię, rozwiniętą kartę i jej pole, wyróżnione na chwilę; Esc czyści pole wyszukiwania.
+  Ctrl+Tab i Ctrl+Shift+Tab przechodzą między kategoriami.
+- Ustawienia, które dotąd można było zmienić tylko w pliku albo tylko w menu, są w oknie: strefa czasowa dat i podgląd
+  sformatowany wiadomości, próg potwierdzenia, czas przechowywania dziennika „już wysłane” i wzorzec pliku z Pobranych
+  Korespondencji, komentarz kopii zapasowej GPO, *Kopia przed usunięciem*, zasady grupy i usługi kluczy publicznych w
+  drzewie. *Zapisane dane* liczą zapisane widoki, filtry, zestawy kontroli, profile nazewnictwa, zapytania dzienników i
+  szablony – liczby pochodzą z ustawień, nic odczytanego z katalogu nie jest przechowywane.
+
 ## Inne zmiany
 
 <!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
@@ -41,9 +70,6 @@
   kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają, są pomijane z podaniem powodu; atrybut
   przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
   [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
-- **Ustawienia:** zamknięcie okna ustawień z niezapisanymi zmianami (*Anuluj*, Esc albo przycisk zamykania okna) pyta
-  *Odrzucić niezapisane zmiany (N)?* – Enter i Esc odpowiadają „nie” i okno zostaje. *Zapisz* zapisuje tylko wartości
-  zmienione w oknie; bez żadnej zmiany niczego nie zapisuje (plik ustawień zostaje bez zmian).
 
 ## AdMng Watchdog {{VERSION}}
 
