@@ -1,9 +1,11 @@
 # Rename to Sternik AD – scope note
 
-Status: **design for the owner** (2026-12-02), written after release 0.17.0. Nothing is renamed yet. The owner chose the
-product name **Sternik AD** for the desktop program (today "AD Manager") on 2026-12-02 and checked it on the web for
-conflicts; it is also the name of the future Microsoft Store listing ([microsoft-store.md](microsoft-store.md), D25). The
-Linux service (today "AdMng Watchdog") becomes **Sternik Watchdog** unless the owner picks another name (RN-Q1).
+Status: **accepted by the owner** – every recommended answer of section 5 (RN-Q11 left as it is for now), recorded in
+[ADR-0011](../en/adr/0011-product-name-sternik-ad.md); being built unit by unit (the *As built* lines of 3.1). Written
+2026-12-02, after release 0.17.0. The owner chose the product name **Sternik AD** for the desktop program (today "AD
+Manager") on 2026-12-02 and checked it on the web for conflicts; it is also the name of the future Microsoft Store
+listing ([microsoft-store.md](microsoft-store.md), D25). The Linux service (today "AdMng Watchdog") becomes **Sternik
+Watchdog** (RN-Q1).
 
 This note scopes the rename: where the old names are seen today (section 1), what changes and what stays (section 2),
 the units of work and how each is checked (section 3), the risks (section 4) and the questions for the owner (section 5).
@@ -29,6 +31,11 @@ and links depend on – unless there is a strong reason. Identifiers that stay: 
   Watchdog, z którą łączy się ten komputer.* (its 4.10) is written with "Sternik Watchdog" if it is built after RN-U1,
   and the guard of RN-U10 catches it otherwise; its export format marker `AdMng.Settings` is an identifier (stays), and
   its default file name `AdMng-settings-<date>.json` follows the file name rule of RN-D7.
+  *As built:* the settings renewal was built before RN-U1 (one settings window with eleven categories), so the Watchdog
+  card's line still names "AdMng Watchdog" in both `Strings` files and is renamed with the desktop strings in RN-U2; it
+  added the guide pair `docs/USTAWIENIA.md` / `docs/en/SETTINGS.md` (5 lines with an old name each), which RN-U7 renames
+  with the other guides (15 + 15 now); `AdMng-settings-<date>.json` and `AdMng.Settings` are built and listed as
+  identifiers in ADR-0011 and the naming bullet of `CLAUDE.md`.
 - [phase3-card-lookup.md](phase3-card-lookup.md) adds strings; they follow the naming rule once RN-U1 is in
   `CLAUDE.md`.
 
@@ -669,6 +676,19 @@ guides (RN-U7).
 "Naming" bullet under Conventions (display names, identifier form, what stays, the Polish declension table in short, "AD_MNG is
 the repository, never the program"), "AdMng Watchdog" → "Sternik Watchdog" in rules 1–2 and the layout table (incl. the
 wrapped name at :41). *Check:* check_docs (ADR pair by number, links).
+*As built:* ADR-0011 pair (`docs/adr/0011-nazwa-produktu-sternik-ad.md`, `docs/en/adr/0011-product-name-sternik-ad.md`:
+status with the owner's answers, context, decisions 1–4 = RN-D1–D4 with RN-D5's title in decision 1, consequences,
+alternatives; the identifier table also lists what the settings renewal built – `AdMng.Settings`,
+`AdMng-settings-<date>.json`). `CLAUDE.md`: title, rule 1 (the program, the service host and "Sternik AD's user
+messages"), rule 2 (the name that was wrapped is on one line, :42; rules 1 and 2 rewrapped to 120 columns), the layout
+row of `Watchdog.Contracts` (:84), the comment of the Watchdog test commands (:108), and a *Naming* bullet under
+Conventions (:165); the inventory's line numbers of `CLAUDE.md` had moved by one (the `SETTINGS.md` pair line of the
+settings renewal). `docs/dev/README.md`: the intro names Sternik AD and Sternik Watchdog, the permanent RN-D9 line with
+a link to ADR-0011, the rows of this note and of the Watchdog specification without old names. `CONTRIBUTING.md`: the
+title and a short *Names* bullet that points to `CLAUDE.md` and the ADR. Left in these files on purpose, entries of
+RN-U10's allow file: the naming bullet of `CLAUDE.md` (it names the old names as history and the rejected form
+*w Sterniku AD*), the RN-D9 line of `docs/dev/README.md`; the ADR pair is history (`docs/adr/*`, `docs/en/adr/*`) and
+quotes both too.
 
 **RN-U2 – Desktop strings, title and attributes.** 81 keys × 2 in `Strings(.pl).resx` (RN-D3 by reading; RN-D5
 `App.Title`; RN-D9 About line; RN-D14 button); code strings of 1.5 (transport label, script headers, task description,
@@ -897,6 +917,9 @@ fails `release.sh check` while an old name is left outside the allow list, inclu
 | RN-Q9 | `admng-openwec` texts: bump its Debian revision now or wait? | **Wait** for the next OpenWEC upgrade; the package is seen only by `apt show`; its conffile stays unchanged either way |
 | RN-Q10 | Sweep code comments and test names (RN-U11)? | **Yes**, last – it stops agents from copying the old name into new text |
 | RN-Q11 | The Debian packages name the maintainer `AD_MNG contributors <admng-watchdog@contoso.com>` – an example address (contoso.com is not ours), shown by `apt show`. Which address should be there? | **A real address the owner reads** (or a dedicated one for the project), set in both `control.in` while RN-U4 edits them; Debian expects a working maintainer address |
+
+*Answers:* the owner accepted the recommendation of RN-Q1 to RN-Q10 (recorded 2026-12-07 in ADR-0011); RN-Q11: "leave
+it for now" – the Maintainer address of both `control.in` does not change in RN-U4.
 
 ## 6. Not covered
 
