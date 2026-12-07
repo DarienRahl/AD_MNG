@@ -94,6 +94,9 @@ public static partial class L
     {
         public const string WindowTitleConnected = "Shell.WindowTitleConnected";
 
+        /// <summary>{0} = the canonical path of the start container (N7) that could not be opened.</summary>
+        public const string StartLocationNotOpened = "Shell.StartLocationNotOpened";
+
         /// <summary>{0} = domain, {1} = account (with the ordinal of a second identical window), {2} = app title.</summary>
         public const string WindowTitleConnection = "Shell.WindowTitleConnection";
 

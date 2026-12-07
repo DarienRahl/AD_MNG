@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
+using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Connections;
@@ -304,8 +305,52 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
         CheckPrivilegedIdentityAsync(session).Forget();
         var document = AddDocument();
-        await document.NavigateAsync(ListLocation.ForContainer(session.Info.DefaultNamingContext, session.Info.DomainDnsName, ObjectIcon.Domain))
+        var (start, notOpened) = await StartLocationAsync(session).ConfigureAwait(true);
+        await document.NavigateAsync(start ?? ListLocation.ForContainer(session.Info.DefaultNamingContext, session.Info.DomainDnsName, ObjectIcon.Domain))
             .ConfigureAwait(true);
+        if (notOpened is not null)
+        {
+            document.Status.Show(PageStatus.Attention(
+                Localizer.Format(L.Shell.StartLocationNotOpened, AddressResolver.ToDisplayPath(notOpened)),
+                new PageStatusLog(L.Shell.StartLocationNotOpened)));
+        }
+    }
+
+    /// <summary>
+    /// The container the first tab shows after connecting (N7 of the settings renewal), when it is not the domain: the newest
+    /// recent container under this session's naming context, or the chosen pinned container. A container outside the naming
+    /// context or one that no longer exists (one base read, the first tab's own) gives null and its DN: the domain is shown
+    /// and the tab says why. No recent container of this domain gives the domain without a word.
+    /// </summary>
+    private async Task<(ListLocation? Location, string? NotOpened)> StartLocationAsync(IDirectorySession session)
+    {
+        var settings = Settings.Current;
+        var namingContext = session.Info.DefaultNamingContext;
+        var dn = settings.StartLocation switch
+        {
+            StartLocationChoice.LastContainer => settings.RecentContainers.FirstOrDefault(d => NamingContextFilter.Contains(namingContext, d)),
+            StartLocationChoice.Pinned => settings.StartPinnedDn,
+            _ => null,
+        };
+        if (dn is null || DistinguishedName.AreEqual(dn, namingContext))
+        {
+            return (null, null);
+        }
+
+        if (!NamingContextFilter.Contains(namingContext, dn))
+        {
+            return (null, dn);
+        }
+
+        try
+        {
+            var entry = await session.GetAsync(dn, [Attr.ObjectClass], _connection?.Lifetime ?? CancellationToken.None).ConfigureAwait(true);
+            return entry is null ? (null, dn) : (ListLocation.ForContainer(dn), null);
+        }
+        catch (DirectoryException ex) when (ex.Kind == DirectoryErrorKind.NoSuchObject)
+        {
+            return (null, dn);
+        }
     }
 
     /// <summary>Opens a location in the current tab (creates a tab when none is open).</summary>

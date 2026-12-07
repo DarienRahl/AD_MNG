@@ -216,6 +216,29 @@ public sealed partial class ConnectViewModel : ObservableObject, IHasPageStatus
     }
 
     /// <summary>
+    /// The first Connect window at program start (N1, D16): initializes the window and connects at once when the settings ask
+    /// for it, the preselected profile is the last one used and it signs in with the Windows account - no password is ever
+    /// needed. Returns true when it tried to connect; a failure leaves the window open with its status line, as a failed
+    /// Connect does. Every other Connect window (a new window, after Disconnect) calls <see cref="Initialize"/> only.
+    /// </summary>
+    public async Task<bool> ConnectAtStartAsync()
+    {
+        Initialize();
+        var settings = _settings.Current;
+        if (settings.Startup != StartupChoice.ConnectWithLastProfile
+            || SelectedProfile is not { Authentication: AuthenticationMode.CurrentUser } profile
+            || !string.Equals(profile.Name, settings.LastProfileName, StringComparison.Ordinal)
+            || Authentication != AuthenticationMode.CurrentUser
+            || !ConnectCommand.CanExecute(null))
+        {
+            return false;
+        }
+
+        await ConnectCommand.ExecuteAsync(null).ConfigureAwait(true);
+        return true;
+    }
+
+    /// <summary>
     /// Connects with what the window holds. Connecting is the operation of the window: its status line says so with
     /// Stop - the Connect button is its Cancel as well - and says how it ended unless it succeeded (the window closes
     /// then). A connection that was not even tried - a field is missing - is said as "not connected: why".
@@ -245,6 +268,8 @@ public sealed partial class ConnectViewModel : ObservableObject, IHasPageStatus
             credential = CreateCredential(UserName.Trim(), password);
         }
 
+        // The time limits of the settings (N3, N4) apply from this connection on; Change domain controller keeps the session's.
+        var limits = _settings.Current.Connection;
         var options = new ConnectionOptions
         {
             Domain = NullIfEmpty(Domain),
@@ -252,6 +277,8 @@ public sealed partial class ConnectViewModel : ObservableObject, IHasPageStatus
             Authentication = Authentication,
             Security = Security,
             UserName = RequiresCredentials ? UserName.Trim() : null,
+            RequestTimeout = TimeSpan.FromSeconds(limits.RequestTimeoutSeconds),
+            ConnectTimeout = TimeSpan.FromSeconds(limits.ConnectTimeoutSeconds),
         };
 
         if (_connection is not null)

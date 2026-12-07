@@ -1966,6 +1966,9 @@ Profile: {2}</value>
   <data name="Shell.VersionToolTip" xml:space="preserve">
     <value>AD Manager {0} – click for details</value>
   </data>
+  <data name="Shell.StartLocationNotOpened" xml:space="preserve">
+    <value>{0} could not be opened after connecting: it is not in this domain or no longer exists. The domain is shown instead.</value>
+  </data>
   <data name="Shell.WindowTitleConnected" xml:space="preserve">
     <value>{0} – {1}</value>
   </data>
