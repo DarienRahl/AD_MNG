@@ -740,6 +740,29 @@ title, help XML, thread names; the `POWERSHELL.md` pair: chapter 8 names both ho
 new message. Guard test in PowerShell.Tests over `CommandStrings`. Adds the security-team bullet to `NEXT.md` (3.2).
 *Check:* `dotnet test tests/AdMng.PowerShell.Tests` on Linux and Windows CI (`HostRoutingTests` `$Host.Name`,
 `CommandCatalogTests`, `WindowCommandsTests`, `CommandHelpTests`), smoke test (`SmokeTest.PowerShell`).
+*As built:* `CommandStrings(.pl).resx` 2 × 2: `Context.Missing` "…only in a Sternik AD PowerShell window…" / "…w oknie
+PowerShell programu Sternik AD…", `Search.Secret` keeps the program's name (a limit of the program, RN-D14); the 20
+guard and host messages say "…the Sternik AD PowerShell window…", `$Host.Name` and the raw UI title are "Sternik AD
+PowerShell", the three thread names follow, the help of `Get-AdmVersion` says "Shows the versions of Sternik AD…" and
+"…tells which version of Sternik AD and of the PowerShell engine this window runs…" (and its file's comment), and the
+captions of screenshot 44 say *polecenia odczytu Sternika AD* / *Sternik AD's read commands*. Polish by reading: 1
+*AD Managera* → *programu Sternik AD* (`Context.Missing`), 1 → *Sternika AD* (the caption), the nominative *AD Manager*
+of `Search.Secret` → *Sternik AD*. The guard is `tests/AdMng.PowerShell.Tests/ProductNameTests.cs`: both
+`CommandStrings` files (G1's whole-value pattern, the allowed forms of RN-D3, the two texts that keep the name),
+`$Host.Name` and the title, 18 refusals the engine shows on Linux (every guard, the description of
+`$PSModuleAutoLoadingPreference`, the host's refusal of a nested prompt, a single key and a credential prompt – each
+names "the Sternik AD PowerShell window"), the help file and `Get-Help Get-AdmVersion`, and a scan of every string
+literal in `src/AdMng.PowerShell` (the thread names, the script file message the engine shows on Windows only, the
+replacement commands' message outside a session of the window; comments are RN-U11's) with a test of the scan itself;
+`HostRoutingTests`, `CommandCatalogTests` and `WindowCommandsTests` follow. The guide pair, only the lines that quote
+the engine: chapter 8 gives *Sternik AD PowerShell* as the *Host Name* of event 4103, *AD Manager PowerShell* up to
+version 0.17.0 (the RN-D9 line, until 1.0.0; "up to version 0.17.0" like the README sentence of RN-D9, where its table
+says "before 0.18.0"), and `AdMng.exe` as its *Host Application*; chapter 11 quotes *… is not available in the
+Sternik AD PowerShell window*. The rest of both guides – the title and the running text that names the program, in
+chapters 8 and 11 too – is RN-U7's (read with the whole guide). `NEXT.md`: the security bullet of 3.2. Done before: the
+smoke test's message (1.5, RN-U2); left: the engine's comments (`AdmCmdlet`, `PowerShellSession`,
+`PowerShellEngineConsumer.props`, …) for RN-U11. Entries for RN-U10's allow file: that chapter 8 line of both guides,
+and the old names the guard itself holds (its doc comments and the strings its scan test plants).
 
 **RN-U4 – Watchdog and packaging.** `NotificationStrings(.pl).resx` 7 × 2 (RN-D10, the two test texts with the instance
 name), defaults and fallbacks, Teams fallback through `InstanceName`, `MigrationAccount`, journald texts (RN-D11);
