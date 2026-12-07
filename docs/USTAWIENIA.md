@@ -4,8 +4,8 @@
 
 Wszystko, co AD Manager pamięta między uruchomieniami – język i wygląd, sposób łączenia się z domeną, listy i eksport,
 progi potwierdzeń, wysyłka wiadomości, karty, komputery, zasady grupy, Watchdog – jest w jednym oknie: **Narzędzia →
-Ustawienia** (Ctrl+,). Każda kategoria jest też w palecie poleceń (Ctrl+K) jako *Ustawienia: …*, np. *Ustawienia: Listy i
-eksport*, i otwiera okno od razu na niej.
+Ustawienia** (Ctrl+,). Każda kategoria jest też w palecie poleceń (Ctrl+K) jako *Ustawienia: …*, np. *Ustawienia: Listy
+i eksport*, i otwiera okno od razu na niej.
 
 Ustawienia są **wspólne dla wszystkich okien programu** (tytuł okna: *Ustawienia (wspólne dla wszystkich okien)*) i dla
 wszystkich połączeń; zapisane od razu obowiązują w każdym otwartym oknie. Program trzyma je w pliku
@@ -181,9 +181,9 @@ oknie Korespondencji, razem z wiadomością: karta *Opcje wiadomości i szablony
 | **Dźwięki** | dźwięki programu przy odczycie karty; piknięcie czytnika bez dźwięku programu oznacza, że skan trafił gdzie indziej | włączone |
 
 - **Atrybut karty i *Szukaj także w*** wybiera się z tych samych list co w oknach kart (grupy *Sugerowane*, *Nazwa
-  wskazuje na kartę*, *Inne atrybuty* – [KARTY.md, rozdział 5](KARTY.md#5-ustawienia)). Listy powstają ze schematu domeny
-  okna, z którego otworzono ustawienia; **bez połączenia** są nieaktywne, a strona mówi *Połącz się, aby wybrać atrybut
-  kart i zobaczyć jego typ.* (wybrane nazwy zostają).
+  wskazuje na kartę*, *Inne atrybuty* – [KARTY.md, rozdział 5](KARTY.md#5-ustawienia)). Listy powstają ze schematu
+  domeny okna, z którego otworzono ustawienia; **bez połączenia** są nieaktywne, a strona mówi *Połącz się, aby wybrać
+  atrybut kart i zobaczyć jego typ.* (wybrane nazwy zostają).
 - Pod atrybutem strona pokazuje jego składnię i domenę, której schemat odczytała, np. *uLLegPracCSN · Ciąg Unicode ·
   schemat domeny contoso.test* – od składni zależy, jak kontroler porównuje wartości.
 - To **jeden** atrybut kart: ten sam zapisuje *Przypisz karty…* i przeszukuje *Znajdź właściciela karty…*; *Szukaj
@@ -278,15 +278,16 @@ pasują także bez polskich znaków i z pominiętymi literami (*wyglad* znajduje
 słowami. W polskim interfejsie słowa kluczowe zawierają też angielskie nazwy techniczne: *SMTP*, *TLS*, *CSV*, *LDAP*,
 *WinRM*, *BOM*, *Mica*, *theme*.
 
-- Wyniki są pogrupowane według kategorii, z jej nazwą nad grupą; wiersz stanu mówi *Wyniki dla „…”: N*. Bez wyników:
+- Wyniki są pogrupowane według kategorii, z jej nazwą nad grupą; nad wynikami jest *Wyniki dla „…”: N*. Bez wyników:
   *Żadne ustawienie nie pasuje do „…”.* z przyciskiem *Wyczyść wyszukiwanie*.
-- **Enter** w polu otwiera pierwszy wynik, Enter albo kliknięcie wiersza – ten wiersz: kategorię, rozwiniętą kartę (także
-  zwiniętą, np. *Zwroty grzecznościowe*) i jej pole, wyróżnione na dwie sekundy (bez animacji – obramowaniem).
+- **Enter** w polu otwiera pierwszy wynik, Enter albo kliknięcie wiersza – ten wiersz: kategorię, rozwiniętą kartę
+  (także zwiniętą, np. *Zwroty grzecznościowe*) i jej pole, wyróżnione na dwie sekundy (bez animacji – obramowaniem).
 - **Esc** czyści pole wyszukiwania; kliknięcie kategorii na liście kończy wyszukiwanie i pokazuje jej stronę.
 
 ### Znaczniki: Własne, Nie ustawiono, niezapisane zmiany
 
-- **Własne** – preferencja, która różni się od wartości domyślnej; podpowiedź mówi, jaka jest domyślna (*Domyślnie: 90*).
+- **Własne** – preferencja, która różni się od wartości domyślnej; podpowiedź mówi, jaka jest domyślna (*Domyślnie:
+  90*).
 - **Nie ustawiono** – pusta wartość konfiguracji, np. nadawca, serwer SMTP, oczekiwane kontenery, adres usługi Watchdog.
   Konfiguracja nie ma znacznika *Własne*: po skonfigurowaniu ma się różnić od domyślnej.
 - **Przycisk przywracania** (↶) na karcie, której wartość różni się od domyślnej, przywraca domyślną tylko tej karty
@@ -302,8 +303,9 @@ słowami. W polskim interfejsie słowa kluczowe zawierają też angielskie nazwy
 - **Anuluj**, Esc albo zamknięcie okna przy niezapisanych zmianach pyta *Odrzucić niezapisane zmiany (N)?*; Enter i Esc
   odpowiadają „nie” i okno zostaje.
 - **Niepoprawna wartość** (np. liczba spoza zakresu) wyłącza *Zapisz*; komunikat o błędzie na dole strony ma przycisk
-  *Pokaż*, który przechodzi do kategorii, otwiera kartę tej wartości i ustawia w niej kursor. Dopóki wartość w *Wiadomości
-  e-mail*, *Komputery* albo w progach certyfikatów jest niepoprawna, przywracanie wartości domyślnych i import czekają.
+  *Pokaż*, który przechodzi do kategorii, otwiera kartę tej wartości i ustawia w niej kursor. Dopóki wartość w
+  *Wiadomości e-mail*, *Komputery* albo w progach certyfikatów jest niepoprawna, przywracanie wartości domyślnych i
+  import czekają.
 - Okno ustawień jest modalne: dopóki jest otwarte, inne okna programu czekają (operacje w tle trwają dalej).
 
 ### Klawiatura i czytnik ekranu
@@ -337,8 +339,8 @@ mają pięć rodzajów:
 - **Przywróć domyślne w tej kategorii** (na dole strony) przywraca preferencje tej kategorii – nigdy konfiguracji.
 - **Przywróć wszystkie domyślne…** (*Zapisane dane*) przywraca wszystkie preferencje. Z zaznaczonym polem *Także
   konfigurację, m.in. nadawcę i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia* przywraca też całą
-  konfigurację poza adresem usługi Watchdog. Przed wykonaniem pyta (*Przywrócić wszystkie ustawienia domyślne?*); Enter i
-  Esc odpowiadają „nie”.
+  konfigurację poza adresem usługi Watchdog. Przed wykonaniem pyta (*Przywrócić wszystkie ustawienia domyślne?*); Enter
+  i Esc odpowiadają „nie”.
 
 Atrybut kart przywrócony do domyślnego (`serialNumber`) sprawia, że następne przypisywanie kart zaczyna się od skanu
 kontrolnego (rozdział 7). Zanim przywrócisz konfigurację, możesz wyeksportować ustawienia (rozdział 14) – eksport czeka
@@ -356,7 +358,7 @@ decydują, co jeszcze trafi do pliku:
 
 | Część pliku | Zawartość | Domyślnie |
 |---|---|---|
-| **Preferencje i konfiguracja** | wszystkie preferencje i konfiguracja z wyjątkiem dwóch części niżej | zawsze |
+| **Preferencje i konfiguracja** | wszystkie preferencje i konfiguracja z wyjątkiem dwóch części niżej i adresu usługi Watchdog | zawsze |
 | **E-mail: nadawca i serwer – Twoje adresy i serwer SMTP** | adres i nazwa nadawcy, adres odpowiedzi, DW, adres do wiadomości testowych, konto Outlooka, serwer SMTP z portem, TLS, sposobem sprawdzania certyfikatu, uwierzytelnianiem, nazwą użytkownika i domeną EHLO | zaznaczone |
 | **Połączenia (domena, serwer, nazwa konta – nigdy hasło)** | zapisane połączenia | niezaznaczone |
 
@@ -374,8 +376,8 @@ decydują, co jeszcze trafi do pliku:
 - **Zaufanie nie przechodzi z plikiem.** Przypięty certyfikat SMTP i zgodę na wysyłkę bez szyfrowania potwierdza się na
   każdym komputerze: bez nich import przyjmuje *Zaufany przez system Windows* i *STARTTLS wymagany* i mówi o tym
   (*Przypięcie certyfikatu SMTP i ostrzeżenie o TLS potwierdza się na każdym komputerze – sprawdź Wiadomości e-mail →
-  Bezpośrednio przez SMTP.*). Adresu usługi Watchdog, przypięcia jej certyfikatu i potwierdzenia skanu kontrolnego import
-  nigdy nie ustawia.
+  Bezpośrednio przez SMTP.*). Adresu usługi Watchdog, przypięcia jej certyfikatu i potwierdzenia skanu kontrolnego
+  import nigdy nie ustawia.
 - Inny atrybut kart z pliku sprawia, że następne przypisywanie kart zaczyna się od skanu kontrolnego.
 - Dopóki w oknie jest niepoprawna wartość *Wiadomości e-mail*, *Komputerów* albo progów certyfikatów, import czeka.
 
@@ -384,8 +386,8 @@ decydują, co jeszcze trafi do pliku:
 Plik zawiera tylko Twoje wybory – w tym nazwy wyróżniające kontenerów (np. przypiętego kontenera z rozdziału 2 albo
 oczekiwanych kontenerów komputerów) i nazwy atrybutów, które wskazałeś w ustawieniach. **Nigdy:** haseł (także hasła
 SMTP), zaufanych certyfikatów i potwierdzeń, adresu usługi Watchdog, widoków i filtrów (mają własny eksport), szablonów,
-profili nazewnictwa, list imion i tytułów, zapamiętanego stanu ani danych katalogu, numerów kart czy zdjęć. Plik nie
-zawiera też nazwy komputera ani użytkownika.
+profili nazewnictwa, list imion i tytułów, zapamiętanego stanu ani danych katalogu, numerów kart czy zdjęć. Nazwa pliku
+nie zawiera nazwy komputera ani użytkownika.
 
 ## 15. Co jest zapisywane i gdzie
 

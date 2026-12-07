@@ -2,26 +2,27 @@
 
 # AD Manager settings
 
-Everything AD Manager remembers between runs – the language and the look, how it connects to a domain, lists and
-export, confirmation thresholds, sending messages, cards, computers, Group Policy, Watchdog – is in one window: **Tools →
+Everything AD Manager remembers between runs – the language and the look, how it connects to a domain, lists and export,
+confirmation thresholds, sending messages, cards, computers, Group Policy, Watchdog – is in one window: **Tools →
 Settings** (Ctrl+,). Every category is also in the command palette (Ctrl+K) as *Settings: …*, for example *Settings:
 Lists and export*, and opens the window on it.
 
-The settings are **shared by all windows of the program** (the window's title: *Settings (shared by all windows)*) and by
-all connections; once saved they apply at once in every open window. The program keeps them in the file
+The settings are **shared by all windows of the program** (the window's title: *Settings (shared by all windows)*) and
+by all connections; once saved they apply at once in every open window. The program keeps them in the file
 `%APPDATA%\AdMng\settings.json`: your choices and what you saved – names, distinguished names of containers, LDAP
 filters, templates – never data read from the directory and never a password (chapter 15).
 
-The window has the box **Search settings** and the list of eleven categories in three groups on the left, and the page of
-the chosen category on the right: a header with the name, one sentence of description and the chapter of this guide, and
-under it the cards – every setting on a card of its own with one sentence on what it does; the longer parts (for example
-*Direct SMTP*, *Remote actions*) are expandable cards. Nothing changes until you click **Save**; **Cancel** drops the
-changes (chapter 12).
+The window has the box **Search settings** and the list of eleven categories in three groups on the left, and the page
+of the chosen category on the right: a header with the name, one sentence of description and the chapter of this guide,
+and under it the cards – every setting on a card of its own with one sentence on what it does; the longer parts (for
+example *Direct SMTP*, *Remote actions*) are expandable cards. Nothing changes until you click **Save**; **Cancel**
+drops the changes (chapter 12).
 
 Design note for developers: [dev/v5-settings.md](../dev/v5-settings.md).
 
-> **Status:** the settings window in this form comes in the next release. It is checked by automated tests – of the model
-> on Linux and of the interface on Windows – but nobody has looked at it on a screen yet; the pilot will (chapter 16).
+> **Status:** the settings window in this form comes in the next release. It is checked by automated tests – of the
+> model on Linux and of the interface on Windows – but nobody has looked at it on a screen yet; the pilot will (chapter
+> 16).
 
 ---
 
@@ -64,12 +65,11 @@ The language and the theme change as soon as you click *Save*.
 | **Saved connections** | the number of saved connections; you add, change and delete them in the Connect window, a password is never saved; the button *New connection in a new window…* | – |
 | **Open after connecting** | the container the first tab shows: *The domain*, *The last container of that domain* or *Pinned container: …* (the list of pinned containers) | *The domain* |
 
-**The last container of that domain** is the newest of the recent locations (chapter 3) that belongs to the
-connection's domain. When the chosen container is not in that domain or no longer exists, the first tab shows the domain
-and says why. When the domain controller does not answer in time or is busy, the tab opens the chosen container and shows
-the read error itself, like any list. *Disconnect* or *Change domain controller* during that read does not end with an
-error message, and a container clicked in the tree meanwhile stays selected. Only the container's distinguished name is
-saved.
+**The last container of that domain** is the newest of the recent locations (chapter 3) that belongs to the connection's
+domain. When the chosen container is not in that domain or no longer exists, the first tab shows the domain and says
+why. When the domain controller does not answer in time or is busy, the tab opens the chosen container and shows the
+read error itself, like any list. *Disconnect* or *Change domain controller* during that read does not end with an error
+message, and a container clicked in the tree meanwhile stays selected. Only the container's distinguished name is saved.
 
 ### Advanced
 
@@ -114,8 +114,8 @@ go back to their default columns, and the list of recent locations – empty –
 
 The separator and the encoding apply to **every CSV export** of the program (lists, reviews, computers, event logs,
 Watchdog, `Export-AdmList` of the PowerShell window – where a `-Delimiter` given in the command wins). HTML reports stay
-UTF-8 with a BOM. When a CSV file is read, the program still finds the separator by itself. The old Windows-1250 encoding
-is not offered: it silently loses characters outside its code page.
+UTF-8 with a BOM. When a CSV file is read, the program still finds the separator by itself. The old Windows-1250
+encoding is not offered: it silently loses characters outside its code page.
 
 ## 4. Changes
 
@@ -187,13 +187,13 @@ button *Open Correspondence (Outlook)*. Guide: [CORRESPONDENCE.md](CORRESPONDENC
   disabled and the page says *Connect to choose the card attribute and see its type.* (the chosen names stay).
 - Under the attribute the page shows its syntax and the domain whose schema it read, for example *uLLegPracCSN · Unicode
   String · schema of contoso.test* – the syntax decides how the domain controller compares values.
-- It is **one** card attribute: *Assign cards…* writes the same attribute *Find card owner…* searches; *Also look in* only
-  adds attributes to the search. The setting is shared by all domains.
+- It is **one** card attribute: *Assign cards…* writes the same attribute *Find card owner…* searches; *Also look in*
+  only adds attributes to the search. The setting is shared by all domains.
 - **Another card attribute** – chosen here, restored to the default or imported – makes the next card walk start with a
   check scan (the pill: *Not confirmed – the next card walk starts with a check scan*).
 - **The reader format** is changed where the reader is: ⚙ in the card owner lookup or *Settings…* in *Assign cards…* –
-  that is where the example and the check scan are. *Stored as* shows how the number is stored in the chosen attribute as
-  the card walk will read it (an attribute that takes digits only gets the decimal form).
+  that is where the example and the check scan are. *Stored as* shows how the number is stored in the chosen attribute
+  as the card walk will read it (an attribute that takes digits only gets the decimal form).
 
 The program saves the choices only – attribute names and the format – never a card number, a scan, a name or a photo.
 
@@ -267,8 +267,8 @@ file):
 Then the cards **Export settings** and **Import settings** (chapter 14), **Restore all defaults** (chapter 13) and
 **Settings folder** – the path of the folder that holds `settings.json`, with the button *Open folder*.
 
-A button that leads to another window (*Manage…*, *Open account review*, *Open Correspondence (Outlook)* and the others in
-this guide) closes the settings window – with unsaved changes it asks first – and opens that window.
+A button that leads to another window (*Manage…*, *Open account review*, *Open Correspondence (Outlook)* and the others
+in this guide) closes the settings window – with unsaved changes it asks first – and opens that window.
 
 ## 12. Search, marks and saving
 
@@ -279,8 +279,8 @@ language. Names match also without Polish letters and with letters left out (*wy
 keywords by whole words. In the Polish interface the keywords also hold the English technical words: *SMTP*, *TLS*,
 *CSV*, *LDAP*, *WinRM*, *BOM*, *Mica*, *theme*.
 
-- The results are grouped by category, with its name above the group; the status line says *Results for "…": N*. Without
-  results: *No setting matches "…".* with the button *Clear search*.
+- The results are grouped by category, with its name above the group; above the results it says *Results for "…": N*.
+  Without results: *No setting matches "…".* with the button *Clear search*.
 - **Enter** in the box opens the first result, Enter or a click on a row opens that row: the category, the card expanded
   (also a collapsed one such as *Salutations*) and its field, highlighted for two seconds (without motion – by an
   outline).
@@ -338,8 +338,8 @@ Every restore changes only what the window shows – *Save* writes it, *Cancel* 
 | **Trust decisions** | the pinned Watchdog certificate, the pinned SMTP certificate, the consent to send without encryption, the confirmation of the check scan | never (*Remove pin* removes the Watchdog pin, chapter 10) |
 
 - **The card's button** (↶) restores one preference or value of the configuration.
-- **Restore defaults in this category** (at the bottom of the page) restores the preferences of that category – never the
-  configuration.
+- **Restore defaults in this category** (at the bottom of the page) restores the preferences of that category – never
+  the configuration.
 - **Restore all defaults…** (*Saved data*) restores every preference. With the box *Also the configuration, among others
   sender and SMTP server, card attribute and formats, WinRM, placement rules* ticked it also restores the whole
   configuration except the Watchdog service address. It asks first (*Restore all defaults?*); Enter and Esc answer "no".
@@ -354,13 +354,13 @@ Settings move to another computer or to a colleague as a JSON file – in *Saved
 
 ### Export
 
-**Export…** writes the **saved** settings (not what was changed in the window) to the file `AdMng-settings-YYYY-MM-DD.json`.
-With unsaved changes the button is disabled, and the reason is beside it: *Save or cancel your changes first.* Two boxes
-decide what else goes into the file:
+**Export…** writes the **saved** settings (not what was changed in the window) to the file
+`AdMng-settings-YYYY-MM-DD.json`. With unsaved changes the button is disabled, and the reason is beside it: *Save or
+cancel your changes first.* Two boxes decide what else goes into the file:
 
 | Part of the file | What it holds | Default |
 |---|---|---|
-| **Preferences and configuration** | every preference and the configuration except the two parts below | always |
+| **Preferences and configuration** | every preference and the configuration except the two parts below and the Watchdog service address | always |
 | **E-mail: sender and server – your own addresses and the SMTP server** | the sender address and name, the reply-to address, the CC, the address for test messages, the Outlook account, the SMTP server with its port, TLS, certificate check, authentication, user name and EHLO domain | ticked |
 | **Connections (domain, server, account name – never a password)** | the saved connections | not ticked |
 
@@ -378,8 +378,9 @@ decide what else goes into the file:
 - **Saved connections** from the file are added; a connection with the same name stays as it is.
 - **Trust does not travel with the file.** The pinned SMTP certificate and the consent to send without encryption are
   confirmed on each computer: without them the import takes *Trusted by Windows* and *STARTTLS required* and says so
-  (*The SMTP certificate pin and the TLS warning are confirmed on each computer – check E-mail messages → Direct SMTP.*).
-  The import never sets the Watchdog service address, its certificate pin or the confirmation of the check scan.
+  (*The SMTP certificate pin and the TLS warning are confirmed on each computer – check E-mail messages → Direct
+  SMTP.*). The import never sets the Watchdog service address, its certificate pin or the confirmation of the check
+  scan.
 - Another card attribute from the file makes the next card walk start with a check scan.
 - While the window holds a value of *E-mail messages*, *Computers* or the certificate thresholds that is not valid, the
   import waits.
@@ -390,7 +391,7 @@ The file holds your choices only – including distinguished names of containers
 chapter 2 or the expected containers of computers) and the names of attributes you chose in the settings. **Never:**
 passwords (the SMTP password included), trusted certificates and confirmations, the Watchdog service address, views and
 filters (they have their own export), templates, naming profiles, the lists of given names and titles, remembered state
-or directory data, card numbers or photos. The file holds no computer or user name either.
+or directory data, card numbers or photos. The file's name holds no computer or user name.
 
 ## 15. What is kept where
 
