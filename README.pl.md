@@ -3343,7 +3343,7 @@ działa.
   ([POWERSHELL.md, rozdział 12](docs/POWERSHELL.md#12-ograniczenia-i-pilotaż)).
 - **Odnowa interfejsu (V1, V2) – sprawdzona testami, nie na oko.** Wiersza stanu, przycisków akcji, plakietek, pustych
   list, animacji, tła Mica, wysokiego kontrastu i postępu na pasku zadań nikt jeszcze nie oglądał na ekranie ani nie
-  słuchał z czytnikiem ekranu ([PILOTAZ.md, 3.8](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2)). Zatrzymanie kończy
+  słuchał z czytnikiem ekranu ([PILOTAZ.md, 3.8](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2-v5a)). Zatrzymanie kończy
   obiekt, który trwa, ale nie całą akcję złożoną z kilku obiektów: nowy GPO zatrzymany między częściami zostaje i trzeba
   go cofnąć planem cofnięcia. Wykonanie pozostawione w tle traci okno – a z nim wyniki, *Ponów nieudane* i *Cofnij*;
   zmiany są w dzienniku sesji.

@@ -3416,7 +3416,7 @@ simplifications in what already works.
   ([POWERSHELL.md, chapter 12](docs/en/POWERSHELL.md#12-limitations-and-pilot)).
 - **Interface renewal (V1, V2) – checked by tests, not by eye.** Nobody has yet looked at the status line, the action
   buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen,
-  or heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2)). Stopping finishes
+  or heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). Stopping finishes
   the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays,
   and you undo it with the rollback plan. An execution left in the background loses its window, and with it its
   results, *Retry failed* and *Undo*; the changes are in the session log.
