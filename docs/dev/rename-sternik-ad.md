@@ -812,26 +812,32 @@ cards; the defaults and fallbacks beside a stored "[AD Watchdog]"; `MigrationAcc
 before the texts (the preposition guard passed, with its positive control); `Watchdog.Service.Tests`: `ProductNameTests`
 gains the journal lines and a scan of every string literal of the five Watchdog projects (except the SQL comments of the
 applied migrations and the Windows event source), `PackagingFilesTests` the package and unit names, the crit line, the
-GECOS, a scan of every file of the package that is not a conffile or the changelog (G1's pattern; the repository, the
-copyright holder, the maintainer and the transition line allowed) and `TheConffiles_AreTheShippedOnes` (SHA-256 of the
-six conffiles both packages list in `debian/conffiles`); the literal scanner of RN-U3's guard moved to
-`tests/AdMng.Testing/SourceCode/CSharpStringLiterals.cs`, shared by both guards. Samples that used the default prefix by
-accident pin "[AD Watchdog]" (`FormattingSamples`, `NotificationHarness`, `ReevaluationPipelineTests`,
-`PipelineEndToEndTests`); `ServiceEndToEndTests` (a fresh lab service) asserts "[Sternik Watchdog]",
-`DeliveryTesterTests` the Teams test card "Sternik Watchdog – wiadomość testowa". `test-deb-install.sh`: the description
-and its transition line, the four `admng-*.service` units, the GECOS. Lab: `configure-lab.sh` pins "[AD Watchdog]",
-`lab-scenario.sh --verify` accepts only e-mails with that prefix, and the four log texts of `run-watchdog-lab.sh` say
-"Sternik Watchdog" (texts no unit owned); the lab data (OU descriptions, sender) stay. `NEXT.md`: the four Watchdog
-bullets of 3.2 (with the start line, the GECOS, the Teams preview, button and e-mail line) and a fifth on the database
-and the migration account, under the old heading; the update bullet no longer says the service is unchanged, and the
-section no longer starts with "Bez zmian w działaniu", so the download table points to it. Guides: only the two lines
-per language of `WATCHDOG-LINUX.md` 5.1 and 5.4 that quote the crit line. Left: the heading `## AdMng Watchdog
-{{VERSION}}` and the labels of the update bullets (RN-U8, with `notes.py`); the 0.18.0 release must pass
-`--watchdog-note` lines, since the default entry says "No change in how the service works"; the testlab READMEs (RN-U6 –
-their example subject "[AD Watchdog][WYSOKI] …" stays true); the rest of the guides (RN-U7); comments in `src` and the
-lab scripts (RN-U11); for RN-U10's allow file the two conffile comments of `admng-watchdog`, the transition line of
-`control.in`, the pinned lab prefix and lab data, the stored-configuration samples of the tests and the old names the
-guards hold.
+GECOS, a scan of every file of the package that is not a conffile or the changelog (G1's pattern; allowed only on their
+own lines – the transition line, the maintainer line, the source address and copyright holder of `debian/copyright` and
+where `README.Debian` points to the repository – which `TheKeptOldNames_AreKeptOnlyOnTheirOwnLines` holds) and
+`TheConffiles_AreTheShippedOnes` (SHA-256 of the six conffiles both packages list in `debian/conffiles`); the literal
+scanner of RN-U3's guard moved to `tests/AdMng.Testing/SourceCode/CSharpStringLiterals.cs`, shared by both guards.
+Samples that used the default prefix by accident pin "[AD Watchdog]" (`FormattingSamples`, `NotificationHarness`,
+`ReevaluationPipelineTests`, `PipelineEndToEndTests`); `ServiceEndToEndTests` (a fresh lab service) asserts
+"[Sternik Watchdog]", `DeliveryTesterTests` the Teams test card "Sternik Watchdog – wiadomość testowa".
+`test-deb-install.sh`: the description and its transition line, the four `admng-*.service` units, the GECOS. Lab:
+`configure-lab.sh` pins "[AD Watchdog]", `lab-scenario.sh --verify` accepts only e-mails with that prefix, and the four
+log texts of `run-watchdog-lab.sh` say "Sternik Watchdog" (texts no unit owned); the lab data (OU descriptions, sender)
+stay. `NEXT.md`: the four Watchdog bullets of 3.2 (with the start line, the GECOS, the Teams preview, button and e-mail
+line) and a fifth on the database and the migration account, under the old heading; the update bullet no longer says the
+service is unchanged, and the section no longer starts with "Bez zmian w działaniu", so the download table points to it.
+Guides: only the two lines per language of `WATCHDOG-LINUX.md` 5.1 and 5.4 that quote the crit line. Left: the heading
+`## AdMng Watchdog {{VERSION}}` and the labels of the update bullets (RN-U8, with `notes.py`); the 0.18.0 release must
+pass `--watchdog-note` lines, since the default entry says "No change in how the service works" (a TODO comment under
+the Watchdog heading of `NEXT.md` says so, and `release.sh` refuses to release while it is left); the testlab READMEs
+(RN-U6 – their example subject "[AD Watchdog][WYSOKI] …" stays true); the rest of the guides (RN-U7); comments in `src`
+and the lab scripts (RN-U11); for RN-U10's allow file the two conffile comments of `admng-watchdog`, the transition line
+of `control.in`, the pinned lab prefix and lab data, the stored-configuration samples of the tests and the old names the
+guards hold. After the review of round 1: the doc comment of `AlertContent.AdMngHint` quotes the new e-mail line and
+that of `EmailLayout.Links` calls it "the hint that points to Sternik AD" (an old quote would become the rejected
+undeclined form under RN-U11's sweep), the outbox sample of a test e-mail in `SampleStatus` reads "[AD Watchdog]
+Wiadomość testowa" like the subject of an installation that keeps its prefix, and the fifth `NEXT.md` bullet reads "w
+*Historii zmian konfiguracji* automatyczne zmiany konfiguracji są teraz zapisywane na konto „Sternik Watchdog”".
 
 **RN-U5 – (optional) Instance name and subject prefix in the Watchdog tab.** Two fields (General) with the existing
 `GeneralValidator`, a hint that mail rules may match the prefix, strings × 2, view model and UI tests, `WATCHDOG.md`
