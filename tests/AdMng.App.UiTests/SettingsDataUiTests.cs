@@ -126,6 +126,10 @@ public sealed class SettingsDataUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(window.CardAttributeBox.IsEnabled);
         Assert.False(window.CardsConnectNote.IsVisible);
+
+        // The two Also look in pickers are told apart by a screen reader.
+        Assert.Equal("Also look in – first attribute", System.Windows.Automation.AutomationProperties.GetName(window.CardLookupAttribute1Box));
+        Assert.Equal("Also look in – second attribute", System.Windows.Automation.AutomationProperties.GetName(window.CardLookupAttribute2Box));
         Assert.Contains("schema of contoso.test", window.CardAttributeText.Text, StringComparison.Ordinal);
         var other = settings.CardSettings.Draft.AttributeChoices.First(c => c.LdapName != settings.CardSettings.Draft.AttributeName);
         window.CardAttributeBox.SelectedItem = other;

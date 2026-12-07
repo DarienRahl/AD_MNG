@@ -26743,6 +26743,12 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="CardOwner.AlsoLookIn" xml:space="preserve">
     <value>Szukaj także w</value>
   </data>
+  <data name="CardOwner.AlsoLookInFirst" xml:space="preserve">
+    <value>Szukaj także w – pierwszy atrybut</value>
+  </data>
+  <data name="CardOwner.AlsoLookInSecond" xml:space="preserve">
+    <value>Szukaj także w – drugi atrybut</value>
+  </data>
   <data name="CardOwner.None" xml:space="preserve">
     <value>Brak</value>
   </data>

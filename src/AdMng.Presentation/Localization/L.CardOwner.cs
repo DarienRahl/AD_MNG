@@ -20,6 +20,12 @@ public static partial class L
         /// <summary><em>Also look in</em> – the two pickers of <c>LookupAttributes</c>.</summary>
         public const string AlsoLookIn = "CardOwner.AlsoLookIn";
 
+        /// <summary><em>Also look in – first attribute</em> – what a screen reader says for the first picker.</summary>
+        public const string AlsoLookInFirst = "CardOwner.AlsoLookInFirst";
+
+        /// <summary><em>Also look in – second attribute</em> – what a screen reader says for the second picker.</summary>
+        public const string AlsoLookInSecond = "CardOwner.AlsoLookInSecond";
+
         /// <summary><em>None</em> – the first entry of each <em>Also look in</em> picker.</summary>
         public const string None = "CardOwner.None";
 

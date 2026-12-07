@@ -26743,6 +26743,12 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="CardOwner.AlsoLookIn" xml:space="preserve">
     <value>Also look in</value>
   </data>
+  <data name="CardOwner.AlsoLookInFirst" xml:space="preserve">
+    <value>Also look in – first attribute</value>
+  </data>
+  <data name="CardOwner.AlsoLookInSecond" xml:space="preserve">
+    <value>Also look in – second attribute</value>
+  </data>
   <data name="CardOwner.None" xml:space="preserve">
     <value>None</value>
   </data>

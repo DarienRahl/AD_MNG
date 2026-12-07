@@ -255,6 +255,8 @@ public sealed class CardOwnerWindowTests
             Assert.Equal(Visibility.Visible, pane.LookupSection.Visibility);
             Assert.Same(lookup.SettingsPane!.LookupChoices, pane.LookupAttribute1Box.ItemsSource);
             Assert.Same(lookup.SettingsPane.LookupChoices, pane.LookupAttribute2Box.ItemsSource);
+            Assert.Equal("Also look in – first attribute", AutomationProperties.GetName(pane.LookupAttribute1Box));
+            Assert.Equal("Also look in – second attribute", AutomationProperties.GetName(pane.LookupAttribute2Box));
             lookup.CancelSettingsCommand.Execute(null);
             await ShowAsync(window);
             Assert.Equal(Visibility.Collapsed, window.SettingsPanel.Visibility);

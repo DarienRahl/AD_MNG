@@ -1177,7 +1177,7 @@
                         <ComboBox x:Name="CardLookupAttribute1Box"
                                   MinWidth="0"
                                   HorizontalAlignment="Stretch"
-                                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookIn}"
+                                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookInFirst}"
                                   DataContext="{Binding Draft, Mode=OneWay}"
                                   ItemsSource="{Binding LookupChoices, Mode=OneWay}"
                                   SelectedItem="{Binding LookupAttribute1}"
@@ -1186,7 +1186,7 @@
                                   Grid.Column="2"
                                   MinWidth="0"
                                   HorizontalAlignment="Stretch"
-                                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookIn}"
+                                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookInSecond}"
                                   DataContext="{Binding Draft, Mode=OneWay}"
                                   ItemsSource="{Binding LookupChoices, Mode=OneWay}"
                                   SelectedItem="{Binding LookupAttribute2}"
@@ -1630,8 +1630,11 @@
                       <CheckBox x:Name="ExportConnectionsBox" Margin="0,6,0,0" IsChecked="{Binding ExportConnections}">
                         <TextBlock Text="{l:Tr Settings.Transfer.ConnectionsGroup}" TextWrapping="Wrap" />
                       </CheckBox>
-                      <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                      <!-- The button on the left, the reason in the rest of the width, so a long one wraps at the window's least width. -->
+                      <DockPanel Margin="0,8,0,0" LastChildFill="True">
                         <Button x:Name="ExportButton"
+                                VerticalAlignment="Center"
+                                DockPanel.Dock="Left"
                                 Command="{Binding ExportCommand}"
                                 Content="{l:Tr Settings.Transfer.ExportButton}"
                                 ToolTip="{Binding ExportBlockedText, Mode=OneWay}"
@@ -1643,7 +1646,7 @@
                                    Text="{Binding ExportBlockedText, Mode=OneWay}"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding ExportBlockedText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
-                      </StackPanel>
+                      </DockPanel>
                     </StackPanel>
                   </c:SettingsCard>
                   <!-- Import (D15): into the draft; Save writes it, Cancel drops it. The status line says what was imported. -->

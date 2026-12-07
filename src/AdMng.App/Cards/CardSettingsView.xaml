@@ -102,13 +102,13 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <ComboBox x:Name="LookupAttribute1Box"
-                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookIn}"
+                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookInFirst}"
                   ItemsSource="{Binding LookupChoices, Mode=OneWay}"
                   SelectedItem="{Binding LookupAttribute1}"
                   Style="{StaticResource AttributePicker}" />
         <ComboBox x:Name="LookupAttribute2Box"
                   Grid.Column="2"
-                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookIn}"
+                  AutomationProperties.Name="{l:Tr CardOwner.AlsoLookInSecond}"
                   ItemsSource="{Binding LookupChoices, Mode=OneWay}"
                   SelectedItem="{Binding LookupAttribute2}"
                   Style="{StaticResource AttributePicker}" />
