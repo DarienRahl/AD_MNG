@@ -328,6 +328,9 @@ public static class SettingsCatalog
             (s, v) => s.Correspondence.JournalRetentionDays = v, keywords: true));
         cards.Add(Pref(c, "correspondence.downloads", "correspondence.downloadsPattern", s => s.Correspondence.DownloadsPattern,
             (s, v) => s.Correspondence.DownloadsPattern = v, keywords: true));
+
+        // A link (D12): the message options, templates, fields and mailboxes stay in the Correspondence window.
+        cards.Add(new SettingCard("correspondence.window", c, hasKeywords: true, sectionKey: null));
     }
 
     // ---- 7. Cards ------------------------------------------------------------------------------------------------
@@ -378,6 +381,9 @@ public static class SettingsCatalog
             (s, v) => s.Computers.ReleaseOverrides = v ?? [], section: L.Computers.SettingsOverridesHeader, keywords: true));
         cards.Add(Config(c, "computers.placementRules", "computers.placementRules", s => s.Computers.PlacementRules,
             (s, v) => s.Computers.PlacementRules = v ?? [], section: L.Computers.SettingsPlacementHeader, keywords: true));
+
+        // A link (D12): the reports and the scope of the computer review are run parameters, set with their results.
+        cards.Add(new SettingCard("computers.review", c, hasKeywords: true, sectionKey: null));
     }
 
     // ---- 9. Group Policy and certificates ------------------------------------------------------------------------
@@ -431,8 +437,11 @@ public static class SettingsCatalog
         cards.Add(Library(c, "data.correspondenceTemplates", ["correspondence.templates"], s => s.Correspondence.Templates,
             (s, v) => s.Correspondence.Templates = v ?? []));
 
-        // Acts on the draft (D9): no value of its own.
+        // Act on a file or on the draft (D15, D9, D13): no value of their own.
+        cards.Add(new SettingCard("data.export", c, hasKeywords: true, sectionKey: null));
+        cards.Add(new SettingCard("data.import", c, hasKeywords: true, sectionKey: null));
         cards.Add(new SettingCard("data.reset", c, hasKeywords: true, sectionKey: null));
+        cards.Add(new SettingCard("data.folder", c, hasKeywords: true, sectionKey: null));
     }
 
     private static List<InternalSetting> CreateInternalState() =>

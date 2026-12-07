@@ -25,6 +25,7 @@ public sealed partial class SettingsViewModel
         nameof(NoResultsText), nameof(HighlightedCardId), nameof(IncludeConfigurationInReset), nameof(WindowTitle), nameof(SessionEndedMessage),
         nameof(IsSessionEnded), nameof(HasPinnedCertificate), nameof(PinnedCertificateText), nameof(ColumnLayoutsCount), nameof(RecentContainersCount),
         nameof(ConnectsAtStart), nameof(SavedConnectionsCount), nameof(WatchdogServiceUrl),
+        nameof(ExportMailSender), nameof(ExportConnections), nameof(ExportBlockedText), nameof(SettingsFolder),
     };
 
     /// <summary>The settings the fields were loaded from: the stored settings at open, then the result of a reset.</summary>

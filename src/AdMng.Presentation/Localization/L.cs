@@ -542,6 +542,105 @@ public static partial class L
         /// <summary><em>Categories of the settings</em> – the name of the category list for a screen reader (D2).</summary>
         public const string CategoriesName = "Settings.CategoriesName";
 
+        /// <summary><em>Settings: {0}</em> – the palette entry of a category (D8), {0} its name.</summary>
+        public const string PaletteEntry = "Settings.PaletteEntry";
+
+        /// <summary>Export and import of the settings (D15) and the settings folder (D13), in <em>Saved data</em>.</summary>
+        public static class Transfer
+        {
+            /// <summary><em>Export…</em></summary>
+            public const string ExportButton = "Settings.Transfer.ExportButton";
+
+            /// <summary><em>Import…</em></summary>
+            public const string ImportButton = "Settings.Transfer.ImportButton";
+
+            /// <summary>The export's box of the operator's own addresses and the SMTP server (ticked by default).</summary>
+            public const string MailSenderGroup = "Settings.Transfer.MailSenderGroup";
+
+            /// <summary>The export's box of the saved connections (unticked by default).</summary>
+            public const string ConnectionsGroup = "Settings.Transfer.ConnectionsGroup";
+
+            /// <summary><em>Save or cancel your changes first.</em> – why Export is disabled.</summary>
+            public const string SaveFirst = "Settings.Transfer.SaveFirst";
+
+            /// <summary><em>Settings exported to {0}.</em> – {0} the file name.</summary>
+            public const string Exported = "Settings.Transfer.Exported";
+
+            /// <summary>The lead of a failed export.</summary>
+            public const string ExportFailed = "Settings.Transfer.ExportFailed";
+
+            /// <summary><em>Imported settings: {0} (categories: {1}) – not saved yet. Check them and click Save.</em></summary>
+            public const string Imported = "Settings.Transfer.Imported";
+
+            /// <summary>An import that changed nothing: every value of the file is already the draft's.</summary>
+            public const string ImportedNothing = "Settings.Transfer.ImportedNothing";
+
+            /// <summary>The SMTP pin and the TLS warning are confirmed on each computer (the line of a trust fallback).</summary>
+            public const string TrustNote = "Settings.Transfer.TrustNote";
+
+            /// <summary>The lead of a failed import.</summary>
+            public const string ImportFailed = "Settings.Transfer.ImportFailed";
+
+            /// <summary><em>This is not a settings file of {0}.</em> – {0} = <see cref="App.ShortTitle"/>.</summary>
+            public const string NotASettingsFile = "Settings.Transfer.NotASettingsFile";
+
+            /// <summary><em>Open folder</em></summary>
+            public const string OpenFolder = "Settings.Transfer.OpenFolder";
+
+            /// <summary>The settings folder could not be opened.</summary>
+            public const string FolderNotOpened = "Settings.Transfer.FolderNotOpened";
+        }
+
+        /// <summary>The buttons of the link cards (D12, D13): each closes the window and runs a palette command.</summary>
+        public static class Link
+        {
+            /// <summary><em>Manage…</em> – the saved filters.</summary>
+            public const string Manage = "Settings.Link.Manage";
+
+            /// <summary><em>Open account review</em></summary>
+            public const string OpenAccountReview = "Settings.Link.OpenAccountReview";
+
+            /// <summary><em>Open event logs</em></summary>
+            public const string OpenEventLogs = "Settings.Link.OpenEventLogs";
+
+            /// <summary><em>Open Correspondence (Outlook)</em></summary>
+            public const string OpenCorrespondence = "Settings.Link.OpenCorrespondence";
+
+            /// <summary><em>Open computer review</em></summary>
+            public const string OpenComputerReview = "Settings.Link.OpenComputerReview";
+
+            /// <summary><em>Open Watchdog</em></summary>
+            public const string OpenWatchdog = "Settings.Link.OpenWatchdog";
+        }
+
+        /// <summary>The <em>Cards</em> category (D14): the summary of the card settings and the attribute pickers.</summary>
+        public static class Cards
+        {
+            /// <summary><em>{0} · {1} · schema of {2}</em> – the attribute, its syntax and the domain whose schema was read.</summary>
+            public const string AttributeInSchema = "Settings.Cards.AttributeInSchema";
+
+            /// <summary><em>{0} · not in the schema of {1}</em></summary>
+            public const string AttributeNotInSchema = "Settings.Cards.AttributeNotInSchema";
+
+            /// <summary><em>Connect to choose the card attribute and see its type.</em> – the pickers without a session.</summary>
+            public const string ConnectToChoose = "Settings.Cards.ConnectToChoose";
+
+            /// <summary><em>The reader sends</em> – the label of the reader's input.</summary>
+            public const string ReaderSends = "Settings.Cards.ReaderSends";
+
+            /// <summary><em>Stored as</em> – the label of the stored output.</summary>
+            public const string StoredAs = "Settings.Cards.StoredAs";
+
+            /// <summary><em>Confirmed with a check scan</em> – the pill (Ok).</summary>
+            public const string Confirmed = "Settings.Cards.Confirmed";
+
+            /// <summary><em>Not confirmed – the next card walk starts with a check scan</em> – the pill (Attention).</summary>
+            public const string NotConfirmed = "Settings.Cards.NotConfirmed";
+
+            /// <summary><em>Also searched: {0}</em> – the <em>Also look in</em> names without a session.</summary>
+            public const string AlsoSearched = "Settings.Cards.AlsoSearched";
+        }
+
         /// <summary>The units after a number box (D5).</summary>
         public static class Unit
         {

@@ -27911,4 +27911,136 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Settings.MailSeparator.NewLine" xml:space="preserve">
     <value>Jeden w wierszu</value>
   </data>
+  <data name="Settings.Card.data.export.Title" xml:space="preserve">
+    <value>Eksportuj ustawienia</value>
+  </data>
+  <data name="Settings.Card.data.export.Description" xml:space="preserve">
+    <value>Zapisz preferencje i konfigurację w pliku JSON. Nie ma w nim haseł ani zaufanych certyfikatów.</value>
+  </data>
+  <data name="Settings.Card.data.export.Keywords" xml:space="preserve">
+    <value>eksport, kopia, JSON, inny komputer, export</value>
+  </data>
+  <data name="Settings.Card.data.import.Title" xml:space="preserve">
+    <value>Importuj ustawienia</value>
+  </data>
+  <data name="Settings.Card.data.import.Description" xml:space="preserve">
+    <value>Wczytaj ustawienia z pliku. Przed zapisaniem możesz je sprawdzić.</value>
+  </data>
+  <data name="Settings.Card.data.import.Keywords" xml:space="preserve">
+    <value>import, JSON, plik, wczytaj</value>
+  </data>
+  <data name="Settings.Card.data.folder.Title" xml:space="preserve">
+    <value>Folder ustawień</value>
+  </data>
+  <data name="Settings.Card.data.folder.Description" xml:space="preserve">
+    <value>Gdzie ten komputer przechowuje plik settings.json.</value>
+  </data>
+  <data name="Settings.Card.data.folder.Keywords" xml:space="preserve">
+    <value>settings.json, AppData, plik</value>
+  </data>
+  <data name="Settings.Card.correspondence.window.Title" xml:space="preserve">
+    <value>Opcje wiadomości i szablony</value>
+  </data>
+  <data name="Settings.Card.correspondence.window.Description" xml:space="preserve">
+    <value>Temat, podpis, szablony, pola i skrzynki ustawia się w oknie Korespondencji, razem z wiadomością.</value>
+  </data>
+  <data name="Settings.Card.correspondence.window.Keywords" xml:space="preserve">
+    <value>Outlook, podpis, szablony, skrzynki</value>
+  </data>
+  <data name="Settings.Card.computers.review.Title" xml:space="preserve">
+    <value>Raporty przeglądu komputerów</value>
+  </data>
+  <data name="Settings.Card.computers.review.Description" xml:space="preserve">
+    <value>Które raporty są uruchamiane, ich parametry i zakres ustawia się w przeglądzie komputerów.</value>
+  </data>
+  <data name="Settings.Card.computers.review.Keywords" xml:space="preserve">
+    <value>przegląd, raporty, zakres</value>
+  </data>
+  <data name="Settings.PaletteEntry" xml:space="preserve">
+    <value>Ustawienia: {0}</value>
+  </data>
+  <data name="Settings.Transfer.ExportButton" xml:space="preserve">
+    <value>Eksportuj…</value>
+  </data>
+  <data name="Settings.Transfer.ImportButton" xml:space="preserve">
+    <value>Importuj…</value>
+  </data>
+  <data name="Settings.Transfer.MailSenderGroup" xml:space="preserve">
+    <value>E-mail: nadawca i serwer – Twoje adresy i serwer SMTP</value>
+  </data>
+  <data name="Settings.Transfer.ConnectionsGroup" xml:space="preserve">
+    <value>Połączenia (domena, serwer, nazwa konta – nigdy hasło)</value>
+  </data>
+  <data name="Settings.Transfer.SaveFirst" xml:space="preserve">
+    <value>Najpierw zapisz albo anuluj zmiany.</value>
+  </data>
+  <data name="Settings.Transfer.Exported" xml:space="preserve">
+    <value>Ustawienia wyeksportowano do pliku {0}.</value>
+  </data>
+  <data name="Settings.Transfer.ExportFailed" xml:space="preserve">
+    <value>Nie wyeksportowano ustawień</value>
+  </data>
+  <data name="Settings.Transfer.Imported" xml:space="preserve">
+    <value>Zaimportowane ustawienia: {0} (kategorie: {1}) – jeszcze niezapisane. Sprawdź je i kliknij Zapisz.</value>
+  </data>
+  <data name="Settings.Transfer.ImportedNothing" xml:space="preserve">
+    <value>Wszystkie ustawienia z pliku są już takie jak tutaj – nic się nie zmieniło.</value>
+  </data>
+  <data name="Settings.Transfer.TrustNote" xml:space="preserve">
+    <value>Przypięcie certyfikatu SMTP i ostrzeżenie o TLS potwierdza się na każdym komputerze – sprawdź Wiadomości e-mail → Bezpośrednio przez SMTP.</value>
+  </data>
+  <data name="Settings.Transfer.ImportFailed" xml:space="preserve">
+    <value>Nie zaimportowano ustawień</value>
+  </data>
+  <data name="Settings.Transfer.NotASettingsFile" xml:space="preserve">
+    <value>To nie jest plik ustawień programu {0}.</value>
+  </data>
+  <data name="Settings.Transfer.OpenFolder" xml:space="preserve">
+    <value>Otwórz folder</value>
+  </data>
+  <data name="Settings.Transfer.FolderNotOpened" xml:space="preserve">
+    <value>Nie udało się otworzyć folderu ustawień.</value>
+  </data>
+  <data name="Settings.Link.Manage" xml:space="preserve">
+    <value>Zarządzaj…</value>
+  </data>
+  <data name="Settings.Link.OpenAccountReview" xml:space="preserve">
+    <value>Otwórz przegląd kont</value>
+  </data>
+  <data name="Settings.Link.OpenEventLogs" xml:space="preserve">
+    <value>Otwórz dzienniki zdarzeń</value>
+  </data>
+  <data name="Settings.Link.OpenCorrespondence" xml:space="preserve">
+    <value>Otwórz Korespondencję (Outlook)</value>
+  </data>
+  <data name="Settings.Link.OpenComputerReview" xml:space="preserve">
+    <value>Otwórz przegląd komputerów</value>
+  </data>
+  <data name="Settings.Link.OpenWatchdog" xml:space="preserve">
+    <value>Otwórz Watchdog</value>
+  </data>
+  <data name="Settings.Cards.AttributeInSchema" xml:space="preserve">
+    <value>{0} · {1} · schemat domeny {2}</value>
+  </data>
+  <data name="Settings.Cards.AttributeNotInSchema" xml:space="preserve">
+    <value>{0} · brak w schemacie domeny {1}</value>
+  </data>
+  <data name="Settings.Cards.ConnectToChoose" xml:space="preserve">
+    <value>Połącz się, aby wybrać atrybut kart i zobaczyć jego typ.</value>
+  </data>
+  <data name="Settings.Cards.ReaderSends" xml:space="preserve">
+    <value>Czytnik wysyła</value>
+  </data>
+  <data name="Settings.Cards.StoredAs" xml:space="preserve">
+    <value>Zapisywane jako</value>
+  </data>
+  <data name="Settings.Cards.Confirmed" xml:space="preserve">
+    <value>Potwierdzone skanem kontrolnym</value>
+  </data>
+  <data name="Settings.Cards.NotConfirmed" xml:space="preserve">
+    <value>Niepotwierdzone – następne przypisywanie zacznie się od skanu kontrolnego</value>
+  </data>
+  <data name="Settings.Cards.AlsoSearched" xml:space="preserve">
+    <value>Przeszukiwane także: {0}</value>
+  </data>
 </root>

@@ -27911,4 +27911,136 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="Settings.MailSeparator.NewLine" xml:space="preserve">
     <value>One per line</value>
   </data>
+  <data name="Settings.Card.data.export.Title" xml:space="preserve">
+    <value>Export settings</value>
+  </data>
+  <data name="Settings.Card.data.export.Description" xml:space="preserve">
+    <value>Save your preferences and configuration to a JSON file. Passwords and trusted certificates are never in it.</value>
+  </data>
+  <data name="Settings.Card.data.export.Keywords" xml:space="preserve">
+    <value>export, backup, JSON, another computer</value>
+  </data>
+  <data name="Settings.Card.data.import.Title" xml:space="preserve">
+    <value>Import settings</value>
+  </data>
+  <data name="Settings.Card.data.import.Description" xml:space="preserve">
+    <value>Load settings from a file. You can check them before you save.</value>
+  </data>
+  <data name="Settings.Card.data.import.Keywords" xml:space="preserve">
+    <value>import, JSON, file</value>
+  </data>
+  <data name="Settings.Card.data.folder.Title" xml:space="preserve">
+    <value>Settings folder</value>
+  </data>
+  <data name="Settings.Card.data.folder.Description" xml:space="preserve">
+    <value>Where this computer keeps the file settings.json.</value>
+  </data>
+  <data name="Settings.Card.data.folder.Keywords" xml:space="preserve">
+    <value>settings.json, AppData, file</value>
+  </data>
+  <data name="Settings.Card.correspondence.window.Title" xml:space="preserve">
+    <value>Message options and templates</value>
+  </data>
+  <data name="Settings.Card.correspondence.window.Description" xml:space="preserve">
+    <value>The subject, the signature, the templates, the fields and the mailboxes are set in the Correspondence window, with the message.</value>
+  </data>
+  <data name="Settings.Card.correspondence.window.Keywords" xml:space="preserve">
+    <value>Outlook, signature, templates, mailboxes</value>
+  </data>
+  <data name="Settings.Card.computers.review.Title" xml:space="preserve">
+    <value>Reports of the computer review</value>
+  </data>
+  <data name="Settings.Card.computers.review.Description" xml:space="preserve">
+    <value>Which reports run, their numbers and the scope are set in the computer review.</value>
+  </data>
+  <data name="Settings.Card.computers.review.Keywords" xml:space="preserve">
+    <value>review, reports, scope</value>
+  </data>
+  <data name="Settings.PaletteEntry" xml:space="preserve">
+    <value>Settings: {0}</value>
+  </data>
+  <data name="Settings.Transfer.ExportButton" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="Settings.Transfer.ImportButton" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="Settings.Transfer.MailSenderGroup" xml:space="preserve">
+    <value>E-mail: sender and server – your own addresses and the SMTP server</value>
+  </data>
+  <data name="Settings.Transfer.ConnectionsGroup" xml:space="preserve">
+    <value>Connections (domain, server, account name – never a password)</value>
+  </data>
+  <data name="Settings.Transfer.SaveFirst" xml:space="preserve">
+    <value>Save or cancel your changes first.</value>
+  </data>
+  <data name="Settings.Transfer.Exported" xml:space="preserve">
+    <value>Settings exported to {0}.</value>
+  </data>
+  <data name="Settings.Transfer.ExportFailed" xml:space="preserve">
+    <value>The settings were not exported</value>
+  </data>
+  <data name="Settings.Transfer.Imported" xml:space="preserve">
+    <value>Imported settings: {0} (categories: {1}) – not saved yet. Check them and click Save.</value>
+  </data>
+  <data name="Settings.Transfer.ImportedNothing" xml:space="preserve">
+    <value>Every setting in the file is already as shown here – nothing changed.</value>
+  </data>
+  <data name="Settings.Transfer.TrustNote" xml:space="preserve">
+    <value>The SMTP certificate pin and the TLS warning are confirmed on each computer – check E-mail messages → Direct SMTP.</value>
+  </data>
+  <data name="Settings.Transfer.ImportFailed" xml:space="preserve">
+    <value>The settings were not imported</value>
+  </data>
+  <data name="Settings.Transfer.NotASettingsFile" xml:space="preserve">
+    <value>This is not a settings file of {0}.</value>
+  </data>
+  <data name="Settings.Transfer.OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Settings.Transfer.FolderNotOpened" xml:space="preserve">
+    <value>The settings folder could not be opened.</value>
+  </data>
+  <data name="Settings.Link.Manage" xml:space="preserve">
+    <value>Manage…</value>
+  </data>
+  <data name="Settings.Link.OpenAccountReview" xml:space="preserve">
+    <value>Open account review</value>
+  </data>
+  <data name="Settings.Link.OpenEventLogs" xml:space="preserve">
+    <value>Open event logs</value>
+  </data>
+  <data name="Settings.Link.OpenCorrespondence" xml:space="preserve">
+    <value>Open Correspondence (Outlook)</value>
+  </data>
+  <data name="Settings.Link.OpenComputerReview" xml:space="preserve">
+    <value>Open computer review</value>
+  </data>
+  <data name="Settings.Link.OpenWatchdog" xml:space="preserve">
+    <value>Open Watchdog</value>
+  </data>
+  <data name="Settings.Cards.AttributeInSchema" xml:space="preserve">
+    <value>{0} · {1} · schema of {2}</value>
+  </data>
+  <data name="Settings.Cards.AttributeNotInSchema" xml:space="preserve">
+    <value>{0} · not in the schema of {1}</value>
+  </data>
+  <data name="Settings.Cards.ConnectToChoose" xml:space="preserve">
+    <value>Connect to choose the card attribute and see its type.</value>
+  </data>
+  <data name="Settings.Cards.ReaderSends" xml:space="preserve">
+    <value>The reader sends</value>
+  </data>
+  <data name="Settings.Cards.StoredAs" xml:space="preserve">
+    <value>Stored as</value>
+  </data>
+  <data name="Settings.Cards.Confirmed" xml:space="preserve">
+    <value>Confirmed with a check scan</value>
+  </data>
+  <data name="Settings.Cards.NotConfirmed" xml:space="preserve">
+    <value>Not confirmed – the next card walk starts with a check scan</value>
+  </data>
+  <data name="Settings.Cards.AlsoSearched" xml:space="preserve">
+    <value>Also searched: {0}</value>
+  </data>
 </root>

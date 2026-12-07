@@ -50,10 +50,24 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
 
     private readonly IThemeService _theme;
 
-    public SettingsViewModel(DialogServices services, IThemeService theme, UserMessages.UserMessageServices? userMessages = null)
+    /// <param name="services">The services of the connection window that opens the settings.</param>
+    /// <param name="theme">Applies the theme after Save.</param>
+    /// <param name="userMessages">The messages to users, or null: the category <em>E-mail messages</em> is hidden.</param>
+    /// <param name="categoryId">The category the window opens on (the palette's <c>settings.&lt;id&gt;</c>, D8); null or one the window does not show: <em>General</em>.</param>
+    /// <param name="paths">The folder of the settings (<em>Settings folder</em>, D13), or null.</param>
+    /// <param name="folders">Opens that folder, or null (no <em>Open folder</em>).</param>
+    public SettingsViewModel(
+        DialogServices services,
+        IThemeService theme,
+        UserMessages.UserMessageServices? userMessages = null,
+        string? categoryId = null,
+        IAppPaths? paths = null,
+        IFolderLauncher? folders = null)
         : base(services)
     {
         _theme = theme ?? throw new ArgumentNullException(nameof(theme));
+        _paths = paths;
+        _folders = folders;
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
 
         // The draft starts as a copy of the stored settings: the sections read it, never the store (D10).
@@ -95,7 +109,7 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
         Categories = [.. visible.Select((c, i) => new SettingsCategoryItem(c, Localizer, i > 0 && visible[i - 1].Group != c.Group))];
         Cards = SettingsCatalog.Descriptors.Where(d => IsShown(SettingsCatalog.Category(d.CategoryId)!))
             .ToDictionary(d => d.Id, d => new SettingsCardItem(d, Localizer, RestoreDefaultCommand), StringComparer.Ordinal);
-        SelectedCategoryId = GeneralCategory;
+        SelectedCategoryId = Categories.Any(c => c.Id == categoryId) ? categoryId! : GeneralCategory;
 
         LoadOwnFields(_base);
 

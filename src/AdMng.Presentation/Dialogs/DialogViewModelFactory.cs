@@ -91,10 +91,10 @@ public interface IDialogViewModelFactory
     UserMessages.UserMessageComposerViewModel CreateUserMessageComposer(UserMessages.UserMessageRequest request);
 
     /// <summary>
-    /// For <see cref="IDialogService.ShowSettingsAsync"/> (modal). The settings are shared by all connection windows; every
-    /// window's shell applies a changed Advanced Features setting itself.
+    /// For <see cref="IDialogService.ShowSettingsAsync"/> (modal), open on <paramref name="categoryId"/> (null: <em>General</em>).
+    /// The settings are shared by all connection windows; every window's shell applies a changed Advanced Features setting itself.
     /// </summary>
-    SettingsViewModel CreateSettings();
+    SettingsViewModel CreateSettings(string? categoryId = null);
 
     /// <summary>
     /// "Porównaj z obiektem w innym połączeniu…" (modeless, one per launch): the object of this window against the matching
@@ -135,7 +135,9 @@ public sealed class DialogViewModelFactory(
     Diagnostics.ProblemReportServices? problemReport = null,
     PowerShell.PowerShellServices? powerShell = null,
     BatchEditing.Cards.CardServices? cards = null,
-    IObjectLocator? locator = null) : IDialogViewModelFactory
+    IObjectLocator? locator = null,
+    IAppPaths? paths = null,
+    IFolderLauncher? folders = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
@@ -192,7 +194,7 @@ public sealed class DialogViewModelFactory(
     public UserMessages.UserMessageComposerViewModel CreateUserMessageComposer(UserMessages.UserMessageRequest request) =>
         new(services, userMessages ?? throw new InvalidOperationException("Messages to users are not registered."), request);
 
-    public SettingsViewModel CreateSettings() => new(services, theme, userMessages);
+    public SettingsViewModel CreateSettings(string? categoryId = null) => new(services, theme, userMessages, categoryId, paths, folders);
 
     public Comparison.ObjectComparisonViewModel CreateObjectComparison(string distinguishedName) =>
         new(services, engines.Csv, distinguishedName, connections);

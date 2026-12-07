@@ -86,6 +86,16 @@ public interface IAppPaths
 }
 
 /// <summary>
+/// Opens a folder of this computer in the file manager (<em>Settings folder</em> of the settings window, design note
+/// docs/dev/v5-settings.md D13). Never reads or writes anything in it.
+/// </summary>
+public interface IFolderLauncher
+{
+    /// <summary>Opens <paramref name="folder"/>; false when it could not be opened (it does not exist, the shell refused).</summary>
+    bool Open(string folder);
+}
+
+/// <summary>
 /// Gives the connect view model access to the password typed in the view (WPF PasswordBox) only at the
 /// moment of connecting. The view model never stores the password in a property or field.
 /// </summary>
