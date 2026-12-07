@@ -8580,10 +8580,13 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Wiadomości do użytkowników</value>
   </data>
   <data name="UserMessages.ViaWatchdog" xml:space="preserve">
-    <value>Wysyłka przez {0}</value>
+    <value>Wysyłka przez usługę {0}</value>
   </data>
   <data name="UserMessages.ViaSmtp" xml:space="preserve">
     <value>Wysyłka bezpośrednio przez SMTP: {0}</value>
+  </data>
+  <data name="UserMessages.WatchdogDescription" xml:space="preserve">
+    <value>usługę {0}</value>
   </data>
   <data name="UserMessages.PasswordRequired" xml:space="preserve">
     <value>Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).</value>
@@ -9297,7 +9300,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Wysyłka</value>
   </data>
   <data name="UserMessages.TransportHint" xml:space="preserve">
-    <value>Automatycznie: przez usługę Sternik Watchdog, gdy to obsługuje, w przeciwnym razie bezpośrednio przez SMTP.</value>
+    <value>Automatycznie: przez usługę Sternik Watchdog, jeśli obsługuje wysyłkę, w przeciwnym razie bezpośrednio przez SMTP.</value>
   </data>
   <data name="UserMessages.SmtpSection" xml:space="preserve">
     <value>Bezpośrednio przez SMTP</value>

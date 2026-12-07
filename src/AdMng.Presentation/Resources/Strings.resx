@@ -8585,6 +8585,9 @@ Anyone who can read the file can see these values - store it securely and delete
   <data name="UserMessages.ViaSmtp" xml:space="preserve">
     <value>Sending directly via SMTP: {0}</value>
   </data>
+  <data name="UserMessages.WatchdogDescription" xml:space="preserve">
+    <value>{0}</value>
+  </data>
   <data name="UserMessages.PasswordRequired" xml:space="preserve">
     <value>Enter the SMTP password (kept in memory only until Sternik AD closes).</value>
   </data>

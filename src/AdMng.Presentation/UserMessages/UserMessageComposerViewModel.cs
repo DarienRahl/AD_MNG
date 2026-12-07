@@ -1115,12 +1115,15 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
     private string OutlookAccountText() =>
         Services.Settings.Current.UserMessages.OutlookAccount is { Length: > 0 } account ? account : Localizer[L.UserMessagesOutlook.DefaultAccount];
 
-    /// <summary>Where the messages go, as the send confirmation names it: the transport's description (a server, a service),
-    /// for Outlook "Outlooka (konto domyślne profilu)" in the UI language – its description is a technical value (U5).</summary>
-    private string ConfirmationTransport(IUserMessageTransport transport) =>
-        transport.Kind == UserMessageTransportKind.Outlook
-            ? Localizer.Format(L.UserMessagesOutlook.Description, OutlookAccountText())
-            : transport.Description;
+    /// <summary>Where the messages go, as the send confirmation names it: the transport's description (a server), for
+    /// Outlook "Outlooka (konto domyślne profilu)" in the UI language – its description is a technical value (U5) –, and for
+    /// the Watchdog "usługę Sternik Watchdog (host)" in Polish, whose head noun carries the case (RN-D3).</summary>
+    private string ConfirmationTransport(IUserMessageTransport transport) => transport.Kind switch
+    {
+        UserMessageTransportKind.Outlook => Localizer.Format(L.UserMessagesOutlook.Description, OutlookAccountText()),
+        UserMessageTransportKind.Watchdog => Localizer.Format(L.UserMessages.WatchdogDescription, transport.Description),
+        _ => transport.Description,
+    };
 
     /// <summary>
     /// The transport for a send; asks the SMTP password from the window's box when needed (kept in memory only - it is

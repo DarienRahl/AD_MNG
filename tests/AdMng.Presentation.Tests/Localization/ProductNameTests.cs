@@ -87,6 +87,28 @@ public sealed partial class ProductNameTests
     }
 
     /// <summary>
+    /// RN-D3: "Sternik Watchdog" is not declined, so a Polish text never puts it straight after a preposition – the head noun
+    /// carries the case: "przez usługę Sternik Watchdog", "w usłudze Sternik Watchdog", "z usługą Sternik Watchdog". A
+    /// value whose placeholder the transport's description fills ("Wysyłka przez usługę {0}") is held by the composer's
+    /// tests (<c>UserMessageComposerTests.Transport_TheWatchdog_IsNamedWithTheHeadNounThePolishCaseNeeds</c>).
+    /// </summary>
+    [Fact]
+    public void Polish_NeverPutsSternikWatchdogStraightAfterAPreposition()
+    {
+        Assert.Matches(PrepositionBeforeTheService(), "Wysyłka przez Sternik Watchdog (https://admng-wd.contoso.com:8443)");
+        Assert.Matches(PrepositionBeforeTheService(), "W Sternik\n  Watchdog");
+        Assert.DoesNotMatch(PrepositionBeforeTheService(), "Wysyłka przez usługę Sternik Watchdog");
+
+        var found = Load("pl")
+            .Where(e => PrepositionBeforeTheService().IsMatch(e.Value))
+            .Select(e => $"{e.Key}: {string.Join(' ', PrepositionBeforeTheService().Match(e.Value).Value.Split())}")
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal([], found);
+    }
+
+    /// <summary>
     /// RN-D5: the window title ends with the product's name instead of the name of Microsoft's snap-in – in both languages,
     /// so the title of a connection window reads "contoso.com – CONTOSO\anna – Sternik AD".
     /// </summary>
@@ -124,6 +146,11 @@ public sealed partial class ProductNameTests
     /// </summary>
     [GeneratedRegex("AD" + Gap + @"Manager\w*|AdMng" + Gap + "Watchdog|AD" + Gap + @"Watchdog|ADManager\b|\bAD_MNG\b", RegexOptions.CultureInvariant)]
     private static partial Regex OldName();
+
+    /// <summary>A Polish preposition right before "Sternik Watchdog" (any letter case, a line break between the words too).</summary>
+    [GeneratedRegex(@"\b(?:przez|w|we|z|ze|do|od|ode|o|na|dla|po|u|bez|przy|za|ku|nad|pod|przed|wobec|dzięki)" + Gap + "Sternik" + Gap + "Watchdog",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex PrepositionBeforeTheService();
 
     /// <summary>"Sternik" in any form with the word after it, the word split from it by a line break too.</summary>
     [GeneratedRegex(@"\bSternik\w*(?:" + Gap + @"\w+)?", RegexOptions.CultureInvariant)]

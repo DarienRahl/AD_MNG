@@ -35,8 +35,14 @@ public static partial class L
         public const string ReportSummary = "UserMessages.ReportSummary";
         public const string SessionLogFailures = "UserMessages.SessionLogFailures";
         public const string SessionLogAction = "UserMessages.SessionLogAction";
+        /// <summary>"Wysyłka przez usługę {0}" ({0} = the Watchdog transport's description, "Sternik Watchdog (host)").</summary>
         public const string ViaWatchdog = "UserMessages.ViaWatchdog";
         public const string ViaSmtp = "UserMessages.ViaSmtp";
+
+        /// <summary>"usługę {0}" / "{0}": the Watchdog transport in the send confirmation ({1} of <see cref="Confirm"/> and
+        /// <see cref="ConfirmTyped"/>, "przez …") – "Sternik Watchdog" is not declined, its head noun carries the case
+        /// (RN-D3); {0} = the transport's description.</summary>
+        public const string WatchdogDescription = "UserMessages.WatchdogDescription";
 
         /// <summary>"Wysyłka przez Outlooka: {0}" ({0} = the account, or the profile's default account) – U5, design note 5.</summary>
         public const string ViaOutlook = "UserMessages.ViaOutlook";

@@ -429,6 +429,31 @@ public sealed class UserMessageComposerTests
         Assert.Equal(("2/2", "Sternik Watchdog (https://admng-wd.contoso.com:8443)"), (entry.NewValue, entry.Server));
     }
 
+    /// <summary>
+    /// RN-D3: "Sternik Watchdog" is not declined, so after "przez" the head noun carries the case – the transport line and
+    /// the send confirmation say "przez usługę Sternik Watchdog", never "przez Sternik Watchdog"; English names the service
+    /// alone. The session log's server column keeps the transport's description as it is (the test above).
+    /// </summary>
+    [Theory]
+    [InlineData("pl-PL", "Wysyłka przez usługę Sternik Watchdog (https://admng-wd.contoso.com:8443)",
+        "przez usługę Sternik Watchdog (https://admng-wd.contoso.com:8443) do użytkowników z domeny contoso.test?")]
+    [InlineData("en-US", "Sending through Sternik Watchdog (https://admng-wd.contoso.com:8443)",
+        "via Sternik Watchdog (https://admng-wd.contoso.com:8443) to users of the domain contoso.test?")]
+    public async Task Transport_TheWatchdog_IsNamedWithTheHeadNounThePolishCaseNeeds(string culture, string transportText, string confirmation)
+    {
+        var scenario = await CreateAsync(CultureInfo.GetCultureInfo(culture));
+        scenario.Watchdog.UserMessagingStatus = scenario.Watchdog.UserMessagingStatus with { Enabled = true };
+        var composer = await scenario.OpenAsync([scenario.Company.JanKowalski], BuiltInMessageTemplates.PasswordExpiring, 14);
+        Assert.Equal(transportText, composer.TransportText);
+        await composer.PlanCommand.ExecuteAsync(null);
+
+        await composer.SendCommand.ExecuteAsync(null);   // not confirmed
+
+        var question = Assert.Single(scenario.Harness.Dialogs.Shown, shown => shown.StartsWith("confirm:", StringComparison.Ordinal));
+        Assert.Contains(confirmation, question, StringComparison.Ordinal);
+        Assert.Empty(scenario.Watchdog.UserMessages);
+    }
+
     [Fact]
     public async Task Recipients_CanBeAddedWithThePicker_AndRemoved_AndTheWindowEndsWithTheSession()
     {
