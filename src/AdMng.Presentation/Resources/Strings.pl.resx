@@ -26909,4 +26909,976 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>{0} – {1}</value>
   </data>
   <!-- Card owner lookup: end -->
+  <data name="Settings.Category.general" xml:space="preserve">
+    <value>Ogólne</value>
+  </data>
+  <data name="Settings.Category.general.Description" xml:space="preserve">
+    <value>Co program robi po uruchomieniu, jak informuje o zdarzeniach i jak wygląda.</value>
+  </data>
+  <data name="Settings.Category.connections" xml:space="preserve">
+    <value>Połączenia</value>
+  </data>
+  <data name="Settings.Category.connections.Description" xml:space="preserve">
+    <value>Zapisane połączenia, co otwiera się po połączeniu i jak długo program czeka na kontroler domeny.</value>
+  </data>
+  <data name="Settings.Category.lists" xml:space="preserve">
+    <value>Listy i eksport</value>
+  </data>
+  <data name="Settings.Category.lists.Description" xml:space="preserve">
+    <value>Jak listy obiektów czytają i pokazują katalog oraz jak są eksportowane i kopiowane.</value>
+  </data>
+  <data name="Settings.Category.changes" xml:space="preserve">
+    <value>Zmiany</value>
+  </data>
+  <data name="Settings.Category.changes.Description" xml:space="preserve">
+    <value>Kiedy program pyta przed zapisem i ile zapisuje naraz.</value>
+  </data>
+  <data name="Settings.Category.messages" xml:space="preserve">
+    <value>Wiadomości e-mail</value>
+  </data>
+  <data name="Settings.Category.messages.Description" xml:space="preserve">
+    <value>Kto wysyła wiadomości do użytkowników, jak i z jakimi limitami.</value>
+  </data>
+  <data name="Settings.Category.correspondence" xml:space="preserve">
+    <value>Korespondencja (Outlook)</value>
+  </data>
+  <data name="Settings.Category.correspondence.Description" xml:space="preserve">
+    <value>Zasady Korespondencji. Opcje wiadomości ustawia się w jej oknie.</value>
+  </data>
+  <data name="Settings.Category.cards" xml:space="preserve">
+    <value>Karty</value>
+  </data>
+  <data name="Settings.Category.cards.Description" xml:space="preserve">
+    <value>Czytnik i numery kart – używane przy przypisywaniu kart i wyszukiwaniu ich właścicieli.</value>
+  </data>
+  <data name="Settings.Category.computers" xml:space="preserve">
+    <value>Komputery</value>
+  </data>
+  <data name="Settings.Category.computers.Description" xml:space="preserve">
+    <value>Zdalne akcje, ponowne uruchomienia i raporty komputerów.</value>
+  </data>
+  <data name="Settings.Category.groupPolicy" xml:space="preserve">
+    <value>Zasady grupy i certyfikaty</value>
+  </data>
+  <data name="Settings.Category.groupPolicy.Description" xml:space="preserve">
+    <value>Zasady grupy i usługi kluczy publicznych w drzewie, kopie zapasowe i ostrzeżenia o wygasaniu.</value>
+  </data>
+  <data name="Settings.Category.watchdog" xml:space="preserve">
+    <value>Watchdog</value>
+  </data>
+  <data name="Settings.Category.watchdog.Description" xml:space="preserve">
+    <value>Usługa AdMng Watchdog, z którą łączy się ten komputer.</value>
+  </data>
+  <data name="Settings.Category.data" xml:space="preserve">
+    <value>Zapisane dane</value>
+  </data>
+  <data name="Settings.Category.data.Description" xml:space="preserve">
+    <value>Co zapisano na tym komputerze, gdzie tym zarządzać i jak przenieść albo przywrócić ustawienia. Nic odczytanego z katalogu nie jest przechowywane.</value>
+  </data>
+  <data name="Settings.Card.general.language.Title" xml:space="preserve">
+    <value>Język</value>
+  </data>
+  <data name="Settings.Card.general.language.Description" xml:space="preserve">
+    <value>Język interfejsu. Wiadomości do użytkowników mają własny język domyślny.</value>
+  </data>
+  <data name="Settings.Card.general.language.Keywords" xml:space="preserve">
+    <value>interfejs, angielski, polski, language</value>
+  </data>
+  <data name="Settings.Card.general.start.Title" xml:space="preserve">
+    <value>Po uruchomieniu</value>
+  </data>
+  <data name="Settings.Card.general.start.Description" xml:space="preserve">
+    <value>Pokaż okno połączenia albo od razu połącz ostatnim połączeniem, jeśli używa Twojego konta Windows.</value>
+  </data>
+  <data name="Settings.Card.general.start.Keywords" xml:space="preserve">
+    <value>start, startup, uruchamianie, połącz automatycznie</value>
+  </data>
+  <data name="Settings.Card.general.notifications.Title" xml:space="preserve">
+    <value>Powiadomienia</value>
+  </data>
+  <data name="Settings.Card.general.notifications.Description" xml:space="preserve">
+    <value>Jak długo widać komunikaty w rogu okna. Błędy zostają dłużej. Widać najwyżej cztery; nowy zastępuje najstarszy.</value>
+  </data>
+  <data name="Settings.Card.general.notifications.Keywords" xml:space="preserve">
+    <value>komunikaty, toast, czas, notifications</value>
+  </data>
+  <data name="Settings.Card.general.theme.Title" xml:space="preserve">
+    <value>Motyw</value>
+  </data>
+  <data name="Settings.Card.general.theme.Description" xml:space="preserve">
+    <value>Jasny, ciemny albo jak w systemie Windows.</value>
+  </data>
+  <data name="Settings.Card.general.theme.Keywords" xml:space="preserve">
+    <value>wygląd, ciemny, jasny, theme, dark mode</value>
+  </data>
+  <data name="Settings.Card.general.iconStyle.Title" xml:space="preserve">
+    <value>Ikony</value>
+  </data>
+  <data name="Settings.Card.general.iconStyle.Description" xml:space="preserve">
+    <value>Kolorowe obrazki albo jednobarwne symbole. Duży kontrast zawsze używa symboli.</value>
+  </data>
+  <data name="Settings.Card.general.iconStyle.Keywords" xml:space="preserve">
+    <value>wygląd, jednobarwne, kontrast, icons, monochrome</value>
+  </data>
+  <data name="Settings.Card.general.windowBackground.Title" xml:space="preserve">
+    <value>Tło</value>
+  </data>
+  <data name="Settings.Card.general.windowBackground.Description" xml:space="preserve">
+    <value>Materiał Mica systemu Windows 11 albo jednolity kolor.</value>
+  </data>
+  <data name="Settings.Card.general.windowBackground.Keywords" xml:space="preserve">
+    <value>wygląd, Mica, pulpit zdalny, background</value>
+  </data>
+  <data name="Settings.Card.general.motion.Title" xml:space="preserve">
+    <value>Animacje</value>
+  </data>
+  <data name="Settings.Card.general.motion.Description" xml:space="preserve">
+    <value>Zgodnie z Windows, zawsze włączone albo zawsze wyłączone. Wskaźniki postępu działają zawsze.</value>
+  </data>
+  <data name="Settings.Card.general.motion.Keywords" xml:space="preserve">
+    <value>wygląd, ruch, animation, motion</value>
+  </data>
+  <data name="Settings.Card.connections.saved.Title" xml:space="preserve">
+    <value>Zapisane połączenia</value>
+  </data>
+  <data name="Settings.Card.connections.saved.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Dodajesz, zmieniasz i usuwasz je w oknie połączenia; hasło nigdy nie jest zapisywane.</value>
+  </data>
+  <data name="Settings.Card.connections.saved.Keywords" xml:space="preserve">
+    <value>profile, domena, serwer, connections</value>
+  </data>
+  <data name="Settings.Card.connections.startLocation.Title" xml:space="preserve">
+    <value>Po połączeniu otwórz</value>
+  </data>
+  <data name="Settings.Card.connections.startLocation.Description" xml:space="preserve">
+    <value>Kontener pokazany w pierwszej karcie.</value>
+  </data>
+  <data name="Settings.Card.connections.startLocation.Keywords" xml:space="preserve">
+    <value>start, pierwsza karta, przypięty kontener, ostatni kontener, OU</value>
+  </data>
+  <data name="Settings.Card.connections.requestTimeout.Title" xml:space="preserve">
+    <value>Limit czasu zapytania</value>
+  </data>
+  <data name="Settings.Card.connections.requestTimeout.Description" xml:space="preserve">
+    <value>Ile sekund kontroler domeny może odpowiadać na jedno zapytanie. Własny limit kontrolera domeny (zwykle 120 s) nadal obowiązuje. Działa od następnego połączenia.</value>
+  </data>
+  <data name="Settings.Card.connections.requestTimeout.Keywords" xml:space="preserve">
+    <value>timeout, LDAP, sekundy, wolne łącze</value>
+  </data>
+  <data name="Settings.Card.connections.connectTimeout.Title" xml:space="preserve">
+    <value>Limit czasu łączenia</value>
+  </data>
+  <data name="Settings.Card.connections.connectTimeout.Description" xml:space="preserve">
+    <value>Po ilu sekundach niedostępny kontroler domeny zostanie zgłoszony. Działa od następnego połączenia.</value>
+  </data>
+  <data name="Settings.Card.connections.connectTimeout.Keywords" xml:space="preserve">
+    <value>timeout, VPN, sekundy</value>
+  </data>
+  <data name="Settings.Card.lists.pageSize.Title" xml:space="preserve">
+    <value>Rozmiar strony LDAP</value>
+  </data>
+  <data name="Settings.Card.lists.pageSize.Description" xml:space="preserve">
+    <value>Ile obiektów kontroler domeny wysyła w jednej stronie. AD wysyła najwyżej 1000.</value>
+  </data>
+  <data name="Settings.Card.lists.pageSize.Keywords" xml:space="preserve">
+    <value>stronicowanie, MaxPageSize, page size</value>
+  </data>
+  <data name="Settings.Card.lists.inactiveDays.Title" xml:space="preserve">
+    <value>Nieaktywne po (dniach)</value>
+  </data>
+  <data name="Settings.Card.lists.inactiveDays.Description" xml:space="preserve">
+    <value>Używane przez szybki filtr i wbudowane widoki nieaktywnych użytkowników i komputerów. Przeglądy kont i komputerów mają własną liczbę.</value>
+  </data>
+  <data name="Settings.Card.lists.inactiveDays.Keywords" xml:space="preserve">
+    <value>lastLogonTimestamp, nieużywane konta, inactive</value>
+  </data>
+  <data name="Settings.Card.lists.expiringDays.Title" xml:space="preserve">
+    <value>Wygasające w ciągu (dni)</value>
+  </data>
+  <data name="Settings.Card.lists.expiringDays.Description" xml:space="preserve">
+    <value>Używane przez szybki filtr i wbudowany widok wygasających kont. Przegląd kont ma własną liczbę.</value>
+  </data>
+  <data name="Settings.Card.lists.expiringDays.Keywords" xml:space="preserve">
+    <value>accountExpires, wygasanie, expiring</value>
+  </data>
+  <data name="Settings.Card.lists.liveUpdates.Title" xml:space="preserve">
+    <value>Odświeżaj listy automatycznie</value>
+  </data>
+  <data name="Settings.Card.lists.liveUpdates.Description" xml:space="preserve">
+    <value>Otwarty kontener sam się odświeża, gdy ktoś inny zmieni jego obiekty.</value>
+  </data>
+  <data name="Settings.Card.lists.liveUpdates.Keywords" xml:space="preserve">
+    <value>na żywo, powiadomienia o zmianach, live updates</value>
+  </data>
+  <data name="Settings.Card.lists.filterChips.Title" xml:space="preserve">
+    <value>Wiersz szybkich filtrów</value>
+  </data>
+  <data name="Settings.Card.lists.filterChips.Description" xml:space="preserve">
+    <value>Filtry nad listami obiektów, we wszystkich oknach (także w menu Widok).</value>
+  </data>
+  <data name="Settings.Card.lists.filterChips.Keywords" xml:space="preserve">
+    <value>szybkie filtry, chips, filter</value>
+  </data>
+  <data name="Settings.Card.lists.detailsPane.Title" xml:space="preserve">
+    <value>Panel szczegółów</value>
+  </data>
+  <data name="Settings.Card.lists.detailsPane.Description" xml:space="preserve">
+    <value>Podsumowanie zaznaczonego obiektu po prawej (Ctrl+D).</value>
+  </data>
+  <data name="Settings.Card.lists.detailsPane.Keywords" xml:space="preserve">
+    <value>podsumowanie, podgląd, details pane</value>
+  </data>
+  <data name="Settings.Card.lists.advancedFeatures.Title" xml:space="preserve">
+    <value>Funkcje zaawansowane</value>
+  </data>
+  <data name="Settings.Card.lists.advancedFeatures.Description" xml:space="preserve">
+    <value>Pokazuje kontenery systemowe, np. System i LostAndFound, jak w ADUC.</value>
+  </data>
+  <data name="Settings.Card.lists.advancedFeatures.Keywords" xml:space="preserve">
+    <value>ADUC, showInAdvancedViewOnly, ukryte obiekty, advanced features</value>
+  </data>
+  <data name="Settings.Card.lists.columns.Title" xml:space="preserve">
+    <value>Własne kolumny</value>
+  </data>
+  <data name="Settings.Card.lists.columns.Description" xml:space="preserve">
+    <value>Listy z wybranymi przez Ciebie kolumnami: {0}.</value>
+  </data>
+  <data name="Settings.Card.lists.columns.Keywords" xml:space="preserve">
+    <value>kolumny, układ, szerokość, columns</value>
+  </data>
+  <data name="Settings.Card.lists.recent.Title" xml:space="preserve">
+    <value>Ostatnie lokalizacje</value>
+  </data>
+  <data name="Settings.Card.lists.recent.Description" xml:space="preserve">
+    <value>Ostatnio otwierane kontenery: {0}.</value>
+  </data>
+  <data name="Settings.Card.lists.recent.Keywords" xml:space="preserve">
+    <value>historia, prywatność, pasek adresu, recent</value>
+  </data>
+  <data name="Settings.Card.export.csvSeparator.Title" xml:space="preserve">
+    <value>Separator CSV</value>
+  </data>
+  <data name="Settings.Card.export.csvSeparator.Description" xml:space="preserve">
+    <value>Znak między kolumnami w eksportowanych plikach CSV.</value>
+  </data>
+  <data name="Settings.Card.export.csvSeparator.Keywords" xml:space="preserve">
+    <value>Excel, średnik, przecinek, delimiter</value>
+  </data>
+  <data name="Settings.Card.export.csvEncoding.Title" xml:space="preserve">
+    <value>Kodowanie CSV</value>
+  </data>
+  <data name="Settings.Card.export.csvEncoding.Description" xml:space="preserve">
+    <value>UTF-8 ze znacznikiem BOM otwiera się poprawnie w Excelu.</value>
+  </data>
+  <data name="Settings.Card.export.csvEncoding.Keywords" xml:space="preserve">
+    <value>UTF-8, BOM, Excel, encoding</value>
+  </data>
+  <data name="Settings.Card.export.mailSeparator.Title" xml:space="preserve">
+    <value>Separator adresów e-mail</value>
+  </data>
+  <data name="Settings.Card.export.mailSeparator.Description" xml:space="preserve">
+    <value>Między adresami w „Kopiuj jako → Adres e-mail” i przy kopiowaniu adresów e-mail członków grupy.</value>
+  </data>
+  <data name="Settings.Card.export.mailSeparator.Keywords" xml:space="preserve">
+    <value>Outlook, Thunderbird, kopiowanie, mail</value>
+  </data>
+  <data name="Settings.Card.changes.confirmationThreshold.Title" xml:space="preserve">
+    <value>Pytaj o potwierdzenie powyżej (obiektów)</value>
+  </data>
+  <data name="Settings.Card.changes.confirmationThreshold.Description" xml:space="preserve">
+    <value>Powyżej tej liczby zmiana otwiera podgląd i prosi o wpisanie liczby. Usuwanie, przenoszenie i resetowanie haseł pytają zawsze.</value>
+  </data>
+  <data name="Settings.Card.changes.confirmationThreshold.Keywords" xml:space="preserve">
+    <value>próg, podgląd, potwierdzenie, threshold</value>
+  </data>
+  <data name="Settings.Card.changes.parallelism.Title" xml:space="preserve">
+    <value>Równoległe operacje zbiorcze</value>
+  </data>
+  <data name="Settings.Card.changes.parallelism.Description" xml:space="preserve">
+    <value>Ile obiektów operacja zbiorcza zmienia jednocześnie na kontrolerze domeny.</value>
+  </data>
+  <data name="Settings.Card.changes.parallelism.Keywords" xml:space="preserve">
+    <value>równoległość, operacje zbiorcze, batch</value>
+  </data>
+  <data name="Settings.Card.messages.fromAddress.Title" xml:space="preserve">
+    <value>Adres nadawcy</value>
+  </data>
+  <data name="Settings.Card.messages.fromAddress.Description" xml:space="preserve">
+    <value>Adres, z którego wysyłane są wiadomości do użytkowników.</value>
+  </data>
+  <data name="Settings.Card.messages.fromAddress.Keywords" xml:space="preserve">
+    <value>From, nadawca, sender</value>
+  </data>
+  <data name="Settings.Card.messages.fromName.Title" xml:space="preserve">
+    <value>Nazwa nadawcy</value>
+  </data>
+  <data name="Settings.Card.messages.fromName.Description" xml:space="preserve">
+    <value>Nazwa widoczna obok adresu nadawcy.</value>
+  </data>
+  <data name="Settings.Card.messages.replyTo.Title" xml:space="preserve">
+    <value>Adres odpowiedzi</value>
+  </data>
+  <data name="Settings.Card.messages.replyTo.Description" xml:space="preserve">
+    <value>Dokąd trafiają odpowiedzi, gdy nie mają trafiać na adres nadawcy.</value>
+  </data>
+  <data name="Settings.Card.messages.replyTo.Keywords" xml:space="preserve">
+    <value>Reply-To, odpowiedzi</value>
+  </data>
+  <data name="Settings.Card.messages.cc.Title" xml:space="preserve">
+    <value>DW każdej wiadomości</value>
+  </data>
+  <data name="Settings.Card.messages.cc.Description" xml:space="preserve">
+    <value>Adres, który dostaje kopię każdej wiadomości, np. helpdesk.</value>
+  </data>
+  <data name="Settings.Card.messages.cc.Keywords" xml:space="preserve">
+    <value>DW, CC, kopia, helpdesk</value>
+  </data>
+  <data name="Settings.Card.messages.testAddress.Title" xml:space="preserve">
+    <value>Mój adres do wiadomości testowych</value>
+  </data>
+  <data name="Settings.Card.messages.testAddress.Description" xml:space="preserve">
+    <value>Dokąd wysyła „Wyślij wiadomość testową do mnie”.</value>
+  </data>
+  <data name="Settings.Card.messages.defaultLanguage.Title" xml:space="preserve">
+    <value>Domyślny język wiadomości</value>
+  </data>
+  <data name="Settings.Card.messages.defaultLanguage.Description" xml:space="preserve">
+    <value>Język dla odbiorców, którzy nie mają ustawionego preferowanego języka.</value>
+  </data>
+  <data name="Settings.Card.messages.defaultLanguage.Keywords" xml:space="preserve">
+    <value>preferredLanguage, angielski, polski, language</value>
+  </data>
+  <data name="Settings.Card.messages.messagesPerMinute.Title" xml:space="preserve">
+    <value>Wiadomości na minutę</value>
+  </data>
+  <data name="Settings.Card.messages.messagesPerMinute.Description" xml:space="preserve">
+    <value>Tempo wysyłki; serwer poczty może je dodatkowo ograniczać.</value>
+  </data>
+  <data name="Settings.Card.messages.messagesPerMinute.Keywords" xml:space="preserve">
+    <value>limit, tempo, rate limit</value>
+  </data>
+  <data name="Settings.Card.messages.recipientsPerDay.Title" xml:space="preserve">
+    <value>Odbiorców na dobę</value>
+  </data>
+  <data name="Settings.Card.messages.recipientsPerDay.Description" xml:space="preserve">
+    <value>Najwięcej odbiorców, do których ten komputer wysyła w ciągu doby.</value>
+  </data>
+  <data name="Settings.Card.messages.recipientsPerDay.Keywords" xml:space="preserve">
+    <value>limit, budżet, dzienny, daily</value>
+  </data>
+  <data name="Settings.Card.messages.confirmationThreshold.Title" xml:space="preserve">
+    <value>Potwierdzenie wpisaniem liczby powyżej (wiadomości)</value>
+  </data>
+  <data name="Settings.Card.messages.confirmationThreshold.Description" xml:space="preserve">
+    <value>Powyżej tej liczby wysyłka prosi o wpisanie liczby.</value>
+  </data>
+  <data name="Settings.Card.messages.confirmationThreshold.Keywords" xml:space="preserve">
+    <value>próg, threshold</value>
+  </data>
+  <data name="Settings.Card.messages.allowedLinkDomains.Title" xml:space="preserve">
+    <value>Dozwolone domeny łączy</value>
+  </data>
+  <data name="Settings.Card.messages.allowedLinkDomains.Description" xml:space="preserve">
+    <value>Łącza w wiadomościach mogą prowadzić tylko do tych domen, jedna w wierszu.</value>
+  </data>
+  <data name="Settings.Card.messages.allowedLinkDomains.Keywords" xml:space="preserve">
+    <value>URL, linki, łącza, phishing</value>
+  </data>
+  <data name="Settings.Card.messages.transport.Title" xml:space="preserve">
+    <value>Sposób wysyłki</value>
+  </data>
+  <data name="Settings.Card.messages.transport.Description" xml:space="preserve">
+    <value>Automatycznie, przez AdMng Watchdog, przez Outlooka na tym komputerze albo bezpośrednio przez SMTP.</value>
+  </data>
+  <data name="Settings.Card.messages.transport.Keywords" xml:space="preserve">
+    <value>Outlook, SMTP, Watchdog, transport</value>
+  </data>
+  <data name="Settings.Card.messages.outlookAccount.Title" xml:space="preserve">
+    <value>Konto Outlooka</value>
+  </data>
+  <data name="Settings.Card.messages.outlookAccount.Description" xml:space="preserve">
+    <value>Konto profilu Outlooka, z którego wysyłane są wiadomości; puste: konto domyślne profilu.</value>
+  </data>
+  <data name="Settings.Card.messages.outlookAccount.Keywords" xml:space="preserve">
+    <value>profil, skrzynka, Outlook account</value>
+  </data>
+  <data name="Settings.Card.messages.outlookOnBehalf.Title" xml:space="preserve">
+    <value>W imieniu nadawcy</value>
+  </data>
+  <data name="Settings.Card.messages.outlookOnBehalf.Description" xml:space="preserve">
+    <value>Outlook wysyła w imieniu adresu nadawcy.</value>
+  </data>
+  <data name="Settings.Card.messages.outlookOnBehalf.Keywords" xml:space="preserve">
+    <value>SentOnBehalfOfName, w imieniu, on behalf</value>
+  </data>
+  <data name="Settings.Card.messages.smtpHost.Title" xml:space="preserve">
+    <value>Serwer SMTP</value>
+  </data>
+  <data name="Settings.Card.messages.smtpHost.Description" xml:space="preserve">
+    <value>Serwer wysyłki bezpośredniej, bez Outlooka.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpHost.Keywords" xml:space="preserve">
+    <value>SMTP, relay, host, serwer poczty</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPort.Title" xml:space="preserve">
+    <value>Port SMTP</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPort.Description" xml:space="preserve">
+    <value>Zwykle 587 ze STARTTLS albo 465 z TLS od początku.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPort.Keywords" xml:space="preserve">
+    <value>SMTP, 587, 465</value>
+  </data>
+  <data name="Settings.Card.messages.smtpTls.Title" xml:space="preserve">
+    <value>Szyfrowanie (TLS)</value>
+  </data>
+  <data name="Settings.Card.messages.smtpTls.Description" xml:space="preserve">
+    <value>Wymagany STARTTLS chroni wiadomości w drodze do serwera.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpTls.Keywords" xml:space="preserve">
+    <value>TLS, STARTTLS, SSL, szyfrowanie</value>
+  </data>
+  <data name="Settings.Card.messages.smtpInsecureConfirmed.Title" xml:space="preserve">
+    <value>Potwierdzona wysyłka bez szyfrowania</value>
+  </data>
+  <data name="Settings.Card.messages.smtpInsecureConfirmed.Description" xml:space="preserve">
+    <value>Potwierdzana na tym komputerze dla trybu, który może wysyłać bez TLS.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpInsecureConfirmed.Keywords" xml:space="preserve">
+    <value>TLS, bez szyfrowania, insecure</value>
+  </data>
+  <data name="Settings.Card.messages.smtpCertificate.Title" xml:space="preserve">
+    <value>Certyfikat serwera</value>
+  </data>
+  <data name="Settings.Card.messages.smtpCertificate.Description" xml:space="preserve">
+    <value>Zaufanie systemu albo jeden przypięty certyfikat.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpCertificate.Keywords" xml:space="preserve">
+    <value>TLS, certyfikat, przypięcie, certificate</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPin.Title" xml:space="preserve">
+    <value>Przypięty certyfikat SMTP (SHA-256)</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPin.Description" xml:space="preserve">
+    <value>Odcisk jedynego certyfikatu, który serwer może przedstawić.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPin.Keywords" xml:space="preserve">
+    <value>SHA-256, odcisk, pin</value>
+  </data>
+  <data name="Settings.Card.messages.smtpAuthentication.Title" xml:space="preserve">
+    <value>Uwierzytelnianie SMTP</value>
+  </data>
+  <data name="Settings.Card.messages.smtpAuthentication.Description" xml:space="preserve">
+    <value>Brak, Twoje konto Windows albo nazwa użytkownika z hasłem, które nigdy nie jest zapisywane.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpAuthentication.Keywords" xml:space="preserve">
+    <value>SMTP AUTH, logowanie, hasło, authentication</value>
+  </data>
+  <data name="Settings.Card.messages.smtpUserName.Title" xml:space="preserve">
+    <value>Nazwa użytkownika SMTP</value>
+  </data>
+  <data name="Settings.Card.messages.smtpUserName.Description" xml:space="preserve">
+    <value>Konto, którym program loguje się do serwera; hasło jest pytane i trzymane tylko w pamięci.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpUserName.Keywords" xml:space="preserve">
+    <value>login, konto, user name</value>
+  </data>
+  <data name="Settings.Card.messages.smtpLocalDomain.Title" xml:space="preserve">
+    <value>Domena EHLO</value>
+  </data>
+  <data name="Settings.Card.messages.smtpLocalDomain.Description" xml:space="preserve">
+    <value>Nazwa, którą program przedstawia się serwerowi; puste: nazwa komputera.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpLocalDomain.Keywords" xml:space="preserve">
+    <value>EHLO, HELO, SMTP</value>
+  </data>
+  <data name="Settings.Card.messages.salutations.Title" xml:space="preserve">
+    <value>Zwroty grzecznościowe</value>
+  </data>
+  <data name="Settings.Card.messages.salutations.Description" xml:space="preserve">
+    <value>Tytuły, płeć i powitanie w wiadomościach, z wybranych atrybutów katalogu.</value>
+  </data>
+  <data name="Settings.Card.messages.salutations.Keywords" xml:space="preserve">
+    <value>powitanie, Szanowna, Szanowny, płeć, tytuł, salutation</value>
+  </data>
+  <data name="Settings.Card.messages.renderedPreview.Title" xml:space="preserve">
+    <value>Podgląd sformatowany</value>
+  </data>
+  <data name="Settings.Card.messages.renderedPreview.Description" xml:space="preserve">
+    <value>Pokazuje wiadomości HTML tak, jak będą wyglądać (wbudowana przeglądarka). Wyłączony pokazuje tylko źródło HTML.</value>
+  </data>
+  <data name="Settings.Card.messages.renderedPreview.Keywords" xml:space="preserve">
+    <value>HTML, WebView2, preview</value>
+  </data>
+  <data name="Settings.Card.messages.timeZone.Title" xml:space="preserve">
+    <value>Strefa czasowa dat</value>
+  </data>
+  <data name="Settings.Card.messages.timeZone.Description" xml:space="preserve">
+    <value>Daty w wiadomościach i w Korespondencji („hasło wygasa …”) są zapisywane w tej strefie.</value>
+  </data>
+  <data name="Settings.Card.messages.timeZone.Keywords" xml:space="preserve">
+    <value>strefa czasowa, UTC, Warszawa, time zone</value>
+  </data>
+  <data name="Settings.Card.correspondence.threshold.Title" xml:space="preserve">
+    <value>Pytaj o potwierdzenie powyżej (wiadomości)</value>
+  </data>
+  <data name="Settings.Card.correspondence.threshold.Description" xml:space="preserve">
+    <value>Powyżej tej liczby wysyłka prosi o wpisanie liczby.</value>
+  </data>
+  <data name="Settings.Card.correspondence.threshold.Keywords" xml:space="preserve">
+    <value>Outlook, próg, threshold</value>
+  </data>
+  <data name="Settings.Card.correspondence.journal.Title" xml:space="preserve">
+    <value>Przechowuj dziennik „już wysłane” (dni)</value>
+  </data>
+  <data name="Settings.Card.correspondence.journal.Description" xml:space="preserve">
+    <value>Jak długo dziennik pamięta, kto dostał wiadomość. Krótszy czas szybciej zapomina.</value>
+  </data>
+  <data name="Settings.Card.correspondence.journal.Keywords" xml:space="preserve">
+    <value>dziennik, retencja, historia, journal</value>
+  </data>
+  <data name="Settings.Card.correspondence.downloads.Title" xml:space="preserve">
+    <value>Plik z Pobranych</value>
+  </data>
+  <data name="Settings.Card.correspondence.downloads.Description" xml:space="preserve">
+    <value>„Wczytaj CSV z Pobranych” czyta najnowszy plik pasujący do tego wzorca.</value>
+  </data>
+  <data name="Settings.Card.correspondence.downloads.Keywords" xml:space="preserve">
+    <value>CSV, wzorzec, Pobrane, Downloads</value>
+  </data>
+  <data name="Settings.Card.cards.attribute.Title" xml:space="preserve">
+    <value>Atrybut karty</value>
+  </data>
+  <data name="Settings.Card.cards.attribute.Description" xml:space="preserve">
+    <value>Atrybut, który zapisuje Przypisz karty i który zawsze przeszukuje wyszukiwanie właściciela karty.</value>
+  </data>
+  <data name="Settings.Card.cards.attribute.Keywords" xml:space="preserve">
+    <value>RFID, serialNumber, CSN, attribute</value>
+  </data>
+  <data name="Settings.Card.cards.lookupAttributes.Title" xml:space="preserve">
+    <value>Szukaj także w</value>
+  </data>
+  <data name="Settings.Card.cards.lookupAttributes.Description" xml:space="preserve">
+    <value>Najwyżej dwa dodatkowe atrybuty przeszukiwane przy wyszukiwaniu właściciela karty.</value>
+  </data>
+  <data name="Settings.Card.cards.lookupAttributes.Keywords" xml:space="preserve">
+    <value>wyszukiwanie, RFID, lookup</value>
+  </data>
+  <data name="Settings.Card.cards.format.Title" xml:space="preserve">
+    <value>Format czytnika</value>
+  </data>
+  <data name="Settings.Card.cards.format.Description" xml:space="preserve">
+    <value>Co wysyła czytnik i jak numer jest zapisywany. Zmieniasz go tam, gdzie jest czytnik: w wyszukiwaniu właściciela karty (⚙) albo w Przypisz karty (Ustawienia…).</value>
+  </data>
+  <data name="Settings.Card.cards.format.Keywords" xml:space="preserve">
+    <value>hex, dziesiętnie, kolejność bajtów, czytnik, format</value>
+  </data>
+  <data name="Settings.Card.cards.showPhotos.Title" xml:space="preserve">
+    <value>Pokazuj zdjęcia</value>
+  </data>
+  <data name="Settings.Card.cards.showPhotos.Description" xml:space="preserve">
+    <value>Wyszukiwanie właściciela karty pokazuje zdjęcie osoby z katalogu; nigdy nie jest zapisywane.</value>
+  </data>
+  <data name="Settings.Card.cards.showPhotos.Keywords" xml:space="preserve">
+    <value>thumbnailPhoto, zdjęcie, photo</value>
+  </data>
+  <data name="Settings.Card.cards.sounds.Title" xml:space="preserve">
+    <value>Dźwięki</value>
+  </data>
+  <data name="Settings.Card.cards.sounds.Description" xml:space="preserve">
+    <value>Dźwięki programu przy odczycie karty. Czytnik piszczy przy każdym odczycie – piknięcie bez dźwięku programu oznacza, że skan trafił gdzie indziej.</value>
+  </data>
+  <data name="Settings.Card.cards.sounds.Keywords" xml:space="preserve">
+    <value>dźwięk, sygnał, piknięcie, sounds</value>
+  </data>
+  <data name="Settings.Card.computers.remoteTimeout.Title" xml:space="preserve">
+    <value>Limit czasu zdalnych akcji (sekundy)</value>
+  </data>
+  <data name="Settings.Card.computers.remoteTimeout.Description" xml:space="preserve">
+    <value>Ile sekund komputer może odpowiadać na zdalną akcję przez WinRM.</value>
+  </data>
+  <data name="Settings.Card.computers.remoteTimeout.Keywords" xml:space="preserve">
+    <value>WinRM, timeout, CIM</value>
+  </data>
+  <data name="Settings.Card.computers.remoteHttps.Title" xml:space="preserve">
+    <value>Używaj HTTPS do zdalnych akcji</value>
+  </data>
+  <data name="Settings.Card.computers.remoteHttps.Description" xml:space="preserve">
+    <value>HTTPS (5986) zamiast HTTP z szyfrowaniem Kerberos (5985).</value>
+  </data>
+  <data name="Settings.Card.computers.remoteHttps.Keywords" xml:space="preserve">
+    <value>WinRM, HTTPS, 5986, Kerberos</value>
+  </data>
+  <data name="Settings.Card.computers.remotePort.Title" xml:space="preserve">
+    <value>Port WinRM</value>
+  </data>
+  <data name="Settings.Card.computers.remotePort.Description" xml:space="preserve">
+    <value>Puste: 5985 dla HTTP albo 5986 dla HTTPS.</value>
+  </data>
+  <data name="Settings.Card.computers.remotePort.Keywords" xml:space="preserve">
+    <value>WinRM, port</value>
+  </data>
+  <data name="Settings.Card.computers.refreshUserPolicy.Title" xml:space="preserve">
+    <value>Odświeżaj też zasady użytkowników</value>
+  </data>
+  <data name="Settings.Card.computers.refreshUserPolicy.Description" xml:space="preserve">
+    <value>„Odśwież zasady grupy” odświeża też zasady zalogowanych użytkowników (zadanie zaplanowane).</value>
+  </data>
+  <data name="Settings.Card.computers.refreshUserPolicy.Keywords" xml:space="preserve">
+    <value>gpupdate, zasady grupy, Group Policy</value>
+  </data>
+  <data name="Settings.Card.computers.restartDelay.Title" xml:space="preserve">
+    <value>Domyślne opóźnienie ponownego uruchomienia (minuty)</value>
+  </data>
+  <data name="Settings.Card.computers.restartDelay.Description" xml:space="preserve">
+    <value>Ile czasu mają użytkownicy, zanim komputer uruchomi się ponownie.</value>
+  </data>
+  <data name="Settings.Card.computers.restartDelay.Keywords" xml:space="preserve">
+    <value>restart, ponowne uruchomienie, opóźnienie</value>
+  </data>
+  <data name="Settings.Card.computers.restartMessage.Title" xml:space="preserve">
+    <value>Domyślny komunikat o ponownym uruchomieniu</value>
+  </data>
+  <data name="Settings.Card.computers.restartMessage.Description" xml:space="preserve">
+    <value>Co widzą użytkownicy przed ponownym uruchomieniem; puste: wbudowany tekst w języku interfejsu.</value>
+  </data>
+  <data name="Settings.Card.computers.restartMessage.Keywords" xml:space="preserve">
+    <value>restart, komunikat, message</value>
+  </data>
+  <data name="Settings.Card.computers.endingSoonDays.Title" xml:space="preserve">
+    <value>Ostrzegaj przed końcem wsparcia (dni naprzód)</value>
+  </data>
+  <data name="Settings.Card.computers.endingSoonDays.Description" xml:space="preserve">
+    <value>Przegląd komputerów oznacza wydania Windows, których wsparcie kończy się w ciągu tylu dni (ustawiane także w przeglądzie).</value>
+  </data>
+  <data name="Settings.Card.computers.endingSoonDays.Keywords" xml:space="preserve">
+    <value>koniec wsparcia, wydanie Windows, przegląd, end of support</value>
+  </data>
+  <data name="Settings.Card.computers.releaseOverrides.Title" xml:space="preserve">
+    <value>Własne daty końca wsparcia</value>
+  </data>
+  <data name="Settings.Card.computers.releaseOverrides.Description" xml:space="preserve">
+    <value>Daty, które mają pierwszeństwo przed wbudowanym katalogiem, np. dla zakupionych rozszerzonych aktualizacji zabezpieczeń.</value>
+  </data>
+  <data name="Settings.Card.computers.releaseOverrides.Keywords" xml:space="preserve">
+    <value>ESU, koniec wsparcia, katalog</value>
+  </data>
+  <data name="Settings.Card.computers.placementRules.Title" xml:space="preserve">
+    <value>Oczekiwane kontenery</value>
+  </data>
+  <data name="Settings.Card.computers.placementRules.Description" xml:space="preserve">
+    <value>Gdzie powinny być stacje robocze i serwery; raport „Komputery w niewłaściwych OU” pokazuje pozostałe.</value>
+  </data>
+  <data name="Settings.Card.computers.placementRules.Keywords" xml:space="preserve">
+    <value>OU, rozmieszczenie, raport, placement</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.showInTree.Title" xml:space="preserve">
+    <value>Zasady grupy w drzewie</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.showInTree.Description" xml:space="preserve">
+    <value>Węzły zasad grupy pod domeną (także w menu Widok).</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.showInTree.Keywords" xml:space="preserve">
+    <value>GPO, drzewo</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.backupBeforeDelete.Title" xml:space="preserve">
+    <value>Kopia przed usunięciem</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.backupBeforeDelete.Description" xml:space="preserve">
+    <value>Usunięcie obiektu zasad grupy najpierw tworzy jego kopię.</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.backupBeforeDelete.Keywords" xml:space="preserve">
+    <value>GPO, kopia zapasowa, backup</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.comment.Title" xml:space="preserve">
+    <value>Komentarz kopii</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.comment.Description" xml:space="preserve">
+    <value>Proponowany dla każdej nowej kopii; {0} to data.</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.comment.Keywords" xml:space="preserve">
+    <value>GPO, kopia, szablon</value>
+  </data>
+  <data name="Settings.Card.pki.showInTree.Title" xml:space="preserve">
+    <value>Usługi kluczy publicznych w drzewie</value>
+  </data>
+  <data name="Settings.Card.pki.showInTree.Description" xml:space="preserve">
+    <value>Węzeł usług kluczy publicznych pod domeną (także w menu Widok).</value>
+  </data>
+  <data name="Settings.Card.pki.showInTree.Keywords" xml:space="preserve">
+    <value>PKI, AD CS, certyfikaty</value>
+  </data>
+  <data name="Settings.Card.pki.certificateExpiry.Title" xml:space="preserve">
+    <value>Próg ostrzeżenia o wygasaniu certyfikatów (dni)</value>
+  </data>
+  <data name="Settings.Card.pki.certificateExpiry.Description" xml:space="preserve">
+    <value>Oznaczane są certyfikaty LDAPS kontrolerów domeny, agentów odzyskiwania kluczy i opublikowane, które wygasają w ciągu tylu dni.</value>
+  </data>
+  <data name="Settings.Card.pki.certificateExpiry.Keywords" xml:space="preserve">
+    <value>PKI, LDAPS, wygasanie, expiry</value>
+  </data>
+  <data name="Settings.Card.pki.caCertificateExpiry.Title" xml:space="preserve">
+    <value>Próg ostrzeżenia o wygasaniu certyfikatów urzędów (dni)</value>
+  </data>
+  <data name="Settings.Card.pki.caCertificateExpiry.Description" xml:space="preserve">
+    <value>Oznaczane są certyfikaty urzędów certyfikacji, które wygasają w ciągu tylu dni; odnowienie urzędu trzeba zaplanować.</value>
+  </data>
+  <data name="Settings.Card.pki.caCertificateExpiry.Keywords" xml:space="preserve">
+    <value>PKI, CA, urząd, wygasanie, expiry</value>
+  </data>
+  <data name="Settings.Card.watchdog.address.Title" xml:space="preserve">
+    <value>Adres usługi</value>
+  </data>
+  <data name="Settings.Card.watchdog.address.Description" xml:space="preserve">
+    <value>Zmieniany w karcie Watchdog, która sprawdza certyfikat usługi.</value>
+  </data>
+  <data name="Settings.Card.watchdog.address.Keywords" xml:space="preserve">
+    <value>URL, HTTPS, serwer, address</value>
+  </data>
+  <data name="Settings.Card.watchdog.pin.Title" xml:space="preserve">
+    <value>Przypięty certyfikat</value>
+  </data>
+  <data name="Settings.Card.watchdog.pin.Description" xml:space="preserve">
+    <value>Certyfikat usługi Watchdog, któremu ufa ten komputer. Usuń przypięcie, aby potwierdzić go ponownie przy następnym połączeniu.</value>
+  </data>
+  <data name="Settings.Card.watchdog.pin.Keywords" xml:space="preserve">
+    <value>SHA-256, odcisk, TLS</value>
+  </data>
+  <data name="Settings.Card.data.views.Title" xml:space="preserve">
+    <value>Zapisane widoki i przypięte kontenery</value>
+  </data>
+  <data name="Settings.Card.data.views.Description" xml:space="preserve">
+    <value>Zapisane widoki: {0} · przypięte kontenery: {1}. Import i eksport w menu Widok.</value>
+  </data>
+  <data name="Settings.Card.data.views.Keywords" xml:space="preserve">
+    <value>widoki, przypięte, import, eksport</value>
+  </data>
+  <data name="Settings.Card.data.filters.Title" xml:space="preserve">
+    <value>Zapisane filtry</value>
+  </data>
+  <data name="Settings.Card.data.filters.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w oknie Zapisane filtry.</value>
+  </data>
+  <data name="Settings.Card.data.filters.Keywords" xml:space="preserve">
+    <value>filtry, LDAP</value>
+  </data>
+  <data name="Settings.Card.data.checkSets.Title" xml:space="preserve">
+    <value>Zestawy kontroli przeglądu kont</value>
+  </data>
+  <data name="Settings.Card.data.checkSets.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w przeglądzie kont.</value>
+  </data>
+  <data name="Settings.Card.data.checkSets.Keywords" xml:space="preserve">
+    <value>przegląd kont, kontrole</value>
+  </data>
+  <data name="Settings.Card.data.privileges.Title" xml:space="preserve">
+    <value>Oznaczenia i reguły uprawnień</value>
+  </data>
+  <data name="Settings.Card.data.privileges.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w przeglądzie kont, karta Uprawnienia.</value>
+  </data>
+  <data name="Settings.Card.data.privileges.Keywords" xml:space="preserve">
+    <value>uprawnienia, oznaczenia, privileges</value>
+  </data>
+  <data name="Settings.Card.data.namingProfiles.Title" xml:space="preserve">
+    <value>Profile nazewnictwa</value>
+  </data>
+  <data name="Settings.Card.data.namingProfiles.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w oknie Zakładanie wielu kont.</value>
+  </data>
+  <data name="Settings.Card.data.namingProfiles.Keywords" xml:space="preserve">
+    <value>zakładanie kont, nazewnictwo, bulk create</value>
+  </data>
+  <data name="Settings.Card.data.eventQueries.Title" xml:space="preserve">
+    <value>Zapisane zapytania dzienników zdarzeń</value>
+  </data>
+  <data name="Settings.Card.data.eventQueries.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w dziennikach zdarzeń.</value>
+  </data>
+  <data name="Settings.Card.data.eventQueries.Keywords" xml:space="preserve">
+    <value>dzienniki zdarzeń, zapytania, event logs</value>
+  </data>
+  <data name="Settings.Card.data.watchdogFilters.Title" xml:space="preserve">
+    <value>Filtry Watchdog</value>
+  </data>
+  <data name="Settings.Card.data.watchdogFilters.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w karcie Watchdog.</value>
+  </data>
+  <data name="Settings.Card.data.watchdogFilters.Keywords" xml:space="preserve">
+    <value>Watchdog, filtry</value>
+  </data>
+  <data name="Settings.Card.data.messageTemplates.Title" xml:space="preserve">
+    <value>Szablony wiadomości</value>
+  </data>
+  <data name="Settings.Card.data.messageTemplates.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w wiadomościach do użytkowników.</value>
+  </data>
+  <data name="Settings.Card.data.messageTemplates.Keywords" xml:space="preserve">
+    <value>szablony, e-mail, templates</value>
+  </data>
+  <data name="Settings.Card.data.correspondenceTemplates.Title" xml:space="preserve">
+    <value>Szablony Korespondencji</value>
+  </data>
+  <data name="Settings.Card.data.correspondenceTemplates.Description" xml:space="preserve">
+    <value>Zapisane: {0}. Zarządzasz nimi w Korespondencji (Outlook).</value>
+  </data>
+  <data name="Settings.Card.data.correspondenceTemplates.Keywords" xml:space="preserve">
+    <value>Outlook, szablony, templates</value>
+  </data>
+  <data name="Settings.Card.data.reset.Title" xml:space="preserve">
+    <value>Przywróć wszystkie domyślne</value>
+  </data>
+  <data name="Settings.Card.data.reset.Description" xml:space="preserve">
+    <value>Preferencje wracają do wartości domyślnych. Zapisane elementy i zaufane certyfikaty zostają.</value>
+  </data>
+  <data name="Settings.Card.data.reset.Keywords" xml:space="preserve">
+    <value>reset, ustawienia fabryczne, defaults</value>
+  </data>
+  <data name="Settings.On" xml:space="preserve">
+    <value>Włączone</value>
+  </data>
+  <data name="Settings.Off" xml:space="preserve">
+    <value>Wyłączone</value>
+  </data>
+  <data name="Settings.ExportSection" xml:space="preserve">
+    <value>Eksport i kopiowanie</value>
+  </data>
+  <data name="Settings.PreviewAndDatesSection" xml:space="preserve">
+    <value>Podgląd i daty</value>
+  </data>
+  <data name="Settings.CsvSeparatorAutomaticShort" xml:space="preserve">
+    <value>Jak w Windows</value>
+  </data>
+  <data name="Settings.TooLong" xml:space="preserve">
+    <value>{0}: najwyżej {1} znaków.</value>
+  </data>
+  <data name="Settings.DownloadsPatternInvalid" xml:space="preserve">
+    <value>{0}: wzorzec nazwy pliku bez folderu, np. *kontakty*.csv.</value>
+  </data>
+  <data name="Settings.StartLocationPinnedItem" xml:space="preserve">
+    <value>Przypięty kontener: {0}</value>
+  </data>
+  <data name="Settings.StartupNote" xml:space="preserve">
+    <value>Przytrzymaj Shift podczas uruchamiania, aby zobaczyć okno połączenia. Od razu łączy się tylko pierwsze okno; nowe okno i Rozłącz zawsze pokazują okno połączenia.</value>
+  </data>
+  <data name="Settings.RestartNote" xml:space="preserve">
+    <value>Zmiana zadziała po ponownym uruchomieniu programu.</value>
+  </data>
+  <data name="Settings.ClearColumns" xml:space="preserve">
+    <value>Przywróć domyślne kolumny</value>
+  </data>
+  <data name="Settings.Marks.Custom" xml:space="preserve">
+    <value>Własne</value>
+  </data>
+  <data name="Settings.Marks.DefaultValue" xml:space="preserve">
+    <value>Domyślnie: {0}</value>
+  </data>
+  <data name="Settings.Marks.NotSet" xml:space="preserve">
+    <value>Nie ustawiono</value>
+  </data>
+  <data name="Settings.Marks.Restore" xml:space="preserve">
+    <value>Przywróć domyślne</value>
+  </data>
+  <data name="Settings.Marks.RestoreValue" xml:space="preserve">
+    <value>Przywróć domyślne ({0})</value>
+  </data>
+  <data name="Settings.Marks.RestoreName" xml:space="preserve">
+    <value>Przywróć domyślne: {0}</value>
+  </data>
+  <data name="Settings.Unsaved.Count" xml:space="preserve">
+    <value>Niezapisane zmiany: {0}</value>
+  </data>
+  <data name="Settings.Unsaved.Discard" xml:space="preserve">
+    <value>Odrzucić niezapisane zmiany ({0})?</value>
+  </data>
+  <data name="Settings.Unsaved.CategoryName" xml:space="preserve">
+    <value>{0}, niezapisane zmiany: {1}</value>
+  </data>
+  <data name="Settings.Unsaved.CategoryInvalid" xml:space="preserve">
+    <value>{0}, zawiera niepoprawną wartość</value>
+  </data>
+  <data name="Settings.Unsaved.ShowError" xml:space="preserve">
+    <value>Pokaż</value>
+  </data>
+  <data name="Settings.Reset.Category" xml:space="preserve">
+    <value>Przywróć domyślne w tej kategorii</value>
+  </data>
+  <data name="Settings.Reset.AllButton" xml:space="preserve">
+    <value>Przywróć wszystkie domyślne…</value>
+  </data>
+  <data name="Settings.Reset.AlsoConfiguration" xml:space="preserve">
+    <value>Także konfigurację: nadawcę i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia</value>
+  </data>
+  <data name="Settings.Reset.AllTitle" xml:space="preserve">
+    <value>Przywrócić wszystkie ustawienia domyślne?</value>
+  </data>
+  <data name="Settings.Reset.AllPreferences" xml:space="preserve">
+    <value>Twoje preferencje wrócą do wartości domyślnych po kliknięciu Zapisz. Konfiguracja, zapisane elementy i zaufane certyfikaty zostają.</value>
+  </data>
+  <data name="Settings.Reset.AllWithConfiguration" xml:space="preserve">
+    <value>Twoje preferencje i konfiguracja – nadawca i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia – wrócą do wartości domyślnych po kliknięciu Zapisz. Zapisane elementy i zaufane certyfikaty zostają.</value>
+  </data>
+  <data name="Settings.Search.Placeholder" xml:space="preserve">
+    <value>Szukaj w ustawieniach (Ctrl+F)</value>
+  </data>
+  <data name="Settings.Search.Results" xml:space="preserve">
+    <value>Wyniki dla „{0}”: {1}</value>
+  </data>
+  <data name="Settings.Search.NoResults" xml:space="preserve">
+    <value>Żadne ustawienie nie pasuje do „{0}”.</value>
+  </data>
+  <data name="Settings.Search.Clear" xml:space="preserve">
+    <value>Wyczyść wyszukiwanie</value>
+  </data>
+  <data name="Settings.Startup.ShowConnectWindow" xml:space="preserve">
+    <value>Pokaż okno połączenia</value>
+  </data>
+  <data name="Settings.Startup.ConnectWithLastProfile" xml:space="preserve">
+    <value>Od razu połącz (ostatnie połączenie)</value>
+  </data>
+  <data name="Settings.NotificationDuration.Normal" xml:space="preserve">
+    <value>Standardowo (5–12 s)</value>
+  </data>
+  <data name="Settings.NotificationDuration.Longer" xml:space="preserve">
+    <value>Dłużej (10–24 s)</value>
+  </data>
+  <data name="Settings.NotificationDuration.UntilClosed" xml:space="preserve">
+    <value>Aż je zamknę</value>
+  </data>
+  <data name="Settings.StartLocation.Domain" xml:space="preserve">
+    <value>Domenę</value>
+  </data>
+  <data name="Settings.StartLocation.LastContainer" xml:space="preserve">
+    <value>Ostatni kontener tej domeny</value>
+  </data>
+  <data name="Settings.StartLocation.Pinned" xml:space="preserve">
+    <value>Przypięty kontener</value>
+  </data>
+  <data name="Settings.CsvSeparator.Automatic" xml:space="preserve">
+    <value>Jak w ustawieniach regionalnych Windows ({0})</value>
+  </data>
+  <data name="Settings.CsvSeparator.Semicolon" xml:space="preserve">
+    <value>Średnik (;)</value>
+  </data>
+  <data name="Settings.CsvSeparator.Comma" xml:space="preserve">
+    <value>Przecinek (,)</value>
+  </data>
+  <data name="Settings.CsvSeparator.Tab" xml:space="preserve">
+    <value>Tabulator</value>
+  </data>
+  <data name="Settings.CsvEncoding.Utf8Bom" xml:space="preserve">
+    <value>UTF-8 z BOM (Excel)</value>
+  </data>
+  <data name="Settings.CsvEncoding.Utf8" xml:space="preserve">
+    <value>UTF-8 bez BOM</value>
+  </data>
+  <data name="Settings.MailSeparator.Semicolon" xml:space="preserve">
+    <value>Średnik (Outlook)</value>
+  </data>
+  <data name="Settings.MailSeparator.Comma" xml:space="preserve">
+    <value>Przecinek</value>
+  </data>
+  <data name="Settings.MailSeparator.NewLine" xml:space="preserve">
+    <value>Jeden w wierszu</value>
+  </data>
 </root>

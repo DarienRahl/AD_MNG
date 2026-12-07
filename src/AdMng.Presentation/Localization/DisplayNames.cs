@@ -58,6 +58,24 @@ public static partial class DisplayNames
 
     public static string MotionKey(MotionPreference motion) => $"Motion.{motion}";
 
+    /// <summary>"Settings.Startup.ShowConnectWindow": a choice of <em>When the program starts</em> (N1).</summary>
+    public static string StartupKey(StartupChoice choice) => $"Settings.Startup.{choice}";
+
+    /// <summary>"Settings.NotificationDuration.Longer": a choice of <em>Notifications</em> (N2).</summary>
+    public static string NotificationDurationKey(NotificationDurationChoice choice) => $"Settings.NotificationDuration.{choice}";
+
+    /// <summary>"Settings.StartLocation.Domain": a choice of <em>Open after connecting</em> (N7).</summary>
+    public static string StartLocationKey(StartLocationChoice choice) => $"Settings.StartLocation.{choice}";
+
+    /// <summary>"Settings.CsvSeparator.Tab": a choice of <em>CSV separator</em> (N8; Automatic takes the regional separator as {0}).</summary>
+    public static string CsvSeparatorKey(CsvSeparatorChoice choice) => $"Settings.CsvSeparator.{choice}";
+
+    /// <summary>"Settings.CsvEncoding.Utf8Bom": a choice of <em>CSV encoding</em> (N9).</summary>
+    public static string CsvEncodingKey(CsvEncodingChoice choice) => $"Settings.CsvEncoding.{choice}";
+
+    /// <summary>"Settings.MailSeparator.Semicolon": a choice of <em>E-mail address separator</em> (N10).</summary>
+    public static string MailSeparatorKey(MailSeparatorChoice choice) => $"Settings.MailSeparator.{choice}";
+
     /// <summary>"Connections.Color.Blue": the name of a connection colour (connect dialog, badge tool tip).</summary>
     public static string ConnectionColorKey(Connections.ConnectionColor color) => $"Connections.Color.{color}";
 

@@ -26909,4 +26909,976 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>{0} – {1}</value>
   </data>
   <!-- Card owner lookup: end -->
+  <data name="Settings.Category.general" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings.Category.general.Description" xml:space="preserve">
+    <value>What the program does when it starts, how it tells you things and how it looks.</value>
+  </data>
+  <data name="Settings.Category.connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Settings.Category.connections.Description" xml:space="preserve">
+    <value>Saved connections, what opens after connecting and how long the program waits for a domain controller.</value>
+  </data>
+  <data name="Settings.Category.lists" xml:space="preserve">
+    <value>Lists and export</value>
+  </data>
+  <data name="Settings.Category.lists.Description" xml:space="preserve">
+    <value>How object lists read and show the directory, and how they are exported and copied.</value>
+  </data>
+  <data name="Settings.Category.changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="Settings.Category.changes.Description" xml:space="preserve">
+    <value>When the program asks before it writes, and how much it writes at once.</value>
+  </data>
+  <data name="Settings.Category.messages" xml:space="preserve">
+    <value>E-mail messages</value>
+  </data>
+  <data name="Settings.Category.messages.Description" xml:space="preserve">
+    <value>Who sends messages to users, how, and with which limits.</value>
+  </data>
+  <data name="Settings.Category.correspondence" xml:space="preserve">
+    <value>Correspondence (Outlook)</value>
+  </data>
+  <data name="Settings.Category.correspondence.Description" xml:space="preserve">
+    <value>Policies of Correspondence. The message options are set in its window.</value>
+  </data>
+  <data name="Settings.Category.cards" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="Settings.Category.cards.Description" xml:space="preserve">
+    <value>The card reader and card numbers – used to assign cards and to find their owners.</value>
+  </data>
+  <data name="Settings.Category.computers" xml:space="preserve">
+    <value>Computers</value>
+  </data>
+  <data name="Settings.Category.computers.Description" xml:space="preserve">
+    <value>Remote actions, restarts and the computer reports.</value>
+  </data>
+  <data name="Settings.Category.groupPolicy" xml:space="preserve">
+    <value>Group Policy and certificates</value>
+  </data>
+  <data name="Settings.Category.groupPolicy.Description" xml:space="preserve">
+    <value>Group Policy and public key services in the tree, backups and expiry warnings.</value>
+  </data>
+  <data name="Settings.Category.watchdog" xml:space="preserve">
+    <value>Watchdog</value>
+  </data>
+  <data name="Settings.Category.watchdog.Description" xml:space="preserve">
+    <value>The AdMng Watchdog service this computer talks to.</value>
+  </data>
+  <data name="Settings.Category.data" xml:space="preserve">
+    <value>Saved data</value>
+  </data>
+  <data name="Settings.Category.data.Description" xml:space="preserve">
+    <value>What you saved on this computer, where to manage it, and how to move or reset your settings. Nothing read from the directory is kept.</value>
+  </data>
+  <data name="Settings.Card.general.language.Title" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings.Card.general.language.Description" xml:space="preserve">
+    <value>The language of the interface. Messages to users have their own default language.</value>
+  </data>
+  <data name="Settings.Card.general.language.Keywords" xml:space="preserve">
+    <value>interface, English, Polish</value>
+  </data>
+  <data name="Settings.Card.general.start.Title" xml:space="preserve">
+    <value>When the program starts</value>
+  </data>
+  <data name="Settings.Card.general.start.Description" xml:space="preserve">
+    <value>Show the Connect window, or connect at once with the last connection if it uses your Windows account.</value>
+  </data>
+  <data name="Settings.Card.general.start.Keywords" xml:space="preserve">
+    <value>start, startup, connect automatically</value>
+  </data>
+  <data name="Settings.Card.general.notifications.Title" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Settings.Card.general.notifications.Description" xml:space="preserve">
+    <value>How long the notices in the corner of the window stay. Errors stay longer. At most four are shown; a new one replaces the oldest.</value>
+  </data>
+  <data name="Settings.Card.general.notifications.Keywords" xml:space="preserve">
+    <value>toast, notices, duration</value>
+  </data>
+  <data name="Settings.Card.general.theme.Title" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings.Card.general.theme.Description" xml:space="preserve">
+    <value>Light, dark or as set in Windows.</value>
+  </data>
+  <data name="Settings.Card.general.theme.Keywords" xml:space="preserve">
+    <value>appearance, dark mode, light mode</value>
+  </data>
+  <data name="Settings.Card.general.iconStyle.Title" xml:space="preserve">
+    <value>Icons</value>
+  </data>
+  <data name="Settings.Card.general.iconStyle.Description" xml:space="preserve">
+    <value>Colour pictures or one-colour symbols. High contrast always uses the symbols.</value>
+  </data>
+  <data name="Settings.Card.general.iconStyle.Keywords" xml:space="preserve">
+    <value>appearance, monochrome, high contrast</value>
+  </data>
+  <data name="Settings.Card.general.windowBackground.Title" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="Settings.Card.general.windowBackground.Description" xml:space="preserve">
+    <value>The Mica material of Windows 11 or a solid colour.</value>
+  </data>
+  <data name="Settings.Card.general.windowBackground.Keywords" xml:space="preserve">
+    <value>appearance, Mica, remote desktop</value>
+  </data>
+  <data name="Settings.Card.general.motion.Title" xml:space="preserve">
+    <value>Motion</value>
+  </data>
+  <data name="Settings.Card.general.motion.Description" xml:space="preserve">
+    <value>Follow Windows, always on or always off. Progress indicators always stay.</value>
+  </data>
+  <data name="Settings.Card.general.motion.Keywords" xml:space="preserve">
+    <value>appearance, animation, reduce motion</value>
+  </data>
+  <data name="Settings.Card.connections.saved.Title" xml:space="preserve">
+    <value>Saved connections</value>
+  </data>
+  <data name="Settings.Card.connections.saved.Description" xml:space="preserve">
+    <value>Saved: {0}. Add, change and delete them in the Connect window; a password is never saved.</value>
+  </data>
+  <data name="Settings.Card.connections.saved.Keywords" xml:space="preserve">
+    <value>profiles, domain, server</value>
+  </data>
+  <data name="Settings.Card.connections.startLocation.Title" xml:space="preserve">
+    <value>Open after connecting</value>
+  </data>
+  <data name="Settings.Card.connections.startLocation.Description" xml:space="preserve">
+    <value>The container the first tab shows.</value>
+  </data>
+  <data name="Settings.Card.connections.startLocation.Keywords" xml:space="preserve">
+    <value>start, first tab, pinned container, last container, OU</value>
+  </data>
+  <data name="Settings.Card.connections.requestTimeout.Title" xml:space="preserve">
+    <value>Time limit of one request</value>
+  </data>
+  <data name="Settings.Card.connections.requestTimeout.Description" xml:space="preserve">
+    <value>Seconds a domain controller may take to answer one request. The domain controller's own limit (usually 120 s) still applies. Applies to the next connection.</value>
+  </data>
+  <data name="Settings.Card.connections.requestTimeout.Keywords" xml:space="preserve">
+    <value>timeout, LDAP, seconds, slow link</value>
+  </data>
+  <data name="Settings.Card.connections.connectTimeout.Title" xml:space="preserve">
+    <value>Time limit of connecting</value>
+  </data>
+  <data name="Settings.Card.connections.connectTimeout.Description" xml:space="preserve">
+    <value>Seconds before a domain controller that does not answer is reported. Applies to the next connection.</value>
+  </data>
+  <data name="Settings.Card.connections.connectTimeout.Keywords" xml:space="preserve">
+    <value>timeout, VPN, seconds</value>
+  </data>
+  <data name="Settings.Card.lists.pageSize.Title" xml:space="preserve">
+    <value>LDAP page size</value>
+  </data>
+  <data name="Settings.Card.lists.pageSize.Description" xml:space="preserve">
+    <value>Objects a domain controller sends in one page. AD sends at most 1000.</value>
+  </data>
+  <data name="Settings.Card.lists.pageSize.Keywords" xml:space="preserve">
+    <value>paging, MaxPageSize</value>
+  </data>
+  <data name="Settings.Card.lists.inactiveDays.Title" xml:space="preserve">
+    <value>Inactive after (days)</value>
+  </data>
+  <data name="Settings.Card.lists.inactiveDays.Description" xml:space="preserve">
+    <value>Used by the quick filter and the built-in views of inactive users and computers. The account and computer reviews keep their own number.</value>
+  </data>
+  <data name="Settings.Card.lists.inactiveDays.Keywords" xml:space="preserve">
+    <value>lastLogonTimestamp, stale accounts</value>
+  </data>
+  <data name="Settings.Card.lists.expiringDays.Title" xml:space="preserve">
+    <value>Expiring within (days)</value>
+  </data>
+  <data name="Settings.Card.lists.expiringDays.Description" xml:space="preserve">
+    <value>Used by the quick filter and the built-in view of expiring accounts. The account review keeps its own number.</value>
+  </data>
+  <data name="Settings.Card.lists.expiringDays.Keywords" xml:space="preserve">
+    <value>accountExpires, expiry</value>
+  </data>
+  <data name="Settings.Card.lists.liveUpdates.Title" xml:space="preserve">
+    <value>Refresh lists automatically</value>
+  </data>
+  <data name="Settings.Card.lists.liveUpdates.Description" xml:space="preserve">
+    <value>The open container refreshes itself when someone else changes its objects.</value>
+  </data>
+  <data name="Settings.Card.lists.liveUpdates.Keywords" xml:space="preserve">
+    <value>live updates, change notifications</value>
+  </data>
+  <data name="Settings.Card.lists.filterChips.Title" xml:space="preserve">
+    <value>Quick filter row</value>
+  </data>
+  <data name="Settings.Card.lists.filterChips.Description" xml:space="preserve">
+    <value>The row of filters above object lists, in every window (also in the View menu).</value>
+  </data>
+  <data name="Settings.Card.lists.filterChips.Keywords" xml:space="preserve">
+    <value>chips, quick filters</value>
+  </data>
+  <data name="Settings.Card.lists.detailsPane.Title" xml:space="preserve">
+    <value>Details pane</value>
+  </data>
+  <data name="Settings.Card.lists.detailsPane.Description" xml:space="preserve">
+    <value>The summary of the selected object on the right (Ctrl+D).</value>
+  </data>
+  <data name="Settings.Card.lists.detailsPane.Keywords" xml:space="preserve">
+    <value>summary, preview</value>
+  </data>
+  <data name="Settings.Card.lists.advancedFeatures.Title" xml:space="preserve">
+    <value>Advanced Features</value>
+  </data>
+  <data name="Settings.Card.lists.advancedFeatures.Description" xml:space="preserve">
+    <value>Shows system containers such as System and LostAndFound, as in ADUC.</value>
+  </data>
+  <data name="Settings.Card.lists.advancedFeatures.Keywords" xml:space="preserve">
+    <value>ADUC, showInAdvancedViewOnly, hidden objects</value>
+  </data>
+  <data name="Settings.Card.lists.columns.Title" xml:space="preserve">
+    <value>Your own columns</value>
+  </data>
+  <data name="Settings.Card.lists.columns.Description" xml:space="preserve">
+    <value>Lists with columns you chose: {0}.</value>
+  </data>
+  <data name="Settings.Card.lists.columns.Keywords" xml:space="preserve">
+    <value>column chooser, layout, width</value>
+  </data>
+  <data name="Settings.Card.lists.recent.Title" xml:space="preserve">
+    <value>Recent locations</value>
+  </data>
+  <data name="Settings.Card.lists.recent.Description" xml:space="preserve">
+    <value>Containers you opened recently: {0}.</value>
+  </data>
+  <data name="Settings.Card.lists.recent.Keywords" xml:space="preserve">
+    <value>history, privacy, address bar</value>
+  </data>
+  <data name="Settings.Card.export.csvSeparator.Title" xml:space="preserve">
+    <value>CSV separator</value>
+  </data>
+  <data name="Settings.Card.export.csvSeparator.Description" xml:space="preserve">
+    <value>The character between columns in exported CSV files.</value>
+  </data>
+  <data name="Settings.Card.export.csvSeparator.Keywords" xml:space="preserve">
+    <value>Excel, delimiter, semicolon, comma</value>
+  </data>
+  <data name="Settings.Card.export.csvEncoding.Title" xml:space="preserve">
+    <value>CSV encoding</value>
+  </data>
+  <data name="Settings.Card.export.csvEncoding.Description" xml:space="preserve">
+    <value>UTF-8 with a byte order mark (BOM) opens correctly in Excel.</value>
+  </data>
+  <data name="Settings.Card.export.csvEncoding.Keywords" xml:space="preserve">
+    <value>UTF-8, BOM, Excel</value>
+  </data>
+  <data name="Settings.Card.export.mailSeparator.Title" xml:space="preserve">
+    <value>E-mail address separator</value>
+  </data>
+  <data name="Settings.Card.export.mailSeparator.Description" xml:space="preserve">
+    <value>Between the addresses of “Copy as → E-mail address” and when copying the e-mail addresses of group members.</value>
+  </data>
+  <data name="Settings.Card.export.mailSeparator.Keywords" xml:space="preserve">
+    <value>Outlook, Thunderbird, copy</value>
+  </data>
+  <data name="Settings.Card.changes.confirmationThreshold.Title" xml:space="preserve">
+    <value>Ask for confirmation above (objects)</value>
+  </data>
+  <data name="Settings.Card.changes.confirmationThreshold.Description" xml:space="preserve">
+    <value>Above this number a change opens its preview and asks you to type the number. Deleting, moving and resetting passwords always ask.</value>
+  </data>
+  <data name="Settings.Card.changes.confirmationThreshold.Keywords" xml:space="preserve">
+    <value>threshold, preview, typed confirmation</value>
+  </data>
+  <data name="Settings.Card.changes.parallelism.Title" xml:space="preserve">
+    <value>Parallel batch operations</value>
+  </data>
+  <data name="Settings.Card.changes.parallelism.Description" xml:space="preserve">
+    <value>How many objects a batch changes at the same time on the domain controller.</value>
+  </data>
+  <data name="Settings.Card.changes.parallelism.Keywords" xml:space="preserve">
+    <value>parallelism, batch, threads</value>
+  </data>
+  <data name="Settings.Card.messages.fromAddress.Title" xml:space="preserve">
+    <value>Sender address</value>
+  </data>
+  <data name="Settings.Card.messages.fromAddress.Description" xml:space="preserve">
+    <value>The address messages to users are sent from.</value>
+  </data>
+  <data name="Settings.Card.messages.fromAddress.Keywords" xml:space="preserve">
+    <value>From, sender</value>
+  </data>
+  <data name="Settings.Card.messages.fromName.Title" xml:space="preserve">
+    <value>Sender name</value>
+  </data>
+  <data name="Settings.Card.messages.fromName.Description" xml:space="preserve">
+    <value>The name shown next to the sender address.</value>
+  </data>
+  <data name="Settings.Card.messages.replyTo.Title" xml:space="preserve">
+    <value>Reply-to address</value>
+  </data>
+  <data name="Settings.Card.messages.replyTo.Description" xml:space="preserve">
+    <value>Where replies go when they should not go to the sender address.</value>
+  </data>
+  <data name="Settings.Card.messages.replyTo.Keywords" xml:space="preserve">
+    <value>Reply-To</value>
+  </data>
+  <data name="Settings.Card.messages.cc.Title" xml:space="preserve">
+    <value>CC of every message</value>
+  </data>
+  <data name="Settings.Card.messages.cc.Description" xml:space="preserve">
+    <value>An address that gets a copy of every message, for example the helpdesk.</value>
+  </data>
+  <data name="Settings.Card.messages.cc.Keywords" xml:space="preserve">
+    <value>CC, copy, helpdesk</value>
+  </data>
+  <data name="Settings.Card.messages.testAddress.Title" xml:space="preserve">
+    <value>My address for test messages</value>
+  </data>
+  <data name="Settings.Card.messages.testAddress.Description" xml:space="preserve">
+    <value>Where “Send a test message to me” sends.</value>
+  </data>
+  <data name="Settings.Card.messages.defaultLanguage.Title" xml:space="preserve">
+    <value>Default language of messages</value>
+  </data>
+  <data name="Settings.Card.messages.defaultLanguage.Description" xml:space="preserve">
+    <value>The language for recipients whose preferred language is not set.</value>
+  </data>
+  <data name="Settings.Card.messages.defaultLanguage.Keywords" xml:space="preserve">
+    <value>preferredLanguage, English, Polish</value>
+  </data>
+  <data name="Settings.Card.messages.messagesPerMinute.Title" xml:space="preserve">
+    <value>Messages per minute</value>
+  </data>
+  <data name="Settings.Card.messages.messagesPerMinute.Description" xml:space="preserve">
+    <value>The sending pace; the mail server may limit it further.</value>
+  </data>
+  <data name="Settings.Card.messages.messagesPerMinute.Keywords" xml:space="preserve">
+    <value>rate limit, throttling</value>
+  </data>
+  <data name="Settings.Card.messages.recipientsPerDay.Title" xml:space="preserve">
+    <value>Recipients per 24 hours</value>
+  </data>
+  <data name="Settings.Card.messages.recipientsPerDay.Description" xml:space="preserve">
+    <value>The most recipients this computer sends to in 24 hours.</value>
+  </data>
+  <data name="Settings.Card.messages.recipientsPerDay.Keywords" xml:space="preserve">
+    <value>limit, budget, daily</value>
+  </data>
+  <data name="Settings.Card.messages.confirmationThreshold.Title" xml:space="preserve">
+    <value>Typed confirmation above (messages)</value>
+  </data>
+  <data name="Settings.Card.messages.confirmationThreshold.Description" xml:space="preserve">
+    <value>Above this number sending asks you to type the number.</value>
+  </data>
+  <data name="Settings.Card.messages.confirmationThreshold.Keywords" xml:space="preserve">
+    <value>threshold</value>
+  </data>
+  <data name="Settings.Card.messages.allowedLinkDomains.Title" xml:space="preserve">
+    <value>Allowed link domains</value>
+  </data>
+  <data name="Settings.Card.messages.allowedLinkDomains.Description" xml:space="preserve">
+    <value>Links in messages may point only to these domains, one per line.</value>
+  </data>
+  <data name="Settings.Card.messages.allowedLinkDomains.Keywords" xml:space="preserve">
+    <value>URL, links, phishing</value>
+  </data>
+  <data name="Settings.Card.messages.transport.Title" xml:space="preserve">
+    <value>How messages are sent</value>
+  </data>
+  <data name="Settings.Card.messages.transport.Description" xml:space="preserve">
+    <value>Automatically, through AdMng Watchdog, through Outlook on this computer or directly via SMTP.</value>
+  </data>
+  <data name="Settings.Card.messages.transport.Keywords" xml:space="preserve">
+    <value>Outlook, SMTP, Watchdog, transport</value>
+  </data>
+  <data name="Settings.Card.messages.outlookAccount.Title" xml:space="preserve">
+    <value>Outlook account</value>
+  </data>
+  <data name="Settings.Card.messages.outlookAccount.Description" xml:space="preserve">
+    <value>The account of the Outlook profile messages are sent from; empty: the profile's default account.</value>
+  </data>
+  <data name="Settings.Card.messages.outlookAccount.Keywords" xml:space="preserve">
+    <value>profile, mailbox</value>
+  </data>
+  <data name="Settings.Card.messages.outlookOnBehalf.Title" xml:space="preserve">
+    <value>On behalf of the sender</value>
+  </data>
+  <data name="Settings.Card.messages.outlookOnBehalf.Description" xml:space="preserve">
+    <value>Outlook sends on behalf of the sender address.</value>
+  </data>
+  <data name="Settings.Card.messages.outlookOnBehalf.Keywords" xml:space="preserve">
+    <value>SentOnBehalfOfName, send on behalf</value>
+  </data>
+  <data name="Settings.Card.messages.smtpHost.Title" xml:space="preserve">
+    <value>SMTP server</value>
+  </data>
+  <data name="Settings.Card.messages.smtpHost.Description" xml:space="preserve">
+    <value>The server of direct sending, without Outlook.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpHost.Keywords" xml:space="preserve">
+    <value>SMTP, relay, host, mail server</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPort.Title" xml:space="preserve">
+    <value>SMTP port</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPort.Description" xml:space="preserve">
+    <value>Usually 587 with STARTTLS or 465 with TLS from the start.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPort.Keywords" xml:space="preserve">
+    <value>SMTP, 587, 465</value>
+  </data>
+  <data name="Settings.Card.messages.smtpTls.Title" xml:space="preserve">
+    <value>Encryption (TLS)</value>
+  </data>
+  <data name="Settings.Card.messages.smtpTls.Description" xml:space="preserve">
+    <value>Required STARTTLS protects messages on the way to the server.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpTls.Keywords" xml:space="preserve">
+    <value>TLS, STARTTLS, SSL, encryption</value>
+  </data>
+  <data name="Settings.Card.messages.smtpInsecureConfirmed.Title" xml:space="preserve">
+    <value>Sending without encryption confirmed</value>
+  </data>
+  <data name="Settings.Card.messages.smtpInsecureConfirmed.Description" xml:space="preserve">
+    <value>Confirmed on this computer for a mode that may send without TLS.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpInsecureConfirmed.Keywords" xml:space="preserve">
+    <value>TLS, insecure</value>
+  </data>
+  <data name="Settings.Card.messages.smtpCertificate.Title" xml:space="preserve">
+    <value>Server certificate</value>
+  </data>
+  <data name="Settings.Card.messages.smtpCertificate.Description" xml:space="preserve">
+    <value>Trust of the system, or one pinned certificate.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpCertificate.Keywords" xml:space="preserve">
+    <value>TLS, certificate, pin</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPin.Title" xml:space="preserve">
+    <value>Pinned SMTP certificate (SHA-256)</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPin.Description" xml:space="preserve">
+    <value>The fingerprint of the one certificate the server may present.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpPin.Keywords" xml:space="preserve">
+    <value>SHA-256, fingerprint, pin</value>
+  </data>
+  <data name="Settings.Card.messages.smtpAuthentication.Title" xml:space="preserve">
+    <value>SMTP authentication</value>
+  </data>
+  <data name="Settings.Card.messages.smtpAuthentication.Description" xml:space="preserve">
+    <value>None, your Windows account, or a user name with a password that is never saved.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpAuthentication.Keywords" xml:space="preserve">
+    <value>SMTP AUTH, sign in, password</value>
+  </data>
+  <data name="Settings.Card.messages.smtpUserName.Title" xml:space="preserve">
+    <value>SMTP user name</value>
+  </data>
+  <data name="Settings.Card.messages.smtpUserName.Description" xml:space="preserve">
+    <value>The account the program signs in to the server with; the password is asked for and kept in memory only.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpUserName.Keywords" xml:space="preserve">
+    <value>login, account</value>
+  </data>
+  <data name="Settings.Card.messages.smtpLocalDomain.Title" xml:space="preserve">
+    <value>EHLO domain</value>
+  </data>
+  <data name="Settings.Card.messages.smtpLocalDomain.Description" xml:space="preserve">
+    <value>The name the program introduces itself with to the server; empty: the computer's name.</value>
+  </data>
+  <data name="Settings.Card.messages.smtpLocalDomain.Keywords" xml:space="preserve">
+    <value>EHLO, HELO, SMTP</value>
+  </data>
+  <data name="Settings.Card.messages.salutations.Title" xml:space="preserve">
+    <value>Salutations</value>
+  </data>
+  <data name="Settings.Card.messages.salutations.Description" xml:space="preserve">
+    <value>Titles, gender and the greeting of messages, from the directory attributes you choose.</value>
+  </data>
+  <data name="Settings.Card.messages.salutations.Keywords" xml:space="preserve">
+    <value>greeting, Dear, gender, title</value>
+  </data>
+  <data name="Settings.Card.messages.renderedPreview.Title" xml:space="preserve">
+    <value>Formatted preview</value>
+  </data>
+  <data name="Settings.Card.messages.renderedPreview.Description" xml:space="preserve">
+    <value>Shows HTML messages as they will look (embedded browser). Off shows the HTML source only.</value>
+  </data>
+  <data name="Settings.Card.messages.renderedPreview.Keywords" xml:space="preserve">
+    <value>HTML, WebView2, preview</value>
+  </data>
+  <data name="Settings.Card.messages.timeZone.Title" xml:space="preserve">
+    <value>Time zone of dates</value>
+  </data>
+  <data name="Settings.Card.messages.timeZone.Description" xml:space="preserve">
+    <value>Dates in messages and in Correspondence (“your password expires on …”) are written in this time zone.</value>
+  </data>
+  <data name="Settings.Card.messages.timeZone.Keywords" xml:space="preserve">
+    <value>time zone, UTC, Warsaw</value>
+  </data>
+  <data name="Settings.Card.correspondence.threshold.Title" xml:space="preserve">
+    <value>Ask for confirmation above (messages)</value>
+  </data>
+  <data name="Settings.Card.correspondence.threshold.Description" xml:space="preserve">
+    <value>Above this number sending asks you to type the number.</value>
+  </data>
+  <data name="Settings.Card.correspondence.threshold.Keywords" xml:space="preserve">
+    <value>Outlook, threshold</value>
+  </data>
+  <data name="Settings.Card.correspondence.journal.Title" xml:space="preserve">
+    <value>Keep the “already sent” journal (days)</value>
+  </data>
+  <data name="Settings.Card.correspondence.journal.Description" xml:space="preserve">
+    <value>How long the journal remembers who got a message. A shorter time forgets sooner.</value>
+  </data>
+  <data name="Settings.Card.correspondence.journal.Keywords" xml:space="preserve">
+    <value>journal, retention, history</value>
+  </data>
+  <data name="Settings.Card.correspondence.downloads.Title" xml:space="preserve">
+    <value>File from Downloads</value>
+  </data>
+  <data name="Settings.Card.correspondence.downloads.Description" xml:space="preserve">
+    <value>“Load CSV from Downloads” reads the newest file matching this pattern.</value>
+  </data>
+  <data name="Settings.Card.correspondence.downloads.Keywords" xml:space="preserve">
+    <value>CSV, pattern, Downloads</value>
+  </data>
+  <data name="Settings.Card.cards.attribute.Title" xml:space="preserve">
+    <value>Card attribute</value>
+  </data>
+  <data name="Settings.Card.cards.attribute.Description" xml:space="preserve">
+    <value>The attribute Assign cards writes and Find card owner always searches.</value>
+  </data>
+  <data name="Settings.Card.cards.attribute.Keywords" xml:space="preserve">
+    <value>RFID, serialNumber, CSN</value>
+  </data>
+  <data name="Settings.Card.cards.lookupAttributes.Title" xml:space="preserve">
+    <value>Also look in</value>
+  </data>
+  <data name="Settings.Card.cards.lookupAttributes.Description" xml:space="preserve">
+    <value>Up to two more attributes Find card owner searches.</value>
+  </data>
+  <data name="Settings.Card.cards.lookupAttributes.Keywords" xml:space="preserve">
+    <value>lookup, RFID</value>
+  </data>
+  <data name="Settings.Card.cards.format.Title" xml:space="preserve">
+    <value>Reader format</value>
+  </data>
+  <data name="Settings.Card.cards.format.Description" xml:space="preserve">
+    <value>What the reader sends and how the number is stored. Changed where the reader is: in Find card owner (⚙) or in Assign cards (Settings…).</value>
+  </data>
+  <data name="Settings.Card.cards.format.Keywords" xml:space="preserve">
+    <value>hex, decimal, byte order, reader</value>
+  </data>
+  <data name="Settings.Card.cards.showPhotos.Title" xml:space="preserve">
+    <value>Show photos</value>
+  </data>
+  <data name="Settings.Card.cards.showPhotos.Description" xml:space="preserve">
+    <value>The card owner lookup shows the person's photo from the directory; it is never saved.</value>
+  </data>
+  <data name="Settings.Card.cards.showPhotos.Keywords" xml:space="preserve">
+    <value>thumbnailPhoto, photo</value>
+  </data>
+  <data name="Settings.Card.cards.sounds.Title" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="Settings.Card.cards.sounds.Description" xml:space="preserve">
+    <value>The program's tones when a card is read. The reader beeps on every read – a beep without the program's tone means the scan went somewhere else.</value>
+  </data>
+  <data name="Settings.Card.cards.sounds.Keywords" xml:space="preserve">
+    <value>tones, beep</value>
+  </data>
+  <data name="Settings.Card.computers.remoteTimeout.Title" xml:space="preserve">
+    <value>Time limit of remote actions (seconds)</value>
+  </data>
+  <data name="Settings.Card.computers.remoteTimeout.Description" xml:space="preserve">
+    <value>Seconds a computer may take to answer a remote action over WinRM.</value>
+  </data>
+  <data name="Settings.Card.computers.remoteTimeout.Keywords" xml:space="preserve">
+    <value>WinRM, timeout, CIM</value>
+  </data>
+  <data name="Settings.Card.computers.remoteHttps.Title" xml:space="preserve">
+    <value>Use HTTPS for remote actions</value>
+  </data>
+  <data name="Settings.Card.computers.remoteHttps.Description" xml:space="preserve">
+    <value>HTTPS (5986) instead of HTTP with Kerberos encryption (5985).</value>
+  </data>
+  <data name="Settings.Card.computers.remoteHttps.Keywords" xml:space="preserve">
+    <value>WinRM, HTTPS, 5986, Kerberos</value>
+  </data>
+  <data name="Settings.Card.computers.remotePort.Title" xml:space="preserve">
+    <value>WinRM port</value>
+  </data>
+  <data name="Settings.Card.computers.remotePort.Description" xml:space="preserve">
+    <value>Empty: 5985 for HTTP or 5986 for HTTPS.</value>
+  </data>
+  <data name="Settings.Card.computers.remotePort.Keywords" xml:space="preserve">
+    <value>WinRM, port</value>
+  </data>
+  <data name="Settings.Card.computers.refreshUserPolicy.Title" xml:space="preserve">
+    <value>Also refresh the users' policy</value>
+  </data>
+  <data name="Settings.Card.computers.refreshUserPolicy.Description" xml:space="preserve">
+    <value>“Refresh Group Policy” also refreshes the policy of logged-on users (scheduled task).</value>
+  </data>
+  <data name="Settings.Card.computers.refreshUserPolicy.Keywords" xml:space="preserve">
+    <value>gpupdate, Group Policy</value>
+  </data>
+  <data name="Settings.Card.computers.restartDelay.Title" xml:space="preserve">
+    <value>Default restart delay (minutes)</value>
+  </data>
+  <data name="Settings.Card.computers.restartDelay.Description" xml:space="preserve">
+    <value>How long the users get before a computer restarts.</value>
+  </data>
+  <data name="Settings.Card.computers.restartDelay.Keywords" xml:space="preserve">
+    <value>restart, reboot, delay</value>
+  </data>
+  <data name="Settings.Card.computers.restartMessage.Title" xml:space="preserve">
+    <value>Default restart message</value>
+  </data>
+  <data name="Settings.Card.computers.restartMessage.Description" xml:space="preserve">
+    <value>What the users see before a restart; empty: the built-in text of the interface language.</value>
+  </data>
+  <data name="Settings.Card.computers.restartMessage.Keywords" xml:space="preserve">
+    <value>restart, reboot, message</value>
+  </data>
+  <data name="Settings.Card.computers.endingSoonDays.Title" xml:space="preserve">
+    <value>Warn about the end of support (days ahead)</value>
+  </data>
+  <data name="Settings.Card.computers.endingSoonDays.Description" xml:space="preserve">
+    <value>The computer review marks Windows releases whose support ends within this many days (also set in the review).</value>
+  </data>
+  <data name="Settings.Card.computers.endingSoonDays.Keywords" xml:space="preserve">
+    <value>end of support, Windows release, review</value>
+  </data>
+  <data name="Settings.Card.computers.releaseOverrides.Title" xml:space="preserve">
+    <value>End of support set by you</value>
+  </data>
+  <data name="Settings.Card.computers.releaseOverrides.Description" xml:space="preserve">
+    <value>Dates that win over the built-in catalogue, for example for Extended Security Updates you bought.</value>
+  </data>
+  <data name="Settings.Card.computers.releaseOverrides.Keywords" xml:space="preserve">
+    <value>ESU, end of support, catalogue</value>
+  </data>
+  <data name="Settings.Card.computers.placementRules.Title" xml:space="preserve">
+    <value>Expected containers</value>
+  </data>
+  <data name="Settings.Card.computers.placementRules.Description" xml:space="preserve">
+    <value>Where workstations and servers belong; the report “Computers in unexpected OUs” lists the others.</value>
+  </data>
+  <data name="Settings.Card.computers.placementRules.Keywords" xml:space="preserve">
+    <value>OU, placement, report</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.showInTree.Title" xml:space="preserve">
+    <value>Group Policy in the tree</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.showInTree.Description" xml:space="preserve">
+    <value>The Group Policy nodes under the domain (also in the View menu).</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.showInTree.Keywords" xml:space="preserve">
+    <value>GPO, tree</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.backupBeforeDelete.Title" xml:space="preserve">
+    <value>Back up before deleting</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.backupBeforeDelete.Description" xml:space="preserve">
+    <value>Deleting a GPO first makes a backup of it.</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.backupBeforeDelete.Keywords" xml:space="preserve">
+    <value>GPO, backup</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.comment.Title" xml:space="preserve">
+    <value>Backup comment</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.comment.Description" xml:space="preserve">
+    <value>Proposed for each new backup; {0} is the date.</value>
+  </data>
+  <data name="Settings.Card.groupPolicy.comment.Keywords" xml:space="preserve">
+    <value>GPO, backup, template</value>
+  </data>
+  <data name="Settings.Card.pki.showInTree.Title" xml:space="preserve">
+    <value>Public Key Services in the tree</value>
+  </data>
+  <data name="Settings.Card.pki.showInTree.Description" xml:space="preserve">
+    <value>The public key services node under the domain (also in the View menu).</value>
+  </data>
+  <data name="Settings.Card.pki.showInTree.Keywords" xml:space="preserve">
+    <value>PKI, AD CS, certificates</value>
+  </data>
+  <data name="Settings.Card.pki.certificateExpiry.Title" xml:space="preserve">
+    <value>Certificate expiry warning (days)</value>
+  </data>
+  <data name="Settings.Card.pki.certificateExpiry.Description" xml:space="preserve">
+    <value>DC LDAPS, key recovery agent and published certificates expiring within this many days are marked.</value>
+  </data>
+  <data name="Settings.Card.pki.certificateExpiry.Keywords" xml:space="preserve">
+    <value>PKI, LDAPS, expiry</value>
+  </data>
+  <data name="Settings.Card.pki.caCertificateExpiry.Title" xml:space="preserve">
+    <value>CA certificate expiry warning (days)</value>
+  </data>
+  <data name="Settings.Card.pki.caCertificateExpiry.Description" xml:space="preserve">
+    <value>Certificates of certification authorities expiring within this many days are marked; renewing a CA has to be planned.</value>
+  </data>
+  <data name="Settings.Card.pki.caCertificateExpiry.Keywords" xml:space="preserve">
+    <value>PKI, CA, expiry</value>
+  </data>
+  <data name="Settings.Card.watchdog.address.Title" xml:space="preserve">
+    <value>Service address</value>
+  </data>
+  <data name="Settings.Card.watchdog.address.Description" xml:space="preserve">
+    <value>Changed in the Watchdog tab, which checks the service's certificate.</value>
+  </data>
+  <data name="Settings.Card.watchdog.address.Keywords" xml:space="preserve">
+    <value>URL, HTTPS, server</value>
+  </data>
+  <data name="Settings.Card.watchdog.pin.Title" xml:space="preserve">
+    <value>Pinned certificate</value>
+  </data>
+  <data name="Settings.Card.watchdog.pin.Description" xml:space="preserve">
+    <value>The certificate of the Watchdog service this computer trusts. Remove the pin to confirm it again at the next connection.</value>
+  </data>
+  <data name="Settings.Card.watchdog.pin.Keywords" xml:space="preserve">
+    <value>SHA-256, fingerprint, TLS</value>
+  </data>
+  <data name="Settings.Card.data.views.Title" xml:space="preserve">
+    <value>Saved views and pinned containers</value>
+  </data>
+  <data name="Settings.Card.data.views.Description" xml:space="preserve">
+    <value>Saved views: {0} · pinned containers: {1}. Imported and exported in the View menu.</value>
+  </data>
+  <data name="Settings.Card.data.views.Keywords" xml:space="preserve">
+    <value>views, pins, import, export</value>
+  </data>
+  <data name="Settings.Card.data.filters.Title" xml:space="preserve">
+    <value>Saved filters</value>
+  </data>
+  <data name="Settings.Card.data.filters.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in the Saved filters window.</value>
+  </data>
+  <data name="Settings.Card.data.filters.Keywords" xml:space="preserve">
+    <value>filters, LDAP</value>
+  </data>
+  <data name="Settings.Card.data.checkSets.Title" xml:space="preserve">
+    <value>Account review check sets</value>
+  </data>
+  <data name="Settings.Card.data.checkSets.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in the account review.</value>
+  </data>
+  <data name="Settings.Card.data.checkSets.Keywords" xml:space="preserve">
+    <value>account review, checks</value>
+  </data>
+  <data name="Settings.Card.data.privileges.Title" xml:space="preserve">
+    <value>Privileged marks and rules</value>
+  </data>
+  <data name="Settings.Card.data.privileges.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in the account review, tab Privileges.</value>
+  </data>
+  <data name="Settings.Card.data.privileges.Keywords" xml:space="preserve">
+    <value>privileged access, marks</value>
+  </data>
+  <data name="Settings.Card.data.namingProfiles.Title" xml:space="preserve">
+    <value>Naming profiles</value>
+  </data>
+  <data name="Settings.Card.data.namingProfiles.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in Create multiple accounts.</value>
+  </data>
+  <data name="Settings.Card.data.namingProfiles.Keywords" xml:space="preserve">
+    <value>bulk create, naming</value>
+  </data>
+  <data name="Settings.Card.data.eventQueries.Title" xml:space="preserve">
+    <value>Saved event log queries</value>
+  </data>
+  <data name="Settings.Card.data.eventQueries.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in the event logs.</value>
+  </data>
+  <data name="Settings.Card.data.eventQueries.Keywords" xml:space="preserve">
+    <value>event logs, queries</value>
+  </data>
+  <data name="Settings.Card.data.watchdogFilters.Title" xml:space="preserve">
+    <value>Watchdog filters</value>
+  </data>
+  <data name="Settings.Card.data.watchdogFilters.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in the Watchdog tab.</value>
+  </data>
+  <data name="Settings.Card.data.watchdogFilters.Keywords" xml:space="preserve">
+    <value>Watchdog, filters</value>
+  </data>
+  <data name="Settings.Card.data.messageTemplates.Title" xml:space="preserve">
+    <value>Message templates</value>
+  </data>
+  <data name="Settings.Card.data.messageTemplates.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in Messages to users.</value>
+  </data>
+  <data name="Settings.Card.data.messageTemplates.Keywords" xml:space="preserve">
+    <value>templates, e-mail</value>
+  </data>
+  <data name="Settings.Card.data.correspondenceTemplates.Title" xml:space="preserve">
+    <value>Correspondence templates</value>
+  </data>
+  <data name="Settings.Card.data.correspondenceTemplates.Description" xml:space="preserve">
+    <value>Saved: {0}. Managed in Correspondence (Outlook).</value>
+  </data>
+  <data name="Settings.Card.data.correspondenceTemplates.Keywords" xml:space="preserve">
+    <value>Outlook, templates</value>
+  </data>
+  <data name="Settings.Card.data.reset.Title" xml:space="preserve">
+    <value>Restore all defaults</value>
+  </data>
+  <data name="Settings.Card.data.reset.Description" xml:space="preserve">
+    <value>Your preferences return to their defaults. Saved items and trusted certificates are kept.</value>
+  </data>
+  <data name="Settings.Card.data.reset.Keywords" xml:space="preserve">
+    <value>reset, factory settings</value>
+  </data>
+  <data name="Settings.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Settings.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Settings.ExportSection" xml:space="preserve">
+    <value>Export and copy</value>
+  </data>
+  <data name="Settings.PreviewAndDatesSection" xml:space="preserve">
+    <value>Preview and dates</value>
+  </data>
+  <data name="Settings.CsvSeparatorAutomaticShort" xml:space="preserve">
+    <value>As in Windows</value>
+  </data>
+  <data name="Settings.TooLong" xml:space="preserve">
+    <value>{0}: at most {1} characters.</value>
+  </data>
+  <data name="Settings.DownloadsPatternInvalid" xml:space="preserve">
+    <value>{0}: a file name pattern without a folder, for example *kontakty*.csv.</value>
+  </data>
+  <data name="Settings.StartLocationPinnedItem" xml:space="preserve">
+    <value>Pinned container: {0}</value>
+  </data>
+  <data name="Settings.StartupNote" xml:space="preserve">
+    <value>Hold Shift while the program starts to see the Connect window. Only the first window connects at once; a new window and Disconnect always show the Connect window.</value>
+  </data>
+  <data name="Settings.RestartNote" xml:space="preserve">
+    <value>Takes effect after the program is restarted.</value>
+  </data>
+  <data name="Settings.ClearColumns" xml:space="preserve">
+    <value>Restore default columns</value>
+  </data>
+  <data name="Settings.Marks.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Settings.Marks.DefaultValue" xml:space="preserve">
+    <value>Default: {0}</value>
+  </data>
+  <data name="Settings.Marks.NotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Settings.Marks.Restore" xml:space="preserve">
+    <value>Restore the default</value>
+  </data>
+  <data name="Settings.Marks.RestoreValue" xml:space="preserve">
+    <value>Restore the default ({0})</value>
+  </data>
+  <data name="Settings.Marks.RestoreName" xml:space="preserve">
+    <value>Restore the default: {0}</value>
+  </data>
+  <data name="Settings.Unsaved.Count" xml:space="preserve">
+    <value>Unsaved changes: {0}</value>
+  </data>
+  <data name="Settings.Unsaved.Discard" xml:space="preserve">
+    <value>Discard unsaved changes ({0})?</value>
+  </data>
+  <data name="Settings.Unsaved.CategoryName" xml:space="preserve">
+    <value>{0}, unsaved changes: {1}</value>
+  </data>
+  <data name="Settings.Unsaved.CategoryInvalid" xml:space="preserve">
+    <value>{0}, has a value that is not valid</value>
+  </data>
+  <data name="Settings.Unsaved.ShowError" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Settings.Reset.Category" xml:space="preserve">
+    <value>Restore defaults in this category</value>
+  </data>
+  <data name="Settings.Reset.AllButton" xml:space="preserve">
+    <value>Restore all defaults…</value>
+  </data>
+  <data name="Settings.Reset.AlsoConfiguration" xml:space="preserve">
+    <value>Also the configuration: sender and SMTP server, card attribute and formats, WinRM, placement rules</value>
+  </data>
+  <data name="Settings.Reset.AllTitle" xml:space="preserve">
+    <value>Restore all defaults?</value>
+  </data>
+  <data name="Settings.Reset.AllPreferences" xml:space="preserve">
+    <value>Your preferences return to their defaults when you click Save. The configuration, saved items and trusted certificates are kept.</value>
+  </data>
+  <data name="Settings.Reset.AllWithConfiguration" xml:space="preserve">
+    <value>Your preferences and the configuration – sender and SMTP server, card attribute and formats, WinRM, placement rules – return to their defaults when you click Save. Saved items and trusted certificates are kept.</value>
+  </data>
+  <data name="Settings.Search.Placeholder" xml:space="preserve">
+    <value>Search settings (Ctrl+F)</value>
+  </data>
+  <data name="Settings.Search.Results" xml:space="preserve">
+    <value>Results for “{0}”: {1}</value>
+  </data>
+  <data name="Settings.Search.NoResults" xml:space="preserve">
+    <value>No setting matches “{0}”.</value>
+  </data>
+  <data name="Settings.Search.Clear" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="Settings.Startup.ShowConnectWindow" xml:space="preserve">
+    <value>Show the Connect window</value>
+  </data>
+  <data name="Settings.Startup.ConnectWithLastProfile" xml:space="preserve">
+    <value>Connect at once (last connection)</value>
+  </data>
+  <data name="Settings.NotificationDuration.Normal" xml:space="preserve">
+    <value>Normal (5–12 s)</value>
+  </data>
+  <data name="Settings.NotificationDuration.Longer" xml:space="preserve">
+    <value>Longer (10–24 s)</value>
+  </data>
+  <data name="Settings.NotificationDuration.UntilClosed" xml:space="preserve">
+    <value>Until I close them</value>
+  </data>
+  <data name="Settings.StartLocation.Domain" xml:space="preserve">
+    <value>The domain</value>
+  </data>
+  <data name="Settings.StartLocation.LastContainer" xml:space="preserve">
+    <value>The last container of that domain</value>
+  </data>
+  <data name="Settings.StartLocation.Pinned" xml:space="preserve">
+    <value>A pinned container</value>
+  </data>
+  <data name="Settings.CsvSeparator.Automatic" xml:space="preserve">
+    <value>As in the Windows regional settings ({0})</value>
+  </data>
+  <data name="Settings.CsvSeparator.Semicolon" xml:space="preserve">
+    <value>Semicolon (;)</value>
+  </data>
+  <data name="Settings.CsvSeparator.Comma" xml:space="preserve">
+    <value>Comma (,)</value>
+  </data>
+  <data name="Settings.CsvSeparator.Tab" xml:space="preserve">
+    <value>Tab</value>
+  </data>
+  <data name="Settings.CsvEncoding.Utf8Bom" xml:space="preserve">
+    <value>UTF-8 with BOM (Excel)</value>
+  </data>
+  <data name="Settings.CsvEncoding.Utf8" xml:space="preserve">
+    <value>UTF-8 without BOM</value>
+  </data>
+  <data name="Settings.MailSeparator.Semicolon" xml:space="preserve">
+    <value>Semicolon (Outlook)</value>
+  </data>
+  <data name="Settings.MailSeparator.Comma" xml:space="preserve">
+    <value>Comma</value>
+  </data>
+  <data name="Settings.MailSeparator.NewLine" xml:space="preserve">
+    <value>One per line</value>
+  </data>
 </root>

@@ -407,5 +407,121 @@ public static partial class L
         public const string InactiveDays = "Settings.InactiveDays";
         public const string LiveUpdates = "Settings.LiveUpdates";
         public const string OutOfRange = "Settings.OutOfRange";
+
+        // ---- The settings renewal (docs/dev/v5-settings.md): the window's own words. The texts of the categories and cards
+        // are a key family of the catalog (Settings.Category.{id}, Settings.Card.{id}.Title/.Description/.Keywords); the
+        // choices of the new settings are families of DisplayNames (Settings.Startup.{choice} ...).
+
+        /// <summary><em>On</em> – a switch that is on (D5), and a default in a tool tip.</summary>
+        public const string On = "Settings.On";
+
+        /// <summary><em>Off</em>.</summary>
+        public const string Off = "Settings.Off";
+
+        /// <summary><em>Export and copy</em> – the section of <em>Lists and export</em>.</summary>
+        public const string ExportSection = "Settings.ExportSection";
+
+        /// <summary><em>Preview and dates</em> – the expander of <em>E-mail messages</em> (N11).</summary>
+        public const string PreviewAndDatesSection = "Settings.PreviewAndDatesSection";
+
+        /// <summary><em>As in Windows</em> – the automatic CSV separator in a tool tip (without the separator itself).</summary>
+        public const string CsvSeparatorAutomaticShort = "Settings.CsvSeparatorAutomaticShort";
+
+        /// <summary><em>{0}: at most {1} characters.</em></summary>
+        public const string TooLong = "Settings.TooLong";
+
+        /// <summary><em>{0}: a file name pattern without a folder, for example *kontakty*.csv.</em></summary>
+        public const string DownloadsPatternInvalid = "Settings.DownloadsPatternInvalid";
+
+        /// <summary><em>Pinned container: {0}</em> – an entry of <em>Open after connecting</em> (N7).</summary>
+        public const string StartLocationPinnedItem = "Settings.StartLocationPinnedItem";
+
+        /// <summary>The note while <em>Connect at once</em> is chosen (N1, D16): Shift, and only the first window.</summary>
+        public const string StartupNote = "Settings.StartupNote";
+
+        /// <summary><em>Takes effect after the program is restarted.</em> – the note of a changed background.</summary>
+        public const string RestartNote = "Settings.RestartNote";
+
+        /// <summary><em>Restore default columns</em> – the action of <em>Your own columns</em> (N13, on Save).</summary>
+        public const string ClearColumns = "Settings.ClearColumns";
+
+        /// <summary>The marks of a card (D6) and its restore (D9).</summary>
+        public static class Marks
+        {
+            /// <summary><em>Custom</em> – the pill of a preference that differs from its default.</summary>
+            public const string Custom = "Settings.Marks.Custom";
+
+            /// <summary><em>Default: {0}</em> – the tool tip of the pill.</summary>
+            public const string DefaultValue = "Settings.Marks.DefaultValue";
+
+            /// <summary><em>Not set</em> – an empty configuration value.</summary>
+            public const string NotSet = "Settings.Marks.NotSet";
+
+            /// <summary><em>Restore the default</em> – the tool tip of the restore button when the default has no short text.</summary>
+            public const string Restore = "Settings.Marks.Restore";
+
+            /// <summary><em>Restore the default ({0})</em> – its tool tip with the default.</summary>
+            public const string RestoreValue = "Settings.Marks.RestoreValue";
+
+            /// <summary><em>Restore the default: {0}</em> – its name for a screen reader, {0} the card's title.</summary>
+            public const string RestoreName = "Settings.Marks.RestoreName";
+        }
+
+        /// <summary>The unsaved changes (D6, D10, D11).</summary>
+        public static class Unsaved
+        {
+            /// <summary><em>Unsaved changes: {0}</em> – the footer (a colon, no plural forms).</summary>
+            public const string Count = "Settings.Unsaved.Count";
+
+            /// <summary><em>Discard unsaved changes ({0})?</em> – Cancel, Esc and the title bar with unsaved changes.</summary>
+            public const string Discard = "Settings.Unsaved.Discard";
+
+            /// <summary><em>{0}, unsaved changes: {1}</em> – the automation name of a category item.</summary>
+            public const string CategoryName = "Settings.Unsaved.CategoryName";
+
+            /// <summary><em>{0}, has a value that is not valid</em> – the same, for a category with an error.</summary>
+            public const string CategoryInvalid = "Settings.Unsaved.CategoryInvalid";
+
+            /// <summary><em>Show</em> – the button of the error note: selects the category of the value.</summary>
+            public const string ShowError = "Settings.Unsaved.ShowError";
+        }
+
+        /// <summary>Restoring defaults (D9): only the draft changes; Save writes it.</summary>
+        public static class Reset
+        {
+            /// <summary><em>Restore defaults in this category</em> – the preferences of the category.</summary>
+            public const string Category = "Settings.Reset.Category";
+
+            /// <summary><em>Restore all defaults…</em></summary>
+            public const string AllButton = "Settings.Reset.AllButton";
+
+            /// <summary>The box of <em>Restore all defaults</em>: also the configuration.</summary>
+            public const string AlsoConfiguration = "Settings.Reset.AlsoConfiguration";
+
+            /// <summary><em>Restore all defaults?</em> – the question's title.</summary>
+            public const string AllTitle = "Settings.Reset.AllTitle";
+
+            /// <summary>The question without the box: preferences only.</summary>
+            public const string AllPreferences = "Settings.Reset.AllPreferences";
+
+            /// <summary>The question with the box: preferences and the configuration.</summary>
+            public const string AllWithConfiguration = "Settings.Reset.AllWithConfiguration";
+        }
+
+        /// <summary>The search of the settings (D8).</summary>
+        public static class Search
+        {
+            /// <summary><em>Search settings (Ctrl+F)</em></summary>
+            public const string Placeholder = "Settings.Search.Placeholder";
+
+            /// <summary><em>Results for “{0}”: {1}</em></summary>
+            public const string Results = "Settings.Search.Results";
+
+            /// <summary><em>No setting matches “{0}”.</em></summary>
+            public const string NoResults = "Settings.Search.NoResults";
+
+            /// <summary><em>Clear search</em></summary>
+            public const string Clear = "Settings.Search.Clear";
+        }
     }
 }

@@ -38,9 +38,11 @@ public partial class LocalizationTests
     [Fact]
     public void EveryKeyOfL_ExistsInBothLanguages()
     {
-        var keys = typeof(L).GetNestedTypes()
+        // Nested classes of nested classes too (L.Settings.Search, design note docs/dev/v5-settings.md D19).
+        static IEnumerable<Type> Classes(Type type) => type.GetNestedTypes().SelectMany(t => Classes(t).Prepend(t));
+        var keys = Classes(typeof(L))
             .SelectMany(t => t.GetFields(BindingFlags.Public | BindingFlags.Static))
-            .Where(f => f.IsLiteral)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
             .Select(f => (string)f.GetRawConstantValue()!)
             .ToList();
 
@@ -69,6 +71,12 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<IconStylePreference>().Select(DisplayNames.IconStyleKey));
         keys.AddRange(Enum.GetValues<WindowBackgroundPreference>().Select(DisplayNames.WindowBackgroundKey));
         keys.AddRange(Enum.GetValues<MotionPreference>().Select(DisplayNames.MotionKey));
+        keys.AddRange(Enum.GetValues<StartupChoice>().Select(DisplayNames.StartupKey));
+        keys.AddRange(Enum.GetValues<NotificationDurationChoice>().Select(DisplayNames.NotificationDurationKey));
+        keys.AddRange(Enum.GetValues<StartLocationChoice>().Select(DisplayNames.StartLocationKey));
+        keys.AddRange(Enum.GetValues<CsvSeparatorChoice>().Select(DisplayNames.CsvSeparatorKey));
+        keys.AddRange(Enum.GetValues<CsvEncodingChoice>().Select(DisplayNames.CsvEncodingKey));
+        keys.AddRange(Enum.GetValues<MailSeparatorChoice>().Select(DisplayNames.MailSeparatorKey));
         keys.AddRange(Enum.GetValues<AuthenticationMode>().Select(DisplayNames.AuthenticationKey));
         keys.AddRange(Enum.GetValues<TransportSecurity>().Select(DisplayNames.SecurityKey));
         keys.AddRange(Enum.GetValues<SearchScope>().Select(DisplayNames.ScopeKey));

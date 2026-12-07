@@ -62,6 +62,109 @@ public enum MotionPreference
 }
 
 /// <summary>
+/// What the program does when it starts (settings renewal N1, docs/dev/v5-settings.md D16). A value this version does not
+/// know reads as <see cref="ShowConnectWindow"/>.
+/// </summary>
+public enum StartupChoice
+{
+    /// <summary>The Connect window (the default; also for settings files written before the option existed).</summary>
+    ShowConnectWindow,
+
+    /// <summary>
+    /// The first window connects at once with the last connection - only when it uses the Windows account, and Shift held
+    /// at start shows the Connect window. A new window and Disconnect always show the Connect window.
+    /// </summary>
+    ConnectWithLastProfile,
+}
+
+/// <summary>How long the notices in the corner of a window stay (N2; WCAG 2.2.1 Timing Adjustable).</summary>
+public enum NotificationDurationChoice
+{
+    /// <summary>5–12 s by kind (the default).</summary>
+    Normal,
+
+    /// <summary>Twice as long.</summary>
+    Longer,
+
+    /// <summary>Until the operator closes them (still pushed out by the fifth notice).</summary>
+    UntilClosed,
+}
+
+/// <summary>What the first tab of a window shows after connecting (N7).</summary>
+public enum StartLocationChoice
+{
+    /// <summary>The root of the domain (the default, as before the option existed).</summary>
+    Domain,
+
+    /// <summary>The newest recent container under the naming context of the session.</summary>
+    LastContainer,
+
+    /// <summary>One pinned container (<see cref="AppSettings.StartPinnedDn"/>).</summary>
+    Pinned,
+}
+
+/// <summary>The character between the columns of exported CSV files (N8).</summary>
+public enum CsvSeparatorChoice
+{
+    /// <summary>The list separator of the Windows regional settings (the default).</summary>
+    Automatic,
+
+    Semicolon,
+
+    Comma,
+
+    Tab,
+}
+
+/// <summary>The encoding of exported CSV files (N9). An ANSI code page is never offered (it silently loses characters).</summary>
+public enum CsvEncodingChoice
+{
+    /// <summary>UTF-8 with a byte order mark: Excel opens it correctly (the default).</summary>
+    Utf8Bom,
+
+    /// <summary>UTF-8 without the byte order mark, for tools that choke on it.</summary>
+    Utf8,
+}
+
+/// <summary>Between the addresses of "Copy as → E-mail address" and of the members' addresses (N10).</summary>
+public enum MailSeparatorChoice
+{
+    /// <summary>"; " - what Outlook wants (the default).</summary>
+    Semicolon,
+
+    /// <summary>", " - web mail and Thunderbird.</summary>
+    Comma,
+
+    /// <summary>One address per line.</summary>
+    NewLine,
+}
+
+/// <summary>
+/// The time limits of a connection to a domain controller (N3, N4): they apply from the next connection. AD's own limit
+/// (MaxQueryDuration, 120 s by default) still caps the server side, hence the upper bound of a request.
+/// </summary>
+public sealed class ConnectionTimeSettings
+{
+    public const int MinRequestTimeoutSeconds = 15;
+    public const int MaxRequestTimeoutSeconds = 120;
+    public const int MinConnectTimeoutSeconds = 3;
+    public const int MaxConnectTimeoutSeconds = 60;
+
+    /// <summary>Seconds a domain controller may take to answer one request.</summary>
+    public int RequestTimeoutSeconds { get; set; } = 60;
+
+    /// <summary>Seconds before a domain controller that does not answer is reported.</summary>
+    public int ConnectTimeoutSeconds { get; set; } = 10;
+
+    /// <summary>Repairs a hand-edited or older settings file.</summary>
+    public void Normalize()
+    {
+        RequestTimeoutSeconds = Math.Clamp(RequestTimeoutSeconds, MinRequestTimeoutSeconds, MaxRequestTimeoutSeconds);
+        ConnectTimeoutSeconds = Math.Clamp(ConnectTimeoutSeconds, MinConnectTimeoutSeconds, MaxConnectTimeoutSeconds);
+    }
+}
+
+/// <summary>
 /// User settings persisted as JSON. Contains UI preferences, connection profiles WITHOUT passwords and view
 /// definitions (names, DNs, LDAP filters) only - never directory content (CLAUDE.md rule 1) and never passwords
 /// (rule 2; a unit test walks this type graph and the serialized JSON to enforce it).
@@ -75,6 +178,11 @@ public sealed class AppSettings
     public const int MaxRecentContainers = 30;
 
     public const int CurrentVersion = 1;
+
+    /// <summary>The lower bound of <see cref="ExpiringDays"/>: 2 keeps "w ciągu {0} dni" grammatical.</summary>
+    public const int MinExpiringDays = 2;
+
+    public const int MaxExpiringDays = 365;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -104,6 +212,27 @@ public sealed class AppSettings
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<MotionPreference>))]
     public MotionPreference Motion { get; set; } = MotionPreference.FollowWindows;
+
+    /// <summary>
+    /// What the program does when it starts (N1): the Connect window, or the first window connects at once with the last
+    /// connection when it uses the Windows account. A value this version does not know reads as the Connect window.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<StartupChoice>))]
+    public StartupChoice Startup { get; set; } = StartupChoice.ShowConnectWindow;
+
+    /// <summary>How long the notices in the corner of a window stay (N2).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<NotificationDurationChoice>))]
+    public NotificationDurationChoice NotificationDuration { get; set; } = NotificationDurationChoice.Normal;
+
+    /// <summary>The time limits of the next connection to a domain controller (N3, N4).</summary>
+    public ConnectionTimeSettings Connection { get; set; } = new();
+
+    /// <summary>What the first tab shows after connecting (N7): the domain, the last container of that domain or a pinned one.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<StartLocationChoice>))]
+    public StartLocationChoice StartLocation { get; set; } = StartLocationChoice.Domain;
+
+    /// <summary>The pinned container of <see cref="StartLocationChoice.Pinned"/> (a DN, like the recent containers), else null.</summary>
+    public string? StartPinnedDn { get; set; }
 
     public List<ConnectionProfile> ConnectionProfiles { get; set; } = [];
 
@@ -136,6 +265,24 @@ public sealed class AppSettings
 
     /// <summary>"Inactive N days" quick filters and views.</summary>
     public int InactiveDays { get; set; } = 90;
+
+    /// <summary>"Expiring within N days" quick filter and built-in view (N5); the account review keeps its own number.</summary>
+    public int ExpiringDays { get; set; } = 30;
+
+    /// <summary>The row of quick filters above object lists, in every window (N6).</summary>
+    public bool ShowFilterChips { get; set; } = true;
+
+    /// <summary>The character between the columns of exported CSV files (N8).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<CsvSeparatorChoice>))]
+    public CsvSeparatorChoice CsvSeparator { get; set; } = CsvSeparatorChoice.Automatic;
+
+    /// <summary>The encoding of exported CSV files (N9).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<CsvEncodingChoice>))]
+    public CsvEncodingChoice CsvEncoding { get; set; } = CsvEncodingChoice.Utf8Bom;
+
+    /// <summary>Between copied e-mail addresses (N10).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(TolerantEnumJsonConverter<MailSeparatorChoice>))]
+    public MailSeparatorChoice MailSeparator { get; set; } = MailSeparatorChoice.Semicolon;
 
     /// <summary>Most recently opened containers (DNs only), newest first.</summary>
     public List<string> RecentContainers { get; set; } = [];
@@ -249,6 +396,23 @@ public sealed class AppSettings
         BatchMaxParallelism = Math.Clamp(BatchMaxParallelism, 1, 16);
         ConfirmationThreshold = Math.Clamp(ConfirmationThreshold, 1, 100_000);
         InactiveDays = Math.Clamp(InactiveDays, 1, 3650);
+        ExpiringDays = Math.Clamp(ExpiringDays, MinExpiringDays, MaxExpiringDays);
+        Connection ??= new();
+        Connection.Normalize();
+        Startup = Enum.IsDefined(Startup) ? Startup : StartupChoice.ShowConnectWindow;
+        NotificationDuration = Enum.IsDefined(NotificationDuration) ? NotificationDuration : NotificationDurationChoice.Normal;
+        CsvSeparator = Enum.IsDefined(CsvSeparator) ? CsvSeparator : CsvSeparatorChoice.Automatic;
+        CsvEncoding = Enum.IsDefined(CsvEncoding) ? CsvEncoding : CsvEncodingChoice.Utf8Bom;
+        MailSeparator = Enum.IsDefined(MailSeparator) ? MailSeparator : MailSeparatorChoice.Semicolon;
+
+        // A pinned start location needs its container (a DN that parses); any other location keeps no DN.
+        var pinnedDn = StartPinnedDn?.Trim();
+        StartLocation = Enum.IsDefined(StartLocation) ? StartLocation : StartLocationChoice.Domain;
+        StartPinnedDn = StartLocation == StartLocationChoice.Pinned && DistinguishedName.TryParse(pinnedDn, out var parsed) && !parsed.IsRoot ? pinnedDn : null;
+        if (StartLocation == StartLocationChoice.Pinned && StartPinnedDn is null)
+        {
+            StartLocation = StartLocationChoice.Domain;
+        }
     }
 }
 
