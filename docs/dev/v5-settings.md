@@ -724,20 +724,47 @@ user-visible unit adds its `docs/releases/NEXT.md` paragraph. Sizes are rough (c
   outline for the same time (`IsHighlighted`, `ShowsHighlightOutline`). Focus never activates the window (the lesson of
   0.17.0): in a window that is not active only its logical focus moves. Choices where the note is silent: *Icons*,
   *Background* and *Motion* are expanders whose bodies keep `IconStyleHint`, `WindowBackgroundHint` and `MotionHint`
-  (D4 says so for *Motion*), with the restart note under *Background* while it is changed; the sections of *E-mail
+  (section 4.1 says so for *Motion*), with the restart note under *Background* while it is changed; the sections of *E-mail
   messages* and *Computers* open expanded, except *Salutations* (the expander of the card `messages.salutations`), and
   *Advanced* of *Connections* opens collapsed; *Default language of messages* is under *Limits and safety*, as its
   catalog section says; the SMTP password is a card without an id (rule 2: not a setting); a search result of a card
   that has no element of its own opens the card that holds it (`messages.salutationLists` the Salutations,
-  `messages.smtpInsecureConfirmed` the TLS choice); *Show* selects the category of the value (focusing the very field
-  needs the view model to name it - left for later); *Not set* is shown for the read-only Watchdog address only (the
-  other configuration values are boxes that are simply empty); units follow a box only where the title has none (*s*,
-  *objects*). Left for unit 4, as unit 1 says: the *Cards* page shows only the card attribute and where the reader's
+  `messages.smtpInsecureConfirmed` the TLS choice), and a held card's expander is expanded itself (the given names and
+  titles open *Salutations*); picking a category while the search box has text ends the search (the view model on a
+  change of the selection, the window on a press on the category already selected), so its page is shown and not the
+  results; the first row of each group of results carries the category's name as a heading (`GroupTitle`, heading level
+  2; none where that row is the category itself); the Outlook account box comes before *Load accounts from Outlook* and
+  is named in the markup (the card names the first control that takes the keyboard, in an editable combo box possibly
+  its inner text box). *Show* (D11)
+  selects the category of the value and opens its card as a result does: `InvalidValues` gives the card with the
+  category and the message (the sections of *E-mail messages*, *Computers* and the certificates name theirs through
+  `Invalid`), the view model exposes `ErrorCardId`, and *Show* sets `HighlightedCardId` (null first, so a second *Show*
+  opens it again); the focus goes to the card's control (`PrimaryControlOf`) - the box of a one-box card, the first box
+  of the placement rules, the header of *Salutations* for a title attribute that is not valid. *Not set* (D6):
+  `SettingsCardItem.IsNotSet` is true for a C card whose draft value is empty (null, blank text, an empty list); the card
+  and expander templates show it in secondary text in the column of the *Custom* pill (`NotSetText`) and the control
+  carries it as item status, the read-only Watchdog address included. The header of a page stays above its cards (D4):
+  each page is a `DockPanel` with the header on top and the `ScrollViewer` of the cards under it. Deviation from D5: a
+  unit follows a box only where the title has none (*s*, *objects*); a title that says its unit (*(days)*) is not
+  repeated after the box. D18: the glyph of a card is `Ad.FontSize.Subtitle`, the chevron and the error glyph of a
+  category `Ad.FontSize.Caption`, the switch `Ad.Size.PointerTarget` high; sizes no token covers stay literal - the
+  8 px unsaved dot, the card heights 56 and 48 (rows), the switch track 44 wide with its 14 px knob, the 32 DIP category
+  item with its 3 × 16 accent bar (radius 1.5), the bottom corners 0,0,8,8 of an expander's body, the area icon sizes
+  20 and 28 - and margins as elsewhere in Controls.xaml. The UI test of Ctrl+Tab runs the commands of the two
+  `KeyBinding`s (a `KeyBinding` reads the real modifier keys, which a test cannot hold; the source test checks the
+  bindings). Left for unit 4, as unit 1 says: the *Cards* page shows only the card attribute and where the reader's
   format is changed, both read only and without a restore (the picker, *Also look in*, *Show photos*, *Sounds* and the
-  page's *Restore defaults* come with its section), and the link cards; for unit 5 the *Guide* link of D4. New strings:
-  `Settings.Search.Title`, `.AdvancedSection`, `.CategoriesName`, `.Unit.Seconds`, `.Unit.Objects`. The UI tests
-  (`SettingsPageUiTests`, the highlight test of `MotionUiTests`, a source test of `XamlSourceTests`) and the smoke test,
-  which shows every category with its expanders open and the search, run in the Windows CI only.
+  page's *Restore defaults* come with its section), and the link cards - until then a search result for one of the
+  missing cards opens the *Cards* page with nothing to highlight; for unit 5 the *Guide* link of D4. Not done here: the
+  check with Accessibility Insights (D11) needs a Windows desktop; the UI tests check the names, item statuses and
+  heading levels by code. Only the Windows CI confirms: that the 11 categories fit at `MinHeight` (the review estimates
+  about 372 DIP for the 370 needed, thinner than the ≈ 393 of D1; `CategoryList_NeedsNoScrolling_AtMinHeight` reports
+  both figures), the order of the dispatcher that lets *Show* and a result focus the field (the card is opened at
+  `Loaded` priority, the list takes the focus back at `Input` only when it left the window), and the glyph code points
+  (the screenshots). New strings: `Settings.Search.Title`, `.AdvancedSection`, `.CategoriesName`, `.Unit.Seconds`,
+  `.Unit.Objects`. The UI tests (`SettingsPageUiTests`, the highlight test of `MotionUiTests`, a source test of
+  `XamlSourceTests`) and the smoke test, which shows every category with its expanders open and the search, run in the
+  Windows CI only.
 
 **Unit 3 – The new settings at work (M, about 700 + 700 lines).** N1 (`App.Start` + Shift, `OpenNewConnection(bool)`,
 navigator, `ConnectAtStartAsync`), N2, N3–N4 (`ConnectViewModel` and *Change domain controller*), N5, N6, N7 if the owner
