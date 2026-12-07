@@ -18,7 +18,9 @@ namespace AdMng.Presentation.Tests.Settings;
 /// <c>Changed</c>, or because it is read when it is used. One test per setting that an open window shows; the settings read
 /// at use have theirs next to their consumer (<c>ExpiringDaysSettingTests</c>, <c>ExportSettingsTests</c>,
 /// <c>ConnectSettingsTests</c>, <c>StartLocationTests</c>, the downloads pattern in <c>RecipientsImportTests</c>, the
-/// notifications in the Windows UI tests).
+/// Correspondence threshold in <c>SendPageTests.Send_TakesTheThresholdSavedWhileTheWindowIsOpen</c>, the journal retention
+/// in <c>RecipientsListTests.ShowJournal_ReportsIt_ThenPrunesAfterAConfirmation</c>, the notifications in the Windows UI
+/// tests).
 /// </summary>
 public sealed class SettingsReachEveryWindowTests
 {
@@ -55,6 +57,37 @@ public sealed class SettingsReachEveryWindowTests
 
         Assert.True(first.ShowFilterChips);
         Assert.True(second.ShowFilterChips);
+    }
+
+    [Fact]
+    public async Task FilterRow_TheToolbarToggleWritesTheShellProperty_WhichSavesTheSettingForEveryWindow()
+    {
+        // The toolbar toggle binds IsChecked two ways (a screen reader's Toggle flips it without a click, so it never runs a
+        // command): setting the property is what saves the setting.
+        var h = await B2Harness.CreateAsync();
+        using var first = h.CreateShell();
+        using var second = h.CreateShell();
+        var told = new List<string?>();
+        second.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        var saves = 0;
+        h.Settings.Changed += (_, _) => saves++;
+
+        first.ShowFilterChips = false;
+
+        Assert.False(h.Settings.Current.ShowFilterChips);
+        Assert.False(first.ShowFilterChips);
+        Assert.False(second.ShowFilterChips);
+        Assert.Contains(nameof(ShellViewModel.ShowFilterChips), told);
+        Assert.Equal(1, saves);
+
+        // The value it already has (the binding writing back what it just read) saves nothing.
+        second.ShowFilterChips = false;
+        Assert.Equal(1, saves);
+
+        second.ShowFilterChips = true;
+        Assert.True(h.Settings.Current.ShowFilterChips);
+        Assert.True(first.ShowFilterChips);
+        Assert.Equal(2, saves);
     }
 
     // ---- N13: restore default columns, clear recent locations -------------------------------------------------------
