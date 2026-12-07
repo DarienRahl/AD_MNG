@@ -343,8 +343,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
         if (!ReferenceEquals(session, _initializedFor) || ListDocuments.Any())
         {
-            // A newer session started its own initialization meanwhile, or the operator opened a place during the read (a
-            // container of the tree on a slow DC): that tab keeps the selection, the start adds none.
+            // A newer session started its own initialization meanwhile, or the operator opened a place in a list tab during
+            // the read (a container of the tree on a slow DC): that tab keeps the selection, the start adds no list tab.
+            // Only list tabs count: the other tabs (Watchdog, Group Policy, event logs ...) stay open over a reconnect, and a
+            // new session still needs its list tab next to them (WatchdogTab_WorksWithoutAnAdSession_AndSurvivesReconnecting).
             return;
         }
 

@@ -48,6 +48,10 @@ public class ConnectSettingsTests
     {
         // Section 5 of the note: new limits count from the next connection. Change domain controller is not one - the new
         // session takes the options of the session it replaces, whatever the settings say now.
+        // What this proves about Presentation is that the session manager switches through ConnectToServerAsync and does
+        // not reconnect with options built from today's settings (ConnectCount stays 1). The 90/20 s below come from the
+        // fake connector's copy of the options it opened the session with; the real copy (ConnectionSettings.ForServer) is
+        // tested by the unit test ConnectionSettingsForServerTests (AdMng.Directory.IntegrationTests, Unit/).
         var (vm, harness) = Create();
         harness.Connector.SupportsServerSwitch = true;
         await harness.Settings.UpdateAsync(
