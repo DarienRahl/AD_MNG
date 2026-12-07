@@ -587,8 +587,9 @@
                           <c:SettingsCard CardId="messages.outlookAccount" IsWide="True" Style="{StaticResource Ad.SettingsRow}">
                             <StackPanel>
                               <!--
-                                The box comes first in the tree, so it is the card's control (Show and a search result focus it);
-                                an editable combo box is no tab stop of its own, so it is named here - its text box would be found.
+                                The box comes first in the tree, so it is the card's control (Show and a search result focus it).
+                                It is named here: the card names the first control that takes the keyboard, which in an editable
+                                combo box may be its inner text box.
                               -->
                               <Grid>
                                 <Grid.ColumnDefinitions>
