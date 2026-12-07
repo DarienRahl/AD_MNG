@@ -648,7 +648,7 @@ user-visible unit adds its `docs/releases/NEXT.md` paragraph. Sizes are rough (c
   `SelectedCategory_ById_PutsMessagesStatusInFront`, `PolishCounts_ReadRight_For1_2_5_22`,
   `NewSettings_NormalizeHandEditedValues`. `UserMessageSettingsStatusTests` (:60-70, `MessagesTab + 1`) moves to ids;
   the other settings tests stay green unchanged.
-- *As built (unit 1):* `Settings/Catalog/` holds 11 categories, 85 cards (84 descriptors and the action card
+- *As built (unit 1):* `Settings/Catalog/` holds 11 categories, 86 cards (85 descriptors and the action card
   `data.reset`) and 35 internal-state paths; the library cards of D13 are in it already (their counts are filled in by
   `SettingsViewModel.CardDescription`), the link, export, import and folder cards come with unit 4. Card texts are a key
   family checked by the catalog test (`Settings.Card.<id>.Title`, `.Description`, `.Keywords` only where a card declares
@@ -662,11 +662,25 @@ user-visible unit adds its `docs/releases/NEXT.md` paragraph. Sizes are rough (c
   ticked, which resets every configuration value except the Watchdog address; `messages.outlookAccount` is in the
   *E-mail: sender and server* export group (an own address); *Open after connecting* is one descriptor of
   `startLocation` and `startPinnedDn`, and `Normalize` turns "pinned" without a valid DN into "the domain"; a search
-  matches a description, keywords or section header when every word of the query is in them; opening a result clears
-  the search and sets `HighlightedCardId`, and `ShownPageId` is `search` while the box has text. The Cards fields of D14
-  (picker, *Also look in*, *Show photos*, *Sounds*) wait for `CardSettingsSummaryViewModel` in unit 4. Until unit 2 the
-  three tabs of today's window carry the ids `general`, `messages` and `computers`; the UI tests that leave unsaved
-  settings answer the close question with the scripted dialog, and the smoke test puts back the transport it shows.
+  matches a title as a subsequence, and the title, description, keywords and section header together when every word of
+  the query is in them; opening a result clears the search and sets `HighlightedCardId`, and `ShownPageId` is `search`
+  while the box has text. `userMessages.salutations` (2.2: "C (lists L)") is two descriptors: `messages.salutations`
+  (C: the attributes, the gender values, the neutral texts, the unknown gender) and `messages.salutationLists` (L: the
+  given names and the title table, edited in the Salutations expander, never reset or exported). A reset reloads every
+  section from the draft, which carries only what a section's fields can hand to it (a port that cannot be read becomes
+  no port, a domain that is not one is left out, a number out of range is clamped), so while *E-mail messages*,
+  *Computers* or the certificates show an error every reset waits (its commands are disabled); the window's own numbers
+  travel through the draft as typed, so their errors stop nothing and a card's restore mends them. The confirmation of
+  an insecure TLS mode (T) lives only with that mode: a reset of the mode drops it, as choosing another mode does. The
+  descriptions of `lists.inactiveDays` and `lists.expiringDays` name the built-in views as the program calls them
+  (*the built-in views of inactive users and computers*, *the built-in view of expiring accounts*). The time-zone card
+  names a zone by its display name, its tool tips too; a stored id the list lacks is its own entry, *display name (id)*.
+  A recount serializes each value of the draft once (the saved values' JSON is kept). The Cards fields of D14 (picker,
+  *Also look in*, *Show photos*, *Sounds*) wait for `CardSettingsSummaryViewModel` in unit 4, and with them one point
+  left open: a reset of `cards.attribute` does not yet mark the format as not confirmed (D14 asks it for a change of the
+  attribute; the picker handles both paths). Until unit 2 the three tabs of today's window carry the ids `general`,
+  `messages` and `computers`; every UI test that leaves unsaved settings answers the close question with the scripted
+  dialog (`Settings_CancelLeavesTheSettingsUnchanged` both ways), and the smoke test puts back the transport it shows.
 
 **Unit 2 – App: the window (L, about 1,500 XAML + 400 code + 600 UI tests).**
 - `SettingsWindow.xaml` rewritten in place (D1–D6, D11, D18); `Controls/SettingsCard.cs`, `Controls/SettingsPages.cs`;
