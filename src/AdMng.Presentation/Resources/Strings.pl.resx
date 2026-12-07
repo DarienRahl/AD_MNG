@@ -27819,7 +27819,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Przywróć wszystkie domyślne…</value>
   </data>
   <data name="Settings.Reset.AlsoConfiguration" xml:space="preserve">
-    <value>Także konfigurację: nadawcę i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia</value>
+    <value>Także konfigurację, m.in. nadawcę i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia</value>
   </data>
   <data name="Settings.Reset.AllTitle" xml:space="preserve">
     <value>Przywrócić wszystkie ustawienia domyślne?</value>
@@ -27828,7 +27828,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Twoje preferencje wrócą do wartości domyślnych po kliknięciu Zapisz. Konfiguracja, zapisane elementy i zaufane certyfikaty zostają.</value>
   </data>
   <data name="Settings.Reset.AllWithConfiguration" xml:space="preserve">
-    <value>Twoje preferencje i konfiguracja – nadawca i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia – wrócą do wartości domyślnych po kliknięciu Zapisz. Zapisane elementy i zaufane certyfikaty zostają.</value>
+    <value>Twoje preferencje i konfiguracja – m.in. nadawca i serwer SMTP, atrybut i formaty kart, WinRM, reguły rozmieszczenia – wrócą do wartości domyślnych po kliknięciu Zapisz. Zapisane elementy i zaufane certyfikaty zostają.</value>
   </data>
   <data name="Settings.Search.Placeholder" xml:space="preserve">
     <value>Szukaj w ustawieniach (Ctrl+F)</value>

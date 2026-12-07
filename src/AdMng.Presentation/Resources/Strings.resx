@@ -27819,7 +27819,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Restore all defaults…</value>
   </data>
   <data name="Settings.Reset.AlsoConfiguration" xml:space="preserve">
-    <value>Also the configuration: sender and SMTP server, card attribute and formats, WinRM, placement rules</value>
+    <value>Also the configuration, among others sender and SMTP server, card attribute and formats, WinRM, placement rules</value>
   </data>
   <data name="Settings.Reset.AllTitle" xml:space="preserve">
     <value>Restore all defaults?</value>
@@ -27828,7 +27828,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Your preferences return to their defaults when you click Save. The configuration, saved items and trusted certificates are kept.</value>
   </data>
   <data name="Settings.Reset.AllWithConfiguration" xml:space="preserve">
-    <value>Your preferences and the configuration – sender and SMTP server, card attribute and formats, WinRM, placement rules – return to their defaults when you click Save. Saved items and trusted certificates are kept.</value>
+    <value>Your preferences and the configuration – among others sender and SMTP server, card attribute and formats, WinRM, placement rules – return to their defaults when you click Save. Saved items and trusted certificates are kept.</value>
   </data>
   <data name="Settings.Search.Placeholder" xml:space="preserve">
     <value>Search settings (Ctrl+F)</value>

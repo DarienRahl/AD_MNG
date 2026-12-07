@@ -277,7 +277,7 @@ public sealed class SettingsDraftTests : IDisposable
             h.Dialogs.ConfirmAnswers.Enqueue(true);
             await settings.ResetAllCommand.ExecuteAsync(null);
             Assert.Equal(
-                "confirm:Your preferences and the configuration – sender and SMTP server, card attribute and formats, WinRM, placement rules – return to their defaults when you click Save. Saved items and trusted certificates are kept.",
+                "confirm:Your preferences and the configuration – among others sender and SMTP server, card attribute and formats, WinRM, placement rules – return to their defaults when you click Save. Saved items and trusted certificates are kept.",
                 h.Dialogs.Shown[^1]);
             Assert.Equal(string.Empty, settings.Messages!.SmtpHost);
             Assert.Equal(string.Empty, settings.Messages.Cc);

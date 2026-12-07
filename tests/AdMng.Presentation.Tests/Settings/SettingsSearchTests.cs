@@ -47,9 +47,10 @@ public sealed class SettingsSearchTests
         // A subsequence of a description does not: "lzq" is scattered through many sentences, and a title has none of it.
         Assert.Empty(SettingsSearch.Find("lzq", English));
 
-        // A word that only a description holds finds no card whose description merely has its letters in order.
-        var expiring = SettingsSearch.Find("accountExpires", English);
-        Assert.Equal(["lists.expiringDays"], expiring.Where(r => r.Card is not null).Select(r => r.Card!.Id));
+        // A word that only a description holds (no title or keyword has it) finds its card alone, no card whose
+        // description merely has its letters in order.
+        var lostAndFound = SettingsSearch.Find("LostAndFound", English);
+        Assert.Equal(["lists.advancedFeatures"], lostAndFound.Where(r => r.Card is not null).Select(r => r.Card!.Id));
 
         // Title matches rank above description matches.
         var theme = SettingsSearch.Find("theme", English);
