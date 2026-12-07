@@ -26984,6 +26984,42 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Settings.Category.data.Description" xml:space="preserve">
     <value>Co zapisano na tym komputerze, gdzie tym zarządzać i jak przenieść albo przywrócić ustawienia. Nic odczytanego z katalogu nie jest przechowywane.</value>
   </data>
+  <data name="Settings.GuideHeading" xml:space="preserve">
+    <value>Przewodnik:</value>
+  </data>
+  <data name="Settings.Doc.general" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 1 „Ogólne”</value>
+  </data>
+  <data name="Settings.Doc.connections" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 2 „Połączenia”</value>
+  </data>
+  <data name="Settings.Doc.lists" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 3 „Listy i eksport”</value>
+  </data>
+  <data name="Settings.Doc.changes" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 4 „Zmiany”</value>
+  </data>
+  <data name="Settings.Doc.messages" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 5 „Wiadomości e-mail”</value>
+  </data>
+  <data name="Settings.Doc.correspondence" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 6 „Korespondencja (Outlook)”</value>
+  </data>
+  <data name="Settings.Doc.cards" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 7 „Karty”</value>
+  </data>
+  <data name="Settings.Doc.computers" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 8 „Komputery”</value>
+  </data>
+  <data name="Settings.Doc.groupPolicy" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 9 „Zasady grupy i certyfikaty”</value>
+  </data>
+  <data name="Settings.Doc.watchdog" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 10 „Watchdog”</value>
+  </data>
+  <data name="Settings.Doc.data" xml:space="preserve">
+    <value>USTAWIENIA.md, rozdział 11 „Zapisane dane”</value>
+  </data>
   <data name="Settings.Card.general.language.Title" xml:space="preserve">
     <value>Język</value>
   </data>

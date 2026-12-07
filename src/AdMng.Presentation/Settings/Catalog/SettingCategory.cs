@@ -15,6 +15,14 @@ public sealed record SettingCategory(string Id, int Group, string IconName, int 
 
     /// <summary>The one sentence under the name of the page.</summary>
     public string DescriptionKey => $"Settings.Category.{Id}.Description";
+
+    /// <summary>
+    /// The category's chapter of the settings guide (D4, unit 5), named as the readiness check names its chapters
+    /// (<c>Readiness.Doc.*</c>): <em>docs/en/SETTINGS.md, chapter 3 “Lists and export”</em>,
+    /// <em>USTAWIENIA.md, rozdział 3 „Listy i eksport”</em>. The page header shows it after
+    /// <see cref="Localization.L.Settings.GuideHeading"/>.
+    /// </summary>
+    public string GuideKey => $"Settings.Doc.{Id}";
 }
 
 /// <summary>

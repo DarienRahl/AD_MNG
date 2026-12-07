@@ -427,6 +427,12 @@ public static partial class L
         /// <summary><em>Preview and dates</em> – the expander of <em>E-mail messages</em> (N11).</summary>
         public const string PreviewAndDatesSection = "Settings.PreviewAndDatesSection";
 
+        /// <summary>
+        /// <em>Guide:</em> – the words before the category's chapter of the settings guide in the page header (D4, unit 5); the
+        /// chapter itself is <see cref="AdMng.Presentation.Settings.Catalog.SettingCategory.GuideKey"/>.
+        /// </summary>
+        public const string GuideHeading = "Settings.GuideHeading";
+
         /// <summary><em>As in Windows</em> – the automatic CSV separator in a tool tip (without the separator itself).</summary>
         public const string CsvSeparatorAutomaticShort = "Settings.CsvSeparatorAutomaticShort";
 

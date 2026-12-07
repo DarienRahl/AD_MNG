@@ -26984,6 +26984,42 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="Settings.Category.data.Description" xml:space="preserve">
     <value>What you saved on this computer, where to manage it, and how to move or reset your settings. Nothing read from the directory is kept.</value>
   </data>
+  <data name="Settings.GuideHeading" xml:space="preserve">
+    <value>Guide:</value>
+  </data>
+  <data name="Settings.Doc.general" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 1 “General”</value>
+  </data>
+  <data name="Settings.Doc.connections" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 2 “Connections”</value>
+  </data>
+  <data name="Settings.Doc.lists" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 3 “Lists and export”</value>
+  </data>
+  <data name="Settings.Doc.changes" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 4 “Changes”</value>
+  </data>
+  <data name="Settings.Doc.messages" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 5 “E-mail messages”</value>
+  </data>
+  <data name="Settings.Doc.correspondence" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 6 “Correspondence (Outlook)”</value>
+  </data>
+  <data name="Settings.Doc.cards" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 7 “Cards”</value>
+  </data>
+  <data name="Settings.Doc.computers" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 8 “Computers”</value>
+  </data>
+  <data name="Settings.Doc.groupPolicy" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 9 “Group Policy and certificates”</value>
+  </data>
+  <data name="Settings.Doc.watchdog" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 10 “Watchdog”</value>
+  </data>
+  <data name="Settings.Doc.data" xml:space="preserve">
+    <value>docs/en/SETTINGS.md, chapter 11 “Saved data”</value>
+  </data>
   <data name="Settings.Card.general.language.Title" xml:space="preserve">
     <value>Language</value>
   </data>

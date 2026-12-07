@@ -153,6 +153,49 @@ public sealed class SettingsCatalogTests
         Assert.Equal([], polish.Where(p => catalogued.Contains(p.Key) && p.Value.Contains("AD Manager", StringComparison.Ordinal)).Select(p => p.Key));
     }
 
+    /// <summary>
+    /// The guide line of every page (D4, unit 5): <c>Settings.Doc.{id}</c> names the category's chapter of the settings guide
+    /// as the readiness check names its chapters (<c>Readiness.Doc.*</c>) - in English <c>docs/en/SETTINGS.md</c>, in Polish
+    /// <c>USTAWIENIA.md</c> - and both guides have that chapter, numbered as the catalog says and named as the category.
+    /// </summary>
+    [Fact]
+    public void EveryCategory_NamesItsChapterOfTheSettingsGuide_AndBothGuidesHaveIt()
+    {
+        var english = Load(CultureInfo.InvariantCulture);
+        var polish = Load(CultureInfo.GetCultureInfo("pl"));
+        var root = RepositoryRoot();
+        var englishGuide = File.ReadAllLines(Path.Combine(root, "docs", "en", "SETTINGS.md"));
+        var polishGuide = File.ReadAllLines(Path.Combine(root, "docs", "USTAWIENIA.md"));
+
+        Assert.Equal(Enumerable.Range(1, 11), SettingsCatalog.Categories.Select(c => c.Chapter));
+        foreach (var category in SettingsCatalog.Categories)
+        {
+            Assert.Equal($"Settings.Doc.{category.Id}", category.GuideKey);
+            var englishName = english[category.TitleKey];
+            var polishName = polish[category.TitleKey];
+            Assert.Equal($"docs/en/SETTINGS.md, chapter {category.Chapter} “{englishName}”", english.GetValueOrDefault(category.GuideKey));
+            Assert.Equal($"USTAWIENIA.md, rozdział {category.Chapter} „{polishName}”", polish.GetValueOrDefault(category.GuideKey));
+            Assert.Contains($"## {category.Chapter}. {englishName}", englishGuide);
+            Assert.Contains($"## {category.Chapter}. {polishName}", polishGuide);
+        }
+
+        // The words before it, in the words of D4.
+        Assert.Equal("Guide:", english[L.Settings.GuideHeading]);
+        Assert.Equal("Przewodnik:", polish[L.Settings.GuideHeading]);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "AdMng.slnx")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        return root.FullName;
+    }
+
     /// <summary>A settings object whose every catalogued value differs from the default (as far as a test can tell).</summary>
     internal static AppSettings Different()
     {
