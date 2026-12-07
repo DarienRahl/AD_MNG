@@ -137,6 +137,17 @@ public sealed class SettingsDataUiTests
         // The switches are the section's.
         window.CardShowPhotosBox.IsChecked = false;
         Assert.False(settings.CardSettings.Draft.ShowPhotos);
+
+        // The page's reset builds a new draft: the picker shows the new draft's list with the chosen attribute still selected,
+        // and the switch is back on.
+        settings.ResetCategoryCommand.Execute(SettingsCatalog.CardsCategory);
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        Assert.Same(settings.CardSettings.Draft.AttributeChoices, window.CardAttributeBox.ItemsSource);
+        Assert.NotNull(window.CardAttributeBox.SelectedItem);
+        Assert.Same(settings.CardSettings.Draft.Attribute, window.CardAttributeBox.SelectedItem);
+        Assert.Equal(other.LdapName, settings.CardSettings.Draft.AttributeName);
+        Assert.True(settings.CardSettings.Draft.ShowPhotos);
+        Assert.True(window.CardShowPhotosBox.IsChecked);
         context.AssertHealthy();
     });
 
