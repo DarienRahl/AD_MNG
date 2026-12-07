@@ -148,7 +148,7 @@ public sealed partial class GroupPolicyPlanner
             {
                 if (refusal != IssueCodes.GpoSettingIncomplete)
                 {
-                    work.Warn(refusal, "The setting cannot be removed by AD Manager.", gpo.DisplayName, TechnicalKey(unit));
+                    work.Warn(refusal, "The setting cannot be removed by Sternik AD.", gpo.DisplayName, TechnicalKey(unit));
                 }
 
                 outcomes.Add(new GpoUnitOutcome(selection, GpoUnitOutcomeKind.Refused, refusal));
@@ -223,7 +223,7 @@ public sealed partial class GroupPolicyPlanner
         var unparsed = source.Content!.Files.Keys.Count(IsUnparsedFile);
         if (unparsed > 0)
         {
-            Add(errors, IssueSeverity.Error, IssueCodes.GpoMergeUnparsedFiles, "The GPO holds files AD Manager does not read.", a.DisplayName,
+            Add(errors, IssueSeverity.Error, IssueCodes.GpoMergeUnparsedFiles, "The GPO holds files Sternik AD does not read.", a.DisplayName,
                 unparsed.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -621,7 +621,7 @@ public sealed partial class GroupPolicyPlanner
             var replaced = variants;
             if (replaced.Any(o => o.Refusal is not null || work.Writer.CheckRemove(o) is not null))
             {
-                work.Warn(IssueCodes.GpoSettingUnsupported, "The target's setting cannot be replaced by AD Manager.", target.DisplayName, key);
+                work.Warn(IssueCodes.GpoSettingUnsupported, "The target's setting cannot be replaced by Sternik AD.", target.DisplayName, key);
                 return Outcome(GpoUnitOutcomeKind.Refused, IssueCodes.GpoSettingUnsupported);
             }
 

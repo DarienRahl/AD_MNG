@@ -199,7 +199,7 @@ public sealed class ReadinessQuickCheckTests
 
     [Theory]
     [InlineData(10, ReadinessStatus.Ok, "Windows Server 2025 (poziom 10).")]
-    [InlineData(6, ReadinessStatus.Warning, "Windows Server 2012 R2 (poziom 6): AD Manager działa")]
+    [InlineData(6, ReadinessStatus.Warning, "Windows Server 2012 R2 (poziom 6): Sternik AD działa")]
     [InlineData(2, ReadinessStatus.Error, "Windows Server 2003 (poziom 2): poniżej Windows Server 2008")]
     public async Task FunctionalLevels_AreReadLive_FromTheDomainHeadAndThePartitions(int level, ReadinessStatus expected, string text)
     {
@@ -279,7 +279,7 @@ public sealed class ReadinessQuickCheckTests
 
     [Theory]
     [InlineData("Windows 10 Pro", 19045, ReadinessStatus.Error, "wsparcie zakończyło się")]
-    [InlineData("Windows 11 Enterprise", 99999, ReadinessStatus.Ok, "AD Manager nie zna daty końca jego wsparcia")]
+    [InlineData("Windows 11 Enterprise", 99999, ReadinessStatus.Ok, "Sternik AD nie zna daty końca jego wsparcia")]
     public async Task ThisComputer_WindowsRelease_IsCheckedAgainstTheReleaseCatalogue(string product, int build, ReadinessStatus expected, string text)
     {
         var harness = await ReadinessHarness.CreateAsync();
@@ -307,7 +307,7 @@ public sealed class ReadinessQuickCheckTests
         var unknown = await harness.RunAsync(ReadinessDepth.Quick);
 
         Assert.Equal(ReadinessStatus.Error, missing.Status(ReadinessCodes.ComputerWindows));
-        Assert.Equal("AD Manager działa tylko w Windows; ten komputer ma Debian GNU/Linux 13.", missing.Single(ReadinessCodes.ComputerWindows).Explanation);
+        Assert.Equal("Sternik AD działa tylko w Windows; ten komputer ma Debian GNU/Linux 13.", missing.Single(ReadinessCodes.ComputerWindows).Explanation);
         Assert.Equal(ReadinessStatus.Warning, missing.Status(ReadinessCodes.ComputerWebView2));
         Assert.Equal("Zainstaluj Microsoft Edge WebView2 Runtime (Evergreen).", missing.Single(ReadinessCodes.ComputerWebView2).Remedy);
         Assert.Equal(ReadinessStatus.NotChecked, disabled.Status(ReadinessCodes.ComputerWebView2));

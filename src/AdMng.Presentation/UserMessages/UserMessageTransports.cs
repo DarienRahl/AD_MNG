@@ -84,8 +84,8 @@ public sealed class WatchdogUserMessageTransport(IWatchdogClient? client = null)
     public UserMessageTransportKind Kind => UserMessageTransportKind.Watchdog;
 
     public string Description => client?.BaseAddress is { } address
-        ? $"AdMng Watchdog ({address.GetLeftPart(UriPartial.Authority)})"
-        : "AdMng Watchdog";
+        ? $"Sternik Watchdog ({address.GetLeftPart(UriPartial.Authority)})"
+        : "Sternik Watchdog";
 
     /// <summary>A Watchdog service address is configured.</summary>
     public bool IsConfigured => client?.IsConfigured == true;

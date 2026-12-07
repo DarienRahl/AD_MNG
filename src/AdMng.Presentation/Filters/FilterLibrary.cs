@@ -92,7 +92,7 @@ public sealed class FilterLibrary
         var file = JsonSerializer.Deserialize<FiltersFile>(json, JsonSettingsStore.SerializerOptions);
         if (file is null || !string.Equals(file.Format, ExportFormat, StringComparison.Ordinal) || file.Filters is null)
         {
-            throw new FormatException("Not an AD Manager filters file.");
+            throw new FormatException("Not a Sternik AD filters file.");
         }
 
         var context = new FilterContext { Now = DateTimeOffset.UnixEpoch };

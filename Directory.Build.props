@@ -9,7 +9,7 @@
     <!-- CS1591: missing XML comment for publicly visible type or member -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Deterministic>true</Deterministic>
-    <Product>AD Manager</Product>
+    <Product>Sternik AD</Product>
     <Company>AD_MNG</Company>
     <Copyright>AD_MNG contributors</Copyright>
     <VersionPrefix>0.17.0</VersionPrefix>

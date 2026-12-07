@@ -278,7 +278,7 @@ public sealed partial class EventLogStatusTests
         {
             var state = document.Status.Current;
             Assert.Equal(PageStatusKind.Attention, state.Kind);
-            Assert.Equal("Dzienniki zdarzeń można czytać tylko w AD Managerze uruchomionym w Windows.", state.Message);
+            Assert.Equal("Dzienniki zdarzeń można czytać tylko w programie Sternik AD uruchomionym w Windows.", state.Message);
             Assert.Equal("EvtLog.NotSupported", state.Log.ToString());
             Assert.False(state.CanClose);
             Assert.Null(state.Action);

@@ -8,6 +8,8 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>AdMng.Watchdog.Keytab</RootNamespace>
     <AssemblyName>admng-watchdog-keytab</AssemblyName>
+    <!-- Ships only in the Debian package: the service's name in the file properties (ADR-0011, RN-D6). -->
+    <Product>Sternik Watchdog</Product>
     <!-- LibraryImport of libkrb5 / libk5crypto / libc with pointers to pinned secret buffers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>

@@ -77,7 +77,7 @@ public sealed class WatchdogUserMessageTransportTests
         Assert.Equal(("jan.kowalski@contoso.test", null), (request.Cc[0].Address, request.Cc[0].DisplayName));
         Assert.Equal(("pomoc@contoso.test", "en"), (request.ReplyTo!.Address, request.Language));
         Assert.Equal((Message().Subject, Message().TextBody, Message().HtmlBody), (request.Subject, request.TextBody, request.HtmlBody));
-        Assert.Equal("AdMng Watchdog (https://admng-wd.contoso.com:8443)", transport.Description);
+        Assert.Equal("Sternik Watchdog (https://admng-wd.contoso.com:8443)", transport.Description);
     }
 
     [Theory]

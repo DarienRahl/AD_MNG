@@ -255,13 +255,13 @@ public sealed class UserMessageSettingsStatusTests
     [InlineData(
         "en-US",
         "The connection was not tested: Sender address: not a valid e-mail address.",
-        "The connection was not tested: Enter the SMTP password (kept in memory only until AD Manager closes).",
-        "The test message was not sent: Enter the SMTP password (kept in memory only until AD Manager closes).")]
+        "The connection was not tested: Enter the SMTP password (kept in memory only until Sternik AD closes).",
+        "The test message was not sent: Enter the SMTP password (kept in memory only until Sternik AD closes).")]
     [InlineData(
         "pl-PL",
         "Nie przetestowano połączenia: Adres nadawcy: nieprawidłowy adres e-mail.",
-        "Nie przetestowano połączenia: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia AD Managera).",
-        "Nie wysłano wiadomości testowej: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia AD Managera).")]
+        "Nie przetestowano połączenia: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).",
+        "Nie wysłano wiadomości testowej: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).")]
     public async Task WhatStopsATestBeforeItStarts_IsAttention_AndThePasswordIsInNoText(string culture, string invalid, string noPassword, string noPasswordForMessage)
     {
         var scenario = await CreateAsync(CultureInfo.GetCultureInfo(culture));
@@ -503,7 +503,7 @@ public sealed class UserMessageSettingsStatusTests
         await tab.LoadOutlookAccountsCommand.ExecuteAsync(null);
         var failed = settings.Status.Current;
         Assert.Equal(PageStatusKind.Error, failed.Kind);
-        Assert.StartsWith("Could not read the accounts from Outlook: AD Manager runs as administrator and Outlook does not", failed.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Could not read the accounts from Outlook: Sternik AD runs as administrator and Outlook does not", failed.Message, StringComparison.Ordinal);
         Assert.Equal("Settings.Status.OutlookFailed", failed.Log.ToString());
         Assert.True(failed.CanClose);
         Assert.Empty(tab.OutlookAccounts);

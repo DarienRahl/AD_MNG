@@ -375,7 +375,7 @@ public sealed class ReadinessFullCheckTests
 
         var profile = report.Single(ReadinessCodes.CorrespondenceProfile);
         Assert.Equal(ReadinessStatus.Warning, profile.Status);
-        Assert.StartsWith("AD Manager działa jako administrator", profile.Explanation, StringComparison.Ordinal);
+        Assert.StartsWith("Sternik AD działa jako administrator", profile.Explanation, StringComparison.Ordinal);
         Assert.Equal("KORESPONDENCJA.md, rozdział 13 „Gdy coś nie działa”", profile.Documentation);
         Assert.Equal(ReadinessStatus.Ok, report.Status(ReadinessCodes.CorrespondenceOutlook));
     }

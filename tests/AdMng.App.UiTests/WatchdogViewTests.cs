@@ -405,7 +405,7 @@ public sealed class WatchdogViewTests
         Assert.True(high.Stroke is null || high.StrokeThickness == 0);
 
         // The product name, without an underscore WPF would take for an access key.
-        Assert.Equal("Pokaż w AD Manager", events.DetailsView.OpenInAdMngButton.Content);
+        Assert.Equal("Pokaż obiekt", events.DetailsView.OpenInAdMngButton.Content);
 
         // Back on a list tab the operator's details pane returns.
         window.Shell.SelectedTab = window.Shell.ListDocuments.First();

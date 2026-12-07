@@ -64,6 +64,8 @@ public class RemoteCommandsTests
         Assert.Equal("2026-10-27T09:10:00Z", trigger.Element(ns + "EndBoundary")?.Value);
         Assert.Equal("PT0S", xml.Descendants(ns + "DeleteExpiredTaskAfter").Single().Value);
         Assert.Equal("LeastPrivilege", xml.Descendants(ns + "RunLevel").Single().Value);
+        // Task Scheduler on the computer shows the program's name; the task's name keeps its identifier (ADR-0011).
+        Assert.Equal("Sternik AD: Group Policy refresh of the logged-on users", xml.Descendants(ns + "Description").Single().Value);
         Assert.Matches("^AdMng-UserPolicyRefresh-[0-9a-f]{32}$", RemoteCommands.UserPolicyTaskName(Guid.NewGuid()));
     }
 

@@ -149,8 +149,11 @@ public sealed class SettingsCatalogTests
         Assert.Equal("Lists and export", english["Settings.Category.lists"]);
         Assert.Equal("Listy i eksport", polish["Settings.Category.lists"]);
         Assert.Equal("Zapisane dane", polish["Settings.Category.data"]);
-        Assert.Equal([], english.Where(p => catalogued.Contains(p.Key) && p.Value.Contains("AD Manager", StringComparison.Ordinal)).Select(p => p.Key));
-        Assert.Equal([], polish.Where(p => catalogued.Contains(p.Key) && p.Value.Contains("AD Manager", StringComparison.Ordinal)).Select(p => p.Key));
+        // The product's name in any Polish case ("Sternik AD", "Sternika AD"…; ADR-0011) – a text that needs it takes {0}.
+        static bool NamesTheProgram(string text) =>
+            text.Replace("Sternik Watchdog", string.Empty, StringComparison.Ordinal).Contains("Sternik", StringComparison.Ordinal);
+        Assert.Equal([], english.Where(p => catalogued.Contains(p.Key) && NamesTheProgram(p.Value)).Select(p => p.Key));
+        Assert.Equal([], polish.Where(p => catalogued.Contains(p.Key) && NamesTheProgram(p.Value)).Select(p => p.Key));
     }
 
     /// <summary>

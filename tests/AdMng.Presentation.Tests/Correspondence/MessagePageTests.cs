@@ -868,7 +868,7 @@ public sealed class MessagePageTests
         await File.WriteAllTextAsync(other, "{\"format\":\"AdMng.MessageTemplates\",\"version\":2}", Token);
         scenario.Harness.Files.NextOpenPath = other;
         await message.ImportTemplatesCommand.ExecuteAsync(null);
-        Assert.Equal("To nie jest plik szablonów korespondencji AD Managera.", scenario.Ui.Errors[^1].Message);
+        Assert.Equal("To nie jest plik szablonów korespondencji Sternika AD.", scenario.Ui.Errors[^1].Message);
     }
 
     [Fact]

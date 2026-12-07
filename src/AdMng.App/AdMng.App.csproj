@@ -6,6 +6,8 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>AdMng.App</RootNamespace>
     <AssemblyName>AdMng</AssemblyName>
+    <!-- The file description of AdMng.exe (Task Manager, Explorer); the file keeps its name (ADR-0011, RN-D6). -->
+    <AssemblyTitle>Sternik AD</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Sources and build script: tools/icon (SVG → multi-size ICO). -->
     <ApplicationIcon>Assets\AdMng.ico</ApplicationIcon>

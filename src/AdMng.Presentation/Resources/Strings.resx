@@ -69,10 +69,10 @@
     <value>Background operations</value>
   </data>
   <data name="App.ShortTitle" xml:space="preserve">
-    <value>AD Manager</value>
+    <value>Sternik AD</value>
   </data>
   <data name="App.Title" xml:space="preserve">
-    <value>Active Directory Users and Computers</value>
+    <value>Sternik AD</value>
   </data>
   <data name="Attribute.accountExpires" xml:space="preserve">
     <value>Account expires</value>
@@ -1964,7 +1964,7 @@ Profile: {2}</value>
     <value>v{0}</value>
   </data>
   <data name="Shell.VersionToolTip" xml:space="preserve">
-    <value>AD Manager {0} – click for details</value>
+    <value>Sternik AD {0} – click for details</value>
   </data>
   <data name="Shell.StartLocationNotOpened" xml:space="preserve">
     <value>{0} could not be opened after connecting: it is not in this domain or no longer exists. The domain is shown instead.</value>
@@ -2096,12 +2096,14 @@ Profile: {2}</value>
     <value>Workstation or server account</value>
   </data>
   <data name="Ui.About" xml:space="preserve">
-    <value>About AD Manager</value>
+    <value>About Sternik AD</value>
   </data>
   <data name="Ui.AboutText" xml:space="preserve">
     <value>{0} {1}
 
-Modern management of Active Directory users, groups, computers and organizational units. All data is read live from the domain controller and never stored on this computer.</value>
+Modern management of Active Directory users, groups, computers and organizational units. All data is read live from the domain controller and never stored on this computer.
+
+Formerly AD Manager.</value>
   </data>
   <data name="Ui.Address" xml:space="preserve">
     <value>Address</value>
@@ -2155,7 +2157,7 @@ Modern management of Active Directory users, groups, computers and organizationa
     <value>Show filters</value>
   </data>
   <data name="Ui.StartupFailed" xml:space="preserve">
-    <value>AD Manager could not start: {0}</value>
+    <value>Sternik AD could not start: {0}</value>
   </data>
   <data name="Views.BaseDn" xml:space="preserve">
     <value>Search in</value>
@@ -4708,7 +4710,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>The service {0} cannot be reached – check the address, the firewall and whether the service is running.</value>
   </data>
   <data name="Watchdog.Connection.VersionMismatch" xml:space="preserve">
-    <value>The service uses another API version – update AD Manager or the watchdog service.</value>
+    <value>The service uses another API version – update Sternik AD or the watchdog service.</value>
   </data>
   <data name="Watchdog.DeliveryHours.Always" xml:space="preserve">
     <value>Always</value>
@@ -6598,7 +6600,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>History of:</value>
   </data>
   <data name="Watchdog.Ui.OpenInAdMng" xml:space="preserve">
-    <value>Show in AD Manager</value>
+    <value>Show object</value>
   </data>
   <data name="Watchdog.Ui.OpenInAdMngHint" xml:space="preserve">
     <value>Opens the object at its current location (needs a connection to that domain); a deleted object opens the AD Recycle Bin.</value>
@@ -7669,7 +7671,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Could not read the computer “{0}”</value>
   </data>
   <data name="Computers.ToolsNotAvailable" xml:space="preserve">
-    <value>This action is available only in AD Manager on Windows.</value>
+    <value>This action is available only in Sternik AD on Windows.</value>
   </data>
   <data name="Computers.ToolCredentialConfirm" xml:space="preserve">
     <value>The tool connects to {0} as {1} – with the credentials of this connection window. They stay in the memory of the tool's logon session until you close it (never on disk). Start it?</value>
@@ -8233,7 +8235,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Release catalogue as of {0}</value>
   </data>
   <data name="WindowsRelease.CatalogStale" xml:space="preserve">
-    <value>The release catalogue is from {0} – newer releases and dates may be missing. Add overrides in the settings or update AD Manager.</value>
+    <value>The release catalogue is from {0} – newer releases and dates may be missing. Add overrides in the settings or update Sternik AD.</value>
   </data>
   <data name="WindowsRelease.EndedOn" xml:space="preserve">
     <value>ended {0}</value>
@@ -8491,7 +8493,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value> </value>
   </data>
   <data name="RemoteActions.Hint.NotSupported" xml:space="preserve">
-    <value>Remote actions need AD Manager on Windows, a DNS name of the computer and a Windows account or a typed domain account (not an LDAP simple bind).</value>
+    <value>Remote actions need Sternik AD on Windows, a DNS name of the computer and a Windows account or a typed domain account (not an LDAP simple bind).</value>
   </data>
   <data name="RemoteActions.Hint.Failed" xml:space="preserve">
     <value>See the Windows event log of the computer.</value>
@@ -8536,7 +8538,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Imported templates: {0}.</value>
   </data>
   <data name="UserMessages.NotATemplatesFile" xml:space="preserve">
-    <value>The file is not an AD Manager message templates file.</value>
+    <value>The file is not a Sternik AD message templates file.</value>
   </data>
   <data name="UserMessages.TestAddressMissing" xml:space="preserve">
     <value>Set your address for test messages in Settings → E-mail messages.</value>
@@ -8584,7 +8586,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Sending directly via SMTP: {0}</value>
   </data>
   <data name="UserMessages.PasswordRequired" xml:space="preserve">
-    <value>Enter the SMTP password (kept in memory only until AD Manager closes).</value>
+    <value>Enter the SMTP password (kept in memory only until Sternik AD closes).</value>
   </data>
   <data name="UserMessages.CopyName" xml:space="preserve">
     <value>{0} (copy)</value>
@@ -8740,16 +8742,16 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Images in the content: {0} ({1})</value>
   </data>
   <data name="UserMessages.Rich.FitImagesNotSupported" xml:space="preserve">
-    <value>AdMng Watchdog does not take images in messages (an older version, or images are switched off) – {0} message(s) have images.</value>
+    <value>Sternik Watchdog does not take images in messages (an older version, or images are switched off) – {0} message(s) have images.</value>
   </data>
   <data name="UserMessages.Rich.FitImagesOverLimits" xml:space="preserve">
-    <value>The images of {0} message(s) exceed the limits of AdMng Watchdog.</value>
+    <value>The images of {0} message(s) exceed the limits of Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Rich.FitImageStorage" xml:space="preserve">
-    <value>The outbox of AdMng Watchdog has no room for more images now ({0} message(s) have images).</value>
+    <value>The outbox of Sternik Watchdog has no room for more images now ({0} message(s) have images).</value>
   </data>
   <data name="UserMessages.Rich.FitHtmlTooLong" xml:space="preserve">
-    <value>The HTML version of {0} message(s) is longer than AdMng Watchdog accepts.</value>
+    <value>The HTML version of {0} message(s) is longer than Sternik Watchdog accepts.</value>
   </data>
   <data name="UserMessages.Rich.SendDirect" xml:space="preserve">
     <value>Send directly through SMTP</value>
@@ -8887,10 +8889,10 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>The HTML version will be tidied when the template is saved (formatting the messages cannot use is dropped).</value>
   </data>
   <data name="UserMessages.Code.watchdog.imagesNotSupported" xml:space="preserve">
-    <value>AdMng Watchdog does not take images in messages (an older version, or images were switched off) – the send stopped; send without images or directly through SMTP.</value>
+    <value>Sternik Watchdog does not take images in messages (an older version, or images were switched off) – the send stopped; send without images or directly through SMTP.</value>
   </data>
   <data name="UserMessages.Code.watchdog.imageStorage" xml:space="preserve">
-    <value>The outbox of AdMng Watchdog has no room for more images now – send the rest later or without images.</value>
+    <value>The outbox of Sternik Watchdog has no room for more images now – send the rest later or without images.</value>
   </data>
   <data name="UserMessages.Code.smtp.invalidImage" xml:space="preserve">
     <value>An image of the message did not pass the service's check and was not sent.</value>
@@ -9295,7 +9297,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Transport</value>
   </data>
   <data name="UserMessages.TransportHint" xml:space="preserve">
-    <value>Automatic: through AdMng Watchdog when the service supports it, otherwise directly via SMTP.</value>
+    <value>Automatic: through Sternik Watchdog when the service supports it, otherwise directly via SMTP.</value>
   </data>
   <data name="UserMessages.SmtpSection" xml:space="preserve">
     <value>Direct SMTP</value>
@@ -9340,13 +9342,13 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Enter the SMTP user name.</value>
   </data>
   <data name="UserMessages.SmtpPasswordHint" xml:space="preserve">
-    <value>Asked when needed and kept only in memory until AD Manager closes – never saved.</value>
+    <value>Asked when needed and kept only in memory until Sternik AD closes – never saved.</value>
   </data>
   <data name="UserMessages.LocalDomain" xml:space="preserve">
     <value>EHLO domain (optional)</value>
   </data>
   <data name="UserMessages.XOAuthNote" xml:space="preserve">
-    <value>Exchange Online with OAuth2: send through AdMng Watchdog (Basic SMTP AUTH is being switched off in Exchange Online).</value>
+    <value>Exchange Online with OAuth2: send through Sternik Watchdog (Basic SMTP AUTH is being switched off in Exchange Online).</value>
   </data>
   <data name="UserMessages.TestConnection" xml:space="preserve">
     <value>Test connection</value>
@@ -9376,10 +9378,10 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>{0}: not a valid e-mail address.</value>
   </data>
   <data name="UserMessages.SampleSubject" xml:space="preserve">
-    <value>AD Manager – test message</value>
+    <value>Sternik AD – test message</value>
   </data>
   <data name="UserMessages.SampleBody" xml:space="preserve">
-    <value>This is a test message from AD Manager. If you can read it, sending messages to users works.</value>
+    <value>This is a test message from Sternik AD. If you can read it, sending messages to users works.</value>
   </data>
   <data name="UserMessages.Issue.TemplateSyntax" xml:space="preserve">
     <value>Template error: {0}</value>
@@ -9571,7 +9573,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Directly via SMTP</value>
   </data>
   <data name="UserMessages.Transport.Watchdog" xml:space="preserve">
-    <value>Through AdMng Watchdog</value>
+    <value>Through Sternik Watchdog</value>
   </data>
   <data name="UserMessages.Problem.SmtpNotConfigured" xml:space="preserve">
     <value>Sending is not configured – set the SMTP server in Settings → E-mail messages.</value>
@@ -9580,10 +9582,10 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Direct SMTP is not available in this build.</value>
   </data>
   <data name="UserMessages.Problem.WatchdogNotConfigured" xml:space="preserve">
-    <value>AdMng Watchdog is not configured (Watchdog tab).</value>
+    <value>Sternik Watchdog is not configured (Watchdog tab).</value>
   </data>
   <data name="UserMessages.Problem.WatchdogNotSupported" xml:space="preserve">
-    <value>This AdMng Watchdog service does not support messages to users – update the service or choose direct SMTP.</value>
+    <value>This Sternik Watchdog service does not support messages to users – update the service or choose direct SMTP.</value>
   </data>
   <data name="UserMessages.Code.auth" xml:space="preserve">
     <value>The server rejected the authentication.</value>
@@ -9631,61 +9633,61 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Done</value>
   </data>
   <data name="UserMessages.Problem.WatchdogDisabled" xml:space="preserve">
-    <value>Messages to users are switched off in AdMng Watchdog – an administrator of the service enables them on the Watchdog tab (Channels and SMTP → Messages to users).</value>
+    <value>Messages to users are switched off in Sternik Watchdog – an administrator of the service enables them on the Watchdog tab (Channels and SMTP → Messages to users).</value>
   </data>
   <data name="UserMessages.Problem.WatchdogForbidden" xml:space="preserve">
-    <value>Your account may not use AdMng Watchdog (Watchdog Admins or Viewers only).</value>
+    <value>Your account may not use Sternik Watchdog (Watchdog Admins or Viewers only).</value>
   </data>
   <data name="UserMessages.Problem.WatchdogUnreachable" xml:space="preserve">
-    <value>AdMng Watchdog cannot be reached – check the connection on the Watchdog tab.</value>
+    <value>Sternik Watchdog cannot be reached – check the connection on the Watchdog tab.</value>
   </data>
   <data name="UserMessages.Code.watchdog.queued" xml:space="preserve">
-    <value>Queued in AdMng Watchdog – the service delivers it and shows the result in its delivery log.</value>
+    <value>Queued in Sternik Watchdog – the service delivers it and shows the result in its delivery log.</value>
   </data>
   <data name="UserMessages.Code.watchdog.disabled" xml:space="preserve">
-    <value>Messages to users are switched off in AdMng Watchdog.</value>
+    <value>Messages to users are switched off in Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Code.watchdog.senderNotAllowed" xml:space="preserve">
-    <value>AdMng Watchdog does not allow this sender or reply-to address – use the service's sender or ask its administrator to add the address to the allowed senders.</value>
+    <value>Sternik Watchdog does not allow this sender or reply-to address – use the service's sender or ask its administrator to add the address to the allowed senders.</value>
   </data>
   <data name="UserMessages.Code.watchdog.invalid" xml:space="preserve">
-    <value>AdMng Watchdog rejected the message as invalid.</value>
+    <value>Sternik Watchdog rejected the message as invalid.</value>
   </data>
   <data name="UserMessages.Code.watchdog.conflict" xml:space="preserve">
-    <value>AdMng Watchdog already has another message with this id.</value>
+    <value>Sternik Watchdog already has another message with this id.</value>
   </data>
   <data name="UserMessages.Code.watchdog.limit" xml:space="preserve">
-    <value>The hourly or daily limit of messages to users of AdMng Watchdog is reached – send the rest later.</value>
+    <value>The hourly or daily limit of messages to users of Sternik Watchdog is reached – send the rest later.</value>
   </data>
   <data name="UserMessages.Code.watchdog.forbidden" xml:space="preserve">
-    <value>Your account may not send through AdMng Watchdog.</value>
+    <value>Your account may not send through Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Code.watchdog.notSupported" xml:space="preserve">
-    <value>This AdMng Watchdog service does not support messages to users.</value>
+    <value>This Sternik Watchdog service does not support messages to users.</value>
   </data>
   <data name="UserMessages.Code.watchdog.notConfigured" xml:space="preserve">
-    <value>AdMng Watchdog is not configured.</value>
+    <value>Sternik Watchdog is not configured.</value>
   </data>
   <data name="UserMessages.Code.watchdog.unreachable" xml:space="preserve">
-    <value>AdMng Watchdog cannot be reached.</value>
+    <value>Sternik Watchdog cannot be reached.</value>
   </data>
   <data name="UserMessages.Code.watchdog.serverError" xml:space="preserve">
-    <value>AdMng Watchdog reported an internal error.</value>
+    <value>Sternik Watchdog reported an internal error.</value>
   </data>
   <data name="UserMessages.Code.smtp.disabled" xml:space="preserve">
-    <value>The e-mail channel (SMTP) of AdMng Watchdog is disabled.</value>
+    <value>The e-mail channel (SMTP) of Sternik Watchdog is disabled.</value>
   </data>
   <data name="UserMessages.Code.userMessages.disabled" xml:space="preserve">
-    <value>Messages to users were switched off in AdMng Watchdog before the message was sent.</value>
+    <value>Messages to users were switched off in Sternik Watchdog before the message was sent.</value>
   </data>
   <data name="Watchdog.DeliveryKind.UserMessage" xml:space="preserve">
     <value>Message to a user</value>
   </data>
   <data name="Watchdog.Ui.UserMessagingTitle" xml:space="preserve">
-    <value>Messages to users (from AD Manager)</value>
+    <value>Messages to users (from Sternik AD)</value>
   </data>
   <data name="Watchdog.Ui.UserMessagingEnabled" xml:space="preserve">
-    <value>Allow AD Manager to send messages to users through this service</value>
+    <value>Allow Sternik AD to send messages to users through this service</value>
   </data>
   <data name="Watchdog.Ui.UserMessagingHint" xml:space="preserve">
     <value>Watchdog Admins and Viewers can send template messages (e.g. "your password expires") over the e-mail channel above. The service checks every message again, sends it from the sender above (or an allowed sender), queues and retries it and lists it in the delivery log without subject or addresses.</value>
@@ -10648,7 +10650,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>LDAP filter</value>
   </data>
   <data name="Filters.ClientCheck" xml:space="preserve">
-    <value>Constructed attributes are not evaluated by the domain controller; AD Manager checks them after the search: {0}</value>
+    <value>Constructed attributes are not evaluated by the domain controller; Sternik AD checks them after the search: {0}</value>
   </data>
   <data name="Filters.IssueAt" xml:space="preserve">
     <value>Group {0}, condition {1}: {2}</value>
@@ -10681,7 +10683,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Imported filters: {0}, skipped invalid: {1}.</value>
   </data>
   <data name="Filters.InvalidFile" xml:space="preserve">
-    <value>The file is not an AD Manager filters file.</value>
+    <value>The file is not a Sternik AD filters file.</value>
   </data>
   <data name="Filters.Empty" xml:space="preserve">
     <value>No saved filters. Create one with New...</value>
@@ -11651,10 +11653,10 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>{0} files, {1} bytes, {2}</value>
   </data>
   <data name="GroupPolicy.BackupWithSidecar" xml:space="preserve">
-    <value>with the AD Manager sidecar (links, checksums)</value>
+    <value>with the Sternik AD sidecar (links, checksums)</value>
   </data>
   <data name="GroupPolicy.BackupGpmcOnly" xml:space="preserve">
-    <value>GPMC backup without the AD Manager sidecar</value>
+    <value>GPMC backup without the Sternik AD sidecar</value>
   </data>
   <data name="GroupPolicy.BackupOtherDomain" xml:space="preserve">
     <value>The backup comes from the domain {0}: restore it there, or import its settings into a GPO of this domain.</value>
@@ -12120,7 +12122,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>{1} in {0} holds a secret or masked value (for example a GPP password, MS14-025) and is not copied.</value>
   </data>
   <data name="Issue.GpoSettingUnsupported" xml:space="preserve">
-    <value>{1} in {0} cannot be copied or removed by AD Manager – change it in GPMC.</value>
+    <value>{1} in {0} cannot be copied or removed by Sternik AD – change it in GPMC.</value>
   </data>
   <data name="Issue.GpoSettingNotFound" xml:space="preserve">
     <value>{1} is no longer in {0} as it was found – refresh the search.</value>
@@ -12174,7 +12176,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>{1} comments or unreferenced script files of {0} are not carried over.</value>
   </data>
   <data name="Issue.GpoMergeUnparsedFiles" xml:space="preserve">
-    <value>{0} holds {1} files AD Manager does not read (for example folder redirection or software installation), so it cannot be merged.</value>
+    <value>{0} holds {1} files Sternik AD does not read (for example folder redirection or software installation), so it cannot be merged.</value>
   </data>
   <data name="Issue.GpoMergeOrderMixed" xml:space="preserve">
     <value>{0} comes before {1} in some places and after it in others: choose which values win.</value>
@@ -12218,7 +12220,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>The setting's name is too long to be identified exactly.</value>
   </data>
   <data name="GpoCopy.Refusal.Unsupported" xml:space="preserve">
-    <value>AD Manager cannot copy this kind of setting – change it in GPMC.</value>
+    <value>Sternik AD cannot copy this kind of setting – change it in GPMC.</value>
   </data>
   <data name="GpoCopy.Refusal.ScopedCollection" xml:space="preserve">
     <value>The item is in a collection with item-level targeting or a disabled collection – copy it in GPMC.</value>
@@ -12547,7 +12549,7 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>Filtered: {0} of {1} proposals</value>
   </data>
   <data name="GpoCleanup.ReportPrivacy" xml:space="preserve">
-    <value>Exported by AD Manager on the operator's request; the report contains GPO names and settings – keep it like other administrative documents.</value>
+    <value>Exported by Sternik AD on the operator's request; the report contains GPO names and settings – keep it like other administrative documents.</value>
   </data>
   <data name="GpoCleanup.Kind.EmptyGpo.Title" xml:space="preserve">
     <value>Empty GPO</value>
@@ -12652,13 +12654,13 @@ Anyone who can read the file can see these values - store it securely and delete
     <value>In a shared place the GPO has the higher link precedence: after the merge its settings take the weaker position.</value>
   </data>
   <data name="GpoCleanup.Note.NonCopyableUnits" xml:space="preserve">
-    <value>Some settings cannot be copied by AD Manager (secrets, scripts, permissions…), so copy and merge are not offered.</value>
+    <value>Some settings cannot be copied by Sternik AD (secrets, scripts, permissions…), so copy and merge are not offered.</value>
   </data>
   <data name="GpoCleanup.Note.DirectorySettings" xml:space="preserve">
     <value>The GPO holds settings kept in the directory (software installation, wireless or wired network policies): it is not merged.</value>
   </data>
   <data name="GpoCleanup.Note.OtherFiles" xml:space="preserve">
-    <value>The GPO holds files AD Manager does not read (e.g. folder redirection): it is not merged.</value>
+    <value>The GPO holds files Sternik AD does not read (e.g. folder redirection): it is not merged.</value>
   </data>
   <data name="GpoCleanup.Note.PartDisabled" xml:space="preserve">
     <value>A disabled part of the GPO (or of the merge target) holds settings: merge is not offered.</value>
@@ -13038,7 +13040,7 @@ Use "Check Outlook" – it shows the version, profile, accounts and signatures s
     <value>Classic Outlook was not found on this computer. The "new Outlook" and Outlook on the web offer no automation.</value>
   </data>
   <data name="Correspondence.Outlook.Code.outlook.elevated" xml:space="preserve">
-    <value>AD Manager runs as administrator and Outlook does not – Windows does not let them talk. Start AD Manager without "Run as administrator" or close Outlook first.</value>
+    <value>Sternik AD runs as administrator and Outlook does not – Windows does not let them talk. Start Sternik AD without "Run as administrator" or close Outlook first.</value>
   </data>
   <data name="Correspondence.Outlook.Code.outlook.busy" xml:space="preserve">
     <value>Outlook is busy (an open dialog?) – close Outlook's dialogs and try again.</value>
@@ -13176,7 +13178,7 @@ Use "Check Outlook" – it shows the version, profile, accounts and signatures s
     <value>Classic Outlook is not installed on this computer.</value>
   </data>
   <data name="UserMessages.Code.outlook.elevated" xml:space="preserve">
-    <value>AD Manager runs as administrator and Outlook does not – start AD Manager without "Run as administrator".</value>
+    <value>Sternik AD runs as administrator and Outlook does not – start Sternik AD without "Run as administrator".</value>
   </data>
   <data name="UserMessages.Code.outlook.busy" xml:space="preserve">
     <value>Outlook is busy – try again.</value>
@@ -13923,7 +13925,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Templates imported: {0} (images left out: {1}).</value>
   </data>
   <data name="Correspondence.Message.ImportInvalid" xml:space="preserve">
-    <value>This is not a correspondence templates file of AD Manager.</value>
+    <value>This is not a correspondence templates file of Sternik AD.</value>
   </data>
   <data name="Correspondence.Message.FileFailed" xml:space="preserve">
     <value>The file could not be read or written: {0}</value>
@@ -14796,7 +14798,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Time (e.g. 8:00)</value>
   </data>
   <data name="Correspondence.App.Message.DeliverHint" xml:space="preserve">
-    <value>Outlook delivers the messages at that time; AD Manager can be closed.</value>
+    <value>Outlook delivers the messages at that time; Sternik AD can be closed.</value>
   </data>
   <data name="Correspondence.App.Message.UseVoting" xml:space="preserve">
     <value>Voting buttons (Outlook)</value>
@@ -16586,7 +16588,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The largest difference allowed between a client's clock and the domain controller's; beyond it Kerberos authentication fails.</value>
   </data>
   <data name="GpoSettings.ExplainMasked" xml:space="preserve">
-    <value>This setting holds a secret (a password or a similar value): AD Manager never shows it.</value>
+    <value>This setting holds a secret (a password or a similar value): Sternik AD never shows it.</value>
   </data>
   <data name="GpoSettings.ExplainLongValue" xml:space="preserve">
     <value>The value is longer than 200 characters: only its SHA-256 hash is kept and compared.</value>
@@ -17324,7 +17326,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Domain {0} · GUID {1} · read from SYSVOL of {2} · {3}</value>
   </data>
   <data name="GpoSettings.ReportNote" xml:space="preserve">
-    <value>Report written by AD Manager. Secrets (passwords and similar values) are never included.</value>
+    <value>Report written by Sternik AD. Secrets (passwords and similar values) are never included.</value>
   </data>
   <data name="GpoSettings.ReportFailed" xml:space="preserve">
     <value>The report could not be saved: {0}</value>
@@ -18049,10 +18051,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The GPO folder holds temporary files of an interrupted save (files: {0}).</value>
   </data>
   <data name="GpoFinding.Leftovers.Explanation" xml:space="preserve">
-    <value>AD Manager writes GPO files through temporary files and renames them when the save completes. Leftovers mean a save was interrupted; the current settings are intact, but the files take space and replicate to every domain controller.</value>
+    <value>Sternik AD writes GPO files through temporary files and renames them when the save completes. Leftovers mean a save was interrupted; the current settings are intact, but the files take space and replicate to every domain controller.</value>
   </data>
   <data name="GpoFinding.Leftovers.Recommendation" xml:space="preserve">
-    <value>Nothing urgent: the next change of this GPO in AD Manager deletes them. Check that the last change of the GPO is complete.</value>
+    <value>Nothing urgent: the next change of this GPO in Sternik AD deletes them. Check that the last change of the GPO is complete.</value>
   </data>
   <data name="GpoFinding.PathRedirected.Title" xml:space="preserve">
     <value>GPO folder points outside SYSVOL</value>
@@ -18452,7 +18454,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Failed logons…</value>
   </data>
   <data name="EvtLog.NotSupported" xml:space="preserve">
-    <value>Event logs can be read only in AD Manager running on Windows.</value>
+    <value>Event logs can be read only in Sternik AD running on Windows.</value>
   </data>
   <data name="EvtLog.NotSupportedSimpleBind" xml:space="preserve">
     <value>This window is connected with a simple bind (distinguished name and password) – reading event logs needs a Windows logon (Kerberos). Connect with the current account or with DOMAIN\user or a UPN.</value>
@@ -19490,7 +19492,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Event logs cannot be read here.</value>
   </data>
   <data name="EvtLog.Access.NotSupported.Remedy" xml:space="preserve">
-    <value>Reading needs AD Manager on Windows and a window connected with a Windows logon (the current account or DOMAIN\user) – Kerberos, by the full DNS name of the computer.</value>
+    <value>Reading needs Sternik AD on Windows and a window connected with a Windows logon (the current account or DOMAIN\user) – Kerberos, by the full DNS name of the computer.</value>
   </data>
   <data name="EvtLog.Access.Unreachable" xml:space="preserve">
     <value>The computer does not answer.</value>
@@ -19850,7 +19852,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The problem report was saved: {0}</value>
   </data>
   <data name="ProblemReport.Heading" xml:space="preserve">
-    <value>AD Manager – problem report</value>
+    <value>Sternik AD – problem report</value>
   </data>
   <data name="ProblemReport.Created" xml:space="preserve">
     <value>Created (UTC): {0}</value>
@@ -19862,7 +19864,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Program and computer</value>
   </data>
   <data name="ProblemReport.Version" xml:space="preserve">
-    <value>AD Manager version: {0}</value>
+    <value>Sternik AD version: {0}</value>
   </data>
   <data name="ProblemReport.OperatingSystem" xml:space="preserve">
     <value>Operating system: {0} ({1})</value>
@@ -19913,7 +19915,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>WebView2 runtime available (formatted previews): {0}</value>
   </data>
   <data name="ProblemReport.Watchdog" xml:space="preserve">
-    <value>AdMng Watchdog service configured: {0}</value>
+    <value>Sternik Watchdog service configured: {0}</value>
   </data>
   <data name="ProblemReport.FeatureDisabled" xml:space="preserve">
     <value>No (switched off)</value>
@@ -20281,7 +20283,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>{0} (level {1}).</value>
   </data>
   <data name="Readiness.LevelOld" xml:space="preserve">
-    <value>{0} (level {1}): AD Manager works, but Windows Server 2025 domain controllers need Windows Server 2016 or later.</value>
+    <value>{0} (level {1}): Sternik AD works, but Windows Server 2025 domain controllers need Windows Server 2016 or later.</value>
   </data>
   <data name="Readiness.LevelTooOld" xml:space="preserve">
     <value>{0} (level {1}): below Windows Server 2008 – no fine-grained password policies, SYSVOL replicated by FRS.</value>
@@ -20326,10 +20328,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The schema has Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsLegacy" xml:space="preserve">
-    <value>The schema has legacy LAPS only (ms-Mcs-AdmPwd); Windows LAPS (msLAPS-Password), which later features of AD Manager will use, is missing.</value>
+    <value>The schema has legacy LAPS only (ms-Mcs-AdmPwd); Windows LAPS (msLAPS-Password), which later features of Sternik AD will use, is missing.</value>
   </data>
   <data name="Readiness.LapsNone" xml:space="preserve">
-    <value>The schema has no LAPS attributes; later features of AD Manager will use Windows LAPS (msLAPS-Password).</value>
+    <value>The schema has no LAPS attributes; later features of Sternik AD will use Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.RemedyLaps" xml:space="preserve">
     <value>Extend the schema with Update-LapsADSchema (Windows LAPS module) when Windows LAPS is introduced.</value>
@@ -20353,7 +20355,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Check that the DC answers on SMB (TCP 445) from this computer and that it shares SYSVOL.</value>
   </data>
   <data name="Readiness.RemedySysvol.NotSupported" xml:space="preserve">
-    <value>SYSVOL is read through Windows file sharing: run AD Manager on Windows.</value>
+    <value>SYSVOL is read through Windows file sharing: run Sternik AD on Windows.</value>
   </data>
   <data name="Readiness.RemedySysvol.Failed" xml:space="preserve">
     <value>Try again; “Diagnostyka zasad grupy” shows the same reason.</value>
@@ -20419,7 +20421,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>{0} in SYSVOL (GPT.INI)</value>
   </data>
   <data name="Readiness.RemedyDefaultGpos" xml:space="preserve">
-    <value>Restore the GPO from a backup (GPMC or “Kopie zapasowe” in AD Manager); dcgpofix recreates the default GPOs but resets their settings.</value>
+    <value>Restore the GPO from a backup (GPMC or “Kopie zapasowe” in Sternik AD); dcgpofix recreates the default GPOs but resets their settings.</value>
   </data>
   <data name="Readiness.Title.Replication" xml:space="preserve">
     <value>SYSVOL replication (DFSR, not FRS)</value>
@@ -20593,7 +20595,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Open Tools → Watchdog to confirm the certificate, or install a certificate this computer trusts.</value>
   </data>
   <data name="Readiness.RemedyWatchdogVersion" xml:space="preserve">
-    <value>Update AD Manager or the Watchdog to versions that speak the same API.</value>
+    <value>Update Sternik AD or the Watchdog to versions that speak the same API.</value>
   </data>
   <data name="Readiness.RemedyWatchdogKerberos" xml:space="preserve">
     <value>Check the HTTP service principal name of the service account, the DNS A record of the service and the clocks (Kerberos).</value>
@@ -20662,10 +20664,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>{0} (build {1}): support ended on {2}.</value>
   </data>
   <data name="Readiness.WindowsUnknownRelease" xml:space="preserve">
-    <value>{0} (build {1}); the end of its support is not known to AD Manager.</value>
+    <value>{0} (build {1}); the end of its support is not known to Sternik AD.</value>
   </data>
   <data name="Readiness.WindowsNotWindows" xml:space="preserve">
-    <value>AD Manager runs on Windows only; this computer runs {0}.</value>
+    <value>Sternik AD runs on Windows only; this computer runs {0}.</value>
   </data>
   <data name="Readiness.RemedyWindows" xml:space="preserve">
     <value>Upgrade this computer to a supported Windows release.</value>
@@ -24215,7 +24217,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Background</value>
   </data>
   <data name="Settings.WindowBackgroundHint" xml:space="preserve">
-    <value>Windows 11 draws the window background with the Mica material of the theme. “Solid” switches it off – for remote desktop sessions and slower computers. Takes effect after AD Manager is restarted.</value>
+    <value>Windows 11 draws the window background with the Mica material of the theme. “Solid” switches it off – for remote desktop sessions and slower computers. Takes effect after the program is restarted.</value>
   </data>
   <data name="WindowBackground.Theme" xml:space="preserve">
     <value>Follow the theme</value>
@@ -25669,7 +25671,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>none listed</value>
   </data>
   <data name="PowerShell.Policy.Closing" xml:space="preserve">
-    <value>AD Manager does not change these policies and does not get around them.</value>
+    <value>Sternik AD does not change these policies and does not get around them.</value>
   </data>
   <data name="PowerShell.Policy.Origin.CoreComputer" xml:space="preserve">
     <value>computer policy</value>
@@ -25702,10 +25704,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>{0} – {1} – {2} – PowerShell – trusted mode</value>
   </data>
   <data name="PowerShell.Welcome.Mode" xml:space="preserve">
-    <value>ConstrainedLanguage mode: AD Manager's commands and the usual cmdlets work; .NET calls are limited. The window has a fixed list of commands (chapter 7 of the guide); the trusted mode switch lifts the .NET limits after a confirmation, not the list.</value>
+    <value>ConstrainedLanguage mode: Sternik AD's commands and the usual cmdlets work; .NET calls are limited. The window has a fixed list of commands (chapter 7 of the guide); the trusted mode switch lifts the .NET limits after a confirmation, not the list.</value>
   </data>
   <data name="PowerShell.Welcome.Help" xml:space="preserve">
-    <value>Get-Command *-Adm* lists AD Manager's commands, Get-Help &lt;command&gt; describes one. Shift+Enter adds a line, Ctrl+C stops a running command, Ctrl+L clears this window. The guide: docs/en/POWERSHELL.md.</value>
+    <value>Get-Command *-Adm* lists Sternik AD's commands, Get-Help &lt;command&gt; describes one. Shift+Enter adds a line, Ctrl+C stops a running command, Ctrl+L clears this window. The guide: docs/en/POWERSHELL.md.</value>
   </data>
   <data name="PowerShell.Welcome.Lockdown" xml:space="preserve">
     <value>A system policy (WDAC or AppLocker) enforces ConstrainedLanguage mode: the trusted mode is not available in this window.</value>
@@ -25729,7 +25731,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Trusted mode</value>
   </data>
   <data name="PowerShell.Trusted.ConfirmMessage" xml:space="preserve">
-    <value>Turn on trusted mode in the PowerShell window of {0}?&#10;&#10;In trusted mode a script can run any .NET code in the process of AD Manager: it can reach the program's memory, the window's directory session and its credentials included, and change the directory directly, around the change plan – without the preview, the session log and Undo of AD Manager. It is a protection against mistakes, not a security boundary.&#10;&#10;The mode applies to this window only and is not remembered. Turning it off starts a new PowerShell session in the window: the variables, functions and aliases defined until then are gone.</value>
+    <value>Turn on trusted mode in the PowerShell window of {0}?&#10;&#10;In trusted mode a script can run any .NET code in the process of Sternik AD: it can reach the program's memory, the window's directory session and its credentials included, and change the directory directly, around the change plan – without the preview, the session log and Undo of Sternik AD. It is a protection against mistakes, not a security boundary.&#10;&#10;The mode applies to this window only and is not remembered. Turning it off starts a new PowerShell session in the window: the variables, functions and aliases defined until then are gone.</value>
   </data>
   <data name="PowerShell.Trusted.BlockedLockdown" xml:space="preserve">
     <value>A system policy (WDAC or AppLocker) enforces ConstrainedLanguage mode.</value>
@@ -25777,7 +25779,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>This installation has no PowerShell engine.</value>
   </data>
   <data name="PowerShell.Status.NotAvailableNext" xml:space="preserve">
-    <value>Use the standard package of AD Manager, which includes the engine.</value>
+    <value>Use the standard package of Sternik AD, which includes the engine.</value>
   </data>
   <data name="PowerShell.Status.Running" xml:space="preserve">
     <value>Running the command…</value>
@@ -25834,7 +25836,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Turning the trusted mode off: starting a new PowerShell session…</value>
   </data>
   <data name="PowerShell.Status.TrustedNote" xml:space="preserve">
-    <value>Trusted mode is on: scripts in this window can run any .NET code, reach the window's directory session and its credentials, and change the directory around the change plan, without the preview, the session log and Undo of AD Manager. The switch turns it off.</value>
+    <value>Trusted mode is on: scripts in this window can run any .NET code, reach the window's directory session and its credentials, and change the directory around the change plan, without the preview, the session log and Undo of Sternik AD. The switch turns it off.</value>
   </data>
   <data name="PowerShell.Status.Notes" xml:space="preserve">
     <value>Several notes apply to this window.</value>
@@ -26976,7 +26978,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Watchdog</value>
   </data>
   <data name="Settings.Category.watchdog.Description" xml:space="preserve">
-    <value>The AdMng Watchdog service this computer talks to.</value>
+    <value>The Sternik Watchdog service this computer talks to.</value>
   </data>
   <data name="Settings.Category.data" xml:space="preserve">
     <value>Saved data</value>
@@ -27333,7 +27335,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>How messages are sent</value>
   </data>
   <data name="Settings.Card.messages.transport.Description" xml:space="preserve">
-    <value>Automatically, through AdMng Watchdog, through Outlook on this computer or directly via SMTP.</value>
+    <value>Automatically, through Sternik Watchdog, through Outlook on this computer or directly via SMTP.</value>
   </data>
   <data name="Settings.Card.messages.transport.Keywords" xml:space="preserve">
     <value>Outlook, SMTP, Watchdog, transport</value>

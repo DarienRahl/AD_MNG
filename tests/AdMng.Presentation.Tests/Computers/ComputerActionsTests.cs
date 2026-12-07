@@ -138,7 +138,7 @@ public class ComputerActionsTests
         await actions.PingAsync(harness.Session, scenario.Sample.FileServer, Ct);
 
         Assert.Equal(2, harness.Dialogs.Errors.Count);
-        Assert.All(harness.Dialogs.Errors, e => Assert.Equal("This action is available only in AD Manager on Windows.", e.Message));
+        Assert.All(harness.Dialogs.Errors, e => Assert.Equal("This action is available only in Sternik AD on Windows.", e.Message));
     }
 
     [Fact]

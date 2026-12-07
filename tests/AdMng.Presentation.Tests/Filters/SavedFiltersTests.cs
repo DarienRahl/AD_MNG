@@ -201,7 +201,7 @@ public class SavedFiltersTests
 
             await File.WriteAllTextAsync(path, "nie JSON", Ct);
             await window.ImportCommand.ExecuteAsync(null);
-            Assert.Equal("The file is not an AD Manager filters file.", harness.Dialogs.Errors[^1].Message);
+            Assert.Equal("The file is not a Sternik AD filters file.", harness.Dialogs.Errors[^1].Message);
         }
         finally
         {

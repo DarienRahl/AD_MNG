@@ -48,7 +48,7 @@ internal static partial class SmokeTest
 
         var commands = await RunPowerShellAsync(session, "(Get-Command -Name *-Adm* | Sort-Object Name | ForEach-Object { $_.Name }) -join ' '").ConfigureAwait(true);
         var expected = string.Join(' ', AdmCommands.Names.Order(StringComparer.OrdinalIgnoreCase));
-        Expect(string.Equals(commands, expected, StringComparison.OrdinalIgnoreCase), $"The commands of AD Manager are '{commands}', expected '{expected}'.");
+        Expect(string.Equals(commands, expected, StringComparison.OrdinalIgnoreCase), $"The commands of Sternik AD are '{commands}', expected '{expected}'.");
 
         var help = await RunPowerShellAsync(session, "Get-Help Get-AdmUser -Examples | Out-String").ConfigureAwait(true);
         Expect(help.Contains("Get-AdmUser -Department", StringComparison.Ordinal), "The help of Get-AdmUser has no example: its file is not beside the program.");

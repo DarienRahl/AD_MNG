@@ -136,7 +136,7 @@ public sealed class SettingsTransferTests : IDisposable
             h.Files.NextOpenPath = path;
             await settings.ImportCommand.ExecuteAsync(null);
             Assert.Equal(PageStatusKind.Error, settings.Status.Current.Kind);
-            Assert.Equal("The settings were not imported: This is not a settings file of AD Manager.", settings.Status.Current.Message);
+            Assert.Equal("The settings were not imported: This is not a settings file of Sternik AD.", settings.Status.Current.Message);
             Assert.Equal(L.Settings.Transfer.NotASettingsFile, settings.Status.Current.Log.Key);
             Assert.Equal(0, settings.UnsavedCount);
         }

@@ -184,8 +184,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     // ---- Header -------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// "contoso.test – CONTOSO\jan.kowalski – Active Directory Users and Computers": the domain first, so Alt+Tab and the
-    /// taskbar show it even when the title is truncated; the account carries the ordinal of a second identical window.
+    /// "contoso.test – CONTOSO\jan.kowalski – Sternik AD": the domain first, so Alt+Tab and the taskbar show it even when
+    /// the title is truncated; the account carries the ordinal of a second identical window. The title ends with the
+    /// product's name, not the name of Microsoft's snap-in (ADR-0011, RN-D5).
     /// </summary>
     public string WindowTitle => _connection?.Identity is { } identity
         ? Localizer.Format(L.Shell.WindowTitleConnection, identity.DomainDnsName, identity.Account, Localizer[L.App.Title])

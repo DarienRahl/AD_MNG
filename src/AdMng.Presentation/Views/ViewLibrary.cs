@@ -107,7 +107,7 @@ public sealed class ViewLibrary
         var file = JsonSerializer.Deserialize<ViewsFile>(json, JsonSettingsStore.SerializerOptions);
         if (file is null || !string.Equals(file.Format, ExportFormat, StringComparison.Ordinal) || file.Views is null)
         {
-            throw new FormatException("Not an AD Manager views file.");
+            throw new FormatException("Not a Sternik AD views file.");
         }
 
         var valid = new List<SavedView>();

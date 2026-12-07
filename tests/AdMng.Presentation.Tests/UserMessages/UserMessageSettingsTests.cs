@@ -85,7 +85,7 @@ public sealed class UserMessageSettingsTests
         };
 
         await tab.TestConnectionCommand.ExecuteAsync(null);
-        Assert.Equal("Enter the SMTP password (kept in memory only until AD Manager closes).", tab.TestResult);
+        Assert.Equal("Enter the SMTP password (kept in memory only until Sternik AD closes).", tab.TestResult);
 
         var box = new TestPasswordInput("Haslo-Testowe-1");
         tab.SmtpPasswordInput = box;
@@ -107,7 +107,7 @@ public sealed class UserMessageSettingsTests
         await tab.SendTestMessageCommand.ExecuteAsync(null);
         var sample = Assert.Single(scenario.Transport.Accepted);
         Assert.Equal("operator@contoso.test", sample.To[0].Address);
-        Assert.Equal("AD Manager – test message", sample.Subject);
+        Assert.Equal("Sternik AD – test message", sample.Subject);
         Assert.Contains("Nigdy nie prosimy o podanie hasła", sample.TextBody, StringComparison.Ordinal);
         Assert.Equal("The server accepted the test message for operator@contoso.test.", tab.TestResult);
         var settings = scenario.Factory.CreateSettings();

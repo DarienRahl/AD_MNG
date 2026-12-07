@@ -568,8 +568,8 @@ public sealed class UserMessageComposerStatusTests
     }
 
     [Theory]
-    [InlineData("en-US", "No message was sent: Enter the SMTP password (kept in memory only until AD Manager closes).")]
-    [InlineData("pl-PL", "Nie wysłano żadnej wiadomości: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia AD Managera).")]
+    [InlineData("en-US", "No message was sent: Enter the SMTP password (kept in memory only until Sternik AD closes).")]
+    [InlineData("pl-PL", "Nie wysłano żadnej wiadomości: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).")]
     public async Task WithoutTheSmtpPassword_NothingIsSent_AndTheLineSaysWhy_ThePasswordItselfIsInNoText(string culture, string text)
     {
         var scenario = await CreateAsync(CultureInfo.GetCultureInfo(culture));
@@ -946,7 +946,7 @@ public sealed class UserMessageComposerStatusTests
         // transport are shown. The line shows its summary.
         await composer.SendCommand.ExecuteAsync(null);
         Assert.True(composer.IsTransportFitVisible);
-        Assert.StartsWith("AdMng Watchdog does not take images", composer.TransportFitText, StringComparison.Ordinal);
+        Assert.StartsWith("Sternik Watchdog does not take images", composer.TransportFitText, StringComparison.Ordinal);
         Assert.Equal(PageStatusKind.Idle, composer.Status.Current.Kind);
         Assert.Equal(summary, composer.Status.Current.Message);
         Assert.Equal(UserMessageStage.Preview, composer.Stage);

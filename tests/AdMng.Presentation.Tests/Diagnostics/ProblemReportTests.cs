@@ -58,7 +58,7 @@ public sealed class ProblemReportTests
         Assert.Contains("Signing: Yes · Sealing: Yes · LDAPS: No · StartTLS: No", text, StringComparison.Ordinal);
         Assert.Contains("Classic Outlook installed: No", text, StringComparison.Ordinal);
         Assert.Contains("WebView2 runtime available (formatted previews): No (switched off)", text, StringComparison.Ordinal);
-        Assert.Contains("AdMng Watchdog service configured: Yes", text, StringComparison.Ordinal);
+        Assert.Contains("Sternik Watchdog service configured: Yes", text, StringComparison.Ordinal);
         Assert.Contains("Connection.Transport: Ok", text, StringComparison.Ordinal);
         Assert.Contains("EventLogs.Security: Error", text, StringComparison.Ordinal);
         Assert.Contains("Last run: Full, ended 2026-11-04T09:30:00.000Z, cancelled: No", text, StringComparison.Ordinal);
@@ -84,7 +84,7 @@ public sealed class ProblemReportTests
 
         Assert.Contains("Not connected.", report.Text, StringComparison.Ordinal);
         Assert.Contains("Classic Outlook installed: Not checked", report.Text, StringComparison.Ordinal);
-        Assert.Contains("AdMng Watchdog service configured: No", report.Text, StringComparison.Ordinal);
+        Assert.Contains("Sternik Watchdog service configured: No", report.Text, StringComparison.Ordinal);
         Assert.Contains("No results – run the readiness check in this window first.", report.Text, StringComparison.Ordinal);
         Assert.Contains("No entries.", report.Text, StringComparison.Ordinal);
         Assert.Equal("Report a problem", report.WindowTitle);
@@ -146,7 +146,7 @@ public sealed class ProblemReportTests
             ReadinessCancelled = true,
         }, new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL")));
 
-        Assert.Contains("AD Manager – raport problemu", text, StringComparison.Ordinal);
+        Assert.Contains("Sternik AD – raport problemu", text, StringComparison.Ordinal);
         Assert.Contains("Podpisywanie: Nie · Szyfrowanie (sealing): Nie · LDAPS: Nie · StartTLS: Tak", text, StringComparison.Ordinal);
         Assert.Contains("[StartTls]", text, StringComparison.Ordinal);
         Assert.Contains("Sysvol.PoliciesWrite: Warning", text, StringComparison.Ordinal);

@@ -269,7 +269,7 @@ public sealed class SettingsStatusUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         ControlHost.Press(window.TestConnectionButton);
         await UiWait.UntilAsync(() => line.Kind == PageStatusKind.Attention, "what is missing in the status line");
-        Assert.Equal("The connection was not tested: Enter the SMTP password (kept in memory only until AD Manager closes).", line.Message);
+        Assert.Equal("The connection was not tested: Enter the SMTP password (kept in memory only until Sternik AD closes).", line.Message);
         Assert.Equal(AppIcons.StatusWarning, line.IconKey);
         Assert.Equal(Visibility.Visible, close.Visibility);
 

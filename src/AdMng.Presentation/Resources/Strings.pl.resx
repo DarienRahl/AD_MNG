@@ -69,10 +69,10 @@
     <value>Operacje w tle</value>
   </data>
   <data name="App.ShortTitle" xml:space="preserve">
-    <value>AD Manager</value>
+    <value>Sternik AD</value>
   </data>
   <data name="App.Title" xml:space="preserve">
-    <value>Użytkownicy i komputery usługi Active Directory</value>
+    <value>Sternik AD</value>
   </data>
   <data name="Attribute.accountExpires" xml:space="preserve">
     <value>Konto wygasa</value>
@@ -1964,7 +1964,7 @@ Profil: {2}</value>
     <value>v{0}</value>
   </data>
   <data name="Shell.VersionToolTip" xml:space="preserve">
-    <value>AD Manager {0} – kliknij, aby zobaczyć szczegóły</value>
+    <value>Sternik AD {0} – kliknij, aby zobaczyć szczegóły</value>
   </data>
   <data name="Shell.StartLocationNotOpened" xml:space="preserve">
     <value>Nie można otworzyć „{0}” po połączeniu: nie należy do tej domeny albo już nie istnieje. Zamiast niego pokazano domenę.</value>
@@ -2096,12 +2096,14 @@ Profil: {2}</value>
     <value>Konto stacji roboczej lub serwera</value>
   </data>
   <data name="Ui.About" xml:space="preserve">
-    <value>O programie AD Manager</value>
+    <value>O programie Sternik AD</value>
   </data>
   <data name="Ui.AboutText" xml:space="preserve">
     <value>{0} {1}
 
-Nowoczesne zarządzanie użytkownikami, grupami, komputerami i jednostkami organizacyjnymi usługi Active Directory. Wszystkie dane są odczytywane na bieżąco z kontrolera domeny i nigdy nie są zapisywane na tym komputerze.</value>
+Nowoczesne zarządzanie użytkownikami, grupami, komputerami i jednostkami organizacyjnymi usługi Active Directory. Wszystkie dane są odczytywane na bieżąco z kontrolera domeny i nigdy nie są zapisywane na tym komputerze.
+
+Dawniej AD Manager.</value>
   </data>
   <data name="Ui.Address" xml:space="preserve">
     <value>Adres</value>
@@ -2155,7 +2157,7 @@ Nowoczesne zarządzanie użytkownikami, grupami, komputerami i jednostkami organ
     <value>Pokaż filtry</value>
   </data>
   <data name="Ui.StartupFailed" xml:space="preserve">
-    <value>Nie można uruchomić programu AD Manager: {0}</value>
+    <value>Nie można uruchomić programu Sternik AD: {0}</value>
   </data>
   <data name="Views.BaseDn" xml:space="preserve">
     <value>Szukaj w</value>
@@ -4708,7 +4710,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Nie można połączyć się z usługą {0} – sprawdź adres, zaporę i czy usługa działa.</value>
   </data>
   <data name="Watchdog.Connection.VersionMismatch" xml:space="preserve">
-    <value>Usługa używa innej wersji API – zaktualizuj AD Manager lub usługę Watchdog.</value>
+    <value>Usługa używa innej wersji API – zaktualizuj Sternika AD lub usługę Watchdog.</value>
   </data>
   <data name="Watchdog.DeliveryHours.Always" xml:space="preserve">
     <value>Zawsze</value>
@@ -6598,7 +6600,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Historia obiektu:</value>
   </data>
   <data name="Watchdog.Ui.OpenInAdMng" xml:space="preserve">
-    <value>Pokaż w AD Manager</value>
+    <value>Pokaż obiekt</value>
   </data>
   <data name="Watchdog.Ui.OpenInAdMngHint" xml:space="preserve">
     <value>Otwiera obiekt w bieżącej lokalizacji (wymaga połączenia z tą domeną); usunięty obiekt otwiera Kosz AD.</value>
@@ -7669,7 +7671,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Nie udało się odczytać komputera „{0}”</value>
   </data>
   <data name="Computers.ToolsNotAvailable" xml:space="preserve">
-    <value>Ta akcja jest dostępna tylko w AD Manager w systemie Windows.</value>
+    <value>Ta akcja jest dostępna tylko w programie Sternik AD w systemie Windows.</value>
   </data>
   <data name="Computers.ToolCredentialConfirm" xml:space="preserve">
     <value>Narzędzie połączy się z {0} jako {1} – z poświadczeniami tego okna połączenia. Pozostaną one w pamięci sesji logowania narzędzia do jego zamknięcia (nigdy na dysku). Uruchomić?</value>
@@ -8233,7 +8235,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Katalog wersji z dnia {0}</value>
   </data>
   <data name="WindowsRelease.CatalogStale" xml:space="preserve">
-    <value>Katalog wersji pochodzi z {0} – może brakować nowszych wersji i dat. Dodaj wyjątki w ustawieniach albo zaktualizuj AD Manager.</value>
+    <value>Katalog wersji pochodzi z {0} – może brakować nowszych wersji i dat. Dodaj wyjątki w ustawieniach albo zaktualizuj Sternika AD.</value>
   </data>
   <data name="WindowsRelease.EndedOn" xml:space="preserve">
     <value>zakończone {0}</value>
@@ -8491,7 +8493,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value> </value>
   </data>
   <data name="RemoteActions.Hint.NotSupported" xml:space="preserve">
-    <value>Zdalne akcje wymagają AD Manager w systemie Windows, nazwy DNS komputera oraz konta Windows lub wpisanego konta domenowego (nie prostego wiązania LDAP).</value>
+    <value>Zdalne akcje wymagają Sternika AD w systemie Windows, nazwy DNS komputera oraz konta Windows lub wpisanego konta domenowego (nie prostego wiązania LDAP).</value>
   </data>
   <data name="RemoteActions.Hint.Failed" xml:space="preserve">
     <value>Zajrzyj do dziennika zdarzeń Windows na komputerze.</value>
@@ -8536,7 +8538,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Zaimportowane szablony: {0}.</value>
   </data>
   <data name="UserMessages.NotATemplatesFile" xml:space="preserve">
-    <value>Plik nie jest plikiem szablonów wiadomości AD Managera.</value>
+    <value>Plik nie jest plikiem szablonów wiadomości Sternika AD.</value>
   </data>
   <data name="UserMessages.TestAddressMissing" xml:space="preserve">
     <value>Ustaw swój adres do wiadomości testowych w Ustawieniach → Wiadomości e-mail.</value>
@@ -8584,7 +8586,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Wysyłka bezpośrednio przez SMTP: {0}</value>
   </data>
   <data name="UserMessages.PasswordRequired" xml:space="preserve">
-    <value>Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia AD Managera).</value>
+    <value>Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).</value>
   </data>
   <data name="UserMessages.CopyName" xml:space="preserve">
     <value>{0} (kopia)</value>
@@ -8740,16 +8742,16 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Obrazy w treści: {0} ({1})</value>
   </data>
   <data name="UserMessages.Rich.FitImagesNotSupported" xml:space="preserve">
-    <value>AdMng Watchdog nie przyjmuje obrazów w wiadomościach (starsza wersja albo obrazy wyłączone) – wiadomości z obrazami: {0}.</value>
+    <value>Sternik Watchdog nie przyjmuje obrazów w wiadomościach (starsza wersja albo obrazy wyłączone) – wiadomości z obrazami: {0}.</value>
   </data>
   <data name="UserMessages.Rich.FitImagesOverLimits" xml:space="preserve">
-    <value>Obrazy w wiadomościach ({0}) przekraczają limity AdMng Watchdog.</value>
+    <value>Obrazy w wiadomościach ({0}) przekraczają limity usługi Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Rich.FitImageStorage" xml:space="preserve">
-    <value>Kolejka AdMng Watchdog nie ma teraz miejsca na kolejne obrazy (wiadomości z obrazami: {0}).</value>
+    <value>Kolejka usługi Sternik Watchdog nie ma teraz miejsca na kolejne obrazy (wiadomości z obrazami: {0}).</value>
   </data>
   <data name="UserMessages.Rich.FitHtmlTooLong" xml:space="preserve">
-    <value>Wersja HTML wiadomości ({0}) jest dłuższa, niż przyjmuje AdMng Watchdog.</value>
+    <value>Wersja HTML wiadomości ({0}) jest dłuższa, niż przyjmuje Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Rich.SendDirect" xml:space="preserve">
     <value>Wyślij bezpośrednio przez SMTP</value>
@@ -8887,10 +8889,10 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Wersja HTML zostanie uporządkowana przy zapisie szablonu (formatowanie, którego wiadomości nie mogą użyć, zostanie pominięte).</value>
   </data>
   <data name="UserMessages.Code.watchdog.imagesNotSupported" xml:space="preserve">
-    <value>AdMng Watchdog nie przyjmuje obrazów w wiadomościach (starsza wersja albo obrazy wyłączono) – wysyłkę zatrzymano; wyślij bez obrazów albo bezpośrednio przez SMTP.</value>
+    <value>Sternik Watchdog nie przyjmuje obrazów w wiadomościach (starsza wersja albo obrazy wyłączono) – wysyłkę zatrzymano; wyślij bez obrazów albo bezpośrednio przez SMTP.</value>
   </data>
   <data name="UserMessages.Code.watchdog.imageStorage" xml:space="preserve">
-    <value>Kolejka AdMng Watchdog nie ma teraz miejsca na kolejne obrazy – wyślij pozostałe później albo bez obrazów.</value>
+    <value>Kolejka usługi Sternik Watchdog nie ma teraz miejsca na kolejne obrazy – wyślij pozostałe później albo bez obrazów.</value>
   </data>
   <data name="UserMessages.Code.smtp.invalidImage" xml:space="preserve">
     <value>Obraz wiadomości nie przeszedł kontroli usługi i nie został wysłany.</value>
@@ -9295,7 +9297,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Wysyłka</value>
   </data>
   <data name="UserMessages.TransportHint" xml:space="preserve">
-    <value>Automatycznie: przez AdMng Watchdog, gdy usługa to obsługuje, w przeciwnym razie bezpośrednio przez SMTP.</value>
+    <value>Automatycznie: przez usługę Sternik Watchdog, gdy to obsługuje, w przeciwnym razie bezpośrednio przez SMTP.</value>
   </data>
   <data name="UserMessages.SmtpSection" xml:space="preserve">
     <value>Bezpośrednio przez SMTP</value>
@@ -9340,13 +9342,13 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Wpisz nazwę użytkownika SMTP.</value>
   </data>
   <data name="UserMessages.SmtpPasswordHint" xml:space="preserve">
-    <value>Hasło jest potrzebne tylko do testu i wysyłki, przechowywane w pamięci do zamknięcia AD Managera – nigdy nie jest zapisywane.</value>
+    <value>Hasło jest potrzebne tylko do testu i wysyłki, przechowywane w pamięci do zamknięcia Sternika AD – nigdy nie jest zapisywane.</value>
   </data>
   <data name="UserMessages.LocalDomain" xml:space="preserve">
     <value>Domena EHLO (opcjonalnie)</value>
   </data>
   <data name="UserMessages.XOAuthNote" xml:space="preserve">
-    <value>Exchange Online z OAuth2: wysyłaj przez AdMng Watchdog (Basic SMTP AUTH jest wyłączane w Exchange Online).</value>
+    <value>Exchange Online z OAuth2: wysyłaj przez usługę Sternik Watchdog (Basic SMTP AUTH jest wyłączane w Exchange Online).</value>
   </data>
   <data name="UserMessages.TestConnection" xml:space="preserve">
     <value>Testuj połączenie</value>
@@ -9376,10 +9378,10 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>{0}: nieprawidłowy adres e-mail.</value>
   </data>
   <data name="UserMessages.SampleSubject" xml:space="preserve">
-    <value>AD Manager – wiadomość testowa</value>
+    <value>Sternik AD – wiadomość testowa</value>
   </data>
   <data name="UserMessages.SampleBody" xml:space="preserve">
-    <value>To jest wiadomość testowa z AD Managera. Jeśli ją widzisz, wysyłka wiadomości do użytkowników działa.</value>
+    <value>To jest wiadomość testowa ze Sternika AD. Jeśli ją widzisz, wysyłka wiadomości do użytkowników działa.</value>
   </data>
   <data name="UserMessages.Issue.TemplateSyntax" xml:space="preserve">
     <value>Błąd szablonu: {0}</value>
@@ -9571,7 +9573,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Bezpośrednio przez SMTP</value>
   </data>
   <data name="UserMessages.Transport.Watchdog" xml:space="preserve">
-    <value>Przez AdMng Watchdog</value>
+    <value>Przez usługę Sternik Watchdog</value>
   </data>
   <data name="UserMessages.Problem.SmtpNotConfigured" xml:space="preserve">
     <value>Wysyłka nie jest skonfigurowana – ustaw serwer SMTP w Ustawieniach → Wiadomości e-mail.</value>
@@ -9580,10 +9582,10 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Bezpośrednia wysyłka SMTP nie jest dostępna w tej wersji.</value>
   </data>
   <data name="UserMessages.Problem.WatchdogNotConfigured" xml:space="preserve">
-    <value>AdMng Watchdog nie jest skonfigurowany (karta Watchdog).</value>
+    <value>Sternik Watchdog nie jest skonfigurowany (karta Watchdog).</value>
   </data>
   <data name="UserMessages.Problem.WatchdogNotSupported" xml:space="preserve">
-    <value>Ta usługa AdMng Watchdog nie obsługuje wiadomości do użytkowników – zaktualizuj usługę albo wybierz wysyłkę bezpośrednią przez SMTP.</value>
+    <value>Ta usługa Sternik Watchdog nie obsługuje wiadomości do użytkowników – zaktualizuj usługę albo wybierz wysyłkę bezpośrednią przez SMTP.</value>
   </data>
   <data name="UserMessages.Code.auth" xml:space="preserve">
     <value>Serwer odrzucił uwierzytelnienie.</value>
@@ -9631,61 +9633,61 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Gotowe</value>
   </data>
   <data name="UserMessages.Problem.WatchdogDisabled" xml:space="preserve">
-    <value>Wiadomości do użytkowników są wyłączone w AdMng Watchdog – administrator usługi włącza je na karcie Watchdog (Kanały i SMTP → Wiadomości do użytkowników).</value>
+    <value>Wiadomości do użytkowników są wyłączone w usłudze Sternik Watchdog – administrator usługi włącza je na karcie Watchdog (Kanały i SMTP → Wiadomości do użytkowników).</value>
   </data>
   <data name="UserMessages.Problem.WatchdogForbidden" xml:space="preserve">
-    <value>Twoje konto nie może korzystać z AdMng Watchdog (tylko administratorzy i obserwatorzy Watchdoga).</value>
+    <value>Twoje konto nie może korzystać z usługi Sternik Watchdog (tylko administratorzy i obserwatorzy Watchdoga).</value>
   </data>
   <data name="UserMessages.Problem.WatchdogUnreachable" xml:space="preserve">
-    <value>Brak połączenia z AdMng Watchdog – sprawdź połączenie na karcie Watchdog.</value>
+    <value>Brak połączenia z usługą Sternik Watchdog – sprawdź połączenie na karcie Watchdog.</value>
   </data>
   <data name="UserMessages.Code.watchdog.queued" xml:space="preserve">
-    <value>W kolejce AdMng Watchdog – usługa wyśle wiadomość i pokaże wynik w dzienniku wysyłek.</value>
+    <value>W kolejce usługi Sternik Watchdog, która wyśle wiadomość i pokaże wynik w dzienniku wysyłek.</value>
   </data>
   <data name="UserMessages.Code.watchdog.disabled" xml:space="preserve">
-    <value>Wiadomości do użytkowników są wyłączone w AdMng Watchdog.</value>
+    <value>Wiadomości do użytkowników są wyłączone w usłudze Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Code.watchdog.senderNotAllowed" xml:space="preserve">
-    <value>AdMng Watchdog nie dopuszcza tego nadawcy lub adresu odpowiedzi – użyj nadawcy usługi albo poproś jej administratora o dopisanie adresu do dozwolonych nadawców.</value>
+    <value>Sternik Watchdog nie dopuszcza tego nadawcy lub adresu odpowiedzi – użyj nadawcy usługi albo poproś jej administratora o dopisanie adresu do dozwolonych nadawców.</value>
   </data>
   <data name="UserMessages.Code.watchdog.invalid" xml:space="preserve">
-    <value>AdMng Watchdog odrzucił wiadomość jako nieprawidłową.</value>
+    <value>Sternik Watchdog odrzucił wiadomość jako nieprawidłową.</value>
   </data>
   <data name="UserMessages.Code.watchdog.conflict" xml:space="preserve">
-    <value>AdMng Watchdog ma już inną wiadomość z tym identyfikatorem.</value>
+    <value>Sternik Watchdog ma już inną wiadomość z tym identyfikatorem.</value>
   </data>
   <data name="UserMessages.Code.watchdog.limit" xml:space="preserve">
-    <value>Osiągnięto godzinny lub dobowy limit wiadomości do użytkowników w AdMng Watchdog – wyślij pozostałe później.</value>
+    <value>Osiągnięto godzinny lub dobowy limit wiadomości do użytkowników w usłudze Sternik Watchdog – wyślij pozostałe później.</value>
   </data>
   <data name="UserMessages.Code.watchdog.forbidden" xml:space="preserve">
-    <value>Twoje konto nie może wysyłać przez AdMng Watchdog.</value>
+    <value>Twoje konto nie może wysyłać przez usługę Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Code.watchdog.notSupported" xml:space="preserve">
-    <value>Ta usługa AdMng Watchdog nie obsługuje wiadomości do użytkowników.</value>
+    <value>Ta usługa Sternik Watchdog nie obsługuje wiadomości do użytkowników.</value>
   </data>
   <data name="UserMessages.Code.watchdog.notConfigured" xml:space="preserve">
-    <value>AdMng Watchdog nie jest skonfigurowany.</value>
+    <value>Sternik Watchdog nie jest skonfigurowany.</value>
   </data>
   <data name="UserMessages.Code.watchdog.unreachable" xml:space="preserve">
-    <value>Brak połączenia z AdMng Watchdog.</value>
+    <value>Brak połączenia z usługą Sternik Watchdog.</value>
   </data>
   <data name="UserMessages.Code.watchdog.serverError" xml:space="preserve">
-    <value>AdMng Watchdog zgłosił błąd wewnętrzny.</value>
+    <value>Sternik Watchdog zgłosił błąd wewnętrzny.</value>
   </data>
   <data name="UserMessages.Code.smtp.disabled" xml:space="preserve">
-    <value>Kanał e-mail (SMTP) AdMng Watchdog jest wyłączony.</value>
+    <value>Kanał e-mail (SMTP) usługi Sternik Watchdog jest wyłączony.</value>
   </data>
   <data name="UserMessages.Code.userMessages.disabled" xml:space="preserve">
-    <value>Wiadomości do użytkowników wyłączono w AdMng Watchdog, zanim wiadomość została wysłana.</value>
+    <value>Wiadomości do użytkowników wyłączono w usłudze Sternik Watchdog, zanim wiadomość została wysłana.</value>
   </data>
   <data name="Watchdog.DeliveryKind.UserMessage" xml:space="preserve">
     <value>Wiadomość do użytkownika</value>
   </data>
   <data name="Watchdog.Ui.UserMessagingTitle" xml:space="preserve">
-    <value>Wiadomości do użytkowników (z AD Managera)</value>
+    <value>Wiadomości do użytkowników (ze Sternika AD)</value>
   </data>
   <data name="Watchdog.Ui.UserMessagingEnabled" xml:space="preserve">
-    <value>Pozwól AD Managerowi wysyłać wiadomości do użytkowników przez tę usługę</value>
+    <value>Pozwól Sternikowi AD wysyłać wiadomości do użytkowników przez tę usługę</value>
   </data>
   <data name="Watchdog.Ui.UserMessagingHint" xml:space="preserve">
     <value>Administratorzy i obserwatorzy Watchdoga mogą wysyłać wiadomości z szablonów (np. „hasło wygasa”) kanałem e-mail powyżej. Usługa ponownie sprawdza każdą wiadomość, wysyła ją od nadawcy powyżej (albo dozwolonego nadawcy), kolejkuje i ponawia, a w dzienniku wysyłek pokazuje ją bez tematu i adresów.</value>
@@ -10648,7 +10650,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Filtr LDAP</value>
   </data>
   <data name="Filters.ClientCheck" xml:space="preserve">
-    <value>Atrybutów konstruowanych kontroler domeny nie ocenia w filtrze; AD Manager sprawdza je po wyszukaniu: {0}</value>
+    <value>Atrybutów konstruowanych kontroler domeny nie ocenia w filtrze; Sternik AD sprawdza je po wyszukaniu: {0}</value>
   </data>
   <data name="Filters.IssueAt" xml:space="preserve">
     <value>Grupa {0}, warunek {1}: {2}</value>
@@ -10681,7 +10683,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Zaimportowano filtry: {0}, pominięto nieprawidłowe: {1}.</value>
   </data>
   <data name="Filters.InvalidFile" xml:space="preserve">
-    <value>Plik nie jest plikiem filtrów AD Managera.</value>
+    <value>Plik nie jest plikiem filtrów Sternika AD.</value>
   </data>
   <data name="Filters.Empty" xml:space="preserve">
     <value>Brak zapisanych filtrów. Utwórz filtr przyciskiem Nowy...</value>
@@ -11651,10 +11653,10 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Pliki: {0}, bajty: {1}, {2}</value>
   </data>
   <data name="GroupPolicy.BackupWithSidecar" xml:space="preserve">
-    <value>z plikiem AD Managera (połączenia, sumy kontrolne)</value>
+    <value>z plikiem Sternika AD (połączenia, sumy kontrolne)</value>
   </data>
   <data name="GroupPolicy.BackupGpmcOnly" xml:space="preserve">
-    <value>kopia GPMC bez pliku AD Managera</value>
+    <value>kopia GPMC bez pliku Sternika AD</value>
   </data>
   <data name="GroupPolicy.BackupOtherDomain" xml:space="preserve">
     <value>Kopia pochodzi z domeny {0}: przywróć ją tam albo zaimportuj jej ustawienia do GPO tej domeny.</value>
@@ -12120,7 +12122,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>{1} w {0} zawiera wartość tajną lub ukrytą (np. hasło GPP, MS14-025) i nie jest kopiowane.</value>
   </data>
   <data name="Issue.GpoSettingUnsupported" xml:space="preserve">
-    <value>{1} w {0} nie może zostać skopiowane ani usunięte przez AD Manager – zmień je w GPMC.</value>
+    <value>{1} w {0} nie może zostać skopiowane ani usunięte przez Sternika AD – zmień je w GPMC.</value>
   </data>
   <data name="Issue.GpoSettingNotFound" xml:space="preserve">
     <value>{1} nie występuje już w {0} tak jak w wynikach – odśwież wyszukiwanie.</value>
@@ -12174,7 +12176,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>{1} komentarzy lub nieużywanych plików skryptów z {0} nie zostanie przeniesionych.</value>
   </data>
   <data name="Issue.GpoMergeUnparsedFiles" xml:space="preserve">
-    <value>{0} zawiera {1} plików, których AD Manager nie odczytuje (np. przekierowanie folderów lub instalacja oprogramowania), więc nie można go scalić.</value>
+    <value>{0} zawiera {1} plików, których Sternik AD nie odczytuje (np. przekierowanie folderów lub instalacja oprogramowania), więc nie można go scalić.</value>
   </data>
   <data name="Issue.GpoMergeOrderMixed" xml:space="preserve">
     <value>{0} jest przed {1} w jednych miejscach, a po nim w innych: wybierz, które wartości mają wygrać.</value>
@@ -12218,7 +12220,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Nazwa ustawienia jest zbyt długa, aby je jednoznacznie rozpoznać.</value>
   </data>
   <data name="GpoCopy.Refusal.Unsupported" xml:space="preserve">
-    <value>AD Manager nie kopiuje ustawień tego rodzaju – zmień je w GPMC.</value>
+    <value>Sternik AD nie kopiuje ustawień tego rodzaju – zmień je w GPMC.</value>
   </data>
   <data name="GpoCopy.Refusal.ScopedCollection" xml:space="preserve">
     <value>Element jest w kolekcji z określaniem docelowym lub w wyłączonej kolekcji – skopiuj go w GPMC.</value>
@@ -12547,7 +12549,7 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>Filtr: {0} z {1} propozycji</value>
   </data>
   <data name="GpoCleanup.ReportPrivacy" xml:space="preserve">
-    <value>Wyeksportowane przez AD Manager na żądanie operatora; raport zawiera nazwy i ustawienia obiektów GPO – przechowuj go jak inne dokumenty administracyjne.</value>
+    <value>Wyeksportowane przez Sternika AD na żądanie operatora; raport zawiera nazwy i ustawienia obiektów GPO – przechowuj go jak inne dokumenty administracyjne.</value>
   </data>
   <data name="GpoCleanup.Kind.EmptyGpo.Title" xml:space="preserve">
     <value>Pusty obiekt GPO</value>
@@ -12652,13 +12654,13 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
     <value>We wspólnym miejscu ten obiekt GPO ma wyższe pierwszeństwo połączenia: po scaleniu jego ustawienia zajmą słabszą pozycję.</value>
   </data>
   <data name="GpoCleanup.Note.NonCopyableUnits" xml:space="preserve">
-    <value>Niektórych ustawień AD Manager nie kopiuje (wartości tajne, skrypty, uprawnienia…), więc kopiowanie i scalanie nie są proponowane.</value>
+    <value>Niektórych ustawień Sternik AD nie kopiuje (wartości tajne, skrypty, uprawnienia…), więc kopiowanie i scalanie nie są proponowane.</value>
   </data>
   <data name="GpoCleanup.Note.DirectorySettings" xml:space="preserve">
     <value>Obiekt GPO ma ustawienia przechowywane w katalogu (instalacja oprogramowania, zasady sieci przewodowej lub bezprzewodowej): nie jest scalany.</value>
   </data>
   <data name="GpoCleanup.Note.OtherFiles" xml:space="preserve">
-    <value>Obiekt GPO zawiera pliki, których AD Manager nie odczytuje (np. przekierowanie folderów): nie jest scalany.</value>
+    <value>Obiekt GPO zawiera pliki, których Sternik AD nie odczytuje (np. przekierowanie folderów): nie jest scalany.</value>
   </data>
   <data name="GpoCleanup.Note.PartDisabled" xml:space="preserve">
     <value>Wyłączona część obiektu GPO (lub docelowego obiektu scalenia) zawiera ustawienia: scalanie nie jest proponowane.</value>
@@ -13038,7 +13040,7 @@ Użyj przycisku „Sprawdź Outlooka” – pokaże wersję, profil, konta i pod
     <value>Nie znaleziono klasycznego Outlooka na tym komputerze. „Nowy Outlook” i Outlook w przeglądarce nie udostępniają automatyzacji.</value>
   </data>
   <data name="Correspondence.Outlook.Code.outlook.elevated" xml:space="preserve">
-    <value>AD Manager działa jako administrator, a Outlook nie – Windows nie pozwala im się połączyć. Uruchom AD Manager bez „Uruchom jako administrator” albo najpierw zamknij Outlooka.</value>
+    <value>Sternik AD działa jako administrator, a Outlook nie – Windows nie pozwala im się połączyć. Uruchom Sternika AD bez „Uruchom jako administrator” albo najpierw zamknij Outlooka.</value>
   </data>
   <data name="Correspondence.Outlook.Code.outlook.busy" xml:space="preserve">
     <value>Outlook jest zajęty (otwarte okno dialogowe?) – zamknij okna Outlooka i spróbuj ponownie.</value>
@@ -13176,7 +13178,7 @@ Użyj przycisku „Sprawdź Outlooka” – pokaże wersję, profil, konta i pod
     <value>Klasyczny Outlook nie jest zainstalowany na tym komputerze.</value>
   </data>
   <data name="UserMessages.Code.outlook.elevated" xml:space="preserve">
-    <value>AD Manager działa jako administrator, a Outlook nie – uruchom AD Manager bez „Uruchom jako administrator”.</value>
+    <value>Sternik AD działa jako administrator, a Outlook nie – uruchom Sternika AD bez „Uruchom jako administrator”.</value>
   </data>
   <data name="UserMessages.Code.outlook.busy" xml:space="preserve">
     <value>Outlook jest zajęty – spróbuj ponownie.</value>
@@ -13923,7 +13925,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Zaimportowano szablony: {0} (pominięte obrazy: {1}).</value>
   </data>
   <data name="Correspondence.Message.ImportInvalid" xml:space="preserve">
-    <value>To nie jest plik szablonów korespondencji AD Managera.</value>
+    <value>To nie jest plik szablonów korespondencji Sternika AD.</value>
   </data>
   <data name="Correspondence.Message.FileFailed" xml:space="preserve">
     <value>Nie udało się odczytać ani zapisać pliku: {0}</value>
@@ -14796,7 +14798,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Godzina (np. 8:00)</value>
   </data>
   <data name="Correspondence.App.Message.DeliverHint" xml:space="preserve">
-    <value>Outlook dostarczy wiadomości o tej porze; AD Managera można zamknąć.</value>
+    <value>Outlook dostarczy wiadomości o tej porze; Sternika AD można zamknąć.</value>
   </data>
   <data name="Correspondence.App.Message.UseVoting" xml:space="preserve">
     <value>Przyciski głosowania (Outlook)</value>
@@ -16586,7 +16588,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Największa dopuszczalna różnica między zegarem klienta a zegarem kontrolera domeny; przy większej uwierzytelnianie Kerberos się nie powiedzie.</value>
   </data>
   <data name="GpoSettings.ExplainMasked" xml:space="preserve">
-    <value>To ustawienie zawiera sekret (hasło lub podobną wartość): AD Manager nigdy go nie pokazuje.</value>
+    <value>To ustawienie zawiera sekret (hasło lub podobną wartość): Sternik AD nigdy go nie pokazuje.</value>
   </data>
   <data name="GpoSettings.ExplainLongValue" xml:space="preserve">
     <value>Wartość ma ponad 200 znaków: przechowywany i porównywany jest tylko jej skrót SHA-256.</value>
@@ -17324,7 +17326,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Domena {0} · GUID {1} · odczytano z SYSVOL kontrolera {2} · {3}</value>
   </data>
   <data name="GpoSettings.ReportNote" xml:space="preserve">
-    <value>Raport zapisany przez AD Manager. Sekrety (hasła i podobne wartości) nigdy nie są dołączane.</value>
+    <value>Raport zapisany przez Sternika AD. Sekrety (hasła i podobne wartości) nigdy nie są dołączane.</value>
   </data>
   <data name="GpoSettings.ReportFailed" xml:space="preserve">
     <value>Nie udało się zapisać raportu: {0}</value>
@@ -18049,10 +18051,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Folder obiektu GPO zawiera pliki tymczasowe przerwanego zapisu (liczba plików: {0}).</value>
   </data>
   <data name="GpoFinding.Leftovers.Explanation" xml:space="preserve">
-    <value>AD Manager zapisuje pliki obiektu GPO przez pliki tymczasowe i zmienia ich nazwy po zakończeniu zapisu. Pozostałości oznaczają, że zapis został przerwany; bieżące ustawienia są nienaruszone, ale pliki zajmują miejsce i replikują się na każdy kontroler domeny.</value>
+    <value>Sternik AD zapisuje pliki obiektu GPO przez pliki tymczasowe i zmienia ich nazwy po zakończeniu zapisu. Pozostałości oznaczają, że zapis został przerwany; bieżące ustawienia są nienaruszone, ale pliki zajmują miejsce i replikują się na każdy kontroler domeny.</value>
   </data>
   <data name="GpoFinding.Leftovers.Recommendation" xml:space="preserve">
-    <value>Nic pilnego: następna zmiana tego obiektu GPO w AD Manager je usunie. Sprawdź, czy ostatnia zmiana obiektu jest kompletna.</value>
+    <value>Nic pilnego: następna zmiana tego obiektu GPO w programie Sternik AD je usunie. Sprawdź, czy ostatnia zmiana obiektu jest kompletna.</value>
   </data>
   <data name="GpoFinding.PathRedirected.Title" xml:space="preserve">
     <value>Folder obiektu GPO wskazuje poza SYSVOL</value>
@@ -18452,7 +18454,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Nieudane logowania…</value>
   </data>
   <data name="EvtLog.NotSupported" xml:space="preserve">
-    <value>Dzienniki zdarzeń można czytać tylko w AD Managerze uruchomionym w Windows.</value>
+    <value>Dzienniki zdarzeń można czytać tylko w programie Sternik AD uruchomionym w Windows.</value>
   </data>
   <data name="EvtLog.NotSupportedSimpleBind" xml:space="preserve">
     <value>To okno jest połączone prostym powiązaniem (nazwa wyróżniająca i hasło) – odczyt dzienników wymaga logowania Windows (Kerberos). Połącz się bieżącym kontem albo kontem w postaci DOMENA\login lub UPN.</value>
@@ -19490,7 +19492,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Tu nie można czytać dzienników zdarzeń.</value>
   </data>
   <data name="EvtLog.Access.NotSupported.Remedy" xml:space="preserve">
-    <value>Odczyt wymaga AD Managera uruchomionego w Windows i okna połączonego logowaniem Windows (bieżące konto albo DOMENA\login) – Kerberos, po pełnej nazwie DNS komputera.</value>
+    <value>Odczyt wymaga Sternika AD uruchomionego w Windows i okna połączonego logowaniem Windows (bieżące konto albo DOMENA\login) – Kerberos, po pełnej nazwie DNS komputera.</value>
   </data>
   <data name="EvtLog.Access.Unreachable" xml:space="preserve">
     <value>Komputer nie odpowiada.</value>
@@ -19850,7 +19852,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Zapisano raport problemu: {0}</value>
   </data>
   <data name="ProblemReport.Heading" xml:space="preserve">
-    <value>AD Manager – raport problemu</value>
+    <value>Sternik AD – raport problemu</value>
   </data>
   <data name="ProblemReport.Created" xml:space="preserve">
     <value>Utworzono (UTC): {0}</value>
@@ -19862,7 +19864,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Program i komputer</value>
   </data>
   <data name="ProblemReport.Version" xml:space="preserve">
-    <value>Wersja AD Managera: {0}</value>
+    <value>Wersja Sternika AD: {0}</value>
   </data>
   <data name="ProblemReport.OperatingSystem" xml:space="preserve">
     <value>System operacyjny: {0} ({1})</value>
@@ -19913,7 +19915,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Środowisko WebView2 dostępne (podglądy sformatowane): {0}</value>
   </data>
   <data name="ProblemReport.Watchdog" xml:space="preserve">
-    <value>Usługa AdMng Watchdog skonfigurowana: {0}</value>
+    <value>Usługa Sternik Watchdog skonfigurowana: {0}</value>
   </data>
   <data name="ProblemReport.FeatureDisabled" xml:space="preserve">
     <value>Nie (wyłączone)</value>
@@ -20281,7 +20283,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>{0} (poziom {1}).</value>
   </data>
   <data name="Readiness.LevelOld" xml:space="preserve">
-    <value>{0} (poziom {1}): AD Manager działa, ale kontrolery Windows Server 2025 wymagają co najmniej Windows Server 2016.</value>
+    <value>{0} (poziom {1}): Sternik AD działa, ale kontrolery Windows Server 2025 wymagają co najmniej Windows Server 2016.</value>
   </data>
   <data name="Readiness.LevelTooOld" xml:space="preserve">
     <value>{0} (poziom {1}): poniżej Windows Server 2008 – brak szczegółowych zasad haseł, SYSVOL replikowany przez FRS.</value>
@@ -20326,10 +20328,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Schemat zawiera Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsLegacy" xml:space="preserve">
-    <value>Schemat zawiera tylko dawny LAPS (ms-Mcs-AdmPwd); brak Windows LAPS (msLAPS-Password), z którego skorzystają przyszłe funkcje AD Managera.</value>
+    <value>Schemat zawiera tylko dawny LAPS (ms-Mcs-AdmPwd); brak Windows LAPS (msLAPS-Password), z którego skorzystają przyszłe funkcje Sternika AD.</value>
   </data>
   <data name="Readiness.LapsNone" xml:space="preserve">
-    <value>Schemat nie zawiera atrybutów LAPS; przyszłe funkcje AD Managera skorzystają z Windows LAPS (msLAPS-Password).</value>
+    <value>Schemat nie zawiera atrybutów LAPS; przyszłe funkcje Sternika AD skorzystają z Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.RemedyLaps" xml:space="preserve">
     <value>Rozszerz schemat poleceniem Update-LapsADSchema (moduł Windows LAPS), gdy wdrażacie Windows LAPS.</value>
@@ -20353,7 +20355,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Sprawdź, czy DC odpowiada z tego komputera po SMB (TCP 445) i czy udostępnia SYSVOL.</value>
   </data>
   <data name="Readiness.RemedySysvol.NotSupported" xml:space="preserve">
-    <value>SYSVOL jest czytany przez udostępnianie plików Windows: uruchom AD Managera w Windows.</value>
+    <value>SYSVOL jest czytany przez udostępnianie plików Windows: uruchom Sternika AD w Windows.</value>
   </data>
   <data name="Readiness.RemedySysvol.Failed" xml:space="preserve">
     <value>Spróbuj ponownie; „Diagnostyka zasad grupy” pokazuje tę samą przyczynę.</value>
@@ -20419,7 +20421,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>{0} w SYSVOL (GPT.INI)</value>
   </data>
   <data name="Readiness.RemedyDefaultGpos" xml:space="preserve">
-    <value>Przywróć GPO z kopii zapasowej (GPMC albo „Kopie zapasowe” w AD Managerze); dcgpofix odtwarza domyślne GPO, ale resetuje ich ustawienia.</value>
+    <value>Przywróć GPO z kopii zapasowej (GPMC albo „Kopie zapasowe” w programie Sternik AD); dcgpofix odtwarza domyślne GPO, ale resetuje ich ustawienia.</value>
   </data>
   <data name="Readiness.Title.Replication" xml:space="preserve">
     <value>Replikacja SYSVOL (DFSR, nie FRS)</value>
@@ -20593,7 +20595,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Otwórz Narzędzia → Watchdog, aby potwierdzić certyfikat, albo zainstaluj certyfikat zaufany przez ten komputer.</value>
   </data>
   <data name="Readiness.RemedyWatchdogVersion" xml:space="preserve">
-    <value>Zaktualizuj AD Managera albo Watchdoga do wersji z tym samym API.</value>
+    <value>Zaktualizuj Sternika AD albo Watchdoga do wersji z tym samym API.</value>
   </data>
   <data name="Readiness.RemedyWatchdogKerberos" xml:space="preserve">
     <value>Sprawdź nazwę SPN HTTP konta usługi, rekord DNS A usługi i zegary (Kerberos).</value>
@@ -20662,10 +20664,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>{0} (kompilacja {1}): wsparcie zakończyło się {2}.</value>
   </data>
   <data name="Readiness.WindowsUnknownRelease" xml:space="preserve">
-    <value>{0} (kompilacja {1}); AD Manager nie zna daty końca jego wsparcia.</value>
+    <value>{0} (kompilacja {1}); Sternik AD nie zna daty końca jego wsparcia.</value>
   </data>
   <data name="Readiness.WindowsNotWindows" xml:space="preserve">
-    <value>AD Manager działa tylko w Windows; ten komputer ma {0}.</value>
+    <value>Sternik AD działa tylko w Windows; ten komputer ma {0}.</value>
   </data>
   <data name="Readiness.RemedyWindows" xml:space="preserve">
     <value>Zaktualizuj ten komputer do wspieranego wydania Windows.</value>
@@ -24215,7 +24217,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Tło</value>
   </data>
   <data name="Settings.WindowBackgroundHint" xml:space="preserve">
-    <value>System Windows 11 rysuje tło okna materiałem Mica motywu. „Jednolite” to wyłącza – dla sesji pulpitu zdalnego i wolniejszych komputerów. Zmiana działa po ponownym uruchomieniu AD Managera.</value>
+    <value>System Windows 11 rysuje tło okna materiałem Mica motywu. „Jednolite” to wyłącza – dla sesji pulpitu zdalnego i wolniejszych komputerów. Zmiana zadziała po ponownym uruchomieniu programu.</value>
   </data>
   <data name="WindowBackground.Theme" xml:space="preserve">
     <value>Zgodnie z motywem</value>
@@ -25669,7 +25671,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>brak na liście</value>
   </data>
   <data name="PowerShell.Policy.Closing" xml:space="preserve">
-    <value>AD Manager nie zmienia tych zasad i ich nie omija.</value>
+    <value>Sternik AD nie zmienia tych zasad i ich nie omija.</value>
   </data>
   <data name="PowerShell.Policy.Origin.CoreComputer" xml:space="preserve">
     <value>zasady komputera</value>
@@ -25702,10 +25704,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>{0} – {1} – {2} – PowerShell – tryb zaufany</value>
   </data>
   <data name="PowerShell.Welcome.Mode" xml:space="preserve">
-    <value>Tryb ConstrainedLanguage: polecenia AD Managera i zwykłe polecenia cmdlet działają; wywołania .NET są ograniczone. Okno ma zamkniętą listę poleceń (rozdział 7 instrukcji); przełącznik trybu zaufanego po potwierdzeniu zdejmuje ograniczenia .NET, ale nie tę listę.</value>
+    <value>Tryb ConstrainedLanguage: polecenia Sternika AD i zwykłe polecenia cmdlet działają; wywołania .NET są ograniczone. Okno ma zamkniętą listę poleceń (rozdział 7 instrukcji); przełącznik trybu zaufanego po potwierdzeniu zdejmuje ograniczenia .NET, ale nie tę listę.</value>
   </data>
   <data name="PowerShell.Welcome.Help" xml:space="preserve">
-    <value>Get-Command *-Adm* wyświetla polecenia AD Manager, Get-Help &lt;polecenie&gt; opisuje jedno z nich. Shift+Enter dodaje wiersz, Ctrl+C zatrzymuje uruchomione polecenie, Ctrl+L czyści to okno. Instrukcja: docs/POWERSHELL.md.</value>
+    <value>Get-Command *-Adm* wyświetla polecenia Sternika AD, Get-Help &lt;polecenie&gt; opisuje jedno z nich. Shift+Enter dodaje wiersz, Ctrl+C zatrzymuje uruchomione polecenie, Ctrl+L czyści to okno. Instrukcja: docs/POWERSHELL.md.</value>
   </data>
   <data name="PowerShell.Welcome.Lockdown" xml:space="preserve">
     <value>Zasady systemowe (WDAC lub AppLocker) wymuszają tryb ConstrainedLanguage: tryb zaufany nie jest dostępny w tym oknie.</value>
@@ -25729,7 +25731,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Tryb zaufany</value>
   </data>
   <data name="PowerShell.Trusted.ConfirmMessage" xml:space="preserve">
-    <value>Włączyć tryb zaufany w oknie PowerShell domeny {0}?&#10;&#10;W trybie zaufanym skrypt może uruchamiać dowolny kod .NET w procesie programu: może sięgnąć do jego pamięci, także do sesji katalogu okna i jej poświadczeń, i zmieniać katalog bezpośrednio, z pominięciem planu zmian – bez podglądu, dziennika sesji i cofania zmian w AD Manager. To zabezpieczenie przed pomyłkami, a nie granica bezpieczeństwa.&#10;&#10;Tryb dotyczy tylko tego okna i nie jest zapamiętywany. Jego wyłączenie uruchamia w oknie nową sesję PowerShell: zmiennych, funkcji i aliasów zdefiniowanych do tego czasu już nie będzie.</value>
+    <value>Włączyć tryb zaufany w oknie PowerShell domeny {0}?&#10;&#10;W trybie zaufanym skrypt może uruchamiać dowolny kod .NET w procesie programu: może sięgnąć do jego pamięci, także do sesji katalogu okna i jej poświadczeń, i zmieniać katalog bezpośrednio, z pominięciem planu zmian – bez podglądu, dziennika sesji i cofania zmian w programie Sternik AD. To zabezpieczenie przed pomyłkami, a nie granica bezpieczeństwa.&#10;&#10;Tryb dotyczy tylko tego okna i nie jest zapamiętywany. Jego wyłączenie uruchamia w oknie nową sesję PowerShell: zmiennych, funkcji i aliasów zdefiniowanych do tego czasu już nie będzie.</value>
   </data>
   <data name="PowerShell.Trusted.BlockedLockdown" xml:space="preserve">
     <value>Zasady systemowe (WDAC lub AppLocker) wymuszają tryb ConstrainedLanguage.</value>
@@ -25777,7 +25779,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Ta instalacja nie zawiera silnika PowerShell.</value>
   </data>
   <data name="PowerShell.Status.NotAvailableNext" xml:space="preserve">
-    <value>Użyj standardowego pakietu AD Managera, który zawiera silnik.</value>
+    <value>Użyj standardowego pakietu Sternika AD, który zawiera silnik.</value>
   </data>
   <data name="PowerShell.Status.Running" xml:space="preserve">
     <value>Wykonywanie polecenia…</value>
@@ -25834,7 +25836,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Wyłączanie trybu zaufanego: uruchamianie nowej sesji PowerShell…</value>
   </data>
   <data name="PowerShell.Status.TrustedNote" xml:space="preserve">
-    <value>Tryb zaufany jest włączony: skrypty w tym oknie mogą uruchamiać dowolny kod .NET, sięgać do sesji katalogu okna i jej poświadczeń oraz zmieniać katalog z pominięciem planu zmian, bez podglądu, dziennika sesji i cofania zmian w AD Manager. Przełącznik wyłącza ten tryb.</value>
+    <value>Tryb zaufany jest włączony: skrypty w tym oknie mogą uruchamiać dowolny kod .NET, sięgać do sesji katalogu okna i jej poświadczeń oraz zmieniać katalog z pominięciem planu zmian, bez podglądu, dziennika sesji i cofania zmian w programie Sternik AD. Przełącznik wyłącza ten tryb.</value>
   </data>
   <data name="PowerShell.Status.Notes" xml:space="preserve">
     <value>Do tego okna odnosi się kilka uwag.</value>
@@ -26976,7 +26978,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Watchdog</value>
   </data>
   <data name="Settings.Category.watchdog.Description" xml:space="preserve">
-    <value>Usługa AdMng Watchdog, z którą łączy się ten komputer.</value>
+    <value>Usługa Sternik Watchdog, z którą łączy się ten komputer.</value>
   </data>
   <data name="Settings.Category.data" xml:space="preserve">
     <value>Zapisane dane</value>
@@ -27333,7 +27335,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Sposób wysyłki</value>
   </data>
   <data name="Settings.Card.messages.transport.Description" xml:space="preserve">
-    <value>Automatycznie, przez AdMng Watchdog, przez Outlooka na tym komputerze albo bezpośrednio przez SMTP.</value>
+    <value>Automatycznie, przez usługę Sternik Watchdog, przez Outlooka na tym komputerze albo bezpośrednio przez SMTP.</value>
   </data>
   <data name="Settings.Card.messages.transport.Keywords" xml:space="preserve">
     <value>Outlook, SMTP, Watchdog, transport</value>

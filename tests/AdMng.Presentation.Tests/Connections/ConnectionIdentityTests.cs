@@ -133,9 +133,9 @@ public sealed class ConnectionIdentityTests
         try
         {
             localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
-            Assert.Equal(@"contoso.test – CONTOSO\jan.kowalski – Active Directory Users and Computers", shell.WindowTitle);
+            Assert.Equal(@"contoso.test – CONTOSO\jan.kowalski – Sternik AD", shell.WindowTitle);
             localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
-            Assert.Equal(@"contoso.test – CONTOSO\jan.kowalski – Użytkownicy i komputery usługi Active Directory", shell.WindowTitle);
+            Assert.Equal(@"contoso.test – CONTOSO\jan.kowalski – Sternik AD", shell.WindowTitle);
             Assert.Equal(@"contoso.test · CONTOSO\jan.kowalski", shell.ConnectionLabel);
             Assert.Equal(ConnectionColor.Green, shell.ConnectionColor);
         }

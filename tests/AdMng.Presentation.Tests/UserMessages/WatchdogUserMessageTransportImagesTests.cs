@@ -133,7 +133,7 @@ public sealed class WatchdogUserMessageTransportImagesTests
         await composer.SendCommand.ExecuteAsync(null);
 
         Assert.True(composer.IsTransportFitVisible);
-        Assert.StartsWith("AdMng Watchdog does not take images", composer.TransportFitText, StringComparison.Ordinal);
+        Assert.StartsWith("Sternik Watchdog does not take images", composer.TransportFitText, StringComparison.Ordinal);
         Assert.True(composer.CanSendDirectForRun);
         Assert.True(composer.CanSendWithoutImages);
         Assert.Empty(scenario.Watchdog.UserMessages);
@@ -153,7 +153,7 @@ public sealed class WatchdogUserMessageTransportImagesTests
 
         // A new plan ends the choice: the Watchdog is the transport again.
         await composer.RetryFailedCommand.ExecuteAsync(null);
-        Assert.StartsWith("Sending through AdMng Watchdog", composer.TransportText, StringComparison.Ordinal);
+        Assert.StartsWith("Sending through Sternik Watchdog", composer.TransportText, StringComparison.Ordinal);
     }
 
     [Fact]

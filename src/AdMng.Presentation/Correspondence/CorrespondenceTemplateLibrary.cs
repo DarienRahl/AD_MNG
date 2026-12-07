@@ -299,12 +299,12 @@ public sealed class CorrespondenceTemplateLibrary
         }
         catch (JsonException ex)
         {
-            throw new FormatException("Not an AD Manager correspondence templates file.", ex);
+            throw new FormatException("Not a Sternik AD correspondence templates file.", ex);
         }
 
         if (file is null || !string.Equals(file.Format, ExportFormat, StringComparison.Ordinal) || file.Templates is null || file.Version is < 1 or > ExportVersion)
         {
-            throw new FormatException("Not an AD Manager correspondence templates file.");
+            throw new FormatException("Not a Sternik AD correspondence templates file.");
         }
 
         var accepted = new Dictionary<string, MessageImage>(StringComparer.OrdinalIgnoreCase);

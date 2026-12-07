@@ -111,7 +111,6 @@ public partial class LocalizationTests
     {
         var l = new ResxLocalizer(Polish);
 
-        Assert.Equal("Użytkownicy i komputery usługi Active Directory", l[L.App.Title]);
         Assert.Equal("Właściwości", l[L.Commands.Properties]);
         Assert.Equal("Resetuj hasło...", l[L.Commands.ResetPassword]);
         Assert.Equal("Przenieś...", l[L.Commands.Move]);

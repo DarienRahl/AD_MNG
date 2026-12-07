@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using AdMng.App.Connections;
 using AdMng.App.Correspondence;
@@ -54,6 +55,21 @@ public sealed class HostTests
         System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(typeof(App).Module.ModuleHandle);
 
         Assert.True(AdMng.PowerShell.PowerShellEnvironment.LeftoverScriptBlocksContained);
+    }
+
+    /// <summary>
+    /// The file properties of <c>AdMng.exe</c> name the product (ADR-0011, RN-D6 of docs/dev/rename-sternik-ad.md): Task Manager and
+    /// Explorer show its file description, the Details tab and publisher rules its product name. The file keeps its name. The CI smoke
+    /// step and the release workflow check the same on the published file.
+    /// </summary>
+    [Fact]
+    public void The_program_file_names_the_product()
+    {
+        var assembly = typeof(App).Assembly;
+
+        Assert.Equal("AdMng", assembly.GetName().Name);
+        Assert.Equal("Sternik AD", assembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title);
+        Assert.Equal("Sternik AD", assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product);
     }
 
     [Fact]

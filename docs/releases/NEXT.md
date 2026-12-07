@@ -12,6 +12,26 @@
 
 {{DOWNLOADS}}
 
+## Nowa nazwa: Sternik AD
+
+Od tej wersji program nazywa się **Sternik AD** (dawniej AD Manager), a usługa – **Sternik Watchdog** (dawniej AdMng
+Watchdog). Zmieniły się nazwy, które widać: tytuły okien (kończą się teraz nazwą programu zamiast „Użytkownicy
+i komputery usługi Active Directory”), okno *O programie*, komunikaty, raport problemu, okno PowerShell, nagłówek
+eksportowanych skryptów, powiadomienia usługi, opisy pakietów i dokumentacja. Bez zmian zostaje wszystko, na czym może
+polegać instalacja albo skrypt: plik `AdMng.exe` i archiwum `AdMng-<wersja>-win-x64.zip`, folder ustawień
+`%APPDATA%\AdMng` (ustawienia, profile połączeń, zapisane widoki i dziennik Korespondencji działają dalej), pliki
+eksportu widoków, filtrów i szablonów (starsze i nowsze wersje czytają je nawzajem), polecenia `…-Adm…` okna
+PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracyjnymi, jednostki systemd, konto
+`ADMNG-WD$`, nazwy obiektów GPO z instrukcji, adresy API i nagłówki `X-AdMng-*`.
+
+- Skrypty, które szukają okna po tytule (np. AutoHotkey z „Active Directory Users and Computers”), trzeba przestawić na
+  `Sternik AD` albo na nazwę procesu `AdMng.exe`. Menedżer zadań i właściwości pliku `AdMng.exe` podają teraz opis
+  i nazwę produktu „Sternik AD”.
+- Przycisk *Pokaż w AD Manager* w szczegółach zdarzenia na karcie Watchdog nazywa się teraz *Pokaż obiekt* – otwiera
+  obiekt w drzewie, a usunięty obiekt w Koszu AD.
+- Pobieranie szablonów administracyjnych (Edge, Chrome, Firefox) przedstawia się serwerom jako `SternikAD/1.0` zamiast
+  `ADManager/1.0` – ważne tylko wtedy, gdy serwer proxy przepuszcza żądania według nagłówka `User-Agent`.
+
 ## Nowe: Wyszukiwanie właściciela karty
 
 **Gdzie:** Narzędzia → *Znajdź właściciela karty…* (Ctrl+Shift+K) albo paleta poleceń (wpisz „kart”).

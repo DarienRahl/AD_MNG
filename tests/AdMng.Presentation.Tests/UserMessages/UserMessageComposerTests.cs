@@ -188,7 +188,7 @@ public sealed class UserMessageComposerTests
         await composer.PlanCommand.ExecuteAsync(null);
 
         await composer.SendCommand.ExecuteAsync(null);
-        Assert.Equal("Enter the SMTP password (kept in memory only until AD Manager closes).", composer.Error);
+        Assert.Equal("Enter the SMTP password (kept in memory only until Sternik AD closes).", composer.Error);
         Assert.Empty(scenario.Transport.Attempts);
 
         var box = new TestPasswordInput("Tajne-Hasło-2026");
@@ -382,11 +382,11 @@ public sealed class UserMessageComposerTests
 
         await scenario.Harness.Settings.UpdateAsync(s => s.UserMessages.Transport = UserMessageTransportChoice.Watchdog, TestContext.Current.CancellationToken);
         await composer.InitializeAsync();
-        Assert.StartsWith("Messages to users are switched off in AdMng Watchdog", composer.TransportText, StringComparison.Ordinal);
+        Assert.StartsWith("Messages to users are switched off in Sternik Watchdog", composer.TransportText, StringComparison.Ordinal);
 
         scenario.Watchdog.Configure(null);
         await composer.InitializeAsync();
-        Assert.Equal("AdMng Watchdog is not configured (Watchdog tab).", composer.TransportText);
+        Assert.Equal("Sternik Watchdog is not configured (Watchdog tab).", composer.TransportText);
 
         await scenario.Harness.Settings.UpdateAsync(s =>
         {
@@ -410,7 +410,7 @@ public sealed class UserMessageComposerTests
             ? new AdMng.Watchdog.Contracts.Api.UserMessageResult { Id = request.Id, State = AdMng.Watchdog.Contracts.Api.UserMessageState.Queued, Code = "smtp.451.4.7.1", SmtpStatus = 451 }
             : new AdMng.Watchdog.Contracts.Api.UserMessageResult { Id = request.Id, State = AdMng.Watchdog.Contracts.Api.UserMessageState.Delivered, Code = "ok", SmtpStatus = 250 };
         var composer = await scenario.OpenAsync([company.JanKowalski, company.LukaszWisniewski], BuiltInMessageTemplates.PasswordExpiring, 14);
-        Assert.Equal("Sending through AdMng Watchdog (https://admng-wd.contoso.com:8443)", composer.TransportText);
+        Assert.Equal("Sending through Sternik Watchdog (https://admng-wd.contoso.com:8443)", composer.TransportText);
         await composer.PlanCommand.ExecuteAsync(null);
         scenario.Harness.Dialogs.ConfirmAnswers.Enqueue(true);
 
@@ -423,10 +423,10 @@ public sealed class UserMessageComposerTests
         Assert.Contains(sent.Cc, c => c.Address == "helpdesk@contoso.test");
         Assert.Contains("hasło", sent.Subject, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(UserMessageReportStatus.Accepted, Item(composer, "Łukasz Wiśniewski").ReportStatus);
-        Assert.StartsWith("Queued in AdMng Watchdog", Item(composer, "Łukasz Wiśniewski").ReportDetail, StringComparison.Ordinal);
+        Assert.StartsWith("Queued in Sternik Watchdog", Item(composer, "Łukasz Wiśniewski").ReportDetail, StringComparison.Ordinal);
         Assert.Equal(string.Empty, Item(composer, "Jan Kowalski").ReportDetail);
         var entry = Assert.Single(scenario.Harness.AuditLog.Entries, e => e.Action == UserMessageComposerViewModel.SessionLogAction);
-        Assert.Equal(("2/2", "AdMng Watchdog (https://admng-wd.contoso.com:8443)"), (entry.NewValue, entry.Server));
+        Assert.Equal(("2/2", "Sternik Watchdog (https://admng-wd.contoso.com:8443)"), (entry.NewValue, entry.Server));
     }
 
     [Fact]

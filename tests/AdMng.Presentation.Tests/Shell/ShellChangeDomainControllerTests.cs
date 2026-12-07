@@ -66,7 +66,7 @@ public class ShellChangeDomainControllerTests
         Assert.NotEmpty(tabs[0].Items);
         Assert.NotEmpty(tabs[1].Items);
         Assert.NotSame(oldDomainNode, shell.Tree.DomainNode);
-        Assert.Equal(@"contoso.test – CONTOSO\Administrator – Active Directory Users and Computers", shell.WindowTitle);
+        Assert.Equal(@"contoso.test – CONTOSO\Administrator – Sternik AD", shell.WindowTitle);
         Assert.True(shell.IsConnected);
         Assert.True(shell.ChangeDomainControllerCommand.CanExecute(null));
 

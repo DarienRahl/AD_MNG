@@ -198,7 +198,7 @@ public sealed class UserMessagesRichHtmlWindowTests
         Assert.Equal(Visibility.Visible, window.TransportFitBar.Visibility);
         Assert.Same(Application.Current.FindResource("Ad.Note.Attention"), window.TransportFitNote.Style);
         Assert.True(window.TransportFitTextBlock.IsVisible);
-        Assert.StartsWith("AdMng Watchdog nie przyjmuje obrazów", window.TransportFitTextBlock.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Sternik Watchdog nie przyjmuje obrazów", window.TransportFitTextBlock.Text, StringComparison.Ordinal);
         Assert.Equal(PageStatusKind.Idle, window.PageStatus.Kind);
         Assert.Equal(composer.SummaryText, window.PageStatus.Message);
         Assert.Equal(Visibility.Visible, window.SendDirectForRunButton.Visibility);

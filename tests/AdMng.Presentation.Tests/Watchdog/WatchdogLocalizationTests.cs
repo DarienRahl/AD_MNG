@@ -145,18 +145,20 @@ public sealed class WatchdogLocalizationTests
     }
 
     /// <summary>
-    /// The product is "AD Manager" (App.ShortTitle). "AD_MNG" also rendered wrong on buttons: WPF takes the underscore
-    /// for an access key, "Pokaż w AD Manager" showed as "Otwórz w ADMNG".
+    /// The button sits in the program's own Watchdog tab, so it names what it opens, not the program (RN-D14, RN-Q7 of
+    /// docs/dev/rename-sternik-ad.md) – and not "the tree": a deleted object opens the AD Recycle Bin (its hint). No text
+    /// names the program by an old name: <see cref="AdMng.Presentation.Tests.Localization.ProductNameTests"/>.
     /// </summary>
     [Fact]
-    public void Texts_NameTheProductAsAdManager()
+    public void OpenInAdMng_NamesTheObject_NotTheProgram()
     {
         var en = Load(CultureInfo.InvariantCulture);
         var pl = Load(CultureInfo.GetCultureInfo("pl"));
 
-        Assert.Equal([], en.Concat(pl).Where(e => e.Value.Contains("AD_MNG", StringComparison.Ordinal)).Select(e => e.Key));
-        Assert.Equal("Pokaż w AD Manager", pl[L.WatchdogUi.OpenInAdMng]);
-        Assert.Equal("Show in AD Manager", en[L.WatchdogUi.OpenInAdMng]);
+        Assert.Equal("Pokaż obiekt", pl[L.WatchdogUi.OpenInAdMng]);
+        Assert.Equal("Show object", en[L.WatchdogUi.OpenInAdMng]);
+        Assert.Contains("Kosz AD", pl[L.WatchdogUi.OpenInAdMngHint], StringComparison.Ordinal);
+        Assert.Contains("AD Recycle Bin", en[L.WatchdogUi.OpenInAdMngHint], StringComparison.Ordinal);
     }
 
     [Fact]

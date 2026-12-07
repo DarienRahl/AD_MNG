@@ -223,7 +223,7 @@ public sealed class PolicyTemplatePackageLoader(IPolicyPackageExtractor? extract
     {
         // No client-wide timeout: every request has its own (DownloadTimeout), which also covers reading the body.
         using var client = new HttpClient(_handler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ADManager", "1.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("SternikAD", "1.0"));
         var download = vendor switch
         {
             TemplateVendor.GoogleChrome => VendorTemplateCatalog.Chrome(),

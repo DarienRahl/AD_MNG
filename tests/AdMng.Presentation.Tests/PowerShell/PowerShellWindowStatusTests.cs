@@ -147,13 +147,13 @@ public sealed class PowerShellWindowStatusTests
         Assert.False(window.IsReady);
         Assert.Equal(PageStatusKind.Error, window.Status.Current.Kind);
         Assert.False(window.Status.Current.CanClose);
-        Assert.Equal("This installation has no PowerShell engine. Use the standard package of AD Manager, which includes the engine.", window.Status.Current.Message);
+        Assert.Equal("This installation has no PowerShell engine. Use the standard package of Sternik AD, which includes the engine.", window.Status.Current.Message);
         Assert.Equal("This installation has no PowerShell engine.", window.TrustedModeDisabledReason);
         Assert.Contains("PowerShell.Status.NotAvailable", window.Status.Current.Log.ToString(), StringComparison.Ordinal);
 
         harness.Directory.Localizer.SetCulture(Polish);
 
-        Assert.Equal("Ta instalacja nie zawiera silnika PowerShell. Użyj standardowego pakietu AD Managera, który zawiera silnik.", window.Status.Current.Message);
+        Assert.Equal("Ta instalacja nie zawiera silnika PowerShell. Użyj standardowego pakietu Sternika AD, który zawiera silnik.", window.Status.Current.Message);
         Assert.Equal("Ta instalacja nie zawiera silnika PowerShell.", window.TrustedModeDisabledReason);
     }
 
@@ -255,7 +255,7 @@ public sealed class PowerShellWindowStatusTests
         Assert.Equal(PageStatusKind.Attention, note.Kind);
         Assert.StartsWith("Transcription is on (computer policy): the commands you run here and their results", note.Message, StringComparison.Ordinal);
         Assert.Contains(Directory, note.Message, StringComparison.Ordinal);
-        Assert.EndsWith("AD Manager does not change these policies and does not get around them.", note.Message, StringComparison.Ordinal);
+        Assert.EndsWith("Sternik AD does not change these policies and does not get around them.", note.Message, StringComparison.Ordinal);
         Assert.False(note.CanClose);
         Assert.Same(window.Status.Lasting, window.Status.Current);
         Assert.Equal(note.Message, window.PolicyNoteText);
@@ -389,7 +389,7 @@ public sealed class PowerShellWindowStatusTests
         harness.Directory.Localizer.SetCulture(Polish);
 
         Assert.StartsWith("Transkrypcja jest włączona (zasady komputera)", window.Status.Current.Message, StringComparison.Ordinal);
-        Assert.EndsWith("AD Manager nie zmienia tych zasad i ich nie omija.", window.PolicyNoteText, StringComparison.Ordinal);
+        Assert.EndsWith("Sternik AD nie zmienia tych zasad i ich nie omija.", window.PolicyNoteText, StringComparison.Ordinal);
     }
 
     // ---- The language mode ----------------------------------------------------------------------------------------------

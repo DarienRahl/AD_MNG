@@ -267,6 +267,12 @@ jobs:
           if (-not "$($info.ProductVersion)".StartsWith($env:VERSION)) {
             "::warning::AdMng.exe reports product version '$($info.ProductVersion)', expected $($env:VERSION)."
           }
+          # ADR-0011 (RN-D6): the file properties name the product - Task Manager and Explorer show the file description,
+          # and publisher rules made from the signed file take its product name.
+          "AdMng.exe product name '$($info.ProductName)', file description '$($info.FileDescription)'"
+          if ($info.ProductName -cne 'Sternik AD' -or $info.FileDescription -cne 'Sternik AD') {
+            throw "AdMng.exe names '$($info.ProductName)' / '$($info.FileDescription)', expected 'Sternik AD' for both (ADR-0011)"
+          }
       - name: Published layout of the PowerShell engine
         # As the CI step of the same name (track R, ADR-0010): the engine runs from the single-file AdMng.exe (the smoke test above proves
         # it); its all-users configuration and the help of its commands are published beside the program, and the four sni.dll packages

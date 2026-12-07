@@ -330,7 +330,7 @@ public sealed class MainWindowTests
             Assert.Equal("pl-PL", localizer.Culture.Name);
             // The domain first (several connection windows may be open), then the account and the application.
             Assert.StartsWith(@"contoso.test – CONTOSO\Administrator – ", window.Title, StringComparison.Ordinal);
-            Assert.EndsWith("Użytkownicy i komputery usługi Active Directory", window.Title, StringComparison.Ordinal);
+            Assert.EndsWith(" – Sternik AD", window.Title, StringComparison.Ordinal);
         }
         finally
         {

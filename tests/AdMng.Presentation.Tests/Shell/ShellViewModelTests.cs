@@ -25,7 +25,7 @@ public class ShellViewModelTests
     {
         var (shell, _) = await CreateShellAsync();
 
-        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Active Directory Users and Computers", shell.WindowTitle);
+        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Sternik AD", shell.WindowTitle);
         Assert.Equal("dc01.contoso.test", shell.ServerText);
         Assert.Equal(@"CONTOSO\helpdesk", shell.IdentityText);
         Assert.Equal("Sign and seal (Kerberos, port 389)", shell.SecurityText);
@@ -1086,7 +1086,7 @@ public class ShellViewModelTests
         var shell = harness.CreateShell();
         await shell.InitializeAsync();
 
-        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Użytkownicy i komputery usługi Active Directory", shell.WindowTitle);
+        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Sternik AD", shell.WindowTitle);
         Assert.Equal(["Widoki", "contoso.test"], shell.Tree.Roots.Select(r => r.Name));
         Assert.StartsWith("Obiektów: 5", shell.StatusText, StringComparison.Ordinal);
     }

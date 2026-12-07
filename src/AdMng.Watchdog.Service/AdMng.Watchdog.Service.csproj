@@ -8,6 +8,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>AdMng.Watchdog.Service</RootNamespace>
     <AssemblyName>AdMng.Watchdog</AssemblyName>
+    <!-- Ships only in the Debian package: the service's name in the file properties (ADR-0011, RN-D6). -->
+    <Product>Sternik Watchdog</Product>
     <!-- LibraryImport (the logon package of HTTP.sys callers, WindowsLogonPackageResolver). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
