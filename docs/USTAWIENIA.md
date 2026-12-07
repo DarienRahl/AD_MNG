@@ -2,10 +2,10 @@
 
 # Ustawienia AD Managera
 
-Wszystko, co AD Manager pamięta między uruchomieniami – język i wygląd, sposób łączenia się z domeną, listy i eksport,
-progi potwierdzeń, wysyłka wiadomości, karty, komputery, zasady grupy, Watchdog – jest w jednym oknie: **Narzędzia →
-Ustawienia** (Ctrl+,). Każda kategoria jest też w palecie poleceń (Ctrl+K) jako *Ustawienia: …*, np. *Ustawienia: Listy
-i eksport*, i otwiera okno od razu na niej.
+Prawie wszystko, co AD Manager pamięta między uruchomieniami – język i wygląd, sposób łączenia się z domeną, listy i
+eksport, progi potwierdzeń, wysyłka wiadomości, karty, komputery, zasady grupy, Watchdog – jest w jednym oknie:
+**Narzędzia → Ustawienia** (Ctrl+,). Każda kategoria jest też w palecie poleceń (Ctrl+K) jako *Ustawienia: …*, np.
+*Ustawienia: Listy i eksport*, i otwiera okno od razu na niej.
 
 Ustawienia są **wspólne dla wszystkich okien programu** (tytuł okna: *Ustawienia (wspólne dla wszystkich okien)*) i dla
 wszystkich połączeń; zapisane od razu obowiązują w każdym otwartym oknie. Program trzyma je w pliku
@@ -141,15 +141,15 @@ wiadomości z szablonów z danymi kont – np. „Twoje hasło wygasa …”. St
 | **Sposób wysyłki** | *Automatycznie* (Watchdog albo SMTP, nigdy Outlook), *Przez AdMng Watchdog*, *Przez Outlooka*, *Bezpośrednio przez SMTP*; przy *Przez Outlooka* także *Konto Outlooka* (z *Pobierz konta z Outlooka*; puste – konto domyślne profilu) i *W imieniu nadawcy* |
 | **Bezpośrednio przez SMTP** | nagłówek pokazuje serwer; *Serwer SMTP*, *Port SMTP* (587), *Szyfrowanie (TLS)* (*STARTTLS wymagany (zalecane)*), *Certyfikat serwera* (*Zaufany przez system Windows* albo jeden przypięty certyfikat), *Uwierzytelnianie SMTP* (*Brak (przekaźnik)*, *Bieżące konto Windows (Kerberos/NTLM)*, *Nazwa użytkownika i hasło*), *Nazwa użytkownika SMTP*, *Domena EHLO*; przyciski *Testuj połączenie*, *Wyślij wiadomość testową do mnie* i *Przypnij certyfikat z testu* |
 | **Zwroty grzecznościowe** | atrybuty tytułu i płci, wartości płci, zwroty neutralne, zachowanie przy nieznanej płci; listy imion z płcią i tabela tytułów (domyślnie zwinięta) |
-| **Podgląd i daty** | *Podgląd sformatowany* (włączony: wiadomości HTML tak, jak będą wyglądać; wyłączony: tylko źródło HTML) i *Strefa czasowa dat* ((UTC+01:00) Warszawa) |
+| **Podgląd i daty** | *Podgląd sformatowany* (włączony: wiadomości HTML tak, jak będą wyglądać; wyłączony: tylko źródło HTML) i *Strefa czasowa dat* (`Europe/Warsaw`) |
 
 - **Hasło SMTP** wpisujesz w oknie, a program trzyma je **tylko w pamięci** – nigdy nie trafia do pliku ustawień ani do
   eksportu. Testy połączenia i wiadomość testowa mówią w wierszu stanu, jak się skończyły.
 - Tryb TLS, który może wysłać bez szyfrowania (*STARTTLS, jeśli dostępny*, *Bez szyfrowania*), trzeba potwierdzić na
   tym komputerze (*Rozumiem ryzyko*); wybranie innego trybu albo przywrócenie domyślnego usuwa to potwierdzenie.
 - **Strefa czasowa dat** – daty w wiadomościach i w Korespondencji („hasło wygasa …”) są zapisywane w tej strefie. Lista
-  pokazuje nazwy stref Windows, a plik zapisuje identyfikator IANA (np. `Europe/Warsaw`), więc otwarcie i zapisanie okna
-  niczego nie zmienia także na komputerze z inną listą stref.
+  pokazuje nazwy stref Windows (domyślna, `Europe/Warsaw`, to strefa UTC+01:00 z Warszawą w nazwie), a plik zapisuje
+  identyfikator IANA, więc otwarcie i zapisanie okna niczego nie zmienia także na komputerze z inną listą stref.
 - Otwarte okno wiadomości od razu stosuje zapisany *Podgląd sformatowany*; strefa czasowa obowiązuje od następnego
   planowania albo odczytu z katalogu.
 
@@ -254,7 +254,7 @@ Karty zapisanych elementów podają ich liczbę i miejsce, w którym się nimi z
 
 | Karta | Gdzie się nimi zarządza |
 |---|---|
-| **Zapisane widoki i przypięte kontenery** | menu *Widok*; przyciski *Importuj widoki…* i *Eksportuj widoki…* |
+| **Zapisane widoki i przypięte kontenery** | menu *Widok*; przyciski *Importuj widoki...* i *Eksportuj widoki...* |
 | **Zapisane filtry** | okno *Zapisane filtry* – przycisk *Zarządzaj…* |
 | **Zestawy kontroli przeglądu kont**, **Oznaczenia i reguły uprawnień** | przegląd kont (oznaczenia i reguły – karta *Uprawnienia*) – przycisk *Otwórz przegląd kont* |
 | **Profile nazewnictwa** | okno *Zakładanie wielu kont* |
@@ -274,9 +274,9 @@ inne w tym przewodniku), zamyka okno ustawień – przy niezapisanych zmianach n
 ### Wyszukiwanie
 
 **Szukaj w ustawieniach** (Ctrl+F albo F3) przeszukuje nazwy, opisy i słowa kluczowe ustawień w języku interfejsu. Nazwy
-pasują także bez polskich znaków i z pominiętymi literami (*wyglad* znajduje *Wygląd*), opisy i słowa kluczowe – całymi
-słowami. W polskim interfejsie słowa kluczowe zawierają też angielskie nazwy techniczne: *SMTP*, *TLS*, *CSV*, *LDAP*,
-*WinRM*, *BOM*, *Mica*, *theme*.
+pasują także bez polskich znaków i z pominiętymi literami (*wyglad* znajduje *Wygląd*), opisy i słowa kluczowe – tylko
+wtedy, gdy zawierają każde wpisane słowo (także bez polskich znaków). W polskim interfejsie słowa kluczowe zawierają też
+angielskie nazwy techniczne: *SMTP*, *TLS*, *CSV*, *LDAP*, *WinRM*, *BOM*, *Mica*, *theme*.
 
 - Wyniki są pogrupowane według kategorii, z jej nazwą nad grupą; nad wynikami jest *Wyniki dla „…”: N*. Bez wyników:
   *Żadne ustawienie nie pasuje do „…”.* z przyciskiem *Wyczyść wyszukiwanie*.
@@ -333,7 +333,7 @@ mają pięć rodzajów:
 | **Konfiguracja** | nadawca i serwer SMTP, WinRM, oczekiwane kontenery, własne daty końca wsparcia, atrybut i format kart, zwroty grzecznościowe | przyciskiem karty albo *Przywróć wszystkie domyślne…* z zaznaczonym polem |
 | **Zapisane elementy** | połączenia, widoki, filtry, szablony, zestawy kontroli, profile nazewnictwa, listy imion i tytułów | nigdy |
 | **Zapamiętany stan** | ostatnie lokalizacje, własne kolumny, parametry przeglądów, ostatni folder kopii GPO | nigdy (kolumny i lokalizacje czyszczą osobne przyciski, rozdział 3) |
-| **Decyzje o zaufaniu** | przypięty certyfikat Watchdog, przypięty certyfikat SMTP, zgoda na wysyłkę bez szyfrowania, potwierdzenie skanu kontrolnego | nigdy (przypięcie Watchdog usuwa *Usuń przypięcie*, rozdział 10) |
+| **Decyzje o zaufaniu** | przypięty certyfikat Watchdog, przypięty certyfikat SMTP, zgoda na wysyłkę bez szyfrowania, potwierdzenie skanu kontrolnego | nigdy (zgoda i potwierdzenie znikają, gdy przywrócony zostanie ich tryb TLS albo atrybut kart, rozdziały 5 i 7; przypięcie Watchdog usuwa *Usuń przypięcie*, rozdział 10) |
 
 - **Przycisk karty** (↶) przywraca jedną preferencję albo wartość konfiguracji.
 - **Przywróć domyślne w tej kategorii** (na dole strony) przywraca preferencje tej kategorii – nigdy konfiguracji.
@@ -399,8 +399,8 @@ nie zawiera nazwy komputera ani użytkownika.
 | eksport ustawień | miejsce, które wskażesz | preferencje i konfiguracja (rozdział 14) |
 
 **Nie są zapisywane:** wartości z katalogu, wyniki wyszukiwań, numery kart, skany, zdjęcia, liczby z *Zapisanych danych*
-(są liczone przy otwarciu okna), hasła połączeń i hasło SMTP (tylko w pamięci okna). Plik `settings.json` jest wspólny
-dla wszystkich okien programu; zapisy kilku okien nie nadpisują się nawzajem.
+(są liczone z ustawień, dopóki okno jest otwarte), hasła połączeń i hasło SMTP (tylko w pamięci okna). Plik
+`settings.json` jest wspólny dla wszystkich okien programu; zapisy kilku okien nie nadpisują się nawzajem.
 
 ## 16. Ograniczenia i pilotaż
 

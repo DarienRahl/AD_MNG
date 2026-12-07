@@ -2,10 +2,10 @@
 
 # AD Manager settings
 
-Everything AD Manager remembers between runs – the language and the look, how it connects to a domain, lists and export,
-confirmation thresholds, sending messages, cards, computers, Group Policy, Watchdog – is in one window: **Tools →
-Settings** (Ctrl+,). Every category is also in the command palette (Ctrl+K) as *Settings: …*, for example *Settings:
-Lists and export*, and opens the window on it.
+Nearly everything AD Manager remembers between runs – the language and the look, how it connects to a domain, lists and
+export, confirmation thresholds, sending messages, cards, computers, Group Policy, Watchdog – is in one window:
+**Tools → Settings** (Ctrl+,). Every category is also in the command palette (Ctrl+K) as *Settings: …*, for example
+*Settings: Lists and export*, and opens the window on it.
 
 The settings are **shared by all windows of the program** (the window's title: *Settings (shared by all windows)*) and
 by all connections; once saved they apply at once in every open window. The program keeps them in the file
@@ -142,15 +142,16 @@ templates with account data – for example "your password expires on …". The 
 | **How messages are sent** | *Automatic* (Watchdog or SMTP, never Outlook), *Through AdMng Watchdog*, *Through Outlook*, *Directly via SMTP*; with *Through Outlook* also *Outlook account* (with *Get the accounts from Outlook*; empty – the profile's default account) and *On behalf of the sender* |
 | **Direct SMTP** | the header shows the server; *SMTP server*, *SMTP port* (587), *Encryption (TLS)* (*STARTTLS required (recommended)*), *Server certificate* (*Trusted by Windows* or one pinned certificate), *SMTP authentication* (*None (relay)*, *Current Windows account (Kerberos/NTLM)*, *User name and password*), *SMTP user name*, *EHLO domain*; the buttons *Test connection*, *Send a test message to me* and *Pin the certificate from the test* |
 | **Salutations** | the title and gender attributes, the gender values, the neutral greetings, what an unknown gender does; the lists of given names with a gender and the title table (collapsed by default) |
-| **Preview and dates** | *Formatted preview* (on: HTML messages as they will look; off: the HTML source only) and *Time zone of dates* ((UTC+01:00) Warsaw) |
+| **Preview and dates** | *Formatted preview* (on: HTML messages as they will look; off: the HTML source only) and *Time zone of dates* (`Europe/Warsaw`) |
 
 - The **SMTP password** is typed in the window and the program keeps it **in memory only** – it never goes to the
   settings file or to an export. The connection tests and the test message say in the status line how they ended.
 - A TLS mode that may send without encryption (*STARTTLS when offered*, *No encryption*) has to be confirmed on this
   computer (*I understand the risk*); choosing another mode or restoring the default removes that confirmation.
 - **Time zone of dates** – dates in messages and in Correspondence ("your password expires on …") are written in this
-  time zone. The list shows the Windows names of the zones, while the file stores the IANA id (for example
-  `Europe/Warsaw`), so opening and saving the window changes nothing, also on a computer with another list of zones.
+  time zone. The list shows the Windows names of the zones (the default, `Europe/Warsaw`, is the UTC+01:00 zone with
+  Warsaw in its name), while the file stores the IANA id, so opening and saving the window changes nothing, also on a
+  computer with another list of zones.
 - An open message window applies a saved *Formatted preview* at once; the time zone applies from the next plan or read
   from the directory.
 
@@ -255,7 +256,7 @@ file):
 
 | Card | Where they are managed |
 |---|---|
-| **Saved views and pinned containers** | the *View* menu; the buttons *Import views…* and *Export views…* |
+| **Saved views and pinned containers** | the *View* menu; the buttons *Import views...* and *Export views...* |
 | **Saved filters** | the *Saved filters* window – the button *Manage…* |
 | **Account review check sets**, **Privileged marks and rules** | the account review (the marks and rules – tab *Privileges*) – the button *Open account review* |
 | **Naming profiles** | the *Create multiple accounts* window |
@@ -276,8 +277,8 @@ in this guide) closes the settings window – with unsaved changes it asks first
 
 **Search settings** (Ctrl+F or F3) searches the names, descriptions and keywords of the settings in the interface
 language. Names match also without Polish letters and with letters left out (*wyglad* finds *Wygląd*), descriptions and
-keywords by whole words. In the Polish interface the keywords also hold the English technical words: *SMTP*, *TLS*,
-*CSV*, *LDAP*, *WinRM*, *BOM*, *Mica*, *theme*.
+keywords only when every typed word appears in them (also without Polish letters). In the Polish interface the keywords
+also hold the English technical words: *SMTP*, *TLS*, *CSV*, *LDAP*, *WinRM*, *BOM*, *Mica*, *theme*.
 
 - The results are grouped by category, with its name above the group; above the results it says *Results for "…": N*.
   Without results: *No setting matches "…".* with the button *Clear search*.
@@ -335,7 +336,7 @@ Every restore changes only what the window shows – *Save* writes it, *Cancel* 
 | **Configuration** | sender and SMTP server, WinRM, expected containers, your own end-of-support dates, card attribute and format, salutations | by the card's button or *Restore all defaults…* with the box ticked |
 | **Saved items** | connections, views, filters, templates, check sets, naming profiles, the lists of given names and titles | never |
 | **Remembered state** | recent locations, your own columns, the parameters of the reviews, the last GPO backup folder | never (columns and locations have their own buttons, chapter 3) |
-| **Trust decisions** | the pinned Watchdog certificate, the pinned SMTP certificate, the consent to send without encryption, the confirmation of the check scan | never (*Remove pin* removes the Watchdog pin, chapter 10) |
+| **Trust decisions** | the pinned Watchdog certificate, the pinned SMTP certificate, the consent to send without encryption, the confirmation of the check scan | never (the consent and the confirmation go when their TLS mode or card attribute is restored, chapters 5 and 7; *Remove pin* removes the Watchdog pin, chapter 10) |
 
 - **The card's button** (↶) restores one preference or value of the configuration.
 - **Restore defaults in this category** (at the bottom of the page) restores the preferences of that category – never
@@ -403,8 +404,9 @@ or directory data, card numbers or photos. The file's name holds no computer or 
 | settings export | the place you choose | preferences and configuration (chapter 14) |
 
 **Not saved:** values from the directory, search results, card numbers, scans, photos, the numbers of *Saved data* (they
-are counted when the window opens), connection passwords and the SMTP password (in the window's memory only). The file
-`settings.json` is shared by all windows of the program; the writes of several windows do not overwrite one another.
+are counted from the settings while the window is open), connection passwords and the SMTP password (in the window's
+memory only). The file `settings.json` is shared by all windows of the program; the writes of several windows do not
+overwrite one another.
 
 ## 16. Limitations and pilot
 

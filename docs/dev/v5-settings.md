@@ -884,7 +884,7 @@ entries, `CardSettingsSummaryViewModel` (D14; coordinated with the card owner lo
   not imported: This is not a settings file of {0}.*). Two links are catalog cards of their own, so the search finds them -
   `correspondence.window` (*Message options and templates*) and `computers.review` (*Reports of the computer review*); the
   other links are buttons on the cards D12 and D13 name them for: `connections.saved` (*New connection in a new window…*),
-  `data.views` (*Import views…*, *Export views…* - the menu's words, so the page's two imports differ), `data.filters`
+  `data.views` (*Import views...*, *Export views...* - the menu's words, so the page's imports differ), `data.filters`
   (*Manage…*), `data.checkSets` and `data.privileges` (*Open account review*), `data.eventQueries` (*Open event logs*),
   `watchdog.address` (*Open Watchdog*), `cards.format` (*Find card owner…*); the naming profiles, Watchdog filters and
   templates have none. `data.export`, `data.import` and `data.folder` are action cards; the folder's description has no

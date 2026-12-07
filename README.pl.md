@@ -158,13 +158,14 @@ flowchart LR
   wyszukiwaniem (także bez polskich znaków, a w polskim interfejsie po angielskich nazwach technicznych), każde
   ustawienie na karcie z jednym zdaniem, co robi, znacznik *Własne* przy preferencjach innych niż domyślne i *Nie
   ustawiono* przy pustej konfiguracji, liczba niezapisanych zmian, *Zapisz*, które zapisuje tylko to, co zmieniono, i
-  *Anuluj*, które najpierw pyta; przywracanie wartości domyślnych na karcie, w kategorii albo wszystkich (konfiguracja –
-  nadawca i serwer SMTP, atrybut kart, WinRM – tylko po zaznaczeniu pola); eksport i import preferencji i konfiguracji
-  w pliku JSON (nigdy haseł, zaufanych certyfikatów ani danych katalogu); każda kategoria także w palecie poleceń. Nowe
-  ustawienia: połączenie od razu po uruchomieniu ostatnim połączeniem na koncie Windows (Shift je pomija), czas
-  wyświetlania komunikatów, kontener otwierany po połączeniu, limity czasu kontrolera domeny, liczba dni „wygasających”,
-  separator i kodowanie CSV, separator adresów e-mail oraz ustawienia, które dotąd były tylko w pliku albo w menu.
-  Instrukcja: [docs/USTAWIENIA.md](docs/USTAWIENIA.md).
+  *Anuluj*, które najpierw pyta; przywracanie wartości domyślnej jednej karty, preferencji kategorii albo wszystkich
+  ustawień (konfigurację – nadawcę i serwer SMTP, atrybut kart, WinRM – przywraca tylko jej własna karta albo
+  zaznaczone pole); eksport i import preferencji i konfiguracji w pliku JSON (nigdy haseł, zaufanych certyfikatów ani
+  danych katalogu); każda kategoria także w palecie poleceń. Nowe ustawienia: połączenie od razu po uruchomieniu
+  ostatnim połączeniem na koncie Windows (Shift je pomija), czas wyświetlania komunikatów, kontener otwierany po
+  połączeniu, limity czasu kontrolera domeny, liczba dni „wygasających”, separator i kodowanie CSV, separator adresów
+  e-mail oraz ustawienia, które dotąd były tylko w pliku albo w menu. Instrukcja:
+  [docs/USTAWIENIA.md](docs/USTAWIENIA.md).
 - 🩺 **Gotowość środowiska i zgłaszanie problemów** – *Narzędzia → Sprawdź gotowość środowiska…* sprawdza tylko
   odczytem, czy domena i ten komputer są gotowe na funkcje programu (połączenie, katalog, SYSVOL i zasady grupy, zdalne
   akcje, dzienniki zdarzeń, Watchdog, Outlook, ten komputer) – każdy punkt z objaśnieniem, podpowiedzią i rozdziałem

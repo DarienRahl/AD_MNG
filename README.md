@@ -157,13 +157,14 @@ flowchart LR
 - ⚙ **Settings in one window** (next release) – *Tools → Settings* (Ctrl+,): eleven categories with a search (also
   without Polish letters, and in a Polish UI by English technical words), every setting on a card with one sentence on
   what it does, a *Custom* mark on preferences that differ from their default and *Not set* on empty configuration, the
-  count of unsaved changes, *Save* that writes only what changed and *Cancel* that asks first; restoring defaults per
-  card, per category or all of them (the configuration – sender and SMTP server, card attribute, WinRM – only with a
-  box ticked); export and import of preferences and configuration as JSON (never a password, trusted certificate or
-  directory data); every category also in the command palette. New settings: connecting at once at start with the last
-  Windows-account connection (Shift skips it), how long notices stay, the container opened after connecting, time
-  limits of the domain controller, the days of "expiring", the CSV separator and encoding, the e-mail address separator,
-  and settings that were in the file only or behind a menu. Guide: [docs/en/SETTINGS.md](docs/en/SETTINGS.md).
+  count of unsaved changes, *Save* that writes only what changed and *Cancel* that asks first; restoring the default of
+  one card, the preferences of a category or all defaults (the configuration – sender and SMTP server, card attribute,
+  WinRM – only by its own card or with a box ticked); export and import of preferences and configuration as JSON (never
+  a password, trusted certificate or directory data); every category also in the command palette. New settings:
+  connecting at once at start with the last Windows-account connection (Shift skips it), how long notices stay, the
+  container opened after connecting, time limits of the domain controller, the days of "expiring", the CSV separator
+  and encoding, the e-mail address separator, and settings that were in the file only or behind a menu. Guide:
+  [docs/en/SETTINGS.md](docs/en/SETTINGS.md).
 - 🩺 **Environment readiness and problem reports** – *Tools → Check environment readiness…* checks, read-only, whether
   the domain and this computer are ready for the program's features (connection, directory, SYSVOL and Group Policy,
   remote actions, event logs, Watchdog, Outlook, this computer) – each item with an explanation, a hint and a chapter
@@ -1058,9 +1059,9 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   STARTTLS if available / no encryption (the last two only after confirming a warning), TLS 1.2+, certificate trusted by
   the system or pinned by SHA-256 (no "accept everything"), authentication: none, the current Windows account (SASL
   GSSAPI, otherwise NTLM), user name and password (the password only in memory until the end of the session, never over
-  an unencrypted connection). The *E-mail messages* tab in the settings: sender (default `noreply@<domena AD>`), reply-to
-  address, CC (helpdesk), test address, language, limits, threshold, allowed domains, sending method, SMTP server,
-  *Test connection*, *Send a test message to me*, *Pin the certificate from the test*.
+  an unencrypted connection). The *E-mail messages* category of the settings: sender (default `noreply@<domena AD>`),
+  reply-to address, CC (helpdesk), test address, language, limits, threshold, allowed domains, sending method, SMTP
+  server, *Test connection*, *Send a test message to me*, *Pin the certificate from the test*.
 - ✅ Sending through AdMng Watchdog (U1b): automatic mode picks Watchdog when it is configured and the service has
   messages to users switched on (a switch in the Watchdog tab → Channels and SMTP, off by default), otherwise SMTP.
   Watchdog administrators and viewers can send (`DeniedSids` wins). Each message is one

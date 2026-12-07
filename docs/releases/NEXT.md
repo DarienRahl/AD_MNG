@@ -103,11 +103,12 @@
   Zapisane połączenia z pliku są dopisywane – połączenie o tej samej nazwie zostaje takie, jakie jest. *Folder
   ustawień* pokazuje, gdzie leży `settings.json`, z przyciskiem *Otwórz folder*.
 - **Łącza i paleta:** przy zapisanych widokach, filtrach, zestawach kontroli, uprawnieniach i zapytaniach dzienników są
-  przyciski miejsc, w których się nimi zarządza (*Importuj widoki…*, *Eksportuj widoki…*, *Zarządzaj…*, *Otwórz przegląd
-  kont*, *Otwórz dzienniki zdarzeń*), a w innych kategoriach *Nowe połączenie w nowym oknie…*, *Otwórz Korespondencję
-  (Outlook)*, *Znajdź właściciela karty…*, *Otwórz przegląd komputerów* i *Otwórz Watchdog*. Taki przycisk zamyka okno
-  ustawień – przy niezapisanych zmianach najpierw pyta – i otwiera wskazane okno. Każda kategoria jest też w palecie
-  poleceń (Ctrl+K) jako *Ustawienia: …*, np. *Ustawienia: Listy i eksport*, i otwiera okno ustawień od razu na niej.
+  przyciski miejsc, w których się nimi zarządza (*Importuj widoki...*, *Eksportuj widoki...*, *Zarządzaj…*, *Otwórz
+  przegląd kont*, *Otwórz dzienniki zdarzeń*), a w innych kategoriach *Nowe połączenie w nowym oknie…*, *Otwórz
+  Korespondencję (Outlook)*, *Znajdź właściciela karty…*, *Otwórz przegląd komputerów* i *Otwórz Watchdog*. Taki
+  przycisk zamyka okno ustawień – przy niezapisanych zmianach najpierw pyta – i otwiera wskazane okno. Każda kategoria
+  jest też w palecie poleceń (Ctrl+K) jako *Ustawienia: …*, np. *Ustawienia: Listy i eksport*, i otwiera okno ustawień
+  od razu na niej.
 - **Karty:** atrybut kart (zapisywany przez *Przypisz karty…* i zawsze przeszukiwany przez *Znajdź właściciela
   karty…*) oraz *Szukaj także w* wybiera się także w ustawieniach – z tych samych list co w oknach kart, ze schematu
   domeny okna (bez połączenia listy są nieaktywne, a strona mówi, że trzeba się połączyć). Strona pokazuje składnię
