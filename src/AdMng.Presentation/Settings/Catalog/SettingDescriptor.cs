@@ -50,7 +50,10 @@ public abstract class SettingDescriptor : SettingCard
         string.Equals(ValueJson(first), ValueJson(second), StringComparison.Ordinal);
 
     /// <summary>The value is the default.</summary>
-    public bool IsDefault(AppSettings settings) => string.Equals(ValueJson(settings), DefaultJson, StringComparison.Ordinal);
+    public bool IsDefault(AppSettings settings) => IsDefaultJson(ValueJson(settings));
+
+    /// <summary>The value whose JSON (<see cref="ValueJson"/>) is <paramref name="valueJson"/> is the default.</summary>
+    public bool IsDefaultJson(string valueJson) => string.Equals(valueJson, DefaultJson, StringComparison.Ordinal);
 
     /// <summary>Writes a copy of the value of <paramref name="from"/> into <paramref name="to"/> (never a shared list).</summary>
     public abstract void CopyValue(AppSettings from, AppSettings to);

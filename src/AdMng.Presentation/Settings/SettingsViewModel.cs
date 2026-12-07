@@ -101,7 +101,7 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
 
         // What the window shows of the stored settings, as its fields hand it back: unedited values are never a change, even
         // where a section writes a value in its own form (the order of rules, a normalized list).
-        _original = Collect();
+        SetOriginal(Collect());
         _ready = true;
         Recount();
     }
@@ -375,7 +375,7 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
             await Services.Settings.UpdateAsync(s => SettingsDraft.CopyValues(s, draft, changed)).ConfigureAwait(true);
         }
 
-        _original = draft;
+        SetOriginal(draft);
         _base = SettingsDraft.Clone(draft);
         Recount();
 

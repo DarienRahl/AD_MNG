@@ -27401,6 +27401,15 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Settings.Card.messages.salutations.Keywords" xml:space="preserve">
     <value>powitanie, Szanowna, Szanowny, płeć, tytuł, salutation</value>
   </data>
+  <data name="Settings.Card.messages.salutationLists.Title" xml:space="preserve">
+    <value>Imiona i tytuły</value>
+  </data>
+  <data name="Settings.Card.messages.salutationLists.Description" xml:space="preserve">
+    <value>Imiona, którym przypisano płeć, i tabela tytułów zwrotów grzecznościowych. Przywracanie ustawień domyślnych ich nie zmienia.</value>
+  </data>
+  <data name="Settings.Card.messages.salutationLists.Keywords" xml:space="preserve">
+    <value>imię, imiona, tabela tytułów, ranga, profesor, doktor, given name</value>
+  </data>
   <data name="Settings.Card.messages.renderedPreview.Title" xml:space="preserve">
     <value>Podgląd sformatowany</value>
   </data>
@@ -27766,6 +27775,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="Settings.ClearColumns" xml:space="preserve">
     <value>Przywróć domyślne kolumny</value>
+  </data>
+  <data name="Settings.TimeZoneOwnEntry" xml:space="preserve">
+    <value>{0} ({1})</value>
   </data>
   <data name="Settings.Marks.Custom" xml:space="preserve">
     <value>Własne</value>

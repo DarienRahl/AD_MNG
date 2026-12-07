@@ -66,6 +66,20 @@ public sealed class SettingsCatalogTests
         Assert.All(SettingsCatalog.Descriptors.Where(d => d.Kind == SettingKind.Trust), d => Assert.False(d.IsResettable));
         Assert.False(SettingsCatalog.Descriptor("watchdog.address").IsResettable);
         Assert.Equal(SettingKind.Configuration, SettingsCatalog.Descriptor("cards.attribute").Kind);
+
+        // The salutations are configuration, their lists the operator's own (2.2: "C (lists L)"): the given names and the
+        // title table are never reset and never exported; they are edited in the Salutations expander.
+        var salutations = SettingsCatalog.Descriptor("messages.salutations");
+        var lists = SettingsCatalog.Descriptor("messages.salutationLists");
+        Assert.Equal(SettingKind.Configuration, salutations.Kind);
+        Assert.Equal(SettingKind.Library, lists.Kind);
+        Assert.Equal(ExportGroup.None, lists.ExportGroup);
+        Assert.False(lists.IsResettable);
+        Assert.False(lists.IsReadOnly);
+        Assert.Equal(["userMessages.salutations.givenNames", "userMessages.salutations.titles"], lists.Paths);
+        Assert.Equal("messages.salutations", Covering(entries, "userMessages.salutations.genderAttribute")!.Value.Id);
+        Assert.Equal("messages.salutationLists", Covering(entries, "userMessages.salutations.givenNames")!.Value.Id);
+        Assert.Equal("messages.salutationLists", Covering(entries, "userMessages.salutations.titles")!.Value.Id);
     }
 
     [Fact]
@@ -198,6 +212,8 @@ public sealed class SettingsCatalogTests
         s.UserMessages.Smtp.UserName = "helpdesk@contoso.test";
         s.UserMessages.Smtp.LocalDomain = "stacja.contoso.test";
         s.UserMessages.Salutations.GenderAttribute = "extensionAttribute5";
+        s.UserMessages.Salutations.GivenNames = [new Core.Messaging.Salutations.GivenNameGender("Kuba", Core.Messaging.Salutations.Gender.Masculine)];
+        s.UserMessages.Salutations.Titles = [new Core.Messaging.Salutations.TitleRule { Title = "rektor", Rank = 900, PolishFeminine = "Pani Rektor" }];
         s.Correspondence.ConfirmationThreshold = 50;
         s.Correspondence.JournalRetentionDays = 30;
         s.Correspondence.DownloadsPattern = "*adresy*.csv";

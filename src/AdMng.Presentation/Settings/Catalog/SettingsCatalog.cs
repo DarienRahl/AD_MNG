@@ -20,6 +20,57 @@ public sealed record StartLocationValue(StartLocationChoice Location, string? Dn
 /// <param name="ScanGap">The pause (ms) that separates a scan from typing.</param>
 public sealed record CardReaderFormat(CardFormatSettings Format, CardInputEncoding TypedEncoding, CardByteOrder TypedByteOrder, int ScanGap);
 
+/// <summary>
+/// The configuration of the salutations (design note docs/dev/v5-settings.md 2.2, "C"): the attributes, the values of the
+/// gender attribute, the neutral texts and what an unknown gender renders as. The operator's lists are
+/// <see cref="SalutationListsValue"/>.
+/// </summary>
+/// <param name="TitleAttribute">The title attribute (empty: none).</param>
+/// <param name="TitleFromDisplayName">A title is recognized in the display name.</param>
+/// <param name="GenderAttribute">The gender attribute, or null.</param>
+/// <param name="MasculineValues">The values of the gender attribute that mean masculine.</param>
+/// <param name="FeminineValues">The values that mean feminine.</param>
+/// <param name="NeutralPolish">The Polish neutral text, or null for the built-in one.</param>
+/// <param name="NeutralEnglish">The English neutral text, or null for the built-in one.</param>
+/// <param name="UnknownGender">What an unknown gender renders as.</param>
+public sealed record SalutationRulesValue(
+    string? TitleAttribute,
+    bool TitleFromDisplayName,
+    string? GenderAttribute,
+    List<string> MasculineValues,
+    List<string> FeminineValues,
+    string? NeutralPolish,
+    string? NeutralEnglish,
+    Core.Messaging.Salutations.UnknownGenderMode UnknownGender)
+{
+    internal static SalutationRulesValue Of(SalutationSettings? s)
+    {
+        s ??= new();
+        return new(s.TitleAttribute, s.TitleFromDisplayName, s.GenderAttribute, s.MasculineValues, s.FeminineValues, s.NeutralPolish, s.NeutralEnglish,
+            s.UnknownGender);
+    }
+
+    internal void WriteTo(SalutationSettings s)
+    {
+        s.TitleAttribute = TitleAttribute;
+        s.TitleFromDisplayName = TitleFromDisplayName;
+        s.GenderAttribute = GenderAttribute;
+        s.MasculineValues = MasculineValues ?? [];
+        s.FeminineValues = FeminineValues ?? [];
+        s.NeutralPolish = NeutralPolish;
+        s.NeutralEnglish = NeutralEnglish;
+        s.UnknownGender = UnknownGender;
+    }
+}
+
+/// <summary>
+/// The operator's own lists of the salutations (2.2, "lists L"): the given names with a gender and the edited title table
+/// (null: the built-in one). Saved items: edited in the Salutations expander, never reset and never exported (D9, D15).
+/// </summary>
+/// <param name="GivenNames">The given names the operator assigned a gender to.</param>
+/// <param name="Titles">The title table, or null for the built-in one.</param>
+public sealed record SalutationListsValue(List<Core.Messaging.Salutations.GivenNameGender> GivenNames, List<Core.Messaging.Salutations.TitleRule>? Titles);
+
 /// <summary>The saved views and the pinned containers: one library of the View menu (its own import and export).</summary>
 /// <param name="Views">The saved views.</param>
 /// <param name="Pinned">The pinned containers.</param>
@@ -45,6 +96,10 @@ public static class SettingsCatalog
     public const string GroupPolicyCategory = "groupPolicy";
     public const string WatchdogCategory = "watchdog";
     public const string DataCategory = "data";
+
+    /// <summary>The parts of <see cref="SalutationRulesValue"/> in the settings file (under <c>userMessages.salutations</c>).</summary>
+    private static readonly string[] SalutationParts =
+        ["titleAttribute", "titleFromDisplayName", "genderAttribute", "masculineValues", "feminineValues", "neutralPolish", "neutralEnglish", "unknownGender"];
 
     private static readonly Lazy<AppSettings> FreshDefaults = new(() =>
     {
@@ -240,14 +295,26 @@ public static class SettingsCatalog
         cards.Add(Config(c, "messages.smtpLocalDomain", "userMessages.smtp.localDomain", s => s.UserMessages.Smtp.LocalDomain,
             (s, v) => s.UserMessages.Smtp.LocalDomain = v, mail, section: smtp, keywords: true));
 
-        cards.Add(Config(c, "messages.salutations", "userMessages.salutations", s => s.UserMessages.Salutations, (s, v) => s.UserMessages.Salutations = v ?? new(),
+        // The salutations are configuration, their lists the operator's own (2.2: "C (lists L)"): a reset of the configuration
+        // never wipes the typed given names or an edited title table.
+        cards.Add(Value(c, "messages.salutations",
+            [.. SalutationParts.Select(p => "userMessages.salutations." + p)], SettingKind.Configuration,
+            s => SalutationRulesValue.Of(s.UserMessages.Salutations), (s, v) => v.WriteTo(s.UserMessages.Salutations ??= new()), keywords: true));
+        cards.Add(Value(c, "messages.salutationLists", ["userMessages.salutations.givenNames", "userMessages.salutations.titles"], SettingKind.Library,
+            s => new SalutationListsValue(s.UserMessages.Salutations?.GivenNames ?? [], s.UserMessages.Salutations?.Titles),
+            (s, v) =>
+            {
+                var salutations = s.UserMessages.Salutations ??= new();
+                salutations.GivenNames = v.GivenNames ?? [];
+                salutations.Titles = v.Titles;
+            },
             keywords: true));
 
         const string preview = L.Settings.PreviewAndDatesSection;
         cards.Add(Pref(c, "messages.renderedPreview", "userMessages.renderedPreview", s => s.UserMessages.RenderedPreview,
             (s, v) => s.UserMessages.RenderedPreview = v, section: preview, keywords: true));
         cards.Add(Config(c, "messages.timeZone", "userMessages.timeZone", s => s.UserMessages.TimeZone, (s, v) => s.UserMessages.TimeZone = v,
-            section: preview, keywords: true));
+            section: preview, keywords: true, display: (_, v) => UserMessages.TimeZoneChoices.DisplayName(v)));
     }
 
     // ---- 6. Correspondence (Outlook) -----------------------------------------------------------------------------

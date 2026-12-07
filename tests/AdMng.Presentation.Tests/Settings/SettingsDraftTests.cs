@@ -1,4 +1,6 @@
 using System.Globalization;
+using AdMng.Core.Messaging;
+using AdMng.Core.Messaging.Salutations;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Settings;
@@ -247,6 +249,7 @@ public sealed class SettingsDraftTests : IDisposable
             Assert.Equal(
                 "confirm:Your preferences return to their defaults when you click Save. The configuration, saved items and trusted certificates are kept.",
                 h.Dialogs.Shown[^1]);
+            Assert.Equal([true], h.Dialogs.ConfirmDestructive);
             Assert.Equal(0, settings.UnsavedCount);
 
             h.Dialogs.ConfirmAnswers.Enqueue(true);
@@ -286,6 +289,9 @@ public sealed class SettingsDraftTests : IDisposable
         Assert.Equal(new CardAssignmentSettings().Attribute, h.Settings.Current.CardAssignment.Attribute);
         Assert.Null(h.Settings.Current.UserMessages.Smtp.Host);
         Assert.Empty(h.Settings.Current.Computers.PlacementRules);
+
+        // Each Restore all asked a destructive question: Enter and Esc decline in the real dialog (D9).
+        Assert.Equal([true, true, true], h.Dialogs.ConfirmDestructive);
     }
 
     [Fact]
@@ -309,8 +315,19 @@ public sealed class SettingsDraftTests : IDisposable
             s.CardAssignment.Confirmed = new CardFormatSettings { OutputEncoding = Core.Cards.CardOutputEncoding.Decimal };
             s.GroupPolicy.LastBackupFolder = @"D:\Kopie";
             s.Theme = ThemePreference.Dark;
+
+            // The salutation settings are configuration, their lists are the operator's own (2.2: "C (lists L)").
+            s.UserMessages.Salutations.GenderAttribute = "extensionAttribute5";
+            s.UserMessages.Salutations.GivenNames = [new GivenNameGender("Kuba", Gender.Masculine), new GivenNameGender("Żaneta", Gender.Feminine)];
+            s.UserMessages.Salutations.Titles = [.. SalutationData.DefaultTitles.Select((r, i) => i == 0 ? r with { PolishFeminine = "Szanowna Pani Rektor" } : r)];
+
+            // An insecure mode the operator confirmed: the confirmation lives with that mode only.
+            s.UserMessages.Smtp.Tls = SmtpTlsMode.None;
+            s.UserMessages.Smtp.InsecureTlsConfirmed = true;
         }, Ct);
         var before = SettingsDraft.Clone(h.Settings.Current);
+        Assert.Equal(2, before.UserMessages.Salutations.GivenNames.Count);
+        Assert.NotNull(before.UserMessages.Salutations.Titles);
         using (var settings = scenario.Factory.CreateSettings())
         {
             settings.IncludeConfigurationInReset = true;
@@ -332,7 +349,12 @@ public sealed class SettingsDraftTests : IDisposable
 
         var after = h.Settings.Current;
         Assert.Equal(ThemePreference.System, after.Theme);
-        foreach (var descriptor in SettingsCatalog.Descriptors.Where(d => !d.IsResettable))
+
+        // The confirmation of an insecure mode goes with the mode, as when another mode is chosen by hand: a reset of the
+        // configuration puts STARTTLS back, so nothing insecure stays confirmed.
+        Assert.Equal(SmtpTlsMode.StartTlsRequired, after.UserMessages.Smtp.Tls);
+        Assert.False(after.UserMessages.Smtp.InsecureTlsConfirmed);
+        foreach (var descriptor in SettingsCatalog.Descriptors.Where(d => !d.IsResettable && d.Id != "messages.smtpInsecureConfirmed"))
         {
             Assert.True(descriptor.HasSameValue(before, after), descriptor.Id);
         }
@@ -341,6 +363,95 @@ public sealed class SettingsDraftTests : IDisposable
         Assert.Equal(@"D:\Kopie", after.GroupPolicy.LastBackupFolder);
         Assert.Equal(pin, after.UserMessages.Smtp.PinnedSha256);
         Assert.NotNull(after.CardAssignment.Confirmed);
+
+        // The salutation configuration is back to its default, the given names and the edited title table are kept.
+        Assert.Null(after.UserMessages.Salutations.GenderAttribute);
+        Assert.Equal(["Kuba", "Żaneta"], after.UserMessages.Salutations.GivenNames.Select(n => n.Name));
+        Assert.Equal("Szanowna Pani Rektor", after.UserMessages.Salutations.Titles![0].PolishFeminine);
+        Assert.Equal(SettingKind.Library, SettingsCatalog.Descriptor("messages.salutationLists").Kind);
+    }
+
+    [Fact]
+    public async Task Reset_WithAValueThatIsNotValid_ChangesNothingElse()
+    {
+        var scenario = await MessageScenario.CreateAsync();
+        var h = scenario.Harness;
+        await h.Settings.UpdateAsync(s =>
+        {
+            s.Computers.RemotePort = 5986;
+            s.InactiveDays = 120;
+            s.Pki.CertificateExpiryWarningDays = 45;
+        }, Ct);
+        using var settings = scenario.Factory.CreateSettings();
+
+        // A port that cannot be read: the draft cannot carry it, so a reload would put an empty box (and no port) in its place.
+        settings.Computers.RemotePortText = "59x6";
+        var error = settings.Error;
+        Assert.NotNull(error);
+        Assert.Equal("computers", settings.ErrorCategoryId);
+
+        // While a section holds such a value, every reset waits: nothing reloads, the text and its error stay.
+        Assert.False(settings.ResetCategoryCommand.CanExecute("lists"));
+        Assert.False(settings.RestoreDefaultCommand.CanExecute("lists.inactiveDays"));
+        Assert.False(settings.ResetAllCommand.CanExecute(null));
+        settings.ResetCategoryCommand.Execute("lists");
+        settings.RestoreDefaultCommand.Execute("lists.inactiveDays");
+        h.Dialogs.ConfirmAnswers.Enqueue(true);
+        await settings.ResetAllCommand.ExecuteAsync(null);
+        Assert.Empty(h.Dialogs.Shown);
+        Assert.Equal("59x6", settings.Computers.RemotePortText);
+        Assert.Equal(error, settings.Error);
+        Assert.Equal(120, settings.InactiveDays);
+        Assert.Equal(45, settings.Pki.CertificateExpiryWarningDays);
+        Assert.Equal(5986, h.Settings.Current.Computers.RemotePort);
+
+        // The same in E-mail messages and in the certificates.
+        settings.Computers.RemotePortText = "5986";
+        Assert.Null(settings.Error);
+        settings.Pki.CertificateExpiryWarningDays = 0;
+        Assert.NotNull(settings.Error);
+        Assert.False(settings.ResetCategoryCommand.CanExecute("lists"));
+        settings.ResetCategoryCommand.Execute("lists");
+        Assert.Equal(0, settings.Pki.CertificateExpiryWarningDays);
+        Assert.Equal(120, settings.InactiveDays);
+        settings.Pki.CertificateExpiryWarningDays = 45;
+        settings.Messages!.MessagesPerMinute = 0;
+        Assert.NotNull(settings.Error);
+        Assert.False(settings.ResetCategoryCommand.CanExecute("lists"));
+        settings.Messages.MessagesPerMinute = 30;
+        Assert.Null(settings.Error);
+
+        // A number of the window's own that is not valid travels through the draft as it is: its card's restore mends it.
+        settings.PageSize = 1;
+        Assert.NotNull(settings.Error);
+        Assert.True(settings.RestoreDefaultCommand.CanExecute("lists.pageSize"));
+        settings.RestoreDefaultCommand.Execute("lists.pageSize");
+        Assert.Equal(500, settings.PageSize);
+        Assert.Null(settings.Error);
+
+        // Corrected: the resets work again and keep the port.
+        settings.Computers.RemotePortText = "5987";
+        Assert.True(settings.ResetCategoryCommand.CanExecute("lists"));
+        settings.ResetCategoryCommand.Execute("lists");
+        Assert.Equal(90, settings.InactiveDays);
+        Assert.Equal("5987", settings.Computers.RemotePortText);
+        await settings.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(5987, h.Settings.Current.Computers.RemotePort);
+        Assert.Equal(90, h.Settings.Current.InactiveDays);
+    }
+
+    [Fact]
+    public async Task TimeZoneCard_NamesTheDefaultAsTheListDoes()
+    {
+        var scenario = await MessageScenario.CreateAsync();
+        using var settings = scenario.Factory.CreateSettings();
+        var card = settings.Cards["messages.timeZone"];
+        var warsaw = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw").DisplayName;
+
+        // The combo lists display names (D17): the tool tips name the zone the same way, never the IANA id.
+        Assert.Equal($"Default: {warsaw}", card.DefaultText);
+        Assert.Equal($"Restore the default ({warsaw})", card.RestoreToolTip);
+        Assert.Equal(warsaw, settings.Messages!.TimeZone.Text);
     }
 
     [Fact]
@@ -414,6 +525,7 @@ public sealed class SettingsDraftTests : IDisposable
         h.Dialogs.ConfirmAnswers.Enqueue(false);
         await settings.CancelCommand.ExecuteAsync(null);
         Assert.Equal("confirm:Discard unsaved changes (2)?", Assert.Single(h.Dialogs.Shown));
+        Assert.Equal([true], h.Dialogs.ConfirmDestructive);
         Assert.Empty(requests);
         Assert.Equal(2, settings.UnsavedCount);
 
@@ -427,6 +539,9 @@ public sealed class SettingsDraftTests : IDisposable
         Assert.Equal([false], requests);
         Assert.Equal(90, h.Settings.Current.InactiveDays);
         Assert.False(h.Settings.Current.ShowAdvancedFeatures);
+
+        // Every question was destructive: Enter and Esc decline in the real dialog (D10).
+        Assert.Equal([true, true, true], h.Dialogs.ConfirmDestructive);
     }
 
     [Fact]

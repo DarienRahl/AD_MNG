@@ -1,5 +1,8 @@
 using System.Text.Json;
+using AdMng.Presentation.Infrastructure;
+using AdMng.Presentation.Localization;
 using AdMng.Presentation.Settings;
+using AdMng.Presentation.UserMessages;
 using AdMng.Presentation.Tests.TestDoubles;
 
 namespace AdMng.Presentation.Tests.Settings;
@@ -115,5 +118,33 @@ public sealed class NewSettingsTests : IDisposable
         Assert.Equal("NewLine", document.RootElement.GetProperty("mailSeparator").GetString());
         Assert.Equal("ShowConnectWindow", document.RootElement.GetProperty("startup").GetString());
         Assert.Equal(60, document.RootElement.GetProperty("connection").GetProperty("requestTimeoutSeconds").GetInt32());
+    }
+
+    [Fact]
+    public void TimeZone_OwnEntryCarriesItsId_SoTheListNeverShowsTwoEqualLines()
+    {
+        var localizer = new ResxLocalizer(System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        var warsaw = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw").DisplayName;
+
+        // A listed id is the listed entry.
+        var choices = new List<Option<string>> { new("Europe/Warsaw", warsaw) };
+        Assert.Same(choices[0], TimeZoneChoices.Select(choices, "Europe/Warsaw", localizer));
+        Assert.Same(choices[0], TimeZoneChoices.Select(choices, null, localizer));
+
+        // A stored id the list lacks - a Windows id written by hand, another spelling of a listed zone - is its own entry,
+        // named after the zone it stands for and the id, so it never reads like the listed zone.
+        var own = TimeZoneChoices.Select(choices, "Europe/Berlin", localizer);
+        Assert.Equal("Europe/Berlin", own.Value);
+        Assert.Equal($"{TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin").DisplayName} (Europe/Berlin)", own.Text);
+        Assert.Equal(2, choices.Count);
+
+        // A zone this computer does not know is named after its id alone.
+        var unknown = TimeZoneChoices.Select(choices, "Mars/Olympus_Mons", localizer);
+        Assert.Equal("Mars/Olympus_Mons", unknown.Text);
+
+        // The tool tips of the card name a zone as the list does.
+        Assert.Equal(warsaw, TimeZoneChoices.DisplayName("Europe/Warsaw"));
+        Assert.Equal(warsaw, TimeZoneChoices.DisplayName(null));
+        Assert.Equal("Mars/Olympus_Mons", TimeZoneChoices.DisplayName("Mars/Olympus_Mons"));
     }
 }

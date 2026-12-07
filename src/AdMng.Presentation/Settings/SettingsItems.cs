@@ -111,11 +111,12 @@ public sealed partial class SettingsCardItem : ObservableObject
     /// <summary>The window's restore command with this card's id.</summary>
     public IRelayCommand<string?> RestoreCommand { get; }
 
-    internal void Update(AppSettings draft, AppSettings original)
+    /// <summary>The marks from the value in the draft and in what was saved (their JSON, <see cref="SettingDescriptor.ValueJson"/>).</summary>
+    internal void Update(string draftJson, string originalJson)
     {
-        var differsFromDefault = !Descriptor.IsDefault(draft);
+        var differsFromDefault = !Descriptor.IsDefaultJson(draftJson);
         IsCustom = Descriptor.Kind == SettingKind.Preference && differsFromDefault;
-        HasUnsavedChange = !Descriptor.HasSameValue(draft, original);
+        HasUnsavedChange = !string.Equals(draftJson, originalJson, StringComparison.Ordinal);
         CanRestore = Descriptor.CanRestoreOnCard && differsFromDefault;
     }
 

@@ -33,6 +33,9 @@ public sealed partial class SettingsViewModel
     /// <summary>What the window opened with, as its fields hand it back (after Save: what was saved).</summary>
     private AppSettings _original;
 
+    /// <summary>The value of each descriptor in <see cref="_original"/> (its JSON): a recount serializes the draft only.</summary>
+    private Dictionary<SettingDescriptor, string> _originalJson = [];
+
     private bool _ready;
     private bool _loading;
     private bool _recounting;
@@ -76,26 +79,43 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    private bool CanRestoreDefault(string? id) => id is not null && Cards.TryGetValue(id, out var card) && card.Descriptor.CanRestoreOnCard;
+    private bool CanRestoreDefault(string? id) =>
+        CanReset() && id is not null && Cards.TryGetValue(id, out var card) && card.Descriptor.CanRestoreOnCard;
 
     /// <summary><em>Restore defaults in this category</em>: the category's preferences only (D9).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanResetCategory))]
     private void ResetCategory(string? categoryId)
     {
-        if (Categories.Any(c => c.Id == categoryId))
+        if (CanResetCategory(categoryId))
         {
             Reset(Cards.Values.Select(c => c.Descriptor).Where(d => d.CategoryId == categoryId && d.Kind == SettingKind.Preference));
         }
     }
+
+    private bool CanResetCategory(string? categoryId) => CanReset() && Categories.Any(c => c.Id == categoryId);
+
+    /// <summary>
+    /// A reset reloads every section from the draft, which carries only what a section's fields can hand to it: a port that
+    /// cannot be read becomes no port, a domain that is not one is left out, a number out of range is clamped. So while a
+    /// section holds such a value (its error is in the note, whose <em>Show</em> leads to it), every reset waits - it would
+    /// change that value too, in a category the reset is not about. The window's own numbers and texts travel through the
+    /// draft as they are typed, so a value of theirs that is not valid stops nothing (its card's restore mends it).
+    /// </summary>
+    private bool CanReset() => Messages?.Error is null && Computers.Error is null && Pki.Error is null;
 
     /// <summary>
     /// <em>Restore all defaults…</em>: asks first (Enter and Esc decline), then puts the preferences - and, with the box
     /// ticked, the configuration - back into the draft. Saved items, remembered state, trust and the Watchdog address are kept;
     /// Save writes it, Cancel drops it.
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanReset))]
     private async Task ResetAllAsync()
     {
+        if (!CanReset())
+        {
+            return;
+        }
+
         var withConfiguration = IncludeConfigurationInReset;
         var question = Localizer[withConfiguration ? L.Settings.Reset.AllWithConfiguration : L.Settings.Reset.AllPreferences];
         if (!await Services.Dialogs.ConfirmAsync(Localizer[L.Settings.Reset.AllTitle], question, destructive: true).ConfigureAwait(true))
@@ -271,8 +291,11 @@ public sealed partial class SettingsViewModel
         _recounting = true;
         try
         {
+            // One serialization per value of the draft; the original's and the defaults' are kept (rule 6: every keystroke
+            // comes here).
             var draft = Collect();
-            var differences = SettingsDraft.Differences(_original, draft);
+            var draftJson = SettingsCatalog.Descriptors.ToDictionary(d => d, d => d.ValueJson(draft));
+            var differences = SettingsCatalog.Descriptors.Where(d => !string.Equals(draftJson[d], _originalJson[d], StringComparison.Ordinal)).ToList();
             UnsavedCount = differences.Count;
             var errors = InvalidValues().ToList();
             foreach (var category in Categories)
@@ -283,12 +306,15 @@ public sealed partial class SettingsViewModel
 
             foreach (var card in Cards.Values)
             {
-                card.Update(draft, _original);
+                card.Update(draftJson[card.Descriptor], _originalJson[card.Descriptor]);
             }
 
             ErrorCategoryId = errors.Count > 0 ? errors[0].Category : null;
             OnPropertyChanged(nameof(Error));
             SaveCommand.NotifyCanExecuteChanged();
+            RestoreDefaultCommand.NotifyCanExecuteChanged();
+            ResetCategoryCommand.NotifyCanExecuteChanged();
+            ResetAllCommand.NotifyCanExecuteChanged();
         }
         finally
         {
@@ -306,6 +332,13 @@ public sealed partial class SettingsViewModel
         }
 
         Recount();
+    }
+
+    /// <summary>What the window compares the draft with: what it opened with, or what was saved.</summary>
+    private void SetOriginal(AppSettings original)
+    {
+        _original = original;
+        _originalJson = SettingsCatalog.Descriptors.ToDictionary(d => d, d => d.ValueJson(original));
     }
 
     /// <summary>The window shows the category: E-mail messages only with a messages host.</summary>

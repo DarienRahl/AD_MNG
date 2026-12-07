@@ -189,9 +189,16 @@ internal sealed class ScriptedDialogService : IDialogService
     /// <summary>Awaited before a question is answered (null: answered at once) – an operator who takes a while.</summary>
     public Func<Task>? BeforeConfirmAnswer { get; set; }
 
+    /// <summary>
+    /// The <c>destructive</c> flag of each <see cref="ConfirmAsync"/> asked so far, in order: true makes Enter and Esc decline
+    /// in the real dialog.
+    /// </summary>
+    public List<bool> ConfirmDestructive { get; } = [];
+
     public async Task<bool> ConfirmAsync(string title, string message, bool destructive)
     {
         Shown.Add($"confirm:{message}");
+        ConfirmDestructive.Add(destructive);
         if (BeforeConfirmAnswer is { } wait)
         {
             await wait();

@@ -445,6 +445,12 @@ public static partial class L
         /// <summary><em>Restore default columns</em> – the action of <em>Your own columns</em> (N13, on Save).</summary>
         public const string ClearColumns = "Settings.ClearColumns";
 
+        /// <summary>
+        /// <em>{0} ({1})</em> – a stored time zone the list lacks (N11, D17): the zone's display name and the stored id, so it
+        /// never reads like the listed zone it stands for.
+        /// </summary>
+        public const string TimeZoneOwnEntry = "Settings.TimeZoneOwnEntry";
+
         /// <summary>The marks of a card (D6) and its restore (D9).</summary>
         public static class Marks
         {

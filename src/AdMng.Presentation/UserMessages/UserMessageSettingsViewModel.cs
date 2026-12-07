@@ -94,7 +94,7 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
         }
 
         RenderedPreview = current.RenderedPreview;
-        TimeZone = TimeZoneChoices.Select(TimeZones, current.TimeZone);
+        TimeZone = TimeZoneChoices.Select(TimeZones, current.TimeZone, _services.Localizer);
 
         var smtp = current.Smtp;
         SmtpHost = smtp.Host ?? string.Empty;
