@@ -194,12 +194,13 @@ Limitations and details: [POWERSHELL.md, chapter 12](POWERSHELL.md#12-limitation
 
 ### 3.8 Interface renewal (V1, V2, V5a)
 
-Nobody has looked at the new look (V1), the new feedback (V2) and the new settings window (V5a) on a screen yet: the automated tests on Windows check
-properties, layout and the model, not how the program looks and what is heard. These scenarios are about looking – run
-them in the light, dark and High Contrast themes, at 100 %, 125 %, 150 % and 200 % scaling, in a large and in a narrowed
-window. Closing a window during a write (the question with three answers) is covered by A10 and A11; while you run them,
-also look at the question itself: does the text wrap, is what is running listed one per line, and in what order does the
-main window ask its questions (first about what is running, then about unsaved tab changes and generated passwords).
+Nobody has looked at the new look (V1), the new feedback (V2) and the new settings window (V5a) on a screen yet: the
+automated tests on Windows check properties, layout and the model, not how the program looks and what is heard. These
+scenarios are about looking – run them in the light, dark and High Contrast themes, at 100 %, 125 %, 150 % and 200 %
+scaling, in a large and in a narrowed window. Closing a window during a write (the question with three answers) is
+covered by A10 and A11; while you run them, also look at the question itself: does the text wrap, is what is running
+listed one per line, and in what order does the main window ask its questions (first about what is running, then about
+unsaved tab changes and generated passwords).
 
 | # | Scenario | Expected result | Compare with |
 |---|---|---|---|
@@ -213,10 +214,10 @@ main window ask its questions (first about what is running, then about unsaved t
 | I8 | Narrator or NVDA: the object list (a read, a stop, an error), *GPO settings search* (type a word, then pause), the readiness report, an empty list | a new message of the status line is read by itself; a changed count in the summary is read once, without interrupting the speech, about 0.8 s after the last change – not after every character – and only in the active window; a pill is read by its state word; an empty list by its sentence and the name of its action | – |
 | I9 | The settings window (*Tools → Settings*, Ctrl+,) at 1366 × 768 with 125 % scaling and in a large window, in the light, dark and High Contrast themes: go through all eleven categories from the list and with Ctrl+Tab; search *smtp*, *appearance* (in the Polish interface *wyglad* – only the interface language is searched) and *theme* and open a result with Enter; change *Inactive after (days)* and *CSV separator*, restore one with the card's button, then *Restore defaults in this category* and *Restore all defaults…* without and with the box, and finally *Cancel*; export the settings, import the file on a second computer and save; Narrator or NVDA in the list of categories, on the cards and in the search results | the window fits on the screen and the list of categories does not scroll; the page header with the chapter of the guide stays in place while the cards scroll; the *Custom* and *Not set* marks read well in every theme; the dot of unsaved changes and the error sign show not only by their colour; the card found is expanded, has the cursor and is highlighted for about 2 s (without motion – by an outline); *Cancel* asks *Discard unsaved changes (N)?*, and Enter and Esc answer "no"; after *Restore all defaults…* without the box the sender, the SMTP server and the card attribute stay; the export file holds no password, Watchdog address or pin, and the import on the second computer does not take a pinned SMTP certificate and says so; the screen reader names the category with its number of unsaved changes and the card with its description | – |
 
-What exactly was not looked at is listed in the design note [v-interface-renewal.md](../dev/v-interface-renewal.md)
-(the *Not seen on a screen* points of stages V1 and V2), and for the settings window in
-[v5-settings.md](../dev/v5-settings.md) (section 9, the *Only the Windows CI confirms* points); the window is described in
-[SETTINGS.md](SETTINGS.md). The PowerShell window has its own scenarios (3.7).
+What exactly was not looked at is listed in the design note [v-interface-renewal.md](../dev/v-interface-renewal.md) (the
+*Not seen on a screen* points of stages V1 and V2), and for the settings window in
+[v5-settings.md](../dev/v5-settings.md) (section 9, the *Only the Windows CI confirms* points); the window is described
+in [SETTINGS.md](SETTINGS.md). The PowerShell window has its own scenarios (3.7).
 
 ## 4. Reporting problems
 

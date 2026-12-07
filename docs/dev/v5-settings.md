@@ -1,15 +1,15 @@
 # V5a – Settings as cards: one settings window, more settings (design)
 
 State: **accepted by the owner** (every answer of section 10 as recommended, D14 as amended), written against 0.17.0
-(`00d79a1d`); **built** in units 1 to 5 (section 9, *As built*), nothing seen on a screen yet (pilot scenario I9). It pulls the settings part of stage V5 of
-[v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the 6.9 wireframe *Settings, page
-Appearance*) forward and adds the settings the owner asked for. Decisions have ids **D1–D20**, new settings **N1–N13**;
-section 9 is the build plan, section 10 the open questions with a recommended answer each, section 11 says how the
-review of the draft was applied. The card owner lookup has its own note ([phase3-card-lookup.md](phase3-card-lookup.md),
-decisions L1–L14 and T1–T8); this note gives it its place in the *Cards* category (D14) and nothing else. File:line
-references are to `00d79a1d`; `Settings/` means `src/AdMng.Presentation/Settings/`, `SettingsWindow.xaml` means
-`src/AdMng.App/Views/SettingsWindow.xaml`; *card note* means [phase3-card-assignment.md](phase3-card-assignment.md).
-
+(`00d79a1d`); **built** in units 1 to 5 (section 9, *As built*), nothing seen on a screen yet (pilot scenario I9). It
+pulls the settings part of stage V5 of [v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the
+6.9 wireframe *Settings, page Appearance*) forward and adds the settings the owner asked for. Decisions have ids
+**D1–D20**, new settings **N1–N13**; section 9 is the build plan, section 10 the open questions with a recommended
+answer each, section 11 says how the review of the draft was applied. The card owner lookup has its own note
+([phase3-card-lookup.md](phase3-card-lookup.md), decisions L1–L14 and T1–T8); this note gives it its place in the
+*Cards* category (D14) and nothing else. File:line references are to `00d79a1d`; `Settings/` means
+`src/AdMng.Presentation/Settings/`, `SettingsWindow.xaml` means `src/AdMng.App/Views/SettingsWindow.xaml`; *card note*
+means [phase3-card-assignment.md](phase3-card-assignment.md).
 ## 1. Goal and the owner's words
 
 Owner (Polish, verbatim): *„dodatkowo pomyśl aby rozbuować zdecudowanie ustawienia programu uwzględniając przejrzystość
@@ -192,10 +192,10 @@ in `Ad.FontSize.Subtitle` as heading level 1, one sentence of description in sec
 opens `docs/en/SETTINGS.md`, like `Readiness.Doc.*`) – then the notes of the category (`Ad.Note.*`), then the cards in a
 `ScrollViewer`, 4 px apart, under section headers (heading level 2) where a category has sections. At the bottom of the
 scroll: *Restore defaults in this category* / *Przywróć domyślne w tej kategorii* (`Ad.LinkButton`, D9). V3's
-`PageHeader` replaces the header later; nothing else changes. *As built (unit 5):* the *Guide* is a line of text under the
-sentence, *Guide: docs/en/SETTINGS.md, chapter 3 “Lists and export”* / *Przewodnik: USTAWIENIA.md, rozdział 3 „Listy i
-eksport”*, not a link button – the guides are not shipped with the program and opening them on GitHub is question 12 of
-[v-interface-renewal.md](v-interface-renewal.md), still open; the readiness check names its chapters the same way.
+`PageHeader` replaces the header later; nothing else changes. *As built (unit 5):* the *Guide* is a line of text under
+the sentence, *Guide: docs/en/SETTINGS.md, chapter 3 “Lists and export”* / *Przewodnik: USTAWIENIA.md, rozdział 3 „Listy
+i eksport”*, not a link button – the guides are not shipped with the program and opening them on GitHub is question 12
+of [v-interface-renewal.md](v-interface-renewal.md), still open; the readiness check names its chapters the same way.
 
 **D5. The card.** A control `SettingsCard` (`src/AdMng.App/Controls/SettingsCard.cs`, a `HeaderedContentControl`),
 style `Ad.SettingsCard` in Themes/Controls.xaml:
@@ -928,30 +928,37 @@ through `ScreenshotTests` and the `readme-screenshots` list.
 
 - *As built (unit 5):* the guide pair is [USTAWIENIA.md](../USTAWIENIA.md) / [SETTINGS.md](../en/SETTINGS.md) (in
   `tools/docs/check_docs.py` and the CLAUDE.md list): chapters 1–11 are the categories in their order, each with a table
-  of its cards (default and range) and what the window does with them; then 12 *Search, marks and saving* (with the keys),
-  13 *Restoring defaults* (a table of the five kinds P/C/L/S/T and which reset touches which), 14 *Exporting and importing
-  settings*, 15 *What is kept where* (rule 1) and 16 *Limitations and pilot*. D4's *Guide* is a line of text, not a link
-  (see D4): `Settings.GuideHeading` and `Settings.Doc.<id>` = `SettingCategory.GuideKey`, under the page's sentence
-  (style `PageGuide`), held to the catalog's chapter numbers and names and to the headings of both guides by
+  of its cards (with the default and range where a setting has them) and what the window does with them; then 12
+  *Search, marks and saving* (with the keys), 13 *Restoring defaults* (a table of the five kinds P/C/L/S/T and which
+  reset touches which), 14 *Exporting and importing settings*, 15 *What is kept where* (rule 1) and 16 *Limitations and
+  pilot*. D4's *Guide* is a line of text, not a link (see D4): `Settings.GuideHeading` and `Settings.Doc.<id>` =
+  `SettingCategory.GuideKey`, under the page's sentence (style `PageGuide`), held to the catalog's chapter numbers and
+  names and to the headings of both guides by
   `SettingsCatalogTests.EveryCategory_NamesItsChapterOfTheSettingsGuide_AndBothGuidesHaveIt` (it reads the guides from
   the repository) and on the window by `SettingsPageUiTests.EveryPage_NamesItsChapterOfTheSettingsGuide_InItsHeader`.
-  Paths in the guide pairs: CERTYFIKATY / CERTIFICATES 9 (*General* became *Group Policy and certificates*, the PKI node
-  added), ZASADY-GRUPY / GROUP-POLICY 1, 3, 5, 14, KORESPONDENCJA / CORRESPONDENCE 3, 7, 10, 11 (the *Outlook* section of
-  the old window is gone: its two fields are cards under *How messages are sent*; the README pair said the same and
-  follows), KARTY / CARDS 5 and 11, KOMPUTERY / COMPUTERS 4 and 6 (its chapter is named after the category, no longer a
-  tab; no link pointed at the old anchor); WATCHDOG.md:661, WATCHDOG-LINUX.md:3388, the English pair and README.md:155 /
-  README.pl.md:156 were checked and are true as they are. Pilot: scenario I9 in section 3.8 of PILOTAZ / PILOT, now
-  *V1, V2, V5a* (the README pair's two links follow the anchor), and I1 leaves the settings window to I9. The README pair
-  shows the window as next release (warning, a feature bullet, the track V row and stages, the export in the privacy
-  paragraph, a known limitation, the documentation table); CELE / GOALS and the ROADMAP pair say the same, the renewal
-  note has a *V5a as built* block in section 8 with V5's scope narrowed, and [README.md](README.md) lists this note as
-  built. The README picture is `ScreenshotTestsSettings` (`45-settings.png`: *Lists and export* with two *Custom* marks,
-  nothing unsaved) and its entry in the `readme-screenshots` list of ci.yml; the README cell follows once CI has rendered
-  and committed the picture, as for pictures 36 and 44. Choices where the note is silent: the guide's chapters after the
-  eleven categories and their order; the guide is titled with the product's current name, as every guide is (the rename
-  changes them all). Not done: the README cell of the picture (it needs the picture); the check with Accessibility
-  Insights (unit 2). Only the Windows CI confirms: the UI test of the guide line and, when the screenshots are asked
-  for, `Screenshot45_SettingsWindow`.
+  Paths in the guide pairs: CERTYFIKATY / CERTIFICATES 2, 9 (*General* became *Group Policy and certificates*, the PKI
+  node added), ZASADY-GRUPY / GROUP-POLICY 1, 3, 5, 14, KORESPONDENCJA / CORRESPONDENCE 3, 7, 10, 11 (the *Outlook*
+  section of the old window is gone: its two fields are cards under *How messages are sent*; the README pair said the
+  same and follows), KARTY / CARDS 5 and 11, KOMPUTERY / COMPUTERS 4 and 6 (its chapter is named after the category, no
+  longer a tab; no link pointed at the old anchor); WATCHDOG.md:661, WATCHDOG-LINUX.md:3388, the English pair and
+  README.md:156 / README.pl.md:156 were checked and are true as they are. Pilot: scenario I9 in section 3.8 of PILOTAZ /
+  PILOT, now *V1, V2, V5a* (the README pair's two links follow the anchor), and I1 leaves the settings window to I9. The
+  README pair shows the window as next release (warning, a feature bullet, the track V row and stages, the export in the
+  privacy paragraph, a known limitation, the documentation table); CELE / GOALS and the ROADMAP pair say the same, the
+  renewal note has a *V5a as built* block in section 8 with V5's scope narrowed, and [README.md](README.md) lists this
+  note as built. The README picture is `ScreenshotTestsSettings` (`45-settings.png`: *Lists and export* with two
+  *Custom* marks, nothing unsaved) and its entry in the `readme-screenshots` list of ci.yml; the README cell follows
+  once CI has rendered and committed the picture, as for pictures 36 and 44. Choices where the note is silent: the
+  guide's chapters after the eleven categories and their order; the guide is titled with the product's current name, as
+  every guide is (the rename changes them all). Not done: the README cell of the picture (it needs the picture); the
+  check with Accessibility Insights (unit 2). Only the Windows CI confirms: the UI test of the guide line and, when the
+  screenshots are asked for, `Screenshot45_SettingsWindow`. *Review:* the guide pair, the README pair and the release
+  notes draft say what the code does - a configuration value is restored by its own card too (D9), the search matches
+  descriptions and keywords when every typed word is in them (`TextFolding.Contains`, D8), the numbers of *Saved data*
+  are counted from the window's settings while it is open (`CardDescription` on every recount), a restored TLS mode or
+  card attribute drops its consent or confirmation, the default time zone is `Europe/Warsaw`, the view buttons are
+  *Import views...* / *Export views...*; pilot I9 searches *appearance* in the English UI (only the interface language
+  is searched); the unit's lines are rewrapped to 120 columns.
 
 ## 10. Open questions for the owner
 

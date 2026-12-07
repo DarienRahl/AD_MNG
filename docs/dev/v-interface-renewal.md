@@ -2807,15 +2807,15 @@ Windows UI test with the real `DialogService` and the real Recycle Bin window
 
 The owner asked to "substantially expand the program's settings, with clarity and the program's new style", so the
 settings part of V5 was designed and built on its own, before V3 and V4: [v5-settings.md](v5-settings.md) is the design
-(decisions D1–D20, new settings N1–N13, the owner's answers to its section 10) and its section 9 says, unit by unit, what
-was built. In short:
+(decisions D1–D20, new settings N1–N13, the owner's answers to its section 10) and its section 9 says, unit by unit,
+what was built. In short:
 
 - **The window** stays a modal dialog of the connection window (owner's answer 2), 960 × 680 DIP and resizable down to
   760 × 560: the search box and eleven categories in three groups on the left (`CategoryList`, selected by id), the page
   on the right (`SettingsPages`, a `TabControl` without a tab strip, a plain pane for UI Automation), the status line
-  above both, the footer with the unsaved count, *Save* and *Cancel*. The page skeleton follows 6.1: a header (area icon,
-  name as heading level 1, one sentence, the chapter of the guide `SETTINGS.md` / `USTAWIENIA.md` as text), then the
-  cards in a `ScrollViewer`, so V3's `PageHeader` can replace the header without anything else moving.
+  above both, the footer with the unsaved count, *Save* and *Cancel*. The page skeleton follows 6.1: a header (area
+  icon, name as heading level 1, one sentence, the chapter of the guide `SETTINGS.md` / `USTAWIENIA.md` as text), then
+  the cards in a `ScrollViewer`, so V3's `PageHeader` can replace the header without anything else moving.
 - **New controls** that V3–V5 reuse: `SettingsCard`, `SettingsExpander`, `SettingsPages`; styles `Ad.SettingsCard`,
   `Ad.SettingsRow`, `Ad.SettingsExpander`, `Ad.SettingsNav`, `Ad.SettingsPages`, `Ad.Switch`, `Ad.SettingsResult`; the
   first use of `Motion.Highlight` (a search result's card, 2 s; an outline without motion).

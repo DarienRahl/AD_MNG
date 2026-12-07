@@ -31,9 +31,9 @@
 > zaimplementowane, podobnie jak zakładanie wielu kont i przypisywanie kart RFID z fazy 3 (wyszukiwanie właściciela
 > karty – w następnym wydaniu), Kosz AD z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U),
 > komputery i zasady grupy (K), dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu
-> (V1–V2; nowe okno ustawień, V5a – w następnym wydaniu) – oraz usługa AdMng Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na Windows,
-> testy integracyjne na kontrolerze Samba AD), ale **nie przeszła jeszcze pilotażu na produkcyjnym Windows AD** –
-> zacznijcie od domeny testowej lub konta z ograniczonymi uprawnieniami.
+> (V1–V2; nowe okno ustawień, V5a – w następnym wydaniu) – oraz usługa AdMng Watchdog. Aplikacja jest testowana
+> automatycznie (testy jednostkowe, testy UI na Windows, testy integracyjne na kontrolerze Samba AD), ale **nie przeszła
+> jeszcze pilotażu na produkcyjnym Windows AD** – zacznijcie od domeny testowej lub konta z ograniczonymi uprawnieniami.
 
 ## ✨ Funkcje
 
@@ -3369,9 +3369,10 @@ działa.
   zmiany są w dzienniku sesji.
 - **Okno ustawień (V5a, w następnym wydaniu) – sprawdzone testami, nie na oko.** Jedenastu stron, znaczników i
   wyróżnienia znalezionej karty nikt jeszcze nie oglądał w motywie jasnym, ciemnym i wysokiego kontrastu ani przy
-  1366 × 768 i skalowaniu 125 %, ani nie słuchał z czytnikiem ekranu ([PILOTAZ.md, I9](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2-v5a)).
-  Rozdział przewodnika w nagłówku strony jest tekstem, nie łączem (przewodniki nie są dołączane do programu); okno
-  zostaje modalne; starsza wersja, która zapisze swoje ustawienia, przywraca nowe ustawienia do wartości domyślnych
+  1366 × 768 i skalowaniu 125 %, ani nie słuchał z czytnikiem ekranu
+  ([PILOTAZ.md, I9](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2-v5a)). Rozdział przewodnika w nagłówku strony jest
+  tekstem, nie łączem (przewodniki nie są dołączane do programu); okno zostaje modalne; starsza wersja, która zapisze
+  swoje ustawienia, przywraca nowe ustawienia do wartości domyślnych
   ([USTAWIENIA.md, rozdział 16](docs/USTAWIENIA.md#16-ograniczenia-i-pilotaż)).
 - **Filtr „Puste grupy”** sprawdza atrybut `member` i pomija domyślne grupy podstawowe domeny (Domain Users, Domain
   Guests, Domain Computers, Domain Controllers, Read-only Domain Controllers – po SID domeny); własna grupa, która jest

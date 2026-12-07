@@ -192,13 +192,13 @@ Ograniczenia i szczegóły: [POWERSHELL.md, rozdział 12](POWERSHELL.md#12-ogran
 
 ### 3.8 Odnowa interfejsu (V1, V2, V5a)
 
-Nowego wyglądu (V1), nowych komunikatów (V2) i nowego okna ustawień (V5a) nikt jeszcze nie obejrzał na ekranie: testy automatyczne na Windows
-sprawdzają właściwości, układ i model, a nie to, jak program wygląda i co słychać. Te scenariusze dotyczą patrzenia –
-uruchomcie je w motywie jasnym, ciemnym i wysokiego kontrastu, przy skalowaniu 100 %, 125 %, 150 % i 200 %, w dużym
-i w zwężonym oknie. Zamknięcie okna w trakcie zapisu (pytanie z trzema odpowiedziami) sprawdzają scenariusze A10 i A11;
-przy nich obejrzyjcie też samo pytanie: czy tekst się zawija, czy to, co trwa, stoi po jednym w wierszu, i w jakiej
-kolejności okno główne zadaje swoje pytania (najpierw o to, co trwa, potem o niezapisane zmiany kart i wygenerowane
-hasła).
+Nowego wyglądu (V1), nowych komunikatów (V2) i nowego okna ustawień (V5a) nikt jeszcze nie obejrzał na ekranie: testy
+automatyczne na Windows sprawdzają właściwości, układ i model, a nie to, jak program wygląda i co słychać. Te
+scenariusze dotyczą patrzenia – uruchomcie je w motywie jasnym, ciemnym i wysokiego kontrastu, przy skalowaniu 100 %,
+125 %, 150 % i 200 %, w dużym i w zwężonym oknie. Zamknięcie okna w trakcie zapisu (pytanie z trzema odpowiedziami)
+sprawdzają scenariusze A10 i A11; przy nich obejrzyjcie też samo pytanie: czy tekst się zawija, czy to, co trwa, stoi po
+jednym w wierszu, i w jakiej kolejności okno główne zadaje swoje pytania (najpierw o to, co trwa, potem o niezapisane
+zmiany kart i wygenerowane hasła).
 
 | # | Scenariusz | Oczekiwany wynik | Porównaj z |
 |---|---|---|---|
@@ -212,9 +212,10 @@ hasła).
 | I8 | Narrator albo NVDA: lista obiektów (odczyt, zatrzymanie, błąd), *Wyszukiwarka ustawień GPO* (wpisanie słowa, potem chwila przerwy), raport gotowości, pusta lista | nowy komunikat wiersza stanu jest odczytywany sam; zmieniona liczba w podsumowaniu jest odczytana raz, bez przerywania mowy, ok. 0,8 s po ostatniej zmianie – nie po każdym znaku – i tylko w aktywnym oknie; plakietka jest czytana słowem stanu; pusta lista – zdaniem i nazwą działania | – |
 | I9 | Okno ustawień (*Narzędzia → Ustawienia*, Ctrl+,) przy 1366 × 768 i skalowaniu 125 % oraz w dużym oknie, w motywie jasnym, ciemnym i wysokiego kontrastu: przejdźcie wszystkie jedenaście kategorii z listy i przez Ctrl+Tab; wyszukajcie *smtp*, *wyglad* (w angielskim interfejsie *appearance* – przeszukiwany jest tylko język interfejsu) i *theme* i otwórzcie wynik Enterem; zmieńcie *Nieaktywne po (dniach)* i *Separator CSV*, przywróćcie jedno przyciskiem karty, potem *Przywróć domyślne w tej kategorii* i *Przywróć wszystkie domyślne…* bez pola i z polem, na koniec *Anuluj*; wyeksportujcie ustawienia, zaimportujcie plik na drugim komputerze i zapiszcie; Narrator albo NVDA na liście kategorii, na kartach i w wynikach wyszukiwania | okno mieści się na ekranie, a lista kategorii się nie przewija; nagłówek strony z rozdziałem przewodnika zostaje na miejscu, gdy karty się przewijają; znaczniki *Własne* i *Nie ustawiono* są czytelne w każdym motywie; kropkę niezapisanych zmian i znak błędu widać nie tylko po kolorze; znaleziona karta jest rozwinięta, ma kursor i jest wyróżniona przez ok. 2 s (bez animacji – obramowaniem); *Anuluj* pyta *Odrzucić niezapisane zmiany (N)?*, a Enter i Esc odpowiadają „nie”; po *Przywróć wszystkie domyślne…* bez pola nadawca, serwer SMTP i atrybut kart zostają; plik eksportu nie zawiera haseł, adresu Watchdog ani przypięć, a import na drugim komputerze nie przyjmuje przypiętego certyfikatu SMTP i mówi o tym; czytnik ekranu podaje nazwę kategorii z liczbą niezapisanych zmian oraz nazwę i opis karty | – |
 
-Co dokładnie nie było oglądane, wymienia notatka projektowa [v-interface-renewal.md](dev/v-interface-renewal.md)
-(po angielsku; punkty *Not seen on a screen* etapów V1 i V2), a dla okna ustawień – [v5-settings.md](dev/v5-settings.md)
-(rozdział 9, punkty *Only the Windows CI confirms*); okno opisuje [USTAWIENIA.md](USTAWIENIA.md). Okno PowerShell ma własne scenariusze (3.7).
+Co dokładnie nie było oglądane, wymienia notatka projektowa [v-interface-renewal.md](dev/v-interface-renewal.md) (po
+angielsku; punkty *Not seen on a screen* etapów V1 i V2), a dla okna ustawień – [v5-settings.md](dev/v5-settings.md)
+(rozdział 9, punkty *Only the Windows CI confirms*); okno opisuje [USTAWIENIA.md](USTAWIENIA.md). Okno PowerShell ma
+własne scenariusze (3.7).
 
 ## 4. Zgłaszanie problemów
 

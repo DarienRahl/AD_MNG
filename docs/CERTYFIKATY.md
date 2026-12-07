@@ -563,7 +563,8 @@ schemat nadaje składnię binarną.
 - **Próg ostrzeżenia o wygasaniu certyfikatów (dni)** – domyślnie 30: certyfikaty LDAPS i KDC kontrolerów domeny,
   agentów odzyskiwania kluczy i opublikowane na kontach.
 - **Próg ostrzeżenia o wygasaniu certyfikatów urzędów (dni)** – domyślnie 180 (odnowienie urzędu trzeba zaplanować).
-- **Usługi kluczy publicznych w drzewie** – domyślnie włączone; to samo co *Widok → Usługi kluczy publicznych w drzewie*.
+- **Usługi kluczy publicznych w drzewie** – domyślnie włączone; to samo co
+  *Widok → Usługi kluczy publicznych w drzewie*.
 
 Obie wartości: 1–3650 dni. Lista CRL ma stałą regułę: *wygasa*, gdy zostało mniej niż 20 % jej ważności, co najmniej
 jeden dzień. Progi działają w chwili pokazania: zmiana od razu przelicza stany w otwartych dokumentach, bez czytania

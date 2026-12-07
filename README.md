@@ -27,14 +27,14 @@
 </div>
 
 > [!WARNING]
-> **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap)
-> are implemented, as are creating multiple accounts and assigning RFID cards from phase 3 (finding the owner of a card
+> **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap) are
+> implemented, as are creating multiple accounts and assigning RFID cards from phase 3 (finding the owner of a card
 > comes in the next release), the AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review
 > and messages (U), computers and Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1)
 > and the interface renewal (V1–V2; the new settings window, V5a, comes in the next release) – and the AdMng Watchdog
-> service. The application is tested automatically (unit
-> tests, UI tests on Windows, integration tests against a Samba AD domain controller), but **it has not yet been piloted
-> on a production Windows AD** – start with a test domain or an account with limited permissions.
+> service. The application is tested automatically (unit tests, UI tests on Windows, integration tests against a Samba
+> AD domain controller), but **it has not yet been piloted on a production Windows AD** – start with a test domain or an
+> account with limited permissions.
 
 ## ✨ Features
 
@@ -3432,11 +3432,11 @@ simplifications in what already works.
   modules yet (R2, R3). PowerShell 7.6 makes `AdMng.exe` about 38 MB larger
   ([POWERSHELL.md, chapter 12](docs/en/POWERSHELL.md#12-limitations-and-pilot)).
 - **Interface renewal (V1, V2) – checked by tests, not by eye.** Nobody has yet looked at the status line, the action
-  buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen,
-  or heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). Stopping finishes
-  the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays,
-  and you undo it with the rollback plan. An execution left in the background loses its window, and with it its
-  results, *Retry failed* and *Undo*; the changes are in the session log.
+  buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen, or
+  heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). Stopping finishes
+  the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays, and
+  you undo it with the rollback plan. An execution left in the background loses its window, and with it its results,
+  *Retry failed* and *Undo*; the changes are in the session log.
 - **Settings window (V5a, next release) – checked by tests, not by eye.** Nobody has looked at the eleven pages, the
   marks and the highlight of a search result in the light, dark and High Contrast themes, or at 1366 × 768 with 125 %
   scaling, or heard them with a screen reader ([PILOT.md, I9](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). The

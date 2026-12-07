@@ -40,10 +40,10 @@
 - Nowy układ okna: po lewej pole *Szukaj w ustawieniach* i jedenaście kategorii w trzech grupach (*Ogólne*,
   *Połączenia*, *Listy i eksport*, *Zmiany*; *Wiadomości e-mail*, *Korespondencja (Outlook)*, *Karty*, *Komputery*,
   *Zasady grupy i certyfikaty*, *Watchdog*; *Zapisane dane*), po prawej strona wybranej kategorii: nagłówek z jednym
-  zdaniem opisu i rozdziałem instrukcji, który ją opisuje (*Przewodnik: USTAWIENIA.md, rozdział 3 „Listy i eksport”*),
-  a pod nim każde ustawienie na własnej karcie z jednym zdaniem, co robi; dłuższe działy (np. *Bezpośrednio przez SMTP*,
-  *Zdalne akcje*) są w rozwijanych kartach. Okno można powiększać; przy najmniejszym rozmiarze mieści się na ekranie 1366 × 768 przy
-  skalowaniu 125 %, a lista kategorii nie musi się przewijać. Jasny, ciemny i duży kontrast.
+  zdaniem opisu i rozdziałem instrukcji, który ją opisuje (*Przewodnik: USTAWIENIA.md, rozdział 3 „Listy i eksport”*), a
+  pod nim każde ustawienie na własnej karcie z jednym zdaniem, co robi; dłuższe działy (np. *Bezpośrednio przez SMTP*,
+  *Zdalne akcje*) są w rozwijanych kartach. Okno można powiększać; przy najmniejszym rozmiarze mieści się na ekranie
+  1366 × 768 przy skalowaniu 125 %, a lista kategorii nie musi się przewijać. Jasny, ciemny i duży kontrast.
 - Preferencja, która różni się od domyślnej, ma znacznik *Własne* (podpowiedź: wartość domyślna), a pusta wartość
   konfiguracji (np. nadawca, serwer SMTP, reguły umieszczania komputerów, adres usługi Watchdog) – napis *Nie ustawiono*.
   Ustawienie zmieniane w oknie, które różni się od domyślnego, ma przycisk przywracający wartość domyślną (karty tylko do
@@ -52,10 +52,10 @@
   nie zmienia się przed kliknięciem *Zapisz*.
 - Liczba niezapisanych zmian jest na dole okna, a kategoria ze zmianami ma kropkę na liście; kategoria z niepoprawną
   wartością ma znak błędu, a przycisk *Pokaż* przy komunikacie o błędzie przechodzi do niej, otwiera kartę tej wartości
-  (także zwiniętą, np. *Zwroty grzecznościowe*) i ustawia w niej kursor. Zamknięcie okna z
-  niezapisanymi zmianami (*Anuluj*, Esc albo przycisk zamykania okna) pyta *Odrzucić niezapisane zmiany (N)?* – Enter i
-  Esc odpowiadają „nie” i okno zostaje. *Zapisz* zapisuje tylko wartości zmienione w oknie; bez żadnej zmiany niczego nie
-  zapisuje (plik ustawień zostaje bez zmian).
+  (także zwiniętą, np. *Zwroty grzecznościowe*) i ustawia w niej kursor. Zamknięcie okna z niezapisanymi zmianami
+  (*Anuluj*, Esc albo przycisk zamykania okna) pyta *Odrzucić niezapisane zmiany (N)?* – Enter i Esc odpowiadają „nie” i
+  okno zostaje. *Zapisz* zapisuje tylko wartości zmienione w oknie; bez żadnej zmiany niczego nie zapisuje (plik
+  ustawień zostaje bez zmian).
 - Wyszukiwanie (Ctrl+F albo F3) przeszukuje nazwy, opisy i słowa kluczowe ustawień – bez polskich znaków też
   (*wyglad* znajduje *Wygląd*), a w polskim interfejsie także angielskie nazwy techniczne (SMTP, TLS, CSV). Enter otwiera
   pierwszy wynik: kategorię, rozwiniętą kartę i jej pole, wyróżnione na chwilę; Esc czyści pole wyszukiwania. Wyniki
