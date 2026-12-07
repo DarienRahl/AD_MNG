@@ -39,9 +39,10 @@
 
 - Nowy układ okna: po lewej pole *Szukaj w ustawieniach* i jedenaście kategorii w trzech grupach (*Ogólne*,
   *Połączenia*, *Listy i eksport*, *Zmiany*; *Wiadomości e-mail*, *Korespondencja (Outlook)*, *Karty*, *Komputery*,
-  *Zasady grupy i certyfikaty*, *Watchdog*; *Zapisane dane*), po prawej strona wybranej kategorii: każde ustawienie na
-  własnej karcie z jednym zdaniem, co robi, a dłuższe działy (np. *Bezpośrednio przez SMTP*, *Zdalne akcje*) w
-  rozwijanych kartach. Okno można powiększać; przy najmniejszym rozmiarze mieści się na ekranie 1366 × 768 przy
+  *Zasady grupy i certyfikaty*, *Watchdog*; *Zapisane dane*), po prawej strona wybranej kategorii: nagłówek z jednym
+  zdaniem opisu i rozdziałem instrukcji, który ją opisuje (*Przewodnik: USTAWIENIA.md, rozdział 3 „Listy i eksport”*),
+  a pod nim każde ustawienie na własnej karcie z jednym zdaniem, co robi; dłuższe działy (np. *Bezpośrednio przez SMTP*,
+  *Zdalne akcje*) są w rozwijanych kartach. Okno można powiększać; przy najmniejszym rozmiarze mieści się na ekranie 1366 × 768 przy
   skalowaniu 125 %, a lista kategorii nie musi się przewijać. Jasny, ciemny i duży kontrast.
 - Preferencja, która różni się od domyślnej, ma znacznik *Własne* (podpowiedź: wartość domyślna), a pusta wartość
   konfiguracji (np. nadawca, serwer SMTP, reguły umieszczania komputerów, adres usługi Watchdog) – napis *Nie ustawiono*.
@@ -119,6 +120,9 @@
   publicznych), podgląd sformatowany w otwartym oknie wiadomości, wzorzec pliku z Pobranych w otwartej Korespondencji
   (przy następnym kliknięciu *Wczytaj CSV z Pobranych*), strefa czasowa dat (przy następnym planowaniu albo odczycie z
   katalogu); czas przechowywania dziennika „już wysłane” – przy następnym wczytaniu dziennika.
+- Instrukcja: [USTAWIENIA.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/USTAWIENIA.md) – rozdział na
+  każdą kategorię, wyszukiwanie i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i
+  gdzie. Lista kontrolna pilotażu ma nowy scenariusz I9 dla okna ustawień.
 
 ## Inne zmiany
 
@@ -156,6 +160,10 @@
   kontrolerze może nie być jeszcze zreplikowana. Skan, który trafi do innego okna programu, jest zatrzymywany, a nie
   wyszukiwany. Wyszukiwania nie sprawdzono jeszcze z prawdziwym czytnikiem w domenie właściciela – potwierdzą to
   scenariusze A18–A21 w PILOTAZ.md.
+- **Okna ustawień nikt jeszcze nie oglądał na ekranie.** Testy interfejsu na Windows sprawdzają nazwy, układ, klawiaturę
+  i strony; wygląd w motywie jasnym, ciemnym i wysokiego kontrastu, przy 1366 × 768 i skalowaniu 125 % oraz z czytnikiem
+  ekranu sprawdzi scenariusz I9 w PILOTAZ.md. Rozdział instrukcji w nagłówku strony jest tekstem, nie łączem –
+  instrukcje nie są dołączane do programu.
 - **Atrybuty kart tylko tekstowe i cyfrowe.** Atrybut o składni liczbowej (*Liczba całkowita*, *Duża liczba całkowita*)
   albo binarnej (*Ciąg oktetów*) nie jest na listach atrybutów ani przeszukiwany. Jeśli `uLLegPracCSN` jest takim
   atrybutem, nie da się go jeszcze wskazać – jego składnię pokazuje *Edytor atrybutów* (KARTY.md, rozdział 12).

@@ -20,8 +20,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 
 | Document | Track | State |
 |---|---|---|
-| [v-interface-renewal.md](v-interface-renewal.md) | V – interface renewal (look, motion, icons) | V1 and V2 built (as-built notes V1a–V1c, V2a–V2b-5b and the D-A repair in section 8, each under headings of its own; nothing of V2 seen on a screen yet), V3–V7 planned; decisions for the owner in section 9; clickable prototype: [prototypes/interface-renewal.html](prototypes/interface-renewal.html) |
-| [v5-settings.md](v5-settings.md) | V – interface renewal, stage V5a (settings as cards, more settings) | design for the owner, nothing built: 11 categories, new settings N1–N13, units 1–5 in section 9, open questions in section 10 |
+| [v-interface-renewal.md](v-interface-renewal.md) | V – interface renewal (look, motion, icons) | V1 and V2 built (as-built notes V1a–V1c, V2a–V2b-5b and the D-A repair in section 8, each under headings of its own; nothing of V2 seen on a screen yet), the settings part of V5 built ahead as V5a ([v5-settings.md](v5-settings.md)), V3–V7 planned; decisions for the owner in section 9; clickable prototype: [prototypes/interface-renewal.html](prototypes/interface-renewal.html) |
 | [ideas-logontracer.md](ideas-logontracer.md) | E – event logs | ideas for later review |
 | [microsoft-store.md](microsoft-store.md) | Distribution – the Microsoft Store edition (an MSIX package of the same `AdMng.exe`, built and install-tested in CI) | design for the owner, nothing built: units M1–M8 in section 7, the owner's Partner Center checklist in section 9, open questions in section 10; the AppData behaviour under MSIX (F1) is measured in M3 before anything is promised to users |
 | [rename-sternik-ad.md](rename-sternik-ad.md) | Product name – "AD Manager" becomes **Sternik AD**, "AdMng Watchdog" becomes Sternik Watchdog; visible names change, identifiers (`AdMng.exe`, `%APPDATA%\AdMng`, `admng-*` packages and conffiles, API) stay | scope note for the owner, nothing renamed: inventory in section 1, decisions RN-D1–D17, units RN-U1–U11 in section 3 (all in one release, guarded by a names check), questions RN-Q1–Q11 in section 5 |
@@ -46,6 +45,7 @@ A design note is written before a stage is built and gets an "as built" part whe
 | [e-event-logs.md](e-event-logs.md) | E – event log reader and analyses |
 | [p-certificate-services.md](p-certificate-services.md) | P – AD Certificate Services (P1 built, P2–P5 planned) |
 | [r1-powershell-window.md](r1-powershell-window.md) | R – the PowerShell window, stage R1 (built, nothing seen on a screen yet; 12.0 is the whole as built and says what is open for R2 and R3; [ADR-0010](../en/adr/0010-powershell-window-embedded-engine.md), [guide](../en/POWERSHELL.md)) |
+| [v5-settings.md](v5-settings.md) | V – interface renewal, stage V5a: settings as cards, more settings – one modal window with eleven categories, search, marks, resets, export and import, the new settings N1–N13 (the owner accepted every recommended answer of section 10): built in five units, nothing seen on a screen yet; section 9 says what each unit built and what only the Windows CI confirms ([guide](../en/SETTINGS.md)) |
 | [watchdog-spec.md](watchdog-spec.md) | W – AdMng Watchdog, specification v1 |
 | [watchdog-linux-design.md](watchdog-linux-design.md) | W – the service on Debian (stage B; wins over the specification where they disagree) |
 

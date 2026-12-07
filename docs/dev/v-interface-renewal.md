@@ -1,7 +1,8 @@
 # Track V – Interface renewal (look, motion, icons) – design note
 
-Status: **proposal for the owner** (2026-11-10), of which stages V1 and V2 are built since – their as-built records are in
-section 8 and win where they differ from the plan; V3–V7 are not implemented. It plans a renewal of the AD
+Status: **proposal for the owner** (2026-11-10), of which stages V1 and V2 are built since, and the settings part of V5
+ahead of V3 and V4 (V5a, designed in [v5-settings.md](v5-settings.md)) – their as-built records are in section 8 and win
+where they differ from the plan; V3, V4, the rest of V5, V6 and V7 are not implemented. It plans a renewal of the AD
 Manager interface so that the look partly, and the ease of use strongly, match the reference the owner named: *Harden
 System Security* and *AppControl Manager* (WinUI 3) – "it is about the animations and so on" – with a new icon set.
 
@@ -595,6 +596,9 @@ the left and cards on the right: icon, title, one line of description, the contr
 expander. The whole card operates its control. Settings sections are in the search index. The section names kept by
 tests (`GeneralTab`, `MessagesTab`, `ComputersTab`, `PkiSection`, `OutlookSection`, `SalutationsSection`) stay as
 names of the new sections.
+
+*As built (V5a, ahead of V3 and V4):* a modal window, not yet a page – see *V5a as built* under V5 in section 8 and
+[v5-settings.md](v5-settings.md).
 
 ### 6.7 Feedback, one place each
 
@@ -2789,15 +2793,39 @@ Windows UI test with the real `DialogService` and the real Recycle Bin window
 
 ### V5 – Settings as cards, one dialog style, teaching tips (M)
 
-- **Scope:** settings page with categories and cards (6.6); one dialog layout; teaching tips for at most eight
-  places; *What's new* card.
-- **Files:** `Views/SettingsWindow.xaml`, `Views/MessageDialogWindow.xaml`, `Services/DialogService*.cs`,
-  `Presentation/Settings`, `Presentation/Dialogs`.
-- **Tests:** `DialogWindowTests` and settings tests follow; safe default button test over all confirmations.
-- **Screenshots and docs:** settings and dialog pictures; guides' settings chapters.
+- **Scope:** one dialog layout; teaching tips for at most eight places; *What's new* card. The settings with categories
+  and cards (6.6) were pulled ahead as **V5a** (below); what V5 still owes them is the move into the main window as a
+  page, which comes with V4's shell.
+- **Files:** `Views/MessageDialogWindow.xaml`, `Services/DialogService*.cs`, `Presentation/Dialogs`.
+- **Tests:** `DialogWindowTests` follow; safe default button test over all confirmations.
+- **Screenshots and docs:** dialog pictures.
 - **Exit criteria:** every destructive confirmation defaults to the safe button and names the domain; every setting
-  is found by search.
-- **Risks:** the Messages settings (salutations, Outlook) are large and specific.
+  is found by search (met by V5a for the settings window).
+- **Risks:** none left from the settings; the dialogs are many and small.
+
+#### V5a as built (settings as cards, ahead of V3 and V4)
+
+The owner asked to "substantially expand the program's settings, with clarity and the program's new style", so the
+settings part of V5 was designed and built on its own, before V3 and V4: [v5-settings.md](v5-settings.md) is the design
+(decisions D1–D20, new settings N1–N13, the owner's answers to its section 10) and its section 9 says, unit by unit, what
+was built. In short:
+
+- **The window** stays a modal dialog of the connection window (owner's answer 2), 960 × 680 DIP and resizable down to
+  760 × 560: the search box and eleven categories in three groups on the left (`CategoryList`, selected by id), the page
+  on the right (`SettingsPages`, a `TabControl` without a tab strip, a plain pane for UI Automation), the status line
+  above both, the footer with the unsaved count, *Save* and *Cancel*. The page skeleton follows 6.1: a header (area icon,
+  name as heading level 1, one sentence, the chapter of the guide `SETTINGS.md` / `USTAWIENIA.md` as text), then the
+  cards in a `ScrollViewer`, so V3's `PageHeader` can replace the header without anything else moving.
+- **New controls** that V3–V5 reuse: `SettingsCard`, `SettingsExpander`, `SettingsPages`; styles `Ad.SettingsCard`,
+  `Ad.SettingsRow`, `Ad.SettingsExpander`, `Ad.SettingsNav`, `Ad.SettingsPages`, `Ad.Switch`, `Ad.SettingsResult`; the
+  first use of `Motion.Highlight` (a search result's card, 2 s; an outline without motion).
+- **The model** is a catalog of every setting (`Settings/Catalog/`: categories, cards, kinds P/C/L/S/T, export groups)
+  that drives search, the *Custom* / *Not set* marks, the resets, the dirty-only Save, export and import, the palette
+  entries `settings.<id>`, and a reflection test that no persisted setting is outside it.
+- **Not done here and left where the note leaves it:** the settings as a page in the main window (V4); one dialog style
+  for the confirmations of the window (V5); the *Guide* as a link (question 12 of section 9: the guides are not shipped
+  and GitHub is not decided); remembering the window size (V4's persisted layout); a look at it on a screen – pilot
+  scenario I9 (PILOT.md 3.8), the README picture `45-settings.png` once CI has rendered and committed it.
 
 ### V6 – The large windows (L)
 
