@@ -55,6 +55,16 @@
     </Style>
 
     <!--
+      The category's chapter of the settings guide under the sentence (D4, unit 5): "Guide: docs/en/SETTINGS.md, chapter 3
+      “Lists and export”". Text, not a link: the guides are not shipped with the program, and opening them on GitHub is an
+      open question of the interface renewal (v-interface-renewal.md, section 9, question 12) - the readiness check names its
+      chapters the same way.
+    -->
+    <Style x:Key="PageGuide" TargetType="TextBlock" BasedOn="{StaticResource PageDescription}">
+      <Setter Property="FontSize" Value="{StaticResource Ad.FontSize.Caption}" />
+    </Style>
+
+    <!--
       The header of a page: the area icon at 28 px, then the name and the sentence. It stays above the cards, which scroll
       under it (D4): the page is a DockPanel with the header on top and the ScrollViewer of the cards filling the rest.
     -->
@@ -287,6 +297,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.general}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.general.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.general}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -391,6 +402,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.connections}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.connections.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.connections}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -442,6 +454,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.lists}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.lists.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.lists}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -512,6 +525,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.changes}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.changes.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.changes}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -544,6 +558,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.messages}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.messages.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.messages}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -1095,6 +1110,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.correspondence}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.correspondence.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.correspondence}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -1136,6 +1152,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.cards}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.cards.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.cards}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -1268,6 +1285,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.computers}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.computers.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.computers}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -1461,6 +1479,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.groupPolicy}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.groupPolicy.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.groupPolicy}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -1508,6 +1527,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.watchdog}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.watchdog.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.watchdog}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -1567,6 +1587,7 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Settings.Category.data}" />
                   <TextBlock Style="{StaticResource PageDescription}" Text="{l:Tr Settings.Category.data.Description}" />
+                  <TextBlock Style="{StaticResource PageGuide}"><Run Text="{l:Tr Settings.GuideHeading}" /><Run Text=" " /><Run Text="{l:Tr Settings.Doc.data}" /></TextBlock>
                 </StackPanel>
               </DockPanel>
               <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

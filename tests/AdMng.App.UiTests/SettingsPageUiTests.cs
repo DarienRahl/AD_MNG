@@ -111,6 +111,41 @@ public sealed class SettingsPageUiTests
         context.AssertHealthy();
     });
 
+    /// <summary>
+    /// D4, unit 5: the header of every page names the category's chapter of the settings guide under its sentence - in the
+    /// English UI docs/en/SETTINGS.md, numbered as the catalog says - as text in the secondary colour (no link: the guides are not
+    /// shipped with the program).
+    /// </summary>
+    [Fact]
+    public Task EveryPage_NamesItsChapterOfTheSettingsGuide_InItsHeader() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await CreateAsync();
+        var (window, settings) = await OpenAsync(context);
+        var guideStyle = (Style)window.FindResource("PageGuide");
+        foreach (var category in SettingsCatalog.Categories)
+        {
+            settings.SelectedCategoryId = category.Id;
+            await UiTestSupport.WaitForIdleAsync(rounds: 1);
+            var page = (TabItem)window.SettingsTabs.SelectedItem;
+            Assert.Equal(category.Id, page.Tag);
+            var guide = Assert.Single(UiWait.Descendants<TextBlock>((DependencyObject)page.Content), t => ReferenceEquals(t.Style, guideStyle));
+            Assert.True(guide.IsVisible, category.Id);
+            Assert.StartsWith($"Guide: docs/en/SETTINGS.md, chapter {category.Chapter} “", guide.Text, StringComparison.Ordinal);
+            Assert.EndsWith("”", guide.Text, StringComparison.Ordinal);
+
+            // Under the sentence of the page, above the cards (it stays with the header when the cards scroll).
+            var description = Assert.Single(UiWait.Descendants<TextBlock>((DependencyObject)page.Content),
+                t => ReferenceEquals(t.Style, window.FindResource("PageDescription")));
+            Assert.True(TopOf(description, window) < TopOf(guide, window), category.Id);
+            for (DependencyObject? parent = guide; parent is not null && !ReferenceEquals(parent, page.Content); parent = VisualTreeHelper.GetParent(parent))
+            {
+                Assert.False(parent is ScrollViewer, $"the guide line of {category.Id} scrolls with the cards");
+            }
+        }
+
+        context.AssertHealthy();
+    });
+
     [Fact]
     public Task CategoryList_NeedsNoScrolling_AtMinHeight() => WpfTestHost.RunAsync(async () =>
     {
