@@ -283,7 +283,10 @@ public sealed class SettingsPageUiTests
         Assert.True(named > 60, $"only {named} named controls");
         Assert.True(values > named, $"only {values} value controls");
 
-        // The editable box of the Outlook account comes after none of its buttons: it is the card's control, named by the title.
+        // The editable box of the Outlook account comes after none of its buttons: it is the card's control, named by the title
+        // (on the page of E-mail messages, which the walk over the categories left for the last one).
+        settings.SelectedCategoryId = SettingsCatalog.MessagesCategory;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(window.OutlookAccountBox.IsVisible);
         Assert.Equal("Outlook account", AutomationProperties.GetName(window.OutlookAccountBox));
         var outlookCard = Assert.IsAssignableFrom<ISettingsCard>(window.CardElement("messages.outlookAccount"));
@@ -503,9 +506,11 @@ public sealed class SettingsPageUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 1);
         Assert.Same(window.SearchResultsTab, window.SettingsTabs.SelectedItem);
 
-        // The category already selected: no selection change, yet the press ends the search and its page is shown.
+        // The category already selected: no selection change, yet the press ends the search and its page is shown. The press is
+        // the tunnelling PreviewMouseDown, as the mouse raises it: PreviewMouseLeftButtonDown is a direct event that each element
+        // on that route raises for itself, so raised on the item alone it would never reach the list's handler.
         var general = (ListBoxItem)window.CategoryList.ItemContainerGenerator.ContainerFromItem(window.CategoryList.SelectedItem);
-        general.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
+        general.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Equal(string.Empty, window.SettingsSearchBox.Text);
         Assert.Same(window.GeneralTab, window.SettingsTabs.SelectedItem);

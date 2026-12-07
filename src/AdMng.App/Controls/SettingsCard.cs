@@ -398,7 +398,8 @@ internal static class SettingsCards
 
     /// <summary>
     /// The control is named by the card's title, described by its description and carries <em>Custom</em> as its item status
-    /// (D11) - each only where the markup gave it nothing of its own (a button or a check box keeps the words on it).
+    /// (D11) - each only where the markup gave it nothing of its own (a button or a check box keeps the words on it). A card
+    /// or an expander without a description (or a status) gives an empty text: the automation properties take no null.
     /// </summary>
     public static void NameControl(FrameworkElement card, Control? control, DependencyProperty header, DependencyProperty description, DependencyProperty status)
     {
@@ -410,17 +411,17 @@ internal static class SettingsCards
         // A button or a check box with words of its own is named by them; a box, a list, a switch by the card.
         if (control is not ContentControl { Content: not null } && IsUnset(control, AutomationProperties.NameProperty))
         {
-            BindingOperations.SetBinding(control, AutomationProperties.NameProperty, new Binding { Path = new PropertyPath(header), Source = card, Mode = BindingMode.OneWay });
+            BindingOperations.SetBinding(control, AutomationProperties.NameProperty, new Binding { Path = new PropertyPath(header), Source = card, Mode = BindingMode.OneWay, TargetNullValue = string.Empty });
         }
 
         if (IsUnset(control, AutomationProperties.HelpTextProperty))
         {
-            BindingOperations.SetBinding(control, AutomationProperties.HelpTextProperty, new Binding { Path = new PropertyPath(description), Source = card, Mode = BindingMode.OneWay });
+            BindingOperations.SetBinding(control, AutomationProperties.HelpTextProperty, new Binding { Path = new PropertyPath(description), Source = card, Mode = BindingMode.OneWay, TargetNullValue = string.Empty });
         }
 
         if (IsUnset(control, AutomationProperties.ItemStatusProperty))
         {
-            BindingOperations.SetBinding(control, AutomationProperties.ItemStatusProperty, new Binding { Path = new PropertyPath(status), Source = card, Mode = BindingMode.OneWay });
+            BindingOperations.SetBinding(control, AutomationProperties.ItemStatusProperty, new Binding { Path = new PropertyPath(status), Source = card, Mode = BindingMode.OneWay, TargetNullValue = string.Empty });
         }
     }
 
