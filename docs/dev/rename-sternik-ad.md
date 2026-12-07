@@ -701,6 +701,29 @@ contains an old name (the whole-value form of G1's pattern, so a wrapped name is
 `ProductName` and `FileDescription` "Sternik AD" (RN-D6). Adds the rename paragraph to `NEXT.md` (3.2). *Check:* Core,
 Presentation, Remote tests on Linux; Windows CI: `AdMng.App.UiTests` (`ADMNG_UI_TESTS=1`, titles in `MainWindowTests`,
 `WatchdogViewTests`), the published `AdMng.exe --smoke-test` and the new metadata assertion; G9 prints nothing.
+*As built:* `Strings(.pl).resx` 85 keys × 2: the 83 with an old name (the inventory's 81 and two texts of the settings
+window built since – the Watchdog category line of `v5-settings.md` 4.10, `Settings.Category.watchdog.Description`, and
+`Settings.Card.messages.transport.Description`), `App.Title` and `Ui.AboutText` (the RN-D9 line at its end). Polish by
+reading: 19 *AD Managera* → *Sternika AD*, 2 *AD Managerze* → *w programie Sternik AD*, 1 *AD Managerowi* → *Sternikowi
+AD*, an undeclined *AD Manager* in an oblique case → *Sternika AD* or *w programie Sternik AD*, *z AD Managera* → *ze
+Sternika AD*; "Sternik Watchdog" outside the nominative gets its head noun (*usługi, w usłudze, przez usługę, z usługą
+Sternik Watchdog*). `Settings.WindowBackgroundHint` says "the program" / "programu" like `Settings.RestartNote` (D19 of
+the settings note: settings texts do not name the product). Code strings of 1.5 (the format exceptions with "a Sternik
+AD … file"), the user agent `SternikAD/1.0`; `Product` "Sternik AD" in `Directory.Build.props`, "Sternik Watchdog" in
+the csproj of `Watchdog.Service`, `.Keytab` and `.Core`, `AssemblyTitle` "Sternik AD" in the App's. The guard is
+`tests/AdMng.Presentation.Tests/Localization/ProductNameTests.cs` (G1's whole-value pattern except the RN-D9 line, the
+allowed forms of the new names per language – which rejects *Sterniku AD* and a declined "Sternik Watchdog" –, the two
+titles, the assemblies' attributes); `Texts_NameTheProductAsAdManager` became
+`WatchdogLocalizationTests.OpenInAdMng_NamesTheObject_NotTheProgram`, so RN-U11 renames four test names, not five.
+Also: `Watchdog.Service.Tests/Hosting/ProductNameTests.cs` (the three service projects, the two shared ones keep
+"Sternik AD"), `HostTests.The_program_file_names_the_product` (Windows), the remote task's description in
+`RemoteCommandsTests` and the remote script header in `RemoteComputerViewModelTests`; `SettingsCatalogTests` keeps the
+settings cards free of the product's name in any case. Exe metadata: the smoke step of `ci.yml` and the smoke step of
+`release.yml` fail unless `ProductName` and `FileDescription` are "Sternik AD". `NEXT.md`: the section *Nowa nazwa:
+Sternik AD* with the paragraph and the window bullet of 3.2 (also Task Manager and the file properties), and two more
+bullets – the *Pokaż obiekt* button and the user agent. G9 prints nothing; G4 finds in `Strings` only `Ui.AboutText`.
+Left for their units: the screenshot caption in `ScreenshotTestsPowerShell.cs` (RN-U3), comments and XAML comments
+(RN-U11), the README pair and guides that quote the old texts, e.g. *Pokaż w AD Manager* (RN-U6, RN-U7).
 
 **RN-U3 – PowerShell window.** `CommandStrings(.pl).resx` 2 × 2, the 20 guard and host messages, `$Host.Name`, raw UI
 title, help XML, thread names; the `POWERSHELL.md` pair: chapter 8 names both host names (RN-D15), chapter 11 quotes the
