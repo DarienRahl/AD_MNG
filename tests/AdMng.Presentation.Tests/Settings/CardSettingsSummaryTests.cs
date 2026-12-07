@@ -102,6 +102,7 @@ public sealed class CardSettingsSummaryTests
         {
             Assert.False(settings.CardSettings.IsConfirmed);
             Assert.Equal("Not confirmed – the next card walk starts with a check scan", settings.CardSettings.ConfirmationText);
+            Assert.Equal(Presentation.Feedback.StatusPillKind.Attention, settings.CardSettings.ConfirmationKind);
         }
 
         await h.Settings.UpdateAsync(s => s.CardAssignment.Confirm(), Ct);
@@ -110,6 +111,7 @@ public sealed class CardSettingsSummaryTests
             var cards = settings.CardSettings;
             Assert.True(cards.IsConfirmed);
             Assert.Equal("Confirmed with a check scan", cards.ConfirmationText);
+            Assert.Equal(Presentation.Feedback.StatusPillKind.Ok, cards.ConfirmationKind);
 
             // Another attribute in the picker: not confirmed (D14), back to the saved one: confirmed again.
             cards.Draft.Attribute = cards.Draft.AttributeChoices.Single(c => c.LdapName == "serialNumber");

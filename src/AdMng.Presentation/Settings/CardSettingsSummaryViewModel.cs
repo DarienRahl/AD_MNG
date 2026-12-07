@@ -78,8 +78,11 @@ public sealed partial class CardSettingsSummaryViewModel : ObservableObject
     /// with a check scan (<see cref="CardAssignmentSettings.NeedsCheck"/>).
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ConfirmationText))]
+    [NotifyPropertyChangedFor(nameof(ConfirmationText), nameof(ConfirmationKind))]
     public partial bool IsConfirmed { get; private set; }
+
+    /// <summary>The kind of the pill: Ok when confirmed, Attention when the next walk checks the reader first.</summary>
+    public Feedback.StatusPillKind ConfirmationKind => IsConfirmed ? Feedback.StatusPillKind.Ok : Feedback.StatusPillKind.Attention;
 
     /// <summary>The pill: <em>Confirmed with a check scan</em> or <em>Not confirmed – the next card walk starts with a check scan</em>.</summary>
     public string ConfirmationText => _localizer[IsConfirmed ? L.Settings.Cards.Confirmed : L.Settings.Cards.NotConfirmed];

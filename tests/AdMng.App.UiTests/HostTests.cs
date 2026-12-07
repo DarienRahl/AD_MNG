@@ -69,6 +69,7 @@ public sealed class HostTests
         Assert.Same(services.GetRequiredService<NotificationService>(), services.GetRequiredService<INotificationService>());
         Assert.Same(services.GetRequiredService<ThemeService>(), services.GetRequiredService<IThemeService>());
         Assert.IsType<AppPaths>(services.GetRequiredService<IAppPaths>());
+        Assert.IsType<FolderLauncher>(services.GetRequiredService<IFolderLauncher>());
         Assert.NotNull(services.GetRequiredService<IChangePlanner>());
         Assert.NotNull(services.GetRequiredService<IBatchExecutor>());
         Assert.NotNull(services.GetRequiredService<IRollbackPlanner>());
@@ -220,6 +221,7 @@ public sealed class HostTests
         typeof(Core.Computers.Remote.IHostAddressResolver),
         typeof(AppearanceService),
         typeof(IconStyleService),
+        typeof(IFolderLauncher),
         typeof(MotionService),
         typeof(ISysvolFileReader),
         typeof(WebView2Host),

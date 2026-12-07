@@ -141,6 +141,7 @@ public static class AppHost
         services.AddSingleton(uiDispatcher);
         services.AddSingleton<IUiDispatcher>(uiDispatcher);
         services.AddSingleton<IAppPaths>(new AppPaths(options.SettingsDirectory));
+        services.AddSingleton<IFolderLauncher, FolderLauncher>();
         services.AddSingleton<IAppShutdown, ApplicationShutdown>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());

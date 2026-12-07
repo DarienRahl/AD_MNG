@@ -129,6 +129,15 @@ public static class Glyphs
     /// <summary>A list or a number of rows (bullets).</summary>
     public const string List = "\uE8FD";
 
+    /// <summary>Sounds: the tones of the card windows (a speaker).</summary>
+    public const string Volume = "\uE767";
+
+    /// <summary>A file read into the program: <em>Import settings</em> (an arrow down to a tray).</summary>
+    public const string Download = "\uE896";
+
+    /// <summary>A person's photo: <em>Show photos</em> of the card owner lookup (a picture).</summary>
+    public const string Photo = "\uEB9F";
+
     /// <summary>
     /// The glyph of an area icon for the monochrome style and High Contrast (<see cref="AreaIconView.Glyph"/>), by the name of the
     /// icon (<c>Icon.{name}</c>): the categories of the settings and their search results.
