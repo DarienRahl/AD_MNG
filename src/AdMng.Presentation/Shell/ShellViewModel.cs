@@ -237,9 +237,21 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
     /// <summary>
     /// The row of quick filters above object lists (settings renewal N6): the toolbar toggle, View → Show filters and the
-    /// settings window write it, and every connection window follows, as the details pane does.
+    /// settings window write it, and every connection window follows, as the details pane does. Settable because the toolbar
+    /// toggle binds it two ways: a screen reader's Toggle flips the button without a click, so a command would never run;
+    /// setting the value it already has saves nothing.
     /// </summary>
-    public bool ShowFilterChips => Settings.Current.ShowFilterChips;
+    public bool ShowFilterChips
+    {
+        get => Settings.Current.ShowFilterChips;
+        set
+        {
+            if (value != Settings.Current.ShowFilterChips)
+            {
+                Settings.UpdateAsync(s => s.ShowFilterChips = value).Forget();
+            }
+        }
+    }
 
     // ---- Status bar ---------------------------------------------------------------------------------------
 
@@ -310,8 +322,27 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         }
 
         CheckPrivilegedIdentityAsync(session).Forget();
+
+        // The start read (N7) runs before the tab exists, like the tree's read above: a slow DC shows no empty tab without a
+        // working indicator, and a session that changed meanwhile adds no tab of the old one.
+        ListLocation? start;
+        string? notOpened;
+        try
+        {
+            (start, notOpened) = await StartLocationAsync(session).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (_connection?.Lifetime.IsCancellationRequested == true)
+        {
+            // The window started closing while the DC answered: nothing is left to show.
+            return;
+        }
+
+        if (!ReferenceEquals(session, _initializedFor))
+        {
+            return;
+        }
+
         var document = AddDocument();
-        var (start, notOpened) = await StartLocationAsync(session).ConfigureAwait(true);
         await document.NavigateAsync(start ?? ListLocation.ForContainer(session.Info.DefaultNamingContext, session.Info.DomainDnsName, ObjectIcon.Domain))
             .ConfigureAwait(true);
         if (notOpened is not null)
@@ -325,8 +356,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     /// <summary>
     /// The container the first tab shows after connecting (N7 of the settings renewal), when it is not the domain: the newest
     /// recent container under this session's naming context, or the chosen pinned container. A container outside the naming
-    /// context or one that no longer exists (one base read, the first tab's own) gives null and its DN: the domain is shown
-    /// and the tab says why. No recent container of this domain gives the domain without a word.
+    /// context or one that no longer exists (one base read of its own, before the tab's read) gives null and its DN: the
+    /// domain is shown and the tab says why. A read error that says nothing about the container (a slow or busy DC, a lost
+    /// connection) opens it all the same: the tab's own read then reports the problem in its status line. No recent container
+    /// of this domain gives the domain without a word.
     /// </summary>
     private async Task<(ListLocation? Location, string? NotOpened)> StartLocationAsync(IDirectorySession session)
     {
@@ -356,6 +389,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         catch (DirectoryException ex) when (ex.Kind == DirectoryErrorKind.NoSuchObject)
         {
             return (null, dn);
+        }
+        catch (DirectoryException)
+        {
+            // No answer about the container: never "not in this domain or no longer exists".
+            return (ListLocation.ForContainer(dn), null);
         }
     }
 

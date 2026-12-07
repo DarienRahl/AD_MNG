@@ -185,7 +185,8 @@ internal sealed class B2Harness
 
     /// <summary>The main window's view model over the same services (real engines, fake directory).</summary>
     /// <param name="locator">The connection's <em>Show in the tree</em> (docs/dev/phase3-card-lookup.md L9); none by default.</param>
-    public ShellViewModel CreateShell(IObjectLocator? locator = null) => new(
+    /// <param name="connection">The window's connection (its lifetime); none by default.</param>
+    public ShellViewModel CreateShell(IObjectLocator? locator = null, Presentation.Connections.ConnectionContext? connection = null) => new(
         Lists,
         new NavigationTreeViewModel(Sessions, Settings, Localizer, Dispatcher, Errors, Views, Changes),
         Activities,
@@ -197,6 +198,7 @@ internal sealed class B2Harness
         Notifications,
         new CsvCodec(),
         Regional,
+        connection: connection,
         locator: locator);
 
     /// <summary>

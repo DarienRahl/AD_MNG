@@ -1,7 +1,11 @@
+using AdMng.Core.Directory;
+using AdMng.Presentation.Connections;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Shell;
+using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Presentation.Tests.TestDoubles;
+using AdMng.Testing;
 using static AdMng.Presentation.Tests.TestDoubles.TestDirectory;
 
 namespace AdMng.Presentation.Tests.Shell;
@@ -95,6 +99,62 @@ public class StartLocationTests
         Assert.Equal(Domain, list.Location!.BaseDn);
         Assert.Equal(PageStatusKind.Attention, list.Status.Current.Kind);
         Assert.StartsWith("fabrikam.test/Sprzedaż could not be opened", list.Status.Current.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(DirectoryErrorKind.Timeout)]
+    [InlineData(DirectoryErrorKind.Busy)]
+    [InlineData(DirectoryErrorKind.ServerUnavailable)]
+    public async Task AReadErrorThatSaysNothingAboutThePlace_StillOpensIt_AndItsTabReadsItItself(DirectoryErrorKind error)
+    {
+        // A slow or busy DC (N3 exists for slow links) is no answer about the container: the window still gets its first tab,
+        // which shows the container and reports its own read as it does for the domain - never an empty window or an error
+        // dialog, and never "not in this domain or no longer exists".
+        var h = await B2Harness.CreateAsync();
+        await h.Settings.UpdateAsync(s =>
+        {
+            s.StartLocation = StartLocationChoice.Pinned;
+            s.StartPinnedDn = h.Company.ItOu;
+        }, TestContext.Current.CancellationToken);
+        h.Session.FailNext(FakeOperationKind.Get, h.Company.ItOu, error);
+        using var shell = h.CreateShell();
+
+        await shell.InitializeAsync();
+        var list = Assert.Single(shell.ListDocuments);
+        await list.CurrentLoad;
+
+        Assert.Same(list, shell.SelectedDocument);
+        Assert.Equal(h.Company.ItOu, list.Location!.BaseDn);
+        Assert.NotEmpty(list.Items);
+        Assert.NotEqual(PageStatusKind.Attention, list.Status.Current.Kind);
+        Assert.Empty(h.Dialogs.Errors);
+    }
+
+    [Fact]
+    public async Task TheWindowClosingDuringTheStartRead_EndsTheStartQuietly()
+    {
+        var h = await B2Harness.CreateAsync();
+        await h.Settings.UpdateAsync(s =>
+        {
+            s.StartLocation = StartLocationChoice.LastContainer;
+            s.RecentContainers = [h.Company.ItOu];
+        }, TestContext.Current.CancellationToken);
+        using var connection = new ConnectionContext(h.Sessions, new ConnectionRegistry(h.Dispatcher));
+        h.Session.BeforeOperation = operation =>
+        {
+            if (operation.Kind == FakeOperationKind.Get && operation.DistinguishedName == h.Company.ItOu)
+            {
+                // The main window starts closing while the DC answers: the read ends as a cancelled one.
+                connection.EndLifetime();
+                throw new OperationCanceledException(connection.Lifetime);
+            }
+        };
+        using var shell = h.CreateShell(connection: connection);
+
+        await shell.InitializeAsync();
+
+        Assert.Empty(shell.ListDocuments);
+        Assert.Empty(h.Dialogs.Errors);
     }
 
     private static async Task<ShellViewModel> StartAsync(Action<AppSettings> settings)
