@@ -55,7 +55,7 @@ reguły Watchdoga i historia kluczy z Watchdoga (P5). ESC12 jest poza zakresem p
   przegląd, a jego trzy węzły podrzędne – *Szablony certyfikatów*, *Przegląd bezpieczeństwa AD CS* i *Gotowość na silne
   mapowanie i NTAuth* – swoje dokumenty. Menu kontekstowe: *Otwórz*, a na węźle głównym także cztery polecenia z menu.
 - **Widok → Usługi kluczy publicznych w drzewie** pokazuje albo ukrywa węzeł (domyślnie jest widoczny; ustawienie jest
-  wspólne dla wszystkich okien).
+  wspólne dla wszystkich okien; to samo jest w *Ustawienia → Zasady grupy i certyfikaty*).
 - **Narzędzia → Usługi certyfikatów (AD CS)**: *Usługi kluczy publicznych…*, *Szablony certyfikatów…*, *Przegląd
   bezpieczeństwa AD CS…*, *Gotowość na silne mapowanie i NTAuth…*.
 - **Paleta poleceń** (Ctrl+K):
@@ -557,15 +557,17 @@ schemat nadaje składnię binarną.
 
 ## 9. Ustawienia
 
-*Narzędzia → Ustawienia → Ogólne*, sekcja **Certyfikaty**:
+*Narzędzia → Ustawienia → Zasady grupy i certyfikaty*, sekcja **Certyfikaty**
+([USTAWIENIA.md, rozdział 9](USTAWIENIA.md#9-zasady-grupy-i-certyfikaty)):
 
 - **Próg ostrzeżenia o wygasaniu certyfikatów (dni)** – domyślnie 30: certyfikaty LDAPS i KDC kontrolerów domeny,
   agentów odzyskiwania kluczy i opublikowane na kontach.
 - **Próg ostrzeżenia o wygasaniu certyfikatów urzędów (dni)** – domyślnie 180 (odnowienie urzędu trzeba zaplanować).
+- **Usługi kluczy publicznych w drzewie** – domyślnie włączone; to samo co *Widok → Usługi kluczy publicznych w drzewie*.
 
 Obie wartości: 1–3650 dni. Lista CRL ma stałą regułę: *wygasa*, gdy zostało mniej niż 20 % jej ważności, co najmniej
 jeden dzień. Progi działają w chwili pokazania: zmiana od razu przelicza stany w otwartych dokumentach, bez czytania
-katalogu. Ustawienia nie zawierają żadnych danych PKI – tylko te dwa progi i przełącznik węzła w drzewie (*Widok*).
+katalogu. Ustawienia nie zawierają żadnych danych PKI – tylko te dwa progi i przełącznik węzła w drzewie.
 
 ## 10. Prywatność i sieć
 

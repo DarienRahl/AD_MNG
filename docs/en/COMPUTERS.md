@@ -209,22 +209,25 @@ Test-WSMan -ComputerName pc01.contoso.test -Authentication Kerberos
 ```
 
 HTTPS (5986) requires a certificate on each computer and an HTTPS listener. You switch it on in *Settings → Computers*
-(*Use HTTPS*). Kerberos encrypts the traffic over HTTP as well.
+(*Use HTTPS for remote actions*). Kerberos encrypts the traffic over HTTP as well.
 
 ## 6. Settings (the "Computers" category)
 
-*Settings → Computers*:
+*Tools → Settings → Computers* – expandable cards (the whole category: [SETTINGS.md, chapter
+8](SETTINGS.md#8-computers)):
 
-- **WinRM:** time limit (5–300 s), HTTPS instead of HTTP, own port (empty: 5985 or 5986) and refreshing the policy of
-  logged-on users (off by default until the pilot).
-- **Restart:** the default delay and the default message (empty: the text built into the interface language).
+- **Remote actions (WinRM, Kerberos):** time limit (5–300 s, 30 by default), own port (empty: 5985 or 5986), HTTPS
+  instead of HTTP and refreshing the policy of logged-on users (off by default until the pilot).
+- **Restart:** the default delay (0–1440 min, 10 by default) and the default message (empty: the text built into the
+  interface language).
 - **Own end-of-support dates:** build, release class and date. They take precedence over the catalog. This is also where
-  you set the warning horizon (days ahead).
+  you set the warning horizon – *Warn about the end of support (days ahead)*, 90 by default, also in the review window.
 - **Expected containers** of workstations and servers: one container per line (with its subtree), `{domain}` stands for the
   connection's domain, e.g. `OU=Stacje robocze,{domain}`. An empty field switches off the check for that type.
 
 The settings contain no computer names or results. The report parameters, the selected reports and the scope of the last
-review are remembered by the review window itself.
+review are remembered by the review window itself – the card *Reports of the computer review* has the button *Open
+computer review*.
 
 ## 7. Limitations and pilot
 

@@ -207,22 +207,24 @@ Test-WSMan -ComputerName pc01.contoso.test -Authentication Kerberos
 ```
 
 HTTPS (5986) wymaga certyfikatu na każdym komputerze i odbiornika HTTPS. Włącza się je w *Ustawienia → Komputery*
-(*Używaj HTTPS*). Kerberos szyfruje ruch także po HTTP.
+(*Używaj HTTPS do zdalnych akcji*). Kerberos szyfruje ruch także po HTTP.
 
 ## 6. Ustawienia (kategoria „Komputery”)
 
-*Ustawienia → Komputery*:
+*Narzędzia → Ustawienia → Komputery* – rozwijane karty (cała kategoria: [USTAWIENIA.md, rozdział
+8](USTAWIENIA.md#8-komputery)):
 
-- **WinRM:** limit czasu (5–300 s), HTTPS zamiast HTTP, własny port (puste: 5985 albo 5986) i odświeżanie zasad
-  zalogowanych użytkowników (domyślnie wyłączone do czasu pilotażu).
-- **Ponowne uruchomienie:** domyślne opóźnienie i domyślny komunikat (puste: tekst wbudowany w języku interfejsu).
+- **Zdalne akcje (WinRM, Kerberos):** limit czasu (5–300 s, domyślnie 30), własny port (puste: 5985 albo 5986), HTTPS
+  zamiast HTTP i odświeżanie zasad zalogowanych użytkowników (domyślnie wyłączone do czasu pilotażu).
+- **Ponowne uruchomienie:** domyślne opóźnienie (0–1440 min, domyślnie 10) i domyślny komunikat (puste: tekst wbudowany
+  w języku interfejsu).
 - **Własne daty końca wsparcia:** kompilacja, klasa wydania i data. Mają pierwszeństwo przed katalogiem. Tu też ustawia się
-  horyzont ostrzeżenia (dni naprzód).
+  horyzont ostrzeżenia – *Ostrzegaj przed końcem wsparcia (dni naprzód)*, domyślnie 90, także w oknie przeglądu.
 - **Oczekiwane kontenery** stacji roboczych i serwerów: jeden kontener w wierszu (razem z poddrzewem), `{domain}` oznacza
   domenę połączenia, np. `OU=Stacje robocze,{domain}`. Puste pole wyłącza sprawdzanie danego typu.
 
 Ustawienia nie zawierają nazw komputerów ani wyników. Parametry raportów, wybrane raporty i zakres ostatniego przeglądu
-zapamiętuje samo okno przeglądu.
+zapamiętuje samo okno przeglądu – karta *Raporty przeglądu komputerów* ma przycisk *Otwórz przegląd komputerów*.
 
 ## 7. Ograniczenia i pilotaż
 

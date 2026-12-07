@@ -308,6 +308,16 @@ number, a scan, a name or a photo. *Assign cards* works with the settings it ope
 *Apply*, check scan and offers; a second card window's *Apply* does not change the cards of the first. *Find card owner*
 reads them anew for every card (chapter 11).
 
+The same card settings are also in the program's settings window: **Tools → Settings → Cards** ([SETTINGS.md, chapter
+7](SETTINGS.md#7-cards)). There you choose the **card attribute** and **Also look in** – from the same lists, from the
+schema of the window's domain (without a connection the lists are disabled) – and the switches **Show photos** and
+**Sounds**. The page shows the chosen attribute's syntax and the domain whose schema it read, what the reader sends, how
+the number is stored and whether a check scan confirmed the format. The **reader format** is changed only where the
+reader is: here (*Settings…*) or ⚙ in the card owner lookup. Another attribute chosen in the settings window – also one
+restored to its default or imported from a settings file – works like a change of the attribute here: the next walk
+starts with a check scan. Changes in the settings window apply when you click *Save*; an open *Assign cards* keeps
+working with the settings it opened with.
+
 ## 6. Keep the card stack away from the reader
 
 The TWN4 reads a card through several centimetres. Keep the stack of cards away from the reader, hold one card at a time
@@ -558,8 +568,9 @@ the window's memory: it is never saved, logged or exported, and it is gone when 
 ### Settings
 
 ⚙ (Alt+O) opens the **Card settings** pane of *Assign cards* over the window (chapter 5) – the two windows share one set
-of card settings. While the pane is open the window takes no card (*Paused – close the settings to scan*). Its section
-**Find card owner** – *The card attribute above is always searched; add up to two more*:
+of card settings, which *Tools → Settings → Cards* shows too (chapter 5). While the pane is open the window takes no
+card (*Paused – close the settings to scan*). Its section **Find card owner** – *The card attribute above is always
+searched; add up to two more*:
 
 - **Also look in** – two pickers, each *None* or an attribute. They list what the card attribute lists (chapter 5) and
   also attributes that only `inetOrgPerson` or contacts have and read-only attributes – the lookup never writes them –

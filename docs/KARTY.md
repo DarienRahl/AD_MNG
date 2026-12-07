@@ -322,6 +322,16 @@ nazwiska ani zdjęcia. *Przypisz karty* pracuje na ustawieniach, z którymi zost
 *Zastosuj*, sprawdzeniem czytnika i propozycjami; *Zastosuj* w drugim oknie z kartami nie zmienia kart pierwszego.
 *Znajdź właściciela karty* odczytuje je od nowa przy każdej karcie (rozdział 11).
 
+Te same ustawienia kart są też w oknie ustawień programu: **Narzędzia → Ustawienia → Karty** ([USTAWIENIA.md, rozdział
+7](USTAWIENIA.md#7-karty)). Tam wybiera się **atrybut karty** i **Szukaj także w** – z tych samych list, ze schematu
+domeny okna (bez połączenia listy są nieaktywne) – oraz przełączniki **Pokazuj zdjęcia** i **Dźwięki**. Strona pokazuje
+składnię wybranego atrybutu i domenę, której schemat odczytała, co wysyła czytnik, jak numer jest zapisywany i czy
+format potwierdził skan kontrolny. **Format czytnika** zmienia się tylko tam, gdzie jest czytnik: tutaj (*Ustawienia…*)
+albo ⚙ w wyszukiwaniu właściciela karty. Inny atrybut wybrany w oknie ustawień – także przywrócony do domyślnego albo
+zaimportowany z pliku ustawień – działa jak zmiana atrybutu tutaj: następne przejście zaczyna się od sprawdzenia
+czytnika. Zmiany z okna ustawień obowiązują po kliknięciu *Zapisz*; otwarte *Przypisz karty* pracuje dalej na
+ustawieniach, z którymi zostało otwarte.
+
 ## 6. Stos kart z dala od czytnika
 
 TWN4 czyta kartę przez kilka centymetrów. Trzymaj stos kart z dala od czytnika, przykładaj jedną kartę naraz i zabierz ją,
@@ -584,9 +594,9 @@ rejestrowana w dzienniku ani eksportowana i znika po zamknięciu okna.
 ### Ustawienia
 
 ⚙ (Alt+O) otwiera nad oknem panel **Ustawienia kart** z *Przypisz karty* (rozdział 5) – oba okna mają jeden wspólny
-zestaw ustawień kart. Gdy panel jest otwarty, okno nie przyjmuje kart (*Wstrzymano – zamknij ustawienia, aby
-skanować*). Jego sekcja **Wyszukiwanie właściciela karty** – *Atrybut karty powyżej jest przeszukiwany zawsze; można
-dodać jeszcze dwa*:
+zestaw ustawień kart, który pokazuje też *Narzędzia → Ustawienia → Karty* (rozdział 5). Gdy panel jest otwarty, okno nie
+przyjmuje kart (*Wstrzymano – zamknij ustawienia, aby skanować*). Jego sekcja **Wyszukiwanie właściciela karty** –
+*Atrybut karty powyżej jest przeszukiwany zawsze; można dodać jeszcze dwa*:
 
 - **Szukaj także w** – dwie listy, każda z *Brak* albo atrybutem. Zawierają to, co lista atrybutu karty (rozdział 5), a
   także atrybuty, które mają tylko `inetOrgPerson` albo kontakty, i atrybuty tylko do odczytu – wyszukiwanie nigdy ich

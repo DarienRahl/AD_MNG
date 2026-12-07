@@ -88,7 +88,7 @@ Outlooka uruchomionego przez Ciebie AD Manager nie zamyka.
 
 | Przycisk | Co robi |
 |---|---|
-| *Wczytaj CSV z Pobranych* | najnowszy plik pasujący do wzorca `*kontakty*.csv` w folderze *Pobrane* (także przekierowanym, np. do OneDrive; obejmuje pliki `prawo-pl_kontakty_*.csv`) |
+| *Wczytaj CSV z Pobranych* | najnowszy plik pasujący do wzorca `*kontakty*.csv` (zmienia się go w *Ustawienia → Korespondencja (Outlook)* → *Plik z Pobranych*) w folderze *Pobrane* (także przekierowanym, np. do OneDrive; obejmuje pliki `prawo-pl_kontakty_*.csv`) |
 | *Z pliku (CSV, Excel, Word…)* | jeden lub wiele plików: CSV, TSV, TXT, XLSX/XLSM/XLTX, DOCX/DOTX/DOCM, ODT/ODS, RTF, HTM/HTML (do 50 MB każdy) |
 | *Wklej ze schowka* | tabela skopiowana z Excela albo dowolny tekst z adresami (z Worda, wiadomości, strony); rozpoznaje zapis „Jan Kowalski &lt;jan@x.pl&gt;” i kolumny *Nazwa* + *E-mail* |
 | *Dodaj ręcznie…* | okno do wpisania lub wklejenia adresów (każdy tekst – adresy są z niego wyłuskiwane) |
@@ -201,9 +201,10 @@ wysyłki (np. zaproszenie z pliku) nie pomija pytania o skrzynkę – i odwrotni
 (grupowanie) zapisuje się wpis dla każdej skrzynki z listy, a przy wysyłce w UDW – dla każdego wiersza z jego własną
 skrzynką.
 
-*Dziennik „już wysłane”…* pokazuje liczbę wpisów, najstarszy i najnowszy wpis oraz okres przechowywania (365 dni) i
-pozwala usunąć wpisy starsze niż ten okres albo wyczyścić cały dziennik. Dziennik **nie zna adresów** – trzyma tylko ich
-skróty (rozdział 11), więc nie da się z niego odczytać, do kogo wysłano; służą do tego *Elementy wysłane* Outlooka i raport
+*Dziennik „już wysłane”…* pokazuje liczbę wpisów, najstarszy i najnowszy wpis oraz okres przechowywania (domyślnie 365
+dni; zmienia się go w *Ustawienia → Korespondencja (Outlook)*, obowiązuje od następnego wczytania dziennika) i pozwala
+usunąć wpisy starsze niż ten okres albo wyczyścić cały dziennik. Dziennik **nie zna adresów** – trzyma tylko ich skróty
+(rozdział 11), więc nie da się z niego odczytać, do kogo wysłano; służą do tego *Elementy wysłane* Outlooka i raport
 wysyłki. Dziennik jest wspólny dla wszystkich okien AD Managera tego użytkownika Windows i należy do niego: po
 przeniesieniu profilu na inny komputer albo zalogowaniu innym kontem klucza nie da się odczytać – okno zakłada nowy
 dziennik, a poprzedni zachowuje jako `journal-<data>.old` i mówi o tym. Kopia podlega temu samemu okresowi
@@ -423,9 +424,10 @@ każdej wiadomości, sposób wysyłki, temat, podpis, załączniki, dostarczenie
 | *Zapisz raport…* | raport tekstowy (data, temat, wynik każdego odbiorcy) we wskazanym pliku |
 | *Dziennik „już wysłane”…* | jak na zakładce *Odbiorcy* |
 
-**Potwierdzenie** wymienia liczbę wiadomości, nadawcę, *w imieniu*, DW i UDW, sposób wysyłki, załączniki, pominiętych i błędne
-adresy oraz porę dostarczenia, ostrzega przy odstępie poniżej 2 s i ponad 50 wiadomościach i przypomina, że wysyłki nie
-da się cofnąć. Powyżej 20 wiadomości trzeba wpisać ich liczbę.
+**Potwierdzenie** wymienia liczbę wiadomości, nadawcę, *w imieniu*, DW i UDW, sposób wysyłki, załączniki, pominiętych i
+błędne adresy oraz porę dostarczenia, ostrzega przy odstępie poniżej 2 s i ponad 50 wiadomościach i przypomina, że
+wysyłki nie da się cofnąć. Powyżej 20 wiadomości trzeba wpisać ich liczbę (próg zmienia się w *Ustawienia →
+Korespondencja (Outlook)*).
 
 **W trakcie** wiersz stanu pokazuje postęp i czas do końca (*Wysyłam wiadomości: 12 z 95 · zostało ok. 4 min…*), a
 przycisk, którym zaczęto (*Wyślij*, *Utwórz wersje robocze*, *Test do siebie* albo *Ponów nieudane*), jest *Anuluj* –
@@ -641,12 +643,14 @@ Twój własny adres z pola *Do* nie jest liczony.
 
 Wiadomości do użytkowników z szablonów (*Wyślij wiadomość…*, U1) mają trzeci sposób wysyłki: *Ustawienia → Wiadomości
 e-mail → Sposób wysyłki → Przez Outlooka* (obok *Bezpośrednio przez SMTP* i *Przez AdMng Watchdog*; *Automatycznie* nadal
-wybiera Watchdoga albo SMTP, nigdy Outlooka). Sekcja *Outlook* ustawień:
+wybiera Watchdoga albo SMTP, nigdy Outlooka). Po wybraniu *Przez Outlooka* w tej samej rozwijanej karcie są jeszcze:
 
-- **Wysyłaj z konta** – adres SMTP konta z profilu Outlooka (puste – konto domyślne); *Pobierz konta z Outlooka*
+- **Konto Outlooka** – adres SMTP konta z profilu Outlooka (puste – konto domyślne); *Pobierz konta z Outlooka*
   podpowiada konta profilu.
-- **Wysyłaj w imieniu adresu nadawcy podanego wyżej** – adres nadawcy z ustawień trafia do pola *W imieniu* (konto
-  potrzebuje uprawnienia *Wyślij w imieniu* do tej skrzynki).
+- **W imieniu nadawcy** (*Wysyłaj w imieniu adresu nadawcy podanego wyżej*) – adres nadawcy z ustawień trafia do pola
+  *W imieniu* (konto potrzebuje uprawnienia *Wyślij w imieniu* do tej skrzynki).
+
+Wszystkie ustawienia wiadomości do użytkowników opisuje [USTAWIENIA.md, rozdział 5](USTAWIENIA.md#5-wiadomości-e-mail).
 
 Szablony, stopka, ograniczenia U1 (bez załączników, lista dozwolonych domen łączy), podgląd, test, raport i „Ponów
 nieudane” działają bez zmian; okno wysyłki pokazuje *Wysyłka przez Outlooka: …* z kontem. Obowiązują wymagania z
@@ -657,7 +661,7 @@ Outlooka* albo opis błędu z rozdziału 13.
 
 | Co | Gdzie | Zawartość |
 |---|---|---|
-| ustawienia okna | `%APPDATA%\AdMng\settings.json`, sekcja `correspondence` | temat, zwrot, konto, *w imieniu*, nazwa podpisu, odstęp, sposób wysyłki, potwierdzenie przeczytania, pomijanie wysłanych, grupowanie, głosowanie, godzina dostarczenia, szerokość podglądu, wzorzec pliku z *Pobranych* (`downloadsPattern`), próg potwierdzenia (`confirmationThreshold`, 20), okres przechowywania dziennika (`journalRetentionDays`, 365 dni); definicje pól z AD i pól skrzynek (nazwa + wyrażenie); opcje *Skrzynek* (rodzaj, filtr LDAP, źródło imienia i nazwiska, atrybut, miejsce osób jako DN przenośny `{domain}`) |
+| ustawienia okna | `%APPDATA%\AdMng\settings.json`, sekcja `correspondence`; wzorzec pliku, próg i okres przechowywania zmienia się w *Ustawienia → Korespondencja (Outlook)* ([USTAWIENIA.md, rozdział 6](USTAWIENIA.md#6-korespondencja-outlook)), resztę – w oknie Korespondencji | temat, zwrot, konto, *w imieniu*, nazwa podpisu, odstęp, sposób wysyłki, potwierdzenie przeczytania, pomijanie wysłanych, grupowanie, głosowanie, godzina dostarczenia, szerokość podglądu, wzorzec pliku z *Pobranych* (`downloadsPattern`), próg potwierdzenia (`confirmationThreshold`, 20), okres przechowywania dziennika (`journalRetentionDays`, 365 dni); definicje pól z AD i pól skrzynek (nazwa + wyrażenie); opcje *Skrzynek* (rodzaj, filtr LDAP, źródło imienia i nazwiska, atrybut, miejsce osób jako DN przenośny `{domain}`) |
 | szablony i ostatni szkic | `settings.json` i obrazki w `%APPDATA%\AdMng\message-images` (wspólne z szablonami U1) | treść operatora: temat, treść z polami, obrazki, pola własne (pola daty z datą i formatem), element listy, czcionka, rozmiar i interlinia, opcje |
 | dziennik „już wysłane” | `%APPDATA%\AdMng\correspondence\journal.txt` | jeden wiersz na wysłany adres: **skrót adresu** (HMAC-SHA-256 z kluczem, pierwsze 16 bajtów; dla wierszy z *Skrzynek* – skrót adresu właściciela razem z adresem skrzynki, a gdy skrzynka nie ma adresu, z jej DN), czas wysyłki, temat tak, jak go wpisano (bez wypełnionych pól) |
 | klucz dziennika | `…\correspondence\journal.key` | 32 losowe bajty zaszyfrowane DPAPI dla bieżącego użytkownika Windows |

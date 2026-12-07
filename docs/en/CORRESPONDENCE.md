@@ -89,7 +89,7 @@ An Outlook that AD Manager had to start runs without a window until AD Manager i
 
 | Button | What it does |
 |---|---|
-| *Load CSV from Downloads* | the newest file matching the pattern `*kontakty*.csv` in the *Downloads* folder (also a redirected one, e.g. to OneDrive; includes the files `prawo-pl_kontakty_*.csv`) |
+| *Load CSV from Downloads* | the newest file matching the pattern `*kontakty*.csv` (changed in *Settings → Correspondence (Outlook)* → *File from Downloads*) in the *Downloads* folder (also a redirected one, e.g. to OneDrive; includes the files `prawo-pl_kontakty_*.csv`) |
 | *From a file (CSV, Excel, Word…)* | one or many files: CSV, TSV, TXT, XLSX/XLSM/XLTX, DOCX/DOTX/DOCM, ODT/ODS, RTF, HTM/HTML (up to 50 MB each) |
 | *Paste from the clipboard* | a table copied from Excel or any text with addresses (from Word, a message, a web page); recognizes the notation "Jan Kowalski &lt;jan@x.pl&gt;" and the columns *Nazwa* + *E-mail* |
 | *Add manually…* | a window to type or paste addresses (any text – the addresses are extracted from it) |
@@ -205,7 +205,8 @@ message per owner (grouping) an entry is written for every mailbox on the list, 
 with its own mailbox.
 
 *Journal of sent addresses…* shows the number of entries, the oldest and the newest entry and the retention period (365
-days) and lets you delete entries older than this period or clear the whole journal. The journal **does not know the
+days by default; it is changed in *Settings → Correspondence (Outlook)* and applies from the next load of the journal)
+and lets you delete entries older than this period or clear the whole journal. The journal **does not know the
 addresses** – it keeps only their hashes (chapter 11), so it cannot be read to see whom something was sent to; for that
 use Outlook's *Sent Items* and the sending report. The journal is shared by all AD Manager windows of this Windows user
 and belongs to them: after moving the profile to another computer or signing in with another account the key cannot be
@@ -437,7 +438,8 @@ time.
 
 **The confirmation** lists the number of messages, the sender, *on behalf of*, CC and BCC, how to send, attachments,
 skipped and invalid addresses and the delivery time, warns about a pause below 2 s and over 50 messages, and reminds you
-that sending cannot be undone. Above 20 messages you must type their number.
+that sending cannot be undone. Above 20 messages you must type their number (the threshold is changed in *Settings →
+Correspondence (Outlook)*).
 
 **During sending** the status line shows the progress and the time to the end (*Sending messages: 12 of 95 · about 4 min
 left…*), and the button that started it (*Send*, *Create drafts*, *Test to myself* or *Retry failed*) is *Cancel* - as
@@ -656,12 +658,14 @@ mailbox are searched. Whoever replied with a plain message instead of clicking t
 
 Messages to users from templates (*Send message…*, U1) have a third way of sending: *Settings → E-mail messages → How
 messages are sent → Through Outlook* (next to *Directly via SMTP* and *Through AdMng Watchdog*; *Automatic* still picks
-Watchdog or SMTP, never Outlook). The *Outlook* section of the settings:
+Watchdog or SMTP, never Outlook). With *Through Outlook* chosen, the same expandable card also holds:
 
-- **Send from the account** – the SMTP address of an account from the Outlook profile (empty – the default account);
-  *Get the accounts from Outlook* suggests the accounts of the profile.
-- **Send on behalf of the sender address above** – the sender address from the settings goes into the *On behalf of*
-  field (the account needs the *Send on behalf* permission to that mailbox).
+- **Outlook account** – the SMTP address of an account from the Outlook profile (empty – the default account); *Get the
+  accounts from Outlook* suggests the accounts of the profile.
+- **On behalf of the sender** (*Send on behalf of the sender address above*) – the sender address from the settings goes
+  into the *On behalf of* field (the account needs the *Send on behalf* permission to that mailbox).
+
+All the settings of messages to users are described in [SETTINGS.md, chapter 5](SETTINGS.md#5-e-mail-messages).
 
 Templates, the footer, the U1 limitations (no attachments, the allowed-domains list of links), preview, test, report and
 "Retry failed" work unchanged; the sending window shows *Sending through Outlook: …* with the account. The requirements
@@ -672,7 +676,7 @@ from chapter 1 apply (classic Outlook, the same privilege level, Outlook's prote
 
 | What | Where | Content |
 |---|---|---|
-| window settings | `%APPDATA%\AdMng\settings.json`, section `correspondence` | subject, salutation, account, *on behalf of*, signature name, pause, how to send, read receipt, skipping sent, grouping, voting, delivery hour, preview width, the pattern of the file from *Downloads* (`downloadsPattern`), the confirmation threshold (`confirmationThreshold`, 20), the journal retention period (`journalRetentionDays`, 365 days); definitions of AD fields and mailbox fields (name + expression); the options of *Mailboxes* (type, LDAP filter, source of the name, attribute, the place of people as a portable DN `{domain}`) |
+| window settings | `%APPDATA%\AdMng\settings.json`, section `correspondence`; the file pattern, the threshold and the retention period are changed in *Settings → Correspondence (Outlook)* ([SETTINGS.md, chapter 6](SETTINGS.md#6-correspondence-outlook)), the rest in the Correspondence window | subject, salutation, account, *on behalf of*, signature name, pause, how to send, read receipt, skipping sent, grouping, voting, delivery hour, preview width, the pattern of the file from *Downloads* (`downloadsPattern`), the confirmation threshold (`confirmationThreshold`, 20), the journal retention period (`journalRetentionDays`, 365 days); definitions of AD fields and mailbox fields (name + expression); the options of *Mailboxes* (type, LDAP filter, source of the name, attribute, the place of people as a portable DN `{domain}`) |
 | templates and the last draft | `settings.json` and images in `%APPDATA%\AdMng\message-images` (shared with the U1 templates) | operator content: subject, body with fields, images, custom fields (date fields with the date and format), list item, font, size and line spacing, options |
 | the "already sent" journal | `%APPDATA%\AdMng\correspondence\journal.txt` | one row per sent address: the **address hash** (HMAC-SHA-256 with a key, the first 16 bytes; for rows from *Mailboxes* – the hash of the owner's address together with the mailbox address, and when the mailbox has no address, with its DN), the send time, the subject as typed (without the fields filled in) |
 | the journal key | `…\correspondence\journal.key` | 32 random bytes encrypted with DPAPI for the current Windows user |

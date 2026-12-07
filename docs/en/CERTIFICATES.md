@@ -57,7 +57,7 @@ outside the scope of the program.
   and NTAuth readiness* – open their documents. Context menu: *Open*, and on the root node also the four commands of the
   menu.
 - **View → Public Key Services in the tree** shows or hides the node (shown by default; the setting is shared by all
-  windows).
+  windows; the same is in *Settings → Group Policy and certificates*).
 - **Tools → Certificate Services (AD CS)**: *Public Key Services…*, *Certificate templates…*, *AD CS security review…*,
   *Strong mapping and NTAuth readiness…*.
 - **Command palette** (Ctrl+K):
@@ -554,15 +554,17 @@ that the schema gives a binary syntax.
 
 ## 9. Settings
 
-*Tools → Settings → General*, the **Certificates** section:
+*Tools → Settings → Group Policy and certificates*, the **Certificates** section
+([SETTINGS.md, chapter 9](SETTINGS.md#9-group-policy-and-certificates)):
 
 - **Certificate expiry warning (days)** – 30 by default: the LDAPS and KDC certificates of the domain controllers, the
   key recovery agent certificates and the certificates published on accounts.
 - **CA certificate expiry warning (days)** – 180 by default (renewing a CA has to be planned).
+- **Public Key Services in the tree** – on by default; the same as *View → Public Key Services in the tree*.
 
 Both values: 1–3650 days. A CRL has a fixed rule: it is *expiring* when less than 20 % of its validity, at least one
 day, is left. The thresholds apply when shown: a change re-evaluates the states in the open documents at once, without
-reading the directory. The settings contain no PKI data – only these two thresholds and the tree node toggle (*View*).
+reading the directory. The settings contain no PKI data – only these two thresholds and the tree node toggle.
 
 ## 10. Privacy and network
 

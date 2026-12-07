@@ -34,7 +34,7 @@ and 6 as well as *K2 as built* (15), *K3 as built* (17), K5 (18), K4 (19), K6 (2
 | Place | What it gives |
 |---|---|
 | Tree, under the domain | the nodes **Group Policy Objects** (all GPOs of the domain, alphabetically), **WMI Filters** and **Sites** (with the sites as nodes) – always at the top, before the domain containers |
-| *View → Group Policy in the tree* | hides and shows these nodes (the setting is remembered) |
+| *View → Group Policy in the tree* | hides and shows these nodes (the setting is remembered; the same is in *Settings → Group Policy and certificates*) |
 | *Action → Group Policy* | *Group Policy* of the current container, *Create a GPO in this domain, and Link it here…*, *Link an Existing GPO…*, *Block Inheritance*, *Group Policy Objects*, *WMI Filters* |
 | Context menu of a domain and OU in the tree | the same commands for the clicked container (site: without blocking inheritance) |
 | Context menu of a GPO in the tree | *Open*, *GPO Status*, *Back Up…*, *Copy…*, *Rename*, *Delete…* (unavailable for the two default GPOs), *Compare with…*, *History in the Watchdog* |
@@ -116,7 +116,8 @@ over WinRM, [COMPUTERS.md](COMPUTERS.md)) with WQL queries.
 | Align versions, repair folder permissions | `versionNumber` and `GPT.INI`; permissions of the SYSVOL folder | – |
 
 **Deleting a GPO** requires retyping the GPO name; the message names the domain. First the window offers a backup
-(*Create a backup before deleting* – on by default, the choice is remembered). When the folder could not be deleted, the
+(*Create a backup before deleting* – on by default, the choice is remembered; *Back up before deleting* in *Settings →
+Group Policy and certificates* changes it too). When the folder could not be deleted, the
 status line of the GPO tab offers *Delete the remaining folder* (it refuses when the GPO exists again). *Undo* after deleting a GPO or a WMI
 filter does not restore the links or filters that pointed to the deleted object.
 
@@ -170,7 +171,8 @@ packages through *Import Settings*). Compatibility in both directions will be co
 controller – the backup window says so explicitly.
 
 - **Backup** – writes only to a folder chosen by the operator (local or UNC; *Browse…*, the folder is remembered), with
-  a comment. Progress and result are visible in the activity center; the window shows the `Backup-GPO` equivalent. The
+  a comment (the proposed comment is set by *Backup comment* in *Settings → Group Policy and certificates*, `{0}` is the
+  date). Progress and result are visible in the activity center; the window shows the `Backup-GPO` equivalent. The
   directory is not changed, and a failed backup deletes whatever it managed to write.
 - **Restore from Backup** – a list of backups in the folder (name, domain, time, comment); an existing GPO gets the
   files, name, status, extension names, WMI filter (if it exists) and explicit permissions from the backup, versions
@@ -799,17 +801,17 @@ exporting to CSV or HTML – where the operator points (chapter 14).
 
 Nothing from the directory or SYSVOL (rule 1): GPOs, links, settings, ADMX templates and differences are only in memory
 while they are visible. Only the following are remembered: the visibility of GPO nodes in the tree, the last backup
-folder, the backup comment template and the choice *Create a backup before deleting*. Files are created only where the
-operator points: GPO backups, the copy of the central store before an update, the export of the comparison and the model
-(chapter 9) to CSV, the HTML report of GPO settings, the export of diagnostics (chapter 11), of settings search results
-and of cleanup proposals (chapter 12) to CSV or HTML. The diagnostics results are only in the tab's memory, and the read
-of the settings of all GPOs, the search results and the cleanup proposals only in the memory of the connection window
-(without a search history).
-Security settings (chapter 10) are only in the tab's memory until written to SYSVOL. Vendor template packages (vendor
-files, not directory data) are kept in memory; only MSI and EXE installers and CAB archives are copied to the profile's
-temporary folder (installers are also unpacked there, CAB – in memory), deleted right after loading. The audit log
-contains, for SYSVOL changes, the paths of files in the GPO folder or the central store, sizes and SHA-256 sums – not
-the content of the files.
+folder, the backup comment template and the choice *Create a backup before deleting* (three of them are set in *Settings
+→ Group Policy and certificates*, [SETTINGS.md, chapter 9](SETTINGS.md#9-group-policy-and-certificates)). Files are
+created only where the operator points: GPO backups, the copy of the central store before an update, the export of the
+comparison and the model (chapter 9) to CSV, the HTML report of GPO settings, the export of diagnostics (chapter 11), of
+settings search results and of cleanup proposals (chapter 12) to CSV or HTML. The diagnostics results are only in the
+tab's memory, and the read of the settings of all GPOs, the search results and the cleanup proposals only in the memory
+of the connection window (without a search history). Security settings (chapter 10) are only in the tab's memory until
+written to SYSVOL. Vendor template packages (vendor files, not directory data) are kept in memory; only MSI and EXE
+installers and CAB archives are copied to the profile's temporary folder (installers are also unpacked there, CAB – in
+memory), deleted right after loading. The audit log contains, for SYSVOL changes, the paths of files in the GPO folder
+or the central store, sizes and SHA-256 sums – not the content of the files.
 
 ## 15. Limitations and pilot
 

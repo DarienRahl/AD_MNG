@@ -34,7 +34,7 @@ i 6 oraz *K2 as built* (15), *K3 as built* (17), K5 (18), K4 (19), K6 (20) i K7 
 | Miejsce | Co daje |
 |---|---|
 | Drzewo, pod domeną | węzły **Obiekty zasad grupy** (wszystkie GPO domeny, alfabetycznie), **Filtry WMI** i **Lokacje** (z lokacjami jako węzłami) – zawsze na górze, przed kontenerami domeny |
-| *Widok → Zasady grupy w drzewie* | ukrywa i pokazuje te węzły (ustawienie zapamiętywane) |
+| *Widok → Zasady grupy w drzewie* | ukrywa i pokazuje te węzły (ustawienie zapamiętywane; to samo jest w *Ustawienia → Zasady grupy i certyfikaty*) |
 | *Akcja → Zasady grupy* | *Zasady grupy* bieżącego kontenera, *Utwórz GPO w tej domenie i połącz je tutaj…*, *Połącz istniejący GPO…*, *Zablokuj dziedziczenie*, *Obiekty zasad grupy*, *Filtry WMI* |
 | Menu kontekstowe domeny i OU w drzewie | te same polecenia dla klikniętego kontenera (lokacja: bez blokowania dziedziczenia) |
 | Menu kontekstowe GPO w drzewie | *Otwórz*, *Stan GPO*, *Kopia zapasowa…*, *Kopiuj…*, *Zmień nazwę*, *Usuń…* (niedostępne dla dwóch domyślnych GPO), *Porównaj z…*, *Historia w Watchdogu* |
@@ -118,7 +118,8 @@ zapytania na wybranym komputerze jeszcze nie ma – wymaga rozszerzenia zdalnych
 | Wyrównaj wersje, napraw uprawnienia folderu | `versionNumber` i `GPT.INI`; uprawnienia folderu SYSVOL | – |
 
 **Usuwanie GPO** wymaga przepisania nazwy GPO; komunikat podaje domenę. Najpierw okno proponuje kopię zapasową
-(*Utwórz kopię zapasową przed usunięciem* – domyślnie włączone, wybór jest zapamiętywany). Gdy folderu nie udało się
+(*Utwórz kopię zapasową przed usunięciem* – domyślnie włączone, wybór jest zapamiętywany; zmienia go też *Kopia przed
+usunięciem* w *Ustawienia → Zasady grupy i certyfikaty*). Gdy folderu nie udało się
 usunąć, wiersz stanu karty GPO podaje polecenie *Usuń pozostały folder* (odmawia, gdy GPO znów istnieje). *Cofnij* po usunięciu GPO lub
 filtru WMI nie przywraca połączeń ani filtrów wskazujących usunięty obiekt.
 
@@ -170,7 +171,8 @@ Manager odtwarza kopie zrobione w GPMC (także pakiety Microsoft Security Compli
 Zgodność w obie strony potwierdzi pilotaż na kontrolerze Windows – okno kopii mówi o tym wprost.
 
 - **Kopia zapasowa** – zapisuje wyłącznie do folderu wskazanego przez operatora (lokalnego lub UNC; *Przeglądaj…*,
-  folder jest zapamiętywany), z komentarzem. Postęp i wynik widać w centrum aktywności; okno pokazuje odpowiednik
+  folder jest zapamiętywany), z komentarzem (proponowany komentarz ustawia *Komentarz kopii* w *Ustawienia → Zasady
+  grupy i certyfikaty*, `{0}` to data). Postęp i wynik widać w centrum aktywności; okno pokazuje odpowiednik
   `Backup-GPO`. Katalog nie jest zmieniany, a nieudana kopia usuwa to, co zdążyła zapisać.
 - **Przywróć z kopii zapasowej** – lista kopii w folderze (nazwa, domena, czas, komentarz); istniejące GPO dostaje
   pliki, nazwę, stan, nazwy rozszerzeń, filtr WMI (jeśli istnieje) i jawne uprawnienia z kopii, wersje rosną; usunięte
@@ -797,17 +799,17 @@ HTML – tam, gdzie wskaże operator (rozdział 14).
 
 Nic z katalogu ani z SYSVOL (zasada 1): GPO, połączenia, ustawienia, szablony ADMX i różnice są tylko w pamięci, dopóki
 są widoczne. Zapamiętywane są wyłącznie: widoczność węzłów GPO w drzewie, ostatni folder kopii zapasowych, szablon
-komentarza kopii i wybór *Utwórz kopię zapasową przed usunięciem*. Pliki powstają tylko tam, gdzie operator je wskaże:
-kopie zapasowe GPO, kopia magazynu centralnego przed aktualizacją, eksport porównania i modelu (rozdział 9) do CSV,
-raport HTML ustawień GPO, eksport diagnostyki (rozdział 11), wyników wyszukiwania ustawień i propozycji porządków
-(rozdział 12) do CSV lub HTML. Wyniki diagnostyki są tylko w pamięci karty, a odczyt ustawień wszystkich GPO, wyniki
-wyszukiwania i propozycje porządków – tylko w pamięci okna połączenia (bez historii wyszukiwania).
-Ustawienia zabezpieczeń (rozdział 10) są tylko w pamięci karty do zapisu w SYSVOL. Paczki szablonów
+komentarza kopii i wybór *Utwórz kopię zapasową przed usunięciem* (trzy z nich ustawia się w *Ustawienia → Zasady grupy
+i certyfikaty*, [USTAWIENIA.md, rozdział 9](USTAWIENIA.md#9-zasady-grupy-i-certyfikaty)). Pliki powstają tylko tam,
+gdzie operator je wskaże: kopie zapasowe GPO, kopia magazynu centralnego przed aktualizacją, eksport porównania i modelu
+(rozdział 9) do CSV, raport HTML ustawień GPO, eksport diagnostyki (rozdział 11), wyników wyszukiwania ustawień i
+propozycji porządków (rozdział 12) do CSV lub HTML. Wyniki diagnostyki są tylko w pamięci karty, a odczyt ustawień
+wszystkich GPO, wyniki wyszukiwania i propozycje porządków – tylko w pamięci okna połączenia (bez historii
+wyszukiwania). Ustawienia zabezpieczeń (rozdział 10) są tylko w pamięci karty do zapisu w SYSVOL. Paczki szablonów
 producentów (pliki producentów, nie dane katalogu) są trzymane w pamięci; tylko instalatory MSI i EXE oraz archiwa CAB
 są kopiowane do folderu tymczasowego profilu (instalatory są tam też rozpakowywane, CAB – w pamięci), usuwanego zaraz po
-wczytaniu. Dziennik audytu zawiera
-przy zmianach SYSVOL ścieżki plików w folderze GPO lub magazynie centralnym, rozmiary i sumy SHA-256 – nie treść
-plików.
+wczytaniu. Dziennik audytu zawiera przy zmianach SYSVOL ścieżki plików w folderze GPO lub magazynie centralnym, rozmiary
+i sumy SHA-256 – nie treść plików.
 
 ## 15. Ograniczenia i pilotaż
 
