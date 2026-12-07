@@ -57,8 +57,9 @@ edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0),
 czytelność i diagnostyka GPO (0.11.0), dzienniki zdarzeń (0.12.0), stabilizacja i gotowość do pilotażu (0.13.0),
 wyszukiwanie, kopiowanie i porządki w GPO (0.14.0), zakładanie wielu kont z Excela i przegląd AD CS tylko do odczytu
 (0.15.0), odnowa interfejsu (etapy V1 i V2) i okno PowerShell z poleceniami odczytu (0.16.0) oraz wydanie poprawkowe
-bez nowych funkcji (0.16.1) oraz przypisywanie kart RFID użytkownikom (0.17.0). Od tamtej pory powstało wyszukiwanie
-właściciela zeskanowanej karty (faza 3); jeszcze go nie wydano – wejdzie do następnej wersji.
+bez nowych funkcji (0.16.1) oraz przypisywanie kart RFID użytkownikom (0.17.0). Od tamtej pory powstały wyszukiwanie
+właściciela zeskanowanej karty (faza 3) i nowe okno ustawień (etap V5a odnowy interfejsu,
+[USTAWIENIA.md](USTAWIENIA.md)); jeszcze ich nie wydano – wejdą do następnej wersji.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
 Windows Server AD – są fazy 1 i 2, zakładanie wielu kont i przypisywanie kart RFID (a w następnym wydaniu wyszukiwanie
@@ -89,7 +90,9 @@ poprawki – do 0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je 
 Następne są V3 i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie
 kart RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a po niej powstało wyszukiwanie
 właściciela zeskanowanej karty ([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)); wejdzie do
-następnej wersji.
+następnej wersji. Z etapu V5 wysunięto przed V3 i V4 część ustawień – V5a, okno ustawień jako karty z nowymi
+ustawieniami ([dev/v5-settings.md](dev/v5-settings.md)); jest zbudowana i wejdzie do następnej wersji, a scenariusz I9
+pilotażu sprawdzi ją na ekranie.
 
 ## Droga do wersji 1.0 (propozycja)
 

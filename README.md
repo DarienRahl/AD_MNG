@@ -31,7 +31,8 @@
 > are implemented, as are creating multiple accounts and assigning RFID cards from phase 3 (finding the owner of a card
 > comes in the next release), the AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review
 > and messages (U), computers and Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1)
-> and the interface renewal (V1–V2) – and the AdMng Watchdog service. The application is tested automatically (unit
+> and the interface renewal (V1–V2; the new settings window, V5a, comes in the next release) – and the AdMng Watchdog
+> service. The application is tested automatically (unit
 > tests, UI tests on Windows, integration tests against a Samba AD domain controller), but **it has not yet been piloted
 > on a production Windows AD** – start with a test domain or an account with limited permissions.
 
@@ -153,6 +154,16 @@ flowchart LR
   what happened, with progress and *Stop*; the button that starts an operation becomes its *Cancel*; empty lists say
   why they are empty; progress shows on the taskbar button, and closing a window while it writes asks first.
   *Settings → General → Appearance*.
+- ⚙ **Settings in one window** (next release) – *Tools → Settings* (Ctrl+,): eleven categories with a search (also
+  without Polish letters, and in a Polish UI by English technical words), every setting on a card with one sentence on
+  what it does, a *Custom* mark on preferences that differ from their default and *Not set* on empty configuration, the
+  count of unsaved changes, *Save* that writes only what changed and *Cancel* that asks first; restoring defaults per
+  card, per category or all of them (the configuration – sender and SMTP server, card attribute, WinRM – only with a
+  box ticked); export and import of preferences and configuration as JSON (never a password, trusted certificate or
+  directory data); every category also in the command palette. New settings: connecting at once at start with the last
+  Windows-account connection (Shift skips it), how long notices stay, the container opened after connecting, time
+  limits of the domain controller, the days of "expiring", the CSV separator and encoding, the e-mail address separator,
+  and settings that were in the file only or behind a menu. Guide: [docs/en/SETTINGS.md](docs/en/SETTINGS.md).
 - 🩺 **Environment readiness and problem reports** – *Tools → Check environment readiness…* checks, read-only, whether
   the domain and this computer are ready for the program's features (connection, directory, SYSVOL and Group Policy,
   remote actions, event logs, Watchdog, Outlook, this computer) – each item with an explanation, a hint and a chapter
@@ -284,7 +295,8 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   name). Passwords never end up in logs; they go to a file only in an export of password reset or account creation
   results that the operator explicitly asks for. The card windows – *Assign cards* and, in the next release, *Find card
   owner* – keep card numbers, photos, answers and their history in memory only, their settings keep only your choices,
-  and card numbers reach a file only when you export the list yourself (*Export the list…*).
+  and card numbers reach a file only when you export the list yourself (*Export the list…*). An export of the settings
+  (next release) holds your choices only – never a password, a trusted certificate or directory data.
 - 🔑 **Different credentials** – sign in with the current Windows account or another one (helpdesk, administrator);
   Kerberos with signing and encryption, LDAPS or StartTLS; the whole session works with one domain controller, which
   can be changed while you work (**"Change Domain Controller..."** – a list of DCs with site, GC and RODC, without
@@ -452,7 +464,7 @@ flowchart TB
 | P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for AD Manager – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2–P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – AD Manager commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
-| V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – built, in the next release (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
 
 Details of each phase are below – click to expand.
@@ -1087,8 +1099,8 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   senders, Mailpit (two images as *inline* parts with the same bytes), service contract and API, migration 0007, lab
   test through the service, window view model, UI tests and the screenshot `24-user-messages-rich-html.png` (Windows).
 - ✅ Sending through Outlook (third sending method, from stage U5): *Settings → E-mail messages → How messages are sent →
-  Through Outlook* sends messages with classic Outlook on the operator's computer – from the account chosen in the
-  *Outlook* section (*Get the accounts from Outlook*; empty – the profile's default account), optionally *on behalf of*
+  Through Outlook* sends messages with classic Outlook on the operator's computer – from the account chosen in *Outlook
+  account* under it (*Get the accounts from Outlook*; empty – the profile's default account), optionally *on behalf of*
   the sender address from the settings. Templates, footer, no attachments, the allowed-domain list, preview, report and
   "Retry failed" unchanged; the sending window shows *Sending through Outlook: …*, and the report shows `outlook.*` codes
   with a hint. Automatic mode still picks Watchdog or SMTP, never Outlook. Requirements (classic Outlook, the same
@@ -3175,7 +3187,11 @@ track – its stages are proposed to alternate with R1, P2 and N. Design note:
   density everywhere.
 - **V4** – shell: title bar with search, area strip (or navigation pane), home page, slimmer menus, a layout for
   narrow windows.
-- **V5** – settings as cards, one dialog style, teaching tips, "What's new".
+- **V5** – settings as cards, one dialog style, teaching tips, "What's new". **V5a** 🟡 – the settings part, pulled
+  ahead of V3 and V4: **built**, in the next release – one settings window with eleven categories, cards, search, marks,
+  resets, export and import, new settings and the ones that were in the file only
+  ([v5-settings.md](docs/dev/v5-settings.md), guide [SETTINGS.md](docs/en/SETTINGS.md)); one dialog style, teaching tips
+  and "What's new" stay in V5.
 - **V6** – the large windows: property sheet, bulk editor, Correspondence, account review and the others.
 - **V7** – audit: High Contrast, screen reader, a keyboard shortcuts page, reduced motion in remote sessions,
   performance budgets, the guides.
@@ -3420,6 +3436,12 @@ simplifications in what already works.
   the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays,
   and you undo it with the rollback plan. An execution left in the background loses its window, and with it its
   results, *Retry failed* and *Undo*; the changes are in the session log.
+- **Settings window (V5a, next release) – checked by tests, not by eye.** Nobody has looked at the eleven pages, the
+  marks and the highlight of a search result in the light, dark and High Contrast themes, or at 1366 × 768 with 125 %
+  scaling, or heard them with a screen reader ([PILOT.md, I9](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). The
+  chapter of the guide in a page header is text, not a link (the guides are not shipped with the program); the window
+  stays modal; an older version that saves its settings sets the new ones back to their defaults
+  ([SETTINGS.md, chapter 16](docs/en/SETTINGS.md#16-limitations-and-pilot)).
 - **"Empty groups" filter** checks the `member` attribute and skips the default primary groups of the domain (Domain
   Users, Domain Guests, Domain Computers, Domain Controllers, Read-only Domain Controllers – by the domain SID); a custom
   group that is the primary group (`primaryGroupID`) of some accounts and has no other members may still be shown as
@@ -3664,6 +3686,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
+| ⚙ [Settings](docs/en/SETTINGS.md) | the settings window (next release): the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
 | ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, AD Manager's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |

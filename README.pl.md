@@ -31,7 +31,7 @@
 > zaimplementowane, podobnie jak zakładanie wielu kont i przypisywanie kart RFID z fazy 3 (wyszukiwanie właściciela
 > karty – w następnym wydaniu), Kosz AD z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U),
 > komputery i zasady grupy (K), dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu
-> (V1–V2) – oraz usługa AdMng Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na Windows,
+> (V1–V2; nowe okno ustawień, V5a – w następnym wydaniu) – oraz usługa AdMng Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na Windows,
 > testy integracyjne na kontrolerze Samba AD), ale **nie przeszła jeszcze pilotażu na produkcyjnym Windows AD** –
 > zacznijcie od domeny testowej lub konta z ograniczonymi uprawnieniami.
 
@@ -154,6 +154,17 @@ flowchart LR
   z postępem i poleceniem *Zatrzymaj*; przycisk, który rozpoczyna operację, staje się jej przyciskiem *Anuluj*; puste
   listy mówią, dlaczego są puste; postęp widać na przycisku okna na pasku zadań, a zamknięcie okna w trakcie zapisu
   najpierw pyta. *Ustawienia → Ogólne → Wygląd*.
+- ⚙ **Ustawienia w jednym oknie** (w następnym wydaniu) – *Narzędzia → Ustawienia* (Ctrl+,): jedenaście kategorii z
+  wyszukiwaniem (także bez polskich znaków, a w polskim interfejsie po angielskich nazwach technicznych), każde
+  ustawienie na karcie z jednym zdaniem, co robi, znacznik *Własne* przy preferencjach innych niż domyślne i *Nie
+  ustawiono* przy pustej konfiguracji, liczba niezapisanych zmian, *Zapisz*, które zapisuje tylko to, co zmieniono, i
+  *Anuluj*, które najpierw pyta; przywracanie wartości domyślnych na karcie, w kategorii albo wszystkich (konfiguracja –
+  nadawca i serwer SMTP, atrybut kart, WinRM – tylko po zaznaczeniu pola); eksport i import preferencji i konfiguracji
+  w pliku JSON (nigdy haseł, zaufanych certyfikatów ani danych katalogu); każda kategoria także w palecie poleceń. Nowe
+  ustawienia: połączenie od razu po uruchomieniu ostatnim połączeniem na koncie Windows (Shift je pomija), czas
+  wyświetlania komunikatów, kontener otwierany po połączeniu, limity czasu kontrolera domeny, liczba dni „wygasających”,
+  separator i kodowanie CSV, separator adresów e-mail oraz ustawienia, które dotąd były tylko w pliku albo w menu.
+  Instrukcja: [docs/USTAWIENIA.md](docs/USTAWIENIA.md).
 - 🩺 **Gotowość środowiska i zgłaszanie problemów** – *Narzędzia → Sprawdź gotowość środowiska…* sprawdza tylko
   odczytem, czy domena i ten komputer są gotowe na funkcje programu (połączenie, katalog, SYSVOL i zasady grupy, zdalne
   akcje, dzienniki zdarzeń, Watchdog, Outlook, ten komputer) – każdy punkt z objaśnieniem, podpowiedzią i rozdziałem
@@ -284,6 +295,8 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   operator wyraźnie poprosi. Okna z kartami – *Przypisywanie kart* i, w następnym wydaniu, *Wyszukiwanie właściciela
   karty* – trzymają numery kart, zdjęcia, odpowiedzi i ich historię tylko w pamięci, ich ustawienia zapamiętują
   wyłącznie wybory, a numery kart trafiają do pliku tylko wtedy, gdy sam wyeksportujesz listę (*Eksportuj listę…*).
+  Eksport ustawień (w następnym wydaniu) zawiera tylko Twoje wybory – nigdy hasła, zaufanego certyfikatu ani danych
+  katalogu.
 - 🔑 **Różne poświadczenia** – logowanie bieżącym kontem Windows albo innym (helpdesk, administrator); Kerberos z
   podpisywaniem i szyfrowaniem, LDAPS lub StartTLS; cała sesja pracuje z jednym kontrolerem domeny, który można zmienić
   w trakcie pracy (**„Zmień kontroler domeny…”** – lista DC z lokacją, GC i RODC, bez ponownego wpisywania hasła, otwarte
@@ -451,7 +464,7 @@ flowchart TB
 | P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla AD Managera – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2–P5: ⬜) |
 | N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | ⬜ zaplanowane |
 | R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia AD Managera i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); R2, R3: ⬜) |
-| V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); etap V5a – ustawienia jako karty, okno ustawień z wyszukiwaniem, eksportem i importem oraz nowymi ustawieniami – zbudowany, w następnym wydaniu (notatka projektowa: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilizacja i gotowość do pilotażu (etap) | Wiarygodne testy, sprawdzenie gotowości środowiska, zgłaszanie problemów bez danych katalogu, jedna lista kontrolna pilotażu na Windows Server AD | 🟡 (lista kontrolna: [PILOTAZ.md](docs/PILOTAZ.md)) |
 
 Szczegóły każdej fazy są poniżej – kliknij, aby rozwinąć.
@@ -1073,8 +1086,9 @@ Profesorze” we wklejonym formatowaniu z logo osadzonym, bezpośrednio przez SM
   samych bajtach), kontrakt i API usługi, migracja 0007, test laboratoryjny przez usługę, modelu okna, testy UI i zrzut
   `24-user-messages-rich-html.png` (Windows).
 - ✅ Wysyłka przez Outlooka (trzeci sposób wysyłki, z etapu U5): *Ustawienia → Wiadomości e-mail → Sposób wysyłki →
-  Przez Outlooka* wysyła wiadomości klasycznym Outlookiem na komputerze operatora – z konta wybranego w sekcji *Outlook*
-  (*Pobierz konta z Outlooka*; puste – konto domyślne profilu), opcjonalnie *w imieniu* adresu nadawcy z ustawień.
+  Przez Outlooka* wysyła wiadomości klasycznym Outlookiem na komputerze operatora – z konta wybranego pod nim w *Konto
+  Outlooka* (*Pobierz konta z Outlooka*; puste – konto domyślne profilu), opcjonalnie *w imieniu* adresu nadawcy z
+  ustawień.
   Szablony, stopka, brak załączników, lista dozwolonych domen, podgląd, raport i „Ponów nieudane” bez zmian; okno
   wysyłki pokazuje *Wysyłka przez Outlooka: …*, a raport kody `outlook.*` z podpowiedzią. Tryb automatyczny nadal wybiera
   Watchdoga albo SMTP, nigdy Outlooka. Wymagania (klasyczny Outlook, ten sam poziom uprawnień co AD Manager,
@@ -3105,7 +3119,12 @@ projektu: [CELE.md](docs/CELE.md).
   pasek listy, zwarta gęstość wszędzie.
 - **V4** – powłoka: pasek tytułu z wyszukiwaniem, pasek obszarów (albo panel nawigacji), strona startowa, szczuplejsze
   menu, układ dla wąskich okien.
-- **V5** – ustawienia jako karty, jeden styl okien dialogowych, podpowiedzi przy kontrolkach, „Co nowego”.
+- **V5** – ustawienia jako karty, jeden styl okien dialogowych, podpowiedzi przy kontrolkach, „Co nowego”. **V5a** 🟡 –
+  część ustawień, przesunięta przed V3 i V4: **zbudowana**, w następnym wydaniu – jedno okno ustawień z jedenastoma
+  kategoriami, kartami, wyszukiwaniem, znacznikami, przywracaniem, eksportem i importem, nowymi ustawieniami i tymi,
+  które dotąd były tylko w pliku ([v5-settings.md](docs/dev/v5-settings.md), instrukcja
+  [USTAWIENIA.md](docs/USTAWIENIA.md)); jeden styl okien dialogowych, podpowiedzi przy kontrolkach i „Co nowego” zostają
+  w V5.
 - **V6** – duże okna: arkusz właściwości, edytor zbiorczy, Korespondencja, przegląd kont i pozostałe.
 - **V7** – audyt: wysoki kontrast, czytnik ekranu, strona skrótów klawiszowych, ograniczenie ruchu w sesjach zdalnych,
   budżety wydajności, instrukcje.
@@ -3347,6 +3366,12 @@ działa.
   obiekt, który trwa, ale nie całą akcję złożoną z kilku obiektów: nowy GPO zatrzymany między częściami zostaje i trzeba
   go cofnąć planem cofnięcia. Wykonanie pozostawione w tle traci okno – a z nim wyniki, *Ponów nieudane* i *Cofnij*;
   zmiany są w dzienniku sesji.
+- **Okno ustawień (V5a, w następnym wydaniu) – sprawdzone testami, nie na oko.** Jedenastu stron, znaczników i
+  wyróżnienia znalezionej karty nikt jeszcze nie oglądał w motywie jasnym, ciemnym i wysokiego kontrastu ani przy
+  1366 × 768 i skalowaniu 125 %, ani nie słuchał z czytnikiem ekranu ([PILOTAZ.md, I9](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2-v5a)).
+  Rozdział przewodnika w nagłówku strony jest tekstem, nie łączem (przewodniki nie są dołączane do programu); okno
+  zostaje modalne; starsza wersja, która zapisze swoje ustawienia, przywraca nowe ustawienia do wartości domyślnych
+  ([USTAWIENIA.md, rozdział 16](docs/USTAWIENIA.md#16-ograniczenia-i-pilotaż)).
 - **Filtr „Puste grupy”** sprawdza atrybut `member` i pomija domyślne grupy podstawowe domeny (Domain Users, Domain
   Guests, Domain Computers, Domain Controllers, Read-only Domain Controllers – po SID domeny); własna grupa, która jest
   grupą podstawową (`primaryGroupID`) części kont i nie ma innych członków, nadal może być pokazywana jako pusta.
@@ -3583,6 +3608,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |
 | 📨 [Korespondencja](docs/KORESPONDENCJA.md) | okno *Korespondencja (Outlook)*: odbiorcy z plików i z AD, pola, wiadomość, podgląd, wysyłka przez Outlooka, dziennik „już wysłane”, zapytania do właścicieli skrzynek, odpowiedzi, rozwiązywanie problemów, pilotaż |
+| ⚙ [Ustawienia](docs/USTAWIENIA.md) | okno ustawień (w następnym wydaniu): jedenaście kategorii i każde ustawienie z wartością domyślną, wyszukiwanie, znaczniki i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i gdzie |
 | ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etap R1): otwieranie, polecenia odczytu AD Managera z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, klawiatura, rozwiązywanie problemów, pilotaż |
 | ✅ [Pilotaż](docs/PILOTAZ.md) | lista kontrolna pilotażu na Windows Server AD: środowisko, sprawdzenie gotowości, scenariusze z narzędziem Microsoftu do porównania, zgłaszanie problemów, wyniki |
 | 🧪 [Laboratorium testowe](tools/testlab/README.pl.md) | Samba AD DC z danymi „polskiej firmy”; [Watchdog w laboratorium](tools/testlab/watchdog/README.pl.md) |

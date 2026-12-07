@@ -59,7 +59,8 @@ settings (0.10.0), GPO readability and diagnostics (0.11.0), event logs (0.12.0)
 (0.13.0), GPO search, copying and cleanup (0.14.0), creating multiple accounts from Excel and the read-only AD CS
 overview (0.15.0), the interface renewal (stages V1 and V2) and the PowerShell window with read commands (0.16.0), and
 a fix release with no new features (0.16.1), and assigning RFID cards to users (0.17.0). Since then, finding the owner of
-a scanned card (phase 3) has been built; it is not released yet and comes in the next release.
+a scanned card (phase 3) and the new settings window (stage V5a of the interface renewal, [SETTINGS.md](SETTINGS.md))
+have been built; they are not released yet and come in the next release.
 
 On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
 Server AD – are phases 1 and 2, creating multiple accounts and assigning RFID cards (and, in the next release, finding
@@ -90,7 +91,10 @@ main navigation with a narrow area strip next to it, and stage V1 comes before R
 0.16.0, with fixes in 0.16.1. Nobody has looked at them on a screen yet; pilot scenarios I1–I8 and PW1–PW12 cover that.
 V3 and P2 are next, then V4 and N; the rest of the order in the table stays a proposal. Outside this order, assigning
 RFID cards to users (phase 3, [CARDS.md](CARDS.md)) came in 0.17.0, and finding the owner of a scanned card
-([CARDS.md, chapter 11](CARDS.md#11-finding-the-owner-of-a-card)) was built after it; it comes in the next release.
+([CARDS.md, chapter 11](CARDS.md#11-finding-the-owner-of-a-card)) was built after it; it comes in the next release. The
+settings part of V5 was pulled ahead of V3 and V4 – V5a, the settings window as cards with new settings
+([dev/v5-settings.md](../dev/v5-settings.md)); it is built and comes in the next release, and pilot scenario I9 will
+look at it on a screen.
 
 ## The road to 1.0 (proposal)
 
