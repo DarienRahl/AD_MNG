@@ -436,7 +436,7 @@ jobs:
           files=(01-main-window.png 02-main-window-dark.png 05-batch-editor-preview.png 06-recycle-bin.png 07-find.png
                  10-watchdog-event-details.png 17-account-review.png 19-privileged-access.png 22-computers.png
                  23-group-policy.png 29-administrative-templates.png 32-lockout-source.png 36-pki-overview.png
-                 44-powershell.png)
+                 44-powershell.png 45-settings.png)
           sudo apt-get install -y -qq optipng > /dev/null
           target=docs/assets/screenshots
           mkdir -p "$target"
