@@ -63,8 +63,10 @@ public sealed class ConnectionNavigator
     /// <summary>
     /// Shows (or activates) the connect window: owned by the main window after "Rozłącz", unowned and centred on the
     /// screen for a new connection window (owned by the window it was opened from, closing that window would kill it).
+    /// <paramref name="connectAtOnce"/>: only the first window at program start (settings renewal N1, D16) - the window
+    /// connects at once when the settings and the last connection allow it; after "Rozłącz" it is always false.
     /// </summary>
-    public void ShowConnect()
+    public void ShowConnect(bool connectAtOnce = false)
     {
         if (_connect is { } open)
         {
@@ -73,6 +75,7 @@ public sealed class ConnectionNavigator
         }
 
         var window = _services.GetRequiredService<ConnectWindow>();
+        window.ConnectsAtOnce = connectAtOnce && MainWindow is null;
         window.Connected += OnConnected;
         window.Closed += OnConnectClosed;
         if (MainWindow is { IsVisible: true } main)

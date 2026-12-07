@@ -172,7 +172,7 @@ internal sealed class UiTestContext : IAsyncDisposable
     /// The scope is not one of <see cref="ConnectionWindowManager"/>'s windows: it is in the <c>ConnectionRegistry</c> (the
     /// comparison window lists it as a target) but not in <c>IConnectionWindows.OpenWindows</c>, so the window switcher
     /// and the shell's "another connection window is open" checks (e.g. "Porównaj z obiektem w innym połączeniu…") do not
-    /// see it. A test of those opens the window as the operator does: <see cref="ConnectionWindowManager.OpenNewConnection"/>
+    /// see it. A test of those opens the window as the operator does: <see cref="ConnectionWindowManager.OpenNewConnection()"/>
     /// and its connect window.
     /// </remarks>
     public IServiceProvider CreateConnection()

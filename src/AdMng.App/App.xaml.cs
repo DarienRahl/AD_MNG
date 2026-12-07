@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using AdMng.App.Connections;
 using AdMng.App.Services;
 using AdMng.Presentation.Localization;
@@ -9,9 +10,10 @@ namespace AdMng.App;
 
 /// <summary>
 /// Application entry: parses the command line, builds the host (<see cref="AppHost"/>), applies settings, language
-/// and theme, installs the global exception handler and opens the connect window of the first connection window.
-/// <c>--smoke-test</c> runs <see cref="SmokeTest"/> instead and exits with its result. The application ends after its
-/// last connection window ended (<see cref="ConnectionWindowManager"/>).
+/// and theme, installs the global exception handler and opens the connect window of the first connection window - which
+/// connects at once when the settings ask for it and Shift is not held (settings renewal N1, docs/dev/v5-settings.md D16).
+/// <c>--smoke-test</c> runs <see cref="SmokeTest"/> instead and exits with its result (it never connects at once). The
+/// application ends after its last connection window ended (<see cref="ConnectionWindowManager"/>).
 /// </summary>
 public partial class App : Application
 {
@@ -29,6 +31,12 @@ public partial class App : Application
     /// is never called.
     /// </summary>
     public bool StartShell { get; init; } = true;
+
+    /// <summary>
+    /// Whether the first window may connect at once (N1): not while Shift is held at program start - the operator wants to
+    /// see the Connect window. Whether it does depends on the settings and the last connection (<c>ConnectAtStartAsync</c>).
+    /// </summary>
+    internal static bool ConnectsAtOnce(ModifierKeys modifiers) => (modifiers & ModifierKeys.Shift) == 0;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -98,7 +106,9 @@ public partial class App : Application
             await AppHost.InitializeAsync(_host.Services, options).ConfigureAwait(true);
             _windows = _host.Services.GetRequiredService<ConnectionWindowManager>();
             _windows.Attach(this);
-            _windows.OpenNewConnection();
+
+            // Only this first window may connect at once (D16): a new window and Disconnect always show the Connect window.
+            _windows.OpenNewConnection(connectAtOnce: ConnectsAtOnce(Keyboard.Modifiers));
         }
         catch (Exception ex)
         {
