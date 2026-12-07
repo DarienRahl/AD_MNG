@@ -41,6 +41,10 @@
   kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają, są pomijane z podaniem powodu; atrybut
   przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
   [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
+- **Ustawienia:** zamknięcie okna ustawień z niezapisanymi zmianami (*Anuluj*, Esc albo przycisk zamykania okna) pyta
+  *Odrzucić niezapisane zmiany (N)?* – Enter i Esc odpowiadają „nie” i okno zostaje. *Zapisz* zapisuje tylko to, co
+  zmieniono w oknie, więc nie nadpisuje wartości, którą w tym czasie zapisało inne okno programu (np. folderu ostatniej
+  kopii zasad grupy po kopii zakończonej w tle); bez żadnej zmiany niczego nie zapisuje.
 
 ## AdMng Watchdog {{VERSION}}
 

@@ -1,6 +1,7 @@
 # V5a – Settings as cards: one settings window, more settings (design)
 
-State: **design for the owner** (2026-12-02), written against 0.17.0 (`00d79a1d`); nothing is built. It pulls the
+State: **accepted by the owner** (every answer of section 10 as recommended, D14 as amended), written against 0.17.0
+(`00d79a1d`); unit 1 is built (section 9, *As built*). It pulls the
 settings part of stage V5 of [v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the 6.9 wireframe
 *Settings, page Appearance*) forward and adds the settings the owner asked for. Decisions have ids **D1–D20**, new
 settings **N1–N13**; section 9 is the build plan, section 10 the open questions with a recommended answer each, section
@@ -647,6 +648,25 @@ user-visible unit adds its `docs/releases/NEXT.md` paragraph. Sizes are rough (c
   `SelectedCategory_ById_PutsMessagesStatusInFront`, `PolishCounts_ReadRight_For1_2_5_22`,
   `NewSettings_NormalizeHandEditedValues`. `UserMessageSettingsStatusTests` (:60-70, `MessagesTab + 1`) moves to ids;
   the other settings tests stay green unchanged.
+- *As built (unit 1):* `Settings/Catalog/` holds 11 categories, 85 cards (84 descriptors and the action card
+  `data.reset`) and 35 internal-state paths; the library cards of D13 are in it already (their counts are filled in by
+  `SettingsViewModel.CardDescription`), the link, export, import and folder cards come with unit 4. Card texts are a key
+  family checked by the catalog test (`Settings.Card.<id>.Title`, `.Description`, `.Keywords` only where a card declares
+  keywords), the choices of N1, N2 and N7–N10 are `DisplayNames` families, and `L.Settings` grew nested classes per concern
+  (`Marks`, `Unsaved`, `Reset`, `Search`) instead of per category; `EveryKeyOfL_ExistsInBothLanguages` now walks nested
+  classes. Unsaved changes compare the draft with the window's own read-back of the stored settings (the draft right after
+  opening), so a section that writes a value in its own form (rule order, a normalized list) is no change without an edit;
+  a reset makes the draft the new base and reloads every field and section in place. Choices where the note is silent:
+  `cardAssignment.includePeopleWithCard` is remembered state of the walk (D14 has no card for it); `cards.format` is one
+  read-only configuration value (format, typed entry, scan gap), put back only by *Restore all defaults* with the box
+  ticked, which resets every configuration value except the Watchdog address; `messages.outlookAccount` is in the
+  *E-mail: sender and server* export group (an own address); *Open after connecting* is one descriptor of
+  `startLocation` and `startPinnedDn`, and `Normalize` turns "pinned" without a valid DN into "the domain"; a search
+  matches a description, keywords or section header when every word of the query is in them; opening a result clears
+  the search and sets `HighlightedCardId`, and `ShownPageId` is `search` while the box has text. The Cards fields of D14
+  (picker, *Also look in*, *Show photos*, *Sounds*) wait for `CardSettingsSummaryViewModel` in unit 4. Until unit 2 the
+  three tabs of today's window carry the ids `general`, `messages` and `computers`; the UI tests that leave unsaved
+  settings answer the close question with the scripted dialog, and the smoke test puts back the transport it shows.
 
 **Unit 2 – App: the window (L, about 1,500 XAML + 400 code + 600 UI tests).**
 - `SettingsWindow.xaml` rewritten in place (D1–D6, D11, D18); `Controls/SettingsCard.cs`, `Controls/SettingsPages.cs`;
