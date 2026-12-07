@@ -205,6 +205,23 @@ public sealed class SettingsReachEveryWindowTests
         Assert.DoesNotContain(nameof(UserMessageComposerViewModel.RenderedPreviewEnabled), told);
     }
 
+    // ---- N11: the time zone of dates -----------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task TimeZone_SavedInTheSettings_IsTheOneTheNextPlanAndTheNextReadOfCorrespondenceUse()
+    {
+        // Read when used: a message window builds its sender when it plans, a Correspondence window its row context when it
+        // reads the directory - so a zone saved while they are open counts from their next plan or read.
+        var h = await B2Harness.CreateAsync();
+        var domain = h.Session.Info.DomainDnsName;
+        Assert.Equal("Europe/Warsaw", UserMessageSenders.From(h.Settings.Current.UserMessages, domain).TimeZone.Id);
+
+        await SaveAsync(h, s => s.UserMessages.TimeZone = "America/New_York");
+
+        Assert.Equal("America/New_York", UserMessageSenders.From(h.Settings.Current.UserMessages, domain).TimeZone.Id);
+        Assert.Equal("America/New_York", AdMng.Presentation.Correspondence.DirectoryRowBuilder.ContextFor(h.Services, h.Session).TimeZone.Id);
+    }
+
     /// <summary>What Save of the settings window does: one update of the store, which raises <c>Changed</c>.</summary>
     private static Task SaveAsync(B2Harness h, Action<AppSettings> change) => h.Settings.UpdateAsync(change, Ct);
 }
