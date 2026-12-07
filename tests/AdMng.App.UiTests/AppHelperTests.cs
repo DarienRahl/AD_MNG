@@ -112,14 +112,6 @@ public sealed class AppHelperTests
     }
 
     [Fact]
-    public void NotificationDurations_KeepErrorsLongest()
-    {
-        SkipUnlessWindows();
-        Assert.True(NotificationService.DurationOf(NotificationSeverity.Error) > NotificationService.DurationOf(NotificationSeverity.Warning));
-        Assert.True(NotificationService.DurationOf(NotificationSeverity.Warning) > NotificationService.DurationOf(NotificationSeverity.Success));
-    }
-
-    [Fact]
     public void BindingErrorListener_IgnoresOnlyFluentTemplateNoise()
     {
         SkipUnlessWindows();

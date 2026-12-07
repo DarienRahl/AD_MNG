@@ -130,8 +130,9 @@
                   CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
                   Status="{Binding Status.Current, Mode=OneWay}" />
 
-    <!-- Server side quick filters (chips) -->
-    <DockPanel Grid.Row="2"
+    <!-- Server side quick filters (chips); shown or hidden in every window by the setting of settings renewal N6. -->
+    <DockPanel x:Name="QuickFilterChipsRow"
+               Grid.Row="2"
                Margin="8,0,8,2"
                Style="{StaticResource ChipsRowStyle}">
       <TextBlock Margin="0,4,8,0"

@@ -422,6 +422,38 @@ public sealed class MultiWindowTests
         context.AssertHealthy();
     });
 
+    [Fact]
+    public Task TheQuickFilterRow_FollowsTheToggleOfAnyWindow() => WpfTestHost.RunAsync(async () =>
+    {
+        // Settings renewal N6 (docs/dev/v5-settings.md): the toolbar toggle and View → Show filters of one window write the
+        // setting, and the row above the object lists of every window follows - as the details pane does.
+        await using var context = await CreateContextAsync();
+        var manager = Manager(context);
+        var contoso = await OpenAsync(manager, FakeDirectoryBuilder.DefaultDomain);
+        var fabrikam = await OpenAsync(manager, Fabrikam);
+        await UiWait.UntilAsync(() => contoso.SelectedListView is not null && fabrikam.SelectedListView is not null, "the lists of both windows");
+        Assert.Equal(Visibility.Visible, fabrikam.SelectedListView!.QuickFilterChipsRow.Visibility);
+        Assert.True(contoso.FilterToggle.IsChecked);
+
+        typeof(System.Windows.Controls.Primitives.ButtonBase)
+            .GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(contoso.FilterToggle, null);
+        await UiWait.UntilAsync(() => fabrikam.SelectedListView!.QuickFilterChipsRow.Visibility == Visibility.Collapsed, "the row of the other window to hide");
+
+        Assert.False(context.Host.Services.GetRequiredService<Presentation.Settings.ISettingsStore>().Current.ShowFilterChips);
+        Assert.False(contoso.FilterToggle.IsChecked);
+        Assert.False(fabrikam.FilterToggle.IsChecked);
+        Assert.False(fabrikam.FiltersMenuItem.IsChecked);
+        Assert.Equal(Visibility.Collapsed, contoso.SelectedListView!.QuickFilterChipsRow.Visibility);
+
+        // View → Show filters of the other window shows it again everywhere.
+        fabrikam.FiltersMenuItem.Command.Execute(null);
+        await UiWait.UntilAsync(() => contoso.SelectedListView!.QuickFilterChipsRow.Visibility == Visibility.Visible, "the row of the first window to show");
+        Assert.True(contoso.FilterToggle.IsChecked);
+        Assert.True(fabrikam.FiltersMenuItem.IsChecked);
+        context.AssertHealthy();
+    });
+
     /// <summary>A context whose connector also reaches fabrikam.test; every connect is a non-owning session.</summary>
     private static async Task<UiTestContext> CreateContextAsync()
     {

@@ -340,4 +340,38 @@ public sealed class HostTests
         Assert.All(notifications.Toasts, toast => Assert.False(toast.IsLeaving));
         context.AssertHealthy();
     });
+
+    [Fact]
+    public Task NotificationService_KeepsEachToastAsLongAsTheSettingsSay() => WpfTestHost.RunAsync(async () =>
+    {
+        // Settings renewal N2 (docs/dev/v5-settings.md): Normal 5–12 s by kind, Longer twice that, Until I close them no timer -
+        // read at each toast, so a saved choice counts from the next toast on; the fifth toast still pushes out the oldest.
+        await using var context = await UiTestContext.CreateAsync();
+        var notifications = context.Services.GetRequiredService<NotificationService>();
+        var settings = context.Services.GetRequiredService<Presentation.Settings.ISettingsStore>();
+
+        notifications.Show(NotificationSeverity.Error, "Błąd – standardowo");
+        notifications.Show(NotificationSeverity.Info, "Informacja – standardowo");
+        Assert.Equal(TimeSpan.FromSeconds(12), notifications.Toasts[0].Timer?.Interval);
+        Assert.Equal(TimeSpan.FromSeconds(5), notifications.Toasts[1].Timer?.Interval);
+
+        await settings.UpdateAsync(s => s.NotificationDuration = Presentation.Settings.NotificationDurationChoice.Longer, TestContext.Current.CancellationToken);
+        notifications.Show(NotificationSeverity.Warning, "Ostrzeżenie – dłużej");
+        Assert.Equal(TimeSpan.FromSeconds(16), notifications.Toasts[^1].Timer?.Interval);
+        Assert.Equal(TimeSpan.FromSeconds(12), notifications.Toasts[0].Timer?.Interval);
+
+        await settings.UpdateAsync(s => s.NotificationDuration = Presentation.Settings.NotificationDurationChoice.UntilClosed, TestContext.Current.CancellationToken);
+        for (var i = 1; i <= NotificationService.MaxVisible + 1; i++)
+        {
+            notifications.Show(NotificationSeverity.Error, $"Błąd do zamknięcia {i}");
+        }
+
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Equal(NotificationService.MaxVisible, notifications.Toasts.Count);
+        Assert.Equal("Błąd do zamknięcia 2", notifications.Toasts[0].Message);
+        Assert.All(notifications.Toasts, toast => Assert.Null(toast.Timer));
+        notifications.Toasts[0].DismissCommand.Execute(null);
+        Assert.Equal(NotificationService.MaxVisible - 1, notifications.Toasts.Count);
+        context.AssertHealthy();
+    });
 }

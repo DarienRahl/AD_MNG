@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using AdMng.App.Behaviors;
 using AdMng.Presentation.Services;
+using AdMng.Presentation.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -35,13 +36,17 @@ public sealed partial class ToastViewModel : ObservableObject
         internal set => SetProperty(ref _isLeaving, value);
     }
 
-    /// <summary>The running timer of the toast: its time on screen, then the time of its exit.</summary>
+    /// <summary>
+    /// The running timer of the toast: its time on screen, then the time of its exit. None while a toast that stays until it is
+    /// closed (settings renewal N2) is on screen.
+    /// </summary>
     internal DispatcherTimer? Timer { get; set; }
 }
 
 /// <summary>
 /// <see cref="INotificationService"/> as a toast queue: thread-safe <see cref="Show"/>, at most
-/// <see cref="MaxVisible"/> toasts (the oldest is dropped), auto-dismiss after a severity dependent time. Toast texts are
+/// <see cref="MaxVisible"/> toasts (the oldest is dropped), auto-dismiss after a severity dependent time that the settings
+/// lengthen or switch off (<see cref="NotificationDurations"/>, settings renewal N2; read at each toast). Toast texts are
 /// held only while shown and never logged. One per connection window (scoped): toasts appear only in their own window,
 /// and none after the window closed (<see cref="MarkClosed"/>).
 /// </summary>
@@ -58,10 +63,12 @@ public sealed class NotificationService : INotificationService
     public const int MaxVisible = 4;
 
     private readonly WpfUiDispatcher _dispatcher;
+    private readonly ISettingsStore _settings;
 
-    public NotificationService(WpfUiDispatcher dispatcher)
+    public NotificationService(WpfUiDispatcher dispatcher, ISettingsStore settings)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
     private volatile bool _closed;
@@ -94,7 +101,14 @@ public sealed class NotificationService : INotificationService
         }
 
         Toasts.Add(toast);
-        var timer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher.Dispatcher) { Interval = DurationOf(severity) };
+
+        // "Until I close them" (N2): no timer - the close button, or the fifth toast, takes it away.
+        if (NotificationDurations.Of(severity, _settings.Current.NotificationDuration) is not { } duration)
+        {
+            return;
+        }
+
+        var timer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher.Dispatcher) { Interval = duration };
         timer.Tick += (_, _) => Dismiss(toast);
         toast.Timer = timer;
         timer.Start();
@@ -135,12 +149,4 @@ public sealed class NotificationService : INotificationService
         toast.Timer = null;
         Toasts.Remove(toast);
     }
-
-    /// <summary>Errors and warnings stay longer than confirmations.</summary>
-    internal static TimeSpan DurationOf(NotificationSeverity severity) => severity switch
-    {
-        NotificationSeverity.Error => TimeSpan.FromSeconds(12),
-        NotificationSeverity.Warning => TimeSpan.FromSeconds(8),
-        _ => TimeSpan.FromSeconds(5),
-    };
 }

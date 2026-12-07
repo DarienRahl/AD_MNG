@@ -34,6 +34,7 @@
         Height="840"
         MinWidth="820"
         MinHeight="520"
+        b:ViewState.ShowFilterChips="{Binding ShowFilterChips, Mode=OneWay}"
         Icon="pack://application:,,,/AdMng;component/Assets/AdMng.ico"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
@@ -474,8 +475,9 @@
         <!-- P1 PKI view toggle (W5) -->
         <MenuItem x:Name="PkiNodesMenuItem" b:CommandMenu.Id="view.pkiNodes" IsChecked="{Binding Tree.IsPkiShown, Mode=OneWay}" />
         <MenuItem x:Name="FiltersMenuItem"
-                  Click="OnFiltersMenuClick"
-                  Header="{l:Tr Ui.ShowFilters}" />
+                  Command="{Binding ToggleFilterChipsCommand}"
+                  Header="{l:Tr Ui.ShowFilters}"
+                  IsChecked="{Binding ShowFilterChips, Mode=OneWay}" />
         <MenuItem b:CommandMenu.Id="view.columns" />
         <Separator />
         <MenuItem b:CommandMenu.Id="view.saveAsView" />
@@ -617,14 +619,14 @@
           </StackPanel>
         </Button>
         <Rectangle Style="{StaticResource Ad.VerticalDivider}" />
+        <!-- The quick filter row (settings renewal N6): a setting of every window, like the details pane. -->
         <ToggleButton x:Name="FilterToggle"
                       AutomationProperties.Name="{l:Tr Ui.ShowFilters}"
-                      Checked="OnFilterToggleChanged"
+                      Command="{Binding ToggleFilterChipsCommand}"
                       Content="{x:Static c:Glyphs.Filter}"
-                      IsChecked="True"
+                      IsChecked="{Binding ShowFilterChips, Mode=OneWay}"
                       Style="{StaticResource Ad.IconToggleButton}"
-                      ToolTip="{l:Tr Ui.ShowFilters}"
-                      Unchecked="OnFilterToggleChanged" />
+                      ToolTip="{l:Tr Ui.ShowFilters}" />
       </StackPanel>
 
       <!-- Address bar: canonical path or DN, recent containers in the drop-down. -->

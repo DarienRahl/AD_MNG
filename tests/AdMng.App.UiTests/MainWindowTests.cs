@@ -99,7 +99,12 @@ public sealed class MainWindowTests
         shell.CommandPalette.FilterText = "odśw";
         await UiTestSupport.WaitForIdleAsync();
         shell.CommandPalette.CloseCommand.Execute(null);
-        window.FilterToggle.IsChecked = false;
+        Assert.True(window.FilterToggle.IsChecked);
+        await shell.ToggleFilterChipsCommand.ExecuteAsync(null);
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.False(window.FilterToggle.IsChecked);
+        Assert.False(window.FiltersMenuItem.IsChecked);
+        Assert.False(ViewState.GetShowFilterChips(window));
         await shell.ToggleDetailsPaneCommand.ExecuteAsync(null);
         await UiTestSupport.WaitForIdleAsync();
         Assert.Equal(Visibility.Collapsed, window.DetailsPane.Visibility);

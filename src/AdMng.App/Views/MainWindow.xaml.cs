@@ -85,7 +85,6 @@ public partial class MainWindow : Window
         BuildKeyBindings();
         UpdateDetailsPane();
         UpdateTaskbar();
-        FiltersMenuItem.IsChecked = FilterToggle.IsChecked == true;
         ExitAllMenuItem.Visibility = windows is null ? Visibility.Collapsed : Visibility.Visible;
 
         shell.FocusRequested += OnFocusRequested;
@@ -427,15 +426,6 @@ public partial class MainWindow : Window
     {
         _ = _dialogs.ShowInfoAsync(_localizer[L.Ui.About], _localizer.Format(L.Ui.AboutText, _localizer[L.App.ShortTitle], AppVersion.Display));
     }
-
-    private void OnFilterToggleChanged(object sender, RoutedEventArgs e)
-    {
-        var show = FilterToggle.IsChecked == true;
-        ViewState.SetShowFilterChips(this, show);
-        FiltersMenuItem.IsChecked = show;
-    }
-
-    private void OnFiltersMenuClick(object sender, RoutedEventArgs e) => FilterToggle.IsChecked = FilterToggle.IsChecked != true;
 
     /// <summary>The toolbar's "Kopiuj jako…" button opens its menu below itself (also with Enter / Space).</summary>
     private void OnCopyAsButtonClick(object sender, RoutedEventArgs e)
