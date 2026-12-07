@@ -66,6 +66,30 @@
   Korespondencji, komentarz kopii zapasowej GPO, *Kopia przed usunięciem*, zasady grupy i usługi kluczy publicznych w
   drzewie. *Zapisane dane* liczą zapisane widoki, filtry, zestawy kontroli, profile nazewnictwa, zapytania dzienników i
   szablony – liczby pochodzą z ustawień, nic odczytanego z katalogu nie jest przechowywane.
+- **Nowe ustawienia** (wszystkie domyślnie działają jak dotąd):
+  - *Ogólne → Po uruchomieniu*: *Od razu połącz (ostatnie połączenie)* – pierwsze okno programu łączy się od razu
+    ostatnim zapisanym połączeniem, ale tylko wtedy, gdy używa ono Twojego konta Windows (nigdy nie jest potrzebne
+    hasło). Przytrzymanie Shift podczas uruchamiania pokazuje okno połączenia; nowe okno (Ctrl+Shift+N) i *Rozłącz*
+    pokazują je zawsze. Nieudane połączenie zostawia okno połączenia z komunikatem, jak po kliknięciu *Połącz*.
+  - *Ogólne → Powiadomienia*: komunikaty w rogu okna znikają jak dotąd (5–12 s, błędy najpóźniej), dwa razy wolniej
+    albo zostają, aż je zamkniesz – piąty komunikat nadal zastępuje najstarszy.
+  - *Połączenia → Po połączeniu otwórz*: domenę (jak dotąd), ostatni kontener tej domeny albo wybrany przypięty kontener.
+    Kontener spoza domeny albo już nieistniejący otwiera domenę, a karta mówi dlaczego. W *Zaawansowanych* limit czasu
+    zapytania (15–120 s, domyślnie 60) i łączenia (3–60 s, domyślnie 10) – od następnego połączenia; *Zmień kontroler
+    domeny* zachowuje limity bieżącego połączenia.
+  - *Listy i eksport*: *Wygasające w ciągu (dni)* (2–365, domyślnie 30) dla szybkiego filtru i wbudowanego widoku
+    wygasających kont oraz znacznika wygasającego konta w wyszukiwaniu właściciela karty (przegląd kont ma własną liczbę);
+    *Wiersz szybkich filtrów* – przycisk na pasku narzędzi i *Widok → Pokaż filtry* są teraz zapamiętywane i działają we
+    wszystkich oknach naraz, jak panel szczegółów; *Przywróć domyślne kolumny* i *Wyczyść* ostatnie lokalizacje (po
+    kliknięciu *Zapisz*; otwarte listy wracają do domyślnych kolumn, a lista adresów – pusta – we wszystkich oknach).
+  - *Listy i eksport → Eksport i kopiowanie*: separator CSV (jak w ustawieniach regionalnych Windows, średnik, przecinek,
+    tabulator) i kodowanie CSV (UTF-8 z BOM dla Excela albo bez BOM) we wszystkich eksportach CSV programu – raporty HTML
+    zostają w UTF-8 z BOM, a `-Delimiter` podany w `Export-AdmList` ma pierwszeństwo; separator adresów e-mail (średnik
+    dla Outlooka, przecinek, jeden w wierszu) w *Kopiuj jako → Adres e-mail* i przy kopiowaniu adresów członków grupy.
+- Zapisane ustawienia od razu obowiązują we wszystkich otwartych oknach: drzewo (zasady grupy, usługi kluczy
+  publicznych), podgląd sformatowany w otwartym oknie wiadomości, wzorzec pliku z Pobranych w otwartej Korespondencji
+  (przy następnym kliknięciu *Wczytaj CSV z Pobranych*), strefa czasowa dat (przy następnym planowaniu albo odczycie z
+  katalogu); czas przechowywania dziennika „już wysłane” – przy następnym wczytaniu dziennika.
 
 ## Inne zmiany
 
@@ -90,6 +114,9 @@
   włączone). Atrybut karty, którego {{PREVIOUS}} nie ma na swojej liście (np. atrybut z grupy *Nazwa wskazuje na kartę*,
   który wnosi tylko klasa pomocnicza części kont), {{PREVIOUS}} po cichu zastępuje atrybutem `serialNumber` – po
   powrocie sprawdź atrybut w *Przypisz karty…* → *Ustawienia…*, zanim przypiszesz pierwszą kartę.
+  {{PREVIOUS}} nie zna też nowych ustawień tej wersji (m.in. *Po uruchomieniu*, *Powiadomienia*, *Po połączeniu otwórz*,
+  limity czasu, *Wygasające w ciągu (dni)*, separatory i kodowanie CSV) – gdy zapisze swoje ustawienia, wracają one do
+  wartości domyślnych.
 
 ## Znane ograniczenia
 
