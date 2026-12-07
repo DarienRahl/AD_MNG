@@ -27842,6 +27842,21 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="Settings.Search.Clear" xml:space="preserve">
     <value>Wyczyść wyszukiwanie</value>
   </data>
+  <data name="Settings.Search.Title" xml:space="preserve">
+    <value>Wyniki wyszukiwania</value>
+  </data>
+  <data name="Settings.AdvancedSection" xml:space="preserve">
+    <value>Zaawansowane</value>
+  </data>
+  <data name="Settings.CategoriesName" xml:space="preserve">
+    <value>Kategorie ustawień</value>
+  </data>
+  <data name="Settings.Unit.Seconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Settings.Unit.Objects" xml:space="preserve">
+    <value>obiektów</value>
+  </data>
   <data name="Settings.Startup.ShowConnectWindow" xml:space="preserve">
     <value>Pokaż okno połączenia</value>
   </data>

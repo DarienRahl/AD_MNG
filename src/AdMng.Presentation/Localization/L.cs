@@ -528,6 +528,25 @@ public static partial class L
 
             /// <summary><em>Clear search</em></summary>
             public const string Clear = "Settings.Search.Clear";
+
+            /// <summary><em>Search results</em> – the name of the page of results and of its list.</summary>
+            public const string Title = "Settings.Search.Title";
+        }
+
+        /// <summary><em>Advanced</em> – the expander of <em>Connections</em> that holds the time limits (N3, N4).</summary>
+        public const string AdvancedSection = "Settings.AdvancedSection";
+
+        /// <summary><em>Categories of the settings</em> – the name of the category list for a screen reader (D2).</summary>
+        public const string CategoriesName = "Settings.CategoriesName";
+
+        /// <summary>The units after a number box (D5).</summary>
+        public static class Unit
+        {
+            /// <summary><em>s</em> – seconds.</summary>
+            public const string Seconds = "Settings.Unit.Seconds";
+
+            /// <summary><em>objects</em> / <em>obiektów</em>.</summary>
+            public const string Objects = "Settings.Unit.Objects";
         }
     }
 }

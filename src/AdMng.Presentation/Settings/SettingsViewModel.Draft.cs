@@ -306,7 +306,8 @@ public sealed partial class SettingsViewModel
 
             foreach (var card in Cards.Values)
             {
-                card.Update(draftJson[card.Descriptor], _originalJson[card.Descriptor]);
+                card.Update(draft, draftJson[card.Descriptor], _originalJson[card.Descriptor]);
+                card.Description = CardDescription(card.Id);
             }
 
             ErrorCategoryId = errors.Count > 0 ? errors[0].Category : null;

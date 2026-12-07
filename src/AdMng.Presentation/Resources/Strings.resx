@@ -27842,6 +27842,21 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="Settings.Search.Clear" xml:space="preserve">
     <value>Clear search</value>
   </data>
+  <data name="Settings.Search.Title" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="Settings.AdvancedSection" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="Settings.CategoriesName" xml:space="preserve">
+    <value>Categories of the settings</value>
+  </data>
+  <data name="Settings.Unit.Seconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Settings.Unit.Objects" xml:space="preserve">
+    <value>objects</value>
+  </data>
   <data name="Settings.Startup.ShowConnectWindow" xml:space="preserve">
     <value>Show the Connect window</value>
   </data>
