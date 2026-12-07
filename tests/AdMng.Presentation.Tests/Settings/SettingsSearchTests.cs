@@ -105,6 +105,26 @@ public sealed class SettingsSearchTests
     }
 
     [Fact]
+    public void Search_HeadsEachCategoryGroup_WithTheCategoryName_UnlessItsOwnRowLeadsIt()
+    {
+        // D8 groups the results by category: the first row of a group carries the category's name as a heading, unless that
+        // row is the category itself (it names the category already).
+        var results = SettingsSearch.Find("days", English);
+        Assert.True(results.Select(r => r.Category.Id).Distinct().Count() > 1, "the query must find more than one category");
+        for (var i = 0; i < results.Count; i++)
+        {
+            var leads = i == 0 || results[i - 1].Category.Id != results[i].Category.Id;
+            Assert.Equal(leads && results[i].Card is not null ? English[results[i].Category.TitleKey] : null, results[i].GroupTitle);
+        }
+
+        var computers = SettingsSearch.Find(English[SettingsCatalog.Categories.Single(c => c.Id == SettingsCatalog.ComputersCategory).TitleKey], English);
+        var row = computers.First(r => r.Category.Id == SettingsCatalog.ComputersCategory);
+        Assert.Null(row.Card);
+        Assert.Null(row.GroupTitle);
+        Assert.Equal("Komputery", SettingsSearch.Find("Port WinRM", Polish).First(r => r.Card?.Id == "computers.remotePort").GroupTitle);
+    }
+
+    [Fact]
     public void Search_LeavesOutHiddenCategories_AndUsesTheGivenDescription()
     {
         var all = SettingsSearch.Find("SMTP", English);

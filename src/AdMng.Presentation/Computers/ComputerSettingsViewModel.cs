@@ -153,15 +153,38 @@ public sealed partial class ComputerSettingsViewModel : ObservableObject
         : null;
 
     /// <summary>Localized error of the tab, or null.</summary>
-    public string? Error =>
-        Range(L.Computers.SettingsTimeout, RemoteTimeoutSeconds, RemoteOptions.MinTimeoutSeconds, RemoteOptions.MaxTimeoutSeconds)
-        ?? (ParsePort(RemotePortText, out _) ? null : Localizer.Format(L.Settings.OutOfRange, Localizer[L.Computers.SettingsPort], 1, 65535))
-        ?? Range(L.Computers.SettingsRestartDelay, RestartDelayMinutes, 0, ComputerSettings.MaxRestartDelayMinutes)
-        ?? ((RestartMessage ?? string.Empty).Length > ComputerSettings.MaxRestartMessageLength
-            ? Localizer.Format(L.RemoteActions.RestartMessageTooLong, ComputerSettings.MaxRestartMessageLength) : null)
-        ?? Range(L.Computers.SettingsEndingSoonDays, EndingSoonDays, 0, ComputerReportParameters.MaxDays)
-        ?? InvalidContainer(L.Computers.SettingsWorkstationContainers, WorkstationContainers)
-        ?? InvalidContainer(L.Computers.SettingsServerContainers, ServerContainers);
+    public string? Error => Invalid?.Message;
+
+    /// <summary>
+    /// The first value of the tab that is not valid - the card of the settings window that shows it (its catalog id, D11:
+    /// <em>Show</em> opens it) and the localized message - or null.
+    /// </summary>
+    internal (string CardId, string Message)? Invalid
+    {
+        get
+        {
+            var errors = new (string CardId, Func<string?> Message)[]
+            {
+                ("computers.remoteTimeout", () => Range(L.Computers.SettingsTimeout, RemoteTimeoutSeconds, RemoteOptions.MinTimeoutSeconds, RemoteOptions.MaxTimeoutSeconds)),
+                ("computers.remotePort", () => ParsePort(RemotePortText, out _) ? null : Localizer.Format(L.Settings.OutOfRange, Localizer[L.Computers.SettingsPort], 1, 65535)),
+                ("computers.restartDelay", () => Range(L.Computers.SettingsRestartDelay, RestartDelayMinutes, 0, ComputerSettings.MaxRestartDelayMinutes)),
+                ("computers.restartMessage", () => (RestartMessage ?? string.Empty).Length > ComputerSettings.MaxRestartMessageLength
+                    ? Localizer.Format(L.RemoteActions.RestartMessageTooLong, ComputerSettings.MaxRestartMessageLength) : null),
+                ("computers.endingSoonDays", () => Range(L.Computers.SettingsEndingSoonDays, EndingSoonDays, 0, ComputerReportParameters.MaxDays)),
+                ("computers.placementRules", () => InvalidContainer(L.Computers.SettingsWorkstationContainers, WorkstationContainers)),
+                ("computers.placementRules", () => InvalidContainer(L.Computers.SettingsServerContainers, ServerContainers)),
+            };
+            foreach (var (cardId, message) in errors)
+            {
+                if (message() is { } text)
+                {
+                    return (cardId, text);
+                }
+            }
+
+            return null;
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanAddOverride))]
     private void AddOverride()

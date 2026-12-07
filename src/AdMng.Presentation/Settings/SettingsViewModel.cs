@@ -358,6 +358,10 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     [ObservableProperty]
     public partial string? ErrorCategoryId { get; private set; }
 
+    /// <summary>The card of <see cref="Error"/> (the error note's <em>Show</em> opens it and focuses its field, D11), or null.</summary>
+    [ObservableProperty]
+    public partial string? ErrorCardId { get; private set; }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
@@ -411,33 +415,39 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
 
     private bool CanClearRecentContainers() => RecentContainersCount > 0;
 
-    /// <summary>The values that are not valid, by category in the order of the list (D11: each category marks its own).</summary>
-    private IEnumerable<(string Category, string Message)> InvalidValues()
+    /// <summary>
+    /// The values that are not valid, in the order of the list (D11: each category marks its own): the card that shows the value
+    /// (its catalog id - <em>Show</em> opens it), its category and the localized message.
+    /// </summary>
+    private IEnumerable<(string Category, string CardId, string Message)> InvalidValues()
     {
-        var errors = new (string Category, string? Message)[]
+        var errors = new (string CardId, string? Message)[]
         {
-            (SettingsCatalog.ConnectionsCategory, Range(Title("connections.requestTimeout"), RequestTimeoutSeconds,
+            ("connections.requestTimeout", Range(Title("connections.requestTimeout"), RequestTimeoutSeconds,
                 ConnectionTimeSettings.MinRequestTimeoutSeconds, ConnectionTimeSettings.MaxRequestTimeoutSeconds)),
-            (SettingsCatalog.ConnectionsCategory, Range(Title("connections.connectTimeout"), ConnectTimeoutSeconds,
+            ("connections.connectTimeout", Range(Title("connections.connectTimeout"), ConnectTimeoutSeconds,
                 ConnectionTimeSettings.MinConnectTimeoutSeconds, ConnectionTimeSettings.MaxConnectTimeoutSeconds)),
-            (SettingsCatalog.ListsCategory, Range(L.Settings.PageSize, PageSize, MinPageSize, MaxPageSize)),
-            (SettingsCatalog.ListsCategory, Range(L.Settings.InactiveDays, InactiveDays, MinInactiveDays, MaxInactiveDays)),
-            (SettingsCatalog.ListsCategory, Range(Title("lists.expiringDays"), ExpiringDays, AppSettings.MinExpiringDays, AppSettings.MaxExpiringDays)),
-            (SettingsCatalog.ChangesCategory, Range(L.Settings.ConfirmationThreshold, ConfirmationThreshold, MinThreshold, MaxThreshold)),
-            (SettingsCatalog.ChangesCategory, Range(L.Settings.BatchParallelism, BatchMaxParallelism, MinParallelism, MaxParallelism)),
-            (MessagesCategory, Messages?.Error),
-            (SettingsCatalog.CorrespondenceCategory, Range(Title("correspondence.threshold"), CorrespondenceConfirmationThreshold, MinThreshold, MaxThreshold)),
-            (SettingsCatalog.CorrespondenceCategory, Range(Title("correspondence.journal"), JournalRetentionDays, 1, CorrespondenceSettings.MaxJournalRetentionDays)),
-            (SettingsCatalog.CorrespondenceCategory, DownloadsPattern.Trim().Length > 0 && !CorrespondenceSettings.IsValidDownloadsPattern(DownloadsPattern)
+            ("lists.pageSize", Range(L.Settings.PageSize, PageSize, MinPageSize, MaxPageSize)),
+            ("lists.inactiveDays", Range(L.Settings.InactiveDays, InactiveDays, MinInactiveDays, MaxInactiveDays)),
+            ("lists.expiringDays", Range(Title("lists.expiringDays"), ExpiringDays, AppSettings.MinExpiringDays, AppSettings.MaxExpiringDays)),
+            ("changes.confirmationThreshold", Range(L.Settings.ConfirmationThreshold, ConfirmationThreshold, MinThreshold, MaxThreshold)),
+            ("changes.parallelism", Range(L.Settings.BatchParallelism, BatchMaxParallelism, MinParallelism, MaxParallelism)),
+            Section(Messages?.Invalid),
+            ("correspondence.threshold", Range(Title("correspondence.threshold"), CorrespondenceConfirmationThreshold, MinThreshold, MaxThreshold)),
+            ("correspondence.journal", Range(Title("correspondence.journal"), JournalRetentionDays, 1, CorrespondenceSettings.MaxJournalRetentionDays)),
+            ("correspondence.downloads", DownloadsPattern.Trim().Length > 0 && !CorrespondenceSettings.IsValidDownloadsPattern(DownloadsPattern)
                 ? Localizer.Format(L.Settings.DownloadsPatternInvalid, Localizer[Title("correspondence.downloads")])
                 : null),
-            (SettingsCatalog.ComputersCategory, Computers.Error),
-            (SettingsCatalog.GroupPolicyCategory, (BackupCommentTemplate ?? string.Empty).Length > GroupPolicySettings.MaxCommentLength
+            Section(Computers.Invalid),
+            ("groupPolicy.comment", (BackupCommentTemplate ?? string.Empty).Length > GroupPolicySettings.MaxCommentLength
                 ? Localizer.Format(L.Settings.TooLong, Localizer[Title("groupPolicy.comment")], GroupPolicySettings.MaxCommentLength)
                 : null),
-            (SettingsCatalog.GroupPolicyCategory, Pki.Error),
+            Section(Pki.Invalid),
         };
-        return errors.Where(e => e.Message is not null).Select(e => (e.Category, e.Message!));
+        return errors.Where(e => e.Message is not null).Select(e => (SettingsCatalog.Card(e.CardId).CategoryId, e.CardId, e.Message!));
+
+        static (string CardId, string? Message) Section((string CardId, string Message)? invalid) =>
+            invalid is { } value ? (value.CardId, value.Message) : (string.Empty, null);
     }
 
     private static string Title(string cardId) => SettingsCatalog.Card(cardId).TitleKey;

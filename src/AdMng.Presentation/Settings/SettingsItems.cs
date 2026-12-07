@@ -112,6 +112,13 @@ public sealed partial class SettingsCardItem : ObservableObject
     [ObservableProperty]
     public partial bool IsCustom { get; private set; }
 
+    /// <summary>
+    /// A configuration value that is empty in the draft (no sender, no SMTP server, no placement rules): <em>Not set</em> in
+    /// secondary text instead of a pill (D6). Never on a preference, which always has its default.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsNotSet { get; private set; }
+
     /// <summary>Changed in this window and not saved yet.</summary>
     [ObservableProperty]
     public partial bool HasUnsavedChange { get; private set; }
@@ -146,9 +153,15 @@ public sealed partial class SettingsCardItem : ObservableObject
 
         var differsFromDefault = !Descriptor.IsDefaultJson(draftJson);
         IsCustom = Descriptor.Kind == SettingKind.Preference && differsFromDefault;
+        IsNotSet = Descriptor.Kind == SettingKind.Configuration && IsEmpty(draftJson);
         HasUnsavedChange = !string.Equals(draftJson, originalJson, StringComparison.Ordinal);
         CanRestore = Descriptor.CanRestoreOnCard && differsFromDefault;
     }
 
     public override string ToString() => Id;
+
+    /// <summary>The JSON of a value that holds nothing: null, an empty or blank text, an empty list.</summary>
+    private static bool IsEmpty(string valueJson) =>
+        valueJson is "null" or "[]" or "{}"
+        || (valueJson.StartsWith('"') && string.IsNullOrWhiteSpace(System.Text.Json.JsonSerializer.Deserialize<string>(valueJson)));
 }

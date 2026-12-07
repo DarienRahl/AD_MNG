@@ -75,6 +75,49 @@ public sealed class SettingsWindowItemsTests
     }
 
     [Fact]
+    public async Task CardItems_SayNotSet_ForAnEmptyConfigurationValue_AndNeverForAPreference()
+    {
+        var scenario = await AdMng.Presentation.Tests.UserMessages.MessageScenario.CreateAsync();
+        await scenario.Harness.Settings.UpdateAsync(s =>
+        {
+            s.UserMessages.FromAddress = null;
+            s.UserMessages.Smtp.UserName = null;
+            s.Computers.PlacementRules = [];
+            s.Watchdog.ServiceUrl = null;
+            s.GroupPolicy.BackupCommentTemplate = null;
+        }, Ct);
+        using var settings = scenario.Factory.CreateSettings();
+        var messages = settings.Messages!;
+
+        // D6: a configuration value that is empty says "Not set" (and no Custom); a filled one, a number and a choice do not.
+        Assert.True(settings.Cards["messages.fromAddress"].IsNotSet);
+        Assert.True(settings.Cards["messages.smtpUserName"].IsNotSet);
+        Assert.True(settings.Cards["computers.placementRules"].IsNotSet);
+        Assert.True(settings.Cards["watchdog.address"].IsNotSet);
+        Assert.False(settings.Cards["messages.smtpHost"].IsNotSet);
+        Assert.False(settings.Cards["messages.smtpPort"].IsNotSet);
+        Assert.False(settings.Cards["messages.transport"].IsNotSet);
+        Assert.False(settings.Cards["cards.attribute"].IsNotSet);
+        Assert.All(settings.Cards.Values.Where(c => c.IsNotSet), c => Assert.False(c.IsCustom, c.Id));
+
+        // A preference is never "Not set", even when empty (it has a default and the Custom pill).
+        Assert.Equal(SettingKind.Preference, settings.Cards["groupPolicy.comment"].Descriptor.Kind);
+        Assert.False(settings.Cards["groupPolicy.comment"].IsNotSet);
+        Assert.All(settings.Cards.Values.Where(c => c.Descriptor.Kind != SettingKind.Configuration), c => Assert.False(c.IsNotSet, c.Id));
+
+        // It follows the draft: typed, then cleared (spaces only are no value either).
+        var told = new List<string?>();
+        settings.Cards["messages.fromAddress"].PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        messages.FromAddress = "it@contoso.test";
+        Assert.False(settings.Cards["messages.fromAddress"].IsNotSet);
+        Assert.Contains(nameof(SettingsCardItem.IsNotSet), told);
+        messages.FromAddress = "   ";
+        Assert.True(settings.Cards["messages.fromAddress"].IsNotSet);
+        messages.SmtpHost = string.Empty;
+        Assert.True(settings.Cards["messages.smtpHost"].IsNotSet);
+    }
+
+    [Fact]
     public async Task CategoryItems_NameTheirAreaIcon()
     {
         var h = await B2Harness.CreateAsync();

@@ -285,7 +285,13 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
     public partial string? SeenCertificate { get; private set; }
 
     /// <summary>Localized validation error of the tab, or null.</summary>
-    public string? Error
+    public string? Error => Invalid?.Message;
+
+    /// <summary>
+    /// The first value of the tab that is not valid - the card of the settings window that shows it (its catalog id, D11:
+    /// <em>Show</em> opens it) and the localized message - or null.
+    /// </summary>
+    internal (string CardId, string Message)? Invalid
     {
         get
         {
@@ -294,19 +300,31 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
                 value.Trim().Length > 0 && !UserMessageRules.TryParseAddress(value, out _) ? l.Format(L.UserMessages.InvalidAddress, l[label]) : null;
             string? Range(string label, int value, int min, int max) =>
                 value < min || value > max ? l.Format(L.Settings.OutOfRange, l[label], min, max) : null;
-            return Address(L.UserMessages.FromAddress, FromAddress)
-                ?? Address(L.UserMessages.ReplyToLabel, ReplyTo)
-                ?? Address(L.UserMessages.CcLabel, Cc)
-                ?? Address(L.UserMessages.TestAddress, TestAddress)
-                ?? Address(L.UserMessagesOutlook.Account, OutlookAccount)
-                ?? Range(L.UserMessages.MessagesPerMinute, MessagesPerMinute, 1, 600)
-                ?? Range(L.UserMessages.RecipientsPerDay, RecipientsPerDay, 1, 1_000_000)
-                ?? Range(L.UserMessages.MessageThreshold, ConfirmationThreshold, 1, 100_000)
-                ?? Range(L.UserMessages.SmtpPort, SmtpPort, 1, 65535)
-                ?? (IsInsecureTls && !InsecureTlsConfirmed ? l[L.UserMessages.InsecureNotConfirmed] : null)
-                ?? (IsPinned && DirectSmtpOptions.NormalizePin(PinnedSha256) is null ? l[L.UserMessages.InvalidPin] : null)
-                ?? (UsesUserName && SmtpHost.Trim().Length > 0 && SmtpUserName.Trim().Length == 0 ? l[L.UserMessages.UserNameRequired] : null)
-                ?? Salutations.Error;
+            var errors = new (string CardId, Func<string?> Message)[]
+            {
+                ("messages.fromAddress", () => Address(L.UserMessages.FromAddress, FromAddress)),
+                ("messages.replyTo", () => Address(L.UserMessages.ReplyToLabel, ReplyTo)),
+                ("messages.cc", () => Address(L.UserMessages.CcLabel, Cc)),
+                ("messages.testAddress", () => Address(L.UserMessages.TestAddress, TestAddress)),
+                ("messages.outlookAccount", () => Address(L.UserMessagesOutlook.Account, OutlookAccount)),
+                ("messages.messagesPerMinute", () => Range(L.UserMessages.MessagesPerMinute, MessagesPerMinute, 1, 600)),
+                ("messages.recipientsPerDay", () => Range(L.UserMessages.RecipientsPerDay, RecipientsPerDay, 1, 1_000_000)),
+                ("messages.confirmationThreshold", () => Range(L.UserMessages.MessageThreshold, ConfirmationThreshold, 1, 100_000)),
+                ("messages.smtpPort", () => Range(L.UserMessages.SmtpPort, SmtpPort, 1, 65535)),
+                ("messages.smtpInsecureConfirmed", () => IsInsecureTls && !InsecureTlsConfirmed ? l[L.UserMessages.InsecureNotConfirmed] : null),
+                ("messages.smtpPin", () => IsPinned && DirectSmtpOptions.NormalizePin(PinnedSha256) is null ? l[L.UserMessages.InvalidPin] : null),
+                ("messages.smtpUserName", () => UsesUserName && SmtpHost.Trim().Length > 0 && SmtpUserName.Trim().Length == 0 ? l[L.UserMessages.UserNameRequired] : null),
+                ("messages.salutations", () => Salutations.Error),
+            };
+            foreach (var (cardId, message) in errors)
+            {
+                if (message() is { } text)
+                {
+                    return (cardId, text);
+                }
+            }
+
+            return null;
         }
     }
 

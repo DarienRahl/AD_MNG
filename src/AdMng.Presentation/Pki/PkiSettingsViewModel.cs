@@ -54,9 +54,16 @@ public sealed partial class PkiSettingsViewModel : ObservableObject
     public string Hint => _services.Localizer[L.Pki.SettingsHint];
 
     /// <summary>Localized range error of the section, or null.</summary>
-    public string? Error =>
-        Range(L.Pki.SettingsCertificateDays, CertificateExpiryWarningDays)
-        ?? Range(L.Pki.SettingsCaDays, CaCertificateExpiryWarningDays);
+    public string? Error => Invalid?.Message;
+
+    /// <summary>
+    /// The first value of the section that is not valid - the card of the settings window that shows it (its catalog id, D11:
+    /// <em>Show</em> opens it) and the localized message - or null.
+    /// </summary>
+    internal (string CardId, string Message)? Invalid =>
+        Range(L.Pki.SettingsCertificateDays, CertificateExpiryWarningDays) is { } certificate ? ("pki.certificateExpiry", certificate)
+        : Range(L.Pki.SettingsCaDays, CaCertificateExpiryWarningDays) is { } ca ? ("pki.caCertificateExpiry", ca)
+        : null;
 
     /// <summary>Writes the section into <paramref name="settings"/> (the settings window's Save).</summary>
     public void Apply(AppSettings settings)

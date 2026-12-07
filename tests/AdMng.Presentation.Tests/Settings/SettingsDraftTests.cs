@@ -545,6 +545,85 @@ public sealed class SettingsDraftTests : IDisposable
     }
 
     [Fact]
+    public async Task ShowError_SelectsTheCategory_AndOpensTheCardOfTheValue()
+    {
+        var scenario = await MessageScenario.CreateAsync();
+        using var settings = scenario.Factory.CreateSettings();
+        var messages = settings.Messages!;
+        Assert.Null(settings.ErrorCardId);
+
+        // D11: Show selects the category and opens the card of the first value that is not valid - the page scrolls it into
+        // view and focuses its field (the window opens HighlightedCardId as it opens a search result).
+        var opened = new List<string?>();
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.HighlightedCardId))
+            {
+                opened.Add(settings.HighlightedCardId);
+            }
+        };
+
+        settings.RequestTimeoutSeconds = 5;
+        Assert.Equal("connections", settings.ErrorCategoryId);
+        Assert.Equal("connections.requestTimeout", settings.ErrorCardId);
+        settings.SearchText = "smtp";
+        settings.ShowErrorCommand.Execute(null);
+        Assert.Equal("connections", settings.SelectedCategoryId);
+        Assert.False(settings.IsSearching);
+        Assert.Equal("connections.requestTimeout", settings.HighlightedCardId);
+
+        // Show again opens the same card again (as a result opened twice).
+        settings.ShowErrorCommand.Execute(null);
+        Assert.Equal(["connections.requestTimeout", null, "connections.requestTimeout"], opened);
+        settings.RequestTimeoutSeconds = 60;
+        Assert.Null(settings.ErrorCardId);
+
+        // Every value that can be wrong names its own card: the window's, a section's, a salutation.
+        var cases = new (Action Break, Action Mend, string Card)[]
+        {
+            (() => settings.PageSize = 1, () => settings.PageSize = 500, "lists.pageSize"),
+            (() => settings.JournalRetentionDays = 0, () => settings.JournalRetentionDays = 90, "correspondence.journal"),
+            (() => messages.SmtpPort = 0, () => messages.SmtpPort = 587, "messages.smtpPort"),
+            (() => messages.FromAddress = "nie adres", () => messages.FromAddress = string.Empty, "messages.fromAddress"),
+            (() => messages.Salutations.TitleAttribute = "zły atrybut!", () => messages.Salutations.TitleAttribute = string.Empty, "messages.salutations"),
+            (() => settings.Computers.RemotePortText = "59x6", () => settings.Computers.RemotePortText = string.Empty, "computers.remotePort"),
+            (() => settings.Computers.ServerContainers = "nie DN", () => settings.Computers.ServerContainers = string.Empty, "computers.placementRules"),
+            (() => settings.Pki.CaCertificateExpiryWarningDays = -1, () => settings.Pki.CaCertificateExpiryWarningDays = 90, "pki.caCertificateExpiry"),
+        };
+        foreach (var (breakIt, mend, card) in cases)
+        {
+            breakIt();
+            Assert.Equal(card, settings.ErrorCardId);
+            Assert.Equal(SettingsCatalog.Card(card).CategoryId, settings.ErrorCategoryId);
+            settings.SelectedCategoryId = SettingsViewModel.GeneralCategory;
+            settings.ShowErrorCommand.Execute(null);
+            Assert.Equal(SettingsCatalog.Card(card).CategoryId, settings.SelectedCategoryId);
+            Assert.Equal(card, settings.HighlightedCardId);
+            mend();
+            Assert.Null(settings.Error);
+            Assert.Null(settings.ErrorCardId);
+        }
+    }
+
+    [Fact]
+    public async Task PickingACategory_DuringASearch_EndsTheSearch()
+    {
+        var h = await B2Harness.CreateAsync();
+        using var settings = h.Factory.CreateSettings();
+
+        // A category picked in the list (or by Ctrl+Tab) while the box has text: its page, not the results.
+        settings.SearchText = "csv";
+        Assert.Equal(SettingsViewModel.SearchPage, settings.ShownPageId);
+        settings.SelectedCategoryId = "computers";
+        Assert.False(settings.IsSearching);
+        Assert.Equal("computers", settings.ShownPageId);
+        settings.SearchText = "csv";
+        settings.NextCategoryCommand.Execute(null);
+        Assert.Equal(string.Empty, settings.SearchText);
+        Assert.Equal("groupPolicy", settings.ShownPageId);
+    }
+
+    [Fact]
     public async Task SelectedCategory_ById_PutsMessagesStatusInFront()
     {
         var scenario = await MessageScenario.CreateAsync();

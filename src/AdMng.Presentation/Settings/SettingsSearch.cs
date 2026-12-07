@@ -10,7 +10,14 @@ namespace AdMng.Presentation.Settings;
 /// <param name="Title">The title of the card or the name of the category, in the interface language.</param>
 /// <param name="Description">The description as the window shows it.</param>
 /// <param name="Score">Higher is better (a title match is above every description match).</param>
-public sealed record SettingsSearchResult(SettingCategory Category, SettingCard? Card, string Title, string Description, int Score);
+public sealed record SettingsSearchResult(SettingCategory Category, SettingCard? Card, string Title, string Description, int Score)
+{
+    /// <summary>
+    /// The name of the category over the first row of its group (D8: results grouped by category, a heading), or null: on
+    /// the other rows, and when the first row is the category itself (it names the category already).
+    /// </summary>
+    public string? GroupTitle { get; init; }
+}
 
 /// <summary>
 /// The search of the settings window (design note docs/dev/v5-settings.md D8). Titles of cards and categories match with
@@ -67,12 +74,15 @@ public static class SettingsSearch
         }
 
         // Grouped by category: the category of the best result first; inside a category the best first, then catalog order.
+        // The first row of a group carries the category's name as its heading, unless it is the category's own row.
         return [.. results
             .GroupBy(r => r.Result.Category.Id, StringComparer.Ordinal)
             .OrderByDescending(g => g.Max(r => r.Result.Score))
             .ThenBy(g => g.Min(r => r.Order))
-            .SelectMany(g => g.OrderByDescending(r => r.Result.Score).ThenBy(r => r.Order))
-            .Select(r => r.Result)];
+            .SelectMany(g => g
+                .OrderByDescending(r => r.Result.Score)
+                .ThenBy(r => r.Order)
+                .Select((r, i) => i == 0 && r.Result.Card is not null ? r.Result with { GroupTitle = localizer[r.Result.Category.TitleKey] } : r.Result))];
     }
 
     private static int? Score(string title, string description, string? keywords, string query, string[] words)

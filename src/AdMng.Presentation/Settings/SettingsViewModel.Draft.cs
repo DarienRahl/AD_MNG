@@ -20,7 +20,7 @@ public sealed partial class SettingsViewModel
     /// <summary>What the window's own properties raise that is no field of a setting (no recount for them).</summary>
     private static readonly HashSet<string> NotDraftProperties = new(StringComparer.Ordinal)
     {
-        nameof(UnsavedCount), nameof(UnsavedText), nameof(HasUnsavedChanges), nameof(Error), nameof(ErrorCategoryId),
+        nameof(UnsavedCount), nameof(UnsavedText), nameof(HasUnsavedChanges), nameof(Error), nameof(ErrorCategoryId), nameof(ErrorCardId),
         nameof(SelectedCategoryId), nameof(ShownPageId), nameof(SearchText), nameof(IsSearching), nameof(Results), nameof(ResultsText),
         nameof(NoResultsText), nameof(HighlightedCardId), nameof(IncludeConfigurationInReset), nameof(WindowTitle), nameof(SessionEndedMessage),
         nameof(IsSessionEnded), nameof(HasPinnedCertificate), nameof(PinnedCertificateText), nameof(ColumnLayoutsCount), nameof(RecentContainersCount),
@@ -311,6 +311,7 @@ public sealed partial class SettingsViewModel
             }
 
             ErrorCategoryId = errors.Count > 0 ? errors[0].Category : null;
+            ErrorCardId = errors.Count > 0 ? errors[0].CardId : null;
             OnPropertyChanged(nameof(Error));
             SaveCommand.NotifyCanExecuteChanged();
             RestoreDefaultCommand.NotifyCanExecuteChanged();

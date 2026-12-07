@@ -20,7 +20,13 @@ public sealed partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(ShownPageId))]
     public partial string SelectedCategoryId { get; set; }
 
-    partial void OnSelectedCategoryIdChanged(string value) => Status.Front = value == MessagesCategory ? Messages?.Status : null;
+    partial void OnSelectedCategoryIdChanged(string value)
+    {
+        Status.Front = value == MessagesCategory ? Messages?.Status : null;
+
+        // A category picked while the box has text (the list, Ctrl+Tab): its page, not the results that would hide it.
+        SearchText = string.Empty;
+    }
 
     /// <summary>The page the host shows: <see cref="SearchPage"/> while the search box has text, else the selected category.</summary>
     public string ShownPageId => IsSearching ? SearchPage : SelectedCategoryId;
@@ -56,7 +62,10 @@ public sealed partial class SettingsViewModel
     [ObservableProperty]
     public partial string? HighlightedCardId { get; private set; }
 
-    /// <summary><em>Show</em> of the error note (D11): the category of the value that is not valid.</summary>
+    /// <summary>
+    /// <em>Show</em> of the error note (D11): the category of the value that is not valid, and its card opened as a result is -
+    /// scrolled into view, its field focused, the card highlighted.
+    /// </summary>
     [RelayCommand]
     private void ShowError()
     {
@@ -64,6 +73,8 @@ public sealed partial class SettingsViewModel
         {
             SearchText = string.Empty;
             SelectedCategoryId = id;
+            HighlightedCardId = null;
+            HighlightedCardId = ErrorCardId;
         }
     }
 
