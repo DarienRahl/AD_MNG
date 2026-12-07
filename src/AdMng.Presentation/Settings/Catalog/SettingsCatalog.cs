@@ -338,7 +338,7 @@ public static class SettingsCatalog
     private static void AddCards(List<SettingCard> cards)
     {
         const string c = CardsCategory;
-        cards.Add(Config(c, "cards.attribute", "cardAssignment.attribute", s => s.CardAssignment.Attribute, (s, v) => s.CardAssignment.Attribute = v, keywords: true));
+        cards.Add(Config(c, "cards.attribute", "cardAssignment.attribute", s => s.CardAssignment.Attribute, SetCardAttribute, keywords: true));
         cards.Add(Config(c, "cards.lookupAttributes", "cardAssignment.lookupAttributes", s => s.CardAssignment.LookupAttributes,
             (s, v) => s.CardAssignment.LookupAttributes = v ?? [], keywords: true));
         cards.Add(Value(c, "cards.format", ["cardAssignment.format", "cardAssignment.typedEncoding", "cardAssignment.typedByteOrder", "cardAssignment.scanGap"],
@@ -442,6 +442,22 @@ public static class SettingsCatalog
         cards.Add(new SettingCard("data.import", c, hasKeywords: true, sectionKey: null));
         cards.Add(new SettingCard("data.reset", c, hasKeywords: true, sectionKey: null));
         cards.Add(new SettingCard("data.folder", c, hasKeywords: true, sectionKey: null));
+    }
+
+    /// <summary>
+    /// The card attribute (D14): another attribute marks the reader's format not confirmed - the next card walk starts with a
+    /// check scan (card note D6) - whether the picker, a restore, a reset or an import changed it. The same attribute in another
+    /// case is the same attribute.
+    /// </summary>
+    private static void SetCardAttribute(AppSettings settings, string attribute)
+    {
+        var cards = settings.CardAssignment ??= new();
+        if (!string.Equals(cards.Attribute, attribute, StringComparison.OrdinalIgnoreCase))
+        {
+            cards.Confirmed = null;
+        }
+
+        cards.Attribute = attribute;
     }
 
     private static List<InternalSetting> CreateInternalState() =>

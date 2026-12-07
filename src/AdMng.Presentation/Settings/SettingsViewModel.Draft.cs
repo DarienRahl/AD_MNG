@@ -161,6 +161,7 @@ public sealed partial class SettingsViewModel
             Messages?.Load(draft);
             Computers.Load(draft);
             Pki.Load(draft);
+            CardSettings.Load(draft);
         }
         finally
         {
@@ -278,6 +279,7 @@ public sealed partial class SettingsViewModel
         Messages?.Apply(d);
         Computers.Apply(d);
         Pki.Apply(d);
+        CardSettings.Apply(d);
         return d;
     }
 

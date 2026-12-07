@@ -24,7 +24,7 @@ namespace AdMng.Presentation.Settings;
 /// says: <em>E-mail messages</em> has the connection test, the test message and the read of the Outlook accounts as its
 /// operations (<see cref="SelectedCategoryId"/>). Why Save is not possible (<see cref="Error"/>) is computed from the
 /// fields for as long as they are shown: a note, not a status.</para>
-/// <para>The sections (<see cref="Messages"/>, <see cref="Computers"/>, <see cref="Pki"/>) are created once from the draft and
+/// <para>The sections (<see cref="Messages"/>, <see cref="Computers"/>, <see cref="Pki"/>, <see cref="CardSettings"/>) are created once from the draft and
 /// reloaded in place by a reset (their <c>Load</c>), so their status, the SMTP password box and a running test keep their
 /// holders.</para>
 /// </remarks>
@@ -86,6 +86,10 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
         // Certificates (P1): the "Certyfikaty" section of "Group Policy and certificates".
         Pki = new AdMng.Presentation.Pki.PkiSettingsViewModel(services, _base);
         Pki.PropertyChanged += OnSectionChanged;
+
+        // Cards (D14): the card attribute and Also look in on the window's schema, the summary of the reader's format.
+        CardSettings = new CardSettingsSummaryViewModel(services, _base);
+        CardSettings.PropertyChanged += OnSectionChanged;
 
         Languages =
         [
@@ -304,6 +308,11 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
 
     /// <summary>"Computers" (K1): WinRM, restart defaults, placement rules, catalogue overrides.</summary>
     public AdMng.Presentation.Computers.ComputerSettingsViewModel Computers { get; }
+
+    // ---- 7. Cards ----------------------------------------------------------------------------------------------------
+
+    /// <summary>"Cards" (D14): the card attribute and Also look in (the pickers of the card lookup), the summary, the switches.</summary>
+    public CardSettingsSummaryViewModel CardSettings { get; }
 
     // ---- 6. Correspondence (Outlook) ---------------------------------------------------------------------------------
 
