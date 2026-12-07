@@ -1040,7 +1040,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
                 return new ReviewScope(ScopeDn ?? throw new ScopeException(Localizer[L.ComputerReview.ScopeNotChosen]), SearchScope.Subtree, null);
             case AccountReviewScopeKind.SavedView:
                 var view = (SavedView is { } option ? _views.FindView(option.Value) : null) ?? throw new ScopeException(Localizer[L.ComputerReview.ViewNotFound]);
-                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, Services.Settings.Current.InactiveDays, null);
+                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, QuickFilterDays.From(Services.Settings.Current), null);
                 return new ReviewScope(view.ResolveBaseDn(nc), view.Scope, filter);
             case AccountReviewScopeKind.GroupMembers:
                 var groupDn = ScopeDn ?? throw new ScopeException(Localizer[L.ComputerReview.ScopeNotChosen]);

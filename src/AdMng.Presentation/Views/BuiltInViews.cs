@@ -42,32 +42,40 @@ public sealed record BuiltInViewDefinition(
     /// <summary>Views whose title contains the number of inactive days.</summary>
     public bool UsesInactiveDays => Kind is BuiltInViewKind.InactiveUsers or BuiltInViewKind.InactiveComputers;
 
-    public string Title(ILocalizer localizer, int inactiveDays)
+    /// <summary>Views whose title contains the number of days ahead of "expiring" (N5).</summary>
+    public bool UsesExpiringDays => Kind is BuiltInViewKind.ExpiringAccounts;
+
+    public string Title(ILocalizer localizer, QuickFilterDays days)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         var key = DisplayNames.BuiltInViewKey(Kind);
-        return UsesInactiveDays ? localizer.Format(key, inactiveDays) : localizer[key];
+        var arguments = TitleArguments(days);
+        return arguments.Count == 0 ? localizer[key] : localizer.Format(key, [.. arguments]);
     }
 
-    public string BuildFilter(DateTimeOffset now, int inactiveDays)
+    /// <summary>The number in the title, if it has one (kept with the location, so a language switch keeps it).</summary>
+    private IReadOnlyList<object> TitleArguments(QuickFilterDays days) =>
+        UsesInactiveDays ? [days.Inactive] : UsesExpiringDays ? [days.Expiring] : [];
+
+    public string BuildFilter(DateTimeOffset now, QuickFilterDays days)
     {
         var users = QuickFilters.Users;
         var computers = QuickFilters.Computers;
         return Kind switch
         {
-            BuiltInViewKind.LockedUsers => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Locked, now, inactiveDays)),
-            BuiltInViewKind.DisabledUsers => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Disabled, now, inactiveDays)),
-            BuiltInViewKind.DisabledComputers => LdapFilter.And(computers, QuickFilters.Build(QuickFilterKind.Disabled, now, inactiveDays)),
-            BuiltInViewKind.InactiveUsers => LdapFilter.And(users, QuickFilters.Inactive(now, inactiveDays)),
-            BuiltInViewKind.InactiveComputers => LdapFilter.And(computers, QuickFilters.Inactive(now, inactiveDays)),
-            BuiltInViewKind.PasswordNeverExpires => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.PasswordNeverExpires, now, inactiveDays)),
-            BuiltInViewKind.MustChangePassword => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.MustChangePassword, now, inactiveDays)),
+            BuiltInViewKind.LockedUsers => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Locked, now, days)),
+            BuiltInViewKind.DisabledUsers => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Disabled, now, days)),
+            BuiltInViewKind.DisabledComputers => LdapFilter.And(computers, QuickFilters.Build(QuickFilterKind.Disabled, now, days)),
+            BuiltInViewKind.InactiveUsers => LdapFilter.And(users, QuickFilters.Inactive(now, days.Inactive)),
+            BuiltInViewKind.InactiveComputers => LdapFilter.And(computers, QuickFilters.Inactive(now, days.Inactive)),
+            BuiltInViewKind.PasswordNeverExpires => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.PasswordNeverExpires, now, days)),
+            BuiltInViewKind.MustChangePassword => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.MustChangePassword, now, days)),
             BuiltInViewKind.NeverLoggedOn => LdapFilter.And(
                 users,
                 LdapFilter.Or(LdapFilter.NotPresent(Attr.LastLogonTimestamp), LdapFilter.Equal(Attr.LastLogonTimestamp, 0))),
-            BuiltInViewKind.ExpiringAccounts => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Expiring, now, inactiveDays)),
-            BuiltInViewKind.ExpiredAccounts => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Expired, now, inactiveDays)),
-            BuiltInViewKind.EmptyGroups => QuickFilters.Build(QuickFilterKind.EmptyGroups, now, inactiveDays),
+            BuiltInViewKind.ExpiringAccounts => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Expiring, now, days)),
+            BuiltInViewKind.ExpiredAccounts => LdapFilter.And(users, QuickFilters.Build(QuickFilterKind.Expired, now, days)),
+            BuiltInViewKind.EmptyGroups => QuickFilters.Build(QuickFilterKind.EmptyGroups, now, days),
             BuiltInViewKind.PrivilegedAccounts => LdapFilter.And(
                 LdapFilter.Equal(Attr.AdminCount, 1),
                 LdapFilter.Or(users, computers, QuickFilters.Groups)),
@@ -92,7 +100,7 @@ public sealed record BuiltInViewDefinition(
     /// instead of freezing today's dates (and keeps "locked out" exact and "empty groups" free of primary groups).
     /// Views without any of these: their filter, no chip.
     /// </summary>
-    public (string Filter, QuickFilterKind? Chip) ToSavedDefinition(DateTimeOffset now, int inactiveDays) => Kind switch
+    public (string Filter, QuickFilterKind? Chip) ToSavedDefinition(DateTimeOffset now, QuickFilterDays days) => Kind switch
     {
         BuiltInViewKind.LockedUsers => (QuickFilters.Users, QuickFilterKind.Locked),
         BuiltInViewKind.InactiveUsers => (QuickFilters.Users, QuickFilterKind.Inactive),
@@ -100,7 +108,7 @@ public sealed record BuiltInViewDefinition(
         BuiltInViewKind.ExpiringAccounts => (QuickFilters.Users, QuickFilterKind.Expiring),
         BuiltInViewKind.ExpiredAccounts => (QuickFilters.Users, QuickFilterKind.Expired),
         BuiltInViewKind.EmptyGroups => (QuickFilters.Groups, QuickFilterKind.EmptyGroups),
-        _ => (BuildFilter(now, inactiveDays), null),
+        _ => (BuildFilter(now, days), null),
     };
 
     /// <summary>
@@ -108,16 +116,16 @@ public sealed record BuiltInViewDefinition(
     /// is the groups filter with its chip active instead: the chip is built when the list loads, with the domain SID
     /// that excludes the default primary groups (<see cref="QuickFilters.EmptyGroups"/>).
     /// </summary>
-    public ListLocation ToLocation(ILocalizer localizer, string defaultNamingContext, DateTimeOffset now, int inactiveDays) => new()
+    public ListLocation ToLocation(ILocalizer localizer, string defaultNamingContext, DateTimeOffset now, QuickFilterDays days) => new()
     {
         Kind = ListLocationKind.View,
         BaseDn = defaultNamingContext,
         Scope = SearchScope.Subtree,
-        Filter = Kind == BuiltInViewKind.EmptyGroups ? QuickFilters.Groups : BuildFilter(now, inactiveDays),
+        Filter = Kind == BuiltInViewKind.EmptyGroups ? QuickFilters.Groups : BuildFilter(now, days),
         QuickFilters = Kind == BuiltInViewKind.EmptyGroups ? [QuickFilterKind.EmptyGroups] : [],
-        Title = Title(localizer, inactiveDays),
+        Title = Title(localizer, days),
         TitleKey = DisplayNames.BuiltInViewKey(Kind),
-        TitleArguments = UsesInactiveDays ? [inactiveDays] : [],
+        TitleArguments = TitleArguments(days),
         Icon = ObjectIcon.QuickFilter,
         ViewId = Id,
         ColumnLayoutKey = Id,

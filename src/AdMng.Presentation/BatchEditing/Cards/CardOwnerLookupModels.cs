@@ -235,7 +235,7 @@ public sealed partial class CardOwnerResultViewModel : ObservableObject
             {
                 pills.Add(new CardOwnerPill(StatusPillKind.Error, _localizer[DisplayNames.ChipKey(QuickFilterKind.Expired)]));
             }
-            else if (status is { AccountDaysLeft: >= 0 and <= QuickFilters.ExpiringDays, AccountLastDay: { } lastDay })
+            else if (status is { AccountDaysLeft: >= 0, AccountLastDay: { } lastDay } && status.AccountDaysLeft <= Context.ExpiringDays)
             {
                 pills.Add(new CardOwnerPill(StatusPillKind.Attention, _localizer.Format(L.CardOwner.PillExpires, lastDay.ToString("d", _localizer.Culture))));
             }
@@ -425,6 +425,9 @@ internal sealed record CardOwnerLookupContext(
 
     /// <summary>Found by the thorough read (L7).</summary>
     public bool Thorough { get; init; }
+
+    /// <summary>Days ahead of the <em>Account expires</em> pill: <see cref="AppSettings.ExpiringDays"/> of the lookup (N5).</summary>
+    public int ExpiringDays { get; init; } = QuickFilterDays.Default.Expiring;
 
     /// <summary>The line without the reader's prefix and suffix – what <em>As sent</em> would write (a card value: never logged).</summary>
     public string SentText { get; init; } = string.Empty;

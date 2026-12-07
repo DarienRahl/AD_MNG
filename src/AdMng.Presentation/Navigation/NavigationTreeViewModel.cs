@@ -28,7 +28,7 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
     private readonly IDirectoryChangeNotifier _changes;
     private readonly Dictionary<string, ContainerNodeViewModel> _index = new(StringComparer.Ordinal);
     private bool _suppressActivation;
-    private int _viewsInactiveDays;
+    private QuickFilterDays _viewsDays;
     private bool _groupPolicyShown;
     private bool _pkiShown;
 
@@ -179,14 +179,14 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         }
     }
 
-    /// <summary>Rebuilds the Views section (after views, pins, language or inactive days changed).</summary>
+    /// <summary>Rebuilds the Views section (after views, pins, language or the inactive or expiring days changed).</summary>
     public void RebuildViews()
     {
-        var inactiveDays = Settings.Current.InactiveDays;
-        _viewsInactiveDays = inactiveDays;
+        var days = QuickFilterDays.From(Settings.Current);
+        _viewsDays = days;
         var selected = SelectedNode;
         var quick = new FolderNodeViewModel(this, ViewsNode, Localizer[L.Tree.QuickFilters], ObjectIcon.QuickFilter);
-        quick.Children.ReplaceAll(BuiltInViews.All.Select(v => new ViewNodeViewModel(this, quick, v, v.Title(Localizer, inactiveDays))));
+        quick.Children.ReplaceAll(BuiltInViews.All.Select(v => new ViewNodeViewModel(this, quick, v, v.Title(Localizer, days))));
         var nodes = new List<TreeNodeViewModel> { quick };
         nodes.AddRange(_views.SavedViews.Select(v => new ViewNodeViewModel(this, ViewsNode, v)));
         // Pins are shared by all connection windows: this window shows those of its own domain only.
@@ -461,10 +461,10 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
 
     private void OnViewsChanged(object? sender, EventArgs e) => _ = Dispatcher.RunAsync(RebuildViews);
 
-    /// <summary>The "Inactive users (N days)" titles follow the InactiveDays setting.</summary>
+    /// <summary>The "Inactive users (N days)" and "Accounts expiring in N days" titles follow the settings.</summary>
     private void OnSettingsChanged(object? sender, EventArgs e) => _ = Dispatcher.RunAsync(() =>
     {
-        if (Settings.Current.InactiveDays != _viewsInactiveDays)
+        if (QuickFilterDays.From(Settings.Current) != _viewsDays)
         {
             RebuildViews();
         }

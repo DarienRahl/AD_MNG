@@ -1097,7 +1097,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         ScopeKind.Value,
         ScopeDn,
         SavedView is { } option ? _views.FindView(option.Value) : null,
-        Services.Settings.Current.InactiveDays,
+        QuickFilterDays.From(Services.Settings.Current),
         string.IsNullOrEmpty(ScopeFilter.Value) ? null : ScopeFilter.Value);
 
     private async Task<DomainPolicy> ReadPolicyAsync(CancellationToken token)
@@ -1128,7 +1128,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
                 break;
             case AccountReviewScopeKind.SavedView:
                 var view = request.View ?? throw new ScopeException(Localizer[L.AccountReview.ViewNotFound]);
-                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, request.InactiveDays, policy.DomainSid);
+                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, request.Days, policy.DomainSid);
                 filterIds.AddRange(view.SavedFilters ?? []);
                 target = new ReviewScope(view.ResolveBaseDn(nc), view.Scope, filter, null);
                 break;
@@ -1724,7 +1724,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
             Privileged);
     }
 
-    private sealed record ScopeRequest(AccountReviewScopeKind Kind, string? Dn, Views.SavedView? View, int InactiveDays, string? FilterId);
+    private sealed record ScopeRequest(AccountReviewScopeKind Kind, string? Dn, Views.SavedView? View, QuickFilterDays Days, string? FilterId);
 
     /// <summary>The scope cannot be resolved (nothing chosen, view or group gone); the message is localized.</summary>
     private sealed class ScopeException(string message) : Exception(message);

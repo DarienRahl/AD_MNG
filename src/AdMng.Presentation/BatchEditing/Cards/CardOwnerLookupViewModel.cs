@@ -449,6 +449,7 @@ public sealed partial class CardOwnerLookupViewModel : WindowViewModelBase, IHas
             TypedEncoding = settings.TypedEncoding,
             EndLinesAfterPause = settings.Format.EndLinesAfterPause,
             SentText = query.Text,
+            ExpiringDays = Services.Settings.Current.ExpiringDays,
         };
         using var scope = Status.Begin(Localizer[L.CardOwner.Working], new PageStatusLog(L.CardOwner.Working));
         var token = scope.Token;

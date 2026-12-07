@@ -882,7 +882,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         {
             ContainerNodeViewModel { Kind: ObjectKind.Domain } c => ListLocation.ForContainer(c.Dn, c.Name, ObjectIcon.Domain),
             ContainerNodeViewModel c => ListLocation.ForContainer(c.Dn, c.Name, c.IsPinnedEntry ? ObjectIcons.For(c.Kind, false, false) : c.Icon),
-            ViewNodeViewModel { BuiltIn: { } builtIn } => builtIn.ToLocation(Localizer, session.Info.DefaultNamingContext, _lists.Time.GetUtcNow(), Settings.Current.InactiveDays),
+            ViewNodeViewModel { BuiltIn: { } builtIn } => builtIn.ToLocation(Localizer, session.Info.DefaultNamingContext, _lists.Time.GetUtcNow(), QuickFilterDays.From(Settings.Current)),
             ViewNodeViewModel { SavedView: { } view } => view.ToLocation(session.Info.DefaultNamingContext),
             _ => null,
         };

@@ -68,8 +68,8 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     // it changed meanwhile (a rename removes one row and adds another - the count alone stays the same).
     private int _rowsVersion;
 
-    // InactiveDays the Inactive chip's title (and an active chip's query) were built with.
-    private int _inactiveDays;
+    // The days the Inactive and Expiring chips' titles (and an active chip's query) were built with (N5).
+    private QuickFilterDays _days;
     private RowContext? _rowContext;
     private DirectorySearch? _lastSearch;
     private SortKey? _serverSort;
@@ -111,7 +111,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         _session = session ?? (() => services.Sessions.Current);
         _layoutSaver = new Debouncer(services.Time, LayoutSaveDelay);
         _liveRefresh = new Debouncer(services.Time, LiveUpdateDelay);
-        _inactiveDays = services.Settings.Current.InactiveDays;
+        _days = QuickFilterDays.From(services.Settings.Current);
         Status = new PageStatusHolder(services.Localizer, services.Dispatcher, services.StatusLog);
         foreach (var kind in Enum.GetValues<QuickFilterKind>())
         {
@@ -848,7 +848,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         var chips = FilterChips.Where(c => c.IsActive).Select(c => c.Kind).ToList();
         if (chips.Count > 0)
         {
-            filter = QuickFilters.Combine(filter, chips, _services.Time.GetUtcNow(), settings.InactiveDays, domainSid);
+            filter = QuickFilters.Combine(filter, chips, _services.Time.GetUtcNow(), QuickFilterDays.From(settings), domainSid);
         }
 
         _clientPlan = null;
@@ -1820,9 +1820,12 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         }
     }
 
-    private string ChipTitle(QuickFilterKind kind) => kind == QuickFilterKind.Inactive
-        ? _services.Localizer.Format(DisplayNames.ChipKey(kind), _services.Settings.Current.InactiveDays)
-        : _services.Localizer[DisplayNames.ChipKey(kind)];
+    private string ChipTitle(QuickFilterKind kind) => kind switch
+    {
+        QuickFilterKind.Inactive => _services.Localizer.Format(DisplayNames.ChipKey(kind), _services.Settings.Current.InactiveDays),
+        QuickFilterKind.Expiring => _services.Localizer.Format(DisplayNames.ChipKey(kind), _services.Settings.Current.ExpiringDays),
+        _ => _services.Localizer[DisplayNames.ChipKey(kind)],
+    };
 
     /// <summary>
     /// The chips of the saved filters (sorted by name). Returns true when an active filter changed or disappeared: the
@@ -1882,17 +1885,31 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
             LoadAsync().Forget();
         }
 
-        var days = _services.Settings.Current.InactiveDays;
-        if (_disposed || days == _inactiveDays)
+        var days = QuickFilterDays.From(_services.Settings.Current);
+        if (_disposed || days == _days)
         {
             // Most settings changes (column widths, recent containers...) do not concern the chips.
             return;
         }
 
-        _inactiveDays = days;
-        var inactive = FilterChips.Single(c => c.Kind == QuickFilterKind.Inactive);
-        inactive.Title = ChipTitle(QuickFilterKind.Inactive);
-        if (inactive.IsActive && Location is not null)
+        var previous = _days;
+        _days = days;
+        var reload = false;
+        foreach (var (kind, changed) in new[]
+        {
+            (QuickFilterKind.Inactive, days.Inactive != previous.Inactive),
+            (QuickFilterKind.Expiring, days.Expiring != previous.Expiring),
+        })
+        {
+            if (changed)
+            {
+                var chip = FilterChips.Single(c => c.Kind == kind);
+                chip.Title = ChipTitle(kind);
+                reload |= chip.IsActive;
+            }
+        }
+
+        if (reload && Location is not null)
         {
             // The rows were read with the previous threshold: the chip's title and the list must agree.
             LoadAsync().Forget();

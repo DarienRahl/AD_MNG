@@ -588,7 +588,7 @@ public sealed partial class ShellViewModel
         {
             // The built-in filter holds today's dates ("expiring in 30 days" from now) and some views a post-filter
             // ("locked out" without expired lockouts): save the definition as a static filter plus its chip instead.
-            var (staticFilter, chip) = builtIn.ToSavedDefinition(_lists.Time.GetUtcNow(), Settings.Current.InactiveDays);
+            var (staticFilter, chip) = builtIn.ToSavedDefinition(_lists.Time.GetUtcNow(), QuickFilterDays.From(Settings.Current));
             filter = staticFilter;
             if (chip is { } definitionChip && !chips.Contains(definitionChip))
             {

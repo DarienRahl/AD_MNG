@@ -244,10 +244,10 @@ public static class AccountReviewQuery
         HasAttribute(schema, Attr.HideFromAddressLists) ? [.. BaseAttributes, Attr.HideFromAddressLists] : BaseAttributes;
 
     /// <summary>Enabled accounts (UAC bit 2 not set).</summary>
-    public static string Enabled => QuickFilters.Build(QuickFilterKind.Enabled, DateTimeOffset.UnixEpoch, 1);
+    public static string Enabled => QuickFilters.Build(QuickFilterKind.Enabled, DateTimeOffset.UnixEpoch, QuickFilterDays.Default);
 
     /// <summary>Disabled accounts (chip "Wyłączone").</summary>
-    public static string Disabled => QuickFilters.Build(QuickFilterKind.Disabled, DateTimeOffset.UnixEpoch, 1);
+    public static string Disabled => QuickFilters.Build(QuickFilterKind.Disabled, DateTimeOffset.UnixEpoch, QuickFilterDays.Default);
 
     /// <summary>The server pre-filter of one check (see the design note, section 3).</summary>
     /// <param name="check">The check.</param>
@@ -399,7 +399,8 @@ public static class AccountReviewQuery
     public static IReadOnlyList<AccountCheck> PrivilegedProblemsOf(AccountReviewFacts facts, AccountReviewParameters parameters) =>
         [.. PrivilegedProblems.Where(c => Matches(c, facts, parameters))];
 
-    private static string Chip(QuickFilterKind kind, DateTimeOffset now) => QuickFilters.Build(kind, now, 1);
+    // Only chips without a day count: the review's own numbers (AccountReviewParameters) set its date checks.
+    private static string Chip(QuickFilterKind kind, DateTimeOffset now) => QuickFilters.Build(kind, now, QuickFilterDays.Default);
 
     private static bool HasAttribute(ISchemaCatalog? schema, string attribute) =>
         schema is not null && schema.Attributes.Count > 0 && schema.FindAttribute(attribute) is not null;

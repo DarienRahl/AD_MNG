@@ -291,7 +291,7 @@
     <value>Wygasłe konta</value>
   </data>
   <data name="BuiltInView.ExpiringAccounts" xml:space="preserve">
-    <value>Konta wygasające w ciągu 30 dni</value>
+    <value>Konta wygasające w ciągu {0} dni</value>
   </data>
   <data name="BuiltInView.InactiveComputers" xml:space="preserve">
     <value>Nieaktywne komputery ({0} dni)</value>
@@ -360,7 +360,7 @@ Czy zastosować zmianę do pozostałych obiektów ({1}) w domenie {2}?</value>
     <value>Wygasłe</value>
   </data>
   <data name="Chip.Expiring" xml:space="preserve">
-    <value>Wygasające w ciągu 30 dni</value>
+    <value>Wygasające w ciągu {0} dni</value>
   </data>
   <data name="Chip.Inactive" xml:space="preserve">
     <value>Nieaktywne {0} dni</value>

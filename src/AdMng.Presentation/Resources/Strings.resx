@@ -291,7 +291,7 @@
     <value>Expired accounts</value>
   </data>
   <data name="BuiltInView.ExpiringAccounts" xml:space="preserve">
-    <value>Accounts expiring in 30 days</value>
+    <value>Accounts expiring in {0} days</value>
   </data>
   <data name="BuiltInView.InactiveComputers" xml:space="preserve">
     <value>Inactive computers ({0} days)</value>
@@ -360,7 +360,7 @@ Apply the change to the remaining {1} object(s) in the domain {2}?</value>
     <value>Expired</value>
   </data>
   <data name="Chip.Expiring" xml:space="preserve">
-    <value>Expiring in 30 days</value>
+    <value>Expiring in {0} days</value>
   </data>
   <data name="Chip.Inactive" xml:space="preserve">
     <value>Inactive {0} days</value>

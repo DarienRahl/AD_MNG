@@ -639,6 +639,26 @@ public class CardOwnerLookupViewModelTests
     }
 
     [Fact]
+    public async Task TheExpiresPill_FollowsTheExpiringDaysSetting()
+    {
+        using var w = await CardOwnerLookupHarness.CreateAsync(seed: h =>
+        {
+            CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card);
+            var expires = h.Time.GetUtcNow().AddDays(10);
+            h.Session.SetValues(h.Company.JanKowalski, Attr.AccountExpires, AdConvert.ToFileTime(expires).ToString(CultureInfo.InvariantCulture));
+        });
+        await w.Harness.Settings.UpdateAsync(s => s.ExpiringDays = 7, TestContext.Current.CancellationToken);
+
+        await w.ScanAsync(Card);
+        Assert.DoesNotContain(Assert.Single(w.Lookup.Results).Pills, p => p.Text.StartsWith("Account expires ", StringComparison.Ordinal));
+
+        await w.Harness.Settings.UpdateAsync(s => s.ExpiringDays = 14, TestContext.Current.CancellationToken);
+        w.Harness.Time.Advance(TimeSpan.FromSeconds(2));
+        await w.ScanAsync(Card);
+        Assert.Contains(Assert.Single(w.Lookup.Results).Pills, p => p.Kind == StatusPillKind.Attention && p.Text.StartsWith("Account expires ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task AssignANewCard_IsOnForAHitInTheWalksAttribute_AndAsksForAReissueWindow()
     {
         using var w = await CardOwnerLookupHarness.CreateAsync(seed: h => CardOwnerLookupHarness.Cards(h, h.Company.JanKowalski, Attr.SerialNumber, Card));
