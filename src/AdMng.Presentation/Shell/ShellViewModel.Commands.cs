@@ -500,15 +500,16 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        // Excel of the operator's region (';' in Poland), whatever the UI language of the app.
-        var delimiter = CsvFiles.ListSeparator(_regional.Culture);
+        // The separator and the encoding of the settings (by default Excel of the operator's region: ';' in Poland, whatever the UI
+        // language of the app).
+        var format = CsvFiles.Format(_regional, Settings.Current);
         try
         {
-            await Task.Run(() =>
-            {
-                using var writer = new StreamWriter(path, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-                _csv.Write(writer, [.. snapshot.Columns.Select(c => c.Header)], snapshot.FormatRows(), delimiter, protectFormulas: true);
-            }).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(
+                    path,
+                    format.Encoding,
+                    writer => _csv.Write(writer, [.. snapshot.Columns.Select(c => c.Header)], snapshot.FormatRows(), format.Delimiter, protectFormulas: true))
+                .ConfigureAwait(true);
             _notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, snapshot.Rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

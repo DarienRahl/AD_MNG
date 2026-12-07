@@ -254,8 +254,9 @@ public sealed partial class CsvImportViewModel : ObservableObject
 
         try
         {
-            var delimiter = CsvFiles.ListSeparator(_services.Regional.Culture);
-            await CsvFiles.WriteAsync(path, writer => _engines.Csv.Write(writer, headers, [], delimiter, protectFormulas: true)).ConfigureAwait(true);
+            var format = _services.CsvExport;
+            var delimiter = format.Delimiter;
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _engines.Csv.Write(writer, headers, [], delimiter, protectFormulas: true)).ConfigureAwait(true);
             _services.Notifications.Show(NotificationSeverity.Success, localizer.Format(L.Csv.TemplateSaved, System.IO.Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -241,7 +241,7 @@ public abstract partial class MembershipPageViewModel : PropertyPageViewModel
             Context.Localizer,
             values,
             skipped,
-            isMail ? Shell.ObjectCopyFormats.MailSeparator : Environment.NewLine,
+            isMail ? Shell.ObjectCopyFormats.MailSeparator(services.Settings.Current.MailSeparator) : Environment.NewLine,
             Context.Localizer[labelKey],
             isMail);
     }

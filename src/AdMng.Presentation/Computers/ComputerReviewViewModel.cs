@@ -374,10 +374,11 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         var columns = Columns.Select(c => c.Id).Append(ComputerReviewColumns.DistinguishedName).ToList();
         var headers = columns.Select(c => Localizer[ComputerReviewFormatter.ColumnKey(c)]).ToList();
         var rows = Items.Select(r => (IReadOnlyList<string>)[.. columns.Select(c => r[c])]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

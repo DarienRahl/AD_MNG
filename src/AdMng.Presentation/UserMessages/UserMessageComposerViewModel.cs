@@ -658,10 +658,11 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
         }
 
         var entries = _items.Select(i => i.ReportEntry).ToList();
-        var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _messages.Reports.Write(writer, entries, delimiter)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _messages.Reports.Write(writer, entries, delimiter)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, entries.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

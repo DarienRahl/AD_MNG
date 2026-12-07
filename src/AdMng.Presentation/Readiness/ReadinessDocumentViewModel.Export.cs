@@ -32,8 +32,9 @@ public sealed partial class ReadinessDocumentViewModel
             L.Readiness.ColumnRemedy, L.Readiness.ColumnDocumentation,
         }.Select(k => Localizer[k]).Append("Code").ToList();
         var rows = CsvRows();
-        var delimiter = CsvFiles.ListSeparator(_services.Ui.Regional.Culture);
-        await WriteAsync(title, path, rows.Count, writer => _services.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+        var format = _services.Ui.CsvExport;
+        var delimiter = format.Delimiter;
+        await WriteAsync(title, path, rows.Count, format.Encoding, writer => _services.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
     }
 
     /// <summary>The rows of the CSV export, in check order.</summary>
@@ -56,14 +57,14 @@ public sealed partial class ReadinessDocumentViewModel
         }
 
         var html = HtmlReport();
-        await WriteAsync(title, path, Groups.Sum(g => g.Rows.Count), writer => writer.Write(html)).ConfigureAwait(true);
+        await WriteAsync(title, path, Groups.Sum(g => g.Rows.Count), CsvFiles.Utf8WithBom, writer => writer.Write(html)).ConfigureAwait(true);
     }
 
-    private async Task WriteAsync(string title, string path, int count, Action<TextWriter> write)
+    private async Task WriteAsync(string title, string path, int count, Encoding encoding, Action<TextWriter> write)
     {
         try
         {
-            await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, encoding, write).ConfigureAwait(true);
             _services.Ui.Notifications.Show(NotificationSeverity.Success,
                 Localizer.Format(L.Files.Exported, count, Path.GetFileName(path)) + " " + Localizer[L.Readiness.ExportNote]);
         }

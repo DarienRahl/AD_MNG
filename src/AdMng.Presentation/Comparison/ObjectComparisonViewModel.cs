@@ -394,8 +394,9 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         };
         try
         {
-            var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
-            await CsvFiles.WriteAsync(path, writer => export.Write(_csv, writer, delimiter)).ConfigureAwait(true);
+            var format = Services.CsvExport;
+            var delimiter = format.Delimiter;
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => export.Write(_csv, writer, delimiter)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, export.RowCount, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

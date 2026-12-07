@@ -591,7 +591,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         await ExportAsync(
                 Localizer[L.Batch.ExportPreview],
                 "preview",
-                writer => _engines.Reports.Write(writer, plan, includePasswords: false, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
+                (writer, delimiter) => _engines.Reports.Write(writer, plan, includePasswords: false, delimiter, schema))
             .ConfigureAwait(true);
     }
 
@@ -838,7 +838,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         if (await ExportAsync(
                     Localizer[L.Batch.ExportResults],
                     "results",
-                    writer => _engines.Reports.Write(writer, result, includePasswords, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
+                    (writer, delimiter) => _engines.Reports.Write(writer, result, includePasswords, delimiter, schema))
                 .ConfigureAwait(true) && includePasswords)
         {
             _passwordsExported = true;
@@ -1455,10 +1455,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     }
 
     /// <summary>
-    /// Asks for a file and writes it; true when the file was written. The notification names the file, and adds
-    /// <paramref name="note"/> when given (what the file holds).
+    /// Asks for a file and writes it with the separator (the second argument of <paramref name="write"/>) and the encoding of
+    /// the settings; true when the file was written. The notification names the file, and adds <paramref name="note"/> when
+    /// given (what the file holds).
     /// </summary>
-    private async Task<bool> ExportAsync(string title, string kind, Action<TextWriter> write, string? note = null)
+    private async Task<bool> ExportAsync(string title, string kind, Action<TextWriter, char> write, string? note = null)
     {
         var name = $"{kind}-{Services.Time.GetLocalNow():yyyyMMdd-HHmm}.csv";
         var path = await Services.Files.SaveFileAsync(title, name, [new FileFilter(Localizer[L.Files.CsvFilter], "*.csv")]).ConfigureAwait(true);
@@ -1469,7 +1470,8 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         try
         {
-            await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
+            var format = Services.CsvExport;
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => write(writer, format.Delimiter)).ConfigureAwait(true);
             var saved = Localizer.Format(L.Batch.Exported, Path.GetFileName(path));
             Services.Notifications.Show(NotificationSeverity.Success, note is null ? saved : $"{saved} {note}");
             return true;
@@ -1570,12 +1572,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             Localizer.Format(L.Cards.ExportColumnCard, walk.Attribute),
         ];
         List<IReadOnlyList<string>> lines = [.. rows.Select(r => (IReadOnlyList<string>)[r.Name, r.Login, r.Scan?.Value ?? string.Empty])];
-        var separator = CsvFiles.ListSeparator(Services.Regional.Culture);
         var csv = _engines.Csv;
         return await ExportAsync(
                 Localizer[L.Cards.ExportTitle],
                 "cards",
-                writer => csv.Write(writer, headers, lines, separator, protectFormulas: true),
+                (writer, separator) => csv.Write(writer, headers, lines, separator, protectFormulas: true),
                 Localizer[L.Cards.ExportHoldsValues])
             .ConfigureAwait(true);
     }

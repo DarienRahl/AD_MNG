@@ -312,10 +312,11 @@ public sealed partial class ResponsesPageViewModel : ObservableObject, IHasPageS
         ];
         var rows = Rows.Select(r => (IReadOnlyList<string>)
             [r.Recipient, r.KeysText, r.Response, Localizer[CorrespondenceText.ResponseKindKey(r.Kind)], r.RespondedAtText, r.SentAtText]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => Correspondence.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => Correspondence.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.CorrespondenceResponses.Exported, path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

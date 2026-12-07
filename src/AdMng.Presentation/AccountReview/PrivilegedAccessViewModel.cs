@@ -350,10 +350,11 @@ public sealed partial class PrivilegedAccessViewModel : ObservableObject, IDispo
         var columns = PrivilegedAccessColumns.All;
         var headers = columns.Select(c => Localizer[PrivilegedAccessText.ColumnKey(c)]).ToList();
         var rows = Items.Select(r => (IReadOnlyList<string>)[.. columns.Select(c => r[c])]).ToList();
-        var delimiter = CsvFiles.ListSeparator(_services.Regional.Culture);
+        var format = _services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             _services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

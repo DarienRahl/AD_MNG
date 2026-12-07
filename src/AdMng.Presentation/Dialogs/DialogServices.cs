@@ -1,6 +1,7 @@
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Errors;
+using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Services;
@@ -66,6 +67,12 @@ public sealed class DialogServices(
 
     /// <summary>Regional settings of the system (CSV list separator and ANSI code page) - not the UI language.</summary>
     public IRegionalSettings Regional { get; } = regional ?? throw new ArgumentNullException(nameof(regional));
+
+    /// <summary>
+    /// The separator and the encoding of a CSV export started now (N8, N9): the choices of the settings, the regional list
+    /// separator when the operator left it to Windows.
+    /// </summary>
+    public CsvExportFormat CsvExport => CsvFiles.Format(Regional, Settings.Current);
 
     /// <summary>
     /// The connection window these services belong to (its profile, label and colour), or null in hosts without connection

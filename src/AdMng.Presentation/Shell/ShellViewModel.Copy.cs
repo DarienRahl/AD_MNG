@@ -98,7 +98,7 @@ public sealed partial class ShellViewModel
             values = [.. values.Distinct(StringComparer.OrdinalIgnoreCase)];
         }
 
-        ClipboardCopy.Values(_clipboard, _notifications, Localizer, values, skipped, ObjectCopyFormats.Separator(format), label, isMail, loading);
+        ClipboardCopy.Values(_clipboard, _notifications, Localizer, values, skipped, ObjectCopyFormats.Separator(format, Settings.Current.MailSeparator), label, isMail, loading);
     }
 
     private bool CanCopyAs(CopyFormat format)

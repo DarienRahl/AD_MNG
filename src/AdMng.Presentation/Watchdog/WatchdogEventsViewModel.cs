@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Text;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
@@ -459,15 +458,12 @@ public sealed partial class WatchdogEventsViewModel : ObservableObject, IDisposa
             r.TimeText, r.SeverityText, r.KindText, r.ObjectName, r.ObjectPath, r.Event.Object.Dn, r.ActorText, r.SourceText,
             r.IsAcknowledged ? localizer[L.Common.Yes] : localizer[L.Common.No],
         ]).ToList();
-        var delimiter = CsvFiles.ListSeparator(_services.Ui.Regional.Culture);
+        var format = _services.Ui.CsvExport;
         IsBusy = true;
         try
         {
-            await Task.Run(() =>
-            {
-                using var writer = new StreamWriter(path, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-                _services.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true);
-            }).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _services.Csv.Write(writer, headers, rows, format.Delimiter, protectFormulas: true))
+                .ConfigureAwait(true);
             _services.Ui.Notifications.Show(NotificationSeverity.Success, localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

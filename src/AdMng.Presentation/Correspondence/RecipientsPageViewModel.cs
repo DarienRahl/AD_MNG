@@ -603,10 +603,11 @@ public sealed partial class RecipientsPageViewModel : ObservableObject, IHasPage
             .. columns,
         ];
         var rows = Items.Select(r => (IReadOnlyList<string>)[r.Name, r.Email, r.Source, r.Status, .. columns.Select(c => r[c])]).ToList();
-        var separator = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var separator = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => Correspondence.Csv.Write(writer, headers, rows, separator, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => Correspondence.Csv.Write(writer, headers, rows, separator, protectFormulas: true)).ConfigureAwait(true);
             ReportStatus(Localizer.Format(L.CorrespondenceRecipients.Exported, path), L.CorrespondenceRecipients.Exported, false, rows.Count);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

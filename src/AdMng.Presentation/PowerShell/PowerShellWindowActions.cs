@@ -122,11 +122,13 @@ public sealed class PowerShellWindowActions(DialogServices services, ICsvCodec c
             }
         }
 
-        // The separator of the operator's region (';' in Poland) unless the command named one.
-        var separator = delimiter ?? CsvFiles.ListSeparator(_services.Regional.Culture);
+        // The separator the command named, else the one of the program's CSV exports (the operator's region by default: ';' in
+        // Poland); the encoding is always the program's.
+        var format = _services.CsvExport;
+        var separator = delimiter ?? format.Delimiter;
         IReadOnlyList<string> headers = [.. kept.Select(index => table.Columns[index])];
         var rows = table.Rows.Select(row => (IReadOnlyList<string>)[.. kept.Select(index => index < row.Count ? row[index] ?? string.Empty : string.Empty)]);
-        await CsvFiles.WriteAsync(target, writer => _csv.Write(writer, headers, rows, separator, protectFormulas: true), cancellationToken).ConfigureAwait(false);
+        await CsvFiles.WriteAsync(target, format.Encoding, writer => _csv.Write(writer, headers, rows, separator, protectFormulas: true), cancellationToken).ConfigureAwait(false);
         return target;
     }
 
