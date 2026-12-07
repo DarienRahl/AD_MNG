@@ -807,7 +807,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         }
     }
 
-    /// <summary>"Pokaż w AD Manager" in the Watchdog tab: the object's current DN, located in a list tab.</summary>
+    /// <summary>"Pokaż obiekt" in the Watchdog tab: the object's current DN, located in a list tab.</summary>
     private void OnWatchdogLocateRequested(object? sender, string distinguishedName) => LocateAsync(distinguishedName).Forget();
 
     /// <summary>"Historia zmian (Watchdog)" from an object (list, details pane, property sheet).</summary>

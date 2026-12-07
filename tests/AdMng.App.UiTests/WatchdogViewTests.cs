@@ -404,7 +404,7 @@ public sealed class WatchdogViewTests
         Assert.NotEqual(Assert.IsType<SolidColorBrush>(critical.Fill, exactMatch: false).Color, ring.Color);
         Assert.True(high.Stroke is null || high.StrokeThickness == 0);
 
-        // The product name, without an underscore WPF would take for an access key.
+        // The object, not the program (RN-D14); no underscore WPF would take for an access key.
         Assert.Equal("Pokaż obiekt", events.DetailsView.OpenInAdMngButton.Content);
 
         // Back on a list tab the operator's details pane returns.

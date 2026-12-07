@@ -20424,7 +20424,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>{0} w SYSVOL (GPT.INI)</value>
   </data>
   <data name="Readiness.RemedyDefaultGpos" xml:space="preserve">
-    <value>Przywróć GPO z kopii zapasowej (GPMC albo „Kopie zapasowe” w programie Sternik AD); dcgpofix odtwarza domyślne GPO, ale resetuje ich ustawienia.</value>
+    <value>Przywróć GPO z kopii zapasowej w GPMC albo poleceniem „Przywróć z kopii zapasowej…” w programie Sternik AD; dcgpofix odtwarza domyślne GPO, ale resetuje ich ustawienia.</value>
   </data>
   <data name="Readiness.Title.Replication" xml:space="preserve">
     <value>Replikacja SYSVOL (DFSR, nie FRS)</value>

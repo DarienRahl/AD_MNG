@@ -20424,7 +20424,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>{0} in SYSVOL (GPT.INI)</value>
   </data>
   <data name="Readiness.RemedyDefaultGpos" xml:space="preserve">
-    <value>Restore the GPO from a backup (GPMC or “Kopie zapasowe” in Sternik AD); dcgpofix recreates the default GPOs but resets their settings.</value>
+    <value>Restore the GPO from a backup in GPMC or with “Restore from Backup…” in Sternik AD; dcgpofix recreates the default GPOs but resets their settings.</value>
   </data>
   <data name="Readiness.Title.Replication" xml:space="preserve">
     <value>SYSVOL replication (DFSR, not FRS)</value>

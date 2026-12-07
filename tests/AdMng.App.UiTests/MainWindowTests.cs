@@ -324,6 +324,7 @@ public sealed class MainWindowTests
             await appearance.SetThemeCommand.ExecuteAsync(ThemePreference.Dark);
             await UiTestSupport.WaitForIdleAsync();
             Assert.Equal(ThemePreference.Dark, theme.Current);
+            Assert.Equal("Theme", window.ThemeMenu.Header);
 
             await appearance.SetLanguageCommand.ExecuteAsync("pl");
             await UiTestSupport.WaitForIdleAsync();
@@ -331,6 +332,11 @@ public sealed class MainWindowTests
             // The domain first (several connection windows may be open), then the account and the application.
             Assert.StartsWith(@"contoso.test – CONTOSO\Administrator – ", window.Title, StringComparison.Ordinal);
             Assert.EndsWith(" – Sternik AD", window.Title, StringComparison.Ordinal);
+
+            // The title names the product in both languages (RN-D5), so a text of the window proves the switch: the View
+            // menu's Theme item is a live Tr binding ("Theme" above, before the switch).
+            Assert.Equal("Motyw", window.ThemeMenu.Header);
+            Assert.Equal(localizer[L.Settings.Theme], window.ThemeMenu.Header);
         }
         finally
         {

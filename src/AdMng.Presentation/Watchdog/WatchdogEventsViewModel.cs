@@ -238,7 +238,7 @@ public sealed partial class WatchdogEventsViewModel : ObservableObject, IDisposa
         return _loading;
     }
 
-    /// <summary>An AD session was opened or closed (pickers, "Pokaż w AD Manager", unlock).</summary>
+    /// <summary>An AD session was opened or closed (pickers, "Pokaż obiekt", unlock).</summary>
     public void NotifySessionChanged()
     {
         Filter.NotifySessionChanged();

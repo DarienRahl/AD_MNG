@@ -78,7 +78,7 @@ public sealed partial class WatchdogDocumentViewModel : ObservableObject, IShell
         UpdateState(services.Connection.HasServiceUrl ? WatchdogConnectionState.Connecting : WatchdogConnectionState.NotConfigured, null);
     }
 
-    /// <summary>Open the object with this DN in an object list of the main window ("Pokaż w AD Manager").</summary>
+    /// <summary>Open the object with this DN in an object list of the main window ("Pokaż obiekt").</summary>
     public event EventHandler<string>? LocateRequested;
 
     // ---- IShellDocument ---------------------------------------------------------------------------------------
@@ -841,7 +841,7 @@ public sealed partial class WatchdogDocumentViewModel : ObservableObject, IShell
         }
     }
 
-    /// <summary>An AD session was opened or closed: the pickers and "Pokaż w AD Manager" re-evaluate their availability.</summary>
+    /// <summary>An AD session was opened or closed: the pickers and "Pokaż obiekt" re-evaluate their availability.</summary>
     private void OnSessionChanged(object? sender, EventArgs e) => _services.Dispatcher.RunAsync(() =>
     {
         if (_disposed)
