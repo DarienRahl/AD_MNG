@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using AdMng.App.Behaviors;
@@ -130,8 +131,11 @@ public sealed class SettingsPageUiTests
             Assert.Equal(category.Id, page.Tag);
             var guide = Assert.Single(UiWait.Descendants<TextBlock>((DependencyObject)page.Content), t => ReferenceEquals(t.Style, guideStyle));
             Assert.True(guide.IsVisible, category.Id);
-            Assert.StartsWith($"Guide: docs/en/SETTINGS.md, chapter {category.Chapter} “", guide.Text, StringComparison.Ordinal);
-            Assert.EndsWith("”", guide.Text, StringComparison.Ordinal);
+
+            // The line is three runs (heading, space, chapter); TextBlock.Text stays empty when the content is inlines.
+            var guideText = string.Concat(guide.Inlines.OfType<Run>().Select(r => r.Text));
+            Assert.StartsWith($"Guide: docs/en/SETTINGS.md, chapter {category.Chapter} “", guideText, StringComparison.Ordinal);
+            Assert.EndsWith("”", guideText, StringComparison.Ordinal);
 
             // Under the sentence of the page, above the cards (it stays with the header when the cards scroll).
             var description = Assert.Single(UiWait.Descendants<TextBlock>((DependencyObject)page.Content),

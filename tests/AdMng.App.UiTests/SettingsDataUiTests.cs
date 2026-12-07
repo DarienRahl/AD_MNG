@@ -148,7 +148,10 @@ public sealed class SettingsDataUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Same(settings.CardSettings.Draft.AttributeChoices, window.CardAttributeBox.ItemsSource);
         Assert.NotNull(window.CardAttributeBox.SelectedItem);
-        Assert.Same(settings.CardSettings.Draft.Attribute, window.CardAttributeBox.SelectedItem);
+        // A choice is a record: the combo box keeps its selected instance when the new list holds an equal one (WPF compares
+        // the selection by Equals), so the selection is the draft's attribute by value, at the same place in the new list.
+        Assert.Equal(settings.CardSettings.Draft.Attribute, window.CardAttributeBox.SelectedItem);
+        Assert.Equal(settings.CardSettings.Draft.AttributeChoices.ToList().IndexOf(settings.CardSettings.Draft.Attribute!), window.CardAttributeBox.SelectedIndex);
         Assert.Equal(other.LdapName, settings.CardSettings.Draft.AttributeName);
         Assert.True(settings.CardSettings.Draft.ShowPhotos);
         Assert.True(window.CardShowPhotosBox.IsChecked);
