@@ -31,7 +31,7 @@ public class ConnectSettingsTests
     }
 
     [Fact]
-    public async Task Connect_WithNewSettings_KeepsTheEarlierLimits()
+    public async Task Connect_WithDefaultSettings_PassesTheDefaultLimits()
     {
         var (vm, harness) = Create();
         vm.Initialize();
@@ -41,6 +41,33 @@ public class ConnectSettingsTests
         var options = Assert.IsType<ConnectionOptions>(harness.Connector.LastOptions);
         Assert.Equal(new ConnectionOptions().RequestTimeout, options.RequestTimeout);
         Assert.Equal(new ConnectionOptions().ConnectTimeout, options.ConnectTimeout);
+    }
+
+    [Fact]
+    public async Task ChangeDomainController_KeepsTheLimitsOfTheConnection_WhenTheSettingsChangedSince()
+    {
+        // Section 5 of the note: new limits count from the next connection. Change domain controller is not one - the new
+        // session takes the options of the session it replaces, whatever the settings say now.
+        var (vm, harness) = Create();
+        harness.Connector.SupportsServerSwitch = true;
+        await harness.Settings.UpdateAsync(
+            s => s.Connection = new ConnectionTimeSettings { RequestTimeoutSeconds = 90, ConnectTimeoutSeconds = 20 },
+            TestContext.Current.CancellationToken);
+        vm.Initialize();
+        await vm.ConnectCommand.ExecuteAsync(null);
+        await harness.Settings.UpdateAsync(
+            s => s.Connection = new ConnectionTimeSettings { RequestTimeoutSeconds = 30, ConnectTimeoutSeconds = 5 },
+            TestContext.Current.CancellationToken);
+
+        var switched = await harness.Sessions.SwitchDomainControllerAsync("dc02.contoso.test", null, TestContext.Current.CancellationToken);
+
+        Assert.Equal("dc02.contoso.test", switched.Session.Info.Server);
+        Assert.Same(switched.Session, harness.Sessions.Current);
+        Assert.Equal(1, harness.Connector.ConnectCount);
+        var options = Assert.IsType<ConnectionOptions>(harness.Connector.LastServerSwitchOptions);
+        Assert.Equal("dc02.contoso.test", options.Server);
+        Assert.Equal(TimeSpan.FromSeconds(90), options.RequestTimeout);
+        Assert.Equal(TimeSpan.FromSeconds(20), options.ConnectTimeout);
     }
 
     [Fact]

@@ -122,7 +122,7 @@ public sealed class NewSettingsTests : IDisposable
     }
 
     [Fact]
-    public async Task TimeZone_DefaultRoundTripsWithoutChange()
+    public async Task TimeZone_DefaultIsTheListedEntry_AndNoChange()
     {
         // D17: the list holds this computer's zones by display name, the value an IANA id. On Windows the system ids are
         // Windows ids ("Central European Standard Time"), so the stored default Europe/Warsaw must be the entry the list

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Formatting;
@@ -180,6 +181,8 @@ internal sealed class PassThroughAttributeFormatter : IAttributeFormatter
 /// <summary>Connector double returning a prepared session (or throwing a prepared error).</summary>
 internal sealed class FakeDirectoryConnector(InMemoryDirectorySession session) : IDirectoryConnector
 {
+    private readonly ConditionalWeakTable<IDirectorySession, ConnectionOptions> _openedWith = [];
+
     public string? ComputerDomain { get; set; } = "contoso.test";
 
     public Exception? ConnectError { get; set; }
@@ -243,7 +246,39 @@ internal sealed class FakeDirectoryConnector(InMemoryDirectorySession session) :
             throw error;
         }
 
-        return NextSession ?? session;
+        var connected = NextSession ?? session;
+        _openedWith.AddOrUpdate(connected, options);
+        return connected;
+    }
+
+    /// <summary>
+    /// "Change domain controller" (false: not supported, the default member's behaviour). When true, it works as the real
+    /// connector does: a new session on the server with the options the current session was opened with
+    /// (<c>ConnectionSettings.ForServer</c>) - never options built from the settings of now.
+    /// </summary>
+    public bool SupportsServerSwitch { get; set; }
+
+    /// <summary>The options of the last "Change domain controller": those of the current session, on the new server.</summary>
+    public ConnectionOptions? LastServerSwitchOptions { get; private set; }
+
+    public Task<IDirectorySession> ConnectToServerAsync(IDirectorySession current, string server, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        if (!SupportsServerSwitch)
+        {
+            return Task.FromException<IDirectorySession>(new NotSupportedException("This connector cannot open a session with the credential of another session."));
+        }
+
+        if (!_openedWith.TryGetValue(current, out var opened))
+        {
+            return Task.FromException<IDirectorySession>(new NotSupportedException("The session was not opened by this connector."));
+        }
+
+        var options = opened with { Server = server.Trim() };
+        LastServerSwitchOptions = options;
+        IDirectorySession switched = new InMemoryDirectorySession(current.Info with { Server = options.Server! }, current.Schema);
+        _openedWith.AddOrUpdate(switched, options);
+        return Task.FromResult(switched);
     }
 
     /// <summary>F3: the session <see cref="ConnectGlobalCatalogAsync"/> returns; null = not supported (the default member's behaviour).</summary>
