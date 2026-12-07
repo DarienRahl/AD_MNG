@@ -211,7 +211,7 @@ Test-WSMan -ComputerName pc01.contoso.test -Authentication Kerberos
 HTTPS (5986) requires a certificate on each computer and an HTTPS listener. You switch it on in *Settings → Computers*
 (*Use HTTPS*). Kerberos encrypts the traffic over HTTP as well.
 
-## 6. Settings (the "Computers" tab)
+## 6. Settings (the "Computers" category)
 
 *Settings → Computers*:
 

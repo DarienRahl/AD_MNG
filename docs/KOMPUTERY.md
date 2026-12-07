@@ -209,7 +209,7 @@ Test-WSMan -ComputerName pc01.contoso.test -Authentication Kerberos
 HTTPS (5986) wymaga certyfikatu na każdym komputerze i odbiornika HTTPS. Włącza się je w *Ustawienia → Komputery*
 (*Używaj HTTPS*). Kerberos szyfruje ruch także po HTTP.
 
-## 6. Ustawienia (karta „Komputery”)
+## 6. Ustawienia (kategoria „Komputery”)
 
 *Ustawienia → Komputery*:
 
