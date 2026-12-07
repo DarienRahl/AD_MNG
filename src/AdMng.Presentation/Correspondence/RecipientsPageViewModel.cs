@@ -46,7 +46,6 @@ public sealed partial class RecipientsPageViewModel : ObservableObject, IHasPage
     private readonly HashSet<string> _excluded = new(StringComparer.Ordinal);
     private readonly DirectoryFieldEditor _directoryFields;
     private IList? _selectedItems;
-    private string _downloadsPattern = CorrespondenceSettings.DefaultDownloadsPattern;
     private (bool Loaded, int Count, DateTimeOffset? Newest)? _journalState;
     private CancellationTokenSource _directoryReads = new();
 
@@ -190,12 +189,14 @@ public sealed partial class RecipientsPageViewModel : ObservableObject, IHasPage
         return [.. groups.Select(g => new RecipientUnit(RecipientGrouping.Group(g.Select(r => (r.Email, r.Name, r.Fields)), true)[0], g))];
     }
 
-    /// <summary>Takes "skip already sent", the Downloads pattern and the AD field definitions of the settings.</summary>
+    /// <summary>
+    /// Takes "skip already sent" and the AD field definitions of the settings. The Downloads pattern is read when "Load CSV
+    /// from Downloads" is pressed, so a pattern saved in the settings window meanwhile counts (settings renewal N11).
+    /// </summary>
     public void LoadFrom(CorrespondenceSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         SkipAlreadySent = settings.SkipAlreadySent;
-        _downloadsPattern = string.IsNullOrWhiteSpace(settings.DownloadsPattern) ? CorrespondenceSettings.DefaultDownloadsPattern : settings.DownloadsPattern.Trim();
         _directoryFields.Load(settings.DirectoryFields?.Where(d => d.Target == DirectoryFieldTarget.Person).ToList());
         RefreshJournalMarks();
     }

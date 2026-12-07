@@ -239,6 +239,27 @@ public sealed class RecipientsImportTests
     }
 
     [Fact]
+    public async Task ImportFromDownloads_TakesThePatternSavedInTheSettings_WhileTheWindowIsOpen()
+    {
+        // Settings renewal N11 (docs/dev/v5-settings.md, D20): "File from Downloads" is read when the button is pressed, so a
+        // pattern saved in the settings window reaches a Correspondence window that is already open.
+        using var scenario = await CorrespondenceShellScenario.CreateAsync(Polish);
+        using var window = await scenario.OpenAsync();
+        var page = window.Recipients;
+        var downloads = scenario.Platform.DownloadsFolder!;
+        var contacts = Text(scenario, "kontakty.csv", "E-mail;Nazwa\r\nkontakt@urzad.pl;Kontakt\r\n", downloads);
+        var addresses = Text(scenario, "adresy-gmin.csv", "E-mail;Nazwa\r\nwojt@gmina.pl;Wójt gminy\r\n", downloads);
+        System.IO.File.SetLastWriteTimeUtc(addresses, new DateTime(2026, 10, 12, 8, 0, 0, DateTimeKind.Utc));
+        System.IO.File.SetLastWriteTimeUtc(contacts, new DateTime(2026, 10, 13, 8, 0, 0, DateTimeKind.Utc));
+
+        await scenario.Harness.Settings.UpdateAsync(s => s.Correspondence.DownloadsPattern = "*adresy*.csv", TestContext.Current.CancellationToken);
+        await page.ImportFromDownloadsCommand.ExecuteAsync(null);
+
+        Assert.Equal(["wojt@gmina.pl"], page.Items.Select(r => r.Email));
+        Assert.Contains("„adresy-gmin.csv”", page.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ImportFromDownloads_WithoutAMatchingFileOrFolder_SaysSo()
     {
         using var scenario = await CorrespondenceShellScenario.CreateAsync(Polish);

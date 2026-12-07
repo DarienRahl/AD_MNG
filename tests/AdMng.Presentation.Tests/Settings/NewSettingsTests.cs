@@ -4,6 +4,7 @@ using AdMng.Presentation.Localization;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.UserMessages;
 using AdMng.Presentation.Tests.TestDoubles;
+using AdMng.Presentation.Tests.UserMessages;
 
 namespace AdMng.Presentation.Tests.Settings;
 
@@ -118,6 +119,24 @@ public sealed class NewSettingsTests : IDisposable
         Assert.Equal("NewLine", document.RootElement.GetProperty("mailSeparator").GetString());
         Assert.Equal("ShowConnectWindow", document.RootElement.GetProperty("startup").GetString());
         Assert.Equal(60, document.RootElement.GetProperty("connection").GetProperty("requestTimeoutSeconds").GetInt32());
+    }
+
+    [Fact]
+    public async Task TimeZone_DefaultRoundTripsWithoutChange()
+    {
+        // D17: the list holds this computer's zones by display name, the value an IANA id. On Windows the system ids are
+        // Windows ids ("Central European Standard Time"), so the stored default Europe/Warsaw must be the entry the list
+        // made from them - not an entry of its own - and opening the window is no change. The Windows job runs this test.
+        var scenario = await MessageScenario.CreateAsync();
+        using var settings = scenario.Factory.CreateSettings();
+        var messages = settings.Messages!;
+
+        Assert.Equal("Europe/Warsaw", messages.TimeZone.Value);
+        Assert.Single(messages.TimeZones, z => z.Value == messages.TimeZone.Value);
+        Assert.Equal(TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw").DisplayName, messages.TimeZone.Text);
+        Assert.DoesNotContain("(Europe/Warsaw)", messages.TimeZone.Text, StringComparison.Ordinal);
+        Assert.Equal(0, settings.UnsavedCount);
+        Assert.False(settings.Cards["messages.timeZone"].IsCustom);
     }
 
     [Fact]

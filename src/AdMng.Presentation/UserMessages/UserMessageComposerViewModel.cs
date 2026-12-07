@@ -61,6 +61,9 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
     private IUserMessageTransport? _transport;
     private Task _currentRun = Task.CompletedTask;
 
+    // What the bindings were last told of RenderedPreviewEnabled (settings renewal N11).
+    private bool _renderedPreviewTold;
+
     // The accounts of the plan made last (Retry in the status line plans the same accounts again), and the running
     // operations of the window: the plan, which ends with the session, and the send, which Stop and closing cancel.
     private IReadOnlyList<string> _lastPlanned = [];
@@ -99,6 +102,8 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
         _loading = false;
         LoadTemplate(template, request.ConditionDays);
         _messages.Templates.Changed += OnTemplatesChanged;
+        _renderedPreviewTold = RenderedPreviewEnabled;
+        services.Settings.Changed += OnSettingsChanged;
         UpdateLasting();
     }
 
@@ -287,6 +292,7 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
     protected override void Dispose(bool disposing)
     {
         _messages.Templates.Changed -= OnTemplatesChanged;
+        Services.Settings.Changed -= OnSettingsChanged;
         _htmlCheck?.Cancel();
         _plans.Cancel();
         if (disposing)
@@ -300,6 +306,20 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
 
         base.Dispose(disposing);
     }
+
+    /// <summary>
+    /// The settings were saved (any window, any value; raised on the thread that saved): the rendered preview follows a
+    /// changed <c>UserMessages.RenderedPreview</c> - the bindings hear about it only when it changed.
+    /// </summary>
+    private void OnSettingsChanged(object? sender, EventArgs e) => _ = Services.Dispatcher.RunAsync(() =>
+    {
+        var enabled = RenderedPreviewEnabled;
+        if (!IsDisposed && enabled != _renderedPreviewTold)
+        {
+            _renderedPreviewTold = enabled;
+            OnPropertyChanged(nameof(RenderedPreviewEnabled));
+        }
+    });
 
     protected override void OnSessionEnded()
     {

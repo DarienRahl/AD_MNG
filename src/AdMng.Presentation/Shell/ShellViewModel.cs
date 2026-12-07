@@ -235,6 +235,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
     public bool ShowAdvancedFeatures => Settings.Current.ShowAdvancedFeatures;
 
+    /// <summary>
+    /// The row of quick filters above object lists (settings renewal N6): the toolbar toggle, View → Show filters and the
+    /// settings window write it, and every connection window follows, as the details pane does.
+    /// </summary>
+    public bool ShowFilterChips => Settings.Current.ShowFilterChips;
+
     // ---- Status bar ---------------------------------------------------------------------------------------
 
     public string StatusText => SelectedTab?.StatusText ?? string.Empty;
@@ -978,6 +984,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         OnPropertyChanged(nameof(IsDetailsPaneVisible));
         OnPropertyChanged(nameof(IsDetailsPaneShown));
         OnPropertyChanged(nameof(ShowAdvancedFeatures));
+        OnPropertyChanged(nameof(ShowFilterChips));
         OnPropertyChanged(nameof(RecentContainers));
         if (_detailsPaneVisible != IsDetailsPaneVisible)
         {

@@ -726,6 +726,12 @@ public sealed partial class ShellViewModel
     [RelayCommand]
     private Task ToggleDetailsPaneAsync() => Settings.UpdateAsync(s => s.ShowDetailsPane = !s.ShowDetailsPane);
 
+    /// <summary>
+    /// Shows/hides the row of quick filters (N6): only stores the setting; every window follows <see cref="ShowFilterChips"/>.
+    /// </summary>
+    [RelayCommand]
+    private Task ToggleFilterChipsAsync() => Settings.UpdateAsync(s => s.ShowFilterChips = !s.ShowFilterChips);
+
     [RelayCommand]
     private Task ShowSessionLogAsync() => _dialogs.ShowSessionLogAsync();
 

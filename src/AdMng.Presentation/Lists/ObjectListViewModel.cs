@@ -82,6 +82,11 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     private bool _settingChips;
     private string _nothingLoadedText = string.Empty;
 
+    // The columns shown are the operator's own, stored for the location's layout key (read from the settings or saved by this
+    // list): when the settings no longer hold them - "Restore default columns" of the settings window (N13) - the list shows
+    // the default columns again.
+    private bool _columnsFromLayout;
+
     // The first read of what is shown (V2b-5b): placeholder rows stand in for the rows until it has delivered rows or ended,
     // and never for a reload of a list that was shown already. A read that failed or was stopped before its first row showed
     // nothing: the next read of the same location is still its first.
@@ -1715,11 +1720,40 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     private void BuildColumns(ListLocation location)
     {
         var settings = _services.Settings.Current;
-        IEnumerable<(string Attribute, double Width)> columns =
-            settings.ColumnLayouts.TryGetValue(location.ColumnLayoutKey, out var layout) && layout.Count > 0
-                ? layout.Select(e => (e.Attribute, e.Width))
-                : location.DefaultColumns.Select(a => (a, 0d));
+        _columnsFromLayout = settings.ColumnLayouts.TryGetValue(location.ColumnLayoutKey, out var layout) && layout.Count > 0;
+        IEnumerable<(string Attribute, double Width)> columns = _columnsFromLayout
+            ? layout!.Select(e => (e.Attribute, e.Width))
+            : location.DefaultColumns.Select(a => (a, 0d));
         ReplaceColumns(columns);
+    }
+
+    /// <summary>
+    /// The operator's own columns of the shown location are no longer in the settings (N13: "Restore default columns", saved
+    /// in the settings window): the default columns again, read anew when they need attributes the last read did not ask for.
+    /// </summary>
+    private void RestoreDefaultColumnsWhenForgotten()
+    {
+        if (!_columnsFromLayout || Location is not { } location
+            || (_services.Settings.Current.ColumnLayouts.TryGetValue(location.ColumnLayoutKey, out var layout) && layout.Count > 0))
+        {
+            return;
+        }
+
+        var requested = _lastSearch?.Attributes ?? [];
+        BuildColumns(location);
+        if (_localSortAttribute is not null)
+        {
+            SetSortIndicator(_localSortAttribute, _localSortDescending);
+        }
+        else if (_serverSort is not null)
+        {
+            SetSortIndicator(_serverSort.Attribute, _serverSort.Descending);
+        }
+
+        if (Columns.Any(c => !ColumnSets.IsPseudo(c.Attribute) && !requested.Contains(c.Attribute, StringComparer.OrdinalIgnoreCase)))
+        {
+            LoadAsync().Forget();
+        }
     }
 
     private void ReplaceColumns(IEnumerable<(string Attribute, double Width)> columns)
@@ -1788,6 +1822,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         }
 
         var entries = Columns.Where(c => c.IsVisible).Select(c => new ColumnLayoutEntry(c.Attribute, c.Width)).ToList();
+        _columnsFromLayout = true;
         return _services.Settings.UpdateAsync(s => s.ColumnLayouts[key] = entries);
     }
 
@@ -1883,6 +1918,11 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         if (!_disposed && RefreshSavedFilterChips() && Location is not null)
         {
             LoadAsync().Forget();
+        }
+
+        if (!_disposed)
+        {
+            RestoreDefaultColumnsWhenForgotten();
         }
 
         var days = QuickFilterDays.From(_services.Settings.Current);

@@ -89,7 +89,10 @@ public sealed partial class UserMessageComposerViewModel
     [NotifyPropertyChangedFor(nameof(ComposePreview))]
     public partial bool ShowHtmlPreview { get; set; }
 
-    /// <summary>The rendered preview is allowed by the settings (<c>UserMessages.RenderedPreview</c>).</summary>
+    /// <summary>
+    /// The rendered preview is allowed by the settings (<c>UserMessages.RenderedPreview</c>): a value saved in the settings
+    /// window reaches the open window (settings renewal N11, D20; <see cref="OnSettingsChanged"/>).
+    /// </summary>
     public bool RenderedPreviewEnabled => Services.Settings.Current.UserMessages.RenderedPreview;
 
     /// <summary>The caret of the HTML source editor (the view keeps it current); "Wklej obraz" inserts there.</summary>
