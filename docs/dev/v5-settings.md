@@ -808,10 +808,15 @@ window; App start (Windows): `FirstWindow_ConnectsAtOnce_WithAWindowsAccountProf
   closing, a Disconnect or a change of DC during the read ends the start without a tab or a dialog (the pool fails a
   read whose session was closed with `ObjectDisposedException`; after a change of DC the new DC's reload opens the
   domain, as for any window without tabs); a place the operator opens from the tree during the read keeps its tab and
-  the selection, and the start adds none. Left as they are after review 2: while the start read runs the window has no
-  tab and no working indicator, and after a timeout the tab reads the container again (a second wait). N8–N10 – the
-  helper is `CsvFiles.Delimiter` with `CsvFiles.Format` (separator and encoding together) and `DialogServices.CsvExport`
-  for the callers; HTML reports keep UTF-8 with BOM; the mail separator is `ObjectCopyFormats.MailSeparator`. N11 –
+  the selection, and the start adds no list tab. Only list tabs count (review 3): the other tabs (Watchdog, Group
+  Policy, event logs) stay open over a reconnect and the new session still needs its list tab, so a non-list tab opened
+  during the read gets the start's list tab next to it, which takes the selection as the domain start always did. Left
+  as they are after review 2: while the start read runs the window has no tab and no working indicator, and after a
+  timeout the tab reads the container again (a second wait). N8–N10 – the helper is `CsvFiles.Delimiter` with
+  `CsvFiles.Format` (separator and encoding together) and `DialogServices.CsvExport` for the callers; HTML reports keep
+  UTF-8 with BOM; the mail separator is `ObjectCopyFormats.MailSeparator`; the user docs that gave the old fixed CSV
+  values now name the setting (KOMPUTERY / COMPUTERS, the POWERSHELL pair, and after review 3 the account review's CSV
+  export in the README pair). N11 –
   where an open window cached a value it now follows the settings: the message window raises `RenderedPreviewEnabled` on
   `Changed`, and *Load CSV from Downloads* reads the pattern when it is pressed (the Recipients page no longer keeps
   it); the time zone, the Correspondence threshold and the journal retention were already read when used (the journal at

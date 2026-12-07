@@ -1196,12 +1196,13 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   shows a list with the columns relevant to the check (sorting by clicking a column header, relative dates
   "in 5 days" / "3 days ago").
 - ✅ From every list: properties (Enter, double-click), bulk editing (selection or the whole list), CSV export on demand
-  (list columns and DN, separator from the regional settings). Check actions always go through the change engine:
-  unlock, require password change, disable (with a confirmation threshold as in the main window), and through the bulk
-  editor with preview: extend validity (expiry date in 90 days, can be changed), clear a password hygiene flag, remove
-  from groups (all groups of the selected accounts), hide from the GAL (`msExchHideFromAddressLists`, only with the
-  Exchange schema). After changes (also from the bulk editor and other windows) the changed accounts are read again and
-  re-evaluated – lists and counters update without a new review.
+  (list columns and DN, the separator and encoding from the program's settings – by default the separator of the
+  regional settings). Check actions always go through the change engine: unlock, require password change, disable (with
+  a confirmation threshold as in the main window), and through the bulk editor with preview: extend validity (expiry
+  date in 90 days, can be changed), clear a password hygiene flag, remove from groups (all groups of the selected
+  accounts), hide from the GAL (`msExchHideFromAddressLists`, only with the Exchange schema). After changes (also from
+  the bulk editor and other windows) the changed accounts are read again and re-evaluated – lists and counters update
+  without a new review.
 - ✅ *Exact last logon (all DCs)* on the "Inactive" and "Never logged on" lists: `lastLogon` from
   all domain controllers (list from the configuration partition), each through its own short-lived session pinned to
   that DC; accounts that are active after all disappear from the lists, a DC that could not be read is named in the

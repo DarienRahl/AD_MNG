@@ -1179,12 +1179,12 @@ Profesorze” we wklejonym formatowaniu z logo osadzonym, bezpośrednio przez SM
   kliknięcie kafelka pokazuje listę z kolumnami właściwymi dla sprawdzenia (sortowanie po kliknięciu nagłówka, daty
   względne „za 5 dni” / „3 dni temu”).
 - ✅ Z każdej listy: właściwości (Enter, dwuklik), edycja zbiorcza (zaznaczenie albo cała lista), eksport CSV na żądanie
-  (kolumny listy i DN, separator z ustawień regionalnych). Akcje sprawdzeń zawsze przez silnik zmian: odblokuj, wymuś
-  zmianę hasła, wyłącz (z progiem potwierdzenia jak w oknie głównym), a przez edytor zbiorczy z podglądem: przedłuż
-  ważność (data wygaśnięcia za 90 dni do zmiany), wyłącz flagę higieny haseł, usuń z grup (wszystkie grupy zaznaczonych
-  kont), ukryj w GAL (`msExchHideFromAddressLists`, tylko ze schematem Exchange). Po zmianach (także z edytora
-  zbiorczego i innych okien) zmienione konta są czytane ponownie i oceniane od nowa – listy i liczniki aktualizują się
-  bez ponownego przeglądu.
+  (kolumny listy i DN, separator i kodowanie z ustawień programu – domyślnie separator z ustawień regionalnych). Akcje
+  sprawdzeń zawsze przez silnik zmian: odblokuj, wymuś zmianę hasła, wyłącz (z progiem potwierdzenia jak w oknie
+  głównym), a przez edytor zbiorczy z podglądem: przedłuż ważność (data wygaśnięcia za 90 dni do zmiany), wyłącz flagę
+  higieny haseł, usuń z grup (wszystkie grupy zaznaczonych kont), ukryj w GAL (`msExchHideFromAddressLists`, tylko ze
+  schematem Exchange). Po zmianach (także z edytora zbiorczego i innych okien) zmienione konta są czytane ponownie i
+  oceniane od nowa – listy i liczniki aktualizują się bez ponownego przeglądu.
 - ✅ *Dokładne ostatnie logowanie (wszystkie DC)* na listach „Nieaktywne” i „Nigdy nie logowane”: `lastLogon` ze
   wszystkich kontrolerów domeny (lista z partycji konfiguracji), każdy przez własną, krótkotrwałą sesję przypiętą do
   tego DC; konta aktywne mimo wszystko znikają z list, kontroler, z którego nie udało się odczytać, jest wymieniony w

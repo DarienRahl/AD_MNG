@@ -511,11 +511,12 @@ przypisywaniu kart* zmienia ustawienie (rozdział 12).
 
 ### Odpowiedź
 
-- **Jeden właściciel** (*Znaleziono właściciela*): karta wyniku ze zdjęciem (`thumbnailPhoto`, przy *Pokazuj
-  zdjęcia*; inaczej obrazek rodzaju i stanu konta), nazwiskiem i stanem konta jako plakietkami – *Włączone* albo
-  *Wyłączone*, *Zablokowane*, *Wygasłe* oraz *Konto wygasa* z datą, gdy wygasa w ciągu tylu dni, ile ustawiono w
-  *Ustawienia → Listy i eksport → Wygasające w ciągu (dni)* (domyślnie 30); *Kontakt – bez konta* przy kontakcie, *Stan nieznany*, gdy stanu nie da się odczytać – a dalej nazwą logowania i UPN, działem · stanowiskiem ·
-  firmą · biurem, identyfikatorem pracownika, folderem w domenie (`contoso.test/Firma/Pracownicy/Kadry`), wierszem karty
+- **Jeden właściciel** (*Znaleziono właściciela*): karta wyniku ze zdjęciem (`thumbnailPhoto`, przy *Pokazuj zdjęcia*;
+  inaczej obrazek rodzaju i stanu konta), nazwiskiem i stanem konta jako plakietkami – *Włączone* albo *Wyłączone*,
+  *Zablokowane*, *Wygasłe* oraz *Konto wygasa* z datą, gdy wygasa w ciągu tylu dni, ile ustawiono w *Ustawienia → Listy
+  i eksport → Wygasające w ciągu (dni)* (domyślnie 30); *Kontakt – bez konta* przy kontakcie, *Stan nieznany*, gdy stanu
+  nie da się odczytać – a dalej nazwą logowania i UPN, działem · stanowiskiem · firmą · biurem, identyfikatorem
+  pracownika, folderem w domenie (`contoso.test/Firma/Pracownicy/Kadry`), wierszem karty
   **`uLLegPracCSN = 3283263748 (dziesiętnie, odwrócona kolejność bajtów)`** – atrybut, wartość tak, jak jest zapisana, i
   odczytanie, które pasowało – oraz *Zapisano jako Dziesiętnie, Odwrócona, bez zer wiodących*, czyli ustawieniem zapisu,
   które zapisuje taką wartość.
