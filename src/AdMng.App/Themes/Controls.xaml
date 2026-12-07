@@ -902,6 +902,21 @@
   </Style>
 
   <!--
+    Dividers. They stand above their first use: a {StaticResource} names a key defined above it in the same dictionary
+    (WPF reads the dictionary from the top, and a template that names a key defined further down throws when it is applied).
+  -->
+  <Style x:Key="Ad.VerticalDivider" TargetType="Rectangle">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Margin" Value="6,6" />
+    <Setter Property="Fill" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
+  <Style x:Key="Ad.HorizontalDivider" TargetType="Rectangle">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Fill" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
+  <!--
     A settings card (c:SettingsCard takes it by itself; D5): the card surface of the theme with its stroke, Ad.Radius.Card,
     Ad.Space.Card, at least 56 high, 4 px apart.
       [glyph 20] [title / one line of description]  [control] [Custom pill] [restore]
@@ -1356,18 +1371,7 @@
     </Setter>
   </Style>
 
-  <!-- Panels -->
-  <Style x:Key="Ad.VerticalDivider" TargetType="Rectangle">
-    <Setter Property="Width" Value="1" />
-    <Setter Property="Margin" Value="6,6" />
-    <Setter Property="Fill" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-  </Style>
-
-  <Style x:Key="Ad.HorizontalDivider" TargetType="Rectangle">
-    <Setter Property="Height" Value="1" />
-    <Setter Property="Fill" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-  </Style>
-
+  <!-- Panels (the dividers are above the settings styles, which use them) -->
   <Style x:Key="Ad.Card" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />

@@ -248,6 +248,46 @@ public sealed partial class XamlSourceTests
     }
 
     [Fact]
+    public void AStaticResource_NamesAKeyDefinedAboveIt_WhenItsOwnFileDefinesTheKey()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+
+        // WPF reads a dictionary from the top: a {StaticResource} that names a key defined further down the same file is
+        // not found, and the template that holds it throws when it is first applied ("Cannot find resource named ...").
+        // The settings renewal did this once (Ad.HorizontalDivider in Ad.SettingsNavItem) and every settings test failed.
+        var checkedReferences = 0;
+        var forward = new List<string>();
+        foreach (var file in XamlFiles())
+        {
+            // Comments become blanks of the same length, so the offsets of the markup stay as they were.
+            var text = XmlComment().Replace(File.ReadAllText(file), m => new string(' ', m.Length));
+            var defined = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (Match definition in ResourceKeyDefinition().Matches(text))
+            {
+                defined.TryAdd(definition.Groups["key"].Value, definition.Index);
+            }
+
+            foreach (Match reference in ResourceReference().Matches(text))
+            {
+                var key = reference.Groups["key"].Value;
+                if (reference.Groups["kind"].Value != "StaticResource" || !defined.TryGetValue(key, out var definedAt))
+                {
+                    continue;
+                }
+
+                checkedReferences++;
+                if (definedAt > reference.Index)
+                {
+                    forward.Add($"{Path.GetFileName(file)}: {key}");
+                }
+            }
+        }
+
+        Assert.True(checkedReferences > 100, $"only {checkedReferences} references found");
+        Assert.Equal([], forward.Distinct(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void FluentBrushKeysInUse_AreTheDocumentedSet()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
