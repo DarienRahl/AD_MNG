@@ -23,7 +23,7 @@ internal sealed class WindowHost : PSHost
 
     public WindowHostUserInterface Output => _ui;
 
-    public override string Name => "AD Manager PowerShell";
+    public override string Name => "Sternik AD PowerShell";
 
     public override Version Version { get; }
 
@@ -53,7 +53,7 @@ internal sealed class WindowHost : PSHost
     public int? TakeExit() => Interlocked.Exchange(ref _exited, 0) == 1 ? Volatile.Read(ref _exitCode) : null;
 
     public override void EnterNestedPrompt() =>
-        throw new PSNotSupportedException("Nested prompts are not available in the AD Manager PowerShell window.");
+        throw new PSNotSupportedException("Nested prompts are not available in the Sternik AD PowerShell window.");
 
     public override void ExitNestedPrompt()
     {

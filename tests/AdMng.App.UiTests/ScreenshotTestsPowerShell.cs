@@ -29,8 +29,8 @@ public sealed class ScreenshotTestsPowerShell
 
     private static readonly ScreenshotInfo Commands = new(
         "44-powershell.png",
-        "Okno PowerShell – polecenia odczytu AD Managera w sesji okna (ten sam kontroler domeny i konto), nazwy wyróżniające w wynikach otwierają obiekty",
-        "PowerShell window – AD Manager's read commands over the window's session (the same domain controller and account), distinguished names in the results open the objects");
+        "Okno PowerShell – polecenia odczytu Sternika AD w sesji okna (ten sam kontroler domeny i konto), nazwy wyróżniające w wynikach otwierają obiekty",
+        "PowerShell window – Sternik AD's read commands over the window's session (the same domain controller and account), distinguished names in the results open the objects");
 
     [Fact]
     public Task Screenshot44_PowerShellWindow() => ShootAsync(async (context, window) =>

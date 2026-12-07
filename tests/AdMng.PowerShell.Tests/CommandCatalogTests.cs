@@ -123,7 +123,7 @@ public sealed class CommandCatalogTests
 
         Assert.Equal(string.Empty, info.ApplicationVersion);
         Assert.Null(info.Domain);
-        Assert.Contains("AD Manager PowerShell window", TestSessions.Text(needs, PowerShellStream.Error), StringComparison.Ordinal);
+        Assert.Contains("Sternik AD PowerShell window", TestSessions.Text(needs, PowerShellStream.Error), StringComparison.Ordinal);
     }
 
     [Fact]

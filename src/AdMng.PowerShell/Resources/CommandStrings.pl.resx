@@ -57,7 +57,7 @@
     <value>(bezpieczny ciąg)</value>
   </data>
   <data name="Context.Missing" xml:space="preserve">
-    <value>To polecenie działa tylko w oknie PowerShell AD Managera połączonym z domeną.</value>
+    <value>To polecenie działa tylko w oknie PowerShell programu Sternik AD połączonym z domeną.</value>
   </data>
   <data name="Directory.AccessDenied" xml:space="preserve">
     <value>Odmowa dostępu: konto tego okna nie może tego czytać.</value>
@@ -174,7 +174,7 @@
     <value>'{0}' nie jest nazwą atrybutu.</value>
   </data>
   <data name="Search.Secret" xml:space="preserve">
-    <value>'{0}' przechowuje sekrety: AD Manager nie wyszukuje według wartości atrybutu z sekretem.</value>
+    <value>'{0}' przechowuje sekrety: Sternik AD nie wyszukuje według wartości atrybutu z sekretem.</value>
   </data>
   <data name="Search.Unknown" xml:space="preserve">
     <value>Schemat tej domeny nie ma atrybutu '{0}'. Naciśnij Tab po -Attribute, aby zobaczyć nazwy atrybutów.</value>

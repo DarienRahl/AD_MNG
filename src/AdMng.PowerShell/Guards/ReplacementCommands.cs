@@ -54,7 +54,7 @@ internal abstract class ReplacementCommand : PSCmdlet, IDisposable
         }
 
         var window = WindowRegistry.Current()
-            ?? throw new PSInvalidOperationException(MyInvocation.MyCommand.Name + " of the AD Manager PowerShell window runs only in a session the window created.");
+            ?? throw new PSInvalidOperationException(MyInvocation.MyCommand.Name + " of the Sternik AD PowerShell window runs only in a session the window created.");
         var parameters = new Hashtable(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, value) in MyInvocation.BoundParameters)
         {
@@ -187,7 +187,7 @@ internal sealed class WindowNewObjectCommand : ReplacementCommand
 internal sealed class WindowStartTranscriptCommand : ReplacementCommand
 {
     internal const string NoPathMessage =
-        "Start-Transcript writes only to a file you name in the AD Manager PowerShell window: use Start-Transcript -Path <file>. Without it the engine would write the commands and what they showed to a default file. Nothing is recorded.";
+        "Start-Transcript writes only to a file you name in the Sternik AD PowerShell window: use Start-Transcript -Path <file>. Without it the engine would write the commands and what they showed to a default file. Nothing is recorded.";
 
     private static readonly CmdletInfo EngineCmdlet = new("Start-Transcript", typeof(StartTranscriptCommand));
 

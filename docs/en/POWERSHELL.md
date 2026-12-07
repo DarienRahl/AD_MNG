@@ -423,9 +423,10 @@ nothing. Where the provider is not registered, nothing is written.
 - module logging (event 4103) goes by module: AD Manager's commands and the window's own versions of `ForEach-Object`,
   `New-Object`, `Tee-Object` and `Start-Transcript` belong to no module, so it does not log them as it logs the commands of a
   module (in `pwsh.exe` these four are commands of PowerShell's modules);
-- an event that names its host (4103, for example) names *AD Manager PowerShell* and `AdMng.exe`, and the events `pwsh.exe` writes
-  about its own console (40961, 40962) and about its pipe for `Enter-PSHostProcess` (53504) never come from the window, which has
-  no console and switches that pipe off.
+- an event that names its host (4103, for example) gives *Sternik AD PowerShell* as its *Host Name* (*AD Manager PowerShell* up to
+  version 0.17.0: a rule that looks for the old name needs the new one too) and `AdMng.exe` as its *Host Application*, and the
+  events `pwsh.exe` writes about its own console (40961, 40962) and about its pipe for `Enter-PSHostProcess` (53504) never come
+  from the window, which has no console and switches that pipe off.
 
 **What the window does about it:**
 
@@ -512,7 +513,7 @@ The editor colours the command as you type it: commands, parameters, variables, 
 | *The LDAP filter is not valid* | The syntax of `-LdapFilter` or `-Filter`: balanced parentheses, `(attribute=value)`. |
 | Nothing is returned | Check the filter and `-SearchBase`; with several filter parameters all of them must match. A missing search base is an error that names it. |
 | *Only core types are supported in this language mode* | See chapter 7: use `New-Object PSObject -Property`, or turn the trusted mode on. |
-| *… is not available in the AD Manager PowerShell window* / *The term '…' is not recognized* | The window has a fixed list of commands (chapter 7). The message says what to use instead – for a file, `Export-AdmList` or `Start-Transcript -Path` (chapter 5). |
+| *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | The window has a fixed list of commands (chapter 7). The message says what to use instead – for a file, `Export-AdmList` or `Start-Transcript -Path` (chapter 5). |
 | The distinguished names end with `…` | Use `Format-List`, a wider window, or `Select-Object -ExpandProperty DistinguishedName`. |
 | The trusted mode switch is disabled | Its tool tip says why: a command is running, PowerShell is starting, is turning the trusted mode off or could not be started, this installation has no engine, the session of the connection ended, or the system enforces ConstrainedLanguage (WDAC, AppLocker). |
 | A note says transcription or logging is on | Chapter 8. It is a Group Policy setting of this computer or account (script block logging: or of your own `powershell.config.json`), not of AD Manager. |

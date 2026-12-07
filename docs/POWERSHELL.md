@@ -420,9 +420,10 @@ nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 - rejestrowanie modułów (zdarzenie 4103) działa według modułów: polecenia AD Managera i własne wersje `ForEach-Object`,
   `New-Object`, `Tee-Object` i `Start-Transcript` w oknie nie należą do żadnego modułu, więc nie rejestruje ich tak, jak rejestruje
   polecenia modułu (w `pwsh.exe` te cztery są poleceniami modułów PowerShell);
-- zdarzenie, które podaje swój host (np. 4103), podaje *AD Manager PowerShell* i `AdMng.exe`, a zdarzenia, które `pwsh.exe`
-  zapisuje o swojej konsoli (40961, 40962) i o swoim potoku dla `Enter-PSHostProcess` (53504), nigdy nie pochodzą z okna, które
-  nie ma konsoli i ten potok wyłącza.
+- zdarzenie, które podaje swój host (np. 4103), podaje jako *Host Name* nazwę *Sternik AD PowerShell* (do wersji 0.17.0
+  *AD Manager PowerShell* – reguła, która szuka starej nazwy, potrzebuje też nowej), a jako *Host Application* `AdMng.exe`;
+  zdarzenia, które `pwsh.exe` zapisuje o swojej konsoli (40961, 40962) i o swoim potoku dla `Enter-PSHostProcess` (53504),
+  nigdy nie pochodzą z okna, które nie ma konsoli i ten potok wyłącza.
 
 **Co okno robi w tej sprawie:**
 
@@ -509,7 +510,7 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 | *The LDAP filter is not valid* | Składnia `-LdapFilter` lub `-Filter`: zrównoważone nawiasy, `(atrybut=wartość)`. |
 | Nic nie wraca | Sprawdź filtr i `-SearchBase`; przy kilku parametrach filtra muszą pasować wszystkie. Nieistniejąca baza wyszukiwania to błąd, który ją nazywa. |
 | *Only core types are supported in this language mode* | Zob. rozdział 7: użyj `New-Object PSObject -Property` albo włącz tryb zaufany. |
-| *… is not available in the AD Manager PowerShell window* / *The term '…' is not recognized* | Okno ma zamkniętą listę poleceń (rozdział 7). Komunikat mówi, czego użyć zamiast – do pliku `Export-AdmList` albo `Start-Transcript -Path` (rozdział 5). |
+| *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | Okno ma zamkniętą listę poleceń (rozdział 7). Komunikat mówi, czego użyć zamiast – do pliku `Export-AdmList` albo `Start-Transcript -Path` (rozdział 5). |
 | Nazwy wyróżniające kończą się `…` | Użyj `Format-List`, szerszego okna albo `Select-Object -ExpandProperty DistinguishedName`. |
 | Przełącznik trybu zaufanego jest wyłączony | Podpowiedź mówi, dlaczego: trwa polecenie, PowerShell się uruchamia, właśnie wyłącza tryb zaufany albo nie dał się uruchomić, w tej instalacji nie ma silnika, sesja połączenia się skończyła albo system wymusza ConstrainedLanguage (WDAC, AppLocker). |
 | Uwaga mówi, że włączono transkrypcję lub rejestrowanie | Rozdział 8. To ustawienie zasad grupy tego komputera lub konta (rejestrowanie bloków skryptów: albo Twojego `powershell.config.json`), nie AD Managera. |

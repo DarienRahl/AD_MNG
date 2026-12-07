@@ -514,7 +514,7 @@ public sealed class PowerShellSession : IPowerShellSession
         state.Variables.Add(new SessionStateVariableEntry(
             "PSModuleAutoLoadingPreference",
             PSModuleAutoLoadingPreference.None,
-            "Modules are not loaded automatically in the AD Manager PowerShell window."));
+            "Modules are not loaded automatically in the Sternik AD PowerShell window."));
         CommandGuards.Apply(state);
         AdmFormats.Apply(state);
         foreach (var entry in AdmCommands.Entries())
@@ -1072,7 +1072,7 @@ public sealed class PowerShellSession : IPowerShellSession
 
         // The engine's stop waits until the pipeline stopped. BeginStop waits on a foreground thread of its own, which for a pipeline
         // that never returns would keep the process alive after its last window closed; the window stops on a background thread.
-        var stopper = new Thread(() => StopPipeline(run.Ps)) { IsBackground = true, Name = "AD Manager PowerShell stop" };
+        var stopper = new Thread(() => StopPipeline(run.Ps)) { IsBackground = true, Name = "Sternik AD PowerShell stop" };
         stopper.Start();
         _ = Task.Delay(_grace, _time).ContinueWith(_ => Leave(run), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
@@ -1085,7 +1085,7 @@ public sealed class PowerShellSession : IPowerShellSession
             return;
         }
 
-        var stopper = new Thread(() => StopPipeline(completion.Ps)) { IsBackground = true, Name = "AD Manager PowerShell completion stop" };
+        var stopper = new Thread(() => StopPipeline(completion.Ps)) { IsBackground = true, Name = "Sternik AD PowerShell completion stop" };
         stopper.Start();
         _ = Task.Delay(_grace, _time).ContinueWith(_ => LeaveCompletion(completion), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }

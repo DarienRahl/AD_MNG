@@ -57,7 +57,7 @@
     <value>(secure string)</value>
   </data>
   <data name="Context.Missing" xml:space="preserve">
-    <value>This command works only in an AD Manager PowerShell window that is connected to a domain.</value>
+    <value>This command works only in a Sternik AD PowerShell window that is connected to a domain.</value>
   </data>
   <data name="Directory.AccessDenied" xml:space="preserve">
     <value>Access denied: the account of this window may not read it.</value>
@@ -174,7 +174,7 @@
     <value>'{0}' is not an attribute name.</value>
   </data>
   <data name="Search.Secret" xml:space="preserve">
-    <value>'{0}' holds secrets: AD Manager does not search by the value of a secret attribute.</value>
+    <value>'{0}' holds secrets: Sternik AD does not search by the value of a secret attribute.</value>
   </data>
   <data name="Search.Unknown" xml:space="preserve">
     <value>The schema of this domain has no attribute '{0}'. Press Tab after -Attribute to see the attribute names.</value>

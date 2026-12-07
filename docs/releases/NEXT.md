@@ -24,6 +24,9 @@ eksportu widoków, filtrów i szablonów (starsze i nowsze wersje czytają je na
 PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracyjnymi, jednostki systemd, konto
 `ADMNG-WD$`, nazwy obiektów GPO z instrukcji, adresy API i nagłówki `X-AdMng-*`.
 
+- **Dla zespołu bezpieczeństwa:** zdarzenie 4103 (rejestrowanie modułów PowerShell) podaje teraz w polu *Host Name*
+  `Sternik AD PowerShell` zamiast `AD Manager PowerShell`. Reguły SIEM, które szukają starej nazwy, trzeba poprawić;
+  pole *Host Application* (`AdMng.exe`) i transkrypcje się nie zmieniły.
 - Skrypty, które szukają okna po tytule (np. AutoHotkey z „Active Directory Users and Computers”), trzeba przestawić na
   `Sternik AD` albo na nazwę procesu `AdMng.exe`. Menedżer zadań i właściwości pliku `AdMng.exe` podają teraz opis
   i nazwę produktu „Sternik AD”.

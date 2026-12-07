@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The help of the commands of the AD Manager PowerShell window (R1, docs/dev/r1-powershell-window.md 12.0, part 2): MAML, English only (the engine's help is its own language). Every parameter of a command has a description here and every command an example: a test (CommandHelpTests) fails when one is missing. -->
+<!-- The help of the commands of the Sternik AD PowerShell window (R1, docs/dev/r1-powershell-window.md 12.0, part 2): MAML, English only (the engine's help is its own language). Every parameter of a command has a description here and every command an example: a test (CommandHelpTests) fails when one is missing. -->
 <helpItems schema="maml" xmlns="http://msh">
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
     <command:details>
       <command:name>Get-AdmVersion</command:name>
-      <maml:description><maml:para>Shows the versions of AD Manager and of its PowerShell engine, the language mode and the connection of this window.</maml:para></maml:description>
+      <maml:description><maml:para>Shows the versions of Sternik AD and of its PowerShell engine, the language mode and the connection of this window.</maml:para></maml:description>
       <command:verb>Get</command:verb>
       <command:noun>AdmVersion</command:noun>
     </command:details>
-    <maml:description><maml:para>Get-AdmVersion tells which AD Manager and which PowerShell engine this window runs, the language mode (Constrained or Full), and the domain, the domain controller and the account of the connection the window belongs to. It reads nothing from the directory.</maml:para></maml:description>
+    <maml:description><maml:para>Get-AdmVersion tells which version of Sternik AD and of the PowerShell engine this window runs, the language mode (Constrained or Full), and the domain, the domain controller and the account of the connection the window belongs to. It reads nothing from the directory.</maml:para></maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Get-AdmVersion</maml:name>
