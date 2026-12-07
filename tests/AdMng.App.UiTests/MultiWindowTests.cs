@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Media;
 using AdMng.App.Connections;
 using AdMng.App.Infrastructure;
@@ -451,6 +454,41 @@ public sealed class MultiWindowTests
         await UiWait.UntilAsync(() => contoso.SelectedListView!.QuickFilterChipsRow.Visibility == Visibility.Visible, "the row of the first window to show");
         Assert.True(contoso.FilterToggle.IsChecked);
         Assert.True(fabrikam.FiltersMenuItem.IsChecked);
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task TheQuickFilterRow_FollowsAScreenReadersToggle() => WpfTestHost.RunAsync(async () =>
+    {
+        // Narrator, Voice Access or any UI Automation client toggles through the Toggle pattern, which flips IsChecked without
+        // a click (ToggleButtonAutomationPeer calls OnToggle only, never OnClick or a Command): the two-way binding of the
+        // toolbar toggle still saves the setting, and every window follows.
+        await using var context = await CreateContextAsync();
+        var manager = Manager(context);
+        var contoso = await OpenAsync(manager, FakeDirectoryBuilder.DefaultDomain);
+        var fabrikam = await OpenAsync(manager, Fabrikam);
+        await UiWait.UntilAsync(() => contoso.SelectedListView is not null && fabrikam.SelectedListView is not null, "the lists of both windows");
+        var settings = context.Host.Services.GetRequiredService<Presentation.Settings.ISettingsStore>();
+        var toggle = (IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(contoso.FilterToggle).GetPattern(PatternInterface.Toggle)!;
+        Assert.Equal(ToggleState.On, toggle.ToggleState);
+
+        toggle.Toggle();
+        await UiWait.UntilAsync(() => fabrikam.SelectedListView!.QuickFilterChipsRow.Visibility == Visibility.Collapsed, "the row of the other window to hide");
+
+        Assert.False(settings.Current.ShowFilterChips);
+        Assert.False(contoso.FilterToggle.IsChecked);
+        Assert.False(fabrikam.FilterToggle.IsChecked);
+        Assert.False(fabrikam.FiltersMenuItem.IsChecked);
+        Assert.Equal(Visibility.Collapsed, contoso.SelectedListView!.QuickFilterChipsRow.Visibility);
+
+        // The binding outlives the toggle: a second one shows the row again everywhere.
+        toggle.Toggle();
+        await UiWait.UntilAsync(() => fabrikam.SelectedListView!.QuickFilterChipsRow.Visibility == Visibility.Visible, "the row of the other window to show");
+
+        Assert.True(settings.Current.ShowFilterChips);
+        Assert.True(contoso.FilterToggle.IsChecked);
+        Assert.True(fabrikam.FilterToggle.IsChecked);
+        Assert.Equal(ToggleState.On, toggle.ToggleState);
         context.AssertHealthy();
     });
 

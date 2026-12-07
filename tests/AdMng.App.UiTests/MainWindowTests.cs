@@ -456,6 +456,37 @@ public sealed class MainWindowTests
         context.AssertHealthy();
     });
 
+    /// <summary>
+    /// The Find window's results are an object list outside the main window: their quick filter row follows the setting of
+    /// every connection window too (settings renewal N6), also while the window is open.
+    /// </summary>
+    [Fact]
+    public Task TheFindWindowsResults_FollowTheQuickFilterRowSetting() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync();
+        await context.ConnectAsync();
+        var settings = context.Services.GetRequiredService<ISettingsStore>();
+        await settings.UpdateAsync(s => s.ShowFilterChips = false);
+        var find = context.Services.GetRequiredService<IDialogViewModelFactory>().CreateFind(context.Company.EmployeesOu);
+        var findWindow = (FindWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(find);
+        UiTestSupport.ShowOffScreen(findWindow);
+        await UiWait.InitializedAsync(findWindow.Initialization);
+        findWindow.NameBox.Text = "Kowalski";
+        ControlHost.Press(findWindow.FindNowButton);
+        await UiWait.UntilAsync(
+            () => find.HasSearched && !find.Results.IsLoading && find.Results.Items.Count > 0,
+            "search results");
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.False(ViewState.GetShowFilterChips(findWindow));
+        Assert.Equal(Visibility.Collapsed, findWindow.ResultsView.QuickFilterChipsRow.Visibility);
+
+        await settings.UpdateAsync(s => s.ShowFilterChips = true);
+        await UiWait.UntilAsync(() => findWindow.ResultsView.QuickFilterChipsRow.Visibility == Visibility.Visible, "the row to show");
+
+        Assert.True(ViewState.GetShowFilterChips(findWindow));
+        context.AssertHealthy();
+    });
+
     private static Rect BoundsIn(FrameworkElement element, Visual ancestor) =>
         element.TransformToAncestor(ancestor).TransformBounds(new Rect(element.RenderSize));
 

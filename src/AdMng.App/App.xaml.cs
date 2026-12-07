@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using AdMng.App.Connections;
@@ -37,6 +38,15 @@ public partial class App : Application
     /// see the Connect window. Whether it does depends on the settings and the last connection (<c>ConnectAtStartAsync</c>).
     /// </summary>
     internal static bool ConnectsAtOnce(ModifierKeys modifiers) => (modifiers & ModifierKeys.Shift) == 0;
+
+    /// <summary>
+    /// The modifiers held right now, for <see cref="ConnectsAtOnce"/> at program start: <see cref="Keyboard.Modifiers"/> plus
+    /// Shift as the keyboard itself reports it. Keyboard.Modifiers asks GetKeyState, the key state of this thread's input
+    /// queue, which a thread that has no window yet and has handled no keyboard message may not know; GetAsyncKeyState reads
+    /// the key itself.
+    /// </summary>
+    private static ModifierKeys ModifiersAtStart() =>
+        Keyboard.Modifiers | (GetAsyncKeyState(VirtualKeyShift) < 0 ? ModifierKeys.Shift : ModifierKeys.None);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -97,6 +107,10 @@ public partial class App : Application
 
     private async void Start(StartupOptions options)
     {
+        // Shift is read as the program starts (D16), before the host is built and started, so a Shift held at the double
+        // click counts even when it is let go while the host starts. Only this first window may connect at once: a new window
+        // and Disconnect always show the Connect window.
+        var connectAtOnce = ConnectsAtOnce(ModifiersAtStart());
         try
         {
             _host = AppHost.Build(options);
@@ -106,9 +120,7 @@ public partial class App : Application
             await AppHost.InitializeAsync(_host.Services, options).ConfigureAwait(true);
             _windows = _host.Services.GetRequiredService<ConnectionWindowManager>();
             _windows.Attach(this);
-
-            // Only this first window may connect at once (D16): a new window and Disconnect always show the Connect window.
-            _windows.OpenNewConnection(connectAtOnce: ConnectsAtOnce(Keyboard.Modifiers));
+            _windows.OpenNewConnection(connectAtOnce: connectAtOnce);
         }
         catch (Exception ex)
         {
@@ -122,4 +134,10 @@ public partial class App : Application
             Shutdown(1);
         }
     }
+
+    private const int VirtualKeyShift = 0x10;
+
+    /// <summary>The state of a key as the keyboard reports it; the high bit (a negative value) means it is down now.</summary>
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
 }

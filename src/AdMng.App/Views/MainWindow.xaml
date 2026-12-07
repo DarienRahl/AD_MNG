@@ -619,12 +619,13 @@
           </StackPanel>
         </Button>
         <Rectangle Style="{StaticResource Ad.VerticalDivider}" />
-        <!-- The quick filter row (settings renewal N6): a setting of every window, like the details pane. -->
+        <!-- The quick filter row (settings renewal N6): a setting of every window, like the details pane. Two-way, no Command:
+             a screen reader's Toggle flips IsChecked without a click (ToggleButtonAutomationPeer calls OnToggle only), so a
+             command would never run; the menu item below keeps the command (Invoke goes through OnClick). -->
         <ToggleButton x:Name="FilterToggle"
                       AutomationProperties.Name="{l:Tr Ui.ShowFilters}"
-                      Command="{Binding ToggleFilterChipsCommand}"
                       Content="{x:Static c:Glyphs.Filter}"
-                      IsChecked="{Binding ShowFilterChips, Mode=OneWay}"
+                      IsChecked="{Binding ShowFilterChips, Mode=TwoWay}"
                       Style="{StaticResource Ad.IconToggleButton}"
                       ToolTip="{l:Tr Ui.ShowFilters}" />
       </StackPanel>

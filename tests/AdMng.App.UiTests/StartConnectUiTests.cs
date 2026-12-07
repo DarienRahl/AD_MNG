@@ -125,6 +125,21 @@ public sealed class StartConnectUiTests
     });
 
     [Fact]
+    public void AppStart_ReadsShiftBeforeTheHost_AndHandsItToTheFirstWindowOnly()
+    {
+        // Only a start with Shift held proves the key itself (Windows, by hand); this pins how App.Start reads and passes it:
+        // first, from both Keyboard.Modifiers and GetAsyncKeyState, and only to the one OpenNewConnection of the first window.
+        var app = File.ReadAllText(Path.Combine(SourceDirectory(), "App.xaml.cs"));
+        var start = app[app.IndexOf("private async void Start(", StringComparison.Ordinal)..];
+        var read = start.IndexOf("var connectAtOnce = ConnectsAtOnce(ModifiersAtStart());", StringComparison.Ordinal);
+        Assert.True(read >= 0, "App.Start reads Shift into connectAtOnce.");
+        Assert.True(read < start.IndexOf("AppHost.Build(", StringComparison.Ordinal), "Shift is read before the host is built.");
+        Assert.Contains("_windows.OpenNewConnection(connectAtOnce: connectAtOnce);", start, StringComparison.Ordinal);
+        Assert.Single(app.Split("OpenNewConnection(").Skip(1));
+        Assert.Contains("Keyboard.Modifiers | (GetAsyncKeyState(VirtualKeyShift) < 0 ? ModifierKeys.Shift : ModifierKeys.None)", app, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public Task ConnectAtOnce_NeedsTheWindowsAccount() => WpfTestHost.RunAsync(async () =>
     {
         // A last connection with another account would need a password: the Connect window waits for it.
@@ -146,10 +161,16 @@ public sealed class StartConnectUiTests
     {
         // The smoke test does not go through App.Start (App.OnStartup returns after SmokeTest.Start) and shows its Connect
         // windows as resolved from the services - such a window never connects at once, whatever the settings say.
-        var smokeTest = File.ReadAllText(Path.Combine(SourceDirectory(), "SmokeTest.cs"));
-        Assert.DoesNotContain("ConnectsAtOnce", smokeTest, StringComparison.Ordinal);
-        Assert.DoesNotContain("ConnectAtStart", smokeTest, StringComparison.Ordinal);
-        Assert.DoesNotContain("OpenNewConnection", smokeTest, StringComparison.Ordinal);
+        var files = System.IO.Directory.GetFiles(SourceDirectory(), "SmokeTest*.cs");
+        Assert.Contains(files, f => Path.GetFileName(f) == "SmokeTest.cs");
+        Assert.True(files.Length > 1, "The smoke test's partial files are read too.");
+        foreach (var file in files)
+        {
+            var smokeTest = File.ReadAllText(file);
+            Assert.DoesNotContain("ConnectsAtOnce", smokeTest, StringComparison.Ordinal);
+            Assert.DoesNotContain("ConnectAtStart", smokeTest, StringComparison.Ordinal);
+            Assert.DoesNotContain("OpenNewConnection", smokeTest, StringComparison.Ordinal);
+        }
 
         await using var context = await CreateContextAsync(AuthenticationMode.CurrentUser);
         var connect = context.Services.GetRequiredService<ConnectWindow>();
