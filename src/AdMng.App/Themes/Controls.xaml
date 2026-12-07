@@ -58,6 +58,7 @@
   <conv:SeverityToGlyphConverter x:Key="Ad.SeverityGlyph" />
   <conv:ShortcutTextConverter x:Key="Ad.Shortcut" />
   <conv:ConnectionColorToBrushConverter x:Key="Ad.ConnectionBrush" />
+  <conv:AreaGlyphConverter x:Key="Ad.AreaGlyph" />
   <l:TrConverter x:Key="Ad.Tr" />
 
   <!-- Icon font: Segoe Fluent Icons (Windows 11) with Segoe MDL2 Assets fallback (Windows 10 / Server). -->
@@ -829,6 +830,512 @@
     <Setter Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!--
+    The settings window (docs/dev/v5-settings.md D2-D6, D18; unit 2): the category list on the left, the page host, the cards,
+    the expanders, the switch and the rows of the search. Only the Fluent brushes of the documented set; the selected category
+    has an accent bar and semi-bold text (never colour alone); the hover layers are the icon button's (b:Motion.Shown).
+  -->
+
+  <!--
+    A switch (D5): a check box drawn as a pill-shaped track (24 high, Ad.Radius.Pill) and a knob with the words On / Off next to it - for a screen reader it stays a
+    check box (the toggle pattern), named by its card. Unchecked: a hollow track in the secondary text colour; checked: the
+    accent track with the knob in the text-on-accent colour; disabled: the disabled text colour. In High Contrast the accent is
+    the highlight colour and the outline is the text colour. The knob jumps (no motion in markup; the state never waits).
+  -->
+  <Style x:Key="Ad.Switch" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+    <Setter Property="MinHeight" Value="{StaticResource Ad.Size.PointerTarget}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <StackPanel Background="{TemplateBinding Background}" Orientation="Horizontal">
+            <Grid Width="44"
+                  Height="24"
+                  VerticalAlignment="Center">
+              <Border x:Name="Track"
+                      Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                      BorderBrush="{DynamicResource TextFillColorSecondaryBrush}"
+                      BorderThickness="1"
+                      CornerRadius="{StaticResource Ad.Radius.Pill}" />
+              <Border x:Name="HoverLayer"
+                      b:Motion.Shown="{TemplateBinding IsMouseOver}"
+                      Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                      CornerRadius="{StaticResource Ad.Radius.Pill}"
+                      Opacity="0" />
+              <Ellipse x:Name="Knob"
+                       Width="14"
+                       Height="14"
+                       Margin="5,0"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Center"
+                       Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
+            <TextBlock x:Name="StateText"
+                       Margin="10,0,0,0"
+                       VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}"
+                       Text="{l:Tr Settings.Off}" />
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+              <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+              <Setter TargetName="StateText" Property="Text" Value="{l:Tr Settings.On}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource TextFillColorDisabledBrush}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextFillColorDisabledBrush}" />
+              <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    A settings card (c:SettingsCard takes it by itself; D5): the card surface of the theme with its stroke, Ad.Radius.Card,
+    Ad.Space.Card, at least 56 high, 4 px apart.
+      [glyph 20] [title / one line of description]  [control] [Custom pill] [restore]
+    * The hover layer lies under the content (b:Motion.Shown); a click on the card outside its control is the control's (code).
+    * PART_Tint is the "look here" layer of Motion.Highlight (an accent veil that fades); without motion the card shows the
+      2 px outline in the focus colour for the same time (ShowsHighlightOutline).
+    * The Custom pill (Info) shows while the card's preference differs from its default, its tool tip "Default: 90"; the restore
+      button (glyph Undo) while a preference or a configuration value differs from its default - never on a read-only card.
+    * IsWide: the control under the title, as wide as the card. Footer: a note under the row (its own top margin, so a
+      collapsed note takes no room).
+  -->
+  <Style x:Key="Ad.SettingsCard" TargetType="{x:Type c:SettingsCard}">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="Padding" Value="{StaticResource Ad.Space.Card}" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="MinHeight" Value="56" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type c:SettingsCard}">
+          <Grid>
+            <Border x:Name="Surface"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{StaticResource Ad.Radius.Card}" />
+            <Border x:Name="HoverLayer"
+                    b:Motion.Shown="{TemplateBinding IsMouseOver}"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                    CornerRadius="{StaticResource Ad.Radius.Card}"
+                    IsHitTestVisible="False"
+                    Opacity="0" />
+            <Border x:Name="PART_Tint"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                    CornerRadius="{StaticResource Ad.Radius.Card}"
+                    IsHitTestVisible="False"
+                    Opacity="0" />
+            <Grid Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <TextBlock x:Name="GlyphText"
+                         Margin="0,0,12,0"
+                         FontSize="20"
+                         Foreground="{TemplateBinding Foreground}"
+                         Style="{StaticResource Ad.GlyphText}"
+                         Text="{TemplateBinding Glyph}" />
+              <StackPanel Grid.Column="1"
+                          Margin="0,0,16,0"
+                          VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText"
+                           Text="{Binding Header, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="DescriptionText"
+                           Margin="0,2,0,0"
+                           FontSize="{StaticResource Ad.FontSize.Caption}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="{TemplateBinding Description}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+              <ContentPresenter x:Name="PART_Content"
+                                Grid.Column="2"
+                                VerticalAlignment="Center" />
+              <c:StatusPill x:Name="CustomPill"
+                            Grid.Column="3"
+                            Margin="8,0,0,0"
+                            Kind="Info"
+                            Text="{l:Tr Settings.Marks.Custom}"
+                            ToolTip="{Binding State.DefaultText, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                            Visibility="{Binding State.IsCustom, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <Button x:Name="RestoreButton"
+                      Grid.Column="4"
+                      Margin="4,0,0,0"
+                      AutomationProperties.Name="{Binding State.RestoreName, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                      Command="{Binding State.RestoreCommand, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                      CommandParameter="{Binding State.Id, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                      Content="{x:Static c:Glyphs.Undo}"
+                      Style="{StaticResource Ad.SmallIconButton}"
+                      ToolTip="{Binding State.RestoreToolTip, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                      Visibility="{Binding State.CanRestore, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <ContentPresenter x:Name="FooterPresenter"
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Grid.ColumnSpan="4"
+                                Content="{TemplateBinding Footer}" />
+            </Grid>
+            <Border x:Name="Outline"
+                    BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                    BorderThickness="2"
+                    CornerRadius="{StaticResource Ad.Radius.Card}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Glyph" Value="{x:Null}">
+              <Setter TargetName="GlyphText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Description" Value="{x:Null}">
+              <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Description" Value="">
+              <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Footer" Value="{x:Null}">
+              <Setter TargetName="FooterPresenter" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsWide" Value="True">
+              <Setter TargetName="PART_Content" Property="Grid.Row" Value="1" />
+              <Setter TargetName="PART_Content" Property="Grid.Column" Value="1" />
+              <Setter TargetName="PART_Content" Property="Grid.ColumnSpan" Value="4" />
+              <Setter TargetName="PART_Content" Property="Margin" Value="0,8,0,0" />
+              <Setter TargetName="PART_Content" Property="HorizontalAlignment" Value="Stretch" />
+            </Trigger>
+            <Trigger Property="IsReadOnly" Value="True">
+              <Setter TargetName="RestoreButton" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsRow" Value="True">
+              <Setter TargetName="Surface" Property="CornerRadius" Value="0" />
+              <Setter TargetName="HoverLayer" Property="CornerRadius" Value="0" />
+              <Setter TargetName="PART_Tint" Property="CornerRadius" Value="0" />
+              <Setter TargetName="Outline" Property="CornerRadius" Value="0" />
+            </Trigger>
+            <Trigger Property="ShowsHighlightOutline" Value="True">
+              <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A card as a row in the body of an expander: no surface of its own, a divider above, square corners. -->
+  <Style x:Key="Ad.SettingsRow" TargetType="{x:Type c:SettingsCard}" BasedOn="{StaticResource Ad.SettingsCard}">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="16,10,12,10" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="IsRow" Value="True" />
+  </Style>
+
+  <!-- The header row of a settings expander: a transparent toggle under the row (its hover layer), the theme's focus visual. -->
+  <Style x:Key="Ad.SettingsExpanderHeader" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid Background="{TemplateBinding Background}">
+            <Border x:Name="HoverLayer"
+                    b:Motion.Shown="{TemplateBinding IsMouseOver}"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                    CornerRadius="{StaticResource Ad.Radius.Card}"
+                    Opacity="0" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="HoverLayer" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+              <Setter TargetName="HoverLayer" Property="b:Motion.Shown" Value="True" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    A settings expander (c:SettingsExpander takes it by itself; D5): the Fluent expander restyled as a card. The header row is
+    the card's row - glyph, title, description, the value or control of HeaderValue, the marks of a card, the chevron - over a
+    toggle button (HeaderSite) that expands and collapses it; the body (ExpandSite) holds Ad.SettingsRow cards on the layer
+    surface with a divider above. Expanding is not animated (motion is started from code only).
+  -->
+  <Style x:Key="Ad.SettingsExpander" TargetType="{x:Type c:SettingsExpander}">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type c:SettingsExpander}">
+          <Grid>
+            <Border x:Name="Surface"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Ad.Radius.Card}" />
+            <Border x:Name="PART_Tint"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                    CornerRadius="{StaticResource Ad.Radius.Card}"
+                    IsHitTestVisible="False"
+                    Opacity="0" />
+            <DockPanel>
+              <Grid MinHeight="56" DockPanel.Dock="Top">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ToggleButton x:Name="HeaderSite"
+                              Grid.ColumnSpan="6"
+                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                              Style="{StaticResource Ad.SettingsExpanderHeader}" />
+                <TextBlock x:Name="GlyphText"
+                           Margin="13,0,0,0"
+                           FontSize="20"
+                           Foreground="{TemplateBinding Foreground}"
+                           IsHitTestVisible="False"
+                           Style="{StaticResource Ad.GlyphText}"
+                           Text="{TemplateBinding Glyph}" />
+                <StackPanel Grid.Column="1"
+                            Margin="13,10,16,10"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False">
+                  <TextBlock x:Name="TitleText"
+                             Text="{Binding Header, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                             TextWrapping="Wrap" />
+                  <TextBlock x:Name="DescriptionText"
+                             Margin="0,2,0,0"
+                             FontSize="{StaticResource Ad.FontSize.Caption}"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                             Text="{TemplateBinding Description}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <ContentPresenter x:Name="HeaderValuePresenter"
+                                  Grid.Column="2"
+                                  Margin="0,8,0,8"
+                                  VerticalAlignment="Center"
+                                  Content="{TemplateBinding HeaderValue}" />
+                <c:StatusPill x:Name="CustomPill"
+                              Grid.Column="3"
+                              Margin="8,0,0,0"
+                              Kind="Info"
+                              Text="{l:Tr Settings.Marks.Custom}"
+                              ToolTip="{Binding State.DefaultText, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                              Visibility="{Binding State.IsCustom, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
+                <Button x:Name="RestoreButton"
+                        Grid.Column="4"
+                        Margin="4,0,0,0"
+                        AutomationProperties.Name="{Binding State.RestoreName, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                        Command="{Binding State.RestoreCommand, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                        CommandParameter="{Binding State.Id, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                        Content="{x:Static c:Glyphs.Undo}"
+                        Style="{StaticResource Ad.SmallIconButton}"
+                        ToolTip="{Binding State.RestoreToolTip, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                        Visibility="{Binding State.CanRestore, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
+                <TextBlock x:Name="Chevron"
+                           Grid.Column="5"
+                           Margin="12,0,16,0"
+                           FontSize="12"
+                           IsHitTestVisible="False"
+                           Style="{StaticResource Ad.GlyphText}"
+                           Text="{x:Static c:Glyphs.ChevronDown}" />
+              </Grid>
+              <!-- The bottom corners of Ad.Radius.Card (8), so the lighter body stays inside the card's outline. -->
+              <Border x:Name="ExpandSite"
+                      Background="{DynamicResource LayerFillColorDefaultBrush}"
+                      BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                      BorderThickness="0,1,0,0"
+                      CornerRadius="0,0,8,8"
+                      Visibility="Collapsed">
+                <ContentPresenter x:Name="BodyPresenter" />
+              </Border>
+            </DockPanel>
+            <Border x:Name="Outline"
+                    BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                    BorderThickness="2"
+                    CornerRadius="{StaticResource Ad.Radius.Card}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsExpanded" Value="True">
+              <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Chevron" Property="Text" Value="{x:Static c:Glyphs.ChevronUp}" />
+            </Trigger>
+            <Trigger Property="Glyph" Value="{x:Null}">
+              <Setter TargetName="GlyphText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Description" Value="{x:Null}">
+              <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Description" Value="">
+              <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsReadOnly" Value="True">
+              <Setter TargetName="RestoreButton" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="ShowsHighlightOutline" Value="True">
+              <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    An item of the category list (D2, D3, D18): 32 high - with the line of a new group above it 41 (a 1 px divider, 4 px above
+    and below) - so the eleven categories fit the smallest supported window without scrolling (D1). The selected category has
+    the accent bar at the left and semi-bold text, on the subtle fill; the hover layer is the icon button's. The automation name
+    says the unsaved changes and the value that is not valid (the dot and the error glyph of the item are never colour alone).
+  -->
+  <Style x:Key="Ad.SettingsNavItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName, Mode=OneWay}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <DockPanel Background="{TemplateBinding Background}">
+            <Rectangle x:Name="GroupLine"
+                       Margin="8,4,8,4"
+                       DockPanel.Dock="Top"
+                       Style="{StaticResource Ad.HorizontalDivider}"
+                       Visibility="Collapsed" />
+            <Grid Height="32">
+              <Border x:Name="Selection"
+                      Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                      CornerRadius="{StaticResource Ad.Radius.Control}"
+                      Visibility="Collapsed" />
+              <Border x:Name="HoverLayer"
+                      b:Motion.Shown="{TemplateBinding IsMouseOver}"
+                      Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                      BorderThickness="1"
+                      CornerRadius="{StaticResource Ad.Radius.Control}"
+                      Opacity="0" />
+              <Rectangle x:Name="AccentBar"
+                         Width="3"
+                         Height="16"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Center"
+                         Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                         RadiusX="1.5"
+                         RadiusY="1.5"
+                         Visibility="Collapsed" />
+              <ContentPresenter x:Name="ItemContent"
+                                Margin="12,0,8,0"
+                                VerticalAlignment="Center" />
+            </Grid>
+          </DockPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Selection" Property="Visibility" Value="Visible" />
+              <Setter TargetName="AccentBar" Property="Visibility" Value="Visible" />
+              <Setter TargetName="ItemContent" Property="TextElement.FontWeight" Value="SemiBold" />
+            </Trigger>
+            <DataTrigger Binding="{Binding StartsGroup, Mode=OneWay}" Value="True">
+              <Setter TargetName="GroupLine" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- The category list of the settings window (D2): a list box - list semantics for a screen reader - without a surface of its own. -->
+  <Style x:Key="Ad.SettingsNav" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ItemContainerStyle" Value="{StaticResource Ad.SettingsNavItem}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+  </Style>
+
+  <!--
+    The page host of the settings window (c:SettingsPages takes it by itself; D2): no tab strip - the content of the selected
+    page only, which enters like a page (Motion.Entrance, catalogue row 4) when the category changes.
+  -->
+  <Style x:Key="Ad.SettingsPages" TargetType="{x:Type c:SettingsPages}">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type c:SettingsPages}">
+          <ContentPresenter x:Name="PART_SelectedContentHost"
+                            b:Motion.Entrance="Page"
+                            b:Motion.EntranceTrigger="{Binding SelectedItem, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                            ContentSource="SelectedContent" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A row of the search results of the settings (D8): a flat button over the row - Enter and a click open it. -->
+  <Style x:Key="Ad.SettingsResult" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid Background="{TemplateBinding Background}">
+            <Border x:Name="HoverLayer"
+                    b:Motion.Shown="{TemplateBinding IsMouseOver}"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Ad.Radius.Control}"
+                    Opacity="0" />
+            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="HoverLayer" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+              <Setter TargetName="HoverLayer" Property="b:Motion.Shown" Value="True" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <!-- Panels -->

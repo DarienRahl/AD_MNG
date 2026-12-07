@@ -83,6 +83,10 @@ public static class Motion
     internal const string EnterEaseKey = "Motion.Ease.Enter";
     internal const string ExitEaseKey = "Motion.Ease.Exit";
     internal const string ChangeEaseKey = "Motion.Ease.Change";
+    internal const string HighlightKey = "Motion.Highlight";
+
+    /// <summary>Where the tint of a "look here" highlight starts: a light veil of the accent over the element, never a flash.</summary>
+    internal const double HighlightOpacity = 0.3;
 
     /// <summary>
     /// The hover layer of a template: true shows the element (opacity 1), false hides it (opacity 0), over
@@ -128,6 +132,10 @@ public static class Motion
     /// <summary>The identity of the running <see cref="ShownProperty"/> animation of an element (null: none).</summary>
     private static readonly DependencyProperty ShownRunProperty = DependencyProperty.RegisterAttached(
         "ShownRun", typeof(object), typeof(Motion), new PropertyMetadata(null));
+
+    /// <summary>The identity of the running <see cref="Highlight"/> of a tint (null: none).</summary>
+    private static readonly DependencyProperty HighlightRunProperty = DependencyProperty.RegisterAttached(
+        "HighlightRun", typeof(object), typeof(Motion), new PropertyMetadata(null));
 
     /// <summary>What an entrance or an exit put on an element.</summary>
     private static readonly DependencyProperty StateProperty = DependencyProperty.RegisterAttached(
@@ -203,7 +211,9 @@ public static class Motion
     internal static bool IsRunning(DependencyObject element)
     {
         ArgumentNullException.ThrowIfNull(element);
-        return element.GetValue(ShownRunProperty) is not null || element.GetValue(StateProperty) is TravelState { Run: not null };
+        return element.GetValue(ShownRunProperty) is not null
+            || element.GetValue(HighlightRunProperty) is not null
+            || element.GetValue(StateProperty) is TravelState { Run: not null };
     }
 
     /// <summary>
@@ -290,6 +300,46 @@ public static class Motion
 
         element.BeginAnimation(UIElement.OpacityProperty, null);
         return false;
+    }
+
+    /// <summary>
+    /// "Look here" (design note 5.2, row 9; docs/dev/v5-settings.md D8): the tint layer of what a search or a link opened - a
+    /// settings card - fades from <see cref="HighlightOpacity"/> to transparent over <c>Motion.Highlight</c>. Behind the switch:
+    /// with motion off (or without the token, or on a tint that is not visible) nothing moves, and the caller shows its outline for
+    /// the same time instead. The tint declares <c>Opacity="0"</c> itself; when the fade ends its clock is removed and the base
+    /// value is back. A new highlight replaces a running one where it stands.
+    /// </summary>
+    /// <returns>Whether the tint fades now; false: the caller says "look here" another way.</returns>
+    public static bool Highlight(UIElement tint)
+    {
+        ArgumentNullException.ThrowIfNull(tint);
+        if (!IsEnabled || !tint.IsVisible || TimeOf(HighlightKey) is not { } time)
+        {
+            tint.ClearValue(HighlightRunProperty);
+            tint.BeginAnimation(UIElement.OpacityProperty, null);
+            return false;
+        }
+
+        var run = new object();
+        tint.SetValue(HighlightRunProperty, run);
+        var animation = new DoubleAnimation
+        {
+            From = HighlightOpacity,
+            To = 0d,
+            Duration = new Duration(time),
+            EasingFunction = EaseOf(ChangeEaseKey),
+            FillBehavior = FillBehavior.Stop,
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(tint.GetValue(HighlightRunProperty), run))
+            {
+                tint.ClearValue(HighlightRunProperty);
+                tint.BeginAnimation(UIElement.OpacityProperty, null);
+            }
+        };
+        tint.BeginAnimation(UIElement.OpacityProperty, animation, HandoffBehavior.SnapshotAndReplace);
+        return true;
     }
 
     // ---- Shown and Swap -------------------------------------------------------------------------------------------

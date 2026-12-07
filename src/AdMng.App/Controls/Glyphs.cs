@@ -108,6 +108,47 @@ public static class Glyphs
     /// <summary>Badge of the well-known containers in the navigation tree (a house: the default container).</summary>
     public const string WellKnown = "\uE80F";
 
+    /// <summary><em>Restore the default</em> of a settings card (an arrow that turns back).</summary>
+    public const string Undo = "\uE7A7";
+
+    /// <summary>The mark of a category of the settings with unsaved changes (a filled circle, never colour alone: its name says it).</summary>
+    public const string Dot = "\uEA3B";
+
+    /// <summary>The language of the interface (a globe with meridians).</summary>
+    public const string Language = "\uE774";
+
+    /// <summary>The look of the interface: theme, icons, background (a palette).</summary>
+    public const string Color = "\uE790";
+
+    /// <summary>Time: limits, delays, retention (a clock).</summary>
+    public const string Clock = "\uE823";
+
+    /// <summary>A switch of what the program does at start (the power symbol).</summary>
+    public const string Power = "\uE7E8";
+
+    /// <summary>A list or a number of rows (bullets).</summary>
+    public const string List = "\uE8FD";
+
+    /// <summary>
+    /// The glyph of an area icon for the monochrome style and High Contrast (<see cref="AreaIconView.Glyph"/>), by the name of the
+    /// icon (<c>Icon.{name}</c>): the categories of the settings and their search results.
+    /// </summary>
+    public static string ForArea(string? iconName) => iconName switch
+    {
+        "Settings" => Settings,
+        "Connection" => Network,
+        "Directory" => Domain,
+        "BulkEdit" => Batch,
+        "Messages" => Mail,
+        "Correspondence" => Send,
+        "Card" => Card,
+        "Computers" => Computer,
+        "GroupPolicy" => GroupPolicy,
+        "Watchdog" => Watchdog,
+        "Pinned" => Pin,
+        _ => Unknown,
+    };
+
     /// <summary>Base glyph of an object icon.</summary>
     public static string For(ObjectIcon icon) => icon switch
     {

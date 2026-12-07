@@ -606,6 +606,42 @@ public sealed class MotionUiTests
     });
 
     [Fact]
+    public Task Highlight_FadesTheTintOnlyWhileMotionIsOn_AndLeavesItAtItsBaseOpacity() => WpfTestHost.RunAsync(async () =>
+    {
+        // The "look here" layer of a settings card (design note 5.2, row 9; docs/dev/v5-settings.md D8): transparent at rest.
+        var tint = new Border { Width = 40, Height = 20, Opacity = 0 };
+        var window = Show(tint);
+        try
+        {
+            // Motion off: nothing moves - the caller says "look here" with its outline instead.
+            Assert.False(Motion.Highlight(tint));
+            Assert.False(tint.HasAnimatedProperties);
+            Assert.False(Motion.IsRunning(tint));
+            Assert.Equal(0d, tint.Opacity);
+
+            using (MotionScope.On())
+            {
+                // Motion on: the tint fades from the veil to transparent over Motion.Highlight; a second one replaces it.
+                Assert.True(Motion.Highlight(tint));
+                Assert.True(tint.HasAnimatedProperties, "the tint does not fade");
+                Assert.True(Motion.IsRunning(tint));
+                Assert.True(Motion.Highlight(tint));
+                Assert.True(Motion.IsRunning(tint));
+                Assert.True(tint.IsHitTestVisible);
+            }
+
+            // The fade ends by itself (2 s): no clock is left and the base opacity is back.
+            await UiWait.UntilAsync(() => !Motion.IsRunning(tint), "the end of the highlight", timeoutSeconds: 10);
+            Assert.False(tint.HasAnimatedProperties);
+            Assert.Equal(0d, tint.Opacity);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public Task Play_PlaysAnEntranceOnce_WithoutFollowingTheElement() => WpfTestHost.RunAsync(async () =>
     {
         // What the status line does when its message changes (design note 5.2, row 3).

@@ -164,3 +164,15 @@ public sealed class ConnectionColorToBrushConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => DependencyProperty.UnsetValue;
 }
+
+/// <summary>
+/// The name of an area icon (<c>Directory</c> of <c>Icon.Directory</c>) → the glyph that stands in for it in the monochrome style
+/// and in High Contrast (<see cref="Glyphs.ForArea"/>): the categories of the settings and their search results.
+/// </summary>
+[ValueConversion(typeof(string), typeof(string))]
+public sealed class AreaGlyphConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Glyphs.ForArea(value as string);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => DependencyProperty.UnsetValue;
+}
