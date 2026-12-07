@@ -184,6 +184,8 @@ public sealed class PipelineEndToEndTests : IAsyncLifetime
                 PublicBaseUrl = "https://admng-wd.contoso.test:8443",
                 RolloutEnded = true,
             },
+            // Configured before the rename: the stored prefix stays (docs/dev/rename-sternik-ad.md, RN-D10).
+            Notifications = (defaults.Notifications ?? new NotificationSettings()) with { SubjectPrefix = "[AD Watchdog]" },
             Smtp = new SmtpSettings
             {
                 Enabled = true,

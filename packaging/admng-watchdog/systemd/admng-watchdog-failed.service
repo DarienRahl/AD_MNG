@@ -2,12 +2,12 @@
 # human). Logs at priority crit; the best-effort notification through the health channels ("notify-failure") follows
 # in a later milestone (docs/dev/watchdog-linux-design.md 12.1).
 [Unit]
-Description=AdMng Watchdog - report that admng-watchdog.service has stopped
+Description=Sternik Watchdog - report that admng-watchdog.service has stopped
 Documentation=file:/usr/share/doc/admng-watchdog/README.Debian
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/systemd-cat --identifier=admng-watchdog --priority=crit /usr/bin/echo "AdMng Watchdog zatrzymany – sprawdź systemctl status admng-watchdog"
+ExecStart=/usr/bin/systemd-cat --identifier=admng-watchdog --priority=crit /usr/bin/echo "Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog"
 DynamicUser=yes
 UMask=0077
 LimitCORE=0

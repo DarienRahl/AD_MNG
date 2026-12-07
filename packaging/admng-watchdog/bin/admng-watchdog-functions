@@ -1,5 +1,5 @@
 # shellcheck shell=sh
-# AdMng Watchdog - shared helpers of the maintainer scripts and /usr/sbin/admng-watchdog (sourced, POSIX sh).
+# Sternik Watchdog - shared helpers of the maintainer scripts and /usr/sbin/admng-watchdog (sourced, POSIX sh).
 # docs/dev/watchdog-linux-design.md 6.3 (self-signed certificate), 10 (Data Protection key credential), 11 (modes).
 
 ADMNG_ETC=/etc/admng-watchdog
@@ -85,7 +85,7 @@ admng_create_self_signed() {
     mv -f "$tmpcrt" "$crt"
     echo "admng-watchdog: self-signed TLS certificate for $fqdn created ($crt)."
     echo "admng-watchdog: SHA-256 fingerprint $(admng_print_fingerprint "$crt")"
-    echo "admng-watchdog: confirm this fingerprint in AD Manager when it first connects."
+    echo "admng-watchdog: confirm this fingerprint in Sternik AD when it first connects."
 }
 
 # True when the machine has a TPM2 (10): a resource manager device or systemd-creds reporting firmware/driver support.

@@ -3323,8 +3323,8 @@ progress – a hung service will be restarted. systemd restarts it after a crash
 on attempts; data that causes a crash every time (e.g. a corrupted GPO file) the service skips after three attempts and
 reports. It does not restart it only after a configuration error (the codes from the table in 5.3) – the unit then stays
 in the `failed` state, and the helper unit `admng-watchdog-failed.service` writes a critical error to the system journal,
-"AdMng Watchdog zatrzymany – sprawdź systemctl status admng-watchdog" ("AdMng Watchdog stopped – check systemctl status
-admng-watchdog"; version 0.3.0 sends no notifications through Watchdog channels in this situation – 5.4).
+"Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog" ("Sternik Watchdog stopped – check systemctl
+status admng-watchdog"; version 0.3.0 sends no notifications through Watchdog channels in this situation – 5.4).
 
 ### 5.2 Startup settings (`/etc/admng-watchdog/appsettings.json`)
 
@@ -3421,10 +3421,10 @@ admng-watchdog`:
   `systemctl status admng-watchdog`.
 
 Restart after a crash is automatic and has no attempt limit. A unit in the `failed` state (a configuration error – 5.3)
-does not come back on its own, however: the critical error "AdMng Watchdog zatrzymany" ("AdMng Watchdog stopped") then
-appears in the system journal (5.1), and there are no notifications – the only signal outside the server is the missing
-daily report. If you have Zabbix or a SIEM, hook `journalctl` into it (priority warning and higher) or at least check
-`systemctl is-failed admng-watchdog` every day.
+does not come back on its own, however: the critical error "Sternik Watchdog zatrzymany" ("Sternik Watchdog stopped")
+then appears in the system journal (5.1), and there are no notifications – the only signal outside the server is the
+missing daily report. If you have Zabbix or a SIEM, hook `journalctl` into it (priority warning and higher) or at least
+check `systemctl is-failed admng-watchdog` every day.
 
 ---
 

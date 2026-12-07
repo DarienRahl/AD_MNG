@@ -96,7 +96,9 @@ public sealed class ServiceEndToEndTests(LabFixture lab)
         bool AboutTheUser(ReceivedMail m) => m.Subject.Contains(user.SamAccountName, StringComparison.OrdinalIgnoreCase);
         var mail = (await Poll.UntilAsync(() => mailbox.ReceivedAsync(recipient, Ct), mails => mails.Any(AboutTheUser), Timeout,
             "the e-mail about the new account", Ct)).First(AboutTheUser);
-        Assert.StartsWith("[AD Watchdog]", mail.Subject, StringComparison.Ordinal);
+        // A new installation (the test sets no prefix): the default of docs/dev/rename-sternik-ad.md, RN-D10. The lab scenario
+        // (configure-lab.sh) runs the path of an installation that keeps its stored "[AD Watchdog]".
+        Assert.StartsWith("[Sternik Watchdog]", mail.Subject, StringComparison.Ordinal);
         Assert.Contains("Nowe konto", mail.Subject, StringComparison.Ordinal);
         Assert.Equal([recipient], mail.To);
         Assert.Contains(EncodedDisplayName, mail.Html, StringComparison.Ordinal);

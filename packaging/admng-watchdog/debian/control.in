@@ -8,10 +8,12 @@ Recommends: chrony, krb5-user, nftables, libtss2-esys-3.0.2-0 | libtss2-esys-3.0
 Conflicts: gss-ntlmssp
 Section: admin
 Priority: optional
-Description: AdMng Watchdog - Active Directory change monitor
+Description: Sternik Watchdog - Active Directory change monitor
  Monitors an Active Directory domain for changes of privileged objects,
  attributes and group memberships and notifies the administrators by e-mail,
- Microsoft Teams or webhook. The HTTPS + Kerberos API is used by AD Manager.
+ Microsoft Teams or webhook. The HTTPS + Kerberos API is used by Sternik AD.
  .
  Runs as the systemd unit admng-watchdog.service under the system user
  admng-watchdog; its history is kept in /var/lib/admng-watchdog.
+ .
+ Formerly AdMng Watchdog.

@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Globalization;
 using System.Resources;
-using System.Text;
 using System.Text.RegularExpressions;
 using AdMng.Core.PowerShell;
 using AdMng.PowerShell.Commands;
+using AdMng.Testing.SourceCode;
 
 namespace AdMng.PowerShell.Tests;
 
@@ -149,7 +149,7 @@ public sealed partial class ProductNameTests
             .Where(file => !Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
             .ToList();
 
-        var strings = files.SelectMany(file => Literals(File.ReadAllText(file)).Select(s => (File: Path.GetFileName(file), s.Line, s.Text))).ToList();
+        var strings = files.SelectMany(file => CSharpStringLiterals.Read(File.ReadAllText(file)).Select(s => (File: Path.GetFileName(file), s.Line, s.Text))).ToList();
         var found = strings
             .Where(s => OldName().IsMatch(s.Text))
             .Select(s => $"{s.File}:{s.Line}: {s.Text}")
@@ -174,7 +174,7 @@ public sealed partial class ProductNameTests
             var h = $@"verbatim {a}", i = "http://x";
             """;
 
-        var literals = Literals(Code).Select(s => (s.Line, s.Text)).ToList();
+        var literals = CSharpStringLiterals.Read(Code).Select(s => (s.Line, s.Text)).ToList();
 
         Assert.Equal(
             [(2, "AD Manager"), (3, "say \"AD\" Manager"), (4, "in {a} window"), (4, "a \\\" quote"), (6, "after"), (7, "verbatim {a}"), (7, "http://x")],
@@ -210,104 +210,5 @@ public sealed partial class ProductNameTests
 
         Assert.NotNull(root);
         return root.FullName;
-    }
-
-    /// <summary>
-    /// The string literals of C# <paramref name="code"/> with the line each starts on: regular (escapes kept as written), verbatim
-    /// (<c>""</c> read as one quote), interpolated (holes kept as text) and raw; comments and character literals are skipped.
-    /// </summary>
-    private static IEnumerable<(int Line, string Text)> Literals(string code)
-    {
-        var line = 1;
-        var i = 0;
-        while (i < code.Length)
-        {
-            var c = code[i];
-            var next = i + 1 < code.Length ? code[i + 1] : '\0';
-            if (c == '\n')
-            {
-                line++;
-                i++;
-            }
-            else if (c == '/' && next == '/')
-            {
-                while (i < code.Length && code[i] != '\n')
-                {
-                    i++;
-                }
-            }
-            else if (c == '/' && next == '*')
-            {
-                var end = code.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                end = end < 0 ? code.Length : end + 2;
-                line += code.AsSpan(i, end - i).Count('\n');
-                i = end;
-            }
-            else if (c == '\'')
-            {
-                i++;
-                while (i < code.Length && code[i] != '\'')
-                {
-                    i += code[i] == '\\' ? 2 : 1;
-                }
-
-                i++;
-            }
-            else if (c == '"')
-            {
-                var start = line;
-                var verbatim = i > 0 && (code[i - 1] == '@' || (code[i - 1] == '$' && i > 1 && code[i - 2] == '@'));
-                var text = new StringBuilder();
-                if (code.AsSpan(i).StartsWith("\"\"\""))
-                {
-                    var quotes = 0;
-                    while (i < code.Length && code[i] == '"')
-                    {
-                        quotes++;
-                        i++;
-                    }
-
-                    var close = new string('"', quotes);
-                    var end = code.IndexOf(close, i, StringComparison.Ordinal);
-                    end = end < 0 ? code.Length : end;
-                    text.Append(code, i, end - i);
-                    i = end + quotes;
-                }
-                else
-                {
-                    i++;
-                    while (i < code.Length)
-                    {
-                        if (code[i] == '"' && verbatim && i + 1 < code.Length && code[i + 1] == '"')
-                        {
-                            text.Append('"');
-                            i += 2;
-                        }
-                        else if (code[i] == '"')
-                        {
-                            i++;
-                            break;
-                        }
-                        else if (code[i] == '\\' && !verbatim && i + 1 < code.Length)
-                        {
-                            text.Append(code, i, 2);
-                            i += 2;
-                        }
-                        else
-                        {
-                            text.Append(code[i]);
-                            i++;
-                        }
-                    }
-                }
-
-                line += text.ToString().Count(ch => ch == '\n');
-                yield return (start, text.ToString());
-            }
-            else
-            {
-                i++;
-            }
-        }
     }
 }

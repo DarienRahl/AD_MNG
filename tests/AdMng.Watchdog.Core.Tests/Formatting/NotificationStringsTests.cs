@@ -164,7 +164,7 @@ public sealed partial class NotificationStringsTests
         Assert.Equal("nie udało się odczytać", Polish["Value.Unreadable"]);
         Assert.Equal("lista inspekcji (SACL) albo inne ustawienie zabezpieczeń zmienione – treści konto usługi nie odczyta",
             Polish["Value.AuditSettingsChanged"]);
-        Assert.StartsWith("AdMng Watchdog zatrzymany – sprawdź systemctl status admng-watchdog", Polish["Email.ServiceStopped"], StringComparison.Ordinal);
+        Assert.StartsWith("Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog", Polish["Email.ServiceStopped"], StringComparison.Ordinal);
     }
 
     [Fact]

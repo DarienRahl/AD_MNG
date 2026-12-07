@@ -3259,7 +3259,7 @@ posuwają się naprzód – zawieszona usługa zostanie zrestartowana. systemd r
 30 sekund, bez limitu prób; dane, które za każdym razem wywołują awarię (np. uszkodzony plik GPO), usługa po trzech
 próbach pomija i zgłasza. Nie restartuje jej tylko po błędzie konfiguracji (kody z tabeli w 5.3) – wtedy
 jednostka zostaje w stanie `failed`, a jednostka pomocnicza `admng-watchdog-failed.service` zapisuje w dzienniku
-systemowym błąd krytyczny „AdMng Watchdog zatrzymany – sprawdź systemctl status admng-watchdog” (powiadomienia
+systemowym błąd krytyczny „Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog” (powiadomienia
 kanałami Watchdoga w tej sytuacji wersja 0.3.0 nie wysyła – 5.4).
 
 ### 5.2 Ustawienia startowe (`/etc/admng-watchdog/appsettings.json`)
@@ -3356,7 +3356,7 @@ kodach systemd **nie** ponawia startu – trzeba usunąć przyczynę i wykonać 
   `systemctl status admng-watchdog`.
 
 Restart po awarii jest automatyczny i nie ma limitu prób. Jednostka w stanie `failed` (błąd konfiguracji – 5.3) nie
-wraca jednak sama: wtedy w dzienniku systemowym pojawia się błąd krytyczny „AdMng Watchdog zatrzymany” (5.1), a
+wraca jednak sama: wtedy w dzienniku systemowym pojawia się błąd krytyczny „Sternik Watchdog zatrzymany” (5.1), a
 powiadomień nie ma – jedynym sygnałem poza serwerem jest brak raportu dziennego. Jeśli macie Zabbix lub SIEM,
 podepnijcie pod nie `journalctl` (priorytet warning i wyżej) albo przynajmniej codziennie sprawdzajcie
 `systemctl is-failed admng-watchdog`.

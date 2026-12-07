@@ -50,7 +50,7 @@ mkdir -p "$WATCHDOG_LAB_STATE"
 chmod 700 "$WATCHDOG_LAB_STATE"
 
 if [ "$stop" = true ]; then
-  stop_pid_file "$SERVICE_PID" "AdMng Watchdog"
+  stop_pid_file "$SERVICE_PID" "Sternik Watchdog"
   stop_pid_file "$SINK_PID" "Webhook sink"
   "$HERE/stop-mailpit.sh"
   exit 0
@@ -86,16 +86,16 @@ export DOTNET_NOLOGO=1
 # The launch profile names appsettings.Lab.json relative to the project folder, so run from there.
 cd "$REPO/src/AdMng.Watchdog.Service"
 if [ "$background" = false ]; then
-  log "Starting AdMng Watchdog (Ctrl+C stops it; Mailpit and the sink keep running – stop them with --stop)."
+  log "Starting Sternik Watchdog (Ctrl+C stops it; Mailpit and the sink keep running – stop them with --stop)."
   exec dotnet run --launch-profile Lab "${run_args[@]}"
 fi
 
 setsid dotnet run --launch-profile Lab "${run_args[@]}" > "$SERVICE_LOG" 2>&1 < /dev/null &
 echo $! > "$SERVICE_PID"
-log "AdMng Watchdog starting in the background (PID $(cat "$SERVICE_PID"), log $SERVICE_LOG)…"
+log "Sternik Watchdog starting in the background (PID $(cat "$SERVICE_PID"), log $SERVICE_LOG)…"
 for ((i = 0; i < 1800; i++)); do
   if curl -fsS "$WATCHDOG_API/healthz" > /dev/null 2>&1; then
-    log "AdMng Watchdog is up: $WATCHDOG_API (Mailpit UI http://127.0.0.1:$MAILPIT_UI_PORT)."
+    log "Sternik Watchdog is up: $WATCHDOG_API (Mailpit UI http://127.0.0.1:$MAILPIT_UI_PORT)."
     exit 0
   fi
   if ! running_pid "$SERVICE_PID" > /dev/null; then

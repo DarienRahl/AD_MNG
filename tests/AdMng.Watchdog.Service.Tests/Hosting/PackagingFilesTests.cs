@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AdMng.Watchdog.Contracts.Api;
+using AdMng.Watchdog.Core.Formatting;
 using AdMng.Watchdog.Service.Hosting;
 using AdMng.Watchdog.Service.Secrets;
 using AdMng.Watchdog.Service.Tests.Infrastructure;
@@ -94,7 +95,7 @@ public sealed partial class PackagingFilesTests
         var tmpfiles = Lines(Package + "tmpfiles.d/admng-watchdog.conf");
 
         Assert.Equal(
-            ["u admng-watchdog - \"AdMng Watchdog\" /var/lib/admng-watchdog /usr/sbin/nologin", "g admng-keytab -", "m admng-watchdog admng-keytab", "m openwec admng-keytab"],
+            ["u admng-watchdog - \"Sternik Watchdog\" /var/lib/admng-watchdog /usr/sbin/nologin", "g admng-keytab -", "m admng-watchdog admng-keytab", "m openwec admng-keytab"],
             sysusers);
         Assert.Contains("d " + ServiceOptions.DefaultLinuxDataDirectory + " 0700 admng-watchdog admng-watchdog -", tmpfiles);
         Assert.Contains("d /var/lib/admng-watchdog/keys 0700 admng-watchdog admng-watchdog -", tmpfiles);
@@ -122,6 +123,127 @@ public sealed partial class PackagingFilesTests
         Assert.Contains("rm -rf /etc/admng-watchdog /var/lib/admng-watchdog-keytab /run/admng-watchdog", purge, StringComparison.Ordinal);
         Assert.DoesNotMatch(new Regex(@"rm -rf[^\n]*/var/lib/admng-watchdog(\s|$)"), purge);
     }
+
+    /// <summary>
+    /// The package and its units name the service "Sternik Watchdog" (docs/dev/rename-sternik-ad.md, RN-D12): what
+    /// <c>apt show</c> and <c>systemctl status</c> print, with the transition line of RN-D9 at the end of the long description
+    /// until 1.0.0 (<c>apt search</c> finds both names). The names stay: the package, the units, the user, the paths.
+    /// </summary>
+    [Fact]
+    public void ThePackageAndItsUnits_NameTheService()
+    {
+        var control = RepositoryFiles.ReadAllText(Package + "debian/control.in").ReplaceLineEndings("\n");
+        var description = control[control.IndexOf("Description: ", StringComparison.Ordinal)..].TrimEnd('\n').Split('\n');
+
+        Assert.Contains("Package: admng-watchdog\n", control, StringComparison.Ordinal);
+        Assert.Equal("Description: Sternik Watchdog - Active Directory change monitor", description[0]);
+        Assert.Contains(" Microsoft Teams or webhook. The HTTPS + Kerberos API is used by Sternik AD.", description);
+        Assert.Equal(" Formerly AdMng Watchdog.", description[^1]);
+        Assert.Equal("Sternik Watchdog for Debian", Lines(Package + "debian/README.Debian")[0]);
+        Assert.Contains("Upstream-Name: Sternik Watchdog", Lines(Package + "debian/copyright"));
+        foreach (var (unit, what) in new[]
+        {
+            ("admng-watchdog.service", "Active Directory change monitor"),
+            ("admng-watchdog-failed.service", "report that admng-watchdog.service has stopped"),
+            ("admng-watchdog-keytab.service", "rotate the ADMNG-WD$ password and keytab (when older than 30 days)"),
+            ("admng-wec-rotate.service", "rotate and clean up OpenWEC output files"),
+        })
+        {
+            Assert.Equal("Sternik Watchdog - " + what, Single(Unit(unit), "Description"));
+        }
+    }
+
+    /// <summary>
+    /// RN-D11: the crit line of a stopped service names it – the same words as the planned stop e-mail of design 12.1
+    /// (<c>Email.ServiceStopped</c>); the identifier and the priority monitoring matches on stay.
+    /// </summary>
+    [Fact]
+    public void FailedUnit_LogsTheStopTextOfTheNotifications()
+    {
+        var execStart = Single(Unit("admng-watchdog-failed.service"), "ExecStart");
+
+        Assert.Equal("Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog", NotificationText.Polish.Get("Email.ServiceStopped"));
+        Assert.Equal(
+            "/usr/bin/systemd-cat --identifier=admng-watchdog --priority=crit /usr/bin/echo \"" + NotificationText.Polish.Get("Email.ServiceStopped") + "\"",
+            execStart);
+    }
+
+    /// <summary>
+    /// No text of the package names the service, or the program, by an old name (RN-D12) – descriptions, units, the wrapper's
+    /// messages, comments. Kept on purpose: the conffiles, byte for byte (<see cref="TheConffiles_AreTheShippedOnes"/>), the
+    /// old changelog entries, the transition line of RN-D9, and the repository named as the repository or the copyright
+    /// holder (RN-Q4; the maintainer address is the owner's to change, RN-Q11).
+    /// </summary>
+    [Fact]
+    public void NoTextOfThePackage_NamesAnOldName()
+    {
+        var conffiles = ConffileSources().Values.ToHashSet(StringComparer.Ordinal);
+        var root = RepositoryFiles.Path(Package);
+        var files = System.IO.Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+            .Select(file => Package + Path.GetRelativePath(root, file).Replace('\\', '/'))
+            .Where(file => file != Package + "debian/changelog" && !conffiles.Contains(file))
+            .ToList();
+
+        var found = files
+            .SelectMany(file => OldName().Matches(RepositoryFiles.ReadAllText(file))
+                .Select(m => (File: file, Name: string.Join(' ', m.Value.Split())))
+                .Where(m => !KeptInThePackage(m.File, m.Name))
+                .Select(m => $"{m.File}: {m.Name}"))
+            .ToList();
+
+        Assert.True(files.Count >= 20, $"{files.Count} files");
+        Assert.Equal([], found);
+    }
+
+    /// <summary>
+    /// The conffiles are the shipped ones, byte for byte (docs/dev/rename-sternik-ad.md, RN-D12): an administrator edits them
+    /// (<c>SASL_SECPROPS</c>, <c>MAX_UNCONSUMED_*</c>), and any change of a conffile they edited makes dpkg ask on upgrade – a
+    /// non-interactive upgrade fails and <c>unattended-upgrades</c> skips the package. So their comments keep "AdMng Watchdog",
+    /// and a change is always deliberate: update the hash here together with a line in the release notes.
+    /// </summary>
+    [Fact]
+    public void TheConffiles_AreTheShippedOnes()
+    {
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["packaging/admng-watchdog/etc/appsettings.json"] = "e0ecea4905209f3845a60cd599a122eebba8fa1996b25e114a0632d44f61fd88",
+            ["packaging/admng-watchdog/etc/krb5.conf"] = "4adda1ab9311f2bc97b3e57b0eb73ec245bc28a57867bcebbb952d176a7555be",
+            ["packaging/admng-watchdog/etc/ldap.conf"] = "973dbf1c219deb894ac4a62bbedf43ea311b20bdb2a20ccc9d13fd27446079fd",
+            ["packaging/admng-watchdog/etc/smb-client.conf"] = "ca6870ba8b43e02b700066273a61328ff88d1da1f12c8ee4be78ba00c161f512",
+            ["packaging/admng-watchdog/default/admng-wec-rotate"] = "d47754e71c3bf2bd99b8cd628aada4fe7b4570de842797b414d44ec8ccd7d9e7",
+            ["packaging/admng-openwec/etc/openwec.conf.toml"] = "fa80ad2bd55a57d433e4e07264990e0af159450f08f2928ea497750f59971c14",
+        };
+
+        var sources = ConffileSources();
+        var actual = sources.Values.ToDictionary(
+            file => file,
+            file => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(RepositoryFiles.Path(file)))),
+            StringComparer.Ordinal);
+
+        Assert.Equal(expected.Keys.Order(StringComparer.Ordinal), actual.Keys.Order(StringComparer.Ordinal));
+        Assert.All(expected, e => Assert.True(actual[e.Key] == e.Value, $"{e.Key} changed: a conffile change makes dpkg ask on upgrade (RN-D12)"));
+    }
+
+    /// <summary>The source file of every conffile both packages list (<c>debian/conffiles</c>), as the build scripts install them.</summary>
+    private static Dictionary<string, string> ConffileSources()
+    {
+        var sources = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (package, prefix) in new[] { ("packaging/admng-watchdog/", "/etc/admng-watchdog/"), ("packaging/admng-openwec/", "/etc/") })
+        {
+            foreach (var conffile in Lines(package + "debian/conffiles"))
+            {
+                sources[conffile] = conffile == "/etc/default/admng-wec-rotate"
+                    ? package + "default/admng-wec-rotate"
+                    : package + "etc/" + conffile[prefix.Length..];
+            }
+        }
+
+        return sources;
+    }
+
+    private static bool KeptInThePackage(string file, string name) =>
+        (name == "AD_MNG" && file is Package + "debian/control.in" or Package + "debian/copyright" or Package + "debian/README.Debian")
+        || (name == "AdMng Watchdog" && file == Package + "debian/control.in");
 
     /// <summary>The example ruleset equals the instructions' (3.3) byte for byte (design 16).</summary>
     [Fact]
@@ -152,4 +274,13 @@ public sealed partial class PackagingFilesTests
 
     [GeneratedRegex("cat > /etc/nftables.conf <<'EOF'\n(.*?)\nEOF\n", RegexOptions.Singleline)]
     private static partial Regex NftBlock();
+
+    /// <summary>
+    /// The old names as G1 of the rename note finds them (a name split by a line break and a comment marker too): "AD Manager"
+    /// with its Polish endings, "AdMng Watchdog", "AD Watchdog", "ADManager" and "AD_MNG" – never the identifiers
+    /// <c>admng-watchdog</c> or <c>ADMNG-WD$</c>.
+    /// </summary>
+    [GeneratedRegex(@"AD(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+Manager\w*|AdMng(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+Watchdog"
+        + @"|AD(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+Watchdog|ADManager\b|\bAD_MNG\b", RegexOptions.CultureInvariant)]
+    private static partial Regex OldName();
 }

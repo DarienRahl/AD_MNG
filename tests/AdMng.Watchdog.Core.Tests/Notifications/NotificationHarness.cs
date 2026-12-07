@@ -80,6 +80,8 @@ internal sealed class NotificationHarness
             TimeZone = "Europe/Warsaw",
             PublicBaseUrl = "https://admng-wd.contoso.com:8443",
         },
+        // Configured before the rename: the stored prefix stays (docs/dev/rename-sternik-ad.md, RN-D10).
+        Notifications = new NotificationSettings { SubjectPrefix = "[AD Watchdog]" },
         Smtp = new SmtpSettings { Enabled = true, Host = "smtp.contoso.test", From = "AD Watchdog <watchdog@contoso.test>" },
         RecipientGroups =
         [

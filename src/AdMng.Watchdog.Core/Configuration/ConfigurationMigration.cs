@@ -16,8 +16,8 @@ public static class ConfigurationMigration
     /// <summary>The configuration audit summary of <see cref="RaiseEventsDaysToFloor"/>.</summary>
     public const string RetentionFloorSummary = "event retention raised to the floor";
 
-    /// <summary>The account the audit entry names.</summary>
-    public const string MigrationAccount = "AdMng Watchdog";
+    /// <summary>The account the audit entry names (entries written before 0.18.0 keep "AdMng Watchdog").</summary>
+    public const string MigrationAccount = "Sternik Watchdog";
 
     /// <summary>Upper bound of <c>retention.eventsDays</c> in the validator.</summary>
     private const int MaxEventsDays = 3650;

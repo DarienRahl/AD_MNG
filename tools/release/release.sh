@@ -13,7 +13,7 @@
 #   --dry-run                print what would be committed and the result of the checks; change nothing
 #   --watchdog-note <text>   line of the Debian changelog entry of admng-watchdog (repeat it for more lines);
 #                            default: "No change in how the service works and no database migration." and
-#                            "Rebuilt for AD Manager <version>."
+#                            "Rebuilt for Sternik AD <version>."
 #   --commit <rev>           publish only: release this commit instead of the Prepare commit (e.g. a later fix)
 #
 # Lines for the end of the commit message (Co-Authored-By and the like) are taken from the environment variable
@@ -104,7 +104,7 @@ replace_once() {
 watchdog_changelog_lines() {
     if [ "${#watchdog_notes[@]}" -eq 0 ]; then
         printf '  * No change in how the service works and no database migration.\n'
-        printf '  * Rebuilt for AD Manager %s.\n' "$1"
+        printf '  * Rebuilt for Sternik AD %s.\n' "$1"
         return
     fi
     printf '%s\n' "${watchdog_notes[@]}" | python3 -c '

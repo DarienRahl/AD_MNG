@@ -45,8 +45,21 @@ done
 systemctl --version | head -n 1
 systemctl --version | grep -o '[+-]BPF_FRAMEWORK' || echo "BPF_FRAMEWORK not listed"
 
+step "The service's name (docs/dev/rename-sternik-ad.md, RN-D12): package description and units; the names stay admng-…"
+description=$(dpkg-query -W -f='${Description}' admng-watchdog)
+[ "${description%%$'\n'*}" = "Sternik Watchdog - Active Directory change monitor" ] || fail "package description: ${description%%$'\n'*}"
+grep -qx ' Formerly AdMng Watchdog.' <<< "$description" || fail "the transition line of the package description (RN-D9)"
+units=(/usr/lib/systemd/system/admng-*.service)
+[ "${#units[@]}" = 4 ] || fail "expected the four admng-*.service units, found ${#units[@]}"
+for unit in "${units[@]}"; do
+    grep -q '^Description=Sternik Watchdog - ' "$unit" || fail "$unit: $(grep '^Description=' "$unit")"
+    echo "ok $unit $(grep '^Description=' "$unit")"
+done
+
 step "Users, groups, ownership and modes (section 11)"
 getent passwd admng-watchdog | grep -q ':/var/lib/admng-watchdog:/usr/sbin/nologin$' || fail "admng-watchdog user"
+# A fresh install: sysusers never rewrites the GECOS of an existing user, which keeps "AdMng Watchdog" (RN-D12).
+[ "$(getent passwd admng-watchdog | cut -d: -f5)" = "Sternik Watchdog" ] || fail "admng-watchdog GECOS: $(getent passwd admng-watchdog)"
 id -nG admng-watchdog | tr ' ' '\n' | grep -qx admng-keytab || fail "admng-watchdog not in admng-keytab"
 id -nG openwec | tr ' ' '\n' | grep -qx admng-keytab || fail "openwec not in admng-keytab"
 expect_stat /etc/admng-watchdog "root:root 755"

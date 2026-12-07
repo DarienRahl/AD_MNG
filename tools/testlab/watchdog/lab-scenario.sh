@@ -263,11 +263,16 @@ renamed_children="$(events_of ObjectMoved | jq '[.[] | select(.object.dn | conta
 }
 
 # E-mails (Polish subjects) in Mailpit – aggregated for one minute in the lab configuration, so a message may cover
-# several events ("Dostęp uprzywilejowany: 3"): match the subject part and look for the object in the text body.
+# several events ("Dostęp uprzywilejowany: 3"): match the subject part and look for the object in the text body. The
+# subject starts with the prefix configure-lab.sh pins, "[AD Watchdog]": the lab keeps the stored value of an
+# installation configured before the rename (docs/dev/rename-sternik-ad.md, RN-D10).
+LAB_SUBJECT_PREFIX="[AD Watchdog]"
 mail_found() {
   local subject="$1" to="$2" text="$3" id
   for id in $(curl -fsS "http://127.0.0.1:$MAILPIT_UI_PORT/api/v1/messages?limit=500" |
-    jq -r --arg s "$subject" --arg to "$to" '.messages[] | select((.Subject | contains($s)) and any(.To[]; .Address == $to)) | .ID'); do
+    jq -r --arg s "$subject" --arg to "$to" --arg prefix "$LAB_SUBJECT_PREFIX" '.messages[]
+      | select((.Subject | contains($s)) and (.Subject | ltrimstr("Re: ") | startswith($prefix)) and any(.To[]; .Address == $to))
+      | .ID'); do
     if curl -fsS "http://127.0.0.1:$MAILPIT_UI_PORT/api/v1/message/$id" | jq -e --arg t "$text" '.Text | contains($t)' > /dev/null; then
       return 0
     fi
@@ -278,12 +283,12 @@ expect_mail() {
   local subject="$1" to="$2" text="$3" i
   for ((i = 0; i < 90; i++)); do
     if mail_found "$subject" "$to" "$text"; then
-      log "  → Mailpit: \"…$subject…\" to $to about $text"
+      log "  → Mailpit: \"$LAB_SUBJECT_PREFIX…$subject…\" to $to about $text"
       return 0
     fi
     sleep 2
   done
-  log "  ✗ no e-mail \"…$subject…\" to $to about $text in Mailpit"
+  log "  ✗ no e-mail \"$LAB_SUBJECT_PREFIX…$subject…\" to $to about $text in Mailpit"
   failed=1
 }
 expect_mail "uprzywilej" "$LAB_ADMIN_MAILBOX" "Zofia Żak"

@@ -23,7 +23,7 @@ public sealed class EmailAlertFormatterTests
         Assert.Contains("14.10.2026 14:32:05 (UTC+02:00) · 12:32:05 UTC", email.HtmlBody, StringComparison.Ordinal);
         Assert.Contains("DC01.contoso.com (zdarzenie 4728, rekord 918273)", email.HtmlBody, StringComparison.Ordinal);
         Assert.Contains("href=\"https://admng-wd.contoso.com:8443/events/0192f3a4-5b6c-7d8e-9f00-112233445566\"", email.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("W AD_MNG: Narzędzia → Watchdog → zdarzenie nr 18342", email.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("W programie Sternik AD: Narzędzia → Watchdog → zdarzenie nr 18342", email.HtmlBody, StringComparison.Ordinal);
         Assert.Contains("Reguła tier0-privilege · zdarzenie 18342 · usługa admng-wd.contoso.com · wiadomość automatyczna, nie odpowiadaj", email.HtmlBody, StringComparison.Ordinal);
         Assert.StartsWith("<!DOCTYPE html>", email.HtmlBody, StringComparison.Ordinal);
         Assert.Contains("<meta charset=\"utf-8\">", email.HtmlBody, StringComparison.Ordinal);

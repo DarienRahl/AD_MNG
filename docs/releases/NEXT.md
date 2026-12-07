@@ -159,13 +159,29 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
 
 ## AdMng Watchdog {{VERSION}}
 
-- Bez zmian w działaniu usługi i bez migracji bazy.
+- Nowa nazwa w opisie pakietu i jednostek systemd oraz w dzienniku: wpis o zatrzymaniu usługi brzmi teraz „Sternik
+  Watchdog zatrzymany – …”, a wpis o starcie „Sternik Watchdog … started …”. Identyfikator `admng-watchdog`, priorytet
+  `crit` i numery zdarzeń się nie zmieniły – monitoring, który szuka starego tekstu, przestaw na identyfikator. Nowa
+  instalacja zakłada użytkownika `admng-watchdog` z opisem „Sternik Watchdog”; istniejący użytkownik zachowuje swój.
+- Pliki konfiguracyjne w `/etc/admng-watchdog` i `/etc/default/admng-wec-rotate` są bez zmian, więc aktualizacja nie
+  pyta o nie (także w `unattended-upgrades`).
+- Usługa z zapisaną konfiguracją wysyła powiadomienia z dotychczasowym przedrostkiem tematu (`[AD Watchdog]`) i nazwą
+  instancji, więc reguły poczty działają jak dotąd; nowe instalacje dostają `[Sternik Watchdog]` i nazwę instancji
+  „Sternik Watchdog”. Wiadomość i karta testowa (także pole `message` testowego webhooka) podają teraz nazwę instancji,
+  podgląd powiadomienia Teams na telefonie zaczyna się od niej zamiast od „AD Watchdog”, przycisk kart Teams nazywa się
+  *Otwórz w przeglądarce*, a e-maile wskazują zdarzenie słowami „W programie Sternik AD: Narzędzia → Watchdog → …”.
+- Nagłówek `User-Agent` wysyłek do Teams i webhooków zostaje `AdMng-Watchdog/<wersja>`, więc listy dozwolonych
+  w proxy działają dalej.
+- Bez migracji bazy; automatyczne zmiany konfiguracji *Historia zmian konfiguracji* przypisuje teraz kontu „Sternik
+  Watchdog” (wpisy sprzed aktualizacji zachowują „AdMng Watchdog”).
 
 ## Aktualizacja z {{PREVIOUS}}
 
 - **AD Manager:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **AdMng Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
-  `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
+- **AdMng Watchdog:** aktualizacja nie jest konieczna – zmieniają się nazwa w opisach i w dzienniku oraz teksty
+  powiadomień, nie działanie (rozdział wyżej); na serwerze, jako root:
+  `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb` (pakiet OpenWEC nie wymaga aktualizacji). Usługa działa dalej
+  z dotychczasową konfiguracją i bazą.
 - **Powrót do {{PREVIOUS}}:** możliwy. {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy zapisze
   swoje ustawienia, po ponownej aktualizacji wracają one do wartości domyślnych (brak dodatkowych atrybutów, zdjęcia
   włączone). Atrybut karty, którego {{PREVIOUS}} nie ma na swojej liście (np. atrybut z grupy *Nazwa wskazuje na kartę*,

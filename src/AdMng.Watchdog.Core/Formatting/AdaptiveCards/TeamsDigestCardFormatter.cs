@@ -24,7 +24,7 @@ public static class TeamsDigestCardFormatter
         var title = DigestText.Title(model, context);
         var layout = new CardLayout
         {
-            FallbackText = "AD Watchdog: " + EmailSubjectBuilder.Digest(model.Domain, DateOnly.FromDateTime(context.Time.ToLocal(model.PeriodEnd).DateTime),
+            FallbackText = context.InstanceName + ": " + EmailSubjectBuilder.Digest(model.Domain, DateOnly.FromDateTime(context.Time.ToLocal(model.PeriodEnd).DateTime),
                 model.Counts.Total, model.Counts.Attention, context),
             ShownLine = (shown, total) => TeamsCardParts.Subtle(text.Format("Digest.Shown", shown, total)),
             AlwaysShowShownLine = !model.IsEmpty,

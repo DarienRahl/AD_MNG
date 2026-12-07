@@ -15,7 +15,7 @@ public class DefaultConfigurationFactoryTests
     private const string Section81 = """
         {
           "schemaVersion": 2,
-          "general": { "instanceName": "AD Watchdog", "language": "pl", "timeZone": "Europe/Warsaw", "publicBaseUrl": null,
+          "general": { "instanceName": "Sternik Watchdog", "language": "pl", "timeZone": "Europe/Warsaw", "publicBaseUrl": null,
                        "rolloutDays": 7, "rolloutEnded": false },
           "directory": {
             "pollInterval": "00:00:15", "fullReconciliationTime": "02:30", "usnOverlap": 0,
@@ -67,7 +67,7 @@ public class DefaultConfigurationFactoryTests
             "start": "07:00", "end": "17:00", "holidayCalendar": "PL", "extraHolidays": []
           },
           "notifications": {
-            "subjectPrefix": "[AD Watchdog]", "attributionGrace": "00:01:30", "aggregationWindow": "00:05:00",
+            "subjectPrefix": "[Sternik Watchdog]", "attributionGrace": "00:01:30", "aggregationWindow": "00:05:00",
             "highSeverityFlushDelay": "00:00:10", "maxItemsPerMessage": 50, "maxMessagesPerRulePerHour": 10,
             "followUpWhenAttributed": true, "maxValueLength": 200
           },

@@ -15,9 +15,15 @@ internal static class FormattingSamples
 
     public const string HostileDescription = "<script>alert('x')</script> [Kliknij](https://evil.example/x) " + Rlo + "gpj.exe www.zly.example";
 
+    /// <summary>
+    /// A stored configuration as an installation configured before 0.18.0 keeps it: instance name and subject prefix
+    /// "AD Watchdog" (docs/dev/rename-sternik-ad.md, RN-D10 – stored values are not migrated; the new defaults are
+    /// <c>ProductNameTests</c>').
+    /// </summary>
     public static WatchdogConfiguration Configuration(string language = "pl", string? publicBaseUrl = "https://admng-wd.contoso.com:8443") => new()
     {
         General = new GeneralSettings { Language = language, TimeZone = "Europe/Warsaw", PublicBaseUrl = publicBaseUrl, InstanceName = "AD Watchdog" },
+        Notifications = new NotificationSettings { SubjectPrefix = "[AD Watchdog]" },
     };
 
     public static NotificationContext Context(string language = "pl", DetailLevel level = DetailLevel.Full, string? publicBaseUrl = "https://admng-wd.contoso.com:8443") =>

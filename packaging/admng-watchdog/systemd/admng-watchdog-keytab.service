@@ -1,5 +1,5 @@
 [Unit]
-Description=AdMng Watchdog - rotate the ADMNG-WD$ password and keytab (when older than 30 days)
+Description=Sternik Watchdog - rotate the ADMNG-WD$ password and keytab (when older than 30 days)
 After=network-online.target time-sync.target
 Wants=network-online.target
 ConditionPathExists=/etc/admng-watchdog/admng-wd.keytab

@@ -1,5 +1,5 @@
-AdMng Watchdog for Debian
-=========================
+Sternik Watchdog for Debian
+===========================
 
 Installation, configuration, operation and decommissioning are described in the
 instructions docs/WATCHDOG-LINUX.md of the AD_MNG repository (in Polish).
