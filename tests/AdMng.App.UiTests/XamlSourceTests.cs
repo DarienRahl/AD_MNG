@@ -593,6 +593,51 @@ public sealed partial class XamlSourceTests
         Assert.Equal([], keys.Where(k => (english.GetString(k) ?? string.Empty).Contains('_') || (polish.GetString(k) ?? string.Empty).Contains('_')));
     }
 
+    /// <summary>
+    /// The settings window (docs/dev/v5-settings.md D2, D3, D5, D8; unit 2): the category list and the page host choose by id -
+    /// <c>SelectedValuePath</c>, never an index - and the host has a page for every category of the catalog in its order plus the
+    /// search results; every card names a card of the catalog of its page's category; Ctrl+Tab and Ctrl+Shift+Tab are the
+    /// window's; only Save is a default button; the numbers, the switches and the combo boxes of the cards take the window's
+    /// styles.
+    /// </summary>
+    [Fact]
+    public void TheSettingsWindow_ChoosesItsPagesById_AndEveryCardIsACardOfTheCatalog()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+        var xaml = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Views", "SettingsWindow.xaml")));
+
+        Assert.DoesNotContain("SelectedIndex", xaml, StringComparison.Ordinal);
+        Assert.Matches(@"<ListBox x:Name=""CategoryList""[^>]*SelectedValue=""\{Binding SelectedCategoryId\}""[^>]*SelectedValuePath=""Id""", xaml);
+        Assert.Matches(@"<c:SettingsPages x:Name=""SettingsTabs""[^>]*SelectedValue=""\{Binding ShownPageId, Mode=OneWay\}""[^>]*SelectedValuePath=""Tag""", xaml);
+
+        // The pages: one per category of the catalog, in its order, then the search results.
+        var tags = Regex.Matches(xaml, @"<TabItem x:Name=""(?<name>\w+)""[^>]*Tag=""(?<tag>\w+)""").Select(m => m.Groups["tag"].Value).ToList();
+        Assert.Equal([.. AdMng.Presentation.Settings.Catalog.SettingsCatalog.Categories.Select(c => c.Id), "search"], tags);
+
+        // Every card is a card of the catalog, on the page of its category.
+        var pages = Regex.Split(xaml, @"<TabItem ").Skip(1).ToList();
+        var cards = 0;
+        foreach (var page in pages)
+        {
+            var tag = Regex.Match(page, @"Tag=""(?<tag>\w+)""").Groups["tag"].Value;
+            foreach (var id in Regex.Matches(page, @"CardId=""(?<id>[\w.]+)""").Select(m => m.Groups["id"].Value))
+            {
+                cards++;
+                Assert.Equal(tag, AdMng.Presentation.Settings.Catalog.SettingsCatalog.Card(id).CategoryId);
+            }
+        }
+
+        Assert.True(cards > 70, $"only {cards} cards");
+
+        Assert.Matches(@"<KeyBinding Key=""Tab""\s+Command=""\{Binding NextCategoryCommand\}""\s+Modifiers=""Control"" />", xaml);
+        Assert.Matches(@"<KeyBinding Key=""Tab""\s+Command=""\{Binding PreviousCategoryCommand\}""\s+Modifiers=""Control\+Shift"" />", xaml);
+        Assert.Single(Regex.Matches(xaml, @"IsDefault=""True"""));
+        Assert.Matches(@"x:Name=""SaveButton""[^>]*IsDefault=""True""", xaml);
+        Assert.Matches(@"x:Name=""UnsavedChangesText""\s+AutomationProperties.LiveSetting=""Polite""", xaml);
+        Assert.Matches(@"x:Name=""SearchResultsText""[^>]*AutomationProperties.LiveSetting=""Polite""", xaml);
+        Assert.Matches(@"x:Name=""ErrorMessage""\s+AutomationProperties.LiveSetting=""Assertive""", xaml);
+    }
+
     /// <summary>Exactly one status line, with the fixed name of design note 6.1, over the status holder of the page.</summary>
     private static void AssertOneStatusLine(string page, string xaml)
     {

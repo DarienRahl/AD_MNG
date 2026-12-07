@@ -193,9 +193,11 @@ public sealed class PkiOverviewUiTests
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(settings);
         UiTestSupport.ShowOffScreen(window);
         await window.Initialization;
+        settings.SelectedCategoryId = AdMng.Presentation.Settings.Catalog.SettingsCatalog.GroupPolicyCategory;
         await UiTestSupport.WaitForIdleAsync();
 
         Assert.Same(settings.Pki, window.PkiSection.DataContext);
+        Assert.True(window.CertificateExpiryBox.IsVisible);
         Assert.Equal("30", window.CertificateExpiryBox.Text);
         Assert.Equal("180", window.CaCertificateExpiryBox.Text);
 

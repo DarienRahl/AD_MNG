@@ -100,7 +100,7 @@ public sealed class UserMessagesWindowTests
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(settings);
         UiTestSupport.ShowOffScreen(window);
         await window.Initialization;
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         await UiTestSupport.WaitForIdleAsync();
 
         Assert.Equal("Wiadomości e-mail", window.MessagesTab.Header);

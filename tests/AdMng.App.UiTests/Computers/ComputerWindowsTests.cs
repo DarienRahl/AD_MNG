@@ -368,7 +368,7 @@ public sealed class ComputerWindowsTests
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(
             context.Services.GetRequiredService<IDialogViewModelFactory>().CreateSettings());
         UiTestSupport.ShowOffScreen(window);
-        window.SettingsTabs.SelectedItem = window.ComputersTab;
+        window.ViewModel.SelectedCategoryId = AdMng.Presentation.Settings.Catalog.SettingsCatalog.ComputersCategory;
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         var tab = window.ViewModel.Computers;
 

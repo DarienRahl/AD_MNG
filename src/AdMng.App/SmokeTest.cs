@@ -520,10 +520,12 @@ internal static partial class SmokeTest
         var settingsViewModel = factory.CreateSettings();
         var settings = (SettingsWindow)windows.CreateWindow(settingsViewModel);
         UiTestSupport.ShowOffScreen(settings);
-        settings.SettingsTabs.SelectedItem = settings.MessagesTab;
+        RenderSettingsPages(settings, settingsViewModel);
 
         // U5: the transport "Przez Outlooka" shows its account box and "w imieniu" (not saved: the window is never applied).
         // Put back once drawn: a window with unsaved settings asks before it closes (docs/dev/v5-settings.md D10).
+        settingsViewModel.SelectedCategoryId = SettingsViewModel.MessagesCategory;
+        settings.UpdateLayout();
         if (settingsViewModel.Messages is { } messageSettings)
         {
             var transport = messageSettings.Transport;
@@ -694,7 +696,34 @@ internal static partial class SmokeTest
 
         var settings = (SettingsWindow)windows.CreateWindow(services.GetRequiredService<IDialogViewModelFactory>().CreateSettings());
         UiTestSupport.ShowOffScreen(settings);
-        settings.SettingsTabs.SelectedItem = settings.ComputersTab;
+        settings.ViewModel.SelectedCategoryId = Presentation.Settings.Catalog.SettingsCatalog.ComputersCategory;
         settings.UpdateLayout();
+    }
+
+    /// <summary>
+    /// Every category of the settings window (docs/dev/v5-settings.md, unit 2), selected by id with every expander open, then the
+    /// search results and the empty search; the window is left on General with an empty search.
+    /// </summary>
+    private static void RenderSettingsPages(SettingsWindow window, SettingsViewModel settings)
+    {
+        foreach (var category in settings.Categories)
+        {
+            settings.SelectedCategoryId = category.Id;
+            window.UpdateLayout();
+            foreach (var expander in window.Cards.OfType<System.Windows.Controls.Expander>())
+            {
+                expander.IsExpanded = true;
+            }
+
+            window.UpdateLayout();
+        }
+
+        settings.SearchText = "smtp";
+        window.UpdateLayout();
+        settings.SearchText = "qqqzzz";
+        window.UpdateLayout();
+        settings.SearchText = string.Empty;
+        settings.SelectedCategoryId = SettingsViewModel.GeneralCategory;
+        window.UpdateLayout();
     }
 }
