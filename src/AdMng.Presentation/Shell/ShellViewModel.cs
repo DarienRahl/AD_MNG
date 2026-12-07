@@ -288,7 +288,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     private ErrorTranslator Errors => _lists.Errors;
 
     /// <summary>
-    /// Builds the UI for the current session: tree, first tab (domain root), privileged identity check.
+    /// Builds the UI for the current session: tree, first tab (the domain, or the place the settings choose - N7), privileged
+    /// identity check.
     /// Call once after the first successful connect; later reconnects (Disconnect → connect window) re-initialize
     /// automatically. Idempotent for the same session.
     /// </summary>
@@ -331,14 +332,19 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         {
             (start, notOpened) = await StartLocationAsync(session).ConfigureAwait(true);
         }
-        catch (OperationCanceledException) when (_connection?.Lifetime.IsCancellationRequested == true)
+        catch (Exception ex) when (ex is ObjectDisposedException
+            || (ex is OperationCanceledException && _connection?.Lifetime.IsCancellationRequested == true))
         {
-            // The window started closing while the DC answered: nothing is left to show.
+            // The session the read ran on was closed while the DC answered - Disconnect, or Change domain controller (the
+            // pool fails the read with ObjectDisposedException) - or the window started closing: this start has nothing left
+            // to show. A new session of the window starts its own (after a switch, the reload of the new DC opens the domain).
             return;
         }
 
-        if (!ReferenceEquals(session, _initializedFor))
+        if (!ReferenceEquals(session, _initializedFor) || ListDocuments.Any())
         {
+            // A newer session started its own initialization meanwhile, or the operator opened a place during the read (a
+            // container of the tree on a slow DC): that tab keeps the selection, the start adds none.
             return;
         }
 

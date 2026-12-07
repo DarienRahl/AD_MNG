@@ -1,6 +1,7 @@
 using AdMng.Core.Directory;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Lists;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Shell;
 using AdMng.Presentation.Tests.Dialogs;
@@ -155,6 +156,97 @@ public class StartLocationTests
 
         Assert.Empty(shell.ListDocuments);
         Assert.Empty(h.Dialogs.Errors);
+    }
+
+    [Fact]
+    public async Task TheSessionClosingDuringTheStartRead_EndsTheStartQuietly()
+    {
+        // Disconnect while a slow DC answers the start read (N3): the session the read runs on is closed, and the real pool
+        // answers the read with ObjectDisposedException. That is the end of the start, not an error: no tab, no dialog, and
+        // InitializeAsync - which the navigator awaits for the first connection - ends without one.
+        var h = await B2Harness.CreateOnDomainControllerAsync();
+        await PinAsync(h, h.Company.ItOu);
+        CloseDuringTheReadOf(h, h.Company.ItOu, () => h.Sessions.DisconnectAsync());
+        using var shell = h.CreateShell();
+
+        var error = await Record.ExceptionAsync(shell.InitializeAsync);
+
+        Assert.Null(error);
+        Assert.Empty(shell.ListDocuments);
+        Assert.Empty(h.Dialogs.Errors);
+        Assert.False(shell.IsConnected);
+    }
+
+    [Fact]
+    public async Task AChangeOfDomainControllerDuringTheStartRead_EndsTheStart_AndTheNewDcShowsTheDomain()
+    {
+        // Change domain controller finished while the start read ran: the previous session is closed under the read. The start
+        // ends without a dialog; the shell's reload for the new DC opens the domain, as after any switch of a window without tabs.
+        var h = await B2Harness.CreateOnDomainControllerAsync();
+        await PinAsync(h, h.Company.ItOu);
+        CloseDuringTheReadOf(h, h.Company.ItOu, () => h.Sessions.SwitchDomainControllerAsync("dc02.contoso.test", null, TestContext.Current.CancellationToken));
+        using var shell = h.CreateShell();
+
+        var error = await Record.ExceptionAsync(shell.InitializeAsync);
+        await B2Harness.WaitUntilAsync(() => shell.ListDocuments.Any() && shell.ListDocuments.All(d => !d.IsLoading));
+
+        Assert.Null(error);
+        var list = Assert.Single(shell.ListDocuments);
+        Assert.Same(list, shell.SelectedDocument);
+        Assert.Equal(h.Session.Info.DefaultNamingContext, list.Location!.BaseDn);
+        Assert.Equal("dc02.contoso.test", shell.ServerText);
+        Assert.Empty(h.Dialogs.Errors);
+    }
+
+    [Fact]
+    public async Task APlaceTheOperatorOpensDuringTheStartRead_KeepsItsTab_AndTheSelection()
+    {
+        // A slow DC: while the start read runs the window has no tab, and the operator clicks a container in the tree. That
+        // opens a tab; when the read ends the start adds no second tab and takes no selection from the place the operator chose.
+        var h = await B2Harness.CreateAsync();
+        await PinAsync(h, h.Company.ItOu);
+        using var shell = h.CreateShell();
+        var opened = false;
+        h.Session.BeforeOperationAsync = async operation =>
+        {
+            if (!opened && operation.Kind == FakeOperationKind.Get && operation.DistinguishedName == h.Company.ItOu)
+            {
+                opened = true;
+                await shell.NavigateAsync(ListLocation.ForContainer(h.Company.GroupsOu));
+            }
+        };
+
+        await shell.InitializeAsync();
+
+        Assert.True(opened);
+        var list = Assert.Single(shell.ListDocuments);
+        Assert.Same(list, shell.SelectedDocument);
+        Assert.Equal(h.Company.GroupsOu, list.Location!.BaseDn);
+        Assert.Empty(h.Dialogs.Errors);
+    }
+
+    private static Task PinAsync(B2Harness h, string dn) => h.Settings.UpdateAsync(s =>
+    {
+        s.StartLocation = StartLocationChoice.Pinned;
+        s.StartPinnedDn = dn;
+    }, TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// The first read of <paramref name="dn"/> runs <paramref name="close"/> (Disconnect, Change domain controller) and then
+    /// fails as the real pool fails a request whose session was closed while it ran (<c>LdapConnectionPool</c>).
+    /// </summary>
+    private static void CloseDuringTheReadOf(B2Harness h, string dn, Func<Task> close)
+    {
+        var closed = false;
+        h.Session.BeforeOperationAsync = async operation =>
+        {
+            if (!closed && operation.Kind == FakeOperationKind.Get && operation.DistinguishedName == dn)
+            {
+                closed = true;
+                await close();
+                throw new ObjectDisposedException("The directory session was closed while the request ran.");
+            }
+        };
     }
 
     private static async Task<ShellViewModel> StartAsync(Action<AppSettings> settings)
