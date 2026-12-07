@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using AdMng.Core.Cards;
 using AdMng.Presentation.BatchEditing.Cards;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Localization;
@@ -29,6 +30,7 @@ public sealed partial class CardSettingsSummaryViewModel : ObservableObject
 
     private readonly ILocalizer _localizer;
     private readonly ISessionManager _sessions;
+    private readonly ISettingsStore _settings;
     private CardAssignmentSettings _source = new();
 
     internal CardSettingsSummaryViewModel(DialogServices services, AppSettings source)
@@ -36,6 +38,7 @@ public sealed partial class CardSettingsSummaryViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(services);
         _localizer = services.Localizer;
         _sessions = services.Sessions;
+        _settings = services.Settings;
         Load(source);
     }
 
@@ -74,8 +77,8 @@ public sealed partial class CardSettingsSummaryViewModel : ObservableObject
     public partial string StoredOutputText { get; private set; } = string.Empty;
 
     /// <summary>
-    /// The check scan confirmed the reader's format and the card attribute is the saved one; false: the next card walk starts
-    /// with a check scan (<see cref="CardAssignmentSettings.NeedsCheck"/>).
+    /// The saved check scan confirmed the draft's reader format and the card attribute is the saved one, so Save keeps the
+    /// confirmation; false: the next card walk starts with a check scan (<see cref="CardAssignmentSettings.NeedsCheck"/>).
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConfirmationText), nameof(ConfirmationKind))]
@@ -107,9 +110,7 @@ public sealed partial class CardSettingsSummaryViewModel : ObservableObject
         HasSchema = schema is not null;
         Draft = draft;
         OnPropertyChanged(nameof(ConnectNote));
-        var format = _source.Format ?? new CardFormatSettings();
-        ReaderInputText = _localizer[CardWalkText.InputKey(format.InputEncoding)];
-        StoredOutputText = CardCheckScanViewModel.OutputName(_localizer, format.ToOutputFormat());
+        ReaderInputText = _localizer[CardWalkText.InputKey(Format.InputEncoding)];
         Refresh();
     }
 
@@ -138,17 +139,31 @@ public sealed partial class CardSettingsSummaryViewModel : ObservableObject
         }
     }
 
+    /// <summary>The reader's format of the draft (changed where a reader is, or by an import).</summary>
+    private CardFormatSettings Format => _source.Format ?? new CardFormatSettings();
+
     private void Refresh()
     {
         var name = Draft.AttributeName;
         var session = _sessions.Current;
-        AttributeSummary = session?.Schema is not { } schema
+        var definition = session?.Schema?.FindAttribute(name);
+        AttributeSummary = session?.Schema is null
             ? name
-            : schema.FindAttribute(name) is { } definition
+            : definition is not null
                 ? _localizer.Format(L.Settings.Cards.AttributeInSchema, definition.LdapName, _localizer[DisplayNames.SyntaxKey(definition.Syntax)], session.Info.DomainDnsName)
                 : _localizer.Format(L.Settings.Cards.AttributeNotInSchema, name, session.Info.DomainDnsName);
         var lookups = Draft.LookupAttributes();
         LookupSummary = HasSchema || lookups.Count == 0 ? null : _localizer.Format(L.Settings.Cards.AlsoSearched, string.Join(", ", lookups));
-        IsConfirmed = !_source.NeedsCheck() && string.Equals(name, _source.Attribute, StringComparison.OrdinalIgnoreCase);
+
+        // What the walk stores: an attribute of digits only takes the saved output as the nearest one it takes (decimal in the
+        // same byte order, card note T4), as the walk reads it at opening; without the schema the saved output as it is.
+        var output = Format.ToOutputFormat();
+        StoredOutputText = CardCheckScanViewModel.OutputName(_localizer,
+            definition is not null && CardFormatRules.Fit(CardAttributeKinds.Of(definition), output) is { } fit ? fit : output);
+
+        // The pill says what stays saved after Save: the window never writes the confirmation, and only another card attribute
+        // drops it, so it is the saved settings' confirmation for the draft's format and the saved attribute.
+        var saved = _settings.Current.CardAssignment ?? new CardAssignmentSettings();
+        IsConfirmed = Format.SameChoicesAs(saved.Confirmed) && string.Equals(name, saved.Attribute, StringComparison.OrdinalIgnoreCase);
     }
 }

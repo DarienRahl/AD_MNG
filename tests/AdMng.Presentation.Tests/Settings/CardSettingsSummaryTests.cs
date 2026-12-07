@@ -131,6 +131,69 @@ public sealed class CardSettingsSummaryTests
     }
 
     [Fact]
+    public async Task CardsSummary_Pill_ComparesWithTheSavedSettings()
+    {
+        var h = await B2Harness.CreateAsync(cardsSchema: true, cardAttributes: true);
+        await h.Settings.UpdateAsync(s =>
+        {
+            s.CardAssignment.Attribute = FakeSchema.ULLegPracCsn;
+            s.CardAssignment.Confirm();
+        }, Ct);
+
+        using (var settings = h.Factory.CreateSettings())
+        {
+            var cards = settings.CardSettings;
+
+            // The card's restore builds a new draft whose attribute dropped the confirmation...
+            settings.RestoreDefaultCommand.Execute("cards.attribute");
+            Assert.Equal("serialNumber", cards.Draft.AttributeName);
+            Assert.False(cards.IsConfirmed);
+
+            // ...and the saved attribute picked back is no change: Save writes neither it nor the confirmation, so the pill
+            // says what stays saved - confirmed.
+            cards.Draft.Attribute = cards.Draft.AttributeChoices.Single(c => c.LdapName == FakeSchema.ULLegPracCsn);
+            Assert.Equal(0, settings.UnsavedCount);
+            Assert.True(cards.IsConfirmed);
+            Assert.Equal("Confirmed with a check scan", cards.ConfirmationText);
+            await settings.SaveCommand.ExecuteAsync(null);
+        }
+
+        Assert.False(h.Settings.Current.CardAssignment.NeedsCheck());
+    }
+
+    [Fact]
+    public async Task CardsSummary_StoredAs_IsWhatTheWalkStoresForTheAttribute()
+    {
+        var h = await B2Harness.CreateAsync(cardsSchema: true, cardAttributes: true);
+        await h.Settings.UpdateAsync(s => s.CardAssignment.Attribute = FakeSchema.CsnDigits, Ct);
+
+        using (var settings = h.Factory.CreateSettings())
+        {
+            var cards = settings.CardSettings;
+
+            // The saved output is hex; a Numeric String takes digits only, so the walk stores decimal in the same byte order
+            // (card note T4) - and the line says what is stored.
+            Assert.Equal(CardOutputEncoding.HexUpper, h.Settings.Current.CardAssignment.Format.OutputEncoding);
+            Assert.Equal("Decimal, As read, without leading zeros", cards.StoredOutputText);
+
+            // A text attribute takes the saved output as it is; the line follows the picker.
+            cards.Draft.Attribute = cards.Draft.AttributeChoices.Single(c => c.LdapName == FakeSchema.ULLegPracCsn);
+            Assert.Equal("Hex, upper case, As read", cards.StoredOutputText);
+            cards.Draft.Attribute = cards.Draft.AttributeChoices.Single(c => c.LdapName == FakeSchema.CsnDigits);
+            Assert.Equal("Decimal, As read, without leading zeros", cards.StoredOutputText);
+            Assert.Equal(0, settings.UnsavedCount);
+        }
+
+        // Nothing of the format is changed by it.
+        Assert.Equal(CardOutputEncoding.HexUpper, h.Settings.Current.CardAssignment.Format.OutputEncoding);
+
+        // Without a session the attribute's type is not known: the saved output as it is.
+        await h.Sessions.DisconnectAsync();
+        using var offline = h.Factory.CreateSettings();
+        Assert.Equal("Hex, upper case, As read", offline.CardSettings.StoredOutputText);
+    }
+
+    [Fact]
     public async Task CardsPicker_SavesTheAttributeAndAlsoLookIn_AndTheFormatIsNotConfirmedAfterwards()
     {
         var h = await B2Harness.CreateAsync(cardsSchema: true, cardAttributes: true);
