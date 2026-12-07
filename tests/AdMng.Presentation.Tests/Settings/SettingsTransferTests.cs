@@ -323,6 +323,39 @@ public sealed class SettingsTransferTests : IDisposable
     }
 
     [Fact]
+    public async Task Import_WaitsWhileASectionHasAValueThatIsNotValid()
+    {
+        var scenario = await MessageScenario.CreateAsync();
+        var h = scenario.Harness;
+        await h.Settings.UpdateAsync(s => s.Computers.RemotePort = 5986, Ct);
+        var path = await WriteAsync("settings.json",
+            SettingsTransfer.Export(SettingsCatalogTests.Different(), SettingsTransfer.Groups(mailSender: false, connections: false), "0.18.0"));
+        using var settings = scenario.Factory.CreateSettings();
+        var raised = 0;
+        settings.ImportCommand.CanExecuteChanged += (_, _) => raised++;
+        Assert.True(settings.ImportCommand.CanExecute(null));
+
+        // A port that cannot be read: Import… waits like the resets, and the button hears it (a WPF button re-reads only then).
+        settings.Computers.RemotePortText = "59x6";
+        Assert.NotNull(settings.Error);
+        Assert.False(settings.ImportCommand.CanExecute(null));
+        Assert.True(raised > 0, "ImportCommand.CanExecuteChanged was not raised when the error appeared");
+
+        // Mended: Import… is back, and the button hears that too.
+        var before = raised;
+        settings.Computers.RemotePortText = "5986";
+        Assert.Null(settings.Error);
+        Assert.True(settings.ImportCommand.CanExecute(null));
+        Assert.True(raised > before, "ImportCommand.CanExecuteChanged was not raised when the error went away");
+
+        // And it imports.
+        h.Files.NextOpenPath = path;
+        await settings.ImportCommand.ExecuteAsync(null);
+        Assert.Equal(120, settings.InactiveDays);
+        Assert.True(settings.ImportCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Import_ThenCancel_ChangesNothing()
     {
         var h = await B2Harness.CreateAsync();

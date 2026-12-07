@@ -320,6 +320,9 @@ public sealed partial class SettingsViewModel
             RestoreDefaultCommand.NotifyCanExecuteChanged();
             ResetCategoryCommand.NotifyCanExecuteChanged();
             ResetAllCommand.NotifyCanExecuteChanged();
+
+            // Import… waits like the resets (CanReset); a WPF button asks again only when told.
+            ImportCommand.NotifyCanExecuteChanged();
         }
         finally
         {
