@@ -217,7 +217,7 @@ skipped). The table, the computed rows, plans, results and passwords live only i
 User description: [CREATING-ACCOUNTS.md](CREATING-ACCOUNTS.md); design:
 [dev/phase3-bulk-create.md](../dev/phase3-bulk-create.md).
 
-**Assigning RFID cards (phase 3) in the change pipeline.** Built after 0.16.1 for the next release. *Assign cards…* is
+**Assigning RFID cards (phase 3) in the change pipeline.** Released in 0.17.0. *Assign cards…* is
 the fourth mode of the bulk editor (`BatchSourceMode.Cards`); its first step, *Scan the cards*, is the walk
 (`CardAssignmentViewModel`, `CardWalkView`). `AdMng.Core/Cards` parses, formats and compares card numbers
 (`CardUidParser`, `CardUidFormatter`, `CardUidKeyer` – the same card in any format), and the cards already assigned are

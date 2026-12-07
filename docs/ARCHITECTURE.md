@@ -213,7 +213,7 @@ nazewnictwa w ustawieniach to wzorce i opcje.
 Opis dla użytkownika: [ZAKLADANIE-KONT.md](ZAKLADANIE-KONT.md); projekt:
 [dev/phase3-bulk-create.md](dev/phase3-bulk-create.md).
 
-**Przypisywanie kart RFID (faza 3) w potoku zmian.** Zbudowane po wersji 0.16.1, wejdzie do następnego wydania.
+**Przypisywanie kart RFID (faza 3) w potoku zmian.** Wydane w wersji 0.17.0.
 *Przypisz karty…* to czwarty tryb edytora zbiorczego (`BatchSourceMode.Cards`); jego pierwszy krok, *Skanowanie kart*,
 to przejście przez osoby (`CardAssignmentViewModel`, `CardWalkView`). `AdMng.Core/Cards` rozbiera, formatuje
 i porównuje numery kart (`CardUidParser`, `CardUidFormatter`, `CardUidKeyer` – ta sama karta w każdym formacie),
