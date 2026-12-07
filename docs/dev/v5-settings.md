@@ -1,7 +1,7 @@
 # V5a – Settings as cards: one settings window, more settings (design)
 
 State: **accepted by the owner** (every answer of section 10 as recommended, D14 as amended), written against 0.17.0
-(`00d79a1d`); units 1 to 3 are built (section 9, *As built*). It pulls the settings part of stage V5 of
+(`00d79a1d`); units 1 to 4 are built (section 9, *As built*). It pulls the settings part of stage V5 of
 [v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the 6.9 wireframe *Settings, page
 Appearance*) forward and adds the settings the owner asked for. Decisions have ids **D1–D20**, new settings **N1–N13**;
 section 9 is the build plan, section 10 the open questions with a recommended answer each, section 11 says how the
@@ -849,6 +849,54 @@ entries, `CardSettingsSummaryViewModel` (D14; coordinated with the card owner lo
 `Palette_HasOneEntryPerCategory_AndOpensIt`, `CardsSummary_ShowsSyntaxAndSchemaDomain`,
 `CardsSummary_PillFollowsNeedsCheck`; UI: export and import buttons. New App services, if any, in `ConnectionLifetimes`.
 `NEXT.md` bullets.
+
+- *As built (unit 4):* `Settings/SettingsTransfer.cs` writes D15's file; each exported descriptor's paths are copied from
+  the saved settings, a null written out (the store's options leave nulls out), so an import empties the value too. An
+  import reads at most 5 MB, wants the format marker and a `settings` object, takes the groups the file names
+  (*Preferences and configuration* always) and of them only the descriptors whose every path the file holds (a file of an
+  older version resets nothing it never had); the values are read into a fresh `AppSettings` with this computer's SMTP pin
+  and TLS confirmation and `Normalize`d, so trust falls back as D15 says (`SettingsImportResult.TrustFallback`).
+  `SettingsViewModel` has `ExportCommand` (disabled while `UnsavedCount > 0`, `ExportBlockedText` beside it and as its
+  tool tip), `ExportMailSender` (ticked), `ExportConnections`, `ImportCommand` (into the draft through `Load`; it waits,
+  like a reset, while a section shows a value that is not valid), `SettingsFolder` and `OpenSettingsFolderCommand`
+  (`IFolderLauncher`, App `FolderLauncher`, application-wide; it creates a missing folder and logs only the kind of a
+  failure), and `OpenLinkCommand(commandId)`: the close question of Cancel, then `LinkCommandId` and the close;
+  `IDialogService.ShowSettingsAsync(categoryId)` returns the id, `ShellViewModel.ShowSettingsAsync` runs it when the palette
+  knows it and it can execute. The palette has `settings.<id>` after `tools.settings`, titled `Settings.PaletteEntry` with
+  the category name as a `LocalizedText` argument (read in the current language); *E-mail messages* only with a message
+  launcher; a category the window does not show opens *General*. `CardSettingsSummaryViewModel` (a section with `Load` and
+  `Apply`) holds the walk's `CardSettingsDraftViewModel` over `CardAttributeChoices.Build` of the window's schema (without a
+  session the builder lists nothing: the pickers are empty and disabled, the remembered names stay); `Load` builds a new
+  draft (its lists are fixed when it is made) and the pickers take the draft as their data context, so list and selection
+  change together. The setter of `cards.attribute` drops `cardAssignment.confirmed` when the attribute changes (case
+  ignored), so the picker, its card's restore, *Restore all defaults* with the box and an import all mark the format not
+  confirmed. Choices where the note is silent: the saved connections (the one library that travels, group *Connections*)
+  are added by name and never replaced or deleted - a replace would drop this computer's connections and could leave
+  `lastProfileName` naming none; an import that changes nothing says so (`Settings.Transfer.ImportedNothing`), and the
+  trust sentence follows the import's line as Attention whenever the file asked for a pin or an insecure TLS mode this
+  computer has not confirmed, also when nothing changed; a refused file is an Error of the status line (*The settings were
+  not imported: This is not a settings file of {0}.*). Two links are catalog cards of their own, so the search finds them -
+  `correspondence.window` (*Message options and templates*) and `computers.review` (*Reports of the computer review*); the
+  other links are buttons on the cards D12 and D13 name them for: `connections.saved` (*New connection in a new window…*),
+  `data.views` (*Import views…*, *Export views…* - the menu's words, so the page's two imports differ), `data.filters`
+  (*Manage…*), `data.checkSets` and `data.privileges` (*Open account review*), `data.eventQueries` (*Open event logs*),
+  `watchdog.address` (*Open Watchdog*), `cards.format` (*Find card owner…*); the naming profiles, Watchdog filters and
+  templates have none. `data.export`, `data.import` and `data.folder` are action cards; the folder's description has no
+  `{0}` (the path is shown in the card). The *Cards* summary of D14 is spread over its cards: the attribute card shows
+  `AttributeSummary` (*uLLegPracCSN · Unicode String · schema of contoso.test*, *… · not in the schema of …*, the name only
+  without a session) and one note for D14's two texts, *Connect to choose the card attribute and see its type.*; *Also
+  look in* without a session lists its names (*Also searched: …*); the format card shows *The reader sends*, *Stored as*,
+  the pill and *Find card owner…*. Not done: choosing a digits-only attribute here does not fit the stored output as the
+  walk's pane does - the format stays as saved, and the walk, which reads it as `Fit`, starts with a check scan anyway.
+  New glyphs `Volume`, `Download`, `Photo`; new strings under `Settings.Transfer.*`, `Settings.Link.*`, `Settings.Cards.*`,
+  `Settings.PaletteEntry`. Tests: the list's tests (`SettingsTransferTests`, `SettingsLinksTests`,
+  `CardSettingsSummaryTests`) plus `ExportThenImport_CarriesEveryExportedValue_AndAddsConnectionsByName`,
+  `Export_WaitsForUnsavedChanges_AndWritesTheSavedSettings`, `SettingsFolder_IsShown_AndOpened`,
+  `PolishImportLine_ReadsRight_For1_2_5_22`, `CardsPicker_SavesTheAttributeAndAlsoLookIn_AndTheFormatIsNotConfirmedAfterwards`;
+  UI `SettingsDataUiTests` (export, import, a link, the *Cards* page with and without a session). Only the Windows CI
+  confirms: those UI tests, `HostTests` with `FolderLauncher`, that the pickers keep their selection after a reset or an
+  import, that every new button, box and picker is named (`EveryCard_NamesItsControl_ByItsTitle`), and the glyph code
+  points. Unit 5 still owes the *Guide* link of D4 and the user guides.
 
 **Unit 5 – Docs (S–M).** A new guide pair **`docs/USTAWIENIA.md` / `docs/en/SETTINGS.md`**: one numbered chapter per
 category in the same order (the *Guide* links of D4 point at them), a table "what is kept where" (rule 1), export and

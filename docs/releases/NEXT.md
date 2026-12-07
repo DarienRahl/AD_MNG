@@ -90,6 +90,29 @@
     tabulator) i kodowanie CSV (UTF-8 z BOM dla Excela albo bez BOM) we wszystkich eksportach CSV programu – raporty HTML
     zostają w UTF-8 z BOM, a `-Delimiter` podany w `Export-AdmList` ma pierwszeństwo; separator adresów e-mail (średnik
     dla Outlooka, przecinek, jeden w wierszu) w *Kopiuj jako → Adres e-mail* i przy kopiowaniu adresów członków grupy.
+- **Eksport i import ustawień** (*Zapisane dane*): *Eksportuj…* zapisuje zapisane preferencje i konfigurację w pliku
+  JSON (`AdMng-settings-RRRR-MM-DD.json`) – nadawcę i serwer SMTP tylko wtedy, gdy zaznaczone jest ich pole (domyślnie
+  zaznaczone), zapisane połączenia tylko wtedy, gdy zaznaczone jest ich pole (domyślnie nie). W pliku nigdy nie ma haseł,
+  zaufanych certyfikatów, adresu usługi Watchdog, widoków, filtrów, szablonów ani niczego odczytanego z katalogu. Przy
+  niezapisanych zmianach eksport czeka, aż je zapiszesz albo anulujesz. *Importuj…* wczytuje plik ustawień programu do
+  okna (inny plik i plik większy niż 5 MB odrzuca): nic nie jest zapisane przed kliknięciem *Zapisz*, *Anuluj* odrzuca
+  import, a wiersz stanu mówi, ile ustawień i kategorii się zmieniło. Przypięcie certyfikatu SMTP i zgodę na połączenie
+  bez TLS potwierdza się na każdym komputerze: bez nich import przyjmuje sprawdzanie certyfikatu przez system i wymagany
+  STARTTLS i mówi o tym. Zapisane połączenia z pliku są dopisywane – połączenie o tej samej nazwie zostaje takie, jakie
+  jest. *Folder ustawień* pokazuje, gdzie leży `settings.json`, z przyciskiem *Otwórz folder*.
+- **Łącza i paleta:** przy zapisanych widokach, filtrach, zestawach kontroli, uprawnieniach i zapytaniach dzienników są
+  przyciski miejsc, w których się nimi zarządza (*Importuj widoki…*, *Eksportuj widoki…*, *Zarządzaj…*, *Otwórz przegląd
+  kont*, *Otwórz dzienniki zdarzeń*), a w innych kategoriach *Nowe połączenie w nowym oknie…*, *Otwórz Korespondencję
+  (Outlook)*, *Znajdź właściciela karty…*, *Otwórz przegląd komputerów* i *Otwórz Watchdog*. Taki przycisk zamyka okno
+  ustawień – przy niezapisanych zmianach najpierw pyta – i otwiera wskazane okno. Każda kategoria jest też w palecie
+  poleceń (Ctrl+K) jako *Ustawienia: …*, np. *Ustawienia: Listy i eksport*, i otwiera okno ustawień od razu na niej.
+- **Karty:** atrybut kart (zapisywany przez *Przypisz karty…* i zawsze przeszukiwany przez *Znajdź właściciela karty…*)
+  oraz *Szukaj także w* wybiera się także w ustawieniach – z tych samych list co w oknach kart, ze schematu domeny okna
+  (bez połączenia listy są nieaktywne, a strona mówi, że trzeba się połączyć). Strona pokazuje składnię atrybutu i
+  domenę, której schemat odczytano, format czytnika (zmienia się go tam, gdzie jest czytnik: ⚙ w wyszukiwaniu
+  właściciela karty albo *Ustawienia…* w *Przypisz karty…*) i to, czy potwierdził go skan kontrolny, oraz przełączniki
+  *Pokazuj zdjęcia* i *Dźwięki*. Po zmianie atrybutu karty – także przez przywrócenie wartości domyślnej albo import –
+  następne przypisywanie kart zaczyna się od skanu kontrolnego.
 - Zapisane ustawienia od razu obowiązują we wszystkich otwartych oknach: drzewo (zasady grupy, usługi kluczy
   publicznych), podgląd sformatowany w otwartym oknie wiadomości, wzorzec pliku z Pobranych w otwartej Korespondencji
   (przy następnym kliknięciu *Wczytaj CSV z Pobranych*), strefa czasowa dat (przy następnym planowaniu albo odczycie z

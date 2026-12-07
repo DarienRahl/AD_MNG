@@ -607,6 +607,10 @@ list lacks (one setting for every domain, question 3: another domain's attribute
 entry, and a null selection from the list is not taken as a choice – until the operator picks an entry, so *Apply* never
 drops it silently. The walk's *Apply* saves both and its `Snapshot` copies them. The section of the view is unit 4.
 
+*As built (settings, unit 4 of v5-settings.md):* by the owner's decision (v5-settings.md D14) the settings page also chooses the
+card attribute and *Also look in*, with this note's pickers (`CardSettingsDraftViewModel` over `CardAttributeChoices.Build` of
+the settings window's schema, disabled without a session); only the reader's formats stay where a reader is. A change of the
+card attribute there - or by a restore, a reset or an import - drops the confirmed copy, so the next walk starts with a check scan.
 *As built (unit 4):* the section of `CardSettingsView` follows *Also people who already have a card*, in both windows: its title
 and hint, *Also look in* as two pickers side by side (the same entry template as the card attribute's) and *Show photos*. The
 lookup window holds the view over its content in the walk's overlay, with *Apply*, *Cancel*, the pane's error and Escape.
