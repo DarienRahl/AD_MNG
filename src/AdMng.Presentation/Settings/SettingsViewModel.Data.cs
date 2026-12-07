@@ -37,6 +37,12 @@ public sealed partial class SettingsViewModel
     public string? SettingsFolder => _paths?.SettingsDirectory;
 
     /// <summary>
+    /// The palette command a link card asked for (<c>tools.savedFilters</c>), set when the window closed for it; the connection
+    /// window runs it when it can (D12). Null after any other close.
+    /// </summary>
+    public string? LinkCommandId { get; private set; }
+
+    /// <summary>
     /// <em>Export…</em> (D15): the saved settings of <em>Preferences and configuration</em>, and of the groups whose boxes are
     /// ticked, into a JSON file the operator chooses. Never a library, remembered state, a trust decision, the Watchdog address
     /// or a password.
@@ -150,6 +156,30 @@ public sealed partial class SettingsViewModel
     }
 
     private bool CanOpenSettingsFolder() => _folders is not null && !string.IsNullOrEmpty(SettingsFolder);
+
+    /// <summary>
+    /// A link card (D12): the window closes - asking first about unsaved changes, as Cancel does - and the connection window
+    /// runs <paramref name="commandId"/> (a palette command, <c>tools.accountReview</c>) when it can. Declined: the window stays.
+    /// </summary>
+    [RelayCommand]
+    private async Task OpenLinkAsync(string? commandId)
+    {
+        if (string.IsNullOrWhiteSpace(commandId) || IsDisposed)
+        {
+            return;
+        }
+
+        // The close of Cancel: the question about unsaved changes first. Declined, the window stays and a later close runs nothing.
+        LinkCommandId = commandId;
+        if (await CanCloseAsync().ConfigureAwait(true) && !IsDisposed)
+        {
+            RequestClose(false);
+        }
+        else
+        {
+            LinkCommandId = null;
+        }
+    }
 
     /// <summary>The card of <em>Export settings</em>.</summary>
     private const string ExportCardId = "data.export";

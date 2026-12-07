@@ -104,7 +104,12 @@ public interface IDialogService
     /// <summary>Opens the account review window (modeless, one per application; an open one is activated).</summary>
     Task ShowAccountReviewAsync();
 
-    Task ShowSettingsAsync();
+    /// <summary>
+    /// The settings (modal), open on <paramref name="categoryId"/> (null: <em>General</em>; docs/dev/v5-settings.md D8). Returns the
+    /// palette command a link card of the window asked for (<c>tools.savedFilters</c>, D12) - the connection window runs it when
+    /// it can - or null.
+    /// </summary>
+    Task<string?> ShowSettingsAsync(string? categoryId = null);
 
     /// <summary>Shows the connection window (used after Disconnect).</summary>
     Task ShowConnectAsync();

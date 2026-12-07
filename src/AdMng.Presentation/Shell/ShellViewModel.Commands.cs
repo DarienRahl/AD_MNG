@@ -751,9 +751,6 @@ public sealed partial class ShellViewModel
     [RelayCommand]
     private Task ShowSavedFiltersAsync() => _dialogs.ShowSavedFiltersAsync();
 
-    [RelayCommand]
-    private Task ShowSettingsAsync() => _dialogs.ShowSettingsAsync();
-
     [RelayCommand(CanExecute = nameof(IsConnected))]
     private async Task DisconnectAsync()
     {

@@ -359,10 +359,13 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
-    public Task ShowSettingsAsync()
+    /// <summary>What the settings window returns: the palette command of a link card it closed for, or null.</summary>
+    public string? SettingsLink { get; set; }
+
+    public Task<string?> ShowSettingsAsync(string? categoryId = null)
     {
-        Shown.Add("settings");
-        return Task.CompletedTask;
+        Shown.Add(categoryId is null ? "settings" : "settings:" + categoryId);
+        return Task.FromResult(SettingsLink);
     }
 
     public Task ShowConnectAsync()

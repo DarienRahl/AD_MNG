@@ -104,7 +104,7 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowAccountReviewAsync() => Inner.ShowAccountReviewAsync();
 
-    public Task ShowSettingsAsync() => Task.CompletedTask;
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => Task.FromResult<string?>(null);
 
     public Task ShowConnectAsync() => Task.CompletedTask;
 

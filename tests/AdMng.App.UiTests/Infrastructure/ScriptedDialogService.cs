@@ -104,7 +104,7 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowAccountReviewAsync() => Task.CompletedTask;
 
-    public Task ShowSettingsAsync() => Task.CompletedTask;
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => Task.FromResult<string?>(null);
 
     public Task ShowConnectAsync() => Task.CompletedTask;
 

@@ -130,14 +130,16 @@ public sealed partial class ToolWindows(IServiceProvider services, IWindowServic
     }
 
     /// <summary>
-    /// The settings dialog (modal). The settings are shared by all connection windows; every window's shell applies a
-    /// changed Advanced Features setting itself. Returns true when the operator saved.
+    /// The settings dialog (modal), open on <paramref name="categoryId"/> (null: General). The settings are shared by all
+    /// connection windows; every window's shell applies a changed Advanced Features setting itself. Returns the palette command a
+    /// link card asked for when it closed the window (docs/dev/v5-settings.md D12), or null.
     /// </summary>
-    public bool ShowSettings()
+    public string? ShowSettings(string? categoryId = null)
     {
-        var window = _windows.CreateWindow(Factory.CreateSettings());
+        var settings = Factory.CreateSettings(categoryId);
+        var window = _windows.CreateWindow(settings);
         _windows.ShowDialog(window);
-        return window is IDialogResultWindow { Result: true };
+        return settings.LinkCommandId;
     }
 
     /// <summary>Activates the open window with <paramref name="key"/>, or creates the view model and shows a new one.</summary>

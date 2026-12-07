@@ -173,7 +173,7 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task ShowAccountReviewAsync() => Inner.ShowAccountReviewAsync();
 
-    public Task ShowSettingsAsync() => Inner.ShowSettingsAsync();
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => Inner.ShowSettingsAsync(categoryId);
 
     public Task ShowConnectAsync() => Inner.ShowConnectAsync();
 

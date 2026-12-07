@@ -286,7 +286,7 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return true;
     });
 
-    public Task ShowSettingsAsync() => OnUiThreadAsync(_tools.ShowSettings);
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => OnUiThreadAsync(() => _tools.ShowSettings(categoryId), closed: (string?)null);
 
     // ---- PowerShell, track R, stage R1 (modeless; the window is one per connection window, a grid is one per Out-AdmGrid) ----
     public Task ShowPowerShellAsync() => OnUiThreadAsync(() =>
@@ -464,13 +464,16 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         }
     }
 
-    private Task<bool> OnUiThreadAsync(Func<bool> show)
+    private Task<bool> OnUiThreadAsync(Func<bool> show) => OnUiThreadAsync(show, closed: false);
+
+    /// <summary>Shows a dialog on the UI thread; <paramref name="closed"/> is the answer when the connection window is gone.</summary>
+    private Task<T> OnUiThreadAsync<T>(Func<T> show, T closed)
     {
         if (_closed)
         {
             // Leftover work of a closed connection window: no window may appear (unowned, after the window is gone).
             _logger.LogInformation("A dialog of a closed connection window was not shown.");
-            return Task.FromResult(false);
+            return Task.FromResult(closed);
         }
 
         if (_dispatcher.CheckAccess())
@@ -478,7 +481,7 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
             return Task.FromResult(show());
         }
 
-        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _ = _dispatcher.InvokeAsync(() =>
         {
             try

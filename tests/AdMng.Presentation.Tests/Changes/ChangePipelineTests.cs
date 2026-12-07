@@ -690,7 +690,7 @@ public class ChangePipelineTests
 
         public Task ShowAccountReviewAsync() => inner.ShowAccountReviewAsync();
 
-        public Task ShowSettingsAsync() => inner.ShowSettingsAsync();
+        public Task<string?> ShowSettingsAsync(string? categoryId = null) => inner.ShowSettingsAsync(categoryId);
 
         public Task ShowConnectAsync() => inner.ShowConnectAsync();
 
