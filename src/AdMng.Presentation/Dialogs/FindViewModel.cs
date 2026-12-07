@@ -8,6 +8,7 @@ using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -125,6 +126,9 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     private bool _settingFilter;
 
+    // What the bindings were last told of ShowFilterChips (settings renewal N6).
+    private bool _showFilterChipsTold;
+
     public FindViewModel(DialogServices services, string? startDn)
         : base(services)
     {
@@ -138,6 +142,8 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
         Results.NothingLoadedText = Localizer[L.FindStatus.Hint];
         Conditions.CollectionChanged += (_, _) => RegenerateFilter();
         RegenerateFilter();
+        _showFilterChipsTold = ShowFilterChips;
+        services.Settings.Changed += OnSettingsChanged;
     }
 
     public override string WindowTitle => Localizer.Format(L.Find.WindowTitle, Kind.Text);
@@ -189,6 +195,12 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     /// <summary>The status line of the window: the status of the results list (see the remarks of the class).</summary>
     public PageStatusHolder Status => Results.Status;
+
+    /// <summary>
+    /// The row of quick filters above the results (settings renewal N6): the setting every connection window follows, read
+    /// from the settings (the window binds its <c>ViewState</c> to it, as the main window does to the shell's).
+    /// </summary>
+    public bool ShowFilterChips => Services.Settings.Current.ShowFilterChips;
 
     /// <summary>A search ran (the results pane is shown).</summary>
     [ObservableProperty]
@@ -350,6 +362,7 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     {
         if (disposing)
         {
+            Services.Settings.Changed -= OnSettingsChanged;
             foreach (var condition in Conditions)
             {
                 condition.Changed -= OnConditionChanged;
@@ -360,6 +373,16 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     }
 
     private void OnConditionChanged(object? sender, EventArgs e) => RegenerateFilter();
+
+    private void OnSettingsChanged(object? sender, EventArgs e) => _ = Services.Dispatcher.RunAsync(() =>
+    {
+        var show = ShowFilterChips;
+        if (!IsDisposed && show != _showFilterChipsTold)
+        {
+            _showFilterChipsTold = show;
+            OnPropertyChanged(nameof(ShowFilterChips));
+        }
+    });
 
     /// <summary>Builds the filter from kind, name and conditions (all escaped through <see cref="LdapFilter"/>).</summary>
     private void RegenerateFilter()

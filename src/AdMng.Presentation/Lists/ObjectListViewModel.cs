@@ -1730,6 +1730,8 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     /// <summary>
     /// The operator's own columns of the shown location are no longer in the settings (N13: "Restore default columns", saved
     /// in the settings window): the default columns again, read anew when they need attributes the last read did not ask for.
+    /// A layout save still waiting for its delay (a width changed a moment before) is dropped: it would store the columns
+    /// again as the operator's own.
     /// </summary>
     private void RestoreDefaultColumnsWhenForgotten()
     {
@@ -1739,6 +1741,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
             return;
         }
 
+        _layoutSaver.Cancel();
         var requested = _lastSearch?.Attributes ?? [];
         BuildColumns(location);
         if (_localSortAttribute is not null)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using AdMng.Core.ActiveDirectory;
+using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.GroupPolicy;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Settings;
@@ -90,6 +91,31 @@ public sealed class SettingsReachEveryWindowTests
         Assert.Equal(2, saves);
     }
 
+    [Fact]
+    public async Task FilterRow_TheResultsOfAnOpenFindWindowFollowTheSetting()
+    {
+        // The Find window's results are an object list outside the main window: it follows the same setting.
+        var h = await B2Harness.CreateAsync();
+        using var shell = h.CreateShell();
+        var find = h.Factory.CreateFind(h.Company.EmployeesOu);
+        Assert.True(find.ShowFilterChips);
+        var told = new List<string?>();
+        find.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        shell.ShowFilterChips = false;
+
+        Assert.False(find.ShowFilterChips);
+        Assert.Single(told, nameof(FindViewModel.ShowFilterChips));
+
+        // Another change of the settings says nothing about the row; a closed window hears nothing more.
+        told.Clear();
+        await SaveAsync(h, s => s.InactiveDays = 45);
+        Assert.DoesNotContain(nameof(FindViewModel.ShowFilterChips), told);
+        find.Dispose();
+        shell.ShowFilterChips = true;
+        Assert.DoesNotContain(nameof(FindViewModel.ShowFilterChips), told);
+    }
+
     // ---- N13: restore default columns, clear recent locations -------------------------------------------------------
 
     [Fact]
@@ -127,6 +153,28 @@ public sealed class SettingsReachEveryWindowTests
         await h.Settings.UpdateAsync(s => s.AddRecentContainer(h.Company.ItOu), Ct);
         Assert.Equal(chosen, first.Columns.Select(c => c.Attribute));
         Assert.NotEmpty(h.Settings.Current.ColumnLayouts);
+    }
+
+    [Fact]
+    public async Task RestoreDefaultColumns_DropsALayoutSaveThatWasStillWaiting()
+    {
+        // A column width changed a moment before Save waits for the debounce delay of its layout save; once the layout is gone
+        // that save must not write the (by then default) columns back as the operator's own.
+        var h = await B2Harness.CreateAsync();
+        var list = h.Lists.CreateList();
+        await list.NavigateAsync(ListLocation.ForContainer(h.Company.ItOu));
+        var defaults = list.Columns.Select(c => c.Attribute).ToList();
+        await list.ApplyColumnsAsync([Attr.Name, Attr.Department, Attr.Title]);
+        list.Columns[1].Width = 180;
+
+        await SaveAsync(h, s => s.ColumnLayouts.Clear());
+        await list.CurrentLoad;
+
+        // The debounce timer runs in real time (ManualTimeProvider moves only the clock): wait past its second.
+        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+
+        Assert.Equal(defaults, list.Columns.Select(c => c.Attribute));
+        Assert.Empty(h.Settings.Current.ColumnLayouts);
     }
 
     [Fact]

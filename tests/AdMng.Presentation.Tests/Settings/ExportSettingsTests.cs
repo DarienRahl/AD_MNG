@@ -100,7 +100,6 @@ public class ExportSettingsTests
     {
         separator = separator == "\n" ? Environment.NewLine : separator;
         var harness = await B2Harness.CreateAsync();
-        await harness.Settings.UpdateAsync(s => s.MailSeparator = choice, TestContext.Current.CancellationToken);
         var shell = harness.CreateShell();
         await shell.InitializeAsync();
         await shell.NavigateAsync(ListLocation.ForContainer(harness.Company.SalesOu));
@@ -111,6 +110,8 @@ public class ExportSettingsTests
         list.SelectedItem = rows[0];
         list.SelectedItems = rows;
 
+        // Saved while the window is open (D20): the separator is read at each copy.
+        await harness.Settings.UpdateAsync(s => s.MailSeparator = choice, TestContext.Current.CancellationToken);
         await shell.CopyAsCommand.ExecuteAsync(CopyFormat.Mail);
 
         var expected = rows.Select(r => harness.Value(r.Dn, Core.ActiveDirectory.Attr.Mail)).Where(m => !string.IsNullOrEmpty(m));
@@ -123,12 +124,18 @@ public class ExportSettingsTests
     public async Task MembersTab_CopiesTheAddresses_WithTheChosenSeparator()
     {
         var harness = await B2Harness.CreateAsync();
-        await harness.Settings.UpdateAsync(s => s.MailSeparator = MailSeparatorChoice.Comma, TestContext.Current.CancellationToken);
         var sheet = harness.Factory.CreatePropertySheet(harness.Company.GroupAccounting);
         await sheet.InitializeAsync();
         var members = Assert.IsType<PropertySheets.MembersPageViewModel>(sheet.Pages[1]);
         await B2Harness.WaitUntilAsync(() => members.Items.Count == 3 && !members.IsLoading);
 
+        members.CopyAllMailCommand.Execute(null);
+        Assert.Equal(
+            "grazyna.dabrowska@contoso.test; malgorzata.wojcik@contoso.test; zbigniew.kazmierczak@contoso.test",
+            harness.Clipboard.Text);
+
+        // Saved while the sheet is open (D20): the next copy takes it.
+        await harness.Settings.UpdateAsync(s => s.MailSeparator = MailSeparatorChoice.Comma, TestContext.Current.CancellationToken);
         members.CopyAllMailCommand.Execute(null);
 
         Assert.Equal(
