@@ -204,7 +204,10 @@ public static class SettingsTransfer
         {
             foreach (var name in names.OfType<JsonValue>())
             {
-                if (name.TryGetValue<string>(out var text) && Enum.TryParse<ExportGroup>(text, ignoreCase: true, out var group) && group != ExportGroup.None)
+                // A group's name only (any case): Enum.TryParse would also take a number ("2") or a list of flags.
+                if (name.TryGetValue<string>(out var text)
+                    && Enum.GetNames<ExportGroup>().FirstOrDefault(n => string.Equals(n, text, StringComparison.OrdinalIgnoreCase)) is { } known
+                    && Enum.Parse<ExportGroup>(known) is var group and not ExportGroup.None)
                 {
                     groups.Add(group);
                 }

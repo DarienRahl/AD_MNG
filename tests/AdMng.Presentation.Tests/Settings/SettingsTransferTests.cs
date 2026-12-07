@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using AdMng.Core.Cards;
 using AdMng.Core.Messaging;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
@@ -179,6 +180,38 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.Null(draft.LastProfileName);
         Assert.True(result.TrustFallback);
         Assert.DoesNotContain(result.Changed, d => d.Kind is not (SettingKind.Preference or SettingKind.Configuration) || d.ExportGroup == ExportGroup.None);
+
+        // The card attribute this computer already has, with its own check scan: the file's confirmation is never taken, and
+        // this computer's stays (the same attribute is no change of the attribute).
+        var confirmedHere = Fresh();
+        confirmedHere.CardAssignment.Attribute = "uLLegPracCSN";
+        confirmedHere.CardAssignment.Format.OutputEncoding = CardOutputEncoding.HexLower;
+        confirmedHere.CardAssignment.Confirm();
+        var ownConfirmation = confirmedHere.CardAssignment.Confirmed!.Clone();
+        SettingsTransfer.Apply(file, confirmedHere);
+        Assert.Equal("uLLegPracCSN", confirmedHere.CardAssignment.Attribute);
+        Assert.NotNull(confirmedHere.CardAssignment.Confirmed);
+        Assert.True(ownConfirmation.SameChoicesAs(confirmedHere.CardAssignment.Confirmed));
+        Assert.Equal(CardOutputEncoding.HexLower, confirmedHere.CardAssignment.Confirmed!.OutputEncoding);
+        Assert.Equal(CardInputEncoding.Hex, confirmedHere.CardAssignment.Confirmed.InputEncoding);
+    }
+
+    [Fact]
+    public void Parse_TakesGroupNamesOnly()
+    {
+        // Numbers, a list of flags and unknown names are not group names: only Preferences, which every file has, and the
+        // names spelt out (in any case).
+        var file = SettingsTransfer.Parse("""
+            {
+              "format": "AdMng.Settings", "version": 1,
+              "groups": ["2", "3", "99", " 1", "MailSender, Connections", "Żadna", "None", "connections"],
+              "settings": { "theme": "Dark" }
+            }
+            """);
+        Assert.Equal([ExportGroup.Preferences, ExportGroup.Connections], file.Groups.Order());
+
+        var numbers = SettingsTransfer.Parse("""{ "format": "AdMng.Settings", "version": 1, "groups": ["2", "3"], "settings": {} }""");
+        Assert.Equal([ExportGroup.Preferences], numbers.Groups);
     }
 
     [Fact]
