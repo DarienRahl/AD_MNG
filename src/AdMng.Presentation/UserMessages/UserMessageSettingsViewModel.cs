@@ -34,7 +34,10 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
     private readonly DialogServices _services;
     private readonly UserMessageServices _messages;
 
-    public UserMessageSettingsViewModel(DialogServices services, UserMessageServices messages)
+    /// <param name="services">The window's services.</param>
+    /// <param name="messages">The services of messages to users.</param>
+    /// <param name="source">The settings the tab shows (the settings window's draft); null: the stored settings.</param>
+    public UserMessageSettingsViewModel(DialogServices services, UserMessageServices messages, AppSettings? source = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
@@ -46,36 +49,9 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
         CertificateChecks = [.. Enum.GetValues<SmtpCertificateCheck>().Select(c => new Option<SmtpCertificateCheck>(c, l[UserMessageText.CertificateKey(c)]))];
         Authentications = [.. Enum.GetValues<SmtpAuthentication>().Select(a => new Option<SmtpAuthentication>(a, l[UserMessageText.AuthKey(a)]))];
 
-        var current = services.Settings.Current.UserMessages;
-        FromAddress = current.FromAddress ?? string.Empty;
-        FromName = current.FromName ?? string.Empty;
-        ReplyTo = current.ReplyTo ?? string.Empty;
-        Cc = current.Cc ?? string.Empty;
-        TestAddress = current.TestAddress ?? string.Empty;
-        Language = Languages.First(o => o.Value == current.DefaultLanguage);
-        MessagesPerMinute = current.MessagesPerMinute;
-        RecipientsPerDay = current.RecipientsPerDay;
-        ConfirmationThreshold = current.ConfirmationThreshold;
-        AllowedDomainsText = string.Join(Environment.NewLine, current.AllowedLinkDomains);
-        Transport = TransportChoices.First(o => o.Value == current.Transport);
-        OutlookAccount = current.OutlookAccount ?? string.Empty;
-        OutlookOnBehalfOfSender = current.OutlookOnBehalfOfSender;
-        if (OutlookAccount.Length > 0)
-        {
-            OutlookAccounts.Add(OutlookAccount);
-        }
-
-        var smtp = current.Smtp;
-        SmtpHost = smtp.Host ?? string.Empty;
-        SmtpPort = smtp.Port;
-        Tls = TlsModes.First(o => o.Value == smtp.Tls);
-        InsecureTlsConfirmed = smtp.InsecureTlsConfirmed;
-        Certificate = CertificateChecks.First(o => o.Value == smtp.Certificate);
-        PinnedSha256 = smtp.PinnedSha256 ?? string.Empty;
-        Authentication = Authentications.First(o => o.Value == smtp.Authentication);
-        SmtpUserName = smtp.UserName ?? string.Empty;
-        LocalDomain = smtp.LocalDomain ?? string.Empty;
-        Salutations = new SalutationSettingsViewModel(l, current.Salutations ?? new());
+        TimeZones = [.. TimeZoneChoices.Create()];
+        var settings = source ?? services.Settings.Current;
+        Salutations = new SalutationSettingsViewModel(l, settings.UserMessages.Salutations ?? new());
         Salutations.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SalutationSettingsViewModel.Error))
@@ -83,7 +59,72 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
                 OnPropertyChanged(nameof(Error));
             }
         };
+        Load(settings);
     }
+
+    /// <summary>
+    /// Sets the fields of the tab from <paramref name="source"/> in place (design note docs/dev/v5-settings.md D10): a reset or an
+    /// import of the settings window reloads the tab without replacing it, so its status, the SMTP password box and a test that
+    /// runs keep their holders. What a test showed and the accounts read from Outlook stay.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(
+        nameof(FromAddress), nameof(FromName), nameof(ReplyTo), nameof(Cc), nameof(TestAddress), nameof(Language), nameof(AllowedDomainsText),
+        nameof(Transport), nameof(OutlookAccount), nameof(TimeZone), nameof(SmtpHost), nameof(Tls), nameof(Certificate), nameof(PinnedSha256),
+        nameof(Authentication), nameof(SmtpUserName), nameof(LocalDomain))]
+    public void Load(AppSettings source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var current = source.UserMessages;
+        FromAddress = current.FromAddress ?? string.Empty;
+        FromName = current.FromName ?? string.Empty;
+        ReplyTo = current.ReplyTo ?? string.Empty;
+        Cc = current.Cc ?? string.Empty;
+        TestAddress = current.TestAddress ?? string.Empty;
+        Language = Languages.FirstOrDefault(o => o.Value == current.DefaultLanguage) ?? Languages[0];
+        MessagesPerMinute = current.MessagesPerMinute;
+        RecipientsPerDay = current.RecipientsPerDay;
+        ConfirmationThreshold = current.ConfirmationThreshold;
+        AllowedDomainsText = string.Join(Environment.NewLine, current.AllowedLinkDomains);
+        Transport = TransportChoices.FirstOrDefault(o => o.Value == current.Transport) ?? TransportChoices[0];
+        OutlookAccount = current.OutlookAccount ?? string.Empty;
+        OutlookOnBehalfOfSender = current.OutlookOnBehalfOfSender;
+        if (OutlookAccount.Length > 0 && !OutlookAccounts.Contains(OutlookAccount, StringComparer.OrdinalIgnoreCase))
+        {
+            OutlookAccounts.Add(OutlookAccount);
+        }
+
+        RenderedPreview = current.RenderedPreview;
+        TimeZone = TimeZoneChoices.Select(TimeZones, current.TimeZone);
+
+        var smtp = current.Smtp;
+        SmtpHost = smtp.Host ?? string.Empty;
+        SmtpPort = smtp.Port;
+        Tls = TlsModes.FirstOrDefault(o => o.Value == smtp.Tls) ?? TlsModes[0];
+        InsecureTlsConfirmed = smtp.InsecureTlsConfirmed;
+        Certificate = CertificateChecks.FirstOrDefault(o => o.Value == smtp.Certificate) ?? CertificateChecks[0];
+        PinnedSha256 = smtp.PinnedSha256 ?? string.Empty;
+        Authentication = Authentications.FirstOrDefault(o => o.Value == smtp.Authentication) ?? Authentications[0];
+        SmtpUserName = smtp.UserName ?? string.Empty;
+        LocalDomain = smtp.LocalDomain ?? string.Empty;
+        Salutations.Load(current.Salutations ?? new());
+    }
+
+    /// <summary>
+    /// <em>Formatted preview</em> (N11): HTML messages shown as they will look in the embedded browser; off shows the HTML
+    /// source only.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool RenderedPreview { get; set; }
+
+    /// <summary>
+    /// The zones of <em>Time zone of dates</em> by display name, the value an IANA id (D17); a stored id the list lacks is
+    /// its own entry.
+    /// </summary>
+    public System.Collections.ObjectModel.ObservableCollection<Option<string>> TimeZones { get; }
+
+    /// <summary>The time zone of the dates in messages and in Correspondence (N11), stored as its IANA id.</summary>
+    [ObservableProperty]
+    public partial Option<string> TimeZone { get; set; }
 
     /// <summary>
     /// The status of the tab: the connection test, the test message and the read of the Outlook accounts, and how they
@@ -287,6 +328,8 @@ public sealed partial class UserMessageSettingsViewModel : ObservableObject, IHa
         target.Transport = Transport.Value;
         target.OutlookAccount = Clean(OutlookAccount);
         target.OutlookOnBehalfOfSender = OutlookOnBehalfOfSender;
+        target.RenderedPreview = RenderedPreview;
+        target.TimeZone = TimeZone.Value;
         target.Smtp = Connection();
         Salutations.Apply(target);
         target.Normalize();

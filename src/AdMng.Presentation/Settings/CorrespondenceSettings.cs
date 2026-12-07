@@ -109,6 +109,16 @@ public sealed class CorrespondenceSettings
 
     public MailboxOwnerSettings Mailboxes { get; set; } = new();
 
+    /// <summary>
+    /// A file name pattern without a folder (<c>*kontakty*.csv</c>): no path separator, no drive, no "..", only file name
+    /// characters besides <c>*</c> and <c>?</c>. "Load CSV from Downloads" uses the default for any other pattern.
+    /// </summary>
+    public static bool IsValidDownloadsPattern(string? pattern) =>
+        !string.IsNullOrWhiteSpace(pattern)
+        && !pattern.Contains("..", StringComparison.Ordinal)
+        && pattern.IndexOfAny(['/', '\\', ':']) < 0
+        && pattern.IndexOfAny([.. Path.GetInvalidFileNameChars().Where(c => c is not '*' and not '?')]) < 0;
+
     /// <summary>Repairs values of a hand-edited or older settings file.</summary>
     public void Normalize()
     {

@@ -523,9 +523,13 @@ internal static partial class SmokeTest
         settings.SettingsTabs.SelectedItem = settings.MessagesTab;
 
         // U5: the transport "Przez Outlooka" shows its account box and "w imieniu" (not saved: the window is never applied).
+        // Put back once drawn: a window with unsaved settings asks before it closes (docs/dev/v5-settings.md D10).
         if (settingsViewModel.Messages is { } messageSettings)
         {
+            var transport = messageSettings.Transport;
             messageSettings.Transport = messageSettings.TransportChoices.First(c => c.Value == UserMessageTransportChoice.Outlook);
+            settings.UpdateLayout();
+            messageSettings.Transport = transport;
         }
 
         settings.UpdateLayout();

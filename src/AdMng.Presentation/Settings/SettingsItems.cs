@@ -1,0 +1,123 @@
+using AdMng.Presentation.Localization;
+using AdMng.Presentation.Settings.Catalog;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AdMng.Presentation.Settings;
+
+/// <summary>
+/// An item of the category list of the settings window (design note docs/dev/v5-settings.md D2, D11): the area icon, the
+/// name, and the two marks that are never colour alone - a dot while the category has unsaved changes and the error glyph
+/// while it holds a value that is not valid; the automation name says both.
+/// </summary>
+public sealed partial class SettingsCategoryItem : ObservableObject
+{
+    private readonly ILocalizer _localizer;
+
+    internal SettingsCategoryItem(SettingCategory category, ILocalizer localizer, bool startsGroup)
+    {
+        Category = category;
+        _localizer = localizer;
+        StartsGroup = startsGroup;
+        Title = localizer[category.TitleKey];
+        Description = localizer[category.DescriptionKey];
+    }
+
+    public SettingCategory Category { get; }
+
+    /// <summary>The id the window selects by (<c>SelectedValuePath="Id"</c>).</summary>
+    public string Id => Category.Id;
+
+    public string Title { get; }
+
+    public string Description { get; }
+
+    /// <summary>The area icon: <c>Icon.{IconName}</c>.</summary>
+    public string IconName => Category.IconName;
+
+    /// <summary>The first category of its group after another group: a line above it (D3).</summary>
+    public bool StartsGroup { get; }
+
+    /// <summary>Values of the category that differ from what was saved.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(AutomationName))]
+    public partial int UnsavedCount { get; internal set; }
+
+    public bool HasUnsavedChanges => UnsavedCount > 0;
+
+    /// <summary>The category holds a value that is not valid (Save is disabled until it is corrected).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutomationName))]
+    public partial bool HasError { get; internal set; }
+
+    /// <summary><em>Lists and export, unsaved changes: 2, has a value that is not valid</em>.</summary>
+    public string AutomationName
+    {
+        get
+        {
+            var name = UnsavedCount > 0 ? _localizer.Format(L.Settings.Unsaved.CategoryName, Title, UnsavedCount) : Title;
+            return HasError ? _localizer.Format(L.Settings.Unsaved.CategoryInvalid, name) : name;
+        }
+    }
+
+    public override string ToString() => Id;
+}
+
+/// <summary>
+/// The state of one card of the settings window (D6, D9): <em>Custom</em> on a preference that differs from its default,
+/// an unsaved change, and the card's <em>Restore the default</em> with its name and tool tip.
+/// </summary>
+public sealed partial class SettingsCardItem : ObservableObject
+{
+    private readonly ILocalizer _localizer;
+    private readonly string _title;
+
+    internal SettingsCardItem(SettingDescriptor descriptor, ILocalizer localizer, IRelayCommand<string?> restore)
+    {
+        Descriptor = descriptor;
+        _localizer = localizer;
+        _title = localizer[descriptor.TitleKey];
+        RestoreCommand = restore;
+        var value = descriptor.DisplayValue(localizer, SettingsCatalog.Defaults);
+        DefaultText = value is null ? null : localizer.Format(L.Settings.Marks.DefaultValue, value);
+        RestoreToolTip = value is null ? localizer[L.Settings.Marks.Restore] : localizer.Format(L.Settings.Marks.RestoreValue, value);
+    }
+
+    public SettingDescriptor Descriptor { get; }
+
+    public string Id => Descriptor.Id;
+
+    /// <summary>A preference that differs from its default: the <em>Custom</em> pill (never on configuration, D6).</summary>
+    [ObservableProperty]
+    public partial bool IsCustom { get; private set; }
+
+    /// <summary>Changed in this window and not saved yet.</summary>
+    [ObservableProperty]
+    public partial bool HasUnsavedChange { get; private set; }
+
+    /// <summary>The card's restore button is shown: a preference or a configuration value that differs from its default.</summary>
+    [ObservableProperty]
+    public partial bool CanRestore { get; private set; }
+
+    /// <summary><em>Default: 90</em> - the tool tip of the pill; null when the default has no short text.</summary>
+    public string? DefaultText { get; }
+
+    /// <summary><em>Restore the default (90)</em> - the tool tip of the restore button.</summary>
+    public string RestoreToolTip { get; }
+
+    /// <summary><em>Restore the default: Inactive after (days)</em> - the restore button's name for a screen reader.</summary>
+    public string RestoreName => _localizer.Format(L.Settings.Marks.RestoreName, _title);
+
+    /// <summary>The window's restore command with this card's id.</summary>
+    public IRelayCommand<string?> RestoreCommand { get; }
+
+    internal void Update(AppSettings draft, AppSettings original)
+    {
+        var differsFromDefault = !Descriptor.IsDefault(draft);
+        IsCustom = Descriptor.Kind == SettingKind.Preference && differsFromDefault;
+        HasUnsavedChange = !Descriptor.HasSameValue(draft, original);
+        CanRestore = Descriptor.CanRestoreOnCard && differsFromDefault;
+    }
+
+    public override string ToString() => Id;
+}

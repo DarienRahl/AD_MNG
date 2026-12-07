@@ -15,13 +15,30 @@ public sealed partial class PkiSettingsViewModel : ObservableObject
 {
     private readonly DialogServices _services;
 
-    public PkiSettingsViewModel(DialogServices services)
+    /// <param name="services">The window's services.</param>
+    /// <param name="source">The settings the section shows (the settings window's draft); null: the stored settings.</param>
+    public PkiSettingsViewModel(DialogServices services, AppSettings? source = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
-        var current = services.Settings.Current.Pki;
+        Load(source ?? services.Settings.Current);
+    }
+
+    /// <summary>Sets the fields from <paramref name="source"/> in place (a reset or an import of the settings window).</summary>
+    public void Load(AppSettings source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var current = source.Pki;
+        ShowInTree = current.ShowInTree;
         CertificateExpiryWarningDays = current.CertificateExpiryWarningDays;
         CaCertificateExpiryWarningDays = current.CaCertificateExpiryWarningDays;
     }
+
+    /// <summary>
+    /// <em>Public Key Services in the tree</em> (N12): the same value as the View menu's toggle, which stays the quick way
+    /// (design note docs/dev/v5-settings.md D12).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShowInTree { get; set; }
 
     /// <summary>End-entity certificates (DC LDAPS, key recovery agents, published certificates), in days.</summary>
     [ObservableProperty]
@@ -45,6 +62,7 @@ public sealed partial class PkiSettingsViewModel : ObservableObject
     public void Apply(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        settings.Pki.ShowInTree = ShowInTree;
         settings.Pki.CertificateExpiryWarningDays = CertificateExpiryWarningDays;
         settings.Pki.CaCertificateExpiryWarningDays = CaCertificateExpiryWarningDays;
         settings.Pki.Normalize();

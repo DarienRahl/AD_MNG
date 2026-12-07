@@ -9,6 +9,7 @@ using AdMng.App.Views;
 using AdMng.Core.Messaging;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
 using AdMng.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,13 +57,15 @@ public sealed class SettingsStatusUiTests
         Assert.False(line.HasAction);
         Assert.False(line.CanClose);
 
-        // The view tells the view model which tab is shown: the "E-mail messages" tab is the page in front while it is.
-        Assert.Equal(SettingsViewModel.MessagesTab, window.SettingsTabs.Items.IndexOf(window.MessagesTab));
-        Assert.Equal(0, settings.SelectedTabIndex);
+        // The view tells the view model which category is shown, by id (docs/dev/v5-settings.md D2): "E-mail messages" is the
+        // page in front while it is.
+        Assert.Equal(SettingsViewModel.MessagesCategory, window.MessagesTab.Tag);
+        Assert.Equal(SettingsViewModel.GeneralCategory, settings.SelectedCategoryId);
+        Assert.Same(window.GeneralTab, window.SettingsTabs.SelectedItem);
         Assert.Null(settings.Status.Front);
         window.SettingsTabs.SelectedItem = window.MessagesTab;
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
-        Assert.Equal(SettingsViewModel.MessagesTab, settings.SelectedTabIndex);
+        Assert.Equal(SettingsViewModel.MessagesCategory, settings.SelectedCategoryId);
         Assert.Same(messages.Status, settings.Status.Front);
         Assert.Equal(PageStatusKind.Idle, line.Kind);
 
@@ -288,8 +291,13 @@ public sealed class SettingsStatusUiTests
     private static async Task<(UiTestContext Context, FakeUserMessageTransport Transport)> CreateAsync()
     {
         var transport = new FakeUserMessageTransport();
+
+        // The windows are left with unsaved settings: their close question (docs/dev/v5-settings.md D10) is answered, never shown.
         var context = await UiTestContext.CreateAsync(configure: services =>
-            services.Replace(ServiceDescriptor.Singleton<IDirectSmtpTransportFactory>(transport)));
+        {
+            services.Replace(ServiceDescriptor.Singleton<IDirectSmtpTransportFactory>(transport));
+            services.Replace(ServiceDescriptor.Singleton<IDialogService>(new ScriptedDialogService { ConfirmAnswer = true }));
+        });
         await context.Services.GetRequiredService<ISettingsStore>().UpdateAsync(s =>
         {
             s.UserMessages.Smtp.Host = "smtp.contoso.test";

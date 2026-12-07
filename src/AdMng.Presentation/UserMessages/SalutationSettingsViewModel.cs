@@ -100,6 +100,38 @@ public sealed partial class SalutationSettingsViewModel : ObservableObject
         RefreshCheck();
     }
 
+    /// <summary>
+    /// Sets the fields from <paramref name="current"/> in place (a reset or an import of the settings window, design note
+    /// docs/dev/v5-settings.md D10): the lists keep their instances, the check box keeps what was typed into it.
+    /// </summary>
+    public void Load(SalutationSettings current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        TitleAttribute = current.TitleAttribute ?? string.Empty;
+        TitleFromDisplayName = current.TitleFromDisplayName;
+        GenderAttribute = current.GenderAttribute ?? string.Empty;
+        MasculineValuesText = string.Join(", ", current.MasculineValues ?? []);
+        FeminineValuesText = string.Join(", ", current.FeminineValues ?? []);
+        NeutralPolish = current.NeutralPolish ?? SalutationData.DefaultNeutralPolish;
+        NeutralEnglish = current.NeutralEnglish ?? SalutationData.DefaultNeutralEnglish;
+        UnknownGender = UnknownGenderModes.FirstOrDefault(m => m.Value == current.UnknownGender) ?? UnknownGenderModes[0];
+        SelectedGivenName = null;
+        SelectedTitle = null;
+        GivenNames.Clear();
+        foreach (var name in current.GivenNames ?? [])
+        {
+            GivenNames.Add(new GivenNameRowViewModel { Name = name.Name, Gender = name.Gender });
+        }
+
+        Titles.Clear();
+        foreach (var rule in current.EffectiveTitles)
+        {
+            Titles.Add(TitleRowViewModel.From(rule));
+        }
+
+        RefreshCheck();
+    }
+
     public IReadOnlyList<Option<UnknownGenderMode>> UnknownGenderModes { get; }
 
     /// <summary>The genders of the given-name list (masculine, feminine).</summary>

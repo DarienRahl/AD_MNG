@@ -94,11 +94,16 @@
                   DockPanel.Dock="Top"
                   Status="{Binding Status.Current, Mode=OneWay}" />
 
-    <!-- The view model learns which tab is shown: the status of that tab is in front. -->
+    <!--
+      The view model learns which tab is shown, by the id of its category (docs/dev/v5-settings.md D2), never by index: the
+      status of that category is in front. Until the window of the settings renewal (unit 2), "General" stands for the
+      categories it still holds.
+    -->
     <TabControl x:Name="SettingsTabs"
                 Margin="8,8,8,0"
-                SelectedIndex="{Binding SelectedTabIndex}">
-      <TabItem x:Name="GeneralTab" Header="{l:Tr UserMessages.GeneralTab}">
+                SelectedValue="{Binding SelectedCategoryId}"
+                SelectedValuePath="Tag">
+      <TabItem x:Name="GeneralTab" Header="{l:Tr UserMessages.GeneralTab}" Tag="general">
         <!--
           Scrolls like the other tabs: with the appearance choices of V1 the tab is taller than a small screen. The
           three tabs scroll from 564 px (600 less the 36 px of the status line above them), so the window is as high
@@ -335,6 +340,7 @@
         <TabItem x:Name="MessagesTab"
                  DataContext="{Binding Messages, Mode=OneWay}"
                  Header="{l:Tr UserMessages.SettingsTab}"
+                 Tag="messages"
                  Visibility="{Binding Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
           <ScrollViewer MaxHeight="564" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,0,24,16">
@@ -928,7 +934,8 @@
         <!-- Computers (K1): WinRM, restart defaults, expected containers, own end-of-support dates. -->
         <TabItem x:Name="ComputersTab"
                  DataContext="{Binding Computers, Mode=OneWay}"
-                 Header="{l:Tr Computers.Settings.Tab}">
+                 Header="{l:Tr Computers.Settings.Tab}"
+                 Tag="computers">
           <ScrollViewer MaxHeight="564" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,0,24,16">
               <TextBlock Style="{StaticResource SettingsSection}" Text="{l:Tr Computers.Settings.RemoteHeader}" />

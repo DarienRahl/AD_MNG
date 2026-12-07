@@ -3,6 +3,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Services;
+using AdMng.Presentation.Settings.Catalog;
 using AdMng.Presentation.Watchdog;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,24 +11,33 @@ using CommunityToolkit.Mvvm.Input;
 namespace AdMng.Presentation.Settings;
 
 /// <summary>
-/// Settings dialog: language, theme, LDAP page size, batch parallelism, confirmation threshold, inactive days,
-/// live updates, the view options, the Watchdog certificate pin, the messages to users (tab "Wiadomości e-mail", U1) (shown in groups of four hex digits, "Usuń
-/// przypięcie" – stage B design 18 item 1). Save applies immediately (language without restart, theme); a removed pin
-/// counts from the next connection to the Watchdog service.
+/// The settings window (design note docs/dev/v5-settings.md): eleven categories of cards, a search, a mark on what differs
+/// from the default, restoring defaults that never wipes the configuration, and a draft - every change waits for Save,
+/// Cancel drops it, and closing with unsaved changes asks. Save writes only the values that changed (D10), applies the
+/// language and the theme, and closes; a removed Watchdog pin counts from the next connection to the service.
 /// </summary>
 /// <remarks>
-/// <para>The settings are shared by every connection window. "Advanced Features" is only stored: the shell of every window reacts
-/// to the settings change and reloads its tree and container tabs.</para>
-/// <para>The window has one status line (<see cref="Status"/>; track V, stage V2b, design note
-/// docs/dev/v-interface-renewal.md "V2b-2 as built"). The window itself has nothing to say - Save closes it - so the
-/// line shows what the tab in front says: the "E-mail messages" tab has the connection test, the test message and the
-/// read of the Outlook accounts as its operations (<see cref="SelectedTabIndex"/>). Why Save is not possible
-/// (<see cref="Error"/>) is computed from the fields for as long as they are shown: a note, not a status.</para>
+/// <para>The settings are shared by every connection window. "Advanced Features" is only stored: the shell of every window
+/// reacts to the settings change and reloads its tree and container tabs.</para>
+/// <para>The window has one status line (<see cref="Status"/>; track V, stage V2b, design note docs/dev/v-interface-renewal.md
+/// "V2b-2 as built"). The window itself has nothing to say - Save closes it - so the line shows what the category in front
+/// says: <em>E-mail messages</em> has the connection test, the test message and the read of the Outlook accounts as its
+/// operations (<see cref="SelectedCategoryId"/>). Why Save is not possible (<see cref="Error"/>) is computed from the
+/// fields for as long as they are shown: a note, not a status.</para>
+/// <para>The sections (<see cref="Messages"/>, <see cref="Computers"/>, <see cref="Pki"/>) are created once from the draft and
+/// reloaded in place by a reset (their <c>Load</c>), so their status, the SMTP password box and a running test keep their
+/// holders.</para>
 /// </remarks>
 public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageStatus, IHasPageStatusParts
 {
-    /// <summary>Index of the "Wiadomości e-mail" tab (<see cref="SelectedTabIndex"/>).</summary>
-    public const int MessagesTab = 1;
+    /// <summary>The id of <em>General</em>, where the window opens.</summary>
+    public const string GeneralCategory = SettingsCatalog.GeneralCategory;
+
+    /// <summary>The id of <em>E-mail messages</em> (<see cref="SelectedCategoryId"/>): its status is in front while it is shown.</summary>
+    public const string MessagesCategory = SettingsCatalog.MessagesCategory;
+
+    /// <summary>The page of the search results (<see cref="ShownPageId"/> while the search box has text).</summary>
+    public const string SearchPage = "search";
 
     public const int MinPageSize = 50;
     public const int MaxPageSize = 5000;
@@ -45,40 +55,23 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     {
         _theme = theme ?? throw new ArgumentNullException(nameof(theme));
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
+
+        // The draft starts as a copy of the stored settings: the sections read it, never the store (D10).
+        _base = SettingsDraft.Clone(services.Settings.Current);
+        _original = _base;
         if (userMessages is not null)
         {
-            Messages = new UserMessages.UserMessageSettingsViewModel(services, userMessages);
-            Messages.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(UserMessages.UserMessageSettingsViewModel.Error))
-                {
-                    OnPropertyChanged(nameof(Error));
-                    SaveCommand.NotifyCanExecuteChanged();
-                }
-            };
+            Messages = new UserMessages.UserMessageSettingsViewModel(services, userMessages, _base);
+            Messages.PropertyChanged += OnSectionChanged;
         }
 
-        // Computers (K1): the "Komputery" tab.
-        Computers = new AdMng.Presentation.Computers.ComputerSettingsViewModel(services);
-        Computers.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(AdMng.Presentation.Computers.ComputerSettingsViewModel.Error))
-            {
-                OnPropertyChanged(nameof(Error));
-                SaveCommand.NotifyCanExecuteChanged();
-            }
-        };
+        // Computers (K1): the "Komputery" category.
+        Computers = new AdMng.Presentation.Computers.ComputerSettingsViewModel(services, _base);
+        Computers.PropertyChanged += OnSectionChanged;
 
-        // Certificates (P1): the "Certyfikaty" section of the "Ogólne" tab.
-        Pki = new AdMng.Presentation.Pki.PkiSettingsViewModel(services);
-        Pki.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(AdMng.Presentation.Pki.PkiSettingsViewModel.Error))
-            {
-                OnPropertyChanged(nameof(Error));
-                SaveCommand.NotifyCanExecuteChanged();
-            }
-        };
+        // Certificates (P1): the "Certyfikaty" section of "Group Policy and certificates".
+        Pki = new AdMng.Presentation.Pki.PkiSettingsViewModel(services, _base);
+        Pki.PropertyChanged += OnSectionChanged;
 
         Languages =
         [
@@ -86,42 +79,43 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
             new("pl", Localizer[L.Settings.LanguagePolish]),
             new("en", Localizer[L.Settings.LanguageEnglish]),
         ];
-        Themes = [.. Enum.GetValues<ThemePreference>().Select(t => new Option<ThemePreference>(t, Localizer[DisplayNames.ThemeKey(t)]))];
-        var current = services.Settings.Current;
-        Language = Languages.FirstOrDefault(l => l.Value == current.Language) ?? Languages[0];
-        Theme = Themes.First(t => t.Value == current.Theme);
-        IconStyles = [.. Enum.GetValues<IconStylePreference>().Select(i => new Option<IconStylePreference>(i, Localizer[DisplayNames.IconStyleKey(i)]))];
-        IconStyle = IconStyles.FirstOrDefault(i => i.Value == current.IconStyle) ?? IconStyles[0];
-        WindowBackgrounds = [.. Enum.GetValues<WindowBackgroundPreference>().Select(b => new Option<WindowBackgroundPreference>(b, Localizer[DisplayNames.WindowBackgroundKey(b)]))];
-        WindowBackground = WindowBackgrounds.FirstOrDefault(b => b.Value == current.WindowBackground) ?? WindowBackgrounds[0];
-        MotionChoices = [.. Enum.GetValues<MotionPreference>().Select(m => new Option<MotionPreference>(m, Localizer[DisplayNames.MotionKey(m)]))];
-        Motion = MotionChoices.FirstOrDefault(m => m.Value == current.Motion) ?? MotionChoices[0];
-        PageSize = current.PageSize;
-        BatchMaxParallelism = current.BatchMaxParallelism;
-        ConfirmationThreshold = current.ConfirmationThreshold;
-        InactiveDays = current.InactiveDays;
-        LiveUpdates = current.LiveUpdates;
-        ShowDetailsPane = current.ShowDetailsPane;
-        ShowAdvancedFeatures = current.ShowAdvancedFeatures;
-        PinnedCertificate = current.Watchdog.PinnedCertificateSha256;
+        Themes = Options<ThemePreference>(DisplayNames.ThemeKey);
+        IconStyles = Options<IconStylePreference>(DisplayNames.IconStyleKey);
+        WindowBackgrounds = Options<WindowBackgroundPreference>(DisplayNames.WindowBackgroundKey);
+        MotionChoices = Options<MotionPreference>(DisplayNames.MotionKey);
+        StartupChoices = Options<StartupChoice>(DisplayNames.StartupKey);
+        NotificationDurations = Options<NotificationDurationChoice>(DisplayNames.NotificationDurationKey);
+        var listSeparator = services.Regional.Culture.TextInfo.ListSeparator;
+        CsvSeparators = [.. Enum.GetValues<CsvSeparatorChoice>().Select(c => new Option<CsvSeparatorChoice>(c, Localizer.Format(DisplayNames.CsvSeparatorKey(c), listSeparator)))];
+        CsvEncodings = Options<CsvEncodingChoice>(DisplayNames.CsvEncodingKey);
+        MailSeparators = Options<MailSeparatorChoice>(DisplayNames.MailSeparatorKey);
+        StartLocations = [.. StartLocationOptions(_base)];
+
+        var visible = SettingsCatalog.Categories.Where(IsShown).ToList();
+        Categories = [.. visible.Select((c, i) => new SettingsCategoryItem(c, Localizer, i > 0 && visible[i - 1].Group != c.Group))];
+        Cards = SettingsCatalog.Descriptors.Where(d => IsShown(SettingsCatalog.Category(d.CategoryId)!))
+            .ToDictionary(d => d.Id, d => new SettingsCardItem(d, Localizer, RestoreDefaultCommand), StringComparer.Ordinal);
+        SelectedCategoryId = GeneralCategory;
+
+        LoadOwnFields(_base);
+
+        // What the window shows of the stored settings, as its fields hand it back: unedited values are never a change, even
+        // where a section writes a value in its own form (the order of rules, a normalized list).
+        _original = Collect();
+        _ready = true;
+        Recount();
     }
 
     public override string WindowTitle => Localizer[L.Settings.TitleShared];
 
     /// <summary>
-    /// The status of the window - what its one status line shows: what the tab in front says (the tests of the "E-mail
-    /// messages" tab); the window has no operation of its own.
+    /// The status of the window - what its one status line shows: what the category in front says (the tests of "E-mail
+    /// messages"); the window has no operation of its own.
     /// </summary>
     public PageStatusHolder Status { get; }
 
-    /// <summary>The holder of the "E-mail messages" tab, shown or not: a test message that is on its way is asked about when the window is closed.</summary>
+    /// <summary>The holder of "E-mail messages", shown or not: a test message that is on its way is asked about when the window is closed.</summary>
     public IEnumerable<PageStatusHolder> StatusParts => Messages is null ? [] : [Messages.Status];
-
-    /// <summary>The tab shown (the view keeps it current): its status is in front of the window's.</summary>
-    [ObservableProperty]
-    public partial int SelectedTabIndex { get; set; }
-
-    partial void OnSelectedTabIndexChanged(int value) => Status.Front = value == MessagesTab ? Messages?.Status : null;
 
     /// <summary>The window closed: a test that still runs ends without a message.</summary>
     protected override void Dispose(bool disposing)
@@ -138,10 +132,28 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     /// <summary>Application-wide; never acts in the directory session, so it does not end with it.</summary>
     protected override bool UsesSession => false;
 
+    // ---- 1. General --------------------------------------------------------------------------------------------------
+
     public IReadOnlyList<Option<string>> Languages { get; }
 
     [ObservableProperty]
     public partial Option<string> Language { get; set; }
+
+    /// <summary><em>When the program starts</em> (N1): the Connect window, or connect at once with the last connection.</summary>
+    public IReadOnlyList<Option<StartupChoice>> StartupChoices { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectsAtStart))]
+    public partial Option<StartupChoice> Startup { get; set; }
+
+    /// <summary><em>Connect at once</em> is chosen: the note about Shift and the first window is shown (D16).</summary>
+    public bool ConnectsAtStart => Startup?.Value == StartupChoice.ConnectWithLastProfile;
+
+    /// <summary><em>Notifications</em> (N2): how long the notices in the corner of a window stay.</summary>
+    public IReadOnlyList<Option<NotificationDurationChoice>> NotificationDurations { get; }
+
+    [ObservableProperty]
+    public partial Option<NotificationDurationChoice> NotificationDuration { get; set; }
 
     public IReadOnlyList<Option<ThemePreference>> Themes { get; }
 
@@ -172,34 +184,153 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     [ObservableProperty]
     public partial Option<MotionPreference> Motion { get; set; }
 
+    // ---- 2. Connections ----------------------------------------------------------------------------------------------
+
+    /// <summary>The saved connections (counted only: they are added, changed and deleted in the Connect window).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Error))]
+    public partial int SavedConnectionsCount { get; private set; }
+
+    /// <summary>
+    /// <em>Open after connecting</em> (N7): the domain, the last container of that domain, then one entry per pinned
+    /// container (and the stored one, when it is no longer pinned).
+    /// </summary>
+    public System.Collections.ObjectModel.ObservableCollection<Option<StartLocationValue>> StartLocations { get; }
+
+    [ObservableProperty]
+    public partial Option<StartLocationValue> StartLocation { get; set; }
+
+    /// <summary><em>Time limit of one request</em> (N3), seconds.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int RequestTimeoutSeconds { get; set; }
+
+    /// <summary><em>Time limit of connecting</em> (N4), seconds.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int ConnectTimeoutSeconds { get; set; }
+
+    // ---- 3. Lists and export -----------------------------------------------------------------------------------------
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial int PageSize { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Error))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    public partial int BatchMaxParallelism { get; set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Error))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    public partial int ConfirmationThreshold { get; set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Error))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial int InactiveDays { get; set; }
 
+    /// <summary><em>Expiring within (days)</em> (N5).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int ExpiringDays { get; set; }
+
     [ObservableProperty]
     public partial bool LiveUpdates { get; set; }
+
+    /// <summary><em>Quick filter row</em> (N6).</summary>
+    [ObservableProperty]
+    public partial bool ShowFilterChips { get; set; }
 
     [ObservableProperty]
     public partial bool ShowDetailsPane { get; set; }
 
     [ObservableProperty]
     public partial bool ShowAdvancedFeatures { get; set; }
+
+    /// <summary><em>Restore default columns</em> was chosen (N13): Save forgets every list's own columns.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ColumnLayoutsCount))]
+    [NotifyCanExecuteChangedFor(nameof(ClearColumnLayoutsCommand))]
+    public partial bool IsColumnLayoutsCleared { get; private set; }
+
+    /// <summary>The lists with columns of their own (0 once <see cref="IsColumnLayoutsCleared"/>).</summary>
+    public int ColumnLayoutsCount => IsColumnLayoutsCleared ? 0 : _base.ColumnLayouts.Count;
+
+    /// <summary><em>Clear</em> of the recent locations was chosen (N13): Save forgets them.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RecentContainersCount))]
+    [NotifyCanExecuteChangedFor(nameof(ClearRecentContainersCommand))]
+    public partial bool IsRecentContainersCleared { get; private set; }
+
+    /// <summary>The containers opened recently (0 once <see cref="IsRecentContainersCleared"/>).</summary>
+    public int RecentContainersCount => IsRecentContainersCleared ? 0 : _base.RecentContainers.Count;
+
+    /// <summary><em>CSV separator</em> (N8).</summary>
+    public IReadOnlyList<Option<CsvSeparatorChoice>> CsvSeparators { get; }
+
+    [ObservableProperty]
+    public partial Option<CsvSeparatorChoice> CsvSeparator { get; set; }
+
+    /// <summary><em>CSV encoding</em> (N9).</summary>
+    public IReadOnlyList<Option<CsvEncodingChoice>> CsvEncodings { get; }
+
+    [ObservableProperty]
+    public partial Option<CsvEncodingChoice> CsvEncoding { get; set; }
+
+    /// <summary><em>E-mail address separator</em> (N10).</summary>
+    public IReadOnlyList<Option<MailSeparatorChoice>> MailSeparators { get; }
+
+    [ObservableProperty]
+    public partial Option<MailSeparatorChoice> MailSeparator { get; set; }
+
+    // ---- 4. Changes --------------------------------------------------------------------------------------------------
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int BatchMaxParallelism { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int ConfirmationThreshold { get; set; }
+
+    // ---- 5. E-mail messages, 8. Computers: the sections --------------------------------------------------------------
+
+    /// <summary>"E-mail messages" (README U1), or null when the host registered no messages to users (the category is hidden).</summary>
+    public UserMessages.UserMessageSettingsViewModel? Messages { get; }
+
+    /// <summary>"Computers" (K1): WinRM, restart defaults, placement rules, catalogue overrides.</summary>
+    public AdMng.Presentation.Computers.ComputerSettingsViewModel Computers { get; }
+
+    // ---- 6. Correspondence (Outlook) ---------------------------------------------------------------------------------
+
+    /// <summary><em>Ask for confirmation above (messages)</em> of Correspondence (N11).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int CorrespondenceConfirmationThreshold { get; set; }
+
+    /// <summary><em>Keep the "already sent" journal (days)</em> (N11).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial int JournalRetentionDays { get; set; }
+
+    /// <summary><em>File from Downloads</em> (N11): the pattern of "Load CSV from Downloads".</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string DownloadsPattern { get; set; }
+
+    // ---- 9. Group Policy and certificates ----------------------------------------------------------------------------
+
+    /// <summary><em>Group Policy in the tree</em> (N12; also the View menu's toggle).</summary>
+    [ObservableProperty]
+    public partial bool GroupPolicyShowInTree { get; set; }
+
+    /// <summary><em>Back up before deleting</em> (N12; also the delete dialog's box).</summary>
+    [ObservableProperty]
+    public partial bool BackupBeforeDelete { get; set; }
+
+    /// <summary><em>Backup comment</em> (N11): proposed for each new backup, {0} the date; empty: none.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial string BackupCommentTemplate { get; set; }
+
+    /// <summary>The "Certyfikaty" section (P1): the tree toggle and the expiry thresholds of the PKI health rows.</summary>
+    public AdMng.Presentation.Pki.PkiSettingsViewModel Pki { get; }
+
+    // ---- 10. Watchdog ------------------------------------------------------------------------------------------------
+
+    /// <summary>The address of the Watchdog service (read-only here: changed in the Watchdog tab), or null.</summary>
+    [ObservableProperty]
+    public partial string? WatchdogServiceUrl { get; private set; }
 
     /// <summary>The pinned SHA-256 of the Watchdog service certificate (until Save removes it), or null.</summary>
     [ObservableProperty]
@@ -218,24 +349,14 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     [ObservableProperty]
     public partial bool IsPinRemoved { get; private set; }
 
-    /// <summary>The "Wiadomości e-mail" tab (README U1), or null when the host registered no messages to users.</summary>
-    public UserMessages.UserMessageSettingsViewModel? Messages { get; }
+    // ---- Save, Cancel ------------------------------------------------------------------------------------------------
 
-    /// <summary>The "Komputery" tab (K1): WinRM, restart defaults, placement rules, catalogue overrides.</summary>
-    public AdMng.Presentation.Computers.ComputerSettingsViewModel Computers { get; }
+    /// <summary>Localized reason why Save is not possible - the first value of any category that is not valid - or null.</summary>
+    public string? Error => InvalidValues().Select(e => e.Message).FirstOrDefault();
 
-    /// <summary>The "Certyfikaty" section (P1): the expiry thresholds of the PKI health rows.</summary>
-    public AdMng.Presentation.Pki.PkiSettingsViewModel Pki { get; }
-
-    /// <summary>Localized range error of the numeric settings, or null.</summary>
-    public string? Error =>
-        Range(L.Settings.PageSize, PageSize, MinPageSize, MaxPageSize)
-        ?? Range(L.Settings.BatchParallelism, BatchMaxParallelism, MinParallelism, MaxParallelism)
-        ?? Range(L.Settings.ConfirmationThreshold, ConfirmationThreshold, MinThreshold, MaxThreshold)
-        ?? Range(L.Settings.InactiveDays, InactiveDays, MinInactiveDays, MaxInactiveDays)
-        ?? Messages?.Error
-        ?? Computers.Error
-        ?? Pki.Error;
+    /// <summary>The category of <see cref="Error"/> (the error note's <em>Show</em> selects it), or null.</summary>
+    [ObservableProperty]
+    public partial string? ErrorCategoryId { get; private set; }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
@@ -245,38 +366,21 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
             return;
         }
 
-        var language = Language.Value;
-        var theme = Theme.Value;
-        var iconStyle = IconStyle.Value;
-        var windowBackground = WindowBackground.Value;
-        var motion = Motion.Value;
-        var advanced = ShowAdvancedFeatures;
-        await Services.Settings.UpdateAsync(s =>
+        // Only what changed, on the latest settings: a value another window wrote meanwhile is kept (D10). Nothing changed:
+        // nothing is written.
+        var draft = Collect();
+        var changed = SettingsDraft.Differences(_original, draft);
+        if (changed.Count > 0)
         {
-            s.Language = language;
-            s.Theme = theme;
-            s.IconStyle = iconStyle;
-            s.WindowBackground = windowBackground;
-            s.Motion = motion;
-            s.PageSize = PageSize;
-            s.BatchMaxParallelism = BatchMaxParallelism;
-            s.ConfirmationThreshold = ConfirmationThreshold;
-            s.InactiveDays = InactiveDays;
-            s.LiveUpdates = LiveUpdates;
-            s.ShowDetailsPane = ShowDetailsPane;
-            s.ShowAdvancedFeatures = advanced;
-            if (IsPinRemoved)
-            {
-                s.Watchdog.PinnedCertificateSha256 = null;
-            }
+            await Services.Settings.UpdateAsync(s => SettingsDraft.CopyValues(s, draft, changed)).ConfigureAwait(true);
+        }
 
-            Messages?.Apply(s);
-            Computers.Apply(s);
-            Pki.Apply(s);
-        }).ConfigureAwait(true);
+        _original = draft;
+        _base = SettingsDraft.Clone(draft);
+        Recount();
 
-        Localizer.SetCulture(ResxLocalizer.ResolveCulture(language));
-        _theme.Apply(theme);
+        Localizer.SetCulture(ResxLocalizer.ResolveCulture(draft.Language));
+        _theme.Apply(draft.Theme);
 
         // Saved. The window closes like any close of the operator's: a test message that is still on its way is asked about.
         await CloseByOperatorAsync(true).ConfigureAwait(true);
@@ -295,6 +399,53 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
         IsPinRemoved = true;
     }
 
+    /// <summary><em>Restore default columns</em> (N13): every list's own columns are forgotten on Save.</summary>
+    [RelayCommand(CanExecute = nameof(CanClearColumnLayouts))]
+    private void ClearColumnLayouts() => IsColumnLayoutsCleared = true;
+
+    private bool CanClearColumnLayouts() => ColumnLayoutsCount > 0;
+
+    /// <summary><em>Clear</em> of the recent locations (N13): forgotten on Save.</summary>
+    [RelayCommand(CanExecute = nameof(CanClearRecentContainers))]
+    private void ClearRecentContainers() => IsRecentContainersCleared = true;
+
+    private bool CanClearRecentContainers() => RecentContainersCount > 0;
+
+    /// <summary>The values that are not valid, by category in the order of the list (D11: each category marks its own).</summary>
+    private IEnumerable<(string Category, string Message)> InvalidValues()
+    {
+        var errors = new (string Category, string? Message)[]
+        {
+            (SettingsCatalog.ConnectionsCategory, Range(Title("connections.requestTimeout"), RequestTimeoutSeconds,
+                ConnectionTimeSettings.MinRequestTimeoutSeconds, ConnectionTimeSettings.MaxRequestTimeoutSeconds)),
+            (SettingsCatalog.ConnectionsCategory, Range(Title("connections.connectTimeout"), ConnectTimeoutSeconds,
+                ConnectionTimeSettings.MinConnectTimeoutSeconds, ConnectionTimeSettings.MaxConnectTimeoutSeconds)),
+            (SettingsCatalog.ListsCategory, Range(L.Settings.PageSize, PageSize, MinPageSize, MaxPageSize)),
+            (SettingsCatalog.ListsCategory, Range(L.Settings.InactiveDays, InactiveDays, MinInactiveDays, MaxInactiveDays)),
+            (SettingsCatalog.ListsCategory, Range(Title("lists.expiringDays"), ExpiringDays, AppSettings.MinExpiringDays, AppSettings.MaxExpiringDays)),
+            (SettingsCatalog.ChangesCategory, Range(L.Settings.ConfirmationThreshold, ConfirmationThreshold, MinThreshold, MaxThreshold)),
+            (SettingsCatalog.ChangesCategory, Range(L.Settings.BatchParallelism, BatchMaxParallelism, MinParallelism, MaxParallelism)),
+            (MessagesCategory, Messages?.Error),
+            (SettingsCatalog.CorrespondenceCategory, Range(Title("correspondence.threshold"), CorrespondenceConfirmationThreshold, MinThreshold, MaxThreshold)),
+            (SettingsCatalog.CorrespondenceCategory, Range(Title("correspondence.journal"), JournalRetentionDays, 1, CorrespondenceSettings.MaxJournalRetentionDays)),
+            (SettingsCatalog.CorrespondenceCategory, DownloadsPattern.Trim().Length > 0 && !CorrespondenceSettings.IsValidDownloadsPattern(DownloadsPattern)
+                ? Localizer.Format(L.Settings.DownloadsPatternInvalid, Localizer[Title("correspondence.downloads")])
+                : null),
+            (SettingsCatalog.ComputersCategory, Computers.Error),
+            (SettingsCatalog.GroupPolicyCategory, (BackupCommentTemplate ?? string.Empty).Length > GroupPolicySettings.MaxCommentLength
+                ? Localizer.Format(L.Settings.TooLong, Localizer[Title("groupPolicy.comment")], GroupPolicySettings.MaxCommentLength)
+                : null),
+            (SettingsCatalog.GroupPolicyCategory, Pki.Error),
+        };
+        return errors.Where(e => e.Message is not null).Select(e => (e.Category, e.Message!));
+    }
+
+    private static string Title(string cardId) => SettingsCatalog.Card(cardId).TitleKey;
+
     private string? Range(string labelKey, int value, int min, int max) =>
         value < min || value > max ? Localizer.Format(L.Settings.OutOfRange, Localizer[labelKey], min, max) : null;
+
+    private Option<T>[] Options<T>(Func<T, string> key)
+        where T : struct, Enum =>
+        [.. Enum.GetValues<T>().Select(v => new Option<T>(v, Localizer[key(v)]))];
 }

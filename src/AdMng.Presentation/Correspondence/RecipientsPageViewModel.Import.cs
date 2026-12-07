@@ -540,8 +540,5 @@ public sealed partial class RecipientsPageViewModel
 
     /// <summary>A file name pattern without directories (a pattern with a path falls back to the default).</summary>
     private static string SafePattern(string pattern) =>
-        string.IsNullOrWhiteSpace(pattern) || pattern.Contains("..", StringComparison.Ordinal) || pattern.IndexOfAny(['/', '\\', ':']) >= 0
-            || pattern.IndexOfAny(Path.GetInvalidFileNameChars().Where(c => c is not '*' and not '?').ToArray()) >= 0
-            ? CorrespondenceSettings.DefaultDownloadsPattern
-            : pattern.Trim();
+        CorrespondenceSettings.IsValidDownloadsPattern(pattern) ? pattern.Trim() : CorrespondenceSettings.DefaultDownloadsPattern;
 }

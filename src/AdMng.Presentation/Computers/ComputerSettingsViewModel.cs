@@ -28,11 +28,29 @@ public sealed partial class ComputerSettingsViewModel : ObservableObject
 {
     private readonly DialogServices _services;
 
-    public ComputerSettingsViewModel(DialogServices services)
+    /// <param name="services">The window's services.</param>
+    /// <param name="source">The settings the tab shows (the settings window's draft); null: the stored settings.</param>
+    public ComputerSettingsViewModel(DialogServices services, AppSettings? source = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         Editions = [.. Enum.GetValues<EditionClass>().Select(e => new Option<EditionClass>(e, Localizer[EditionKey(e)]))];
-        var current = services.Settings.Current.Computers;
+        RemotePortText = string.Empty;
+        RestartMessage = string.Empty;
+        WorkstationContainers = string.Empty;
+        ServerContainers = string.Empty;
+        Load(source ?? services.Settings.Current);
+        NewEdition = Editions[0];
+        Overrides.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasOverrides));
+    }
+
+    /// <summary>
+    /// Sets the fields of the tab from <paramref name="source"/> in place (design note docs/dev/v5-settings.md D10): a reset or an
+    /// import of the settings window reloads the tab without replacing it. What is being typed into the new override stays.
+    /// </summary>
+    public void Load(AppSettings source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var current = source.Computers;
         RemoteTimeoutSeconds = current.RemoteTimeoutSeconds;
         RemoteUseHttps = current.RemoteUseHttps;
         RemotePortText = current.RemotePort?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -42,13 +60,14 @@ public sealed partial class ComputerSettingsViewModel : ObservableObject
         EndingSoonDays = current.Parameters.EndingSoonDays;
         WorkstationContainers = Containers(current, ComputerType.Workstation);
         ServerContainers = Containers(current, ComputerType.Server);
+        Overrides.Clear();
         foreach (var o in current.ReleaseOverrides.OrderBy(o => o.Build).ThenBy(o => o.Edition))
         {
             Overrides.Add(Row(o.Build, o.Edition, o.EndOfSupport));
         }
 
-        NewEdition = Editions[0];
-        Overrides.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasOverrides));
+        AddOverrideCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(OverrideError));
     }
 
     private ILocalizer Localizer => _services.Localizer;
