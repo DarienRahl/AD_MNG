@@ -611,7 +611,9 @@ last GPO backup folder.
    schema the session already holds.
 5. **Change plan.** No directory write here.
 6. **UI never blocks.** Export and import are async file operations with a cancellation token; nothing reads the
-   directory except N7's existence check of the start DN, which is the first tab's own read.
+   directory except N7's existence check of the start DN, which is the first tab's own read. *As built:* it is one
+   async base read of the start DN by the shell, before the first tab's own read (an extra read, under the connection's
+   lifetime; the default *the domain* makes none).
 
 ## 8. Fit with the roadmap
 
@@ -777,40 +779,52 @@ window; App start (Windows): `FirstWindow_ConnectsAtOnce_WithAWindowsAccountProf
 `AfterDisconnect_ShowsConnectWindow`, `FailedAutoConnect_LeavesWindowOpen`, `ShiftHeld_ShowsConnectWindow`,
 `SmokeTest_NeverAutoConnects`. `NEXT.md` bullets.
 
-- *As built (unit 3):* N1 – `App.Start` passes `App.ConnectsAtOnce(Keyboard.Modifiers)` (false while Shift is held) to
-  `ConnectionWindowManager.OpenNewConnection(bool)`; `IConnectionWindows.OpenNewConnection()` (Ctrl+Shift+N) stays
-  parameterless and never connects at once; `ConnectionNavigator.ShowConnect(bool)` sets `ConnectWindow.ConnectsAtOnce`
-  only while the connection has no main window (Disconnect passes nothing). The Connect window is shown and runs
-  `ConnectAtStartAsync` at the end of its `Loaded`, after its focus, so its status line, Stop and a failure are those of
-  a pressed Connect, and a success that closes the window at once leaves nothing to run in it; `ConnectAtStartAsync` also
-  wants the preselected profile to be `lastProfileName` and Connect to be possible. N2 – `NotificationDurations.Of`
-  (Presentation: 12, 8 and 5 s by kind, twice that, or none) replaces `NotificationService.DurationOf`; the service reads
-  the choice at each toast, so a saved choice counts from the next toast and the toasts on screen keep their timers. N3,
-  N4 – `ConnectViewModel` puts both limits into `ConnectionOptions`; *Change domain controller* keeps the session's options
-  (section 5), so a running connection keeps its limits until the next connection. N5 – the inactive and expiring days
-  travel together as `QuickFilterDays`; an open list retitles the chip and reloads it only when it is active; the card
-  owner lookup's *Account expires* pill follows the days too. N6 – `ShellViewModel.ShowFilterChips` and
-  `ToggleFilterChipsCommand`, as the details pane: the toolbar toggle and *View → Show filters* run the command, the
-  window's `ViewState.ShowFilterChips` is bound to the property, the row is named `QuickFilterChipsRow`. N7 – the newest
-  `recentContainers` entry under the naming context, or `startPinnedDn`; one base read (the first tab's own); a DN outside
-  the naming context or gone opens the domain with the Attention line `Shell.StartLocationNotOpened`. N8–N10 – the helper
-  is `CsvFiles.Delimiter` with `CsvFiles.Format` (separator and encoding together) and `DialogServices.CsvExport` for the
-  callers; HTML reports keep UTF-8 with BOM; the mail separator is `ObjectCopyFormats.MailSeparator`. N11 – where an open
-  window cached a value it now follows the settings: the message window raises `RenderedPreviewEnabled` on `Changed`, and
-  *Load CSV from Downloads* reads the pattern when it is pressed (the Recipients page no longer keeps it); the time zone,
-  the Correspondence threshold and the journal retention were already read when used (the journal at its next load).
-  N12 – the trees already followed `Changed`; the backup window reads both values when it opens. N13 – both clear on
-  Save; the address lists follow `Changed`, and an open list whose columns came from (or were saved to) the stored
-  layout shows the default columns once that layout is gone, reading again only when a default column needs an
-  attribute the last read did not ask for. Choices where the note is silent: N1's test list is the App-start list plus
-  `ConnectAtOnce_NeedsTheWindowsAccount`; `TimeZone_DefaultRoundTripsWithoutChange` is a Presentation test (the Windows
-  job runs every test project, so it sees Windows zone ids) that also asserts the default is the listed entry, not an
-  entry of its own; the D20 tests of values read at use sit next to their consumer (`SettingsReachEveryWindowTests` lists
-  where). From the first implementer's unfinished files: `NotificationDurationsTests` as written (moved to `Settings/`),
-  and `SettingsReachEveryWindowTests` with its column test rewritten (it expected a second list to take over columns
-  another list chose, which no unit asks for). Only the Windows CI confirms: the UI tests of the start, the toast
-  durations, the filter row in two windows and the main window's toggle, and that a `ToggleButton` with a `Command` and a
-  one-way `IsChecked` keeps its binding after a click.
+- *As built (unit 3):* N1 – `App.Start` reads Shift first, before the host is built (`Keyboard.Modifiers` together with
+  `GetAsyncKeyState`, since `Keyboard.Modifiers` asks the key state of a thread that has no window yet), and passes
+  `App.ConnectsAtOnce(...)` (false while Shift is held) to `ConnectionWindowManager.OpenNewConnection(bool)`;
+  `IConnectionWindows.OpenNewConnection()` (Ctrl+Shift+N) stays parameterless and never connects at once;
+  `ConnectionNavigator.ShowConnect(bool)` sets `ConnectWindow.ConnectsAtOnce` only while the connection has no main
+  window (Disconnect passes nothing). The Connect window is shown and runs `ConnectAtStartAsync` at the end of its
+  `Loaded`, after its focus, so its status line, Stop and a failure are those of a pressed Connect, and a success that
+  closes the window at once leaves nothing to run in it; `ConnectAtStartAsync` also wants the preselected profile to be
+  `lastProfileName` and Connect to be possible. N2 – `NotificationDurations.Of` (Presentation: 12, 8 and 5 s by kind,
+  twice that, or none) replaces `NotificationService.DurationOf`; the service reads the choice at each toast, so a saved
+  choice counts from the next toast and the toasts on screen keep their timers. N3, N4 – `ConnectViewModel` puts both
+  limits into `ConnectionOptions`; *Change domain controller* keeps the session's options (section 5), so a running
+  connection keeps its limits until the next connection. N5 – the inactive and expiring days travel together as
+  `QuickFilterDays`; an open list retitles the chip and reloads it only when it is active; the card owner lookup's
+  *Account expires* pill follows the days too. N6 – `ShellViewModel.ShowFilterChips` (settable: setting the value it
+  already has saves nothing) and `ToggleFilterChipsCommand`, as the details pane: the toolbar toggle binds `IsChecked`
+  two ways without a command (a UI Automation Toggle - Narrator, Voice Access - flips `IsChecked` without a click, so a
+  command would never run), *View → Show filters* runs the command, the window's `ViewState.ShowFilterChips` is bound to
+  the property, the row is named `QuickFilterChipsRow`; the Find window's results follow the same setting
+  (`FindViewModel.ShowFilterChips`). N7 – the newest `recentContainers` entry under the naming context, or
+  `startPinnedDn`; one base read of the start DN by the shell before the first tab exists and before its own read (an
+  extra read; section 7 rule 6 assumed none), so a slow DC shows no empty tab; a DN outside the naming context or gone
+  opens the domain with the Attention line `Shell.StartLocationNotOpened` (section 5 says an info line; Attention,
+  because the operator's choice was not followed); any other read error (a timeout, a busy DC, a lost connection) opens
+  the start container all the same and its tab's own read reports the problem; a window that starts closing during the
+  read ends the start without a tab or a dialog. N8–N10 – the helper is `CsvFiles.Delimiter` with `CsvFiles.Format`
+  (separator and encoding together) and `DialogServices.CsvExport` for the callers; HTML reports keep UTF-8 with BOM;
+  the mail separator is `ObjectCopyFormats.MailSeparator`. N11 – where an open window cached a value it now follows the
+  settings: the message window raises `RenderedPreviewEnabled` on `Changed`, and *Load CSV from Downloads* reads the
+  pattern when it is pressed (the Recipients page no longer keeps it); the time zone, the Correspondence threshold and
+  the journal retention were already read when used (the journal at its next load). N12 – the trees already followed
+  `Changed`; the backup window reads both values when it opens. N13 – both clear on Save; the address lists follow
+  `Changed`, and an open list whose columns came from (or were saved to) the stored layout shows the default columns
+  once that layout is gone, reading again only when a default column needs an attribute the last read did not ask for,
+  and dropping a layout save that still waits for its delay. Choices where the note is silent: N1's test list is the
+  App-start list plus `ConnectAtOnce_NeedsTheWindowsAccount`; `TimeZone_DefaultRoundTripsWithoutChange` is a
+  Presentation test (the Windows job runs every test project, so it sees Windows zone ids) that also asserts the default
+  is the listed entry, not an entry of its own; the D20 tests of values read at use sit next to their consumer
+  (`SettingsReachEveryWindowTests` lists where). From the first implementer's unfinished files:
+  `NotificationDurationsTests` as written (moved to `Settings/`), and `SettingsReachEveryWindowTests` with its column
+  test rewritten (it expected a second list to take over columns another list chose, which no unit asks for). The D20
+  test of the Correspondence threshold is `SendPageTests.Send_TakesTheThresholdSavedWhileTheWindowIsOpen`. Only the
+  Windows CI confirms: the UI tests of the start (including the source test of how `App.Start` reads Shift), the toast
+  durations, the filter row in two windows through a click and through the UI Automation Toggle pattern, the Find
+  window's row and the main window's toggle, and that the bindings of `FiltersMenuItem` resolve inside the unopened
+  *View* submenu. Only a start by hand with Shift held proves that the key is seen.
 
 **Unit 4 – Export, import, *Saved data*, links, palette, *Cards* (M, about 700 + 700 lines).** `Settings/SettingsTransfer.cs`
 (D15), the counts of D13, link cards and the command id returned by `ShowSettingsAsync`, the `settings.<id>` palette

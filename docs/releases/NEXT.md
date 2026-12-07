@@ -74,14 +74,16 @@
   - *Ogólne → Powiadomienia*: komunikaty w rogu okna znikają jak dotąd (5–12 s, błędy najpóźniej), dwa razy wolniej
     albo zostają, aż je zamkniesz – piąty komunikat nadal zastępuje najstarszy.
   - *Połączenia → Po połączeniu otwórz*: domenę (jak dotąd), ostatni kontener tej domeny albo wybrany przypięty kontener.
-    Kontener spoza domeny albo już nieistniejący otwiera domenę, a karta mówi dlaczego. W *Zaawansowanych* limit czasu
-    zapytania (15–120 s, domyślnie 60) i łączenia (3–60 s, domyślnie 10) – od następnego połączenia; *Zmień kontroler
-    domeny* zachowuje limity bieżącego połączenia.
+    Kontener spoza domeny albo już nieistniejący otwiera domenę, a karta mówi dlaczego; gdy kontroler domeny nie odpowie
+    w porę albo jest zajęty, karta otwiera wybrany kontener i sama pokazuje błąd odczytu, jak każda lista. W
+    *Zaawansowanych* limit czasu zapytania (15–120 s, domyślnie 60) i łączenia (3–60 s, domyślnie 10) – od następnego
+    połączenia; *Zmień kontroler domeny* zachowuje limity bieżącego połączenia.
   - *Listy i eksport*: *Wygasające w ciągu (dni)* (2–365, domyślnie 30) dla szybkiego filtru i wbudowanego widoku
     wygasających kont oraz znacznika wygasającego konta w wyszukiwaniu właściciela karty (przegląd kont ma własną liczbę);
     *Wiersz szybkich filtrów* – przycisk na pasku narzędzi i *Widok → Pokaż filtry* są teraz zapamiętywane i działają we
-    wszystkich oknach naraz, jak panel szczegółów; *Przywróć domyślne kolumny* i *Wyczyść* ostatnie lokalizacje (po
-    kliknięciu *Zapisz*; otwarte listy wracają do domyślnych kolumn, a lista adresów – pusta – we wszystkich oknach).
+    wszystkich oknach naraz (także w wynikach okna *Znajdź*), jak panel szczegółów; *Przywróć domyślne kolumny* i
+    *Wyczyść* ostatnie lokalizacje (po kliknięciu *Zapisz*; otwarte listy wracają do domyślnych kolumn, a lista adresów –
+    pusta – we wszystkich oknach).
   - *Listy i eksport → Eksport i kopiowanie*: separator CSV (jak w ustawieniach regionalnych Windows, średnik, przecinek,
     tabulator) i kodowanie CSV (UTF-8 z BOM dla Excela albo bez BOM) we wszystkich eksportach CSV programu – raporty HTML
     zostają w UTF-8 z BOM, a `-Delimiter` podany w `Export-AdmList` ma pierwszeństwo; separator adresów e-mail (średnik
