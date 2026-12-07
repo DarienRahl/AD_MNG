@@ -783,6 +783,55 @@ containers without systemd), which gains three assertions: `dpkg-query -W -f='${
 units, and `getent passwd admng-watchdog` has the GECOS "Sternik Watchdog" (a fresh install); the lab scenario
 (`run-watchdog-lab.sh --reset --background && configure-lab.sh --test && lab-scenario.sh --verify`) with Mailpit
 subjects still "[AD Watchdog]…".
+*As built:* `NotificationStrings(.pl).resx` 7 × 2 – `Card.OpenInWatchdog` "Open in the browser" / "Otwórz w
+przeglądarce" (the words of `Email.OpenInBrowser`), `Card.TestTitle` "{0} – test message" / "{0} – wiadomość testowa"
+(the test card and the test webhook's `message` and title format it with the instance name), `Kind.Test.Sentence` "This
+is a test message of {0}." / "To jest wiadomość testowa usługi {0}." (its {0} was already the object's name, which for
+the nameless service object is the instance name), `Email.InAdMng(List)` "In Sternik AD: Tools → Watchdog…" / "W
+programie Sternik AD: Narzędzia → Watchdog…", `Email.ServiceStopped` and `Subject.ServiceStopped` "Sternik Watchdog
+stopped…" / "Sternik Watchdog zatrzymany…". Polish by reading: the file held no declined form of an old name (G5 finds
+none before or after); the seven Polish values used the undeclined "AD Watchdog" after *w*, as a genitive and after
+*usługi*, the repository's name after *W* and the nominative *AdMng Watchdog zatrzymany* – they read *Otwórz w
+przeglądarce*, *{0} – wiadomość testowa*, *usługi {0}*, *W programie Sternik AD* and *Sternik Watchdog zatrzymany*.
+Code: the defaults `InstanceName = "Sternik Watchdog"` and `SubjectPrefix = "[Sternik Watchdog]"`, the fallbacks of
+`NotificationContext` and `StartupChecks`, the Teams fallback text `<instance>: …` of the alert, burst, follow-up and
+digest cards (`TeamsAlertCardFormatter.Fallback` takes the context), the test card whose fallback text is its title and
+whose header has no second line with the bare instance name, `MigrationAccount` "Sternik Watchdog", the journal lines
+"Sternik Watchdog {Version} started (instance …)." and "Sternik Watchdog: the service could not be configured…"; the
+Windows 0.2.0 event source (`LoggingSetup.EventLogSource`, the project's `appsettings.json`, the deploy scripts) stays
+(1.14). Packaging, `admng-watchdog` only (RN-Q9): `Description:` and "…used by Sternik AD." with the last paragraph
+`Formerly AdMng Watchdog.` (RN-D9), `README.Debian`, `Upstream-Name`, the four units' `Description=`, the crit line
+"Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog" (= the Polish `Email.ServiceStopped`, a test
+holds them together), the GECOS "Sternik Watchdog", the wrapper's three "…in Sternik AD" and the comments of `bin/*`,
+`sysusers.d` and `tmpfiles.d`; not changed: the five conffiles and `openwec.conf.toml` (G10: "conffiles unchanged"), the
+`Maintainer:` line (RN-Q11), the repository and copyright holder. `release.sh` writes "Rebuilt for Sternik AD
+<version>." Tests: the guard `tests/AdMng.Watchdog.Core.Tests/Formatting/ProductNameTests.cs` (both files against G1's
+whole-value pattern; the allowed forms of RN-D3 and exactly the four keys that name a product; the preposition rule; the
+e-mail line and the Teams button; the test card, webhook and sentence with an instance name; the Teams preview of four
+cards; the defaults and fallbacks beside a stored "[AD Watchdog]"; `MigrationAccount`) – 10 of its 11 cases failed
+before the texts (the preposition guard passed, with its positive control); `Watchdog.Service.Tests`: `ProductNameTests`
+gains the journal lines and a scan of every string literal of the five Watchdog projects (except the SQL comments of the
+applied migrations and the Windows event source), `PackagingFilesTests` the package and unit names, the crit line, the
+GECOS, a scan of every file of the package that is not a conffile or the changelog (G1's pattern; the repository, the
+copyright holder, the maintainer and the transition line allowed) and `TheConffiles_AreTheShippedOnes` (SHA-256 of the
+six conffiles both packages list in `debian/conffiles`); the literal scanner of RN-U3's guard moved to
+`tests/AdMng.Testing/SourceCode/CSharpStringLiterals.cs`, shared by both guards. Samples that used the default prefix by
+accident pin "[AD Watchdog]" (`FormattingSamples`, `NotificationHarness`, `ReevaluationPipelineTests`,
+`PipelineEndToEndTests`); `ServiceEndToEndTests` (a fresh lab service) asserts "[Sternik Watchdog]",
+`DeliveryTesterTests` the Teams test card "Sternik Watchdog – wiadomość testowa". `test-deb-install.sh`: the description
+and its transition line, the four `admng-*.service` units, the GECOS. Lab: `configure-lab.sh` pins "[AD Watchdog]",
+`lab-scenario.sh --verify` accepts only e-mails with that prefix, and the four log texts of `run-watchdog-lab.sh` say
+"Sternik Watchdog" (texts no unit owned); the lab data (OU descriptions, sender) stay. `NEXT.md`: the four Watchdog
+bullets of 3.2 (with the start line, the GECOS, the Teams preview, button and e-mail line) and a fifth on the database
+and the migration account, under the old heading; the update bullet no longer says the service is unchanged, and the
+section no longer starts with "Bez zmian w działaniu", so the download table points to it. Guides: only the two lines
+per language of `WATCHDOG-LINUX.md` 5.1 and 5.4 that quote the crit line. Left: the heading `## AdMng Watchdog
+{{VERSION}}` and the labels of the update bullets (RN-U8, with `notes.py`); the 0.18.0 release must pass
+`--watchdog-note` lines, since the default entry says "No change in how the service works"; the testlab READMEs (RN-U6 –
+their example subject "[AD Watchdog][WYSOKI] …" stays true); the rest of the guides (RN-U7); comments in `src` and the
+lab scripts (RN-U11); for RN-U10's allow file the two conffile comments of `admng-watchdog`, the transition line of
+`control.in`, the pinned lab prefix and lab data, the stored-configuration samples of the tests and the old names the
+guards hold.
 
 **RN-U5 – (optional) Instance name and subject prefix in the Watchdog tab.** Two fields (General) with the existing
 `GeneralValidator`, a hint that mail rules may match the prefix, strings × 2, view model and UI tests, `WATCHDOG.md`
