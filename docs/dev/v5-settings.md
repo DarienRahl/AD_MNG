@@ -1,15 +1,14 @@
 # V5a – Settings as cards: one settings window, more settings (design)
 
 State: **accepted by the owner** (every answer of section 10 as recommended, D14 as amended), written against 0.17.0
-(`00d79a1d`); unit 1 is built (section 9, *As built*). It pulls the
-settings part of stage V5 of [v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the 6.9 wireframe
-*Settings, page Appearance*) forward and adds the settings the owner asked for. Decisions have ids **D1–D20**, new
-settings **N1–N13**; section 9 is the build plan, section 10 the open questions with a recommended answer each, section
-11 says how the review of the draft was applied. The card owner lookup has its own note (planned as
-`phase3-card-owner-lookup.md`, decisions L1–L14 and T1–T8); this note gives it its place in the *Cards* category (D14)
-and nothing else. File:line references are to `00d79a1d`; `Settings/` means `src/AdMng.Presentation/Settings/`,
-`SettingsWindow.xaml` means `src/AdMng.App/Views/SettingsWindow.xaml`; *card note* means
-[phase3-card-assignment.md](phase3-card-assignment.md).
+(`00d79a1d`); unit 1 is built (section 9, *As built*). It pulls the settings part of stage V5 of
+[v-interface-renewal.md](v-interface-renewal.md) (6.6 *Settings as cards*, the 6.9 wireframe *Settings, page
+Appearance*) forward and adds the settings the owner asked for. Decisions have ids **D1–D20**, new settings **N1–N13**;
+section 9 is the build plan, section 10 the open questions with a recommended answer each, section 11 says how the
+review of the draft was applied. The card owner lookup has its own note ([phase3-card-lookup.md](phase3-card-lookup.md),
+decisions L1–L14 and T1–T8); this note gives it its place in the *Cards* category (D14) and nothing else. File:line
+references are to `00d79a1d`; `Settings/` means `src/AdMng.Presentation/Settings/`, `SettingsWindow.xaml` means
+`src/AdMng.App/Views/SettingsWindow.xaml`; *card note* means [phase3-card-assignment.md](phase3-card-assignment.md).
 
 ## 1. Goal and the owner's words
 
@@ -652,35 +651,41 @@ user-visible unit adds its `docs/releases/NEXT.md` paragraph. Sizes are rough (c
   `data.reset`) and 35 internal-state paths; the library cards of D13 are in it already (their counts are filled in by
   `SettingsViewModel.CardDescription`), the link, export, import and folder cards come with unit 4. Card texts are a key
   family checked by the catalog test (`Settings.Card.<id>.Title`, `.Description`, `.Keywords` only where a card declares
-  keywords), the choices of N1, N2 and N7–N10 are `DisplayNames` families, and `L.Settings` grew nested classes per concern
-  (`Marks`, `Unsaved`, `Reset`, `Search`) instead of per category; `EveryKeyOfL_ExistsInBothLanguages` now walks nested
-  classes. Unsaved changes compare the draft with the window's own read-back of the stored settings (the draft right after
-  opening), so a section that writes a value in its own form (rule order, a normalized list) is no change without an edit;
-  a reset makes the draft the new base and reloads every field and section in place. Choices where the note is silent:
-  `cardAssignment.includePeopleWithCard` is remembered state of the walk (D14 has no card for it); `cards.format` is one
-  read-only configuration value (format, typed entry, scan gap), put back only by *Restore all defaults* with the box
-  ticked, which resets every configuration value except the Watchdog address; `messages.outlookAccount` is in the
-  *E-mail: sender and server* export group (an own address); *Open after connecting* is one descriptor of
+  keywords), the choices of N1, N2 and N7–N10 are `DisplayNames` families, and `L.Settings` grew nested classes per
+  concern (`Marks`, `Unsaved`, `Reset`, `Search`) instead of per category; `EveryKeyOfL_ExistsInBothLanguages` now walks
+  nested classes. Unsaved changes compare the draft with the window's own read-back of the stored settings (the draft
+  right after opening), so a section that writes a value in its own form (rule order, a normalized list) is no change
+  without an edit; a reset makes the draft the new base and reloads every field and section in place. Choices where the
+  note is silent: `cardAssignment.includePeopleWithCard` is remembered state of the walk (D14 has no card for it);
+  `cards.format` is one read-only configuration value (format, typed entry, scan gap), put back only by *Restore all
+  defaults* with the box ticked, which resets every configuration value except the Watchdog address (so its check box
+  and its confirmation name the configuration with *among others* / *m.in.* before D9's list); `messages.outlookAccount`
+  is in the *E-mail: sender and server* export group (an own address); *Open after connecting* is one descriptor of
   `startLocation` and `startPinnedDn`, and `Normalize` turns "pinned" without a valid DN into "the domain"; a search
   matches a title as a subsequence, and the title, description, keywords and section header together when every word of
-  the query is in them; opening a result clears the search and sets `HighlightedCardId`, and `ShownPageId` is `search`
-  while the box has text. `userMessages.salutations` (2.2: "C (lists L)") is two descriptors: `messages.salutations`
-  (C: the attributes, the gender values, the neutral texts, the unknown gender) and `messages.salutationLists` (L: the
-  given names and the title table, edited in the Salutations expander, never reset or exported). A reset reloads every
-  section from the draft, which carries only what a section's fields can hand to it (a port that cannot be read becomes
-  no port, a domain that is not one is left out, a number out of range is clamped), so while *E-mail messages*,
-  *Computers* or the certificates show an error every reset waits (its commands are disabled); the window's own numbers
-  travel through the draft as typed, so their errors stop nothing and a card's restore mends them. The confirmation of
-  an insecure TLS mode (T) lives only with that mode: a reset of the mode drops it, as choosing another mode does. The
-  descriptions of `lists.inactiveDays` and `lists.expiringDays` name the built-in views as the program calls them
-  (*the built-in views of inactive users and computers*, *the built-in view of expiring accounts*). The time-zone card
-  names a zone by its display name, its tool tips too; a stored id the list lacks is its own entry, *display name (id)*.
-  A recount serializes each value of the draft once (the saved values' JSON is kept). The Cards fields of D14 (picker,
-  *Also look in*, *Show photos*, *Sounds*) wait for `CardSettingsSummaryViewModel` in unit 4, and with them one point
-  left open: a reset of `cards.attribute` does not yet mark the format as not confirmed (D14 asks it for a change of the
-  attribute; the picker handles both paths). Until unit 2 the three tabs of today's window carry the ids `general`,
-  `messages` and `computers`; every UI test that leaves unsaved settings answers the close question with the scripted
-  dialog (`Settings_CancelLeavesTheSettingsUnchanged` both ways), and the smoke test puts back the transport it shows.
+  the query is in them; D8's *VLV* has no card to carry it (section 5 leaves the VLV threshold out, and the LDAP page
+  size does not steer the virtual list), so the Polish keywords carry the other eight words; opening a result clears the
+  search and sets `HighlightedCardId`, and `ShownPageId` is `search` while the box has text. `userMessages.salutations`
+  (2.2: "C (lists L)") is two descriptors: `messages.salutations` (C: the attributes, the gender values, the neutral
+  texts, the unknown gender) and `messages.salutationLists` (L: the given names and the title table, edited in the
+  Salutations expander, never reset or exported). A reset reloads every section from the draft, which carries only what
+  a section's fields can hand to it (a port that cannot be read becomes no port, a number out of range is clamped), so
+  while *E-mail messages*, *Computers* or the certificates show an error every reset waits (its commands are disabled);
+  the allowed link domains have no error and come back from any reset in their normalized form, one per line (the stored
+  value is the same as Save's); the window's own numbers travel through the draft as typed, so their errors stop nothing
+  and a card's restore mends them. The confirmation of an insecure TLS mode (T) lives only with that mode: a reset of
+  the mode drops it, as choosing another mode does. The descriptions of `lists.inactiveDays` and `lists.expiringDays`
+  name the built-in views as the program calls them (*the built-in views of inactive users and computers*, *the built-in
+  view of expiring accounts*). The time-zone card names a zone by its display name, its tool tips too; a stored id the
+  list lacks is its own entry, *display name (id)*. A recount serializes each value of the draft once (the saved values'
+  JSON is kept). The Cards fields of D14 (picker, *Also look in*, *Show photos*, *Sounds*) wait for
+  `CardSettingsSummaryViewModel` in unit 4, and with them one point left open: a reset of `cards.attribute` (its card's
+  restore, or *Restore all defaults* with the box ticked) can already put `serialNumber` back without marking the format
+  as not confirmed (`NeedsCheck` compares the format only; D14 asks it for a change of the attribute); unit 4 makes both
+  paths do it and tests them, not only the picker. Until unit 2 the three tabs of today's window carry the ids
+  `general`, `messages` and `computers`; every UI test that leaves unsaved settings answers the close question with the
+  scripted dialog (`Settings_CancelLeavesTheSettingsUnchanged` both ways), and the smoke test puts back the transport it
+  shows.
 
 **Unit 2 – App: the window (L, about 1,500 XAML + 400 code + 600 UI tests).**
 - `SettingsWindow.xaml` rewritten in place (D1–D6, D11, D18); `Controls/SettingsCard.cs`, `Controls/SettingsPages.cs`;
@@ -714,6 +719,7 @@ entries, `CardSettingsSummaryViewModel` (D14; coordinated with the card owner lo
 `Import_RefusesOtherFilesAndLargeFiles`, `Import_NeverSetsTrustOrWatchdogAddress`,
 `Import_PinnedSmtpCheckWithoutPin_FallsBackToSystemTrust`, `Import_InsecureTlsWithoutConfirmation_StaysRequired`,
 `ImportTwice_ChangesNothingTheSecondTime`, `Import_ThenCancel_ChangesNothing`, `LinkCard_AsksAboutUnsaved_ClosesAndRunsItsCommand`,
+`CardAttributeReset_ByItsCardOrRestoreAll_MarksTheFormatNotConfirmed`,
 `Palette_HasOneEntryPerCategory_AndOpensIt`, `CardsSummary_ShowsSyntaxAndSchemaDomain`,
 `CardsSummary_PillFollowsNeedsCheck`; UI: export and import buttons. New App services, if any, in `ConnectionLifetimes`.
 `NEXT.md` bullets.
