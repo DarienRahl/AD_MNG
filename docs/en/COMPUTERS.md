@@ -61,8 +61,8 @@ the selected computer, the report findings and the catalog row. Clicking a heade
 
 **Actions** (for the selection, and where it makes sense – for the whole list):
 
-- *Properties*, *Batch edit…*, *Export CSV…* (a file chosen by the operator, the separator from regional settings,
-  protection against formulas, a DN column).
+- *Properties*, *Batch edit…*, *Export CSV…* (a file chosen by the operator, the separator and the encoding from the
+  program's settings – by default the separator of the regional settings, protection against formulas, a DN column).
 - *Exact last logon* – `lastLogon` from every domain controller (up to 500 computers, at most 4 controllers at a time). A
   computer that turns out to be active disappears from the inactivity reports. When the selection or the list has more
   than 500 computers, the window first asks whether to check only the first 500 in the current order, and the result says

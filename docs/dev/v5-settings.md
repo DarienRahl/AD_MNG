@@ -791,32 +791,39 @@ window; App start (Windows): `FirstWindow_ConnectsAtOnce_WithAWindowsAccountProf
   twice that, or none) replaces `NotificationService.DurationOf`; the service reads the choice at each toast, so a saved
   choice counts from the next toast and the toasts on screen keep their timers. N3, N4 – `ConnectViewModel` puts both
   limits into `ConnectionOptions`; *Change domain controller* keeps the session's options (section 5), so a running
-  connection keeps its limits until the next connection. N5 – the inactive and expiring days travel together as
-  `QuickFilterDays`; an open list retitles the chip and reloads it only when it is active; the card owner lookup's
-  *Account expires* pill follows the days too. N6 – `ShellViewModel.ShowFilterChips` (settable: setting the value it
-  already has saves nothing) and `ToggleFilterChipsCommand`, as the details pane: the toolbar toggle binds `IsChecked`
-  two ways without a command (a UI Automation Toggle - Narrator, Voice Access - flips `IsChecked` without a click, so a
-  command would never run), *View → Show filters* runs the command, the window's `ViewState.ShowFilterChips` is bound to
-  the property, the row is named `QuickFilterChipsRow`; the Find window's results follow the same setting
-  (`FindViewModel.ShowFilterChips`). N7 – the newest `recentContainers` entry under the naming context, or
-  `startPinnedDn`; one base read of the start DN by the shell before the first tab exists and before its own read (an
-  extra read; section 7 rule 6 assumed none), so a slow DC shows no empty tab; a DN outside the naming context or gone
-  opens the domain with the Attention line `Shell.StartLocationNotOpened` (section 5 says an info line; Attention,
-  because the operator's choice was not followed); any other read error (a timeout, a busy DC, a lost connection) opens
-  the start container all the same and its tab's own read reports the problem; a window that starts closing during the
-  read ends the start without a tab or a dialog. N8–N10 – the helper is `CsvFiles.Delimiter` with `CsvFiles.Format`
-  (separator and encoding together) and `DialogServices.CsvExport` for the callers; HTML reports keep UTF-8 with BOM;
-  the mail separator is `ObjectCopyFormats.MailSeparator`. N11 – where an open window cached a value it now follows the
-  settings: the message window raises `RenderedPreviewEnabled` on `Changed`, and *Load CSV from Downloads* reads the
-  pattern when it is pressed (the Recipients page no longer keeps it); the time zone, the Correspondence threshold and
-  the journal retention were already read when used (the journal at its next load). N12 – the trees already followed
-  `Changed`; the backup window reads both values when it opens. N13 – both clear on Save; the address lists follow
-  `Changed`, and an open list whose columns came from (or were saved to) the stored layout shows the default columns
-  once that layout is gone, reading again only when a default column needs an attribute the last read did not ask for,
-  and dropping a layout save that still waits for its delay. Choices where the note is silent: N1's test list is the
-  App-start list plus `ConnectAtOnce_NeedsTheWindowsAccount`; `TimeZone_DefaultRoundTripsWithoutChange` is a
-  Presentation test (the Windows job runs every test project, so it sees Windows zone ids) that also asserts the default
-  is the listed entry, not an entry of its own; the D20 tests of values read at use sit next to their consumer
+  connection keeps its limits until the next connection
+  (`ChangeDomainController_KeepsTheLimitsOfTheConnection_WhenTheSettingsChangedSince`). N5 – the inactive and expiring
+  days travel together as `QuickFilterDays`; an open list retitles the chip and reloads it only when it is active; the
+  card owner lookup's *Account expires* pill follows the days too. N6 – `ShellViewModel.ShowFilterChips` (settable:
+  setting the value it already has saves nothing) and `ToggleFilterChipsCommand`, as the details pane: the toolbar
+  toggle binds `IsChecked` two ways without a command (a UI Automation Toggle - Narrator, Voice Access - flips
+  `IsChecked` without a click, so a command would never run), *View → Show filters* runs the command, the window's
+  `ViewState.ShowFilterChips` is bound to the property, the row is named `QuickFilterChipsRow`; the Find window's
+  results follow the same setting (`FindViewModel.ShowFilterChips`). N7 – the newest `recentContainers` entry under the
+  naming context, or `startPinnedDn`; one base read of the start DN by the shell before the first tab exists and before
+  its own read (an extra read; section 7 rule 6 assumed none), so a slow DC shows no empty tab; a DN outside the naming
+  context or gone opens the domain with the Attention line `Shell.StartLocationNotOpened` (section 5 says an info line;
+  Attention, because the operator's choice was not followed); any other read error (a timeout, a busy DC, a lost
+  connection) opens the start container all the same and its tab's own read reports the problem; a window that starts
+  closing, a Disconnect or a change of DC during the read ends the start without a tab or a dialog (the pool fails a
+  read whose session was closed with `ObjectDisposedException`; after a change of DC the new DC's reload opens the
+  domain, as for any window without tabs); a place the operator opens from the tree during the read keeps its tab and
+  the selection, and the start adds none. Left as they are after review 2: while the start read runs the window has no
+  tab and no working indicator, and after a timeout the tab reads the container again (a second wait). N8–N10 – the
+  helper is `CsvFiles.Delimiter` with `CsvFiles.Format` (separator and encoding together) and `DialogServices.CsvExport`
+  for the callers; HTML reports keep UTF-8 with BOM; the mail separator is `ObjectCopyFormats.MailSeparator`. N11 –
+  where an open window cached a value it now follows the settings: the message window raises `RenderedPreviewEnabled` on
+  `Changed`, and *Load CSV from Downloads* reads the pattern when it is pressed (the Recipients page no longer keeps
+  it); the time zone, the Correspondence threshold and the journal retention were already read when used (the journal at
+  its next load). N12 – the trees already followed `Changed`; the backup window reads both values when it opens. N13 –
+  both clear on Save; the address lists follow `Changed`, and an open list whose columns came from (or were saved to)
+  the stored layout shows the default columns once that layout is gone, reading again only when a default column needs
+  an attribute the last read did not ask for, and dropping a layout save that still waits for its delay. Choices where
+  the note is silent: N1's test list is the App-start list plus `ConnectAtOnce_NeedsTheWindowsAccount`;
+  `TimeZone_DefaultIsTheListedEntry_AndNoChange` (the list's `TimeZone_DefaultRoundTripsWithoutChange`, renamed: it
+  asserts that opening the window is no change) is a Presentation test (the Windows job runs every test project, so it
+  sees Windows zone ids) that also asserts the default is the listed entry, not an entry of its own; the D20 tests of
+  values read at use sit next to their consumer
   (`SettingsReachEveryWindowTests` lists where). From the first implementer's unfinished files:
   `NotificationDurationsTests` as written (moved to `Settings/`), and `SettingsReachEveryWindowTests` with its column
   test rewritten (it expected a second list to take over columns another list chose, which no unit asks for). The D20

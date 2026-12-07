@@ -495,8 +495,8 @@ assigning cards* changes a setting (chapter 12).
 
 - **One owner** (*Owner found*): a result card with the photo (`thumbnailPhoto`, with *Show photos*; otherwise the
   picture of the account's kind and state), the name and the account state as pills – *Enabled* or *Disabled*, *Locked
-  out*, *Expired*, and *Account expires* with the date when it expires within 30 days; *Contact – no account* for a
-  contact, *State unknown* when the state cannot be read – then the logon name and UPN, department · title · company ·
+  out*, *Expired*, and *Account expires* with the date when it expires within the days set in *Settings → Lists and
+  export → Expiring within (days)* (30 by default); *Contact – no account* for a contact, *State unknown* when the state cannot be read – then the logon name and UPN, department · title · company ·
   office, the employee ID, the folder in the domain (`contoso.test/Firma/Pracownicy/Kadry`), the card line
   **`uLLegPracCSN = 3283263748 (decimal, reversed)`** – the attribute, the value as stored and the reading that matched
   – and *Stored as Decimal, Reversed, without leading zeros*, the output setting that writes such a value.

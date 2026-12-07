@@ -62,8 +62,8 @@ wszystkie fakty o zaznaczonym komputerze, ustalenia raportów i wiersz katalogu.
 
 **Akcje** (dla zaznaczenia, a gdzie ma to sens – dla całej listy):
 
-- *Właściwości*, *Edycja zbiorcza…*, *Eksportuj CSV…* (plik wskazany przez operatora, separator z ustawień regionalnych,
-  ochrona przed formułami, kolumna DN).
+- *Właściwości*, *Edycja zbiorcza…*, *Eksportuj CSV…* (plik wskazany przez operatora, separator i kodowanie z ustawień
+  programu – domyślnie separator z ustawień regionalnych, ochrona przed formułami, kolumna DN).
 - *Dokładne ostatnie logowanie* – `lastLogon` z każdego kontrolera domeny (do 500 komputerów, najwyżej 4 kontrolery
   naraz). Komputer, który okazuje się aktywny, znika z raportów nieaktywności. Gdy zaznaczenie lub lista ma więcej niż
   500 komputerów, okno najpierw pyta, czy sprawdzić tylko pierwsze 500 w bieżącej kolejności, a wynik podaje, ile

@@ -222,8 +222,9 @@ and no window opens for it.
 A file is written in exactly three cases, and only when you ask:
 
 - **`Export-AdmList`** writes the objects of the pipeline as CSV the way the program exports a list: **formulas are
-  protected** (a value that starts with `=`, `+`, `-` or `@` cannot run in Excel), the separator is the one of the regional
-  settings (`-Delimiter ';'` overrides it), UTF-8 with a byte order mark. It writes **only to the file you name** with
+  protected** (a value that starts with `=`, `+`, `-` or `@` cannot run in Excel), the separator and the encoding from
+  *Settings → Lists and export → Export and copy* (by default the separator of the regional settings and UTF-8 with a byte
+  order mark; `-Delimiter ';'` overrides the separator). It writes **only to the file you name** with
   `-Path` (the first parameter) **or choose in *Save As***, when you give no path. It never writes to a default place; an
   existing file is replaced only with `-Force`; without a path and with the dialog cancelled it writes nothing and says so.
   It checks the path, `-Force` and the delimiter before the command in front of it reads anything, so

@@ -313,8 +313,8 @@ pane), not the 28 px of the walk's person card: a result card shares the name's 
 is a text block of one pixel without opacity – what it says is shown by the result card, the empty state or the note –
 announced by the window, as the walk announces its notes.
 *As built (unit 3):* `CardOwnerResultViewModel` – *Enabled* whenever the account is not disabled (also next to *Locked out*,
-as the sketch), *Account expires {date}* for 0–30 days left (`QuickFilters.ExpiringDays`), *State unknown* when
-userAccountControl could not be read. A contact has no usable account, so one contact found plays *Attention* (L8 read
+as the sketch), *Account expires {date}* within `lists.expiringDays` days (30 by default, v5-settings.md N5), *State unknown*
+when userAccountControl could not be read. A contact has no usable account, so one contact found plays *Attention* (L8 read
 literally). *Accepted* also needs a hit a reading of the line confirms (`CardOwnerResultViewModel.IsCertain`): an entry the DC
 returned through a matching rule no reading models (`CardOwnerSearch.ExactReading`, no number) plays *Attention*, like a hit
 only through the other reading. Photos are read through the lookup's read-only reader for the first 5 owners, contacts

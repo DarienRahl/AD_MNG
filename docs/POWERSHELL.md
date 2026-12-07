@@ -223,8 +223,9 @@ polecenie otwiera najwyżej 10 okien właściwości; nazwa, która nie istnieje,
 Plik powstaje w dokładnie trzech przypadkach i tylko wtedy, gdy o to prosisz:
 
 - **`Export-AdmList`** zapisuje obiekty potoku jako CSV tak jak program eksportuje listę: **formuły są chronione** (wartość
-  zaczynająca się od `=`, `+`, `-` lub `@` nie może uruchomić się w Excelu), separator pochodzi z ustawień regionalnych
-  (`-Delimiter ';'` go zastępuje), UTF-8 ze znacznikiem kolejności bajtów. Zapisuje **tylko do pliku, który wskażesz** w
+  zaczynająca się od `=`, `+`, `-` lub `@` nie może uruchomić się w Excelu), separator i kodowanie z *Ustawienia → Listy
+  i eksport → Eksport i kopiowanie* (domyślnie separator z ustawień regionalnych i UTF-8 ze znacznikiem kolejności bajtów;
+  `-Delimiter ';'` zastępuje separator). Zapisuje **tylko do pliku, który wskażesz** w
   `-Path` (pierwszy parametr) **albo wybierzesz w oknie *Zapisz jako***, gdy nie podasz ścieżki. Nigdy nie zapisuje w
   miejscu domyślnym; istniejący plik zastępuje tylko z `-Force`; bez ścieżki i z anulowanym oknem nie zapisuje niczego i
   mówi o tym. Ścieżkę, `-Force` i separator sprawdza, zanim polecenie przed nim cokolwiek przeczyta, więc
