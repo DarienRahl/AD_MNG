@@ -19,7 +19,8 @@ namespace AdMng.App.Views;
 /// What the view does itself: it gives every card its marks from the view model (<see cref="SettingsViewModel.Cards"/>), keeps
 /// the window inside the work area, starts with the focus on the category opened, takes Ctrl+F and F3 to the search box, keeps
 /// Enter and Esc of the search box from Save and Cancel (Enter opens the first result, Esc clears the text), opens the card of a
-/// result (its expander expanded, scrolled into view, its control focused, the card highlighted) and announces the live regions
+/// result or of the value that is not valid (its expander expanded, scrolled into view, its control focused, the card highlighted),
+/// ends a search when a category is pressed, and announces the live regions
 /// (WPF raises no live region event by itself). Focus never activates the window: in a window that is not active only its
 /// logical focus moves (<see cref="SettingsCards.Focus"/>).
 /// </remarks>
@@ -69,6 +70,7 @@ public partial class SettingsWindow : Window, IDialogResultWindow
         PreviewKeyDown += OnWindowPreviewKeyDown;
         SettingsSearchBox.PreviewKeyDown += OnSearchPreviewKeyDown;
         CategoryList.SelectionChanged += OnCategorySelectionChanged;
+        CategoryList.PreviewMouseLeftButtonDown += OnCategoryListPreviewMouseDown;
     }
 
     public SettingsViewModel ViewModel { get; }
@@ -124,14 +126,21 @@ public partial class SettingsWindow : Window, IDialogResultWindow
     }
 
     /// <summary>
-    /// Opens the card <paramref name="cardId"/> on the page shown (D8): the expanders around it expand, it is scrolled into view,
-    /// its control takes the focus and the card is highlighted for <c>Motion.Highlight</c>.
+    /// Opens the card <paramref name="cardId"/> on the page shown (D8, and <em>Show</em> of D11): the expanders around it expand -
+    /// and the card itself when it is an expander (the given names and titles are in the body of Salutations, so is a title
+    /// attribute that is not valid) - it is scrolled into view, its control takes the focus and the card is highlighted for
+    /// <c>Motion.Highlight</c>.
     /// </summary>
     internal void OpenCard(string? cardId)
     {
         if (cardId is null || CardElement(cardId) is not { } element)
         {
             return;
+        }
+
+        if (element is Expander { IsExpanded: false } own)
+        {
+            own.IsExpanded = true;
         }
 
         for (var parent = LogicalTreeHelper.GetParent(element); parent is not null; parent = LogicalTreeHelper.GetParent(parent))
@@ -238,12 +247,26 @@ public partial class SettingsWindow : Window, IDialogResultWindow
         }
     }
 
+    /// <summary>
+    /// A press on a category during a search shows its page (the view model ends the search when the selection changes; a
+    /// press on the category already selected changes nothing, so it ends the search here). The press goes on to the list.
+    /// </summary>
+    private void OnCategoryListPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ViewModel.IsSearching
+            && e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(CategoryList, source) is ListBoxItem)
+        {
+            ViewModel.ClearSearchCommand.Execute(null);
+        }
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
             case nameof(SettingsViewModel.HighlightedCardId) when ViewModel.HighlightedCardId is { } id:
-                // After the layout of the page the result selected.
+                // After the layout of the page the result selected, or the category of the value that is not valid (Show).
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => OpenCard(id));
                 break;
             case nameof(SettingsViewModel.SelectedCategoryId):

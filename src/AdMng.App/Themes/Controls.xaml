@@ -856,7 +856,7 @@
         <ControlTemplate TargetType="CheckBox">
           <StackPanel Background="{TemplateBinding Background}" Orientation="Horizontal">
             <Grid Width="44"
-                  Height="24"
+                  Height="{StaticResource Ad.Size.PointerTarget}"
                   VerticalAlignment="Center">
               <Border x:Name="Track"
                       Background="{DynamicResource ControlFillColorSecondaryBrush}"
@@ -908,8 +908,10 @@
     * The hover layer lies under the content (b:Motion.Shown); a click on the card outside its control is the control's (code).
     * PART_Tint is the "look here" layer of Motion.Highlight (an accent veil that fades); without motion the card shows the
       2 px outline in the focus colour for the same time (ShowsHighlightOutline).
-    * The Custom pill (Info) shows while the card's preference differs from its default, its tool tip "Default: 90"; the restore
-      button (glyph Undo) while a preference or a configuration value differs from its default - never on a read-only card.
+    * The Custom pill (Info) shows while the card's preference differs from its default, its tool tip "Default: 90"; in the same
+      column NotSetText says "Not set" in secondary text while a configuration value is empty (D6; the item status of the
+      control says the same). The restore button (glyph Undo) shows while a preference or a configuration value differs from
+      its default - never on a read-only card.
     * IsWide: the control under the title, as wide as the card. Footer: a note under the row (its own top margin, so a
       collapsed note takes no room).
   -->
@@ -957,7 +959,7 @@
               </Grid.RowDefinitions>
               <TextBlock x:Name="GlyphText"
                          Margin="0,0,12,0"
-                         FontSize="20"
+                         FontSize="{StaticResource Ad.FontSize.Subtitle}"
                          Foreground="{TemplateBinding Foreground}"
                          Style="{StaticResource Ad.GlyphText}"
                          Text="{TemplateBinding Glyph}" />
@@ -984,6 +986,13 @@
                             Text="{l:Tr Settings.Marks.Custom}"
                             ToolTip="{Binding State.DefaultText, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
                             Visibility="{Binding State.IsCustom, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <TextBlock x:Name="NotSetText"
+                         Grid.Column="3"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                         Text="{l:Tr Settings.Marks.NotSet}"
+                         Visibility="{Binding State.IsNotSet, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
               <Button x:Name="RestoreButton"
                       Grid.Column="4"
                       Margin="4,0,0,0"
@@ -1085,7 +1094,8 @@
 
   <!--
     A settings expander (c:SettingsExpander takes it by itself; D5): the Fluent expander restyled as a card. The header row is
-    the card's row - glyph, title, description, the value or control of HeaderValue, the marks of a card, the chevron - over a
+    the card's row - glyph, title, description, the value or control of HeaderValue, the marks of a card (Custom, Not set,
+    restore), the chevron - over a
     toggle button (HeaderSite) that expands and collapses it; the body (ExpandSite) holds Ad.SettingsRow cards on the layer
     surface with a divider above. Expanding is not animated (motion is started from code only).
   -->
@@ -1124,7 +1134,7 @@
                               Style="{StaticResource Ad.SettingsExpanderHeader}" />
                 <TextBlock x:Name="GlyphText"
                            Margin="13,0,0,0"
-                           FontSize="20"
+                           FontSize="{StaticResource Ad.FontSize.Subtitle}"
                            Foreground="{TemplateBinding Foreground}"
                            IsHitTestVisible="False"
                            Style="{StaticResource Ad.GlyphText}"
@@ -1155,6 +1165,14 @@
                               Text="{l:Tr Settings.Marks.Custom}"
                               ToolTip="{Binding State.DefaultText, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
                               Visibility="{Binding State.IsCustom, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
+                <TextBlock x:Name="NotSetText"
+                           Grid.Column="3"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           IsHitTestVisible="False"
+                           Text="{l:Tr Settings.Marks.NotSet}"
+                           Visibility="{Binding State.IsNotSet, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ad.BoolToVisibility}}" />
                 <Button x:Name="RestoreButton"
                         Grid.Column="4"
                         Margin="4,0,0,0"
@@ -1168,7 +1186,7 @@
                 <TextBlock x:Name="Chevron"
                            Grid.Column="5"
                            Margin="12,0,16,0"
-                           FontSize="12"
+                           FontSize="{StaticResource Ad.FontSize.Caption}"
                            IsHitTestVisible="False"
                            Style="{StaticResource Ad.GlyphText}"
                            Text="{x:Static c:Glyphs.ChevronDown}" />

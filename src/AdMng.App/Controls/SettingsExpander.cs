@@ -159,7 +159,7 @@ public class SettingsExpander : Expander, ISettingsCard
 
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(SettingsCardItem.IsCustom) or null or "")
+        if (e.PropertyName is nameof(SettingsCardItem.IsCustom) or nameof(SettingsCardItem.IsNotSet) or null or "")
         {
             SetValue(StatusTextPropertyKey, SettingsCards.StatusTextOf(State));
         }

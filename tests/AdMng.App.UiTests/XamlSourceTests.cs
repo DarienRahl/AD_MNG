@@ -629,6 +629,14 @@ public sealed partial class XamlSourceTests
 
         Assert.True(cards > 70, $"only {cards} cards");
 
+        // D4: the header of a category page stays put - it comes before the ScrollViewer of the cards, not inside it.
+        foreach (var page in pages.Take(AdMng.Presentation.Settings.Catalog.SettingsCatalog.Categories.Count))
+        {
+            var header = page.IndexOf("Style=\"{StaticResource PageHeader}\"", StringComparison.Ordinal);
+            var viewer = page.IndexOf("<ScrollViewer", StringComparison.Ordinal);
+            Assert.True(header >= 0 && header < viewer, $"the header of {page[..page.IndexOf('>', StringComparison.Ordinal)]} scrolls with the cards");
+        }
+
         Assert.Matches(@"<KeyBinding Key=""Tab""\s+Command=""\{Binding NextCategoryCommand\}""\s+Modifiers=""Control"" />", xaml);
         Assert.Matches(@"<KeyBinding Key=""Tab""\s+Command=""\{Binding PreviousCategoryCommand\}""\s+Modifiers=""Control\+Shift"" />", xaml);
         Assert.Single(Regex.Matches(xaml, @"IsDefault=""True"""));

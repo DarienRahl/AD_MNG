@@ -235,7 +235,7 @@ public class SettingsCard : HeaderedContentControl, ISettingsCard
 
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(SettingsCardItem.IsCustom) or null or "")
+        if (e.PropertyName is nameof(SettingsCardItem.IsCustom) or nameof(SettingsCardItem.IsNotSet) or null or "")
         {
             SetValue(StatusTextPropertyKey, SettingsCards.StatusTextOf(State));
         }
@@ -343,9 +343,16 @@ internal static class SettingsCards
         }
     }
 
-    /// <summary><em>Custom</em> for a preference that differs from its default (the item status of the control), else empty.</summary>
-    public static string StatusTextOf(SettingsCardItem? state) =>
-        state is { IsCustom: true } ? TranslationSource.Localizer[L.Settings.Marks.Custom] : string.Empty;
+    /// <summary>
+    /// The item status of the control (D6): <em>Custom</em> for a preference that differs from its default, <em>Not set</em>
+    /// for a configuration value that is empty, else empty.
+    /// </summary>
+    public static string StatusTextOf(SettingsCardItem? state) => state switch
+    {
+        { IsCustom: true } => TranslationSource.Localizer[L.Settings.Marks.Custom],
+        { IsNotSet: true } => TranslationSource.Localizer[L.Settings.Marks.NotSet],
+        _ => string.Empty,
+    };
 
     /// <summary>
     /// The first control of <paramref name="root"/> that takes the keyboard (the box, the list, the switch), in the order of the

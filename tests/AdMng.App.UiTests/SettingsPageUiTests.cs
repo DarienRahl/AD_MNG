@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using AdMng.App.Behaviors;
 using AdMng.App.Controls;
 using AdMng.App.Infrastructure;
@@ -150,6 +152,14 @@ public sealed class SettingsPageUiTests
         Assert.Equal(settings.Results.Count, window.SearchResultsList.Items.Count);
         var firstResult = settings.Results[0];
 
+        // Grouped by category: the first row of a group is headed by the category's name (heading level 2), in result order.
+        var headings = UiWait.Descendants<TextBlock>(window.SearchResultsList)
+            .Where(t => t.IsVisible && AutomationProperties.GetHeadingLevel(t) == AutomationHeadingLevel.Level2)
+            .Select(t => t.Text)
+            .ToList();
+        Assert.NotEmpty(headings);
+        Assert.Equal(settings.Results.Where(r => r.GroupTitle is not null).Select(r => r.GroupTitle!), headings);
+
         var enter = keyboard.Press(Key.Enter);
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
         Assert.True(enter.Handled);
@@ -224,7 +234,11 @@ public sealed class SettingsPageUiTests
     {
         await using var context = await CreateAsync();
         var (window, settings) = await OpenAsync(context);
+
+        // The Outlook transport shows the cards of the Outlook account and "on behalf of", which the default hides.
+        settings.Messages!.Transport = settings.Messages.TransportChoices.Single(t => t.Value == UserMessageTransportChoice.Outlook);
         var named = 0;
+        var values = 0;
         foreach (var category in settings.Categories)
         {
             settings.SelectedCategoryId = category.Id;
@@ -249,14 +263,31 @@ public sealed class SettingsPageUiTests
                 }
 
                 // What a screen reader hears: the name the card gave, or the words on a button or a check box.
-                var name = UIElementAutomationPeer.CreatePeerForElement(control)?.GetName();
-
-                Assert.False(string.IsNullOrWhiteSpace(name), $"the control of {card.CardId ?? ((HeaderedContentControl)card).Header} has no name");
+                Assert.False(string.IsNullOrWhiteSpace(SpokenName(control)), $"the control of {card.CardId ?? ((HeaderedContentControl)card).Header} has no name");
                 named++;
+            }
+
+            // Not only the first control of a card: every control that holds or changes a value in it has a name (a box after
+            // a button, the second box of a card, a box in a footer or in the body of an expander).
+            foreach (var card in window.Cards.Where(c => ((FrameworkElement)c).IsVisible))
+            {
+                foreach (var control in ValueControlsOf(card))
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(SpokenName(control)),
+                        $"a {control.GetType().Name} ({control.Name}) of {card.CardId ?? ((HeaderedContentControl)card).Header} has no name");
+                    values++;
+                }
             }
         }
 
         Assert.True(named > 60, $"only {named} named controls");
+        Assert.True(values > named, $"only {values} value controls");
+
+        // The editable box of the Outlook account comes after none of its buttons: it is the card's control, named by the title.
+        Assert.True(window.OutlookAccountBox.IsVisible);
+        Assert.Equal("Outlook account", AutomationProperties.GetName(window.OutlookAccountBox));
+        var outlookCard = Assert.IsAssignableFrom<ISettingsCard>(window.CardElement("messages.outlookAccount"));
+        Assert.True(IsWithin(outlookCard.PrimaryControl(), window.OutlookAccountBox), "the control of the Outlook account card is not its box");
 
         // A control named by its card: the title, the description as its help text, Custom as its item status (D11).
         settings.SelectedCategoryId = SettingsCatalog.ListsCategory;
@@ -374,6 +405,121 @@ public sealed class SettingsPageUiTests
         context.AssertHealthy();
     });
 
+    [Fact]
+    public Task AnEmptyConfigurationValue_SaysNotSet_AndAFilledOneDoesNot() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await CreateAsync();
+        var (window, settings) = await OpenAsync(context);
+        var messages = settings.Messages!;
+        messages.FromAddress = string.Empty;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+
+        // D6: an empty configuration value shows "Not set" in secondary text where a preference shows Custom, and says it as
+        // the item status of its control; never the Custom pill.
+        var card = Assert.IsType<SettingsCard>(window.CardElement("messages.fromAddress"));
+        var notSet = ControlHost.Part<TextBlock>(card, "NotSetText");
+        Assert.True(card.State!.IsNotSet);
+        Assert.Equal(Visibility.Visible, notSet.Visibility);
+        Assert.Equal("Not set", notSet.Text);
+        Assert.Equal(Visibility.Collapsed, ControlHost.Part<StatusPill>(card, "CustomPill").Visibility);
+        Assert.Equal("Not set", AutomationProperties.GetItemStatus(window.FromAddressBox));
+
+        window.FromAddressBox.Text = "it@contoso.test";
+        await UiTestSupport.WaitForIdleAsync(rounds: 1);
+        Assert.Equal(Visibility.Collapsed, notSet.Visibility);
+        Assert.Equal(string.Empty, AutomationProperties.GetItemStatus(window.FromAddressBox));
+
+        // A preference never says it, however empty: the backup comment of Group Policy.
+        settings.SelectedCategoryId = SettingsCatalog.GroupPolicyCategory;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        var comment = Assert.IsType<SettingsCard>(window.CardElement("groupPolicy.comment"));
+        Assert.Equal(Visibility.Collapsed, ControlHost.Part<TextBlock>(comment, "NotSetText").Visibility);
+
+        // The read-only Watchdog address without an address: the same mark.
+        settings.SelectedCategoryId = SettingsCatalog.WatchdogCategory;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        var address = Assert.IsType<SettingsCard>(window.CardElement("watchdog.address"));
+        Assert.Equal(string.IsNullOrEmpty(settings.WatchdogServiceUrl) ? Visibility.Visible : Visibility.Collapsed,
+            ControlHost.Part<TextBlock>(address, "NotSetText").Visibility);
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task ShowError_OpensTheCardOfTheValue_AndFocusesItsField() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await CreateAsync();
+        var (window, settings) = await OpenAsync(context);
+        await ActivateAsync(window);
+
+        // D11: Show selects the category and focuses the field of the value that is not valid.
+        window.PageSizeBox.Text = "1";
+        settings.SelectedCategoryId = SettingsCatalog.ComputersCategory;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        Assert.True(window.ShowErrorButton.IsVisible);
+        ControlHost.Press(window.ShowErrorButton);
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        Assert.Equal(SettingsCatalog.ListsCategory, settings.SelectedCategoryId);
+        Assert.True(window.PageSizeBox.IsKeyboardFocused, "the page size box has no keyboard focus");
+        Assert.True(IsHighlighted((ISettingsCard)window.CardElement("lists.pageSize")!));
+        window.PageSizeBox.Text = "500";
+
+        // A value in the body of a collapsed expander: the expander opens (the Salutations, a title attribute that is no attribute).
+        window.SalutationsExpander.IsExpanded = false;
+        settings.Messages!.Salutations.TitleAttribute = "zły atrybut!";
+        await UiTestSupport.WaitForIdleAsync(rounds: 1);
+        ControlHost.Press(window.ShowErrorButton);
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        Assert.Equal(SettingsViewModel.MessagesCategory, settings.SelectedCategoryId);
+        Assert.True(window.SalutationsExpander.IsExpanded);
+        Assert.True(window.SalutationsExpander.IsKeyboardFocusWithin, "the focus is not in the Salutations");
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task OpeningACardHeldByAnExpander_ExpandsIt() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await CreateAsync();
+        var (window, settings) = await OpenAsync(context);
+        Assert.False(window.SalutationsExpander.IsExpanded);
+
+        // The given names and the title table have no card of their own: the Salutations expander holds them and opens.
+        settings.SearchText = "Given names and titles";
+        var result = settings.Results.First(r => r.Card?.Id == "messages.salutationLists");
+        settings.OpenResultCommand.Execute(result);
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        Assert.True(window.SalutationsExpander.IsExpanded);
+        Assert.True(window.GivenNamesList.IsVisible);
+        Assert.True(window.SalutationsExpander.IsHighlighted);
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task AClickInTheCategoryList_DuringASearch_ShowsThePageOfTheCategory() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await CreateAsync();
+        var (window, settings) = await OpenAsync(context);
+        window.SettingsSearchBox.Text = "csv";
+        await UiTestSupport.WaitForIdleAsync(rounds: 1);
+        Assert.Same(window.SearchResultsTab, window.SettingsTabs.SelectedItem);
+
+        // The category already selected: no selection change, yet the press ends the search and its page is shown.
+        var general = (ListBoxItem)window.CategoryList.ItemContainerGenerator.ContainerFromItem(window.CategoryList.SelectedItem);
+        general.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        Assert.Equal(string.Empty, window.SettingsSearchBox.Text);
+        Assert.Same(window.GeneralTab, window.SettingsTabs.SelectedItem);
+
+        // Another category: its page.
+        window.SettingsSearchBox.Text = "csv";
+        await UiTestSupport.WaitForIdleAsync(rounds: 1);
+        window.CategoryList.SelectedValue = SettingsCatalog.ComputersCategory;
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        Assert.Same(window.ComputersTab, window.SettingsTabs.SelectedItem);
+        Assert.Equal(string.Empty, window.SettingsSearchBox.Text);
+        context.AssertHealthy();
+    });
+
     [Theory]
     [InlineData("Light")]
     [InlineData("Dark")]
@@ -442,6 +588,84 @@ public sealed class SettingsPageUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.NotNull(settings.Messages);
         return (window, settings);
+    }
+
+    /// <summary>
+    /// What a screen reader says for <paramref name="control"/>: its automation name, else the words on it (a button or a check box
+    /// whose content is a text).
+    /// </summary>
+    private static string? SpokenName(Control control)
+    {
+        if (UIElementAutomationPeer.CreatePeerForElement(control)?.GetName() is { Length: > 0 } name)
+        {
+            return name;
+        }
+
+        return control is ContentControl { Content: var content }
+            ? content switch
+            {
+                string text => text,
+                TextBlock block => block.Text,
+                AccessText access => access.Text,
+                _ => null,
+            }
+            : null;
+    }
+
+    /// <summary>
+    /// The controls of a card that hold or change a value - boxes, lists, choices, check boxes, buttons, date pickers - in its
+    /// control area, its footer, the header value and the body of an expander (the rows of an expander are cards of their own).
+    /// </summary>
+    private static List<Control> ValueControlsOf(ISettingsCard card)
+    {
+        var found = new List<Control>();
+        var roots = card switch
+        {
+            SettingsCard c => new[] { c.Content, c.Footer },
+            SettingsExpander e => new[] { e.HeaderValue, e.Content },
+            _ => [],
+        };
+        foreach (var root in roots.OfType<DependencyObject>())
+        {
+            Collect(root, found);
+        }
+
+        return found;
+
+        static void Collect(DependencyObject node, List<Control> found)
+        {
+            // A row of an expander is a card of its own; a scroll bar is the viewer's, not a value.
+            if (node is ISettingsCard or ScrollBar || (node is UIElement { IsVisible: false }))
+            {
+                return;
+            }
+
+            if (node is TextBoxBase or PasswordBox or Selector or DatePicker or ButtonBase or RangeBase)
+            {
+                found.Add((Control)node);
+                return;
+            }
+
+            var count = node is Visual ? VisualTreeHelper.GetChildrenCount(node) : 0;
+            for (var i = 0; i < count; i++)
+            {
+                Collect(VisualTreeHelper.GetChild(node, i), found);
+            }
+        }
+    }
+
+    /// <summary><paramref name="element"/> is <paramref name="ancestor"/> or inside it (an editable box's own text box).</summary>
+    private static bool IsWithin(DependencyObject? element, DependencyObject ancestor)
+    {
+        for (var node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsHighlighted(ISettingsCard card) => card switch
