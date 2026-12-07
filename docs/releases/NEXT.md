@@ -28,7 +28,7 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
   `Sternik AD` albo na nazwę procesu `AdMng.exe`. Menedżer zadań i właściwości pliku `AdMng.exe` podają teraz opis
   i nazwę produktu „Sternik AD”.
 - Przycisk *Pokaż w AD Manager* w szczegółach zdarzenia na karcie Watchdog nazywa się teraz *Pokaż obiekt* – otwiera
-  obiekt w drzewie, a usunięty obiekt w Koszu AD.
+  obiekt w jego bieżącej lokalizacji (wymaga połączenia z domeną obiektu), a usunięty obiekt – w Koszu AD.
 - Pobieranie szablonów administracyjnych (Edge, Chrome, Firefox) przedstawia się serwerom jako `SternikAD/1.0` zamiast
   `ADManager/1.0` – ważne tylko wtedy, gdy serwer proxy przepuszcza żądania według nagłówka `User-Agent`.
 
