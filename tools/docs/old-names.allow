@@ -1,0 +1,325 @@
+# Old names kept on purpose – the allow file of the "names" check of tools/docs/check_docs.py
+# (docs/dev/rename-sternik-ad.md, RN-U10; ADR-0011).
+#
+# The check reads every file that `git ls-files` lists and decodes as UTF-8 (this file excepted) and reports every
+# "AD Manager" (with its Polish endings), "AdMng Watchdog", "AD Watchdog", "ADManager" and "AD_MNG", and the Polish
+# form "Sterniku AD" that RN-D3 rejects, that no entry below allows. Between the two words of a name it accepts spaces,
+# or a line break with an optional ///, //, #, >, * or -- after it, so a name split over two lines is found too.
+#
+# One entry per line; a line that starts with # is a comment. The kinds of entries:
+#   <path glob>             every old name in the matching files (history; whole files)
+#   !<path glob>            takes matching files back out of the path entries above it, so they are checked
+#   <path glob> | <text>    an old name that lies inside an occurrence of <text> in a matching file; the words of
+#                           <text> are matched with the same gaps as the words of a name (a line break with a marker too)
+#   * | <text>              the same in every file
+# Globs as in Python's fnmatch: * and ? match "/" too, so docs/dev/* is the whole folder; the last path entry that
+# matches a file decides. An entry that allows no old name – or, with a text, only ones a path entry allows anyway – is
+# an error: delete it with the text it allowed (the transition lines of RN-D9 when the transition ends, the entries of
+# the last section with RN-U11).
+
+# ---- History, kept as written (RN-D4, RN-D13)
+docs/releases/v*.md
+# the draft of the next notes: the notes of the rename quote the old names (section 3.2 of the note)
+docs/releases/NEXT.md
+docs/adr/*
+docs/en/adr/*
+docs/dev/*
+!docs/dev/README.md
+!docs/dev/releasing.md
+packaging/*/debian/changelog
+# a research report of 13 October 2026 that compares "AD_MNG" with other products, with the sentence of RN-D13
+docs/RESEARCH.md
+docs/en/RESEARCH.md
+
+# ---- Transition lines of RN-D9, until 1.0.0 and not before 2027-03-01 (RN-Q8)
+README.md | **Sternik AD** (formerly AD Manager) –
+README.pl.md | **Sternik AD** (dawniej AD Manager) –
+src/AdMng.Presentation/Resources/Strings.resx | Formerly AD Manager.</value>
+src/AdMng.Presentation/Resources/Strings.pl.resx | Dawniej AD Manager.</value>
+docs/WATCHDOG.md | Sternik Watchdog (dawniej AdMng Watchdog) to osobna usługa
+docs/en/WATCHDOG.md | Sternik Watchdog (formerly AdMng Watchdog) is a separate service
+docs/WATCHDOG-LINUX.md | usługi Sternik Watchdog (dawniej AdMng Watchdog) na Linuksie
+docs/en/WATCHDOG-LINUX.md | the Sternik Watchdog service (formerly AdMng Watchdog) on Linux
+docs/POWERSHELL.md | (do wersji 0.17.0 *AD Manager PowerShell* –
+docs/en/POWERSHELL.md | (*AD Manager PowerShell* up to version 0.17.0:
+packaging/admng-watchdog/debian/control.in | Formerly AdMng Watchdog.
+tools/packaging/test-deb-install.sh | grep -qx ' Formerly AdMng Watchdog.'
+NOTICE | Sternik AD (formerly AD Manager),
+
+# ---- Lines of RN-D9 that stay for good, and the naming rule
+README.md | Sternik AD was called AD Manager up to version 0.17.0, and Sternik Watchdog was AdMng Watchdog.
+README.pl.md | Do wersji 0.17.0 Sternik AD nazywał się AD Manager, a Sternik Watchdog – AdMng Watchdog.
+docs/dev/README.md | Notes written before 0.18.0 call the program AD Manager and the service AdMng Watchdog.
+CLAUDE.md | `AD_MNG` is the repository, never the program.
+CLAUDE.md | "AD Manager", "AdMng Watchdog" and "AD Watchdog" are the names up to 0.17.0
+CLAUDE.md | the subject prefix `[AD Watchdog]` and instance name that configured installations stored
+CLAUDE.md | never "w Sterniku AD"
+
+# ---- Values an installation configured before 0.18.0 keeps (RN-D10, RN-D12): its stored instance name and subject
+# prefix (the subjects in the formatters' examples are those of the tests' stored samples), the audit rows of its
+# automatic migrations, the GECOS of its system user, the lab that runs as such an installation (RN-U4), and the samples
+# of stored configurations in the tests
+docs/WATCHDOG.md | zwykle `AD Watchdog` i `[AD Watchdog]`
+docs/en/WATCHDOG.md | usually `AD Watchdog` and `[AD Watchdog]`
+src/AdMng.Watchdog.Contracts/Configuration/GeneralSettings.cs | saved before 0.18.0 says "AD Watchdog"
+src/AdMng.Watchdog.Contracts/Configuration/NotificationSettings.cs | saved before 0.18.0 says "[AD Watchdog]"
+src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs | entries written before 0.18.0 keep "AdMng Watchdog"
+src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | saved before 0.18.0 keeps "AD Watchdog" and "[AD Watchdog]"
+src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | ("[AD Watchdog]" in a configuration saved before 0.18.0)
+src/AdMng.Watchdog.Core/Formatting/EmailSubjectBuilder.cs | <summary>"[AD Watchdog]
+src/AdMng.Watchdog.Core/Formatting/EmailDigestFormatter.cs | subject "[AD Watchdog]
+tools/packaging/test-deb-install.sh | which keeps "AdMng Watchdog" (RN-D12)
+tools/testlab/watchdog/* | AD Watchdog
+tests/AdMng.Watchdog.* | AD Watchdog
+tests/AdMng.Presentation.Tests/Watchdog/* | AD Watchdog
+tests/AdMng.App.UiTests/WatchdogViewTests.cs | AD Watchdog
+
+# ---- The conffiles stay byte for byte, comments included (RN-D12, G10)
+packaging/admng-watchdog/etc/ldap.conf | # AdMng Watchdog – private libldap configuration (LDAPCONF)
+packaging/admng-watchdog/default/admng-wec-rotate | # AdMng Watchdog – clean-up of the OpenWEC output files
+packaging/admng-openwec/etc/openwec.conf.toml | # OpenWEC configuration of AdMng Watchdog
+
+# ---- admng-openwec keeps its texts until its next rebuild with a new Debian revision (RN-Q9)
+packaging/admng-openwec/debian/README.Debian | admng-openwec for AdMng Watchdog
+packaging/admng-openwec/debian/README.Debian | of the domain controllers for AdMng Watchdog.
+packaging/admng-openwec/debian/control.in | OpenWEC Windows Event Collector for AdMng Watchdog
+packaging/admng-openwec/debian/control.in | as RawJson files that AdMng Watchdog reads.
+packaging/admng-openwec/debian/copyright | is not linked into AdMng Watchdog.
+packaging/admng-openwec/share/admng-dc-security.toml.example | Example of the OpenWEC subscription of AdMng Watchdog
+packaging/admng-openwec/systemd/openwecd.service | # OpenWEC collector of AdMng Watchdog
+
+# ---- The repository keeps its name until the owner decides (RN-Q4): its address, its contributors as the copyright
+# holder and company, and the tools that name it
+* | github.com/DarienRahl/AD_MNG
+* | img.shields.io/github/downloads/DarienRahl/AD_MNG
+* | AD_MNG contributors
+* | of the AD_MNG repository
+* | consistency checks of AD_MNG.
+Directory.Build.props | <Company>AD_MNG</Company>
+NOTICE | repository AD_MNG
+tools/testlab/generate_ldif.py | test data (LDIF) for the AD_MNG test lab.
+tools/testlab/setup-samba-dc.sh | with test data for AD_MNG development.
+packaging/admng-openwec/debian/README.Debian | Full instructions: docs/WATCHDOG-LINUX.md of AD_MNG
+packaging/admng-openwec/debian/copyright | the release of AD_MNG that ships this package
+packaging/admng-openwec/debian/copyright | tools/packaging/build-openwec-deb.sh of AD_MNG).
+
+# ---- Lab data and identifiers: the clean-up finds the runs of earlier tests by their OU descriptions, and the other
+# descriptions are data of the disposable labs (RN-U4)
+* | AD_MNG integration tests
+* | AD_MNG PowerShell engine lab tests
+tests/AdMng.Watchdog.IntegrationTests/Infrastructure/LabFixture.cs | "AdMng Watchdog integration tests"
+tools/testlab/watchdog/krb5-lab.sh | description: AdMng Watchdog Kerberos lab (safe to delete)
+tools/testlab/watchdog/lab-scenario.sh | "description=AdMng Watchdog – scenariusz demonstracyjny (do usunięcia)"
+tools/testlab/card-schema.ldf | adminDescription: AD Manager test lab only:
+
+# ---- The Windows service of 0.2.0: compiled until its code is removed, not shipped since 0.3.0 (1.14); its event
+# source "AdMng Watchdog" is an identifier of the Application log
+src/AdMng.Watchdog.Service/Deploy/*
+src/AdMng.Watchdog.Service/appsettings.json | "SourceName": "AdMng Watchdog"
+src/AdMng.Watchdog.Service/Hosting/LoggingSetup.cs | EventLogSource = "AdMng Watchdog";
+* | source "AdMng Watchdog"
+docs/WATCHDOG.md | źródło „AdMng Watchdog”
+
+# ---- The SQL comments of the applied migrations are history (RN-D17)
+src/AdMng.Watchdog.Service/Storage/Migrations/Migration000*.cs | -- AdMng Watchdog database, schema version
+
+# ---- The guards hold the names they reject
+tests/AdMng.Presentation.Tests/Localization/ProductNameTests.cs
+tests/AdMng.PowerShell.Tests/ProductNameTests.cs
+tests/AdMng.Watchdog.Core.Tests/Formatting/ProductNameTests.cs
+tests/AdMng.Watchdog.Service.Tests/Hosting/ProductNameTests.cs
+tests/AdMng.Watchdog.Service.Tests/Hosting/PackagingFilesTests.cs
+tools/docs/check_docs.py | {NAME_GAP}Watchdog|ADManager\b|
+
+# ---- Until RN-U11: comments and XML docs in src and tests, the labels and comments of Directory.Packages.props and the
+# comments of the lab scripts name the program or the service (RN-D17). RN-U11 sweeps them ("AD Manager" and AD_MNG as
+# the program's name -> Sternik AD, "AdMng Watchdog" -> Sternik Watchdog, the example sender -> "Sternik Watchdog
+# <...>") and deletes these entries, which then allow nothing; a comment it keeps moves to a section above.
+Directory.Packages.props | <ItemGroup Label="AdMng Watchdog">
+Directory.Packages.props | sanitizer shared by AD Manager and the Watchdog
+Directory.Packages.props | <ItemGroup Label="AD Manager – computers (K1)">
+Directory.Packages.props | <ItemGroup Label="AD Manager – event logs
+Directory.Packages.props | <ItemGroup Label="AD Manager – PowerShell window
+Directory.Packages.props | and a new AD Manager release (ADR-0010).
+src/AdMng.App/AppHost.cs | AdMng Watchdog service (HTTPS +
+src/AdMng.App/Controls/Glyphs.cs | <summary>The AdMng Watchdog tab (an eye:
+src/AdMng.App/PowerShell/PowerShellSessionFactory.cs | never shared, whose AD Manager commands read through
+src/AdMng.App/SmokeTest.PowerShell.cs | ten commands of AD Manager are registered, no
+src/AdMng.App/Views/UserMessagesWindow.xaml | to an older AdMng Watchdog,
+src/AdMng.App/Views/Watchdog/WatchdogChannelsView.xaml | to users from AD Manager (README U1b)
+src/AdMng.App/Views/Watchdog/WatchdogEventDetailsView.xaml | / open in AD_MNG / unlock /
+src/AdMng.App/Views/Watchdog/WatchdogView.xaml.cs | The AdMng Watchdog document tab over
+src/AdMng.Core/Batch/ChangePlan.cs | or import of AD Manager does not carry.
+src/AdMng.Core/Batch/ChangePlan.cs | or removed by AD Manager (scripts, [Registry Keys]/[File
+src/AdMng.Core/Batch/ChangePlan.cs | or User/ that AD Manager does not read
+src/AdMng.Core/Batch/Creation/TableTextReader.cs | apostrophe AD_MNG's exports put
+src/AdMng.Core/Correspondence/Composition/CorrespondenceSignature.cs | are removed (AD Manager never fetches anything).
+src/AdMng.Core/Correspondence/Outlook/OutlookContracts.cs | <summary><see cref="OutlookFailureKind.Elevated"/>: AD Manager elevated, Outlook not.</summary>
+src/AdMng.Core/GroupPolicy/AdministrativeTemplates/VendorTemplateCatalog.cs | vendors whose templates AD Manager downloads itself (stable
+src/AdMng.Core/GroupPolicy/Backup/GpmcBackupFormat.cs | security baselines and AD Manager's backups are
+src/AdMng.Core/GroupPolicy/Backup/GpmcBackupFormat.cs | &lt;folder&gt;\{BackupId}\admng.json AD Manager's sidecar: version,
+src/AdMng.Core/GroupPolicy/Backup/GpoBackup.cs | of <c>DomainSysvol\GPO</c> and AD Manager's sidecar (<c>admng.json</c>).
+src/AdMng.Core/GroupPolicy/Backup/GpoBackup.cs | hold: counted when AD Manager backs up (sidecar),
+src/AdMng.Core/GroupPolicy/Backup/GpoBackup.cs | <summary>The backup carries AD Manager's sidecar (hashes
+src/AdMng.Core/GroupPolicy/Content/GpoContentParser.cs | GPO views of AD Manager). Pure and
+src/AdMng.Core/GroupPolicy/GpoText.cs | folder, shared by AdMng Watchdog (GPO content) and
+src/AdMng.Core/GroupPolicy/GroupPolicyLink.cs | access review and AdMng Watchdog).</summary>
+src/AdMng.Core/GroupPolicy/Management/GppPreferenceDocument.cs | no editor of AD Manager knows survive. Items
+src/AdMng.Core/GroupPolicy/Management/GroupPolicyPlanner.Extensions.cs | the editors of AD Manager write (K3, K4)
+src/AdMng.Core/GroupPolicy/Management/GroupPolicyReader.cs | restores of AD Manager do not carry.
+src/AdMng.Core/GroupPolicy/SecurityTemplate.cs | review (U4c) and AdMng Watchdog (its
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | too small). The AdMng Watchdog reports its own
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | HTML length an AdMng Watchdog without the U1c
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | it would end AD Manager or the AdMng
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | Manager or the AdMng Watchdog.</summary>
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | a security one: AD Manager sends inlined
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | schemes. Shared by AD Manager and the AdMng
+src/AdMng.Core/Messaging/Html/HtmlPolicy.cs | Manager and the AdMng Watchdog validator, so both
+src/AdMng.Core/Messaging/Html/MessageHtmlChecks.cs | SMTP and the AdMng Watchdog alike – and
+src/AdMng.Core/Messaging/Html/MessageHtmlSanitizer.cs | the one component AD Manager and the AdMng
+src/AdMng.Core/Messaging/Html/MessageHtmlSanitizer.cs | Manager and the AdMng Watchdog
+src/AdMng.Core/Messaging/Html/MessageHtmlSanitizer.cs | (UserMessageRules.FindForbiddenHtml) of the AdMng Watchdog, an older
+src/AdMng.Core/Messaging/Images/ImageFormats.cs | the bytes (AdMng Watchdog check).</summary>
+src/AdMng.Core/Messaging/Images/MessageImage.cs | src="cid:img-3f2a9c0d1e4b5a67@admng"&gt;</c> and the AdMng Watchdog can verify the
+src/AdMng.Core/Messaging/Images/MessageImageLimits.cs | section 7.3). The AdMng Watchdog service reports its
+src/AdMng.Core/Messaging/Transport.cs | <summary>Directly from AD Manager to an SMTP
+src/AdMng.Core/Messaging/Transport.cs | <summary>Through the AdMng Watchdog service (README U1b).</summary>
+src/AdMng.Core/Messaging/Transport.cs | the AdMng Watchdog, how many
+src/AdMng.Core/Messaging/Transport.cs | Core limits; an AdMng Watchdog without the U1c
+src/AdMng.Core/Messaging/Transport.cs | <summary>An AdMng Watchdog without the U1c
+src/AdMng.Core/Messaging/Transport.cs | switched off (AdMng Watchdog: <c>userMessages.enabled</c>).</summary>
+src/AdMng.Core/Messaging/Transport.cs | the transport (AdMng Watchdog: no Admin/Viewer
+src/AdMng.Core/Messaging/Transport.cs | AdMng Watchdog service (U1b). The
+src/AdMng.Core/Messaging/UserMessageRules.cs | <see cref="FindForbiddenHtml"/> (AdMng Watchdog checks the
+src/AdMng.Core/PowerShell/PowerShellEnums.cs | of every window; AD Manager's commands work
+src/AdMng.Core/PrivilegedAccess/PrivilegedGroupCatalog.cs | U4 "Uprawnienia") and AdMng Watchdog (forest-root RIDs; the
+src/AdMng.Core/Readiness/ReadinessRules.cs | to 2012 R2: AD Manager works, a Windows
+src/AdMng.Core/Security/SecurityDescriptorSummary.cs | DACL), shared by AdMng Watchdog and the
+src/AdMng.Directory/LdapConnectionFactory.cs | unsealed session (AdMng Watchdog Linux design 5.1).
+src/AdMng.Directory/OpenLdapSasl.cs | the buffer size; AdMng Watchdog Linux design 5.1).
+src/AdMng.Mail/UserMessageMimeBody.cs | builder used by AD Manager's direct SMTP
+src/AdMng.Mail/UserMessageMimeBody.cs | cref="UserMimeMessageBuilder"/>) and the AdMng Watchdog (<c>MimeMessageFactory.CreateUserMessage</c>):
+src/AdMng.Outlook/OutlookVotingOptions.cs | of an item. AD Manager keeps them separated
+src/AdMng.Outlook/OutlookVotingOptions.cs | <summary>The separator of AD Manager's options, and
+src/AdMng.Outlook/OutlookVotingOptions.cs | the culture of AD Manager's threads, which
+src/AdMng.Outlook/OutlookVotingOptions.cs | was written in AD Manager: the comma
+src/AdMng.PowerShell/AdMng.PowerShell.csproj | is a new AD Manager release.
+src/AdMng.PowerShell/Commands/AdmCmdlet.cs | Base of AD Manager's commands: gives
+src/AdMng.PowerShell/Commands/AdmCmdlet.cs | runs outside an AD Manager window.</exception>
+src/AdMng.PowerShell/Commands/AdmCommands.cs | one catalog of AD Manager's commands (docs/dev/r1-powershell-window.md
+src/AdMng.PowerShell/Commands/AdmReadCmdlet.cs | Base of AD Manager's read commands
+src/AdMng.PowerShell/Commands/IAdmWindowContext.cs | What an AD Manager command may use
+src/AdMng.PowerShell/Guards/CommandGuards.cs | past <see cref="InputGuard"/>). AD Manager's own commands
+src/AdMng.PowerShell/Hosting/WindowHost.cs | AD Manager's commands find
+src/AdMng.PowerShell/PowerShellEngineConsumer.props | source). Nothing in AD Manager or in the
+src/AdMng.PowerShell/PowerShellEnvironment.cs | not attach to AD Manager.
+src/AdMng.PowerShell/PowerShellSession.cs | made from the AD Manager initial
+src/AdMng.PowerShell/PowerShellSession.cs | and AD Manager's commands. It
+src/AdMng.PowerShell/PowerShellSession.cs | (<see cref="CommandGuards.Apply"/>), plus AD Manager's commands.
+src/AdMng.PowerShell/PowerShellSessionOptions.cs | window's services for AD Manager's commands; null
+src/AdMng.PowerShell/Reading/AdmText.cs | The texts of AD Manager's commands (<c>Resources/CommandStrings(.pl).resx</c>)
+src/AdMng.Presentation/AccountReview/AccountChecks.cs | tab (U4) and AdMng Watchdog.
+src/AdMng.Presentation/Correspondence/CorrespondenceJournal.cs | other windows and AD Manager
+src/AdMng.Presentation/Correspondence/CorrespondenceJournal.cs | so entries other AD Manager processes
+src/AdMng.Presentation/Correspondence/CorrespondenceViewModel.cs | every window: other AD Manager processes may have
+src/AdMng.Presentation/Correspondence/CorrespondenceViewModel.cs | "Pomoc" adapted to AD Manager) in the
+src/AdMng.Presentation/Feedback/PageStatus.cs | call of the AdMng Watchdog service (the connection,
+src/AdMng.Presentation/GroupPolicy/Diagnostics/GpoFindingRowViewModel.cs | an editor of AD Manager edits the setting
+src/AdMng.Presentation/GroupPolicy/GroupPolicyActions.cs | no editor of AD Manager
+src/AdMng.Presentation/GroupPolicy/GroupPolicyActions.cs | <summary>An editor of AD Manager edits the setting
+src/AdMng.Presentation/GroupPolicy/GroupPolicyObjectDocumentViewModel.Settings.cs | <summary>An editor of AD Manager edits this setting
+src/AdMng.Presentation/GroupPolicy/GroupPolicySettingFocus.cs | no editor of AD Manager writes them).
+src/AdMng.Presentation/GroupPolicy/Modeling/GroupPolicyModelRows.cs | no editor of AD Manager edits it).</summary>
+src/AdMng.Presentation/GroupPolicy/Modeling/GroupPolicyModelRows.cs | <summary>An editor of AD Manager edits the setting.</summary>
+src/AdMng.Presentation/GroupPolicy/Search/GpoSearchRowViewModel.cs | <summary>An editor of AD Manager edits this setting
+src/AdMng.Presentation/PowerShell/IPowerShellPolicyReader.cs | file, the one AD Manager ships),
+src/AdMng.Presentation/PowerShell/IPowerShellWindowActions.cs | window commands of AD Manager call back into
+src/AdMng.Presentation/PowerShell/PowerShellPolicyNote.cs | AD Manager does not get
+src/AdMng.Presentation/Services/PlatformServices.cs | settings.json (e.g. %APPDATA%\AD_MNG). Created on
+src/AdMng.Presentation/Settings/UserMessageSettings.cs | <summary>Through AdMng Watchdog when it is
+src/AdMng.Presentation/Settings/UserMessageSettings.cs | SMTP connection of AD Manager. Never a
+src/AdMng.Presentation/Shell/AppVersion.cs | The version of AD Manager for the status
+src/AdMng.Presentation/Shell/ShellViewModel.Commands.cs | connection (track R): AD Manager's read commands
+src/AdMng.Presentation/UserMessages/TransportFit.cs | none (an older AdMng Watchdog, or images
+src/AdMng.Presentation/UserMessages/UserMessageComposerViewModel.RichHtml.cs | to an older AdMng Watchdog, images over
+src/AdMng.Presentation/UserMessages/UserMessageComposerViewModel.cs | smtp.contoso.com:587" / "przez AdMng Watchdog" / why
+src/AdMng.Presentation/UserMessages/UserMessageText.cs | "watchdog.queued": AdMng Watchdog took the message
+src/AdMng.Presentation/UserMessages/UserMessageTransports.cs | Sending through the AdMng Watchdog service (README U1b,
+src/AdMng.Presentation/Watchdog/WatchdogChannelsViewModel.cs | users submitted by AD Manager (README U1b).</summary>
+src/AdMng.Presentation/Watchdog/WatchdogEventDetailsViewModel.cs | the object in AD_MNG
+src/AdMng.Presentation/Watchdog/WatchdogEventDetailsViewModel.cs | acknowledge, open in AD Manager, unlock -
+src/AdMng.Presentation/Watchdog/WatchdogEventDetailsViewModel.cs | action (open in AD_MNG, unlock) shown
+src/AdMng.Presentation/Watchdog/WatchdogUserMessagingViewModel.cs | switch that lets AD Manager send messages to
+src/AdMng.Watchdog.Client/AdMng.Watchdog.Client.csproj | client of the AdMng Watchdog API, used by
+src/AdMng.Watchdog.Contracts/AdMng.Watchdog.Contracts.csproj | AdMng Watchdog contracts shared by
+src/AdMng.Watchdog.Contracts/Api/OutboxDtos.cs | user submitted by AD Manager (README U1b,
+src/AdMng.Watchdog.Contracts/Api/UserMessageDtos.cs | by AD Manager (design note <c>docs/dev/u1-user-messages.md</c>,
+src/AdMng.Watchdog.Contracts/Api/UserMessageDtos.cs | same way, so AD Manager sends it only
+src/AdMng.Watchdog.Contracts/Api/UserMessageDtos.cs | /api/v1/user-messages/status</c> (Viewer): whether AD Manager may send messages
+src/AdMng.Watchdog.Contracts/Api/UserMessageDtos.cs | (as UserMessageRules.MaxSubjectLength of AD Manager).</summary>
+src/AdMng.Watchdog.Contracts/Api/UserMessageDtos.cs | inlined; equal to AD Manager's
+src/AdMng.Watchdog.Contracts/Api/UserMessageDtos.cs | one message (as AD Manager's MessageImageLimits).</summary>
+src/AdMng.Watchdog.Contracts/Configuration/SmtpSettings.cs | } // "AD Watchdog <watchdog@contoso.com>"
+src/AdMng.Watchdog.Contracts/Configuration/UserMessagingSettings.cs | users submitted by AD Manager through <c>POST /api/v1/user-messages</c>
+src/AdMng.Watchdog.Contracts/Configuration/WatchdogConfiguration.cs | users submitted by AD Manager (README U1b); off
+src/AdMng.Watchdog.Core/AdMng.Watchdog.Core.csproj | AdMng Watchdog engine: detection, attribution
+src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs | <c>retentionBelowFloor</c> (AD Manager has no editor
+src/AdMng.Watchdog.Core/Notifications/OutboxSenderJob.cs | / AuthenticationFailed (AD Manager was told the
+src/AdMng.Watchdog.Service/AdMng.Watchdog.Service.csproj | AdMng Watchdog service host (Windows
+src/AdMng.Watchdog.Service/AdMng.Watchdog.Service.csproj | multipart/related), shared with AD Manager.
+src/AdMng.Watchdog.Service/Api/UserMessageEndpoints.cs | users submitted by AD Manager (README U1b) –
+src/AdMng.Watchdog.Service/Notifications/MimeMessageFactory.cs | <see cref="DeliveryKind.UserMessage"/>) as AD Manager's direct SMTP
+src/AdMng.Watchdog.Service/Notifications/MimeMessageFactory.cs | body built by AD Manager's own <see
+src/AdMng.Watchdog.Service/Notifications/SmtpEmailTransport.cs | To rejection, as AD Manager's direct transport
+src/AdMng.Watchdog.Service/Storage/Migrations/Migration0006UserMessages.cs | users submitted by AD Manager (<c>user_messages</c>, one row
+src/AdMng.Watchdog.Service/Storage/SqliteOutboxStore.cs | bulk send from AD Manager never delays an
+src/AdMng.Watchdog.Service/UserMessages/UserMessageRequestValidator.cs | same security rules AD Manager applied
+src/AdMng.Watchdog.Service/UserMessages/UserMessageRequestValidator.cs | may come from AD Manager before U1c, which
+src/AdMng.Watchdog.Service/UserMessages/UserMessageRequestValidator.cs | so an older AD Manager keeps
+src/AdMng.Watchdog.Service/UserMessages/UserMessageRequestValidator.cs | configured mailbox ("AD Watchdog &lt;watchdog@contoso.com&gt;"), or null.</summary>
+src/AdMng.Watchdog.Service/UserMessages/UserMessageService.cs | users submitted by AD Manager (README U1b, <c>docs/dev/u1-user-messages.md</c>
+src/AdMng.Watchdog.Service/UserMessages/UserMessageService.cs | the run in AD Manager stops).</item>
+src/AdMng.Watchdog.Service/UserMessages/UserMessageService.cs | SMTP transport of AD Manager writes it).</summary>
+tests/AdMng.App.UiTests/UserMessagesRichHtmlWindowTests.cs | as an older AdMng Watchdog (no images).
+tests/AdMng.Core.Tests/GroupPolicy/GpoTextTests.cs | files (shared by AdMng Watchdog, stage B
+tests/AdMng.Core.Tests/Messaging/UserMessageRulesTests.cs | AdMng Watchdog checks the whole
+tests/AdMng.Core.Tests/Messaging/UserMessageRulesTests.cs | (U1b): the document AD Manager wraps
+tests/AdMng.Core.Tests/Testing/FakeDirectoryWatchdogTests.cs | <summary>The AdMng Watchdog emulation of the
+tests/AdMng.Directory.DisposeProbe/Program.cs | malloc (dotnet/runtime#35189, open). AD Manager must therefore never
+tests/AdMng.Directory.IntegrationTests/AdMng.Directory.IntegrationTests.csproj | (10.0.13, the Watchdog's); AD Manager ships 10.0.15 through
+tests/AdMng.Directory.IntegrationTests/Integration/GssapiTests.cs | Linux – the AdMng Watchdog default (Linux design
+tests/AdMng.Outlook.Tests/OutlookHarness.cs | the application object AD Manager holds: handed out
+tests/AdMng.PowerShell.Tests/CommandCatalogTests.cs | <summary>D9: the registered AD Manager commands are exactly
+tests/AdMng.PowerShell.Tests/Reading/CommandTextTests.cs | and warnings of AD Manager's commands were
+tests/AdMng.Presentation.Tests/Correspondence/CorrespondenceJournalTests.cs | format (a newer AD Manager), which this
+tests/AdMng.Presentation.Tests/PowerShell/PowerShellPolicyReaderTests.cs | by section (AD Manager ships one that
+tests/AdMng.Presentation.Tests/UserMessages/PastedSalutationComposerTests.cs | SMTP and through AdMng Watchdog with the salutation
+tests/AdMng.Presentation.Tests/UserMessages/WatchdogUserMessageTransportImagesTests.cs | Inline images through AdMng Watchdog (U1c, design note
+tests/AdMng.Presentation.Tests/Watchdog/WatchdogStageBTests.cs | AD Manager side of the
+tests/AdMng.Testing/BulkCreate/ExcelSamples.cs | CSV file as AD_MNG's own exports
+tests/AdMng.Testing/FakeDirectoryBuilder.Watchdog.cs | AdMng Watchdog additions of the
+tests/AdMng.Testing/FakeDirectorySession.Watchdog.cs | AdMng Watchdog emulation (watchdog specification
+tests/AdMng.Testing/FakeDirectorySession.cs | The AdMng Watchdog emulation (RootDSE, domain
+tests/AdMng.Testing/FakeSchema.Watchdog.cs | additions for the AdMng Watchdog emulation (watchdog specification
+tests/AdMng.Watchdog.Core.Tests/Contracts/UserMessageInlineImageContractTests.cs | limits equal to AD Manager's, the configuration
+tests/AdMng.Watchdog.Core.Tests/Notifications/OutboxSenderJobTests.cs | AD Manager was told the
+tests/AdMng.Watchdog.Core.Tests/Rules/ConfigurationValidatorTests.cs | the effective document, AD Manager sends it back
+tests/AdMng.Watchdog.IntegrationTests/EndToEnd/LabServiceFactory.cs | <summary>The AD_MNG client of the
+tests/AdMng.Watchdog.IntegrationTests/EndToEnd/ServiceEndToEndTests.cs | AD_MNG client (<see cref="WatchdogHttpClient"/>)
+tests/AdMng.Watchdog.IntegrationTests/EndToEnd/ServiceEndToEndTests.cs | a user from AD Manager (README U1b) over
+tests/AdMng.Watchdog.IntegrationTests/EndToEnd/UserMessageInlineImageLabTests.cs | to Mailpit, the AD_MNG client. Mailpit shows
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessageApiTests.cs | AD Manager always sends a
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessageApiTests.cs | must accept what AD Manager itself produces.
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessageInlineImageApiTests.cs | metadata exactly as AD Manager strips them.
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessageInlineImageApiTests.cs | AD Manager before U1c checked
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessageInlineImageApiTests.cs | logo, rendered like AD Manager renders it (document
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessagePastedSalutationApiTests.cs | × U1d through AdMng Watchdog (design note section
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessagePastedSalutationApiTests.cs | 22.4): the message AD Manager plans from an
+tests/AdMng.Watchdog.Service.Tests/Api/UserMessagePastedSalutationApiTests.cs | The request as AD Manager's Watchdog transport
+tests/AdMng.Watchdog.Service.Tests/Notifications/UserMessageInlineImageMimeTests.cs | is the body AD Manager's direct SMTP
+tools/testlab/setup-samba-dc.sh | (AdMng Watchdog on Linux, docs/dev/watchdog-linux-design.md
+tools/testlab/watchdog/common.sh | helpers of the AdMng Watchdog lab scripts (sourced,
+tools/testlab/watchdog/keytab-lab.sh | AdMng Watchdog lab – private
+tools/testlab/watchdog/run-watchdog-lab.sh | Runs the AdMng Watchdog service against the
+tools/testlab/watchdog/start-mailpit.sh | API) for the AdMng Watchdog lab and the
+tools/testlab/watchdog/webhook-sink.py | sink for the AdMng Watchdog lab (Python 3

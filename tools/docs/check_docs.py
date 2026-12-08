@@ -5,16 +5,21 @@
              numbering, in the same order (text in code blocks is ignored); a document without its twin is an error
   links      every relative link and #anchor in README*.md and docs/**/*.md resolves (GitHub anchor rules)
   resx       every *.pl.resx under src/ has the same keys as its neutral (English) file
+  names      no file that git ls-files lists names the program or the service by a name they had up to 0.17.0, nor
+             uses the Polish form the rename rejects (docs/dev/rename-sternik-ad.md, RN-U10), except where an entry of
+             tools/docs/old-names.allow allows it; an entry that allows nothing is an error too
 
-Usage: check_docs.py [--root DIR] [structure] [links] [resx]      (no check named = all of them)
+Usage: check_docs.py [--root DIR] [structure] [links] [resx] [names]      (no check named = all of them)
 Exit code 0 when everything is consistent, 1 otherwise. Run by `tools/release/release.sh check` and the CI job "checks".
 """
 from __future__ import annotations
 
 import argparse
 import difflib
+import fnmatch
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -303,7 +308,139 @@ def check_resx(root: Path, report: Report) -> None:
     print(f"resx: {pairs} resource pairs compared")
 
 
-CHECKS = {"structure": check_structure, "links": check_links, "resx": check_resx}
+# --------------------------------------------------------------------------------------------------- names
+
+# The names of the program and the service up to 0.17.0 as G1 of docs/dev/rename-sternik-ad.md (1.16) finds them, and
+# the Polish locative that RN-D3 rejects. Between the words: spaces, or a line break with an optional comment or quote
+# marker (///, //, #, >, *, --), so a name split over two lines is found too.
+NAME_GAP = r"(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+"
+OLD_NAMES = re.compile(rf"AD{NAME_GAP}Manager\w*|AdMng{NAME_GAP}Watchdog|AD{NAME_GAP}Watchdog|ADManager\b|\bAD_MNG\b"
+                       rf"|Sterniku{NAME_GAP}AD\b")
+ALLOW_FILE = "tools/docs/old-names.allow"
+
+
+class AllowEntry:
+    """A line of the allow file: a path glob ("!" in front takes files back out of the path entries before it), or a
+    path glob with a text – an old name that lies inside an occurrence of the text is allowed."""
+
+    def __init__(self, line: int, source: str, glob: str, negated: bool, text: str | None) -> None:
+        self.line, self.source, self.glob, self.negated, self.text = line, source, glob, negated, text
+        # Every occurrence of the text, overlapping ones too; between its words the same gaps as in a name.
+        self.pattern = None if text is None else re.compile(
+            "(?=(" + NAME_GAP.join(re.escape(word) for word in text.split()) + "))")
+        self.used = False
+
+    def matches(self, path: str) -> bool:
+        return fnmatch.fnmatchcase(path, self.glob)
+
+
+def read_allow_file(root: Path, report: Report) -> list[AllowEntry]:
+    path = root / ALLOW_FILE
+    if not path.is_file():
+        report.error(ALLOW_FILE, 0, "missing – the names check reads its entries "
+                                    "(docs/dev/rename-sternik-ad.md, RN-U10)")
+        return []
+    entries = []
+    for number, raw in enumerate(read_lines(path), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        glob, bar, text = (part.strip() for part in line.partition("|"))
+        negated = glob.startswith("!")
+        if negated:
+            glob = glob[1:].strip()
+        if not glob or (bar and not text) or (negated and bar):
+            report.error(ALLOW_FILE, number,
+                         f"not an entry ('<path glob>', '!<path glob>' or '<path glob> | <text>'): {line}")
+        elif bar and not OLD_NAMES.search(" ".join(text.split())):
+            report.error(ALLOW_FILE, number, f"the text holds no old name, so it allows none: {line}")
+        else:
+            entries.append(AllowEntry(number, line, glob, negated, text if bar else None))
+    return entries
+
+
+def listed_files(root: Path, report: Report) -> list[str] | None:
+    """The files `git ls-files` lists under the root, relative to it."""
+    try:
+        result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        detail = error.stderr.decode("utf-8", "replace").strip() \
+            if isinstance(error, subprocess.CalledProcessError) else error
+        report.error(ALLOW_FILE, 0, f"the names check needs git ls-files in {root}: {detail}")
+        return None
+    return sorted({name for name in result.stdout.decode("utf-8").split("\0") if name})
+
+
+def old_name_problem(found: str) -> str:
+    name = re.sub(NAME_GAP, " ", found)
+    split = " (split over a line break)" if "\n" in found else ""
+    if name.startswith("Sterniku"):
+        return f'"{name}"{split}: write "w programie Sternik AD" (RN-D3 of docs/dev/rename-sternik-ad.md)'
+    return (f'old name "{name}"{split}: write Sternik AD or Sternik Watchdog (ADR-0011), or allow the place in '
+            f"{ALLOW_FILE}")
+
+
+def check_names(root: Path, report: Report) -> None:
+    entries = read_allow_file(root, report)
+    files = listed_files(root, report)
+    if files is None:
+        return
+    path_entries = [entry for entry in entries if entry.text is None]
+    text_entries = [entry for entry in entries if entry.text is not None]
+    read = found = allowed = 0
+    for name in files:
+        if name == ALLOW_FILE:
+            continue
+        # The last path entry that matches the file decides; a "!" entry is used when it takes a file back out.
+        deciding = None
+        for entry in path_entries:
+            if entry.matches(name):
+                if entry.negated and deciding is not None and not deciding.negated:
+                    entry.used = True
+                deciding = entry
+        try:
+            content = (root / name).read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue  # deleted in the working tree, or not text
+        read += 1
+        content = content.replace("\r\n", "\n")
+        occurrences: dict[AllowEntry, list[tuple[int, int]]] = {}
+        for match in OLD_NAMES.finditer(content):
+            found += 1
+            if deciding is not None and not deciding.negated:
+                deciding.used = True
+                allowed += 1
+                continue
+            covering = []
+            for entry in text_entries:
+                if not entry.matches(name):
+                    continue
+                if entry not in occurrences:
+                    occurrences[entry] = [(m.start(), m.end(1)) for m in entry.pattern.finditer(content)]
+                if any(start <= match.start() and match.end() <= end for start, end in occurrences[entry]):
+                    covering.append(entry)
+            for entry in covering:
+                entry.used = True
+            if covering:
+                allowed += 1
+            else:
+                report.error(name, content.count("\n", 0, match.start()) + 1, old_name_problem(match.group(0)))
+    for entry in entries:
+        if entry.used:
+            continue
+        if entry.text is not None:
+            problem = ("allows no old name (none, or only ones a path entry allows) – delete it with the text it "
+                       "allowed")
+        elif entry.negated:
+            problem = "takes no listed file out of a path entry before it – delete it"
+        else:
+            problem = "matches no listed file with an old name – delete it"
+        report.error(ALLOW_FILE, entry.line, f"stale entry, {problem}: {entry.source}")
+    print(f"names: {read} files read, {found} old names, {allowed} of them allowed by the {len(entries)} entries of "
+          f"{ALLOW_FILE}")
+
+
+CHECKS = {"structure": check_structure, "links": check_links, "resx": check_resx, "names": check_names}
 
 
 def main() -> int:

@@ -119,7 +119,10 @@ library only); `release.sh` runs them before every commit it makes and the CI jo
   is `DOC_NAMES` in `check_docs.py` (keep it in step with the list at the top of `CLAUDE.md`);
 - every relative link and `#anchor` in `README*.md` and `docs/**/*.md` resolves (GitHub anchor rules;
   `docs/releases` and `docs/dev/prototypes` are skipped);
-- every `*.pl.resx` has the keys of its neutral file (the unit tests check this too; here it fails in seconds).
+- every `*.pl.resx` has the keys of its neutral file (the unit tests check this too; here it fails in seconds);
+- no file that `git ls-files` lists names the program or the service by a name they had up to 0.17.0, or uses the
+  Polish form the rename rejects, except where an entry of `tools/docs/old-names.allow` allows it; an entry that
+  allows nothing fails too, so the list shrinks with the text it allowed (`docs/dev/rename-sternik-ad.md`, RN-U10).
 
 ## Troubleshooting
 
