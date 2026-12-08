@@ -7,14 +7,16 @@
   of the scope note's questions RN-Q1 to RN-Q10 and left RN-Q11 (the maintainer address of the Debian packages) as it
   is for now
 - Date: 2026-12-07 (the name chosen on 2026-12-02)
-- Amended: 2026-12-08, the owner's decision – the release that carries the rename is **1.0.0** (there is no 0.18.0:
-  read "0.18.0" below as 1.0.0), and nothing a user sees in 1.0.0 names the program or the service by an earlier name.
-  The transition lines of RN-D9 go before that release – the ones until 1.0.0 and the sentence at the end of "Download
-  and run" meant to stay; the paragraph of the `WATCHDOG-LINUX.md` pair names the identifiers without an earlier name,
+- Amended: 2026-12-08, the owner's decision – the release that carries the rename is **1.0.0** (there is no 0.18.0: read
+  "0.18.0" below as 1.0.0), and nothing a user sees in 1.0.0 names the program or the service by an earlier name. The
+  transition lines of RN-D9 go before that release – the ones until 1.0.0 and the sentence at the end of "Download and
+  run" meant to stay; the paragraph of the `WATCHDOG-LINUX.md` pair names the identifiers without an earlier name,
   chapter 8 of the PowerShell guide names only the new host name, and the old anchors of RN-D13 go with the headings'
   old names. What an installation stored – the subject prefix `[AD Watchdog]`, the instance name, the configuration
-  history's entries, the system user's description – is stated as a stored value. History keeps the old names
-  ([rename-sternik-ad.md](../../dev/rename-sternik-ad.md), the owner's decision under RN-D9)
+  history's entries, the system user's description – is stated as a stored value, and the first comment lines of the
+  three conffiles stay byte for byte (RN-D12). Since the decision covers the packaging texts, `admng-openwec` does not
+  wait for its next rebuild either (RN-Q9): 1.0.0 builds it as Debian revision 2, with texts that name Sternik Watchdog.
+  History keeps the old names ([rename-sternik-ad.md](../../dev/rename-sternik-ad.md), the owner's decision under RN-D9)
 - Applies to: every name a user or a reader sees – the program's windows and messages, the service's notifications and
   logs, the descriptions of the Debian packages, the documentation; identifiers do not change (decision 4)
 - Scope note: [`docs/dev/rename-sternik-ad.md`](../../dev/rename-sternik-ad.md) (inventory of the old names, decisions
@@ -117,7 +119,7 @@ headers. A rename has to change what people see without breaking any of these.
   the price of an upgrade without a transitional package.
 - **Not part of this decision:** a new icon (RN-Q6 – the current one has no text), the repository name (RN-Q4), the
   maintainer address of the Debian packages (RN-Q11, left as it is for now), the `admng-openwec` texts, which wait for
-  its next rebuild (RN-Q9), and the Store listing's identity and wording
+  its next rebuild (RN-Q9; amended: rebuilt in 1.0.0), and the Store listing's identity and wording
   ([microsoft-store.md](../../dev/microsoft-store.md)).
 
 ## Alternatives considered

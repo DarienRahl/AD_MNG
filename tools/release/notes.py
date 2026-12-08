@@ -85,10 +85,12 @@ def problems(text: str, final: bool) -> list[str]:
     return found
 
 
-def openwec_version() -> str:
-    match = re.search(r"^UPSTREAM_VERSION=(\S+)$", (ROOT / OPENWEC_SCRIPT).read_text(encoding="utf-8"), re.M)
+def openwec_setting(name: str) -> str:
+    """A setting of the build script of admng-openwec (UPSTREAM_VERSION, revision): the release builds the package with
+    it, so the download table names the files the release attaches."""
+    match = re.search(rf"^{name}=(\S+)$", (ROOT / OPENWEC_SCRIPT).read_text(encoding="utf-8"), re.M)
     if not match:
-        raise SystemExit(f"notes.py: UPSTREAM_VERSION not found in {OPENWEC_SCRIPT}")
+        raise SystemExit(f"notes.py: {name} not found in {OPENWEC_SCRIPT}")
     return match.group(1).strip("\"'")
 
 
@@ -96,7 +98,8 @@ def downloads(version: str, watchdog_changed: bool, openwec_changed: bool) -> st
     """The download table and the checksum paragraph. GitHub publishes '+' and '~' in asset names as '.' and '-'
     (release.yml, "Collect the release files"). The texts name Sternik AD and Sternik Watchdog; the file names keep
     their identifier form (ADR-0011)."""
-    openwec = openwec_version().replace("+", ".")
+    openwec = openwec_setting("UPSTREAM_VERSION").replace("+", ".")
+    revision = openwec_setting("revision")
     watchdog_note = "zmiany opisuje rozdział niżej" if watchdog_changed else "bez zmian w działaniu (pakiet zbudowany ponownie)"
     openwec_note = "" if openwec_changed else " – bez zmian"
     return "\n".join([
@@ -105,8 +108,8 @@ def downloads(version: str, watchdog_changed: bool, openwec_changed: bool) -> st
         f"| `AdMng-{version}-win-x64.zip` | Sternik AD – `AdMng.exe` (wersja samodzielna: bez instalacji, .NET i RSAT) "
         "z bibliotekami natywnymi oraz `LICENSE` i `NOTICE`; rozpakuj całe archiwum do jednego folderu |",
         f"| `admng-watchdog_{version}-1_amd64.deb` | usługa Sternik Watchdog – {watchdog_note} |",
-        f"| `admng-openwec_{openwec}-1-deb13_amd64.deb` | odbiornik zdarzeń OpenWEC dla Debiana 13{openwec_note} |",
-        f"| `admng-openwec_{openwec}-1-deb12_amd64.deb` | to samo dla Debiana 12 |",
+        f"| `admng-openwec_{openwec}-{revision}-deb13_amd64.deb` | odbiornik zdarzeń OpenWEC dla Debiana 13{openwec_note} |",
+        f"| `admng-openwec_{openwec}-{revision}-deb12_amd64.deb` | to samo dla Debiana 12 |",
         f"| `admng-openwec-{openwec}-source.tar.xz` | kod źródłowy OpenWEC (GPL-3.0) i nasz przepis budowania pakietu |",
         "| `SHA256SUMS.txt` | sumy kontrolne wszystkich plików |",
         "",

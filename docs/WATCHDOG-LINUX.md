@@ -21,10 +21,11 @@ najpierw uruchamia całość w domenie **testowej**, a dopiero potem w produkcji
   pakiety przeszły testy instalacji na Debianie 12 i 13 oraz testy w laboratorium Samba AD (zmiana hasła i keytab, LDAP
   z szyfrowaniem GSSAPI, API z Kerberosem, OpenWEC, odczyt SYSVOL), ale **nie przeszły jeszcze pilotażu na kontrolerach
   Windows Server 2025 i 2022** – to rozdz. 7. Zacznij od domeny testowej.
-- **Nazwy.** Pakiety, pliki i foldery, użytkownicy systemowi, jednostki systemd, polecenia, konto usługi, grupy ról
-  i obiekty GPO mają nazwy z identyfikatorem AdMng – w tej instrukcji i na zainstalowanych serwerach: `admng-watchdog`,
-  `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, GPO `AdMng - WEF`,
-  `AdMng - inspekcja DC` i `AdMng - ograniczenia konta Watchdog`. Aktualizacja nie zmienia plików konfiguracji
+- **Nazwy.** Większość nazw – pakiety, pliki i foldery, użytkownicy systemowi, jednostki systemd, polecenia, konto
+  usługi, grupy ról i obiekty GPO – zawiera identyfikator AdMng, w tej instrukcji i na zainstalowanych serwerach:
+  `admng-watchdog`, `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, GPO `AdMng - WEF`,
+  `AdMng - inspekcja DC` i `AdMng - ograniczenia konta Watchdog`. Odbiornik OpenWEC ma własne nazwy: użytkownik
+  `openwec`, jednostka `openwecd.service` i plik `/etc/openwec.conf.toml`. Aktualizacja nie zmienia plików konfiguracji
   z pakietu (także ich komentarzy), więc nie pyta o pliki, które zmieniłeś.
 
 ## Jak czytać tę instrukcję
@@ -2036,14 +2037,14 @@ się z Internetem, także po włączeniu zapory z 3.3) albo na PAW i dalej przez
 OpenWEC zamiast `deb13` wpisz `deb12`:
 
 ```bash
-v=0.16.1   # numer najnowszego wydania
+v=1.0.0   # numer najnowszego wydania
 install -d -m 0755 /var/tmp/admng-$v && cd /var/tmp/admng-$v
 u=https://github.com/DarienRahl/AD_MNG/releases/download/v$v
 curl -fsSLO "$u/SHA256SUMS.txt"
 curl -fsSLO "$u/admng-watchdog_${v}-1_amd64.deb"
-curl -fsSLO "$u/admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb"
+curl -fsSLO "$u/admng-openwec_0.3.0.git20260908.86de07f-2-deb13_amd64.deb"
 sha256sum --ignore-missing -c SHA256SUMS.txt
-apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb ./admng-watchdog_${v}-1_amd64.deb
+apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-2-deb13_amd64.deb ./admng-watchdog_${v}-1_amd64.deb
 cd / && rm -r /var/tmp/admng-$v
 ```
 
@@ -2061,8 +2062,8 @@ obie usługi), katalogi z właścicielami i trybami (5.1) oraz pliki konfiguracj
 `/etc/admng-watchdog/appsettings.json`, `krb5.conf`, `ldap.conf`, `smb-client.conf` i `/etc/openwec.conf.toml` (3.5,
 4.3, 5.2). Usługi `admng-watchdog` i `openwecd` są włączone, ale nie wystartują, dopóki nie ma keytabu (3.6); działają
 już tylko dwa timery: zmiana hasła konta usługi (do czasu keytabu niczego nie robi) i porządkowanie plików OpenWEC.
-**Sprawdzenie:** `dpkg -l admng-watchdog admng-openwec` – oba w stanie `ii`, wersja `<wersja>-1` (np. `0.16.1-1`)
-i `0.3.0+git20260908.86de07f-1~deb13` (pliki w wydaniu mają w nazwie `.` i `-` zamiast `+` i `~`, bo GitHub zmienia
+**Sprawdzenie:** `dpkg -l admng-watchdog admng-openwec` – oba w stanie `ii`, wersja `<wersja>-1` (np. `1.0.0-1`)
+i `0.3.0+git20260908.86de07f-2~deb13` (pliki w wydaniu mają w nazwie `.` i `-` zamiast `+` i `~`, bo GitHub zmienia
 nazwy plików z takimi znakami; wersja pakietu się nie zmienia).
 
 ### 3.2 Konta administratorów i SSH
@@ -2912,7 +2913,7 @@ zapisuje każde zdarzenie jako jeden wiersz JSON z oryginalnym XML zdarzenia –
 tylko **czyta** te pliki; niczego w nich nie zmienia.
 
 - Działa jako osobny proces i osobne konto systemowe (`openwec`), w osobnym pakiecie `admng-openwec` budowanym przez nas
-  z przypiętej wersji źródeł (commit `86de07f` z 8 września 2026 – wersja pakietu `0.3.0+git20260908.86de07f-1~deb13`
+  z przypiętej wersji źródeł (commit `86de07f` z 8 września 2026 – wersja pakietu `0.3.0+git20260908.86de07f-2~deb13`
   albo `~deb12`). Kod źródłowy (GPL-3.0: źródła, użyte biblioteki Rust i nasz przepis budowania) jest dołączony do
   wydania jako `admng-openwec-0.3.0.git20260908.86de07f-source.tar.xz`. Licencja GPL nie obejmuje przez to kodu
   Sternika AD ani usługi Sternik Watchdog.

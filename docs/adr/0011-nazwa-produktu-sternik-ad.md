@@ -7,13 +7,16 @@
   odpowiedzi na pytania RN-Q1–RN-Q10 notatki zakresu, a RN-Q11 (adres opiekuna pakietów Debiana) zostawił na razie bez
   zmian
 - Data: 2026-12-07 (nazwa wybrana 2026-12-02)
-- Zmiana: 2026-12-08, decyzja właściciela – wydanie ze zmianą nazwy to **1.0.0** (wersji 0.18.0 nie ma: „0.18.0”
-  poniżej czytaj jako 1.0.0), a nic, co użytkownik widzi w wersji 1.0.0, nie nazywa programu ani usługi wcześniejszą
-  nazwą. Wiersze przejściowe RN-D9 znikają przed tym wydaniem – te do wersji 1.0.0 i zdanie na końcu „Pobierz
-  i uruchom”, które miało zostać na stałe; akapit pary `WATCHDOG-LINUX.md` podaje identyfikatory bez wcześniejszej
-  nazwy, rozdział 8 instrukcji PowerShell podaje tylko nową nazwę hosta, a stare kotwice RN-D13 znikają razem ze starymi
-  nazwami nagłówków. To, co zapisała instalacja – przedrostek tematu `[AD Watchdog]`, nazwa instancji, wpisy historii
-  konfiguracji, opis użytkownika systemowego – jest podawane jako zapisana wartość. Historia zachowuje stare nazwy
+- Zmiana: 2026-12-08, decyzja właściciela – wydanie ze zmianą nazwy to **1.0.0** (wersji 0.18.0 nie ma: „0.18.0” poniżej
+  czytaj jako 1.0.0), a nic, co użytkownik widzi w wersji 1.0.0, nie nazywa programu ani usługi wcześniejszą nazwą.
+  Wiersze przejściowe RN-D9 znikają przed tym wydaniem – te do wersji 1.0.0 i zdanie na końcu „Pobierz i uruchom”, które
+  miało zostać na stałe; akapit pary `WATCHDOG-LINUX.md` podaje identyfikatory bez wcześniejszej nazwy, rozdział 8
+  instrukcji PowerShell podaje tylko nową nazwę hosta, a stare kotwice RN-D13 znikają razem ze starymi nazwami
+  nagłówków. To, co zapisała instalacja – przedrostek tematu `[AD Watchdog]`, nazwa instancji, wpisy historii
+  konfiguracji, opis użytkownika systemowego – jest podawane jako zapisana wartość, a pierwsze wiersze komentarza trzech
+  plików konfiguracji pakietów (conffiles) zostają bez zmian, bajt w bajt (RN-D12). Decyzja obejmuje teksty pakietów,
+  więc `admng-openwec` też nie czeka na następną przebudowę (RN-Q9): wersja 1.0.0 buduje go jako rewizję 2 Debiana, z
+  tekstami, które podają nazwę Sternik Watchdog. Historia zachowuje stare nazwy
   ([rename-sternik-ad.md](../dev/rename-sternik-ad.md), decyzja właściciela pod RN-D9)
 - Dotyczy: wszystkie nazwy, które widzi użytkownik albo czytelnik – okna i komunikaty programu, powiadomienia i
   dzienniki usługi, opisy pakietów Debiana, dokumentacja; identyfikatory się nie zmieniają (decyzja 4)
@@ -116,7 +119,8 @@ nagłówki poczty. Zmiana nazwy musi zmienić to, co widać, i nie zepsuć żadn
   komentarze plików konfiguracyjnych – `admng-` / „AdMng Watchdog”; wyjaśnia to przewodnik `WATCHDOG-LINUX.md`. To
   przyjęta cena aktualizacji bez pakietu przejściowego.
 - **Poza tą decyzją:** nowa ikona (RN-Q6 – obecna nie ma tekstu), nazwa repozytorium (RN-Q4), adres opiekuna pakietów
-  Debiana (RN-Q11, na razie bez zmian), teksty `admng-openwec`, które czekają na jego następną przebudowę (RN-Q9), oraz
+  Debiana (RN-Q11, na razie bez zmian), teksty `admng-openwec`, które czekają na jego następną przebudowę (RN-Q9; zmiana:
+  przebudowany w wersji 1.0.0), oraz
   tożsamość i treść wpisu w Sklepie ([microsoft-store.md](../dev/microsoft-store.md)).
 
 ## Rozważone alternatywy

@@ -13,6 +13,7 @@ namespace AdMng.Watchdog.Service.Tests.Hosting;
 public sealed partial class PackagingFilesTests
 {
     private const string Package = "packaging/admng-watchdog/";
+    private const string OpenWec = "packaging/admng-openwec/";
 
     [Fact]
     public void ShippedConfiguration_BindsToTheLinuxDefaults_AndFailsCheckConfigUntilTheSidsAreReplaced()
@@ -170,19 +171,65 @@ public sealed partial class PackagingFilesTests
     }
 
     /// <summary>
-    /// No text of the package names the service, or the program, by an old name (RN-D12) – descriptions, units, the wrapper's
-    /// messages, comments. Kept on purpose: the conffiles, byte for byte (<see cref="TheConffiles_AreTheShippedOnes"/>), the
-    /// old changelog entries, and the repository named as the repository or the copyright holder (RN-Q4; the maintainer
-    /// address is the owner's to change, RN-Q11).
+    /// The package <c>admng-openwec</c> and its unit name the service it collects events for, "Sternik Watchdog", like
+    /// <see cref="ThePackageAndItsUnits_NameTheService"/> (the owner's decision of 2026-12-08: no packaging text of 1.0.0
+    /// names the service by an earlier name). The names stay: the package, the unit <c>openwecd.service</c>, the user
+    /// <c>openwec</c>, and the conffile <c>/etc/openwec.conf.toml</c> byte for byte (<see cref="TheConffiles_AreTheShippedOnes"/>).
     /// </summary>
     [Fact]
-    public void NoTextOfThePackage_NamesAnOldName()
+    public void TheOpenWecPackage_NamesTheServiceItCollectsFor()
+    {
+        var control = RepositoryFiles.ReadAllText(OpenWec + "debian/control.in").ReplaceLineEndings("\n");
+        var description = control[control.IndexOf("Description: ", StringComparison.Ordinal)..].TrimEnd('\n').Split('\n');
+
+        Assert.Contains("Package: admng-openwec\n", control, StringComparison.Ordinal);
+        Assert.Equal("Description: OpenWEC Windows Event Collector for Sternik Watchdog", description[0]);
+        Assert.Contains("Sternik Watchdog reads.", string.Join(' ', description.Select(l => l.Trim())), StringComparison.Ordinal);
+        Assert.Equal("admng-openwec for Sternik Watchdog", Lines(OpenWec + "debian/README.Debian")[0]);
+        Assert.Equal("OpenWEC Windows Event Collector for Sternik Watchdog", Single(Lines(OpenWec + "systemd/openwecd.service"), "Description"));
+        Assert.StartsWith("# OpenWEC collector of Sternik Watchdog ", RepositoryFiles.ReadAllText(OpenWec + "systemd/openwecd.service"), StringComparison.Ordinal);
+        Assert.StartsWith("# Example of the OpenWEC subscription of Sternik Watchdog ",
+            RepositoryFiles.ReadAllText(OpenWec + "share/admng-dc-security.toml.example"), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The texts of a package that changed name the service under a new Debian revision (docs/dev/rename-sternik-ad.md,
+    /// RN-D12): one version is one package. The build script fills the newest changelog entry (<c>@VERSION@</c>) with its
+    /// default revision, and every older entry keeps the revision it was built as, one entry per revision – so the shipped
+    /// changelog, <c>apt changelog</c> and the download table of the release notes (tools/release/notes.py reads the same
+    /// line of the script) agree.
+    /// </summary>
+    [Fact]
+    public void TheOpenWecChangelog_EndsAtTheRevisionTheScriptBuilds()
+    {
+        var script = RepositoryFiles.ReadAllText("tools/packaging/build-openwec-deb.sh").ReplaceLineEndings("\n");
+        var revision = int.Parse(Regex.Match(script, @"^revision=(\d+)$", RegexOptions.Multiline).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var headers = Lines(OpenWec + "debian/changelog").Where(l => l.StartsWith("admng-openwec (", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal("admng-openwec (@VERSION@) stable; urgency=medium", headers[0]);
+        var older = headers.Skip(1)
+            .Select(h => Regex.Match(h, @"^admng-openwec \(@VERSION_NOREV@-(\d+)@SUFFIX@\) stable; urgency=medium$"))
+            .Select(m => m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1)
+            .ToList();
+        Assert.Equal(Enumerable.Range(1, revision - 1).Reverse(), older);
+    }
+
+    /// <summary>
+    /// No text of either package names the service, or the program, by an old name (RN-D12; the owner's decision of
+    /// 2026-12-08) – descriptions, units, the wrapper's messages, comments. Kept on purpose: the conffiles, byte for byte
+    /// (<see cref="TheConffiles_AreTheShippedOnes"/>), the old changelog entries, and the repository named as the repository
+    /// or the copyright holder (RN-Q4; the maintainer address is the owner's to change, RN-Q11).
+    /// </summary>
+    [Theory]
+    [InlineData(Package, 20)]
+    [InlineData(OpenWec, 11)]
+    public void NoTextOfThePackage_NamesAnOldName(string package, int atLeast)
     {
         var conffiles = ConffileSources().Values.ToHashSet(StringComparer.Ordinal);
-        var root = RepositoryFiles.Path(Package);
+        var root = RepositoryFiles.Path(package);
         var files = System.IO.Directory.GetFiles(root, "*", SearchOption.AllDirectories)
-            .Select(file => Package + Path.GetRelativePath(root, file).Replace('\\', '/'))
-            .Where(file => file != Package + "debian/changelog" && !conffiles.Contains(file))
+            .Select(file => package + Path.GetRelativePath(root, file).Replace('\\', '/'))
+            .Where(file => file != package + "debian/changelog" && !conffiles.Contains(file))
             .ToList();
 
         var found = files
@@ -191,7 +238,7 @@ public sealed partial class PackagingFilesTests
                 .Select(m => $"{file}: {m.Name}"))
             .ToList();
 
-        Assert.True(files.Count >= 20, $"{files.Count} files");
+        Assert.True(files.Count >= atLeast, $"{files.Count} files");
         Assert.Equal([], found);
     }
 
@@ -200,25 +247,34 @@ public sealed partial class PackagingFilesTests
     /// anywhere else in the same files – the long description, the README – is reported.
     /// </summary>
     [Theory]
-    [InlineData("debian/control.in", " Formerly AdMng Watchdog.", false)]
-    [InlineData("debian/control.in", "Maintainer: AD_MNG contributors <admng-watchdog@contoso.com>", true)]
-    [InlineData("debian/copyright", "Source: https://github.com/DarienRahl/AD_MNG", true)]
-    [InlineData("debian/copyright", "Copyright: 2025-2026 AD_MNG contributors", true)]
-    [InlineData("debian/README.Debian", "instructions docs/WATCHDOG-LINUX.md of the AD_MNG repository (in Polish).", true)]
-    [InlineData("debian/control.in", " AdMng Watchdog watches Active Directory changes.", false)]
-    [InlineData("debian/control.in", " Formerly AdMng Watchdog, used by AD_MNG.", false)]
-    [InlineData("debian/control.in", " The HTTPS + Kerberos API is used by AD_MNG.", false)]
-    [InlineData("debian/control.in", " Written by AD_MNG contributors.", false)]
-    [InlineData("debian/copyright", "Comment: packaged by AD_MNG contributors", false)]
-    [InlineData("debian/README.Debian", "Formerly AdMng Watchdog.", false)]
-    [InlineData("debian/copyright", "Upstream-Name: AD_MNG", false)]
-    [InlineData("systemd/admng-watchdog.service", " Formerly AdMng Watchdog.", false)]
+    [InlineData("admng-watchdog/debian/control.in", " Formerly AdMng Watchdog.", false)]
+    [InlineData("admng-watchdog/debian/control.in", "Maintainer: AD_MNG contributors <admng-watchdog@contoso.com>", true)]
+    [InlineData("admng-watchdog/debian/copyright", "Source: https://github.com/DarienRahl/AD_MNG", true)]
+    [InlineData("admng-watchdog/debian/copyright", "Copyright: 2025-2026 AD_MNG contributors", true)]
+    [InlineData("admng-watchdog/debian/README.Debian", "instructions docs/WATCHDOG-LINUX.md of the AD_MNG repository (in Polish).", true)]
+    [InlineData("admng-watchdog/debian/control.in", " AdMng Watchdog watches Active Directory changes.", false)]
+    [InlineData("admng-watchdog/debian/control.in", " Formerly AdMng Watchdog, used by AD_MNG.", false)]
+    [InlineData("admng-watchdog/debian/control.in", " The HTTPS + Kerberos API is used by AD_MNG.", false)]
+    [InlineData("admng-watchdog/debian/control.in", " Written by AD_MNG contributors.", false)]
+    [InlineData("admng-watchdog/debian/copyright", "Comment: packaged by AD_MNG contributors", false)]
+    [InlineData("admng-watchdog/debian/README.Debian", "Formerly AdMng Watchdog.", false)]
+    [InlineData("admng-watchdog/debian/copyright", "Upstream-Name: AD_MNG", false)]
+    [InlineData("admng-watchdog/systemd/admng-watchdog.service", " Formerly AdMng Watchdog.", false)]
+    [InlineData("admng-openwec/debian/control.in", "Maintainer: AD_MNG contributors <admng-watchdog@contoso.com>", true)]
+    [InlineData("admng-openwec/debian/copyright", "Copyright: AD_MNG contributors", true)]
+    [InlineData("admng-openwec/debian/copyright", " Complete corresponding source: the release of the AD_MNG repository that", true)]
+    [InlineData("admng-openwec/debian/README.Debian", "Full instructions: docs/WATCHDOG-LINUX.md of the AD_MNG repository (chapter 4).", true)]
+    [InlineData("admng-openwec/debian/control.in", "Description: OpenWEC Windows Event Collector for AdMng Watchdog", false)]
+    [InlineData("admng-openwec/debian/README.Debian", "admng-openwec for AdMng Watchdog", false)]
+    [InlineData("admng-openwec/debian/copyright", " process (openwecd) and is not linked into AdMng Watchdog.", false)]
+    [InlineData("admng-openwec/debian/copyright", " Complete corresponding source: the release of AD_MNG that ships this package", false)]
+    [InlineData("admng-openwec/systemd/openwecd.service", "# OpenWEC collector of AdMng Watchdog", false)]
     public void TheKeptOldNames_AreKeptOnlyOnTheirOwnLines(string file, string line, bool kept)
     {
         var names = OldName().Matches(line).Select(m => string.Join(' ', m.Value.Split())).ToList();
 
         Assert.NotEmpty(names);
-        Assert.Equal(kept, names.All(name => KeptInThePackage(Package + file, name, line)));
+        Assert.Equal(kept, names.All(name => KeptInThePackage("packaging/" + file, name, line)));
     }
 
     /// <summary>
@@ -268,18 +324,21 @@ public sealed partial class PackagingFilesTests
     }
 
     /// <summary>
-    /// The old names the package keeps, each on its own kind of line only: "AD_MNG" in the maintainer line (RN-Q11), in the
-    /// source address and the copyright holder of <c>debian/copyright</c> and where <c>README.Debian</c> points to the
-    /// repository (RN-Q4). The service's old name is no longer one of them: the transition line of RN-D9 went before 1.0.0.
+    /// The old names the packages keep, each on its own kind of line only: "AD_MNG" in the maintainer line (RN-Q11), in the
+    /// source address and the copyright holder of <c>debian/copyright</c> and where <c>README.Debian</c> or the copyright
+    /// comment of <c>admng-openwec</c> points to the repository (RN-Q4). The service's old name is no longer one of them:
+    /// the transition line of RN-D9 went before 1.0.0, and <c>admng-openwec</c>'s texts were renamed in its revision 2.
     /// </summary>
-    private static bool KeptInThePackage(string file, string name, string line) => (name, file) switch
-    {
-        ("AD_MNG", Package + "debian/control.in") => line.StartsWith("Maintainer: AD_MNG contributors <", StringComparison.Ordinal),
-        ("AD_MNG", Package + "debian/copyright") => line == "Source: https://github.com/DarienRahl/AD_MNG"
-            || (line.StartsWith("Copyright: ", StringComparison.Ordinal) && line.EndsWith(" AD_MNG contributors", StringComparison.Ordinal)),
-        ("AD_MNG", Package + "debian/README.Debian") => line.Contains(" of the AD_MNG repository", StringComparison.Ordinal),
-        _ => false,
-    };
+    private static bool KeptInThePackage(string file, string name, string line) =>
+        (name, file[(file.IndexOf('/', "packaging/".Length) + 1)..]) switch
+        {
+            ("AD_MNG", "debian/control.in") => line.StartsWith("Maintainer: AD_MNG contributors <", StringComparison.Ordinal),
+            ("AD_MNG", "debian/copyright") => line == "Source: https://github.com/DarienRahl/AD_MNG"
+                || (line.StartsWith("Copyright: ", StringComparison.Ordinal) && line.EndsWith(" AD_MNG contributors", StringComparison.Ordinal))
+                || line.Contains(" of the AD_MNG repository", StringComparison.Ordinal),
+            ("AD_MNG", "debian/README.Debian") => line.Contains(" of the AD_MNG repository", StringComparison.Ordinal),
+            _ => false,
+        };
 
     /// <summary>The old names in a file, each with the line it starts on.</summary>
     private static IEnumerable<(string Name, string Line)> OldNamesIn(string file)

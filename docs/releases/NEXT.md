@@ -171,15 +171,19 @@ konfiguracyjnymi, jednostki systemd, konto `ADMNG-WD$`, nazwy obiektów GPO z in
 <!-- TODO: przed wydaniem przygotuj wiersze wpisu debian/changelog pakietu admng-watchdog i podaj je release.sh jako
 --watchdog-note "…" (każdy wiersz osobno; docs/dev/releasing.md; bez wcześniejszych nazw – decyzja właściciela
 z 2026-12-08): nazwa Sternik Watchdog w opisie pakietu i jednostek oraz w dzienniku; domyślny przedrostek tematu
-i nazwa instancji nowych instalacji (zapisane konfiguracje bez zmian); teksty powiadomień; konto migracji; pliki konfiguracyjne bez zmian, bez migracji bazy. Domyślny wpis („No change in how the
-service works and no database migration.”, „Rebuilt for Sternik AD …”) nie mówi, co się zmieniło
-(docs/dev/rename-sternik-ad.md, RN-U4). Usuń ten komentarz, gdy wiersze są gotowe – release.sh odmawia wydania, dopóki
-on tu jest. -->
+i nazwa instancji nowych instalacji (zapisane konfiguracje bez zmian); teksty powiadomień; konto migracji; pliki
+konfiguracyjne bez zmian, bez migracji bazy. Domyślny wpis („No change in how the service works and no database
+migration.”, „Rebuilt for Sternik AD …”) nie mówi, co się zmieniło (docs/dev/rename-sternik-ad.md, RN-U4). Wpis
+pakietu admng-openwec (rewizja 2) jest już w packaging/admng-openwec/debian/changelog. Usuń ten komentarz, gdy wiersze
+są gotowe – release.sh odmawia wydania, dopóki on tu jest. -->
 - Opis pakietu i jednostek systemd oraz dziennik podają nazwę Sternik Watchdog: wpis o zatrzymaniu usługi brzmi teraz
   „Sternik Watchdog zatrzymany – …”, a wpis o starcie „Sternik Watchdog … started …”. Identyfikator `admng-watchdog`,
   priorytet `crit` i numery zdarzeń się nie zmieniły – monitoring, który szuka tekstu tych wpisów, przestaw na
-  identyfikator. Nowa
-  instalacja zakłada użytkownika `admng-watchdog` z opisem „Sternik Watchdog”; istniejący użytkownik zachowuje swój.
+  identyfikator. Nowa instalacja zakłada użytkownika `admng-watchdog` z opisem „Sternik Watchdog”; istniejący
+  użytkownik zachowuje swój.
+- Pakiet OpenWEC ma nową rewizję (`…-2-deb13`, `…-2-deb12`): jego opis, `README.Debian` i opis jednostki
+  `openwecd.service` podają nazwę Sternik Watchdog. To ten sam OpenWEC, zbudowany z tego samego commitu, a plik
+  `/etc/openwec.conf.toml` jest bez zmian.
 - Pliki konfiguracyjne w `/etc/admng-watchdog` i `/etc/default/admng-wec-rotate` są bez zmian, więc aktualizacja nie
   pyta o nie (także w `unattended-upgrades`).
 - Usługa z zapisaną konfiguracją wysyła powiadomienia z zapisanym przedrostkiem tematu (zwykle `[AD Watchdog]`)
@@ -200,9 +204,11 @@ on tu jest. -->
 
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
 - **Sternik Watchdog:** aktualizacja nie jest konieczna – zmieniają się opisy, wpisy dziennika i teksty powiadomień,
-  nie działanie (rozdział wyżej); na serwerze, jako root:
-  `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb` (pakiet OpenWEC nie wymaga aktualizacji). Usługa działa dalej
-  z dotychczasową konfiguracją i bazą.
+  nie działanie (rozdział wyżej); na serwerze, jako root (dla Debiana 12 w nazwie pakietu OpenWEC zamiast `deb13`
+  wpisz `deb12`):
+  `apt install ./admng-openwec_0.3.0.git20260908.86de07f-2-deb13_amd64.deb ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
+  Pakiet OpenWEC zmienia tylko opisy, więc można go też pominąć. Usługa działa dalej z dotychczasową konfiguracją
+  i bazą.
 - **Powrót do {{PREVIOUS}}:** możliwy. {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy zapisze
   swoje ustawienia, po ponownej aktualizacji wracają one do wartości domyślnych (brak dodatkowych atrybutów, zdjęcia
   włączone). Atrybut karty, którego {{PREVIOUS}} nie ma na swojej liście (np. atrybut z grupy *Nazwa wskazuje na kartę*,

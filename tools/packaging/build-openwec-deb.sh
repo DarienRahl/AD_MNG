@@ -22,7 +22,11 @@ UPSTREAM_VERSION=0.3.0+git20260908.86de07f
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 src="$repo/packaging/admng-openwec"
 output="$repo/artifacts/deb"
-revision=1
+# The Debian revision of this build: the newest entry of debian/changelog (@VERSION@) is its own, every older entry names
+# its revision. Raise it with a new changelog entry whenever the package's files change for the same upstream commit (one
+# version is one package); tools/release/notes.py reads this line for the download table, and PackagingFilesTests holds
+# it to the changelog.
+revision=2
 release=""
 source_dir=""
 prebuilt=""
@@ -48,6 +52,9 @@ case "$release" in
 esac
 [ -n "$suffix" ] || suffix="~deb$release"
 version="$UPSTREAM_VERSION-$revision$suffix"
+for built in $(sed -n 's/^admng-openwec (@VERSION_NOREV@-\([0-9]*\)@SUFFIX@).*/\1/p' "$src/debian/changelog"); do
+    [ "$revision" -gt "$built" ] || { echo "--revision $revision: debian/changelog already has revision $built" >&2; exit 2; }
+done
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 work="$output/stage/openwec-$release"
@@ -90,7 +97,8 @@ mkdir -p "$doc"
 sed -e "s/@UPSTREAM_COMMIT@/$UPSTREAM_COMMIT/g" -e "s/@VERSION_NOREV@/$UPSTREAM_VERSION/g" "$src/debian/copyright" > "$doc/copyright"
 chmod 0644 "$doc/copyright"
 install -m 0644 "$src/debian/README.Debian" "$doc/README.Debian"
-sed -e "s/@VERSION@/$version/" -e "s/@UPSTREAM_COMMIT@/$UPSTREAM_COMMIT/" "$src/debian/changelog" | gzip -9n > "$doc/changelog.Debian.gz"
+sed -e "s/@VERSION@/$version/" -e "s/@VERSION_NOREV@/$UPSTREAM_VERSION/" -e "s/@SUFFIX@/$suffix/" \
+    -e "s/@UPSTREAM_COMMIT@/$UPSTREAM_COMMIT/" "$src/debian/changelog" | gzip -9n > "$doc/changelog.Debian.gz"
 chmod 0644 "$doc/changelog.Debian.gz"
 find "$stage" -type d -exec chmod 0755 {} +
 

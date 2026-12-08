@@ -576,23 +576,24 @@ entries are deleted with the lines – the guard fails on an entry that matches 
 **Owner decision 2026-12-08.** The release that carries the rename is **1.0.0** – there is no 0.18.0, so every "0.18.0"
 of this note reads 1.0.0 – and nothing a user sees in 1.0.0 names the program or the service by an earlier name: the
 README pair, the user guides `docs/*.md` and `docs/en/*.md` (not the ADRs), the strings, the packaging texts, `NOTICE`,
-the release notes `NEXT.md` and the Debian changelog lines. The transition ends before that release instead of at it
-and not before 2027-03-01: the tagline of the README pair, the About text's last line, the first paragraphs of the
+the release notes `NEXT.md` and the Debian changelog lines. The transition ends before that release instead of at it and
+not before 2027-03-01: the tagline of the README pair, the About text's last line, the first paragraphs of the
 `WATCHDOG.md` and `WATCHDOG-LINUX.md` pairs, the old host name in chapter 8 of the `POWERSHELL.md` pair, the last line
 of `debian/control` (with its assertions in `test-deb-install.sh` and `PackagingFilesTests`) and the transition part of
-`NOTICE` go, and so do two lines this table meant to keep: the README sentence at the end of "Download and run" and
-the "names kept" paragraph of `WATCHDOG-LINUX.md`, which both now state the identifiers (`AdMng.exe`,
+`NOTICE` go, and so do two lines this table meant to keep: the README sentence at the end of "Download and run" and the
+"names kept" paragraph of `WATCHDOG-LINUX.md`, which both now state the identifiers (`AdMng.exe`,
 `AdMng-<version>-win-x64.zip`, `admng-…`, `ADMNG-WD$`, the GPO names) without an earlier name. The `NEXT.md` text of 3.2
 is rewritten in the same way (a section on the names in windows, events and packages; the English summary's practical
-sentences). What an installation stored stays a fact an administrator needs and is stated as a stored value, not as
-the program's earlier name: the subject prefix `[AD Watchdog]` and the instance name (the `WATCHDOG.md` pair's 5.9 and
-`NEXT.md`, "configured before version 1.0.0"), the configuration history's entries written before the update, the
-system user's description and the user agent `AdMng-Watchdog/<version>`. History keeps the old names: the release
-notes `docs/releases/v*.md`, ADRs 0001–0010 (ADR-0011 gets a dated line), the design notes, the old changelog entries,
-and `docs/dev/README.md` keeps its line, now "Notes written before 1.0.0 …". The explicit old anchors of RN-D13 all
-spell an old name (`admng-watchdog-…`, `ad-manager-…`, `…-z-ad-managera`) and go with the transition; no link of the
-repository outside the release notes of 0.4.0 and 0.6.0 used them, and those link the files of their own tags. The
-owner changes the GitHub repository description; `admng-openwec`'s texts still wait for its next rebuild (RN-Q9).
+sentences). What an installation stored stays a fact an administrator needs and is stated as a stored value, not as the
+program's earlier name: the subject prefix `[AD Watchdog]` and the instance name (the `WATCHDOG.md` pair's 5.9 and
+`NEXT.md`, "configured before version 1.0.0"), the configuration history's entries written before the update, the system
+user's description and the user agent `AdMng-Watchdog/<version>`; the first comment lines of the three conffiles stay
+byte for byte as well (RN-D12), since a changed conffile makes an upgrade ask on every server whose administrator edited
+it. History keeps the old names: the release notes `docs/releases/v*.md`, ADRs 0001–0010 (ADR-0011 gets a dated line),
+the design notes, the old changelog entries, and `docs/dev/README.md` keeps its line, now "Notes written before 1.0.0
+…". The explicit old anchors of RN-D13 all spell an old name (`admng-watchdog-…`, `ad-manager-…`, `…-z-ad-managera`) and
+go with the transition; no link of the repository outside the release notes of 0.4.0 and 0.6.0 used them, and those link
+the files of their own tags. The owner changes the GitHub repository description.
 
 **RN-D10 – Watchdog: stored configuration is not migrated.** The defaults become `InstanceName = "Sternik Watchdog"` and
 `SubjectPrefix = "[Sternik Watchdog]"` (records, `NotificationContext` and `StartupChecks` fallbacks). Installations
@@ -1261,7 +1262,7 @@ fails `release.sh check` while an old name is left outside the allow list, inclu
 | RN-Q6 | New icon or logo for the new name (a helm wheel)? | **Not in the rename** – the current icon has no text; a new mark is a design task of its own (and the Store note's logos) |
 | RN-Q7 | "Show in AD Manager" in the Watchdog tab: "Show in Sternik AD" or the neutral "Show object" (RN-D14)? | **"Show object" / "Pokaż obiekt"** – the button is inside the program, and a deleted object opens the Recycle Bin, not the tree |
 | RN-Q8 | How long do the transition lines stay (RN-D9)? | **Until 1.0.0, and not before 2027-03-01**; the README sentence, the "names kept" paragraph, the stored-prefix note and the `docs/dev` line stay for good. *Owner decision 2026-12-08: the release is 1.0.0 and it names no earlier name – every transition line goes before it, the README sentence and the "names kept" paragraph too (rewritten without the earlier name); the stored-prefix note stays as a stored value and the `docs/dev` line stays (RN-D9).* |
-| RN-Q9 | `admng-openwec` texts: bump its Debian revision now or wait? | **Wait** for the next OpenWEC upgrade; the package is seen only by `apt show`; its conffile stays unchanged either way |
+| RN-Q9 | `admng-openwec` texts: bump its Debian revision now or wait? | **Wait** for the next OpenWEC upgrade; the package is seen only by `apt show`; its conffile stays unchanged either way. *2026-12-08: the owner's decision under RN-D9 lists the packaging texts of 1.0.0, so 1.0.0 builds `admng-openwec` as Debian revision 2 (`tools/packaging/build-openwec-deb.sh`, a new changelog entry; the same upstream commit) with the description, `README.Debian`, the copyright comment, `openwecd.service` and the subscription example naming Sternik Watchdog; `openwec.conf.toml` stays byte for byte, and the release notes' download table takes the revision from the script (unit V1).* |
 | RN-Q10 | Sweep code comments and test names (RN-U11)? | **Yes**, last – it stops agents from copying the old name into new text |
 | RN-Q11 | The Debian packages name the maintainer `AD_MNG contributors <admng-watchdog@contoso.com>` – an example address (contoso.com is not ours), shown by `apt show`. Which address should be there? | **A real address the owner reads** (or a dedicated one for the project), set in both `control.in` while RN-U4 edits them; Debian expects a working maintainer address |
 

@@ -97,6 +97,17 @@ getent passwd openwec | grep -q ':/var/lib/openwec:/usr/sbin/nologin$' || fail "
 [ -L /etc/systemd/system/multi-user.target.wants/openwecd.service ] || fail "openwecd.service not enabled"
 grep -q 'access_logs' /etc/openwec.conf.toml && ! grep -Eq '^[[:space:]]*access_logs' /etc/openwec.conf.toml || fail "access_logs must stay unset"
 dpkg -s admng-openwec | grep -E '^(Version|Depends):'
+# Its texts name the service it collects for (RN-D12; revision 2); the newest changelog entry is the package's version
+# and every older one has its version filled in (read from the .deb: a container may leave /usr/share/doc out).
+description=$(dpkg-query -W -f='${Description}' admng-openwec)
+[ "${description%%$'\n'*}" = "OpenWEC Windows Event Collector for Sternik Watchdog" ] \
+    || fail "admng-openwec description: ${description%%$'\n'*}"
+grep -qx 'Description=OpenWEC Windows Event Collector for Sternik Watchdog' /usr/lib/systemd/system/openwecd.service \
+    || fail "openwecd.service: $(grep '^Description=' /usr/lib/systemd/system/openwecd.service)"
+openwec_changelog=$(dpkg-deb --fsys-tarfile "$openwec_deb" | tar -xO ./usr/share/doc/admng-openwec/changelog.Debian.gz | zcat)
+[ "${openwec_changelog%%$'\n'*}" = "admng-openwec ($(dpkg-deb -f "$openwec_deb" Version)) stable; urgency=medium" ] \
+    || fail "admng-openwec changelog: ${openwec_changelog%%$'\n'*}"
+! grep -q '@[A-Z_]*@' <<< "$openwec_changelog" || fail "a placeholder is left in the admng-openwec changelog"
 
 step "print-wec-subscription with the shipped placeholders (7.3): the configured uuid, loadable by openwec"
 sub=$(mktemp -d)

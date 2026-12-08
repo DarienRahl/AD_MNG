@@ -73,15 +73,6 @@ packaging/admng-watchdog/etc/ldap.conf | # AdMng Watchdog – private libldap co
 packaging/admng-watchdog/default/admng-wec-rotate | # AdMng Watchdog – clean-up of the OpenWEC output files
 packaging/admng-openwec/etc/openwec.conf.toml | # OpenWEC configuration of AdMng Watchdog
 
-# ---- admng-openwec keeps its texts until its next rebuild with a new Debian revision (RN-Q9)
-packaging/admng-openwec/debian/README.Debian | admng-openwec for AdMng Watchdog
-packaging/admng-openwec/debian/README.Debian | of the domain controllers for AdMng Watchdog.
-packaging/admng-openwec/debian/control.in | OpenWEC Windows Event Collector for AdMng Watchdog
-packaging/admng-openwec/debian/control.in | as RawJson files that AdMng Watchdog reads.
-packaging/admng-openwec/debian/copyright | is not linked into AdMng Watchdog.
-packaging/admng-openwec/share/admng-dc-security.toml.example | Example of the OpenWEC subscription of AdMng Watchdog
-packaging/admng-openwec/systemd/openwecd.service | # OpenWEC collector of AdMng Watchdog
-
 # ---- The repository keeps its name until the owner decides (RN-Q4): its address, its contributors as the copyright
 # holder and company, and the tools that name it
 * | github.com/DarienRahl/AD_MNG
@@ -93,9 +84,6 @@ Directory.Build.props | <Company>AD_MNG</Company>
 NOTICE | repository AD_MNG
 tools/testlab/generate_ldif.py | test data (LDIF) for the AD_MNG test lab.
 tools/testlab/setup-samba-dc.sh | with test data for AD_MNG development.
-packaging/admng-openwec/debian/README.Debian | Full instructions: docs/WATCHDOG-LINUX.md of AD_MNG
-packaging/admng-openwec/debian/copyright | the release of AD_MNG that ships this package
-packaging/admng-openwec/debian/copyright | tools/packaging/build-openwec-deb.sh of AD_MNG).
 
 # ---- Lab data and identifiers: the clean-up finds the runs of earlier tests by their OU descriptions, and the other
 # descriptions are data of the disposable labs (RN-U4)

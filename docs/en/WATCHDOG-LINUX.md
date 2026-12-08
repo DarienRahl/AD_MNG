@@ -21,11 +21,12 @@ first runs everything in a **test** domain and only then in production.
   version**: the packages passed installation tests on Debian 12 and 13 and tests in the Samba AD lab (password change
   and keytab, LDAP with GSSAPI encryption, API with Kerberos, OpenWEC, SYSVOL reading), but they have **not yet passed a
   pilot on Windows Server 2025 and 2022 domain controllers** – that is chapter 7. Start with a test domain.
-- **Names.** The packages, files and folders, system users, systemd units, commands, the service account, the role
-  groups and the GPOs are named with the identifier AdMng – in this guide and on installed servers: `admng-watchdog`,
+- **Names.** Most names – the packages, files and folders, system users, systemd units, commands, the service account,
+  the role groups and the GPOs – use the identifier AdMng, in this guide and on installed servers: `admng-watchdog`,
   `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, the GPOs `AdMng - WEF`,
-  `AdMng - inspekcja DC` and `AdMng - ograniczenia konta Watchdog`. An upgrade does not change the configuration files
-  of the package (their comments included), so it does not ask about the files you have changed.
+  `AdMng - inspekcja DC` and `AdMng - ograniczenia konta Watchdog`. The OpenWEC receiver has its own names: the user
+  `openwec`, the unit `openwecd.service` and the file `/etc/openwec.conf.toml`. An upgrade does not change the
+  configuration files of the package (their comments included), so it does not ask about the files you have changed.
 
 ## How to read this guide
 
@@ -2071,14 +2072,14 @@ root account may connect to the Internet, also after the firewall from 3.3 is en
 `scp`. For Debian 12 put `deb12` instead of `deb13` in the OpenWEC package name:
 
 ```bash
-v=0.16.1   # number of the newest release
+v=1.0.0   # number of the newest release
 install -d -m 0755 /var/tmp/admng-$v && cd /var/tmp/admng-$v
 u=https://github.com/DarienRahl/AD_MNG/releases/download/v$v
 curl -fsSLO "$u/SHA256SUMS.txt"
 curl -fsSLO "$u/admng-watchdog_${v}-1_amd64.deb"
-curl -fsSLO "$u/admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb"
+curl -fsSLO "$u/admng-openwec_0.3.0.git20260908.86de07f-2-deb13_amd64.deb"
 sha256sum --ignore-missing -c SHA256SUMS.txt
-apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-1-deb13_amd64.deb ./admng-watchdog_${v}-1_amd64.deb
+apt install -y ./admng-openwec_0.3.0.git20260908.86de07f-2-deb13_amd64.deb ./admng-watchdog_${v}-1_amd64.deb
 cd / && rm -r /var/tmp/admng-$v
 ```
 
@@ -2099,7 +2100,7 @@ The packages create the system accounts `admng-watchdog` and `openwec` (without 
 4.3, 5.2). The `admng-watchdog` and `openwecd` services are enabled but will not start until there is a keytab (3.6);
 only two timers already run: the service account password change (does nothing until there is a keytab) and the cleanup
 of OpenWEC files. **Check:** `dpkg -l admng-watchdog admng-openwec` – both in state `ii`, version `<version>-1` (e.g.
-`0.16.1-1`) and `0.3.0+git20260908.86de07f-1~deb13` (the files in the release have `.` and `-` in their names instead of
+`1.0.0-1`) and `0.3.0+git20260908.86de07f-2~deb13` (the files in the release have `.` and `-` in their names instead of
 `+` and `~`, because GitHub changes file names with such characters; the package version does not change).
 
 ### 3.2 Administrator accounts and SSH
@@ -2970,7 +2971,7 @@ only **reads** these files; it changes nothing in them.
 
 - It runs as a separate process and a separate system account (`openwec`), in the separate package `admng-openwec`,
   which we build from a pinned version of the sources (commit `86de07f` of September 8, 2026 – package version
-  `0.3.0+git20260908.86de07f-1~deb13` or `~deb12`). The source code (GPL-3.0: the sources, the Rust libraries used and
+  `0.3.0+git20260908.86de07f-2~deb13` or `~deb12`). The source code (GPL-3.0: the sources, the Rust libraries used and
   our build recipe) is attached to the release as `admng-openwec-0.3.0.git20260908.86de07f-source.tar.xz`. The GPL license
   therefore does not extend to the code of Sternik AD and Sternik Watchdog.
 - The output files are the only place where raw events from the DCs lie on disk – only until they are processed (details

@@ -1,5 +1,15 @@
 admng-openwec (@VERSION@) stable; urgency=medium
 
+  * The package description, README.Debian, the copyright comment and the
+    unit openwecd.service name Sternik Watchdog, the service this collector
+    writes the events for. /etc/openwec.conf.toml is unchanged, so an upgrade
+    asks no configuration question, and OpenWEC is built from the same
+    upstream commit, @UPSTREAM_COMMIT@.
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Tue, 08 Dec 2026 12:00:00 +0000
+
+admng-openwec (@VERSION_NOREV@-1@SUFFIX@) stable; urgency=medium
+
   * OpenWEC built from upstream commit @UPSTREAM_COMMIT@ (2026-09-08: SPNEGO
     support, filter rework) for AdMng Watchdog on Linux (stage B, milestone B4).
   * Hardened openwecd.service, AdMng configuration, system user openwec.
