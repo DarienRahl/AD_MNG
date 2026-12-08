@@ -6,7 +6,8 @@
 #                                  Pushing that commit starts .github/workflows/release.yml.
 #   release.sh prepare <version>   two-step release, step 1: the commit "Prepare <version>" (push it, wait for CI)
 #   release.sh publish             step 2: the notes with the marker of the Prepare commit, "Release notes <version>"
-#   release.sh check               versions, release notes and documentation checks (also the CI job "checks")
+#   release.sh check               versions, release notes, documentation and the pictures of the Microsoft Store
+#                                  package (also the CI job "checks")
 #   release.sh status              version, last tag, state of the draft, what the next push would release
 #
 # Options:
@@ -176,6 +177,8 @@ run_checks() {
     local failed=0
     python3 tools/docs/check_docs.py || failed=1
     python3 tools/release/check_release.py || failed=1
+    python3 tools/packaging/check_msix.py --self-test || failed=1
+    python3 tools/packaging/check_msix.py || failed=1
     return "$failed"
 }
 

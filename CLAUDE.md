@@ -90,7 +90,8 @@ Code, comments, commit messages and these notes are in English.
 | `tests/AdMng.Watchdog.Core.Tests`, `tests/AdMng.Watchdog.Service.Tests` | net10.0 | Watchdog unit and in-process service tests (Linux and Windows) |
 | `tests/AdMng.Watchdog.IntegrationTests` | net10.0 | Watchdog against the Samba lab + Mailpit (skipped without `ADMNG_TEST_LDAP_*`); keytab, GSSAPI, Negotiate, OpenWEC and SYSVOL lab tests |
 | `packaging/admng-watchdog`, `packaging/admng-openwec` | – | Debian packaging: systemd units, sysusers/tmpfiles, maintainer scripts, conffiles (`appsettings.json`, `krb5.conf`, `ldap.conf`, `smb-client.conf`, `openwec.conf.toml`), the `admng-watchdog` wrapper, `wec-rotate`, nftables example |
-| `tools/packaging` | – | `build-deb.sh` (admng-watchdog), `build-openwec-deb.sh` (admng-openwec from the pinned upstream commit + GPL source tarball), `test-deb-install.sh` (install test in plain Debian containers) |
+| `packaging/msix` | – | Microsoft Store edition (`docs/dev/microsoft-store.md`): `Assets/` (the package's logos) and `listing/` (the Store listing's app tile icon), rendered by `tools/icon/build-msix-assets.sh` and committed |
+| `tools/packaging` | – | `build-deb.sh` (admng-watchdog), `build-openwec-deb.sh` (admng-openwec from the pinned upstream commit + GPL source tarball), `test-deb-install.sh` (install test in plain Debian containers), `check_msix.py` (the Store package's sources: the pictures of `packaging/msix`, `--self-test`; run by `release.sh check`) |
 
 The watchdog is specified in `docs/dev/watchdog-spec.md` (v1) and, for everything the Linux service does,
 `docs/dev/watchdog-linux-design.md` (stage B; it wins where they disagree). Product docs: `docs/WATCHDOG.md` (features)
@@ -120,7 +121,8 @@ tools/packaging/build-deb.sh --output artifacts/deb
 tools/packaging/build-openwec-deb.sh --release 13 --output artifacts/deb --source-tarball
 # install test as in CI: docker run --rm --cap-add=NET_ADMIN -v "$PWD:/src:ro" debian:13 bash \
 #   /src/tools/packaging/test-deb-install.sh /src/<admng-watchdog .deb> /src/packaging/admng-watchdog /src/<admng-openwec .deb>
-# checks of versions, release notes, Polish/English document pairs, links and resx keys (python3 only; CI job "checks")
+# checks of versions, release notes, Polish/English document pairs, links, resx keys and the Store package's pictures
+# (python3 only; CI job "checks")
 tools/release/release.sh check
 # release (docs/dev/releasing.md): one commit "Release X.Y.Z" from docs/releases/NEXT.md, then git push starts release.yml
 tools/release/release.sh status && tools/release/release.sh 0.16.0 --dry-run && tools/release/release.sh 0.16.0
@@ -158,6 +160,11 @@ that subscribes to an application-wide event must unsubscribe in `Dispose`. Add 
   palette and gallery in its README – never copy third-party icons). `tools/icon/build-icon-set.py` generates
   `src/AdMng.App/Themes/Icons.xaml` (`Icon.<Name>`) and `Controls/AppIcons.cs`; do not edit the generated files
   (`--check` runs in the CI job `checks`). The interface renewal is planned in `docs/dev/v-interface-renewal.md`.
+  The application icon's SVG (`tools/icon/admng-icon*.svg`) is rendered through `tools/icon/render-svg.js` by
+  `tools/icon/build-icon.sh` into `AdMng.ico` and by `tools/icon/build-msix-assets.sh` into the Microsoft Store
+  pictures (`packaging/msix/Assets`, `packaging/msix/listing`); both results are committed, and
+  `tools/packaging/check_msix.py` (in `release.sh check`) holds the Store pictures to its list `ASSETS` – after
+  changing the icon, run both scripts.
 - User-visible strings only via localization resources (`AdMng.Presentation/Resources/Strings*.resx`; the messages of
   the PowerShell window's `…-Adm…` commands – their errors, warnings and cell texts, in the window's language:
   `AdMng.PowerShell/Resources/CommandStrings*.resx` through `Reading/AdmText`; watchdog notifications:

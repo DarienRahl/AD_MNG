@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Renders the Sternik AD icon from its SVG sources and packs src/AdMng.App/Assets/AdMng.ico: admng-icon-small.svg
 # for 16/20/24 px (fewer details, thicker shapes), admng-icon.svg for 32–256 px; 32-bit DIB frames below 256 px,
-# PNG at 256 px. Also refreshes docs/assets/admng-icon-256.png. Needs Node with Playwright (Chromium) and Python 3
-# with Pillow.
+# PNG at 256 px. Also refreshes docs/assets/admng-icon-256.png. The SVG is drawn at each size by render-svg.js (Node
+# with Playwright, Chromium); needs Python 3 with Pillow too.
 #
 #   tools/icon/build-icon.sh
 set -euo pipefail
@@ -11,25 +11,8 @@ root="$(cd "$here/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-cat > "$work/render.js" <<'JS'
-const { chromium } = require('playwright');
-const fs = require('fs');
-(async () => {
-  const [svgFile, outPrefix, ...sizes] = process.argv.slice(2);
-  const svg = fs.readFileSync(svgFile, 'utf8');
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
-  for (const size of sizes.map(Number)) {
-    await page.setViewportSize({ width: size, height: size });
-    await page.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('width="256" height="256"', `width="${size}" height="${size}"`)}</body></html>`);
-    await page.screenshot({ path: `${outPrefix}${size}.png`, omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
-  }
-  await browser.close();
-})();
-JS
-
-node "$work/render.js" "$here/admng-icon-small.svg" "$work/frame-" 16 20 24
-node "$work/render.js" "$here/admng-icon.svg" "$work/frame-" 32 40 48 64 96 128 256
+node "$here/render-svg.js" "$here/admng-icon-small.svg" "$work/frame-" 16 20 24
+node "$here/render-svg.js" "$here/admng-icon.svg" "$work/frame-" 32 40 48 64 96 128 256
 
 python3 - "$work" "$root/src/AdMng.App/Assets/AdMng.ico" <<'PY'
 import struct, sys

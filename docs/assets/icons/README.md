@@ -137,6 +137,25 @@ dropped fill rules) and expects the comparison to notice each time. On Windows,
 `tests/AdMng.App.UiTests/IconSetTests.cs` loads every key and renders it at 16 and 48 px. The icons are resources
 only: the views still show their glyphs until the icons are wired in.
 
+## Application icon and the Microsoft Store pictures
+
+The application icon is not part of this set: it has its own two SVG sources, `tools/icon/admng-icon.svg` and, for 16
+to 24 px, the simplified `tools/icon/admng-icon-small.svg`. Two scripts render them – `tools/icon/render-svg.js` draws
+the SVG at each exact pixel size in Chromium (Node with Playwright), Pillow assembles the result – and what they write
+is committed:
+
+| Script | Writes |
+|---|---|
+| `tools/icon/build-icon.sh` | `src/AdMng.App/Assets/AdMng.ico` (16 to 256 px) and `docs/assets/admng-icon-256.png` |
+| `tools/icon/build-msix-assets.sh` | the pictures of the Microsoft Store edition: `packaging/msix/Assets/` – the logos the package's manifest names (the app icon in 14 target sizes from 16 to 256 px, each plated, unplated and light unplated; the app list icon at 100 and 200 %; the medium tile with the icon at two thirds of it on a transparent background; the package logo) – and `packaging/msix/listing/` – the 300 x 300 app tile icon of the Store listing, uploaded in Partner Center |
+
+The Store pictures, their pixel sizes and the size of the icon in each are one list, `ASSETS` in
+`tools/packaging/check_msix.py`: the generator renders exactly that list, and the check – part of
+`tools/release/release.sh check`, so of the CI job `checks` – fails when a picture is missing, has another size, is not
+an 8-bit RGBA PNG or is not in the list. The renderer is not byte-reproducible, so CI checks the pictures instead of
+rendering them again. After a change of the application icon, run both scripts and commit what they wrote (the design
+is `docs/dev/microsoft-store.md`, D6).
+
 ## Licence
 
 The icons are original drawings made for Sternik AD and are part of it: Apache-2.0 (see `LICENSE` in the repository
