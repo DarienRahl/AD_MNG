@@ -72,7 +72,7 @@ try {
     $priRoot = New-Item -ItemType Directory -Path (Join-Path $work 'pri/Assets') -Force
     $assets | Copy-Item -Destination $priRoot
     $priConfig = Join-Path $work 'priconfig.xml'
-    # Each tool has its bound (makepri took at most 0.1 s and makeappx 6 s in CI): a hanging one ends this step, not the job.
+    # Each tool has its bound (makepri took at most 0.1 s and makeappx 6-10 s in CI): a hanging one ends this step, not the job.
     $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o') -TimeoutSeconds 30
     $config = [xml](Get-Content -Raw -LiteralPath $priConfig)
     foreach ($packaging in @($config.SelectNodes('/resources/packaging'))) { [void]$packaging.ParentNode.RemoveChild($packaging) }

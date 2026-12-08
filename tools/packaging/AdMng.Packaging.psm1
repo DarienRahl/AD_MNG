@@ -215,7 +215,9 @@ function Invoke-Tool {
     <#
     .SYNOPSIS
     Runs a tool with its arguments, prints what it wrote, and fails on an exit code other than 0 (unless -AllowFailure)
-    or when it runs longer than TimeoutSeconds (then it is stopped with its child processes). Returns the exit code.
+    or when it runs longer than TimeoutSeconds (then it is stopped with its child processes). Returns ExitCode, Output
+    (what it printed of the tool's standard output, then of its standard error) and Complete (false when a process the
+    tool started still held its output 5 s after the tool ended).
     Every call names its bound, so that a hanging tool ends its step and not the CI job (which would lose the package
     and the reports).
     #>
@@ -228,23 +230,54 @@ function Invoke-Tool {
     $info.UseShellExecute = $false
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $process = [Diagnostics.Process]::Start($info)
-    $out = $process.StandardOutput.ReadToEndAsync()
-    $err = $process.StandardError.ReadToEndAsync()
-    $ended = $process.WaitForExit($TimeoutSeconds * 1000)
-    if (-not $ended) { $process.Kill($true) }
-    $process.WaitForExit()
-    # A process the tool started and left running can hold the inherited output pipes after the tool ended: the rest of
-    # the output is waited for at most 5 s, so that it cannot hold the step past the tool's own bound.
-    $drained = [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($out, $err), 5000)
-    "> $([IO.Path]::GetFileName($File)) $($Arguments -join ' ')" | Out-Host
-    foreach ($stream in $out, $err) {
-        if ($stream.IsCompletedSuccessfully -and $stream.Result.Trim()) { $stream.Result.TrimEnd() | Out-Host }
+    # The output is read line by line on this thread, so that what arrived is kept: a process the tool started and left
+    # running can hold the inherited output pipes after the tool ended, and the rest is then waited for at most 5 s - it
+    # cannot hold the step past the tool's own bound, and the lines the tool wrote before are still printed.
+    $readers = $process.StandardOutput, $process.StandardError
+    $lines = [Collections.Generic.List[string]]::new(), [Collections.Generic.List[string]]::new()
+    $reads = @($readers[0].ReadLineAsync(), $readers[1].ReadLineAsync())
+    $ended = $true
+    $until = $null
+    while ($true) {
+        if ($null -eq $until) {
+            if ($process.HasExited) { $until = $clock.Elapsed.TotalSeconds + 5 }
+            elseif ($clock.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
+                $process.Kill($true)
+                $process.WaitForExit()
+                $ended = $false
+                $until = $clock.Elapsed.TotalSeconds + 5
+            }
+        }
+        $open = @($reads | Where-Object { $null -ne $_ })
+        if (-not $open) {
+            if ($null -ne $until) { break }
+            $null = $process.WaitForExit(100)
+            continue
+        }
+        if ($null -ne $until -and $clock.Elapsed.TotalSeconds -ge $until) { break }
+        $null = [Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]$open, 100)
+        foreach ($i in 0, 1) {
+            if ($null -eq $reads[$i] -or -not $reads[$i].IsCompleted) { continue }
+            $line = if ($reads[$i].IsCompletedSuccessfully) { $reads[$i].Result }
+            if ($null -eq $line) { $reads[$i] = $null }
+            else {
+                $lines[$i].Add($line)
+                $reads[$i] = $readers[$i].ReadLineAsync()
+            }
+        }
     }
-    if (-not $drained) { '  (output not complete: a process the tool started still holds its output)' | Out-Host }
+    $complete = $null -eq $reads[0] -and $null -eq $reads[1]
+    "> $([IO.Path]::GetFileName($File)) $($Arguments -join ' ')" | Out-Host
+    $output = @(foreach ($stream in $lines) {
+        $text = $stream -join [Environment]::NewLine
+        if ($text.Trim()) { $text.TrimEnd() }
+    }) -join [Environment]::NewLine
+    if ($output) { $output | Out-Host }
+    if (-not $complete) { '  (the output may be incomplete: a process the tool started still held its pipes 5 s after the tool ended)' | Out-Host }
     ('  exit code {0}, {1:N1} s' -f $process.ExitCode, $clock.Elapsed.TotalSeconds) | Out-Host
     if (-not $ended) { throw "$([IO.Path]::GetFileName($File)) did not end within $TimeoutSeconds s and was stopped." }
     if ($process.ExitCode -ne 0 -and -not $AllowFailure) { throw "$([IO.Path]::GetFileName($File)) failed with exit code $($process.ExitCode)." }
-    $process.ExitCode
+    [pscustomobject]@{ ExitCode = $process.ExitCode; Output = $output; Complete = $complete }
 }
 
 function Invoke-BoundedProcess {

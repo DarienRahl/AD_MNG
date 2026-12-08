@@ -179,7 +179,8 @@ exit 3
         ($stopped.TimedOut -and $null -eq $stopped.ExitCode -and $stopped.Seconds -lt 30 -and -not (Test-Path -LiteralPath $marker)) ($stopped | Out-String)
 
     # Invoke-Tool: a tool that ends while a process it started still holds its output pipes (inherited, as a child
-    # process inherits them) is not waited for beyond a short bound - its exit code counts.
+    # process inherits them) is not waited for beyond a short bound - its exit code counts, and what it wrote before it
+    # ended is printed (on the runner, run 48014718894, the line 'started' had been lost with the rest).
     Set-Content -LiteralPath $child -Value @'
 $info = [Diagnostics.ProcessStartInfo]::new([Environment]::ProcessPath)
 if ([IO.Path]::GetFileNameWithoutExtension([Environment]::ProcessPath) -eq 'dotnet') { $info.ArgumentList.Add((Join-Path $PSHOME 'pwsh.dll')) }
@@ -190,10 +191,42 @@ $null = [Diagnostics.Process]::Start($info)
 exit 0
 '@
     $toolClock = [Diagnostics.Stopwatch]::StartNew()
-    $code = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60
+    $tool = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60
     $toolSeconds = $toolClock.Elapsed.TotalSeconds
     Expect 'Invoke-Tool returns the exit code of a tool whose child process holds its output, without waiting for that child' `
-        ($code -eq 0 -and $toolSeconds -lt 15) "exit code $code after $([math]::Round($toolSeconds, 1)) s"
+        ($tool.ExitCode -eq 0 -and -not $tool.Complete -and $toolSeconds -lt 15) "exit code $($tool.ExitCode) after $([math]::Round($toolSeconds, 1)) s"
+    Expect 'Invoke-Tool prints what such a tool wrote before it ended' `
+        ($tool.Output -cmatch '(?m)^started\r?$') "output '$($tool.Output)'"
+    # The other paths of its line-by-line reading: the exit code of a failing tool, every line of both streams in order
+    # (standard output first) also when there is more than a pipe holds (80 KB on standard output), and the bound.
+    Set-Content -LiteralPath $child -Value @'
+[Console]::Out.WriteLine('out')
+[Console]::Error.WriteLine('err')
+exit 3
+'@
+    $failing = Refusal { Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60 }
+    Expect 'Invoke-Tool fails on an exit code other than 0' ($failing -like '*failed with exit code 3*') $failing
+    $allowed = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60 -AllowFailure
+    Expect 'Invoke-Tool -AllowFailure returns the exit code and the output' `
+        ($allowed.ExitCode -eq 3 -and $allowed.Complete -and $allowed.Output -ceq "out$([Environment]::NewLine)err") ($allowed | Out-String)
+    Set-Content -LiteralPath $child -Value @'
+foreach ($n in 1..80) { [Console]::Out.WriteLine(('{0:D2}' -f $n) + ('x' * 998)) }
+[Console]::Error.WriteLine('warning')
+'@
+    $long = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60
+    $expectedOutput = ((1..80 | ForEach-Object { ('{0:D2}' -f $_) + ('x' * 998) }) + 'warning') -join [Environment]::NewLine
+    Expect 'Invoke-Tool keeps every line of both streams in order, standard output first' `
+        ($long.ExitCode -eq 0 -and $long.Complete -and $long.Output -ceq $expectedOutput) `
+        "exit code $($long.ExitCode), complete $($long.Complete), $(@($long.Output -split '\r?\n').Count) lines"
+    Set-Content -LiteralPath $child -Value "[Console]::Out.WriteLine('waiting'); Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
+    Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
+    $toolClock.Restart()
+    $bounded = Refusal { Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 1 }
+    $toolSeconds = $toolClock.Elapsed.TotalSeconds
+    Start-Sleep -Seconds 5
+    Expect 'Invoke-Tool stops a tool that runs longer than its bound' `
+        ($bounded -like '*did not end within 1 s*' -and $toolSeconds -lt 10 -and -not (Test-Path -LiteralPath $marker)) `
+        "$bounded after $([math]::Round($toolSeconds, 1)) s"
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
