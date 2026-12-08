@@ -5,11 +5,12 @@ using AdMng.Watchdog.Core.Notifications;
 namespace AdMng.Watchdog.Core.Formatting;
 
 /// <summary>
-/// The digest e-mail (sections 13.4, 14.2–14.3): subject "[AD Watchdog] Raport dzienny contoso.com – 14.10.2026: 71
-/// zdarzeń (2 wymagają uwagi)", a banner, the period and health line, the counters, "Wymaga uwagi" with the
-/// acknowledgement state and one table per non-empty section ("… i N kolejnych – pełna lista w zakładce Watchdog"). An
-/// empty period renders "Brak zmian w okresie." (heartbeat). HTML via <see cref="HtmlWriter"/> plus the aligned text
-/// alternative; the auto-reply and <c>X-AdMng-*</c> headers of <see cref="EmailAlertFormatter.Headers"/>.
+/// The digest e-mail (sections 13.4, 14.2–14.3): the subject (for a configuration saved before 0.18.0: "[AD Watchdog]
+/// Raport dzienny contoso.com – 14.10.2026: 71 zdarzeń (2 wymagają uwagi)"), a banner, the period and health line, the
+/// counters, "Wymaga uwagi" with the acknowledgement state and one table per non-empty section ("… i N kolejnych –
+/// pełna lista w zakładce Watchdog"). An empty period renders "Brak zmian w okresie." (heartbeat). HTML via
+/// <see cref="HtmlWriter"/> plus the aligned text alternative; the auto-reply and <c>X-AdMng-*</c> headers of
+/// <see cref="EmailAlertFormatter.Headers"/>.
 /// </summary>
 public static class EmailDigestFormatter
 {

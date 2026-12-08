@@ -17,7 +17,8 @@ design notes are indexed in [docs/dev/README.md](docs/dev/README.md).
 dotnet build AdMng.slnx                     # the whole solution; also works on Linux (the WPF app only compiles there)
 dotnet test tests/AdMng.Core.Tests
 dotnet test tests/AdMng.Presentation.Tests
-tools/release/release.sh check              # versions, release notes, Polish/English document pairs, links, resx keys
+tools/release/release.sh check              # versions, release notes, Polish/English document pairs, links, resx keys,
+                                            # old names (tools/docs/old-names.allow)
 python3 tools/icon/build-icon-set.py --check
 ```
 
@@ -34,7 +35,9 @@ The WPF UI tests run on Windows only (CI does that on every push). Integration t
 - **Release notes**: a user-visible change adds its paragraph to `docs/releases/NEXT.md`.
 - **Names**: the program is *Sternik AD* and the Linux service *Sternik Watchdog* in every text people see;
   identifiers such as `AdMng.exe`, the `AdMng.*` namespaces and the `admng-watchdog` package keep their form – see the
-  naming bullet in [CLAUDE.md](CLAUDE.md) and [ADR-0011](docs/en/adr/0011-product-name-sternik-ad.md).
+  naming bullet in [CLAUDE.md](CLAUDE.md) and [ADR-0011](docs/en/adr/0011-product-name-sternik-ad.md). An old name
+  stays only where an entry of [tools/docs/old-names.allow](tools/docs/old-names.allow) allows it; `release.sh check`
+  fails on any other.
 - **Dependencies** must have an OSI-approved licence compatible with Apache-2.0.
 - **Icons and pictures** must be original work – see [docs/assets/icons](docs/assets/icons/README.md).
 

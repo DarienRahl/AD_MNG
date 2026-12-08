@@ -36,7 +36,8 @@ jobs:
     # Seconds, no .NET and no secrets: what tools/release/release.sh checks before it commits a release
     # (docs/dev/releasing.md). Versions agree in all their places, release notes are well-formed, Polish and English
     # documents have the same headings, relative links and anchors resolve, the resx pairs have the same keys, and no
-    # file names the program or the service by an old name that tools/docs/old-names.allow does not allow.
+    # file names the program or the service by an old name, or by a Polish form the rename rejects, that
+    # tools/docs/old-names.allow does not allow.
     name: Checks (versions, release notes, documentation)
     runs-on: ubuntu-24.04
     timeout-minutes: 5

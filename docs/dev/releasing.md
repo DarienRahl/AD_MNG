@@ -103,7 +103,10 @@ default branch; `gh workflow run` works before that.
 - the release page: titled "Sternik AD X.Y.Z", the tag on the intended commit, six files (`AdMng-X.Y.Z-win-x64.zip`,
   three `.deb`, the OpenWEC source tarball, `SHA256SUMS.txt`), marked as pre-release for `0.x`;
 - `sha256sum --ignore-missing -c SHA256SUMS.txt` on the downloaded files;
-- `git fetch --tags`, then `tools/release/release.sh status` shows the new tag.
+- `git fetch --tags`, then `tools/release/release.sh status` shows the new tag;
+- after 0.18.0 only: delete the entry `docs/releases/NEXT.md` of `tools/docs/old-names.allow` in the next commit (the
+  notes of the rename needed it; the check cannot tell that it is stale, because the repository address in the new
+  draft keeps it in use – `docs/dev/rename-sternik-ad.md`, RN-U10).
 
 ## Checks
 
@@ -120,9 +123,11 @@ library only); `release.sh` runs them before every commit it makes and the CI jo
 - every relative link and `#anchor` in `README*.md` and `docs/**/*.md` resolves (GitHub anchor rules;
   `docs/releases` and `docs/dev/prototypes` are skipped);
 - every `*.pl.resx` has the keys of its neutral file (the unit tests check this too; here it fails in seconds);
-- no file that `git ls-files` lists names the program or the service by a name they had up to 0.17.0, or uses the
-  Polish form the rename rejects, except where an entry of `tools/docs/old-names.allow` allows it; an entry that
-  allows nothing fails too, so the list shrinks with the text it allowed (`docs/dev/rename-sternik-ad.md`, RN-U10).
+- no file that `git ls-files` lists names the program or the service by a name they had up to 0.17.0, or uses a
+  Polish form the rename rejects (the locative of *Sternik AD* – write *w programie Sternik AD* –, a declined *Sternik
+  Watchdog*), except where an entry of `tools/docs/old-names.allow` allows it – a rejected form only a text entry,
+  never a whole file; an entry that allows nothing fails too, so the list shrinks with the text it allowed
+  (`docs/dev/rename-sternik-ad.md`, RN-D3, RN-U10).
 
 ## Troubleshooting
 

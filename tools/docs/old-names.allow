@@ -3,14 +3,16 @@
 #
 # The check reads every file that `git ls-files` lists and decodes as UTF-8 (this file excepted) and reports every
 # "AD Manager" (with its Polish endings), "AdMng Watchdog", "AD Watchdog", "ADManager" and "AD_MNG", and the Polish
-# form "Sterniku AD" that RN-D3 rejects, that no entry below allows. Between the two words of a name it accepts spaces,
+# forms of the new names that RN-D3 rejects – "Sterniku AD" and a declined "Sternik Watchdog" (Sternika, Sterniku,
+# Sternikowi, Sternikiem Watchdog) –, that no entry below allows. Between the two words of a name it accepts spaces,
 # or a line break with an optional ///, //, #, >, * or -- after it, so a name split over two lines is found too.
 #
 # One entry per line; a line that starts with # is a comment. The kinds of entries:
-#   <path glob>             every old name in the matching files (history; whole files)
+#   <path glob>             every old name in the matching files (history; whole files) – never a rejected form
 #   !<path glob>            takes matching files back out of the path entries above it, so they are checked
-#   <path glob> | <text>    an old name that lies inside an occurrence of <text> in a matching file; the words of
-#                           <text> are matched with the same gaps as the words of a name (a line break with a marker too)
+#   <path glob> | <text>    an old name or a rejected form that lies inside an occurrence of <text> in a matching file;
+#                           the words of <text> are matched with the same gaps as the words of a name (a line break
+#                           with a marker too)
 #   * | <text>              the same in every file
 # Globs as in Python's fnmatch: * and ? match "/" too, so docs/dev/* is the whole folder; the last path entry that
 # matches a file decides. An entry that allows no old name – or, with a text, only ones a path entry allows anyway – is
@@ -19,7 +21,10 @@
 
 # ---- History, kept as written (RN-D4, RN-D13)
 docs/releases/v*.md
-# the draft of the next notes: the notes of the rename quote the old names (section 3.2 of the note)
+# the draft of the next notes: the notes of the rename quote the old names (section 3.2 of the note). Delete this entry
+# in the first commit after the release of 0.18.0 (docs/dev/releasing.md, "Afterwards"): the check cannot see that it is
+# stale, because the new draft's repository address keeps it in use. Not text entries instead: the release commit moves
+# the text to v0.18.0.md and runs this check, and text entries for NEXT.md would be stale in that very commit.
 docs/releases/NEXT.md
 docs/adr/*
 docs/en/adr/*
@@ -66,8 +71,8 @@ src/AdMng.Watchdog.Contracts/Configuration/NotificationSettings.cs | saved befor
 src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs | entries written before 0.18.0 keep "AdMng Watchdog"
 src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | saved before 0.18.0 keeps "AD Watchdog" and "[AD Watchdog]"
 src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | ("[AD Watchdog]" in a configuration saved before 0.18.0)
-src/AdMng.Watchdog.Core/Formatting/EmailSubjectBuilder.cs | <summary>"[AD Watchdog]
-src/AdMng.Watchdog.Core/Formatting/EmailDigestFormatter.cs | subject "[AD Watchdog]
+src/AdMng.Watchdog.Core/Formatting/EmailSubjectBuilder.cs | For a configuration saved before 0.18.0: "[AD Watchdog]
+src/AdMng.Watchdog.Core/Formatting/EmailDigestFormatter.cs | for a configuration saved before 0.18.0: "[AD Watchdog]
 tools/packaging/test-deb-install.sh | which keeps "AdMng Watchdog" (RN-D12)
 tools/testlab/watchdog/* | AD Watchdog
 tests/AdMng.Watchdog.* | AD Watchdog
@@ -94,7 +99,7 @@ packaging/admng-openwec/systemd/openwecd.service | # OpenWEC collector of AdMng 
 * | img.shields.io/github/downloads/DarienRahl/AD_MNG
 * | AD_MNG contributors
 * | of the AD_MNG repository
-* | consistency checks of AD_MNG.
+tools/*.py | consistency checks of AD_MNG.
 Directory.Build.props | <Company>AD_MNG</Company>
 NOTICE | repository AD_MNG
 tools/testlab/generate_ldif.py | test data (LDIF) for the AD_MNG test lab.
@@ -110,7 +115,6 @@ packaging/admng-openwec/debian/copyright | tools/packaging/build-openwec-deb.sh 
 tests/AdMng.Watchdog.IntegrationTests/Infrastructure/LabFixture.cs | "AdMng Watchdog integration tests"
 tools/testlab/watchdog/krb5-lab.sh | description: AdMng Watchdog Kerberos lab (safe to delete)
 tools/testlab/watchdog/lab-scenario.sh | "description=AdMng Watchdog – scenariusz demonstracyjny (do usunięcia)"
-tools/testlab/card-schema.ldf | adminDescription: AD Manager test lab only:
 
 # ---- The Windows service of 0.2.0: compiled until its code is removed, not shipped since 0.3.0 (1.14); its event
 # source "AdMng Watchdog" is an identifier of the Application log
@@ -130,6 +134,13 @@ tests/AdMng.Watchdog.Core.Tests/Formatting/ProductNameTests.cs
 tests/AdMng.Watchdog.Service.Tests/Hosting/ProductNameTests.cs
 tests/AdMng.Watchdog.Service.Tests/Hosting/PackagingFilesTests.cs
 tools/docs/check_docs.py | {NAME_GAP}Watchdog|ADManager\b|
+tools/docs/check_docs.py | "Sterniku AD"
+
+# ---- The rule's own statements of the rejected forms (RN-D3): a path entry above does not allow them
+docs/adr/0011-nazwa-produktu-sternik-ad.md | nigdy *w Sterniku AD* – piszemy *w programie Sternik AD*
+docs/en/adr/0011-product-name-sternik-ad.md | never *w Sterniku AD* – write *w programie Sternik AD*
+docs/dev/rename-sternik-ad.md | Sterniku AD
+tests/*/ProductNameTests.cs | "w Sterniku AD" is written "w programie Sternik AD"
 
 # ---- Until RN-U11: comments and XML docs in src and tests, the labels and comments of Directory.Packages.props and the
 # comments of the lab scripts name the program or the service (RN-D17). RN-U11 sweeps them ("AD Manager" and AD_MNG as

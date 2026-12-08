@@ -6,8 +6,9 @@
   links      every relative link and #anchor in README*.md and docs/**/*.md resolves (GitHub anchor rules)
   resx       every *.pl.resx under src/ has the same keys as its neutral (English) file
   names      no file that git ls-files lists names the program or the service by a name they had up to 0.17.0, nor
-             uses the Polish form the rename rejects (docs/dev/rename-sternik-ad.md, RN-U10), except where an entry of
-             tools/docs/old-names.allow allows it; an entry that allows nothing is an error too
+             uses a Polish form the rename rejects – "Sterniku AD", a declined "Sternik Watchdog"
+             (docs/dev/rename-sternik-ad.md, RN-D3, RN-U10) –, except where an entry of tools/docs/old-names.allow
+             allows it (a rejected form only a text entry); an entry that allows nothing is an error too
 
 Usage: check_docs.py [--root DIR] [structure] [links] [resx] [names]      (no check named = all of them)
 Exit code 0 when everything is consistent, 1 otherwise. Run by `tools/release/release.sh check` and the CI job "checks".
@@ -310,18 +311,22 @@ def check_resx(root: Path, report: Report) -> None:
 
 # --------------------------------------------------------------------------------------------------- names
 
-# The names of the program and the service up to 0.17.0 as G1 of docs/dev/rename-sternik-ad.md (1.16) finds them, and
-# the Polish locative that RN-D3 rejects. Between the words: spaces, or a line break with an optional comment or quote
-# marker (///, //, #, >, *, --), so a name split over two lines is found too.
+# The names of the program and the service up to 0.17.0 as G1 of docs/dev/rename-sternik-ad.md (1.16) finds them.
+# Between the words: spaces, or a line break with an optional comment or quote marker (///, //, #, >, *, --), so a name
+# split over two lines is found too.
 NAME_GAP = r"(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+"
-OLD_NAMES = re.compile(rf"AD{NAME_GAP}Manager\w*|AdMng{NAME_GAP}Watchdog|AD{NAME_GAP}Watchdog|ADManager\b|\bAD_MNG\b"
-                       rf"|Sterniku{NAME_GAP}AD\b")
+OLD_NAMES = re.compile(rf"AD{NAME_GAP}Manager\w*|AdMng{NAME_GAP}Watchdog|AD{NAME_GAP}Watchdog|ADManager\b|\bAD_MNG\b")
+# The Polish forms of the new names that RN-D3 rejects: the locative "Sterniku AD" ("w programie Sternik AD") and a
+# declined "Sternik Watchdog" (the head noun carries the case). History may quote the old names, but no text should use
+# these, so a path entry never allows them – only a text entry does (the places that state the rule).
+REJECTED_FORMS = re.compile(rf"\bSterniku{NAME_GAP}AD\b|\bSternik(?:a|u|owi|iem){NAME_GAP}Watchdog\b")
 ALLOW_FILE = "tools/docs/old-names.allow"
 
 
 class AllowEntry:
     """A line of the allow file: a path glob ("!" in front takes files back out of the path entries before it), or a
-    path glob with a text – an old name that lies inside an occurrence of the text is allowed."""
+    path glob with a text – an old name or a rejected form that lies inside an occurrence of the text is allowed. A path
+    entry allows the old names only."""
 
     def __init__(self, line: int, source: str, glob: str, negated: bool, text: str | None) -> None:
         self.line, self.source, self.glob, self.negated, self.text = line, source, glob, negated, text
@@ -352,7 +357,7 @@ def read_allow_file(root: Path, report: Report) -> list[AllowEntry]:
         if not glob or (bar and not text) or (negated and bar):
             report.error(ALLOW_FILE, number,
                          f"not an entry ('<path glob>', '!<path glob>' or '<path glob> | <text>'): {line}")
-        elif bar and not OLD_NAMES.search(" ".join(text.split())):
+        elif bar and not any(names.search(" ".join(text.split())) for names in (OLD_NAMES, REJECTED_FORMS)):
             report.error(ALLOW_FILE, number, f"the text holds no old name, so it allows none: {line}")
         else:
             entries.append(AllowEntry(number, line, glob, negated, text if bar else None))
@@ -376,8 +381,18 @@ def old_name_problem(found: str) -> str:
     split = " (split over a line break)" if "\n" in found else ""
     if name.startswith("Sterniku"):
         return f'"{name}"{split}: write "w programie Sternik AD" (RN-D3 of docs/dev/rename-sternik-ad.md)'
+    if name.startswith("Sternik"):
+        return (f'"{name}"{split}: "Sternik Watchdog" is not declined, the head noun carries the case – usługa, '
+                f"usługi, w usłudze Sternik Watchdog (RN-D3 of docs/dev/rename-sternik-ad.md)")
     return (f'old name "{name}"{split}: write Sternik AD or Sternik Watchdog (ADR-0011), or allow the place in '
             f"{ALLOW_FILE}")
+
+
+def names_in(content: str) -> list[tuple[re.Match[str], bool]]:
+    """Every old name and every rejected form in the text, in order; True marks a rejected form."""
+    found = [(match, False) for match in OLD_NAMES.finditer(content)]
+    found += [(match, True) for match in REJECTED_FORMS.finditer(content)]
+    return sorted(found, key=lambda item: item[0].start())
 
 
 def check_names(root: Path, report: Report) -> None:
@@ -405,9 +420,9 @@ def check_names(root: Path, report: Report) -> None:
         read += 1
         content = content.replace("\r\n", "\n")
         occurrences: dict[AllowEntry, list[tuple[int, int]]] = {}
-        for match in OLD_NAMES.finditer(content):
+        for match, rejected in names_in(content):
             found += 1
-            if deciding is not None and not deciding.negated:
+            if not rejected and deciding is not None and not deciding.negated:
                 deciding.used = True
                 allowed += 1
                 continue
@@ -429,15 +444,15 @@ def check_names(root: Path, report: Report) -> None:
         if entry.used:
             continue
         if entry.text is not None:
-            problem = ("allows no old name (none, or only ones a path entry allows) – delete it with the text it "
+            problem = ("allows nothing (or only old names a path entry allows) – delete it with the text it "
                        "allowed")
         elif entry.negated:
             problem = "takes no listed file out of a path entry before it – delete it"
         else:
             problem = "matches no listed file with an old name – delete it"
         report.error(ALLOW_FILE, entry.line, f"stale entry, {problem}: {entry.source}")
-    print(f"names: {read} files read, {found} old names, {allowed} of them allowed by the {len(entries)} entries of "
-          f"{ALLOW_FILE}")
+    print(f"names: {read} files read, {found} old names and rejected forms, {allowed} of them allowed by the "
+          f"{len(entries)} entries of {ALLOW_FILE}")
 
 
 CHECKS = {"structure": check_structure, "links": check_links, "resx": check_resx, "names": check_names}

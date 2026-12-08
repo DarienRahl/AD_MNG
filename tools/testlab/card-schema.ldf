@@ -19,7 +19,7 @@ isSingleValued: TRUE
 rangeLower: 1
 rangeUpper: 64
 searchFlags: 0
-adminDescription: AD Manager test lab only: a card number as Unicode text
+adminDescription: Sternik AD test lab only: a card number as Unicode text
 showInAdvancedViewOnly: TRUE
 objectCategory: CN=Attribute-Schema,CN=Schema,CN=Configuration,DC=X
 
@@ -36,7 +36,7 @@ isSingleValued: FALSE
 rangeLower: 1
 rangeUpper: 64
 searchFlags: 0
-adminDescription: AD Manager test lab only: a card number as a Printable String
+adminDescription: Sternik AD test lab only: a card number as a Printable String
 showInAdvancedViewOnly: TRUE
 objectCategory: CN=Attribute-Schema,CN=Schema,CN=Configuration,DC=X
 
@@ -57,7 +57,7 @@ objectClassCategory: 3
 subClassOf: top
 mayContain: admngTestCsnText
 mayContain: admngTestCsnPrintable
-adminDescription: AD Manager test lab only: the card attributes of Find card owner
+adminDescription: Sternik AD test lab only: the card attributes of Find card owner
 showInAdvancedViewOnly: TRUE
 defaultObjectCategory: CN=admngTestCardHolder,CN=Schema,CN=Configuration,DC=X
 objectCategory: CN=Class-Schema,CN=Schema,CN=Configuration,DC=X

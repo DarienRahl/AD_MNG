@@ -71,7 +71,10 @@ public static class EmailSubjectBuilder
         return subject.Length <= MaxLength ? subject : subject[..(MaxLength - 1)] + Ellipsis;
     }
 
-    /// <summary>"[AD Watchdog] Raport dzienny contoso.com – 14.10.2026: 71 zdarzeń (2 wymagają uwagi)".</summary>
+    /// <summary>
+    /// For a configuration saved before 0.18.0: "[AD Watchdog] Raport dzienny contoso.com – 14.10.2026: 71 zdarzeń
+    /// (2 wymagają uwagi)".
+    /// </summary>
     public static string Digest(string? domain, DateOnly date, int eventCount, int attentionCount, NotificationContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -82,7 +85,7 @@ public static class EmailSubjectBuilder
         return Cut(UntrustedText.ForHeader(head + attention));
     }
 
-    /// <summary>"[AD Watchdog] Wiadomość testowa".</summary>
+    /// <summary>For a configuration saved before 0.18.0: "[AD Watchdog] Wiadomość testowa".</summary>
     public static string Test(NotificationContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
