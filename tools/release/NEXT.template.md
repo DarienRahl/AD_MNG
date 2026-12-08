@@ -3,9 +3,9 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: która to wersja zapoznawcza i co w niej najważniejsze (pogrubione nazwy funkcji) -->
+<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji) -->
 
-> **Wersja zapoznawcza ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
+> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server; po pilotażu nadaj ramce inny tytuł albo ją usuń -->
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -42,4 +42,4 @@
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} (preview) adds ...", links to docs/en with the tag v{{VERSION}} -->
+<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} adds ...", links to docs/en with the tag v{{VERSION}} -->

@@ -101,7 +101,9 @@ default branch; `gh workflow run` works before that.
 ## Afterwards
 
 - the release page: titled "Sternik AD X.Y.Z", the tag on the intended commit, six files (`AdMng-X.Y.Z-win-x64.zip`,
-  three `.deb`, the OpenWEC source tarball, `SHA256SUMS.txt`), marked as pre-release for `0.x`;
+  three `.deb`, the OpenWEC source tarball, `SHA256SUMS.txt`) – plus one `AdMng-X.Y.Z-<picture>.png` for each README
+  picture in a major release X.0.0 (1.0.0 is the first) or when the notes contain `<!-- screenshots -->`, also listed in
+  `SHA256SUMS.txt` –, marked as pre-release for `0.x`;
 - `sha256sum --ignore-missing -c SHA256SUMS.txt` on the downloaded files;
 - `git fetch --tags`, then `tools/release/release.sh status` shows the new tag;
 - after 1.0.0 only: delete the entry `docs/releases/NEXT.md` of `tools/docs/old-names.allow` in the next commit (the

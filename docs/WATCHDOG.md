@@ -2,13 +2,12 @@
 
 # Sternik Watchdog – monitor zmian w Active Directory
 
-Sternik Watchdog to osobna usługa, która przez całą dobę obserwuje domenę Active Directory,
-zapisuje historię zmian (kto, co, kiedy, skąd, było → jest – domyślnie 3 lata) w swoim własnym folderze danych
-i powiadamia administratorów (e-mail, raport dzienny, Microsoft Teams, webhook). Od wersji **0.3.0** działa wyłącznie
-na Linuksie – jako usługa systemd `admng-watchdog` na serwerze **Debian 12 lub 13** poza domeną, z kontem komputera
-`ADMNG-WD$` i keytabem, z odbiorem zdarzeń kontrolerów przez Windows Event Forwarding i OpenWEC. W programie Sternik AD
-usługa ma własną zakładkę **Watchdog**: podgląd zdarzeń, reguły powiadomień, konfigurację SMTP i kanałów oraz stan
-usługi.
+Sternik Watchdog to osobna usługa, która przez całą dobę obserwuje domenę Active Directory, zapisuje historię zmian
+(kto, co, kiedy, skąd, było → jest – domyślnie 3 lata) w swoim własnym folderze danych i powiadamia administratorów
+(e-mail, raport dzienny, Microsoft Teams, webhook). Od wersji **0.3.0** działa wyłącznie na Linuksie – jako usługa
+systemd `admng-watchdog` na serwerze **Debian 12 lub 13** poza domeną, z kontem komputera `ADMNG-WD$` i keytabem, z
+odbiorem zdarzeń kontrolerów przez Windows Event Forwarding i OpenWEC. W programie Sternik AD usługa ma własną zakładkę
+**Watchdog**: podgląd zdarzeń, reguły powiadomień, konfigurację SMTP i kanałów oraz stan usługi.
 
 Ten dokument opisuje funkcje. Wdrożenie krok po kroku (AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie):
 [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md). Usługa Windows (gMSA, skrypt PowerShell) była dostępna w wersji 0.2.0 – jej
@@ -841,18 +840,17 @@ Nieudana retencja lub konserwacja bazy daje stan „Konserwacja bazy danych” (
 | Teams: 401/403 z tekstem o „Shared Access scheme” lub „OAuth” | Niezgodny tryb uwierzytelniania wyzwalacza (SAS vs Entra) – zmień tryb kanału albo ustawienie przepływu. |
 | Brak raportu dziennego | Usługa nie działa, SMTP niesprawne (Stan → Kanały) lub raport wyłączony. |
 
-Numery zdarzeń w dzienniku usługi (journald – `journalctl -u admng-watchdog`, w wierszu jako `Category[1003]`;
-w wersji 0.2.0 – dziennik Application, źródło „AdMng Watchdog”) do monitoringu (Zabbix, SIEM): 1000 start usługi,
-1001 brak połączenia z DC / przełączenie na inny DC, 1002 nieudane wysyłki, 1003 problem z magazynem (miejsce, limit,
-uprawnienia folderu), 1004 braki uprawnień, 1005 problemy z atrybucją / luka w dzienniku DC, 1006 zmiana konfiguracji,
-1007 przestarzałe środowisko .NET / wygasający certyfikat / niedostępny klucz odnowionego certyfikatu (ostrzeżenie,
-dopóki działa poprzedni certyfikat; błąd, gdy ten wygaśnie), 1008 odcisk certyfikatu TLS (przy każdym starcie),
-1010 nieudana kontrola startowa albo zatrzymane zadanie, 1011 problem z kontem usługi, 1012 problem z kolektorem WEF,
-1013 problem z treścią GPO, **2002 nieprzyjęta edycja `appsettings.json`** (usługa działa na poprzednich ustawieniach),
-2501 odrzucone uwierzytelnienie Kerberos (z podpowiedzią), 2202/2203 odbiorcy e-maila odrzuceni
-tymczasowo / trwale (częściowe doręczenie), 2300 ostrzeżenie: zadanie usługi zawodzi (wpis przy pierwszym błędzie lub
-zmianie jego kodu, potem najwyżej co godzinę), 2301 zadanie znów działa; do rozliczalności (RODO) 2600/2601 odczyt
-pojedynczego zdarzenia (kto, numer zdarzenia).
+Numery zdarzeń w dzienniku usługi (journald – `journalctl -u admng-watchdog`, w wierszu jako `Category[1003]`) do
+monitoringu (Zabbix, SIEM): 1000 start usługi, 1001 brak połączenia z DC / przełączenie na inny DC, 1002 nieudane
+wysyłki, 1003 problem z magazynem (miejsce, limit, uprawnienia folderu), 1004 braki uprawnień, 1005 problemy z atrybucją
+/ luka w dzienniku DC, 1006 zmiana konfiguracji, 1007 przestarzałe środowisko .NET / wygasający certyfikat / niedostępny
+klucz odnowionego certyfikatu (ostrzeżenie, dopóki działa poprzedni certyfikat; błąd, gdy ten wygaśnie), 1008 odcisk
+certyfikatu TLS (przy każdym starcie), 1010 nieudana kontrola startowa albo zatrzymane zadanie, 1011 problem z kontem
+usługi, 1012 problem z kolektorem WEF, 1013 problem z treścią GPO, **2002 nieprzyjęta edycja `appsettings.json`**
+(usługa działa na poprzednich ustawieniach), 2501 odrzucone uwierzytelnienie Kerberos (z podpowiedzią), 2202/2203
+odbiorcy e-maila odrzuceni tymczasowo / trwale (częściowe doręczenie), 2300 ostrzeżenie: zadanie usługi zawodzi (wpis
+przy pierwszym błędzie lub zmianie jego kodu, potem najwyżej co godzinę), 2301 zadanie znów działa; do rozliczalności
+(RODO) 2600/2601 odczyt pojedynczego zdarzenia (kto, numer zdarzenia).
 
 Identyczne ostrzeżenia i błędy są zapisywane najwyżej raz na 15 minut; następny wpis kończy się dopiskiem „(repeated N
 times since the previous entry)”. Reguły SIEM, które liczą wystąpienia, muszą to uwzględniać. Ostrzeżenie 2002 nigdy

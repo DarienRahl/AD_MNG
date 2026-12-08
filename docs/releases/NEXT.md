@@ -3,9 +3,11 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: która to wersja zapoznawcza i co w niej najważniejsze (pogrubione nazwy funkcji) -->
+<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji); 1.0.0 jest wydaniem stabilnym
+(GitHub nie oznacza go jako wersji przedpremierowej), więc nie pisz „wersja zapoznawcza” – to, że pilotażu jeszcze nie
+było, mówi ramka niżej -->
 
-> **Wersja zapoznawcza ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
+> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -241,8 +243,8 @@ są gotowe – release.sh odmawia wydania, dopóki on tu jest. -->
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} (preview) adds ...", links to docs/en with the tag
-v{{VERSION}}; it ends with the practical sentences below, which name no earlier name of the program or the service (the
+<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} adds ..." (not "preview": 1.0.0 is a stable release that has
+not been piloted yet), links to docs/en with the tag v{{VERSION}}; it ends with the practical sentences below, which name no earlier name of the program or the service (the
 owner's decision of 2026-12-08; docs/dev/rename-sternik-ad.md, RN-D9) -->
 
 The program `AdMng.exe`, the settings folder `%APPDATA%\AdMng`, the Debian packages and their configuration files, the

@@ -259,4 +259,5 @@ narzędzie Microsoftu. Zrzuty ekranu i eksporty z nazwami z katalogu przekazujci
 
 Pilotaż kończy się, gdy wszystkie scenariusze A, G, E, P, PW, I i MS (A12–A21 tylko z czytnikiem kart, MS tylko z wersją
 ze sklepu Microsoft Store) oraz lista kontrolna komputerów z rozdziału 3.2 (a także listy Watchdoga i Korespondencji,
-jeśli są używane) mają wynik „zgodne” albo zgłoszone i poprawione różnice; wtedy wersję można uznać za stabilną.
+jeśli są używane) mają wynik „zgodne” albo zgłoszone i poprawione różnice; wtedy wersję można uznać za gotową do pracy
+na produkcji.

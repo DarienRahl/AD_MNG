@@ -417,8 +417,8 @@ engine.
 
 **Where the events go.** They reach the log only where the PowerShell 7 event provider is registered: the MSI installer of
 PowerShell 7 does it by default (its option *Register Windows Event Logging Manifest*), or the script `RegisterManifest.ps1` from
-PowerShell 7's folder run as an administrator; the zip and MSIX (Microsoft Store) packages do not, and Sternik AD registers
-nothing. Where the provider is not registered, nothing is written.
+PowerShell 7's folder run as an administrator; PowerShell 7's zip and MSIX (Microsoft Store) packages do not, and
+Sternik AD registers nothing. Where the provider is not registered, nothing is written.
 
 **Known differences from a plain `pwsh.exe`:**
 

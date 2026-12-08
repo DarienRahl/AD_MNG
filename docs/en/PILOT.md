@@ -262,4 +262,4 @@ organization's rules.
 
 The pilot ends when all A, G, E, P, PW, I and MS scenarios (A12–A21 only with a card reader, MS only with the Microsoft
 Store edition) and the computer checklist of section 3.2 (and the Watchdog and Correspondence checklists, if used) have the
-result "match" or reported and fixed differences; the version can then be considered stable.
+result "match" or reported and fixed differences; the version can then be considered ready for production.

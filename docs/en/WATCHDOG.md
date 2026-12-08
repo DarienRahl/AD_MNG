@@ -2,13 +2,12 @@
 
 # Sternik Watchdog – Active Directory change monitor
 
-Sternik Watchdog is a separate service that watches the Active Directory domain around the
-clock, records the change history (who, what, when, from where, was → is – 3 years by default) in its own data folder,
-and notifies administrators (email, daily report, Microsoft Teams, webhook). From version **0.3.0** it runs on Linux
-only – as the systemd service `admng-watchdog` on a **Debian 12 or 13** server outside the domain, with the computer
-account `ADMNG-WD$` and a keytab, receiving domain controller events through Windows Event Forwarding and OpenWEC. In
-Sternik AD the service has its own **Watchdog** tab: event view, notification rules, SMTP and channel configuration, and
-service status.
+Sternik Watchdog is a separate service that watches the Active Directory domain around the clock, records the change
+history (who, what, when, from where, was → is – 3 years by default) in its own data folder, and notifies administrators
+(email, daily report, Microsoft Teams, webhook). From version **0.3.0** it runs on Linux only – as the systemd service
+`admng-watchdog` on a **Debian 12 or 13** server outside the domain, with the computer account `ADMNG-WD$` and a keytab,
+receiving domain controller events through Windows Event Forwarding and OpenWEC. In Sternik AD the service has its own
+**Watchdog** tab: event view, notification rules, SMTP and channel configuration, and service status.
 
 This document describes the features. Step-by-step deployment (AD, domain controllers, Debian server, packages, pilot,
 rollback): [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md). The Windows service (gMSA, PowerShell script) was available in version
@@ -853,18 +852,17 @@ A failed retention or database maintenance gives the status "Database maintenanc
 | Teams: 401/403 with text about the "Shared Access scheme" or "OAuth" | A mismatched trigger authentication mode (SAS vs Entra) – change the channel mode or the flow setting. |
 | No daily report | The service is not running, SMTP is faulty (Status → Channels) or the report is disabled. |
 
-Event numbers in the service log (journald – `journalctl -u admng-watchdog`, in the row as `Category[1003]`; in version
-0.2.0 – the Application log, source "AdMng Watchdog") for monitoring (Zabbix, SIEM): 1000 service start,
-1001 no connection to a DC / switch to another DC, 1002 failed sends, 1003 a storage problem (space, limit,
-folder permissions), 1004 missing permissions, 1005 attribution problems / a gap in the DC log, 1006 configuration
-change, 1007 an outdated .NET environment / an expiring certificate / an unavailable key of a renewed certificate
-(a warning while the previous certificate works; an error when it expires), 1008 the TLS certificate fingerprint (at
-every start), 1010 a failed startup check or a stopped job, 1011 a service account problem, 1012 a WEF collector
-problem, 1013 a GPO content problem, **2002 a rejected edit of `appsettings.json`** (the service runs on the previous
-settings), 2501 rejected Kerberos authentication (with a hint), 2202/2203 e-mail recipients rejected temporarily /
-permanently (partial delivery), 2300 warning: a service job is failing (an entry at the first error or a change of its
-code, then at most hourly), 2301 the job works again; for accountability (GDPR) 2600/2601 reading a single event (who,
-event number).
+Event numbers in the service log (journald – `journalctl -u admng-watchdog`, in the row as `Category[1003]`) for
+monitoring (Zabbix, SIEM): 1000 service start, 1001 no connection to a DC / switch to another DC, 1002 failed sends,
+1003 a storage problem (space, limit, folder permissions), 1004 missing permissions, 1005 attribution problems / a gap
+in the DC log, 1006 configuration change, 1007 an outdated .NET environment / an expiring certificate / an unavailable
+key of a renewed certificate (a warning while the previous certificate works; an error when it expires), 1008 the TLS
+certificate fingerprint (at every start), 1010 a failed startup check or a stopped job, 1011 a service account problem,
+1012 a WEF collector problem, 1013 a GPO content problem, **2002 a rejected edit of `appsettings.json`** (the service
+runs on the previous settings), 2501 rejected Kerberos authentication (with a hint), 2202/2203 e-mail recipients
+rejected temporarily / permanently (partial delivery), 2300 warning: a service job is failing (an entry at the first
+error or a change of its code, then at most hourly), 2301 the job works again; for accountability (GDPR) 2600/2601
+reading a single event (who, event number).
 
 Identical warnings and errors are written at most once per 15 minutes; the next entry ends with the note "(repeated N
 times since the previous entry)". SIEM rules that count occurrences must take this into account. Warning 2002 is never

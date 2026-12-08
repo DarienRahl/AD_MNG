@@ -99,7 +99,6 @@ src/AdMng.Watchdog.Service/Deploy/*
 src/AdMng.Watchdog.Service/appsettings.json | "SourceName": "AdMng Watchdog"
 src/AdMng.Watchdog.Service/Hosting/LoggingSetup.cs | EventLogSource = "AdMng Watchdog";
 * | source "AdMng Watchdog"
-docs/WATCHDOG.md | źródło „AdMng Watchdog”
 
 # ---- The SQL comments of the applied migrations are history (RN-D17)
 src/AdMng.Watchdog.Service/Storage/Migrations/Migration000*.cs | -- AdMng Watchdog database, schema version

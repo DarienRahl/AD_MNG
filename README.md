@@ -27,7 +27,7 @@
 </div>
 
 > [!WARNING]
-> **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap) are
+> **Before the pilot.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap) are
 > implemented, as are creating multiple accounts, assigning RFID cards and finding the owner of a card from phase 3, the
 > AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review and messages (U), computers and
 > Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1) and the interface renewal (V1–V2
@@ -2939,8 +2939,8 @@ stages</summary>
   engine's decision and can include ordinary lines (an account name can contain a word of the list), so every line typed
   in the window counts as possibly logged and a secret is never typed in plain text. The events reach the log only where
   the PowerShell 7 event provider is registered (by default by the MSI installer of PowerShell 7, or
-  by `RegisterManifest.ps1` run as an administrator; the zip and MSIX packages do not register it). The known differences from
-  a plain `pwsh.exe` are listed in [POWERSHELL.md, chapter 8](docs/en/POWERSHELL.md#8-what-group-policy-logging-does-to-the-window). PowerShell 7
+  by `RegisterManifest.ps1` run as an administrator; PowerShell 7's zip and MSIX packages do not register it). The known
+  differences from a plain `pwsh.exe` are listed in [POWERSHELL.md, chapter 8](docs/en/POWERSHELL.md#8-what-group-policy-logging-does-to-the-window). PowerShell 7
   reads its own policies (*PowerShell Core*, `HKLM`/`HKCU\Software\Policies\Microsoft\PowerShellCore`), and the Windows
   PowerShell policies only for a policy whose *Use Windows PowerShell Policy setting* is turned on. The window reads them
   by the engine's rules when it opens and points these policies out clearly – it does not try to get around them. AMSI checks every script block (the

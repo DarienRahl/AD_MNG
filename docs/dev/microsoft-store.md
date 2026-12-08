@@ -462,7 +462,8 @@ leaves behind; a user report on Microsoft Q&A (2025-12-04) quotes Partner Center
 with other content after the package had been deleted, and *"Fix submission failures"* says a package with *"the exact
 same package full name as another package you provided"* is refused. So 1.0.0 – the first real Store package, by the
 owner's decision – must never be uploaded before its release, and the early validation uses a **validation
-candidate**:
+candidate** (*superseded 2026-12-08 in the evening: 1.0.0 has no Store package, the first one is a later release,
+1.0.1 or higher, and the same holds for it – Q10*):
 - a version no release ever has: candidate *n* (1 to 10) is **1.0.(65536 − n).0** – the first is **1.0.65535.0**, the
   next ones count down. It is above 1.0.0.0, as every other Store version is (the first part cannot be 0 and the fourth
   must be 0), and that does not hold 1.0.0 back: Microsoft's package requirements say packages may be submitted in any
@@ -1782,9 +1783,10 @@ template` take that one element in `Properties`, and the CI install test shows t
 for the release that carries the first package – the first Store submission, whose version is 1.0.1 or higher (1.0.0 has
 no Store package and never gets one; section 9 steps 4, 5 and 7). D30's validation candidate 1.0.65535 stays valid: no
 release takes 1.0.65526–1.0.65535 (`check_msix.py version`), and the candidate is never submitted. Until M5 is built,
-`release.yml` attaches no `.msix`, `identity.json` stays `null` (D10), and the release of 1.0.0 has the six files of
-`releasing.md` (*Afterwards*); the CI job `msix` keeps building and install-testing the package with the CI test
-identity on every push, a release gate of 1.0.0 like every other job.
+`release.yml` attaches no `.msix` and `identity.json` stays `null` (D10): the release of 1.0.0 has the six files of
+`releasing.md` (*Afterwards*) and the screenshots every major release X.0.0 carries (`AdMng-1.0.0-<picture>.png`). The
+CI job `msix` keeps building and install-testing the package with the CI test identity on every push, a release gate of
+1.0.0 like every other job.
 
 **M6 – Store texts and the privacy policy (M, documents only).** `docs/PRYWATNOSC.md` + `docs/en/PRIVACY.md` (D24) with
 `check_docs.py` `DOC_NAMES` and the `CLAUDE.md` name list; one link from the README pair's *Privacy policy* (the section itself

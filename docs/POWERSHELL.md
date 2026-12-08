@@ -414,8 +414,8 @@ sekretu jawnym tekstem. Uwaga okna mówi, co rejestrują zasady i pliki; o tym d
 
 **Dokąd trafiają zdarzenia.** Do dziennika trafiają tylko tam, gdzie zarejestrowano dostawcę zdarzeń PowerShell 7: robi to
 domyślnie instalator MSI PowerShell 7 (opcja *Register Windows Event Logging Manifest*) albo skrypt `RegisterManifest.ps1` z
-folderu PowerShell 7 uruchomiony jako administrator; pakiety zip i MSIX (Microsoft Store) tego nie robią, a Sternik AD niczego
-nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
+folderu PowerShell 7 uruchomiony jako administrator; pakiety zip i MSIX (Microsoft Store) PowerShell 7 tego nie robią,
+a Sternik AD niczego nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 
 **Znane różnice wobec zwykłego `pwsh.exe`:**
 
