@@ -120,6 +120,18 @@ try {
     Expect 'New-MakeAppxMapping refuses a quote in a path' ($refused -like '*quote*') $refused
     $refused = Refusal { New-MakeAppxMapping -Files @([pscustomobject]@{ Source = 'C:\a'; Target = 'x' }, [pscustomobject]@{ Source = 'C:\b'; Target = 'X' }) }
     Expect 'New-MakeAppxMapping refuses a package path twice' ($refused -like '*twice*') $refused
+
+    # Compare-PackageFiles: the installed files against the packed ones; what makeappx and signtool add is apart.
+    $expected = 'AdMng.exe', 'LICENSE', 'AppxManifest.xml', 'resources.pri', 'Assets\StoreLogo.scale-100.png'
+    $present = 'AdMng.exe', 'LICENSE', 'AppxManifest.xml', 'resources.pri', 'Assets\StoreLogo.scale-100.png', 'AppxBlockMap.xml',
+        'AppxSignature.p7x', 'AppxMetadata\CodeIntegrity.cat'
+    $same = Compare-PackageFiles -Expected $expected -Present $present
+    Expect 'Compare-PackageFiles: the packed files and what makeappx and signtool add' (-not $same.Missing -and -not $same.Extra `
+            -and ($same.Added -join ',') -ceq 'AppxBlockMap.xml,AppxSignature.p7x,AppxMetadata\CodeIntegrity.cat') ($same | Out-String)
+    $other = Compare-PackageFiles -Expected $expected -Present (@($present | Where-Object { $_ -ne 'LICENSE' }) + 'notes.txt')
+    Expect 'Compare-PackageFiles names a missing and an extra file' (($other.Missing -join ',') -ceq 'LICENSE' -and ($other.Extra -join ',') -ceq 'notes.txt') ($other | Out-String)
+    $noManifest = Compare-PackageFiles -Expected $expected -Present @($present | Where-Object { $_ -ne 'AppxManifest.xml' })
+    Expect 'Compare-PackageFiles misses the manifest like any packed file' (($noManifest.Missing -join ',') -ceq 'AppxManifest.xml') ($noManifest | Out-String)
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

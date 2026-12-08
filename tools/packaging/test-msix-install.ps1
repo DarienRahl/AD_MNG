@@ -95,10 +95,10 @@ try {
     $own = @('AppxManifest.xml', 'resources.pri') + @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '../../packaging/msix/Assets') -File | ForEach-Object { "Assets\$($_.Name)" })
     $expected = @($program.Name) + $own
     $present = @(Get-ChildItem -LiteralPath $location -Recurse -File | ForEach-Object { $_.FullName.Substring($location.Length).TrimStart('\') })
-    $machinery = @($present | Where-Object { $_ -like 'Appx*' })
-    $content = @($present | Where-Object { $_ -notlike 'Appx*' })
-    foreach ($file in @($expected | Where-Object { $_ -notin $content })) { $failures.Add("The installed package lacks $file.") }
-    foreach ($file in @($content | Where-Object { $_ -notin $expected })) { $failures.Add("The installed package holds $file, which is not packed on purpose.") }
+    $compared = Compare-PackageFiles -Expected $expected -Present $present
+    $machinery = $compared.Added
+    foreach ($file in $compared.Missing) { $failures.Add("The installed package lacks $file.") }
+    foreach ($file in $compared.Extra) { $failures.Add("The installed package holds $file, which is not packed on purpose.") }
     foreach ($file in $program) {
         $copy = Join-Path $location $file.Name
         if ((Test-Path -LiteralPath $copy) -and (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {

@@ -162,6 +162,24 @@ function New-MakeAppxMapping {
     $lines.ToString()
 }
 
+function Compare-PackageFiles {
+    <#
+    .SYNOPSIS
+    The files of an installed package (paths under its folder) against the packed ones: Missing and Extra, and Added -
+    what makeappx and signtool put beside the packed files (AppxBlockMap.xml, AppxSignature.p7x, AppxMetadata\...).
+    AppxManifest.xml is a packed file like any other.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string[]]$Expected, [Parameter(Mandatory)][string[]]$Present)
+    $added = @($Present | Where-Object { $_ -like 'Appx*' -and $_ -ne 'AppxManifest.xml' })
+    $content = @($Present | Where-Object { $_ -notin $added })
+    [pscustomobject]@{
+        Missing = @($Expected | Where-Object { $_ -notin $content })
+        Extra = @($content | Where-Object { $_ -notin $Expected })
+        Added = $added
+    }
+}
+
 function Find-WindowsSdkTool {
     <#
     .SYNOPSIS
@@ -313,5 +331,5 @@ namespace AdMngPackaging
 }
 
 Export-ModuleMember -Function Select-ProgramFiles, ConvertTo-PackageVersion, Get-PublisherId, Get-PackageFamilyName,
-    Get-ProjectProperty, Get-MsixIdentity, Expand-ManifestTemplate, New-MakeAppxMapping, Find-WindowsSdkTool, Invoke-Tool,
+    Get-ProjectProperty, Get-MsixIdentity, Expand-ManifestTemplate, New-MakeAppxMapping, Compare-PackageFiles, Find-WindowsSdkTool, Invoke-Tool,
     Read-PackageManifest, Start-PackagedApplication
