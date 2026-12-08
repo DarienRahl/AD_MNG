@@ -13,7 +13,8 @@ namespace AdMng.App;
 /// Application entry: parses the command line, builds the host (<see cref="AppHost"/>), applies settings, language
 /// and theme, installs the global exception handler and opens the connect window of the first connection window - which
 /// connects at once when the settings ask for it and Shift is not held (settings renewal N1, docs/dev/v5-settings.md D16).
-/// <c>--smoke-test</c> runs <see cref="SmokeTest"/> instead and exits with its result (it never connects at once). The
+/// <c>--smoke-test</c> runs <see cref="SmokeTest"/> instead and exits with its result (it never connects at once), and
+/// <c>--smoke-child</c> (probe P6 of the Store package) writes its file and exits before anything else (<see cref="SmokeChild"/>). The
 /// application ends after its last connection window ended (<see cref="ConnectionWindowManager"/>).
 /// </summary>
 public partial class App : Application
@@ -58,6 +59,14 @@ public partial class App : Application
         }
 
         var options = StartupOptions.Parse(e.Args);
+
+        // Probe P6 of the Store package's smoke test (docs/dev/microsoft-store.md D16): the child writes its file and ends at once.
+        if (options.SmokeChild is { } childFile)
+        {
+            Shutdown(SmokeChild.Run(childFile));
+            return;
+        }
+
         if (options.SmokeTest)
         {
             SmokeTest.Start(this, options);

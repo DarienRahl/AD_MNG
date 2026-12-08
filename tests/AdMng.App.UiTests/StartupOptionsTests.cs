@@ -31,6 +31,63 @@ public sealed class StartupOptionsTests
         Assert.Equal(new StartupOptions(ExpectPackaged: true), StartupOptions.Parse(["/expect-packaged", "two words"]));
     }
 
+    /// <summary>
+    /// <c>--smoke-appdata seed|probe &lt;folder&gt;</c> drives the AppData matrix of probe P3 and <c>--smoke-child &lt;file&gt;</c> is the
+    /// child of probe P6 (docs/dev/microsoft-store.md D14, D16, M3).
+    /// </summary>
+    [Fact]
+    public void Parse_ReadsTheOptionsOfTheProbes()
+    {
+        SkipUnlessWindows();
+        var folder = @"C:\Users\runner\AppData\Roaming\AdMng-smoke-0123";
+        Assert.Equal(
+            new StartupOptions(SmokeTest: true, SmokeAppData: new SmokeAppDataRequest(SmokeAppDataMode.Seed, folder)),
+            StartupOptions.Parse(["--smoke-test", "--smoke-appdata", "seed", folder]));
+        Assert.Equal(
+            new StartupOptions(SmokeTest: true, ExpectPackaged: true, SmokeAppData: new SmokeAppDataRequest(SmokeAppDataMode.Probe, folder)),
+            StartupOptions.Parse(["--smoke-test", "--expect-packaged", "/SMOKE-APPDATA", "Probe", folder]));
+        Assert.Equal(new StartupOptions(SmokeChild: @"C:\Temp\AdMng-smoke-child-0123.txt"), StartupOptions.Parse(["--smoke-child", @"C:\Temp\AdMng-smoke-child-0123.txt"]));
+    }
+
+    [Fact]
+    public void Parse_IgnoresAProbeOptionWithoutItsValues()
+    {
+        SkipUnlessWindows();
+        Assert.Null(StartupOptions.Parse(["--smoke-appdata", "seed"]).SmokeAppData);
+        Assert.Null(StartupOptions.Parse(["--smoke-appdata", "wipe", @"C:\x\AdMng-smoke-1"]).SmokeAppData);
+        Assert.Null(StartupOptions.Parse(["--smoke-appdata", "seed", " "]).SmokeAppData);
+        Assert.Null(StartupOptions.Parse(["--smoke-child"]).SmokeChild);
+        Assert.Null(StartupOptions.Parse(["--smoke-child", ""]).SmokeChild);
+    }
+
+    /// <summary>The probes write only folders and files whose names start with <c>AdMng-smoke-</c>, given as a full path – never the
+    /// operator's settings (<c>%APPDATA%\AdMng</c>) or a relative path.</summary>
+    [Theory]
+    [InlineData(@"C:\Users\runner\AppData\Roaming\AdMng-smoke-0123", true)]
+    [InlineData(@"C:\Users\runner\AppData\Roaming\adMNG-SMOKE-x", true)]
+    [InlineData(@"C:\Users\runner\AppData\Roaming\AdMng", false)]
+    [InlineData(@"C:\Users\runner\AppData\Roaming\AdMng-smoke-", false)]
+    [InlineData(@"C:\Users\runner\AppData\Roaming\AdMng-smoke-0123\..\AdMng", false)]
+    [InlineData(@"AdMng-smoke-0123", false)]
+    [InlineData(@"C:\Users\runner\AppData\Roaming\Other-smoke-0123", false)]
+    public void ProbePaths_AreOnlyFullPathsNamedAdMngSmoke(string path, bool allowed)
+    {
+        SkipUnlessWindows();
+        Assert.Equal(allowed, SmokeTest.IsProbePath(path));
+    }
+
+    [Fact]
+    public void TheFreshFolderAndTheTempFiles_AreNamedAfterTheSeededFolder()
+    {
+        SkipUnlessWindows();
+        var names = SmokeTest.ProbeNames.Of(@"C:\Users\runner\AppData\Roaming\AdMng-smoke-0123");
+
+        Assert.Equal(@"C:\Users\runner\AppData\Roaming\AdMng-smoke-fresh-0123", names.FreshFolder);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "AdMng-smoke-visible-0123.txt"), names.TempFile);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "AdMng-smoke-child-0123.txt"), names.ChildFile);
+        Assert.Equal("AdMng-smoke-0123", names.PackageFolderName);
+    }
+
     [Fact]
     public void Parse_IgnoresASmokeReportWithoutAFile()
     {

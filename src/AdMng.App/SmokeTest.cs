@@ -88,6 +88,14 @@ internal static partial class SmokeTest
             null,
             FailSafe,
             Timeout.InfiniteTimeSpan);
+
+        // The seed of the Store package's AppData matrix (docs/dev/microsoft-store.md D14, P3) writes its folder and ends: no window.
+        if (options.SmokeAppData is { Mode: SmokeAppDataMode.Seed } seed)
+        {
+            RunSeed(app, seed.Folder, failSafe);
+            return;
+        }
+
         Run(app, options, failSafe);
     }
 
@@ -117,6 +125,17 @@ internal static partial class SmokeTest
 
             // Track R: the embedded engine runs in the published program (once; it is language independent).
             await CheckPowerShellEngineAsync().ConfigureAwait(true);
+
+            // The probes of the Store package (M3: P1-P6, P8); nothing in a run without package identity. A probe that throws is one
+            // failure, and the windows are still rendered.
+            try
+            {
+                await ProbePackageAsync(options, failures).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"Packaged probe: {ex}");
+            }
 
             var localizer = host.Services.GetRequiredService<ILocalizer>();
             foreach (var language in (string[])["en", "pl"])
