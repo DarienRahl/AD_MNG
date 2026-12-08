@@ -5,9 +5,9 @@ using AdMng.Directory.IntegrationTests.Infrastructure;
 namespace AdMng.Directory.IntegrationTests.Integration;
 
 /// <summary>
-/// Kerberos (SASL GSSAPI) sessions on Linux – the AdMng Watchdog default (Linux design 5.1): a sealed session reports a
-/// security strength factor ≥ 56, an unsatisfiable <c>minssf</c> refuses the bind in libldap, and a session that ends up
-/// below 56 anyway (a missing or weakened <c>LDAPCONF</c>) is refused by the connection factory itself. LDAPS with
+/// Kerberos (SASL GSSAPI) sessions on Linux – the Sternik Watchdog default (Linux design 5.1): a sealed session reports
+/// a security strength factor ≥ 56, an unsatisfiable <c>minssf</c> refuses the bind in libldap, and a session that ends
+/// up below 56 anyway (a missing or weakened <c>LDAPCONF</c>) is refused by the connection factory itself. LDAPS with
 /// Kerberos runs without a SASL layer (<c>maxssf=0</c>, 5.2).
 /// </summary>
 /// <remarks>

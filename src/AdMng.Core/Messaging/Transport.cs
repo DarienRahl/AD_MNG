@@ -5,10 +5,10 @@ namespace AdMng.Core.Messaging;
 /// <summary>Which transport sends the messages.</summary>
 public enum UserMessageTransportKind
 {
-    /// <summary>Directly from AD Manager to an SMTP server (AdMng.Mail).</summary>
+    /// <summary>Directly from Sternik AD to an SMTP server (AdMng.Mail).</summary>
     DirectSmtp,
 
-    /// <summary>Through the AdMng Watchdog service (README U1b).</summary>
+    /// <summary>Through the Sternik Watchdog service (README U1b).</summary>
     Watchdog,
 
     /// <summary>Through classic Outlook on this computer (U5, AdMng.Outlook, design note docs/dev/u5-outlook-correspondence.md 5).</summary>
@@ -17,8 +17,8 @@ public enum UserMessageTransportKind
 
 /// <summary>
 /// What a transport accepts (U1c, design note section 9.6): inline images and their limits, the longest HTML body and, for
-/// the AdMng Watchdog, how many bytes of images its outbox may still hold. Direct SMTP has the Core limits; an AdMng
-/// Watchdog without the U1c contract has <see cref="Legacy"/>.
+/// the Sternik Watchdog, how many bytes of images its outbox may still hold. Direct SMTP has the Core limits; a
+/// Sternik Watchdog without the U1c contract has <see cref="Legacy"/>.
 /// </summary>
 public sealed record UserMessageTransportCapabilities
 {
@@ -45,7 +45,7 @@ public sealed record UserMessageTransportCapabilities
         MaxHtmlLength = Html.MessageHtmlLimits.MaxHtmlLength,
     };
 
-    /// <summary>An AdMng Watchdog without the U1c contract: no images, HTML up to 100 000 characters.</summary>
+    /// <summary>A Sternik Watchdog without the U1c contract: no images, HTML up to 100 000 characters.</summary>
     public static UserMessageTransportCapabilities Legacy { get; } = new();
 
     /// <summary>Classic Outlook (U5): the Korespondencja image limits, HTML up to 2 000 000 characters.</summary>
@@ -71,10 +71,10 @@ public sealed record UserMessageTransportStatus(bool IsAvailable, string? Reason
     public const string NotSupported = "notSupported";
     public const string Unreachable = "unreachable";
 
-    /// <summary>The transport works but the feature is switched off (AdMng Watchdog: <c>userMessages.enabled</c>).</summary>
+    /// <summary>The transport works but the feature is switched off (Sternik Watchdog: <c>userMessages.enabled</c>).</summary>
     public const string Disabled = "disabled";
 
-    /// <summary>The caller may not use the transport (AdMng Watchdog: no Admin/Viewer role, or denied).</summary>
+    /// <summary>The caller may not use the transport (Sternik Watchdog: no Admin/Viewer role, or denied).</summary>
     public const string Forbidden = "forbidden";
 }
 
@@ -129,7 +129,7 @@ public sealed class UserMessageTransportException : Exception
 
 /// <summary>
 /// A way to send messages to users (README U1, design note section 7). Implementations: direct SMTP (AdMng.Mail) and the
-/// AdMng Watchdog service (U1b). The dispatcher above it does rate limiting, retries and the report; a transport sends one
+/// Sternik Watchdog service (U1b). The dispatcher above it does rate limiting, retries and the report; a transport sends one
 /// already rendered and checked message at a time and classifies failures.
 /// </summary>
 public interface IUserMessageTransport

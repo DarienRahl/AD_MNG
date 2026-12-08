@@ -446,7 +446,7 @@ public sealed class OutboxSenderJobTests
     [InlineData(DeliveryOutcome.AuthenticationFailed, "auth")]
     public async Task UserMessage_OnABrokenChannel_IsDeadAtOnce_AndTheChannelReportsTheFailure(DeliveryOutcome outcome, string errorCode)
     {
-        // AD Manager was told the run failed – the message is not retried hourly for a day behind the operator's back.
+        // Sternik AD was told the run failed – the message is not retried hourly for a day behind the operator's back.
         EnableUserMessages();
         var id = await EnqueueAsync(DeliveryChannelType.Email, kind: DeliveryKind.UserMessage);
         _email.Answer(new DeliveryResult { Outcome = outcome, ErrorCode = errorCode });

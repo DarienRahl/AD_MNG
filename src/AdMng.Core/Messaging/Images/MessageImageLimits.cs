@@ -2,7 +2,7 @@ namespace AdMng.Core.Messaging.Images;
 
 /// <summary>
 /// Limits of inline images in messages to users (U1c, design note <c>docs/dev/u1c-u1d-rich-html-and-salutations.md</c>
-/// section 7.3). The AdMng Watchdog service reports its own values in <c>GET /api/v1/user-messages/status</c>.
+/// section 7.3). The Sternik Watchdog service reports its own values in <c>GET /api/v1/user-messages/status</c>.
 /// </summary>
 public static class MessageImageLimits
 {

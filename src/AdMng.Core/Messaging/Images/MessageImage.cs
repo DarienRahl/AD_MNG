@@ -7,8 +7,8 @@ namespace AdMng.Core.Messaging.Images;
 /// An inline image of a message to users (U1c, design note section 7.3): validated (PNG / JPEG / GIF by magic bytes,
 /// structure, dimensions, size), stripped of its metadata and identified by its content: the <see cref="ContentId"/> is
 /// derived from the SHA-256 of <see cref="Data"/>, so the same image always has the same id, a template references it as
-/// <c>&lt;img src="cid:img-3f2a9c0d1e4b5a67@admng"&gt;</c> and the AdMng Watchdog can verify the id against the bytes.
-/// Images are static template assets (operator settings, identical for every recipient) – never directory data.
+/// <c>&lt;img src="cid:img-3f2a9c0d1e4b5a67@admng"&gt;</c> and the Sternik Watchdog can verify the id against the
+/// bytes. Images are static template assets (operator settings, identical for every recipient) – never directory data.
 /// <see cref="Create"/> is the only factory. <see cref="ToString"/> never shows bytes or a path.
 /// </summary>
 public sealed partial record MessageImage

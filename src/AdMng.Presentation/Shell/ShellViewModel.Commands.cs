@@ -735,7 +735,7 @@ public sealed partial class ShellViewModel
     [RelayCommand]
     private Task ShowSessionLogAsync() => _dialogs.ShowSessionLogAsync();
 
-    /// <summary>The PowerShell window of this connection (track R): AD Manager's read commands in the window's own session.</summary>
+    /// <summary>The PowerShell window of this connection (track R): Sternik AD's read commands in the window's own session.</summary>
     [RelayCommand(CanExecute = nameof(IsConnected))]
     private Task ShowPowerShellAsync() => _dialogs.ShowPowerShellAsync();
 

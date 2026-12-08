@@ -14,7 +14,7 @@ namespace AdMng.Directory;
 /// confidential SASL security layer: libldap enforces <c>SASL_SECPROPS minssf=56</c> from <c>LDAPCONF</c>, and after
 /// every bind the factory reads the negotiated security strength factor itself and refuses a connection below
 /// <see cref="OpenLdapSasl.MinimumSealedSsf"/> (<see cref="DirectoryErrorKind.StrongAuthRequired"/>) – a misconfigured
-/// or missing <c>LDAPCONF</c> must not silently yield an unsealed session (AdMng Watchdog Linux design 5.1).
+/// or missing <c>LDAPCONF</c> must not silently yield an unsealed session (Sternik Watchdog Linux design 5.1).
 /// </remarks>
 internal sealed class LdapConnectionFactory
 {

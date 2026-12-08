@@ -4,19 +4,19 @@ namespace AdMng.Core.Messaging.Html;
 public static class MessageHtmlLimits
 {
     /// <summary>Characters of the HTML of one language after sanitizing (Outlook HTML is verbose once its styles are
-    /// inlined; U1b's 100 000 was too small). The AdMng Watchdog reports its own value.</summary>
+    /// inlined; U1b's 100 000 was too small). The Sternik Watchdog reports its own value.</summary>
     public const int MaxHtmlLength = 400_000;
 
-    /// <summary>The HTML length an AdMng Watchdog without the U1c contract accepts.</summary>
+    /// <summary>The HTML length a Sternik Watchdog without the U1c contract accepts.</summary>
     public const int LegacyMaxHtmlLength = 100_000;
 
     /// <summary>Element nesting below the document root that any HTML of a message may have (Outlook and Word nest some
     /// tens of levels). Deeper HTML is refused as a whole before any tree walk: the walks recurse, and a stack overflow
-    /// cannot be caught – it would end AD Manager or the AdMng Watchdog.</summary>
+    /// cannot be caught – it would end Sternik AD or the Sternik Watchdog.</summary>
     public const int MaxNestingDepth = 256;
 
     /// <summary>Style rules × elements the sanitizer inlines (every rule is matched against every element). Over it the
-    /// style sheets are dropped without being inlined – a cosmetic change, never a security one: AD Manager sends inlined
+    /// style sheets are dropped without being inlined – a cosmetic change, never a security one: Sternik AD sends inlined
     /// HTML, and a style sheet that large in a message is no real one (7 000 rules × 34 000 elements took 40 s).</summary>
     public const long MaxStyleRuleMatches = 2_000_000;
 }
@@ -24,7 +24,7 @@ public static class MessageHtmlLimits
 /// <summary>
 /// The allow-lists of the message HTML sanitizer (design note section 4.3, policy version 1): elements kept, removed with
 /// their content or unwrapped; attributes per element; CSS properties (values are checked by <c>CssValues</c>); URL
-/// schemes. Shared by AD Manager and the AdMng Watchdog validator, so both apply the same rules.
+/// schemes. Shared by Sternik AD and the Sternik Watchdog validator, so both apply the same rules.
 /// </summary>
 public static class HtmlPolicy
 {

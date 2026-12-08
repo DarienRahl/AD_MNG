@@ -131,7 +131,7 @@ public static class UserMessageText
 
         if (delivery.IsAccepted)
         {
-            // "watchdog.queued": AdMng Watchdog took the message into its queue and delivers it itself.
+            // "watchdog.queued": Sternik Watchdog took the message into its queue and delivers it itself.
             var parts = new List<string>();
             if (delivery.Code != "ok" && KnownCodes.Contains(delivery.Code))
             {

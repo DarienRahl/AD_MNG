@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts Mailpit (SMTP sink with a web UI and REST API) for the AdMng Watchdog lab and the integration tests.
+# Starts Mailpit (SMTP sink with a web UI and REST API) for the Sternik Watchdog lab and the integration tests.
 #
 #   tools/testlab/watchdog/start-mailpit.sh [--require-starttls]
 #

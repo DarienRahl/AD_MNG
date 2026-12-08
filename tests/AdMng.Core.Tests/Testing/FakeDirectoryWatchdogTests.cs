@@ -6,7 +6,7 @@ using AdMng.Testing;
 
 namespace AdMng.Core.Tests.Testing;
 
-/// <summary>The AdMng Watchdog emulation of the fake (watchdog specification 4.3), mirroring the Samba lab findings.</summary>
+/// <summary>The Sternik Watchdog emulation of the fake (watchdog specification 4.3), mirroring the Samba lab findings.</summary>
 public class FakeDirectoryWatchdogTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 14, 8, 0, 0, TimeSpan.Zero);

@@ -311,11 +311,13 @@ def check_resx(root: Path, report: Report) -> None:
 
 # --------------------------------------------------------------------------------------------------- names
 
-# The names of the program and the service up to 0.17.0 as G1 of docs/dev/rename-sternik-ad.md (1.16) finds them.
+# The names of the program and the service up to 0.17.0 as G1 of docs/dev/rename-sternik-ad.md (1.16) finds them, and
+# the first one written in CamelCase inside an identifier (a test method's name, which CI reports show; RN-U11).
 # Between the words: spaces, or a line break with an optional comment or quote marker (///, //, #, >, *, --), so a name
 # split over two lines is found too.
 NAME_GAP = r"(?:[ \t]|\n[ \t]*(?:///?|#|>|\*|--)?[ \t]*)+"
-OLD_NAMES = re.compile(rf"AD{NAME_GAP}Manager\w*|AdMng{NAME_GAP}Watchdog|AD{NAME_GAP}Watchdog|ADManager\b|\bAD_MNG\b")
+OLD_NAMES = re.compile(
+    rf"AD{NAME_GAP}Manager\w*|AdMng{NAME_GAP}Watchdog|AD{NAME_GAP}Watchdog|ADManager\b|AdManager|\bAD_MNG\b")
 # The Polish forms of the new names that RN-D3 rejects: the locative "Sterniku AD" ("w programie Sternik AD") and a
 # declined "Sternik Watchdog" (the head noun carries the case). History may quote the old names, but no text should use
 # these, so a path entry never allows them – only a text entry does (the places that state the rule).
@@ -384,6 +386,9 @@ def old_name_problem(found: str) -> str:
     if name.startswith("Sternik"):
         return (f'"{name}"{split}: "Sternik Watchdog" is not declined, the head noun carries the case – usługa, '
                 f"usługi, w usłudze Sternik Watchdog (RN-D3 of docs/dev/rename-sternik-ad.md)")
+    if name == "AdManager":
+        return ('old name "AdManager" in an identifier: name what is meant (e.g. TheDesktop) or write SternikAD '
+                "(ADR-0011)")
     return (f'old name "{name}"{split}: write Sternik AD or Sternik Watchdog (ADR-0011), or allow the place in '
             f"{ALLOW_FILE}")
 

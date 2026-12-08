@@ -117,8 +117,8 @@ public static class MessageHtmlChecks
     /// (info <see cref="HtmlIssueCodes.ImagesOmitted"/>); the whole document is validated again (<c>HtmlNotAllowed</c>,
     /// <c>ImageMissing</c>), its images collected in order of first reference within the message limits
     /// (<c>ImagesTooLarge</c>) and its length checked (<c>HtmlTooLong</c>). The sanitized document is the one sent – by
-    /// direct SMTP and the AdMng Watchdog alike – and previewed: what the sanitizer treats as cosmetic (comments, style
-    /// rules it does not inline, unknown elements) never reaches a recipient.
+    /// direct SMTP and the Sternik Watchdog alike – and previewed: what the sanitizer treats as cosmetic (comments,
+    /// style rules it does not inline, unknown elements) never reaches a recipient.
     /// </summary>
     public static MessageHtmlParts Message(
         UserMessagePlanRequest request,

@@ -7,7 +7,7 @@ namespace AdMng.PowerShell.Hosting;
 /// <summary>
 /// The host of one window's runspace: it routes text, prompts and progress into the window. It carries nothing of the window's
 /// connection - its <c>PrivateData</c> is empty (a parallel runspace of the audit reached the directory session through it, PS-01);
-/// AD Manager's commands find their window in <see cref="WindowRegistry"/>.
+/// Sternik AD's commands find their window in <see cref="WindowRegistry"/>.
 /// </summary>
 internal sealed class WindowHost : PSHost
 {

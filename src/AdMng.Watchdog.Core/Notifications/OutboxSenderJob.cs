@@ -23,7 +23,7 @@ namespace AdMng.Watchdog.Core.Notifications;
 /// <see cref="SafeExceptionLog"/>.
 /// <para>Messages to users (<see cref="DeliveryKind.UserMessage"/>, README U1b) are sent after the other due messages of
 /// their channel (alerts first), are given up when <c>userMessages.enabled</c> is switched off
-/// (<see cref="UserMessagesDisabledCode"/>), die at once on ChannelBroken / AuthenticationFailed (AD Manager was told the
+/// (<see cref="UserMessagesDisabledCode"/>), die at once on ChannelBroken / AuthenticationFailed (Sternik AD was told the
 /// run failed – no hourly retries for a day) and a permanent rejection of one mailbox does not touch the channel health.</para>
 /// </summary>
 public sealed partial class OutboxSenderJob : IWatchdogJob

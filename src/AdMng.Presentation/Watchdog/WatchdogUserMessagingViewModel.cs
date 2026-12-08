@@ -6,7 +6,7 @@ namespace AdMng.Presentation.Watchdog;
 
 /// <summary>
 /// "Wiadomości do użytkowników" on the Channels and SMTP sub-tab (<see cref="UserMessagingSettings"/>, README U1b): the
-/// switch that lets AD Manager send messages to users through the service's SMTP channel, the hourly and daily limits
+/// switch that lets Sternik AD send messages to users through the service's SMTP channel, the hourly and daily limits
 /// and the allowed senders (one address or <c>@domain</c> per line). Every edit goes to the working configuration; the
 /// service's issues of the "userMessages." section are shown next to the fields.
 /// </summary>

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- AdMng Watchdog contracts shared by the service, its HTTP client and the WPF app: event model, API DTOs,
+  <!-- Sternik Watchdog contracts shared by the service, its HTTP client and the WPF app: event model, API DTOs,
        runtime configuration, routes and the source-generated JSON context. No project or package references. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

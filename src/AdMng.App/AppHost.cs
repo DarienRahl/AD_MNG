@@ -128,7 +128,7 @@ public static class AppHost
         // Group Policy (K2): the SYSVOL writer of the session's DC and the GPO windows.
         services.AddAdMngGroupPolicyApp();
 
-        // AdMng Watchdog service (HTTPS + Kerberos; configured from the settings by WatchdogConnectionService).
+        // Sternik Watchdog service (HTTPS + Kerberos; configured from the settings by WatchdogConnectionService).
         services.AddSingleton<IWatchdogClient, WatchdogHttpClient>();
 
         // Presentation layer.

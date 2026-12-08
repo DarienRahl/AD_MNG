@@ -7,7 +7,7 @@ namespace AdMng.PowerShell;
 /// <summary>What a window gives its session when it creates it.</summary>
 public sealed class PowerShellSessionOptions
 {
-    /// <summary>The window's services for AD Manager's commands; null for a session without a window (tests of the engine itself).</summary>
+    /// <summary>The window's services for Sternik AD's commands; null for a session without a window (tests of the engine itself).</summary>
     public IAdmWindowContext? Context { get; init; }
 
     /// <summary>The lockdown probe; the real one (<see cref="SystemPolicyLockdownProbe"/>) unless a test injects another.</summary>

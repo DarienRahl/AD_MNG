@@ -16,7 +16,7 @@ namespace AdMng.Presentation.Tests.UserMessages;
 /// U1c × U1d in the message window (design note section 22.4): an Outlook message with salutation fields and a logo is
 /// pasted into the template's HTML body (both languages), the preview shows the title-aware salutations inside the pasted
 /// formatting with their marks and the logo, a gender chosen in the preview re-plans that message with its logo, and the
-/// messages leave through direct SMTP and through AdMng Watchdog with the salutation and the inline logo.
+/// messages leave through direct SMTP and through Sternik Watchdog with the salutation and the inline logo.
 /// </summary>
 public sealed class PastedSalutationComposerTests
 {

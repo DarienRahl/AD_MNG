@@ -16,7 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace AdMng.Watchdog.Core.Tests.Contracts;
 
 /// <summary>Contract v2 of messages to users (U1c, design note u1c-u1d section 9): inline images in the request, the new
-/// status fields (and an older service's status without them), the limits equal to AD Manager's, the configuration
+/// status fields (and an older service's status without them), the limits equal to Sternik AD's, the configuration
 /// switches with their validation and audit rating, the outbox payload model and the fake client's capability switch.</summary>
 public sealed class UserMessageInlineImageContractTests
 {
@@ -109,7 +109,7 @@ public sealed class UserMessageInlineImageContractTests
     }
 
     [Fact]
-    public void TheLimits_EqualAdManagers()
+    public void TheLimits_EqualTheDesktops()
     {
         Assert.Equal(MessageHtmlLimits.MaxHtmlLength, UserMessageLimits.MaxHtmlLength);
         Assert.Equal(MessageImageLimits.MaxImagesPerMessage, UserMessageLimits.MaxInlineImages);

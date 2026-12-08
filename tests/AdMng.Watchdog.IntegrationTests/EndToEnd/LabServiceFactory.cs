@@ -80,7 +80,7 @@ public sealed class LabServiceFactory : WebApplicationFactory<Program>
         return Address;
     }
 
-    /// <summary>The AD_MNG client of the service (the GUI's client), pinned to the test certificate.</summary>
+    /// <summary>The Sternik AD client of the service (the GUI's client), pinned to the test certificate.</summary>
     public WatchdogHttpClient Client()
     {
         var client = new WatchdogHttpClient(TimeProvider.System, NullLogger<WatchdogHttpClient>.Instance);

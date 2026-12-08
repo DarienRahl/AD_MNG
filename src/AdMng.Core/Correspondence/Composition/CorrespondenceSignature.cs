@@ -76,7 +76,7 @@ public static class OutlookSignatureParser
     /// passed to it. Images: PNG/JPEG/GIF up to <see cref="CorrespondenceLimits.MaxImageBytes"/> each (metadata stripped),
     /// at most <see cref="CorrespondenceLimits.MaxImagesPerMessage"/> and
     /// <see cref="CorrespondenceLimits.MaxImagesBytesPerMessage"/> together; <c>data:</c> images are decoded; images on web
-    /// servers are removed (AD Manager never fetches anything).
+    /// servers are removed (Sternik AD never fetches anything).
     /// </remarks>
     public static SignatureParseResult Parse(string name, ReadOnlySpan<byte> html, Func<string, byte[]?> readRelative, int ansiCodePage)
     {

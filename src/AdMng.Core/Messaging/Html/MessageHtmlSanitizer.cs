@@ -97,7 +97,7 @@ public sealed record HtmlSanitizeResult(string Html, IReadOnlyList<HtmlChange> C
 }
 
 /// <summary>
-/// The HTML sanitizer of messages to users (design note section 4) – the one component AD Manager and the AdMng Watchdog
+/// The HTML sanitizer of messages to users (design note section 4) – the one component Sternik AD and the Sternik Watchdog
 /// validator share. Parses with the HTML5 (WHATWG) algorithm (AngleSharp), so the tree it checks is the tree a browser,
 /// new Outlook or OWA builds; inlines <c>&lt;style&gt;</c> rules (<see cref="CssInliner"/>); removes hidden content, active
 /// and embedding elements, comments, event handlers and every attribute, CSS property, URL scheme and image source outside
@@ -634,7 +634,7 @@ internal sealed partial class HtmlSanitizerRun
         return attribute switch
         {
             // A tooltip or alternative text that looks like markup, a handler or a script URL could trip the cheap first gate
-            // (UserMessageRules.FindForbiddenHtml) of the AdMng Watchdog, an older one included: it is dropped.
+            // (UserMessageRules.FindForbiddenHtml) of the Sternik Watchdog, an older one included: it is dropped.
             "title" or "alt" => new string([.. value.Where(c => !char.IsControl(c) || c is '\t')]) is { Length: <= 1000 } text
                 && UserMessageRules.FindForbiddenAttributeText(text).Count == 0 ? text : null,
             "lang" => System.Text.RegularExpressions.Regex.IsMatch(v, "^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$") ? v : null,

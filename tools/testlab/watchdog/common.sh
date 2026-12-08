@@ -1,4 +1,4 @@
-# Shared settings and helpers of the AdMng Watchdog lab scripts (sourced, never executed).
+# Shared settings and helpers of the Sternik Watchdog lab scripts (sourced, never executed).
 #
 # Lab passwords are public test values (tools/testlab/README.md). They are handed to the OpenLDAP tools through
 # a process-substitution file descriptor (-y), never on the command line and never written to disk.

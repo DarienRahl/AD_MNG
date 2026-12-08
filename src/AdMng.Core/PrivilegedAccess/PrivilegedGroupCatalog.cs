@@ -75,7 +75,7 @@ public sealed record PrivilegedGroupDefinition
 
 /// <summary>
 /// The privileged groups of Active Directory, from Tier 0 down to the minor built-in groups (README U4, source 1). Shared
-/// by the account review (U2 "privileged with a problem", U4 "Uprawnienia") and AdMng Watchdog (forest-root RIDs; the
+/// by the account review (U2 "privileged with a problem", U4 "Uprawnienia") and Sternik Watchdog (forest-root RIDs; the
 /// Watchdog's configurable default tiers are kept consistent with it by a test).
 /// </summary>
 public static class PrivilegedGroupCatalog

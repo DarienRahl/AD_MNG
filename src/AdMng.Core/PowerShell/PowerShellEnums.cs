@@ -3,7 +3,7 @@ namespace AdMng.Core.PowerShell;
 /// <summary>The language mode of a window's runspace (docs/dev/r1-powershell-window.md 4.7).</summary>
 public enum PowerShellLanguageMode
 {
-    /// <summary>ConstrainedLanguage: the start mode of every window; AD Manager's commands work in it.</summary>
+    /// <summary>ConstrainedLanguage: the start mode of every window; Sternik AD's commands work in it.</summary>
     Constrained = 0,
 
     /// <summary>FullLanguage ("trusted mode"): any .NET code. Only on the operator's request, never remembered.</summary>

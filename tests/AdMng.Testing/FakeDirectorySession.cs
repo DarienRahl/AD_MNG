@@ -38,7 +38,7 @@ namespace AdMng.Testing;
 /// </list>
 /// Test hooks: <see cref="FailNext"/> (e.g. Busy twice for a DN), <see cref="BeforeOperation"/> (simulate a concurrent
 /// change or cancel a token), <see cref="SetPermissions"/>, <see cref="Latency"/> and the <see cref="Operations"/> log.
-/// The AdMng Watchdog emulation (RootDSE, domain controllers, USN spaces, replication metadata, Extended DN, lockout
+/// The Sternik Watchdog emulation (RootDSE, domain controllers, USN spaces, replication metadata, Extended DN, lockout
 /// expiry, read restrictions) lives in <c>FakeDirectorySession.Watchdog.cs</c>; all of it is opt-in.
 /// </summary>
 public sealed partial class FakeDirectorySession : IDirectorySession

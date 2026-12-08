@@ -261,7 +261,7 @@ public static class IssueCodes
 
     /// <summary>
     /// The GPO holds settings kept as directory objects below CN=Machine/CN=User (software installation, wireless or wired
-    /// network policies) that a copy, backup, restore or import of AD Manager does not carry.
+    /// network policies) that a copy, backup, restore or import of Sternik AD does not carry.
     /// </summary>
     public const string GpoDirectorySettings = "GpoDirectorySettings";
 
@@ -299,7 +299,7 @@ public static class IssueCodes
     /// <summary>Copy/remove (K7): a masked or secret value ({1}, technical key) of GPO {0} – also preference items with cpassword (MS14-025) – is never copied.</summary>
     public const string GpoSettingSecret = "GpoSettingSecret";
 
-    /// <summary>Copy/remove (K7): the unit {1} (technical key) of GPO {0} cannot be copied or removed by AD Manager (scripts, [Registry Keys]/[File Security], audit options, comments, unreadable, truncated, ambiguous items, items of a scoped collection).</summary>
+    /// <summary>Copy/remove (K7): the unit {1} (technical key) of GPO {0} cannot be copied or removed by Sternik AD (scripts, [Registry Keys]/[File Security], audit options, comments, unreadable, truncated, ambiguous items, items of a scoped collection).</summary>
     public const string GpoSettingUnsupported = "GpoSettingUnsupported";
 
     /// <summary>Copy/remove (K7): the selected unit {1} (technical key) is no longer in GPO {0} as it was found (deleted or moved since the search).</summary>
@@ -353,7 +353,7 @@ public static class IssueCodes
     /// <summary>Merge (K7): {1} comments or script files of GPO {0} are not carried over (they are not settings).</summary>
     public const string GpoMergeNotCarried = "GpoMergeNotCarried";
 
-    /// <summary>Merge (K7): GPO {0} holds {1} files below Machine/ or User/ that AD Manager does not read (folder redirection, software installation …), so it cannot be merged.</summary>
+    /// <summary>Merge (K7): GPO {0} holds {1} files below Machine/ or User/ that Sternik AD does not read (folder redirection, software installation …), so it cannot be merged.</summary>
     public const string GpoMergeUnparsedFiles = "GpoMergeUnparsedFiles";
 
     /// <summary>Merge (K7): GPO {0} precedes GPO {1} in some containers and follows it in others; choose the conflict mode explicitly.</summary>

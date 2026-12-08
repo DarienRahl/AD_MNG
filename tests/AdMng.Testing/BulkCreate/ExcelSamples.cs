@@ -237,7 +237,7 @@ public static class ExcelSamples
     public static byte[] Cp1250Csv => Encoding.GetEncoding(1250).GetBytes(Cp1250CsvText);
 
     /// <summary>
-    /// A CSV file as AD_MNG's own exports write it: values that Excel would read as a formula are protected with an apostrophe
+    /// A CSV file as Sternik AD's own exports write it: values that Excel would read as a formula are protected with an apostrophe
     /// (<c>'+48 600 100 201</c>, <c>'-Kadry</c>; removed only for <c>TableSource.CsvFile</c>), an apostrophe before any other
     /// character stays (<c>Żak-O'Neill</c>).
     /// </summary>

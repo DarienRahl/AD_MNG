@@ -58,7 +58,7 @@ public sealed class SmtpCredentialCache
 }
 
 /// <summary>
-/// Sending through the AdMng Watchdog service (README U1b, design note section 10): the status from
+/// Sending through the Sternik Watchdog service (README U1b, design note section 10): the status from
 /// <c>GET /api/v1/user-messages/status</c> (allowed for Watchdog Admins and Viewers), each message as one
 /// <c>POST /api/v1/user-messages</c> – the service re-validates it, chooses the envelope sender, queues it in its outbox
 /// (retries, delivery log) and answers the first SMTP attempt. A repeated id is idempotent, so the dispatcher's retries

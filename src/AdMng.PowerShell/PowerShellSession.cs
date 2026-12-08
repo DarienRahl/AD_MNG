@@ -15,9 +15,9 @@ using SmaPowerShell = System.Management.Automation.PowerShell;
 namespace AdMng.PowerShell;
 
 /// <summary>
-/// One window's PowerShell session (docs/dev/r1-powershell-window.md 4.1): one runspace made from the AD Manager initial
+/// One window's PowerShell session (docs/dev/r1-powershell-window.md 4.1): one runspace made from the Sternik AD initial
 /// session state - an allow-list of commands (<see cref="CommandGuards"/>) - never shared with another window, with the custom host
-/// and AD Manager's commands. It refuses what the text of a command would do past that list (<see cref="InputGuard"/>), runs one
+/// and Sternik AD's commands. It refuses what the text of a command would do past that list (<see cref="InputGuard"/>), runs one
 /// pipeline at a time and streams what the pipeline produces as <see cref="PowerShellOutputItem"/>s, in memory only. No job
 /// outlives its command: a job left in the session's job repository is stopped when the command ends, on Stop and on dispose. A
 /// command that Stop cannot end (stuck in .NET code) is left to its thread after the grace period, and the session goes on in a new
@@ -494,7 +494,7 @@ public sealed class PowerShellSession : IPowerShellSession
 
     /// <summary>
     /// The engine's default state (it brings the formatting and type data, the providers and the built-in variables) reduced to the
-    /// window's allow-list of commands (<see cref="CommandGuards.Apply"/>), plus AD Manager's commands.
+    /// window's allow-list of commands (<see cref="CommandGuards.Apply"/>), plus Sternik AD's commands.
     /// </summary>
     private static InitialSessionState CreateInitialState(PowerShellSessionOptions options)
     {

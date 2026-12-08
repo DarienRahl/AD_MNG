@@ -82,7 +82,7 @@ for _ in $(seq 1 60); do
 done
 
 # Kerberos (SASL GSSAPI) LDAP against the lab needs the DC's ldap/<fqdn> SPNs and a resolvable DC name
-# (AdMng Watchdog on Linux, docs/dev/watchdog-linux-design.md 5.1). Samba registers those SPNs from its "dnsupdate"
+# (Sternik Watchdog on Linux, docs/dev/watchdog-linux-design.md 5.1). Samba registers those SPNs from its "dnsupdate"
 # task by running samba_spnupdate through its "#!/usr/bin/python3" shebang; where /usr/bin/python3 is not the
 # interpreter of the samba bindings (Ubuntu 24.04 with a newer python3 alternative) the script dies on "import ldb"
 # and the DC keeps only the HOST/ SPNs of the provision. --dns-backend=NONE also leaves the DC's FQDN unresolvable.

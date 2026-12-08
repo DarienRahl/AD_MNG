@@ -6,7 +6,7 @@ using AdMng.PowerShell.Reading;
 namespace AdMng.PowerShell.Commands;
 
 /// <summary>
-/// Base of AD Manager's commands: gives them the window's services and a cancellation token that Stop cancels, and the two
+/// Base of Sternik AD's commands: gives them the window's services and a cancellation token that Stop cancels, and the two
 /// ways to wait for async work on the pipeline thread (never the UI thread). A command is a plain class; tests run it through
 /// a <see cref="PowerShellSession"/> over a fake directory, which is the path the window uses.
 /// </summary>
@@ -24,7 +24,7 @@ public abstract class AdmCmdlet : PSCmdlet
     protected IAdmWindowContext? ContextOrNull => WindowRegistry.Current()?.Context;
 
     /// <summary>The window's services.</summary>
-    /// <exception cref="PSInvalidOperationException">The command runs outside an AD Manager window.</exception>
+    /// <exception cref="PSInvalidOperationException">The command runs outside a Sternik AD window.</exception>
     protected IAdmWindowContext RequireContext() =>
         ContextOrNull ?? throw new PSInvalidOperationException(Text(AdmText.Keys.ContextMissing));
 

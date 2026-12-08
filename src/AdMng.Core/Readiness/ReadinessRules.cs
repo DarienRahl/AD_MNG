@@ -19,7 +19,7 @@ public enum FunctionalLevelVerdict
     /// <summary>Windows Server 2016 or later (what a Windows Server 2025 DC requires).</summary>
     Ok,
 
-    /// <summary>Windows Server 2008 to 2012 R2: AD Manager works, a Windows Server 2025 DC cannot join.</summary>
+    /// <summary>Windows Server 2008 to 2012 R2: Sternik AD works, a Windows Server 2025 DC cannot join.</summary>
     Old,
 
     /// <summary>Below Windows Server 2008: no fine-grained password policies, FRS for SYSVOL.</summary>

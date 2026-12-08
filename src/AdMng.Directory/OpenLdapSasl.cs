@@ -9,7 +9,7 @@ namespace AdMng.Directory;
 /// per-handle SSF limits (fault injection in the lab tests). With Kerberos (SASL GSSAPI) the SSF is the strength of the
 /// security layer: 0 = no layer (neither signed nor sealed), 1 = integrity only, ≥ 56 = confidentiality (sealed). S.DS.P
 /// cannot report it (<see cref="LdapSessionOptions.Sealing"/> throws on Linux), so the session reads
-/// <c>LDAP_OPT_X_SASL_SSF</c> (0x6104 – not 0x6109, which is the buffer size; AdMng Watchdog Linux design 5.1).
+/// <c>LDAP_OPT_X_SASL_SSF</c> (0x6104 – not 0x6109, which is the buffer size; Sternik Watchdog Linux design 5.1).
 /// </summary>
 [UnsupportedOSPlatform("windows")]
 internal static partial class OpenLdapSasl

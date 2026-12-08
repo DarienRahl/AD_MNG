@@ -656,7 +656,7 @@ public class ConfigurationValidatorTests
         stored = stored with { Rules = [.. stored.Rules.Where(r => !stageB.Contains(r.Id))] };
         AssertIssue(Validate(stored), ConfigValidationCodes.LockedRule, "rules[23].kinds");
 
-        // GET returns the effective document, AD Manager sends it back unchanged: it must be valid, and the rule engine
+        // GET returns the effective document, Sternik AD sends it back unchanged: it must be valid, and the rule engine
         // (which also evaluates the effective document) must deliver the new health kind.
         var effective = WatchdogConfigProvider.Effective(stored);
         var health = Assert.Single(effective.Rules, r => r.Id == DefaultRules.Health);

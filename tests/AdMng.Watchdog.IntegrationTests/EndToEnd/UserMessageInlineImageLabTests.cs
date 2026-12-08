@@ -15,8 +15,8 @@ namespace AdMng.Watchdog.IntegrationTests.EndToEnd;
 
 /// <summary>
 /// A Polish message to a user with a PNG and a JPEG through the real service (U1c, design note u1c-u1d section 21): the
-/// lab service on Kestrel with its SQLite store and outbox job, SMTP to Mailpit, the AD_MNG client. Mailpit shows two
-/// <c>Inline</c> parts with the content ids of the HTML and no attachment, each part's bytes are the stripped image
+/// lab service on Kestrel with its SQLite store and outbox job, SMTP to Mailpit, the Sternik AD client. Mailpit shows
+/// two <c>Inline</c> parts with the content ids of the HTML and no attachment, each part's bytes are the stripped image
 /// (SHA-256); afterwards the outbox row has no payload and <c>image_bytes</c> 0, and the log holds no image byte. Skipped
 /// without the lab (<c>ADMNG_TEST_LDAP_*</c>) and Mailpit (<c>ADMNG_TEST_SMTP_HOST</c>, <c>ADMNG_TEST_MAILPIT_API</c>).
 /// </summary>

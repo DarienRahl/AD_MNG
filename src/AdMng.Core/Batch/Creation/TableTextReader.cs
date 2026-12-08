@@ -111,7 +111,7 @@ public static partial class TableTextReader
     /// <remarks>
     /// A leading BOM is skipped. Ties between candidates go to the order of <see cref="CsvCodec.CandidateDelimiters"/>
     /// (<c>;</c>, <c>,</c>, tab); a first record without any is one column (<see cref="CsvCodec.DefaultDelimiter"/>). The
-    /// apostrophe AD_MNG's exports put before <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c> is removed for
+    /// apostrophe Sternik AD's exports put before <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c> is removed for
     /// <see cref="TableSource.CsvFile"/> only.
     /// </remarks>
     /// <exception cref="ArgumentException">The delimiter is a quote or a line break.</exception>

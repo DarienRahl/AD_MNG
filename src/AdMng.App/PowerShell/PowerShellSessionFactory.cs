@@ -7,7 +7,7 @@ namespace AdMng.App.PowerShell;
 
 /// <summary>
 /// Creates the engine session of one PowerShell window (track R, stage R1; docs/dev/r1-powershell-window.md 4.1): one runspace,
-/// never shared, whose AD Manager commands read through a read-only view of the window's own directory session - never the session
+/// never shared, whose Sternik AD commands read through a read-only view of the window's own directory session - never the session
 /// itself, so a command has no write method and no way to the connection's credential (CLAUDE.md rules 2, 4 and 5) - and call back
 /// into the program through the window's actions. The first runspace of a process takes about half a second, so it is made on a
 /// pool thread. Application-wide and stateless: everything of a window is in the request.

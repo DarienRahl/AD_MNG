@@ -24,8 +24,8 @@ public sealed class GpoParseException : Exception
 }
 
 /// <summary>
-/// Decoding of the text files of a GPO folder, shared by AdMng Watchdog (GPO content) and the privileged access review
-/// (U4c, local rights from GPOs). Content is untrusted: a decoding error, a NUL character or an unsupported
+/// Decoding of the text files of a GPO folder, shared by Sternik Watchdog (GPO content) and the privileged access
+/// review (U4c, local rights from GPOs). Content is untrusted: a decoding error, a NUL character or an unsupported
 /// encoding fails the file (<see cref="GpoParseException"/>); nothing is guessed silently except the documented ANSI
 /// fallback of <c>GPT.INI</c>.
 /// </summary>

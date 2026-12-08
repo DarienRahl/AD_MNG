@@ -98,7 +98,7 @@ public readonly record struct ResultCode
     /// <summary>The kind of a failed remote action on a computer (WinRM, CIM, ping): "WinRmNotAvailable".</summary>
     public static ResultCode Remote(RemoteErrorKind kind) => new(kind.ToString());
 
-    /// <summary>The kind of a failed call of the AdMng Watchdog service (the connection, a role, a certificate, a conflict): "Unreachable".</summary>
+    /// <summary>The kind of a failed call of the Sternik Watchdog service (the connection, a role, a certificate, a conflict): "Unreachable".</summary>
     public static ResultCode Watchdog(WatchdogClientErrorKind kind) => new(kind.ToString());
 
     /// <summary>The kind of a failed call of classic Outlook (not installed, busy, not responding, refused, lost…): "NotResponding".</summary>

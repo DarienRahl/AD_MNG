@@ -50,7 +50,7 @@ public sealed partial class WatchdogChannelsViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial RecipientGroupsViewModel? RecipientGroups { get; private set; }
 
-    /// <summary>Messages to users submitted by AD Manager (README U1b).</summary>
+    /// <summary>Messages to users submitted by Sternik AD (README U1b).</summary>
     [ObservableProperty]
     public partial WatchdogUserMessagingViewModel? UserMessaging { get; private set; }
 

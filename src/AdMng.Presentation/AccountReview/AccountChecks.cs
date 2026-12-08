@@ -188,7 +188,7 @@ public static class AccountReviewQuery
 {
     /// <summary>
     /// Well-known SIDs of the protected built-in groups (AdminSDHolder): Administrators and the operators - from the
-    /// catalogue shared with the "Uprawnienia" tab (U4) and AdMng Watchdog.
+    /// catalogue shared with the "Uprawnienia" tab (U4) and Sternik Watchdog.
     /// </summary>
     public static IReadOnlyList<string> BuiltinProtectedGroupSids { get; } =
         [.. PrivilegedGroupCatalog.ProtectedOrHigh.Where(g => g.BuiltinSid is not null).Select(g => g.BuiltinSid!)];

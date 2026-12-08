@@ -7,7 +7,7 @@ using AdMng.Testing;
 namespace AdMng.PowerShell.Tests.Reading;
 
 /// <summary>
-/// Audit ps-commands-8: the errors and warnings of AD Manager's commands were English in a Polish window. They follow the window's
+/// Audit ps-commands-8: the errors and warnings of Sternik AD's commands were English in a Polish window. They follow the window's
 /// language now (the culture of the session's host); the help of the commands stays English, like PowerShell's own.
 /// </summary>
 public sealed class CommandTextTests

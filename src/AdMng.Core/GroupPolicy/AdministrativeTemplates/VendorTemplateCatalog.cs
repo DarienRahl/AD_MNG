@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace AdMng.Core.GroupPolicy.AdministrativeTemplates;
 
-/// <summary>The vendors whose templates AD Manager downloads itself (stable addresses; the others come from a file).</summary>
+/// <summary>The vendors whose templates Sternik AD downloads itself (stable addresses; the others come from a file).</summary>
 public enum TemplateVendor
 {
     MicrosoftEdge,

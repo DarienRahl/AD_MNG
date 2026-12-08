@@ -16,7 +16,7 @@ public sealed record UserMessageContent(string? HtmlBody, IReadOnlyList<MessageI
 }
 
 /// <summary>
-/// The service's own check of a message to a user (README U1b) – the same security rules AD Manager applied
+/// The service's own check of a message to a user (README U1b) – the same security rules Sternik AD applied
 /// (<see cref="UserMessageRules"/>), never trusting the client: strict single-mailbox addresses, no CR/LF or other control
 /// characters in anything that ends in a header (rejected, not repaired), <see cref="UserMessageLimits"/>, the restricted
 /// HTML, a known language and – the service decides who the message comes from – From / Reply-To only from
@@ -28,9 +28,9 @@ public sealed record UserMessageContent(string? HtmlBody, IReadOnlyList<MessageI
 /// (<c>tooLarge</c>), valid PNG / JPEG / GIF (<c>invalidImage</c>), identified by the SHA-256 of their bytes
 /// (<c>imageIdMismatch</c>) and referenced by the HTML (<c>unreferencedImage</c>). The service then sends the sanitized
 /// document and the stripped images, so cosmetic policy differences between versions never fail a run, security
-/// differences do. A request without inline images may come from AD Manager before U1c, which checked only the first
+/// differences do. A request without inline images may come from Sternik AD before U1c, which checked only the first
 /// gate: what that allowed and the sanitizer refuses (a remote image, hidden content, an overlay, an element outside the
-/// allow-list) is removed from the document the service sends instead of being refused, so an older AD Manager keeps
+/// allow-list) is removed from the document the service sends instead of being refused, so an older Sternik AD keeps
 /// working (U1c clients sanitize the HTML themselves).</para>
 /// </summary>
 public static class UserMessageRequestValidator
@@ -290,7 +290,7 @@ public static class UserMessageRequestValidator
             : string.Equals(entry, parsed, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>The bare address of a configured mailbox ("AD Watchdog &lt;watchdog@contoso.com&gt;"), or null.</summary>
+    /// <summary>The bare address of a configured mailbox ("Sternik Watchdog &lt;watchdog@contoso.com&gt;"), or null.</summary>
     public static string? AddressOf(string? configured)
     {
         if (string.IsNullOrWhiteSpace(configured))

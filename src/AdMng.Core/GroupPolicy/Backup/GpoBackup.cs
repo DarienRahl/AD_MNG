@@ -5,7 +5,7 @@ namespace AdMng.Core.GroupPolicy.Backup;
 
 /// <summary>
 /// One GPO backup in memory (design note docs/dev/k-computers-and-gpo.md 5.5): what GPMC keeps in <c>Backup.xml</c> and
-/// <c>bkupInfo.xml</c>, the files of <c>DomainSysvol\GPO</c> and AD Manager's sidecar (<c>admng.json</c>). Written only to
+/// <c>bkupInfo.xml</c>, the files of <c>DomainSysvol\GPO</c> and Sternik AD's sidecar (<c>admng.json</c>). Written only to
 /// a folder the operator chose (CLAUDE.md rule 1: an explicit export); read back for restore and import.
 /// </summary>
 public sealed record GpoBackup
@@ -62,12 +62,12 @@ public sealed record GpoBackup
 
     /// <summary>
     /// Settings of the GPO kept as directory objects below <c>CN=Machine</c>/<c>CN=User</c> (software installation, wireless
-    /// and wired network policies) that the backup does NOT hold: counted when AD Manager backs up (sidecar), or the
+    /// and wired network policies) that the backup does NOT hold: counted when Sternik AD backs up (sidecar), or the
     /// <c>DSObject</c> entries of a GPMC <c>Backup.xml</c>. Restores and imports warn about them.
     /// </summary>
     public int DirectoryObjectCount { get; init; }
 
-    /// <summary>The backup carries AD Manager's sidecar (hashes verified when read).</summary>
+    /// <summary>The backup carries Sternik AD's sidecar (hashes verified when read).</summary>
     public bool HasSidecar { get; init; }
 
     /// <summary>For diagnostics: ids and counts only.</summary>

@@ -3,7 +3,7 @@ using AdMng.Core.Schema;
 namespace AdMng.Testing;
 
 /// <summary>
-/// Schema additions for the AdMng Watchdog emulation (watchdog specification 4.3): the attributes the watchdog diffs
+/// Schema additions for the Sternik Watchdog emulation (watchdog specification 4.3): the attributes the watchdog diffs
 /// with their real syntaxes and the classes of the configuration, schema and PKI objects, plus the Windows Server 2025
 /// schema of delegated managed service accounts (dMSA, BadSuccessor – stage B design 9.1): the migration links with
 /// their back links, the managed password attributes and the possible superiors a dMSA inherits along

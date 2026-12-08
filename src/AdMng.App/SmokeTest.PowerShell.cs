@@ -19,7 +19,7 @@ internal static partial class SmokeTest
     /// <summary>
     /// Proves that the published <c>AdMng.exe</c> - a single file, self-contained - starts the embedded PowerShell engine (ADR-0010
     /// decision 1): a runspace is created, <c>1 + 1</c> and <c>Get-AdmVersion</c> run, the window starts in ConstrainedLanguage with the
-    /// execution policy Restricted, the ten commands of AD Manager are registered, no write command exists, the help of a
+    /// execution policy Restricted, the ten commands of Sternik AD are registered, no write command exists, the help of a
     /// command (the file beside the program) is found, the session has exactly the commands of the allow-list, the window's
     /// ForEach-Object (without -Parallel) works, a regular expression that backtracks ends with an error (the time limit that
     /// <c>ProcessStart</c> sets before the first regular expression of the process) and a timer the trusted mode leaves behind does not

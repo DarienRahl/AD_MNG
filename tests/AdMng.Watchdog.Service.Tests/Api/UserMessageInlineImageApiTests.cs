@@ -98,7 +98,7 @@ public sealed class UserMessageInlineImageApiTests : IAsyncLifetime
     public async Task TheServiceSends_TheSanitizedHtml_AndTheStrippedImages()
     {
         // A cosmetic difference (class names, upper-case tags, an unknown style) is repaired by the shared sanitizer, the
-        // received image bytes lose their metadata exactly as AD Manager strips them.
+        // received image bytes lose their metadata exactly as Sternik AD strips them.
         await ConfigureAsync(_sink.Port);
         using var viewer = _factory.Viewer();
         var raw = MessageImageSamples.Png(8, 8, seed: 0x62, withMetadata: true);
@@ -148,9 +148,9 @@ public sealed class UserMessageInlineImageApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AMessageWithoutImages_AsAnOlderAdManagerSendsIt_IsSent_WithWhatU1cRefusesRemoved()
+    public async Task AMessageWithoutImages_AsAnOlderDesktopSendsIt_IsSent_WithWhatU1cRefusesRemoved()
     {
-        // AD Manager before U1c checked only the first gate: a remote logo of the company domain, a hidden preheader and an
+        // Sternik AD before U1c checked only the first gate: a remote logo of the company domain, a hidden preheader and an
         // overlay were allowed. The service removes them from the document it sends instead of failing the whole run.
         await ConfigureAsync(_sink.Port);
         using var viewer = _factory.Viewer();
@@ -448,7 +448,7 @@ public sealed class UserMessageInlineImageApiTests : IAsyncLifetime
         FileName = "duzy.png",
     };
 
-    /// <summary>A Polish message with a screenshot and a logo, rendered like AD Manager renders it (document + footer).</summary>
+    /// <summary>A Polish message with a screenshot and a logo, rendered like Sternik AD renders it (document + footer).</summary>
     private static UserMessageRequest Request(Guid? id = null)
     {
         var footer = BuiltInMessageTemplates.Footer(MessageLanguage.Polish);

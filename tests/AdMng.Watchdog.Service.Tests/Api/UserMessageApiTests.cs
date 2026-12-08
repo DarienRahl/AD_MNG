@@ -99,10 +99,10 @@ public sealed class UserMessageApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AMessageRenderedLikeAdManagerDoes_IsAccepted_AndDelivered()
+    public async Task AMessageRenderedLikeTheDesktopDoes_IsAccepted_AndDelivered()
     {
-        // AD Manager always sends a complete HTML document with its fixed footer (UserMessageRules.HtmlDocument) and the
-        // text with the footer – the service's HTML check must accept what AD Manager itself produces.
+        // Sternik AD always sends a complete HTML document with its fixed footer (UserMessageRules.HtmlDocument) and the
+        // text with the footer – the service's HTML check must accept what Sternik AD itself produces.
         await ConfigureAsync(_sink.Port);
         using var viewer = _factory.Viewer();
         var footer = BuiltInMessageTemplates.Footer(MessageLanguage.Polish);

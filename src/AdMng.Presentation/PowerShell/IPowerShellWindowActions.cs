@@ -13,7 +13,7 @@ public enum PowerShellOpenOutcome
 }
 
 /// <summary>
-/// What the three window commands of AD Manager call back into (track R, decision D6 and D4): <c>Out-AdmGrid</c> shows its
+/// What the three window commands of Sternik AD call back into (track R, decision D6 and D4): <c>Out-AdmGrid</c> shows its
 /// objects in the program's grid, <c>Open-AdmObject</c> opens an object in the program, <c>Export-AdmList</c> writes a CSV
 /// file. The contract is in Presentation; the engine's commands reach it through a thin adapter in AdMng.App (unit 4), which
 /// is also where the host that shows the grid and the dialogs implements it.

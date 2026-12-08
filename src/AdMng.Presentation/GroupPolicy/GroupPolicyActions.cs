@@ -107,7 +107,7 @@ public sealed class GroupPolicyActions(GroupPolicyServices services)
     /// "Edytuj to ustawienie" (K6, design note 20.3) for the GPO content's settings, the K5 model rows and the diagnostics:
     /// opens the editor that edits <paramref name="focus"/> – the administrative templates (K3) at its category and policy, or
     /// the security settings (K4) at its page and row (<see cref="GroupPolicySettingFocus.Editor"/>). An editor of the GPO
-    /// that is already open is activated and points at the setting again. False (nothing opened) when no editor of AD Manager
+    /// that is already open is activated and points at the setting again. False (nothing opened) when no editor of Sternik AD
     /// edits the setting or no shell listens; callers disable the command with <see cref="CanEditSetting"/>.
     /// </summary>
     /// <param name="gpoId">The GPO.</param>
@@ -120,7 +120,7 @@ public sealed class GroupPolicyActions(GroupPolicyServices services)
             && Services.OpenDocument(new GroupPolicyDocumentRequest(kind) { GpoId = gpoId, Name = name, Focus = focus });
     }
 
-    /// <summary>An editor of AD Manager edits the setting ("Edytuj to ustawienie" is offered).</summary>
+    /// <summary>An editor of Sternik AD edits the setting ("Edytuj to ustawienie" is offered).</summary>
     public static bool CanEditSetting(GroupPolicySettingFocus? focus) => focus?.Editor is not null;
 
     // ---- Create, copy, rename, delete ---------------------------------------------------------------------------------

@@ -20,7 +20,7 @@ namespace AdMng.Presentation.Watchdog;
 /// <summary>
 /// Details of the selected event (<c>GET /events/{id}</c>): the changes (attribute display names from the session schema
 /// when connected), the attribution (actor, source with origin and confidence, method, reason and remedy, evidence;
-/// lockouts: "Źródło błędnych haseł"), related events and deliveries. Commands: acknowledge, open the object in AD_MNG
+/// lockouts: "Źródło błędnych haseł"), related events and deliveries. Commands: acknowledge, show the object
 /// (current DN by objectGUID – the stored DN may be stale; a deleted object opens the Recycle Bin), unlock a still locked
 /// account through the change pipeline (preview, CLAUDE.md rule 5) and copy the details.
 /// </summary>
@@ -28,7 +28,7 @@ namespace AdMng.Presentation.Watchdog;
 /// What the pane says (track V, stage V2b-4, unit 4): the read of the details of the selected event is a place that is
 /// "busy" (a ring in the pane, with <see cref="Error"/> as a note there when it failed - it is true for as long as that event
 /// is shown, and a read at every selection would otherwise announce itself to a screen reader at every key); what the
-/// operator presses in the pane - acknowledge, open in AD Manager, unlock - says its answer in <see cref="Status"/>, the
+/// operator presses in the pane - acknowledge, show object, unlock - says its answer in <see cref="Status"/>, the
 /// holder that is in front of the feed's own.
 /// </remarks>
 public sealed partial class WatchdogEventDetailsViewModel : ObservableObject, IDisposable
@@ -76,7 +76,7 @@ public sealed partial class WatchdogEventDetailsViewModel : ObservableObject, ID
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
-    /// <summary>Result of the last action (open in AD_MNG, unlock) shown inline.</summary>
+    /// <summary>Result of the last action (show object, unlock) shown inline.</summary>
     [ObservableProperty]
     public partial string? ActionMessage { get; private set; }
 

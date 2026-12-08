@@ -33,7 +33,7 @@ public enum MessageImageError
     /// <see cref="MessageImageLimits.MaxGifFramePixels"/> frame pixels.</summary>
     DimensionsTooLarge,
 
-    /// <summary>The content id does not match the bytes (AdMng Watchdog check).</summary>
+    /// <summary>The content id does not match the bytes (Sternik Watchdog check).</summary>
     IdMismatch,
 }
 

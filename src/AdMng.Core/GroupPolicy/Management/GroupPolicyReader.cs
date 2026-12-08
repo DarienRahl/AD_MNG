@@ -295,7 +295,7 @@ public sealed class GroupPolicyReader
     /// <summary>
     /// The number of objects below the GPO's <c>CN=Machine</c> and <c>CN=User</c>: settings kept in the directory instead of
     /// SYSVOL (the software installation class store, wireless and wired network policies …), which copies, backups and
-    /// restores of AD Manager do not carry. 0 for a GPO without them.
+    /// restores of Sternik AD do not carry. 0 for a GPO without them.
     /// </summary>
     public async Task<int> CountDirectorySettingsAsync(IDirectorySession session, Guid gpoId, CancellationToken cancellationToken)
     {

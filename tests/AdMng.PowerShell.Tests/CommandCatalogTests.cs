@@ -7,7 +7,7 @@ using AdMng.Testing;
 
 namespace AdMng.PowerShell.Tests;
 
-/// <summary>D9: the registered AD Manager commands are exactly the read commands; the mechanism of the window context.</summary>
+/// <summary>D9: the registered Sternik AD commands are exactly the read commands; the mechanism of the window context.</summary>
 public sealed class CommandCatalogTests
 {
     /// <summary>

@@ -81,7 +81,7 @@ public interface IThemeService
 /// <summary>Well-known folders of the application.</summary>
 public interface IAppPaths
 {
-    /// <summary>Folder for settings.json (e.g. %APPDATA%\AD_MNG). Created on demand by the settings store.</summary>
+    /// <summary>Folder for settings.json (e.g. %APPDATA%\AdMng). Created on demand by the settings store.</summary>
     string SettingsDirectory { get; }
 }
 

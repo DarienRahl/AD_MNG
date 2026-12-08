@@ -117,13 +117,13 @@ public sealed record ModelSettingRowViewModel
     /// <summary>The key or policy behind the row (tool tip); empty for a policy.</summary>
     public string Technical { get; init; } = string.Empty;
 
-    /// <summary>"Edytuj to ustawienie": the setting or policy in the winning GPO (null: no editor of AD Manager edits it).</summary>
+    /// <summary>"Edytuj to ustawienie": the setting or policy in the winning GPO (null: no editor of Sternik AD edits it).</summary>
     public GroupPolicySettingFocus? Focus { get; init; }
 
     /// <summary>The GPO whose value wins (the one "Edytuj to ustawienie" opens).</summary>
     public Guid GpoId { get; init; }
 
-    /// <summary>An editor of AD Manager edits the setting.</summary>
+    /// <summary>An editor of Sternik AD edits the setting.</summary>
     public bool CanEdit => GroupPolicyActions.CanEditSetting(Focus);
 }
 

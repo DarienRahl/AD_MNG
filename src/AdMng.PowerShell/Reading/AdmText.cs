@@ -4,7 +4,7 @@ using System.Resources;
 namespace AdMng.PowerShell.Reading;
 
 /// <summary>
-/// The texts of AD Manager's commands (<c>Resources/CommandStrings(.pl).resx</c>) in the window's language - the culture of the
+/// The texts of Sternik AD's commands (<c>Resources/CommandStrings(.pl).resx</c>) in the window's language - the culture of the
 /// session's host (audit ps-commands-8: about 28 errors and warnings were English in a Polish window). The help of the commands
 /// (<c>Get-Help</c>) stays English like the help of PowerShell itself, and so do the messages of the engine and of the window's own
 /// refusals of the session (the guide says so). A missing key comes back as itself in brackets (a test keeps every key present).

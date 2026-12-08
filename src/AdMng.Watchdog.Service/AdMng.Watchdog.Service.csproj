@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- AdMng Watchdog service host (Windows service "AdMngWatchdog", console mode for dev/lab): ASP.NET Core API, job
+  <!-- Sternik Watchdog service host (Windows service "AdMngWatchdog", console mode for dev/lab): ASP.NET Core API, job
        hosts, SQLite store, transports. The only project that stores directory data (snapshots, events, DC log records,
        outbox) - in its own data folder, under the conditions of ADR-0008.
        Never reference packages the ASP.NET Core shared framework already supplies (Microsoft.Extensions.*,
@@ -17,7 +17,7 @@
     <ProjectReference Include="..\AdMng.Watchdog.Core\AdMng.Watchdog.Core.csproj" />
     <ProjectReference Include="..\AdMng.Directory\AdMng.Directory.csproj" />
     <ProjectReference Include="..\AdMng.Watchdog.Contracts\AdMng.Watchdog.Contracts.csproj" />
-    <!-- U1c: the one MIME body builder of messages to users (inline images in multipart/related), shared with AD Manager. -->
+    <!-- U1c: the one MIME body builder of messages to users (inline images in multipart/related), shared with Sternik AD. -->
     <ProjectReference Include="..\AdMng.Mail\AdMng.Mail.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the AdMng Watchdog service against the Samba lab (launch profile "Lab", appsettings.Lab.json).
+# Runs the Sternik Watchdog service against the Samba lab (launch profile "Lab", appsettings.Lab.json).
 #
 #   tools/testlab/watchdog/run-watchdog-lab.sh [--reset] [--background] [--no-build]
 #   tools/testlab/watchdog/run-watchdog-lab.sh --stop

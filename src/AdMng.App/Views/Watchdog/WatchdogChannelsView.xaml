@@ -305,7 +305,7 @@
             </StackPanel>
           </Border>
 
-          <!-- Messages to users from AD Manager (README U1b) -->
+          <!-- Messages to users from Sternik AD (README U1b) -->
           <Border x:Name="UserMessagingCard"
                   DataContext="{Binding UserMessaging, Mode=OneWay}"
                   Style="{StaticResource Wd.Card}"

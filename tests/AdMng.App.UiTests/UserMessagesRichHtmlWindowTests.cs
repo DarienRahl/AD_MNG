@@ -167,7 +167,7 @@ public sealed class UserMessagesRichHtmlWindowTests
     [Fact]
     public Task TheTransportBar_StopsASendTheTransportCannotTake() => WpfTestHost.RunAsync(async () =>
     {
-        // A transport that reports itself as an older AdMng Watchdog (no images).
+        // A transport that reports itself as an older Sternik Watchdog (no images).
         var transport = new FakeUserMessageTransport(UserMessageTransportKind.Watchdog, "admng-wd.contoso.com")
         {
             Status = UserMessageTransportStatus.Available with { Capabilities = UserMessageTransportCapabilities.Legacy },

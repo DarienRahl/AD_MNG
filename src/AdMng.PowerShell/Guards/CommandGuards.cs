@@ -12,7 +12,7 @@ namespace AdMng.PowerShell.Guards;
 /// (<see cref="Refusals"/>), and keeps the aliases that point at what is left. Everything else - jobs, runspaces, remote sessions,
 /// processes, modules, file writers, Invoke-Expression, events, the debugger, help updates, the execution policy - is not in the
 /// session at all. The session lists no script file (<see cref="ScriptFileGuard"/> has the other layers) and has no <c>function:</c>
-/// drive (a string assigned there would become code past <see cref="InputGuard"/>). AD Manager's own commands are added by the session
+/// drive (a string assigned there would become code past <see cref="InputGuard"/>). Sternik AD's own commands are added by the session
 /// from <c>AdmCommands</c>.
 /// A test (SessionCommandsTests) lists a new session's commands and compares them with this list exactly. In ConstrainedLanguage this
 /// keeps a script to the window's commands; in the trusted mode (FullLanguage) .NET code can do anything the process can, the

@@ -24,7 +24,7 @@ public sealed record UserRightAssignment(string Right, IReadOnlyList<string> Pri
 /// <summary>
 /// The parts of the security template <c>Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf</c> ([MS-GPSB] 2.2, UTF-16LE with
 /// BOM) that grant rights on computers: <c>[Group Membership]</c> (Restricted Groups, both the Members and the MemberOf
-/// form) and <c>[Privilege Rights]</c>. Shared by the privileged access review (U4c) and AdMng Watchdog (its
+/// form) and <c>[Privilege Rights]</c>. Shared by the privileged access review (U4c) and Sternik Watchdog (its
 /// <c>GptTmplParser</c> takes the principal syntax and the Restricted Groups keys from here). A later duplicate key wins,
 /// as in the security engine. Content is untrusted: decoding errors fail the file (<see cref="GpoParseException"/>).
 /// </summary>

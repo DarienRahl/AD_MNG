@@ -19,7 +19,7 @@ namespace AdMng.Watchdog.IntegrationTests.EndToEnd;
 /// <summary>
 /// The whole service against the lab (spec 22.4 <c>ServiceEndToEndTests</c>): the real host on Kestrel (https, the
 /// background job hosts, SQLite), the real LDAP connection as <c>odczyt.test</c>, configured through the API with the
-/// AD_MNG client (<see cref="WatchdogHttpClient"/>) – SMTP to Mailpit (or the in-process sink), a signed webhook to
+/// Sternik AD client (<see cref="WatchdogHttpClient"/>) – SMTP to Mailpit (or the in-process sink), a signed webhook to
 /// <see cref="HttpSink"/> – then a user with a hostile display name created in the lab: the event appears in the API,
 /// the Polish e-mail carries the HTML-encoded value and no secret, the webhook signature verifies, the status shows the
 /// directory Ok and attribution in collector mode (the Linux service's OpenWEC tailer, stage B design 7.8) with the lab DC
@@ -129,7 +129,7 @@ public sealed class ServiceEndToEndTests(LabFixture lab)
         Assert.DoesNotContain(status.Checks, c => c.Code == "attribution.source");
         Assert.Contains(status.Checks, c => c.Code == HealthCheckCodes.Wec(dc, HealthCheckCodes.WecNotForwarding) && c.State == HealthState.Error);
 
-        // A message to a user from AD Manager (README U1b) over the same SMTP channel, through the outbox.
+        // A message to a user from Sternik AD (README U1b) over the same SMTP channel, through the outbox.
         var userRecipient = $"lucja.cwik.{run}@contoso.test";
         var userMessage = new UserMessageRequest
         {

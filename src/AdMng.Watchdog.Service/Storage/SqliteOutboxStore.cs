@@ -7,8 +7,8 @@ namespace AdMng.Watchdog.Service.Storage;
 /// <summary>
 /// <see cref="IOutboxStore"/> over <c>outbox</c> / <c>outbox_events</c>: leasing (crash-safe, never counts an attempt),
 /// sent messages lose their payload (spec 16.3), dead messages keep it for a manual retry, the delivery log pages
-/// backwards by id. Messages to users (README U1b) are leased after every other due message, so a bulk send from AD
-/// Manager never delays an alert by more than one rate-limit token.
+/// backwards by id. Messages to users (README U1b) are leased after every other due message, so a bulk send from
+/// Sternik AD never delays an alert by more than one rate-limit token.
 /// </summary>
 public sealed class SqliteOutboxStore : IOutboxStore
 {

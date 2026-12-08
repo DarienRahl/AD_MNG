@@ -13,8 +13,8 @@ using MimeKit;
 namespace AdMng.Watchdog.Service.Tests.Notifications;
 
 /// <summary>
-/// The service's MIME of a message to a user with inline images (U1c, design note u1c-u1d section 8) is the body AD
-/// Manager's direct SMTP transport builds for the same input; the transport sends the related parts and refuses a
+/// The service's MIME of a message to a user with inline images (U1c, design note u1c-u1d section 8) is the body
+/// Sternik AD's direct SMTP transport builds for the same input; the transport sends the related parts and refuses a
 /// payload whose image no longer passes the checks.
 /// </summary>
 public sealed class UserMessageInlineImageMimeTests
@@ -93,7 +93,7 @@ public sealed class UserMessageInlineImageMimeTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void TheServicesBody_IsTheBodyOfAdManagersDirectSmtp(bool withImages)
+    public void TheServicesBody_IsTheBodyOfTheDesktopsDirectSmtp(bool withImages)
     {
         var images = withImages ? new[] { Logo, Photo, Gif } : [];
         var service = RoundTrip(MimeMessageFactory.CreateUserMessage(Email(images), Email().UserMessage!, "0192f3a45b6c7d8e9f00dddddddddd01", "watchdog.contoso.test", Now));

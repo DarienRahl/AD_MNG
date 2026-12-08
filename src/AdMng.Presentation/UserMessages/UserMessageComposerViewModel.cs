@@ -165,7 +165,7 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
 
     // ---- Transport -----------------------------------------------------------------------------------------------
 
-    /// <summary>"Wysyłka bezpośrednio przez SMTP: smtp.contoso.com:587" / "przez AdMng Watchdog" / why none can be used.</summary>
+    /// <summary>"Wysyłka bezpośrednio przez SMTP: smtp.contoso.com:587" / "przez usługę Sternik Watchdog" / why none can be used.</summary>
     [ObservableProperty]
     public partial string? TransportText { get; private set; }
 

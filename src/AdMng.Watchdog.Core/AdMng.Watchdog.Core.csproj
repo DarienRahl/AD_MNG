@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- AdMng Watchdog engine: detection, attribution parsing/correlation, rules, notification planning, formatting.
+  <!-- Sternik Watchdog engine: detection, attribution parsing/correlation, rules, notification planning, formatting.
        Pure logic against the abstractions in Abstractions/ (stores, directory session provider, event-log source,
        transports are implemented by AdMng.Watchdog.Service and by the test fakes). Persists nothing itself. -->
   <PropertyGroup>

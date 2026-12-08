@@ -85,7 +85,7 @@ public static class Glyphs
     public const string Printer = "";
     public const string Unknown = "";
 
-    /// <summary>The AdMng Watchdog tab (an eye: the directory is being watched).</summary>
+    /// <summary>The Watchdog tab (an eye: the directory is being watched).</summary>
     public const string Watchdog = "\uE890";
     public const string History = "\uE81C";
     public const string Send = "\uE724";
