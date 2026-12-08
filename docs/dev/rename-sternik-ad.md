@@ -910,6 +910,28 @@ tick these lines); `RESEARCH.md` pair only the one sentence of RN-D13. **Not cha
 installations; the `WATCHDOG-LINUX.md` pair gets the "names kept" paragraph of RN-D9. *Check:* check_docs (same headings,
 numbering and order in both languages; links), G1 on `docs/*.md` and `docs/en/*.md` prints only allow-file lines,
 `git grep -c "'AdMng - " -- docs/WATCHDOG-LINUX.md docs/en/WATCHDOG-LINUX.md` still 14 and 14.
+*As built, first half (the `WATCHDOG.md` and `WATCHDOG-LINUX.md` pairs):* G1 found 44 + 44 and 64 + 64 matches;
+Polish forms by reading (RN-D3): `WATCHDOG.md` 6 *AD Managera* → *Sternika AD* (3 as *ze Sternika AD*), 4 *AD
+Managerze* → *w programie Sternik AD*, 1 *AD Managerowi* → *Sternikowi AD*, 1 *AD Managerem* → *ze Sternikiem AD*;
+`WATCHDOG-LINUX.md` 14 *AD Managerze* (11 → *w programie Sternik AD*, 1 → *ze Sternika AD*, 2 dropped with a statement
+that was not true), 7 *AD Managera* → *Sternika AD*, 5 *AD Managerem* → *Sternikiem AD*; 20 + 25 undeclined *AD
+Manager* → *Sternik AD* or, in an oblique case, *w programie Sternik AD*, *okna Sternika AD*; "AdMng Watchdog" in the
+genitive gets its head noun (*pakiety usługi Sternik Watchdog*). The transition lines are the first paragraphs; 5.8,
+6 and `WATCHDOG-LINUX.md` 6 keep their old anchors as `<a name="…"></a>` before the heading (the README's form, not the
+`<a id>` of RN-D13), and the README pair's links to 5.8 use its new anchor. The "names kept" paragraph is the bullet
+*Nazwy.* / *Names.* of the Linux guide's introduction; it names the three GPOs on one line, so `git grep -c "AdMng - "`
+is 15 and 15 (the 14 lines, unchanged, and that bullet; the check above with the leading quote counts the 10 lines
+that pass a GPO name to `-Name`, before and after). The guides have no *General* settings: RN-U5's fields are the card
+*Nazwa w powiadomieniach* / *Name in notifications* (5.9 and chapter 6 of `WATCHDOG.md`, from RN-U5), and the Linux
+guide now names it in 6.2 step 2 and in the list of 5.2. Also: the example sender, the Entra application *Sternik
+Watchdog SMTP*, the descriptions the `New-ADGroup` / `New-ADComputer` commands set, the GPL sentence of 4.1; quoted UI
+texts as they read today (*Przez usługę Sternik Watchdog*, *W kolejce usługi Sternik Watchdog…*, *Pokaż obiekt*);
+"AD Manager 0.3.0 has no editor…" says "Sternik AD" without the version (still true), and two sentences that let the
+program set the event retention were corrected (the `MinEventsDays` row, 0.3 point 5). Kept, entries of RN-U10's allow
+file: the transition line of each of the four files, the stored *AD Watchdog* / *[AD Watchdog]* of 5.9, the event
+source *AdMng Watchdog* of the Windows 0.2.0 service (`WATCHDOG.md` chapter 10), the repository URLs – G1 prints 6 +
+6 + 5 + 5. Left for the second half: the other 13 + 13 guides (262 matches of G1, `USTAWIENIA.md` / `SETTINGS.md` among
+them) and the `RESEARCH.md` sentence.
 
 **RN-U8 – Release tooling and workflows.** `notes.py` (`REQUIRED_SECTIONS` "Sternik Watchdog", the section lookup
 `:121`, download table texts – file names unchanged), `NEXT.template.md` and `NEXT.md` heading `## Sternik Watchdog
