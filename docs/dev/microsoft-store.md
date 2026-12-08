@@ -1,15 +1,24 @@
 # Microsoft Store edition – an MSIX package built in CI (design)
 
-State: **accepted by the owner** – every recommended answer of section 10 (Q8 waits for M3's measurement); being built
-unit by unit (the *As built* paragraphs of section 7); built: M1 and M2 (the package and its install test in CI). Written 2026-12-02 against
-0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** (the letter M is not
-used by any phase or track), open questions **Q1–Q16**; section 9 is the owner's Partner Center checklist, section 10
-the open questions with a recommended answer each, section 12 says how the review of the draft was applied. Decisions
-D28–D31 were added by that review and stand in the section they belong to. File:line references are to `4c1fd247`. The
-rename the note waits for is built since ([rename-sternik-ad.md](rename-sternik-ad.md), RN-U1–U11, for 0.18.0): the
+State: **accepted by the owner** – every recommended answer of Q1–Q16 in section 10 (Q8 waits for M3's measurement;
+Q17–Q20, which the review against Microsoft's pages raised, wait for the owner's answer); being built unit by unit (the
+*As built* paragraphs of section 7); built: M1, M2 (the package and its install test in CI) and MV (the review against
+Microsoft's pages, section 12). Written 2026-12-02 against 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open
+facts **F1–F2**, build units **M1–M8** and **MV** (the letter M is not used by any phase or track), open questions
+**Q1–Q20**; section 9 is the owner's Partner Center checklist, section 10 the open questions with a recommended answer
+each, section 12 says how the review of the draft and the review against Microsoft's pages were applied. Decisions
+D28–D31 were added by the first review and stand in the section they belong to. File:line references are to
+`4c1fd247`. The rename the note waits for is built since ([rename-sternik-ad.md](rename-sternik-ad.md), RN-U1–U11): the
 program is Sternik AD, and the identifiers the note keeps (`AdMng.exe`, `%APPDATA%\AdMng`, the `AdMng-…` file names)
 stay ([ADR-0011](../en/adr/0011-product-name-sternik-ad.md)). Where a unit found the note out of date, its *As built*
 paragraph says what was done instead.
+
+**The owner's decision of 2026-12-08.** The next release is **1.0.0** – there is no 0.18.0 – and it is the **first
+Store submission**: it carries the rename, everything built since 0.17.0 and the Store package, and it waits for M3, M4
+(if P4 needs it), M5 and M6 and for the identity the owner copies from Partner Center (section 9 step 3). It does not
+wait for code signing: the Store signs the package it distributes (D11), and the zip stays unsigned until SignPath is
+ready. No text a user sees names the previous names any more in 1.0.0 (the rename note's unit V1 removes its transition
+texts). The units run MV, M3, M4, M5, M6, V1; the owner's steps 1–6 of section 9 can run beside them from now on.
 
 How sure each statement is:
 
@@ -22,6 +31,11 @@ How sure each statement is:
     the Windows runner, or the owner sees it in Partner Center;
   - the session that builds M2 should have learn.microsoft.com among its allowed hosts, so the [verify] items can be read
     on the full pages (the owner allows it in the environment's network settings).
+- **MV (2026-12-08):** learn.microsoft.com was reachable. Four readers checked every [verify] item – and the [search]
+  items beside them – on Microsoft's full pages: 91 items, 1 wrong, 38 partly right, 37 confirmed, 15 that no
+  Microsoft page answers. Each correction is made where its statement stands, with an inline *MV* note; [verify] stays
+  only where no page answers, with what settles it; section 12 lists the 39 corrections, the open items and the other
+  findings with where each went.
 
 ## 1. Goal and the owner's words
 
@@ -56,7 +70,7 @@ reservation and the listing (section 9, D29).
 | Size: `AdMng.exe` 174.0 MB, the publish folder 196.2 MB (CI, Windows job of 2026-12-01, the line printed by the layout step); the CI artifact archive 82.4 MB | `ci.yml:159-170`; `docs/en/adr/0010-powershell-window-embedded-engine.md:219-222` |
 | The CI artifact `AdMng-win-x64` is the whole `publish/` folder, 14 days; the release artifact `release-files` is `dist/`, 7 days | `ci.yml:171-175`, `release.yml:330-334` |
 | The Windows jobs have a 100-minute limit with a written budget (tests at their limits 85, the rest about 10) | `ci.yml:56-64`, `release.yml:197-200` |
-| Runner: `windows-latest` is today the image `windows-2025-vs2026`, Microsoft Windows Server 2025, build 10.0.26100 | CI logs of 2026-12-01 (image header and the R1 measurement line of the PowerShell engine tests) |
+| Runner: `windows-latest` is today the image `windows-2025-vs2026`, Microsoft Windows Server 2025, build 10.0.26100. *MV:* `windows-latest`, `windows-2025` and `windows-2025-vs2026` are one image (20261129.326.1); its readme lists the Windows SDK (10.1.26100.9457, installed 10.0.26100.0), not the single tools – M2's run listed them (D1) –, and announces that the `vs2026` label is deprecated from December 2026 (the image's name may change) and that D: is formatted with ReFS from 30 November 2026 (packages install to C:, so nothing changes for us) | CI logs of 2026-12-01 (image header and the R1 measurement line of the PowerShell engine tests); the runner image's readme (`actions/runner-images`, `Windows2025-VS2026-Readme.md`) |
 | The PowerShell engine runs from the single file; `$PSHOME` = the program's folder (`AppContext.BaseDirectory`), where `powershell.config.json` (excluded from the bundle) and `AdMng.PowerShell.dll-Help.xml` lie | `src/AdMng.PowerShell/PowerShellEnvironment.cs:56-70`, `src/AdMng.App/AdMng.App.csproj:42-44`, `src/AdMng.PowerShell/Commands/AdmCommands.cs:42-47`, `docs/en/adr/0010-powershell-window-embedded-engine.md:193-214` |
 | The engine reads package identity only in `Utils.IsMSIXInstallation`, whose only caller is the console host (`Microsoft.PowerShell.ConsoleHost`), which AD_MNG does not use – the engine behaves the same in a package; only `$PSHOME` moves | review of the draft: IL scan of `System.Management.Automation` 7.6.10 |
 | The smoke test asserts `$PSHOME` = `AppContext.BaseDirectory` and the config file there | `src/AdMng.App/SmokeTest.PowerShell.cs:100-117` |
@@ -80,7 +94,7 @@ reservation and the listing (section 9, D29).
 | Without a domain the program shows only the connection window (connect, delete a profile, find domain controllers); settings, the language, the theme and *About* are in the main window, after connecting | `src/AdMng.App/Views/ConnectWindow.xaml`, `MainWindow.xaml.cs:391-394` |
 | Runs as invoker, never elevates; Windows 10/11 compatibility GUID; `longPathAware` | `src/AdMng.App/app.manifest:8,15` |
 | Supported systems: Windows 10 22H2 / Windows 11 / Windows Server 2019+ | `README.md:3479` |
-| Not signed yet; SignPath Foundation signing in preparation; signed MSI planned in phase 7; "an installer next to the zip" is a 1.0 criterion | `README.md:3498-3500,3654-3664`, `README.md:883-891`, `docs/en/GOALS.md:99-103` |
+| Not signed yet; SignPath Foundation signing in preparation; signed MSI planned in phase 7; "an installer next to the zip" is a 1.0 criterion – *owner, 2026-12-08: 1.0.0 does not wait for signing, and the road to 1.0 of GOALS is rewritten in V1 (its criteria become goals after 1.0)* | `README.md:3498-3500,3654-3664`, `README.md:883-891`, `docs/en/GOALS.md:99-103` |
 | The README's *Privacy policy* is a subsection of *Code signing policy* and opens with SignPath Foundation's template sentence | `README.md:3654,3671-3674` (and `README.pl.md:3573,3590-3593`) |
 | New dependencies need an OSI licence (SignPath requires open source); the Windows App SDK licence was found not to be OSI | `CLAUDE.md` (Conventions, License), `docs/dev/v-interface-renewal.md:199` |
 | The app icon: SVG sources rendered by Node + Playwright + Pillow into `AdMng.ico` and `docs/assets/admng-icon-256.png` | `tools/icon/build-icon.sh:2-5,31-32`, `tools/icon/admng-icon.svg`, `tools/icon/admng-icon-small.svg` |
@@ -97,7 +111,9 @@ smoke test and uninstalls it. CI and the release call the same two scripts. The 
 `%ProgramFiles(x86)%\Windows Kits\10\bin\10.*\x64\makeappx.exe`).
 - The image is known (section 2: `windows-2025-vs2026`); whether its Windows SDK has all three tools is **[verify]** and is
   the first thing M2 checks (its first CI run lists the SDK folders) – *settled in M2: all three and the certification
-  kit are there (10.0.26100), so the fallback below is not used (M2's As built)*.
+  kit are there (10.0.26100), so the fallback below is not used (M2's As built). MV: the image's readme lists only the
+  Windows SDK (10.1.26100.9457, installed 10.0.26100.0), not the single tools or the kit, so M2's run is the proof, and
+  each run of the job `msix` repeats it (`Find-WindowsSdkTool` fails when a tool is missing)*.
 - **Fallback** if a tool is missing: the NuGet package `Microsoft.Windows.SDK.BuildTools`, which carries the same tools. Its
   licence is Microsoft's, **not OSI**. It would be a build tool only – fetched by the script from nuget.org with a pinned
   version and a pinned SHA-256, unpacked into the runner's temp folder, never a `PackageReference`, nothing of it in any
@@ -108,14 +124,19 @@ smoke test and uninstalls it. CI and the release call the same two scripts. The 
   -reportoutputpath <xml>` (M2's As built)*). Partner Center runs its own checks; the kit's report tells us early what
   they may flag (for example the names `msiexec`, `mmc.exe` in the binary, if its *blocked executables* test applies to
   full-trust apps – *settled in M2: it does; it lists the process-launch functions and the PowerShell engine's names in
-  the full-trust package as FAIL, which does not count against the overall PASS (M2's As built)*).
+  the full-trust package as FAIL, which does not count against the overall PASS (M2's As built). MV: Microsoft lists it
+  among the kit's "current optional tests" of desktop apps, "informational only and will not be used to evaluate your
+  app during Microsoft Store onboarding" – so it is no certification risk; the kit runs as an administrator in an
+  interactive session and writes an HTML and an XML report, as on the runner*).
 - *Not taken:* a Windows Application Packaging Project (`.wapproj`) – it needs Visual Studio's MSBuild (not `dotnet build`)
   and would break `dotnet build AdMng.slnx` on Linux (`CLAUDE.md`, Commands). Single-project MSIX (`EnableMsixTooling`) – it
   comes with the Windows App SDK build tooling, whose licence is not OSI (`docs/dev/v-interface-renewal.md:199`). The MSIX
   Packaging Tool – a GUI wizard, not reproducible in CI. Partner Center's other app type, **"EXE or MSI app"** – it needs an
   installer signed by a public certificate authority at a versioned HTTPS address, and the Store does not update such an app
-  (the app or its installer must) **[verify]**; we have neither a signed installer (phase 7) nor an updater (D18), and MSIX
-  gives automatic updates, so MSIX is the right type.
+  (the app or its installer must) – *MV: confirmed ("Publish your MSI/EXE app": a versioned HTTPS address whose binary
+  never changes, every PE file signed by a CA of the Microsoft Trusted Root Program, a silent installer; "The Store does
+  not provide these updates automatically"; MSI and EXE are not re-signed)*; we have neither a signed installer (phase
+  7) nor an updater (D18), and MSIX gives automatic updates, so MSIX is the right type.
 
 **D2. The package holds exactly the zip's program: the same single-file publish, the same top-level files, the same bytes.**
 Content = the top-level files of `publish/` without `.pdb` (the selection rule of `release.yml:304`), `LICENSE`, `NOTICE`,
@@ -135,7 +156,9 @@ Content = the top-level files of `publish/` without `.pdb` (the selection rule o
     layout"). A folder publish would put `System.Management.Automation.dll` and the `runtimes\*\lib\net10.0\Modules` manifests
     into the package – a different engine layout that ADR-0010 never checked;
   - nothing is extracted at run time (section 2), so the read-only install folder costs nothing;
-  - the cost: Store updates are differential by 64 KB blocks of the package's block map **[verify]**, and a single-file bundle
+  - the cost: Store updates are differential by 64 KB blocks of the package's block map (*MV: confirmed – "only changed
+    64 KB blocks are downloaded on update", the block map hashing each uncompressed block; said of MSIX updates in
+    general*), and a single-file bundle
     shifts most blocks when any assembly changes, so each update is close to a full download (about the size of the
     compressed program, ~80 MB). Accepted; **Q11** revisits it with measurements.
 
@@ -151,7 +174,13 @@ Content = the top-level files of `publish/` without `.pdb` (the selection rule o
   to a rebuild of an old tag.
 - `identityName` allows only letters, digits, `.` and `-`, 3–50 characters (the schema's package name type) – *settled
   in M2 from the source of the schema's `Identity` page: so, and no device name such as `CON` or `COM1` (M2's As
-  built)*; the underscore separates the fields of a package full name, so it never appears in a name.
+  built)*; the underscore separates the fields of a package full name, so it never appears in a name. *MV: right but
+  incomplete – the live Windows 10 page of `Identity` shows only a placeholder, and the Windows 8 page of the package
+  schema (`appxmanifestschema/element-identity`) lists all of the rule: besides the device names (and `.`, `..`) a name
+  cannot begin with a device name and a period (`con.`, `prn.`, `aux.`, `nul.`, `com1.`–`com9.`, `lpt1.`–`lpt9.`) or
+  with `xn--`, cannot end with a period and cannot contain `.xn--`, in any case of the letters. Partner Center
+  generates the name, so a valid name is expected, but `identity.json` is typed by hand: `check_msix.py identity` and
+  `Get-MsixIdentity` of the module now refuse every such form (MV in section 12).*
 - The package family name is **computed, not trusted**: `<identityName>_<publisher id>`, where the publisher id is the first
   8 bytes of SHA-256 over the UTF-16LE `Publisher` string, read as 65 bits (a zero bit appended) in 13 groups of 5 over the
   alphabet `0123456789abcdefghjkmnpqrstvwxyz`. Checked in the design session against two known families: the Microsoft
@@ -160,11 +189,15 @@ Content = the top-level files of `publish/` without `.pdb` (the selection rule o
 - Until the owner has reserved the name, the identity fields are `null`. The script then packs with a **CI test identity**
   (`AdMng.CiTest`, `CN=AdMng CI Test`, `Sternik AD (CI test)`) so that M2 can be built and tested at once, and the release
   attaches **no** `.msix` (D10).
-- Version: `X.Y.Z` → `X.Y.Z.0`. The fourth part is reserved for the Store and must be 0 **[search]**; each part ≤ 65535; a
+- Version: `X.Y.Z` → `X.Y.Z.0`. The fourth part is reserved for the Store and must be 0 (*MV: confirmed, with the other
+  two rules below, on "App package requirements for MSIX app"*); each part ≤ 65535; a
   version with a suffix (`1.0.0-rc.1`) gets no Store package (its `1.0.0.0` would collide with the final `1.0.0`). Whether
   Partner Center accepts a first part of 0 (`0.18.0.0`): the web search found no rule against it, and the early validation
   of section 9 step 5 settles it (**Q10**) – *settled in M2 from the page's source: the first part cannot be 0, so no
-  Store package before 1.0.0; sideloading takes 0.x (M2's As built)*.
+  Store package before 1.0.0; sideloading takes 0.x (M2's As built). MV: confirmed on the live page, which adds that
+  packages may be submitted in any order ("you are not limited to providing higher-versioned packages with each
+  subsequent submission") and that the Store delivers the highest-versioned package a device qualifies for. The owner's
+  decision of 2026-12-08 makes 1.0.0 the first Store package*.
 
 The template (M2 checks every attribute name against the schema and the extension syntax – *settled in M2: makeappx packs
 it with its schema validation on, and Windows registers the alias and starts the program through it (M2's As built)*):
@@ -215,13 +248,19 @@ it with its schema validation on, and Windows registers the alias and starts the
 *After M1:* the `uap:SplashScreen` line is left out – the schema makes it optional and M1 renders no splash picture (M1's
 *As built*).
 
-**D4. Target device family: `Windows.Desktop`, `MinVersion="10.0.19041.0"`, `MaxVersionTested` = the build of the runner the
-install test runs on.** 19041 is the base build of Windows 10 2004–22H2 (22H2 reports 19045), so the README's "Windows 10 22H2"
-is covered without excluding the 21H2 LTSC builds that share it. `MaxVersionTested` starts at `10.0.26100.0`, the build of
-today's runner (section 2); the install test prints the runner's build and fails when it is newer than the template's value,
-so an image change is seen and the value follows it. What the Store edition does **not** reach: Windows Server (no Microsoft
-Store app on Server **[verify]**), Windows 10/11 LTSC (no Store), and computers where the organization blocks the Store – the
-zip stays for them (D20).
+**D4. Target device family: `Windows.Desktop`, `MinVersion="10.0.19041.0"`, `MaxVersionTested` = the build of the runner
+the install test runs on.** 19041 is the base build of Windows 10 2004–22H2 (22H2 reports 19045), so the README's
+"Windows 10 22H2" is covered without excluding the 21H2 LTSC builds that share it. `MaxVersionTested` starts at
+`10.0.26100.0`, the build of today's runner (section 2); the install test prints the runner's build and fails when it is
+newer than the template's value, so an image change is seen and the value follows it. What the Store edition does
+**not** reach: Windows Server (no Microsoft Store app on Server – *MV: Microsoft states it only for Server 2019 ("The
+Microsoft Store and the Microsoft Store for Business are not supported on Windows Server 2019"); for Server 2022 and
+2025 no page says either way, so it stays an assumption* **[verify on a Server 2022/2025 test machine or the pilot]**),
+Windows 10/11 LTSC (*MV: LTSC leaves out the in-box Windows apps and Microsoft says Store support "might be limited",
+not that there is none*), and computers where the organization blocks the Store – the zip stays for them (D20). *MV:*
+Windows Server 2019 cannot take the package at all, not even by sideloading: its build is 17763, below `MinVersion`
+10.0.19041, and Microsoft's page on MSIX on Server 2019 lists `windows.appExecutionAlias` among the extensions it does
+not support; the README's "Windows Server 2019+" holds for the zip only, which M7's text says.
 
 **D5. Capabilities and extensions: `runFullTrust` and one app execution alias – nothing else.**
 - `runFullTrust` (restricted capability): the app is a Win32 full-trust process (`EntryPoint="Windows.FullTrustApplication"`).
@@ -231,12 +270,24 @@ zip stays for them (D20).
   `Win+R` **with arguments and with its package identity** – for operators (`AdMng --lang en`, `--settings-dir` for a second
   set of settings) and as the install test's fallback launch path (D8). Running `AdMng.exe` from its `WindowsApps` folder
   directly would start it *without* package identity **[verify]** – *settled in M2: not so, a direct start has the
-  identity too (M2's As built)*.
+  identity too (M2's As built). MV: no Microsoft page covers a direct start of an installed package's executable (the
+  WinApp CLI page's "will not give it identity" is about loose files from a build folder), so the runner's observation
+  of run 47983326517 is the only evidence; nothing relies on it.*
+- *MV:* an app has at most one alias per application; when two installed apps register the same alias, the last one
+  registered wins, and users can turn an alias off in Settings (*App execution aliases*). So `AdMng` typed in a console
+  can start another program or none; M7's operator text says so and names the full path of the alias folder as the
+  fallback.
 - Not needed: `windows.fullTrustProcess` (that is for a UWP app starting a Win32 part), file type or protocol associations,
   a startup task, firewall rules (the loopback preview listens on 127.0.0.1 only), a COM server registration (the app is only a
   COM client), `allowElevation` (never elevates, `app.manifest:8`), the network capabilities `internetClient` /
-  `privateNetworkClientServer` (a full-trust process is not limited by them **[verify]**; declaring them would only add lines
-  to the Store page), and any virtualization element (D14).
+  `privateNetworkClientServer` (a full-trust process is not limited by them – *MV: confirmed, the network capabilities
+  "apply only to AppContainer apps"*; declaring them would only add lines to the Store page), and any virtualization
+  element (D14).
+- *MV:* for a `MinVersion` of 10.0.19041 or later Microsoft now prefers `uap10:RuntimeBehavior="packagedClassicApp"`
+  with `uap10:TrustLevel="mediumIL"` on the `Application` to `EntryPoint="Windows.FullTrustApplication"`; the older
+  form stays valid. The template keeps it: M2 installed, activated and certified the package with it, `check_msix.py`
+  pins it, and a switch gains nothing for a desktop program – a later unit may switch together with the pin and an
+  install test.
 - No package dependencies: .NET is self-contained, WPF carries its own `*_cor3.dll` runtime copies, WebView2 is the system's
   Evergreen runtime (not a package dependency).
 
@@ -247,12 +298,16 @@ zip stays for them (D20).
   checks).
 - The set is the minimum the manifest names, about 17 files (sizes are **[verify]** against "App icons and logos"; M1 adds a
   file only when the guidance or the WACK report asks for it) – *settled in M1*, which read the guidance and built 52
-  files (M1's *As built*):
+  files (M1's *As built*); *MV: the live page "Construct your Windows app's icon" (updated 2026-07-27) asks "at
+  minimum" for the 100, 200 and 400 % scales of `Square44x44Logo` and `Square150x150Logo`, so MV adds the two 400 %
+  pictures (176 and 600 px) – 54 pictures; and the kit's "App resources" test refuses a picture of 204,800 bytes or
+  more, which `check_msix.py assets` now checks for the pictures of the package (the largest, the 600 px tile, has
+  83,360 bytes)*:
 
   | Manifest name | Use | Files (pixels) |
   |---|---|---|
-  | `Square44x44Logo` | Start list, taskbar, title bar | `.scale-100`, `.scale-200` (44, 88); `.targetsize-16/24/32/48/256` and each again `_altform-unplated` (no accent-colour plate on the taskbar) – *settled in M1: 14 target sizes (16–256) × 3 variants (plated, `_altform-unplated`, `_altform-lightunplated`)* |
-  | `Square150x150Logo` | medium tile (Windows 10 Start) | `.scale-100`, `.scale-200` (150, 300) |
+  | `Square44x44Logo` | Start list, taskbar, title bar | `.scale-100`, `.scale-200` (44, 88); `.targetsize-16/24/32/48/256` and each again `_altform-unplated` (no accent-colour plate on the taskbar) – *settled in M1: 14 target sizes (16–256) × 3 variants (plated, `_altform-unplated`, `_altform-lightunplated`); MV: and `.scale-400` (176)* |
+  | `Square150x150Logo` | medium tile (Windows 10 Start) | `.scale-100`, `.scale-200` (150, 300) – *MV: and `.scale-400` (600, the icon at 400)* |
   | `StoreLogo` | package logo | `.scale-100`, `.scale-200` (50, 100) – *settled in M1: `.scale-100/-125/-150/-200/-400` (50, 63, 75, 100, 200)* |
   | `SplashScreen` | named by the schema of `uap:VisualElements`, never shown for a desktop app – *settled in M1: optional, left out*; *settled in M2: `makeappx` takes the manifest without it (M2's As built)* | `.scale-100` (620×300) |
   | Store listing art (not in the package) | Partner Center *Store logos* | 300×300 app tile icon → `packaging/msix/listing/` |
@@ -280,10 +335,11 @@ zip stays for them (D20).
   Store ID (M2's As built)*.
 
 **D7. Upload a plain `.msix`, not an `.msixupload`.** An `.msixupload` is a zip of the package and its `.appxsym`
-symbols for Partner Center's crash stacks **[verify]**. We ship no symbols in the zip either (`release.yml:302-304`), a
-plain `.msix` is accepted by the Packages page (*settled in M2 from the sources of Microsoft's pages: the Packages page
-takes `.msix` and recommends `.msixupload` – M2's As built*), and one file is simpler to check (`SHA256SUMS.txt`).
-Symbols are a later option (**Q14** discusses crash data).
+symbols for Partner Center's crash stacks (*MV: confirmed – without the `.appxsym` Partner Center has no crash
+analytics; the error for a package that is no `.msixupload` applies to UWP apps only*). We ship no symbols in the zip
+either (`release.yml:302-304`), a plain `.msix` is accepted by the Packages page (*settled in M2 from the sources of
+Microsoft's pages: the Packages page takes `.msix` and recommends `.msixupload` – M2's As built*), and one file is
+simpler to check (`SHA256SUMS.txt`). Symbols are a later option (**Q14** discusses crash data).
 
 **D8. The install test: a test-signed copy of exactly the uploaded package, installed on the Windows runner, started the way
 Start starts it, runs the smoke test with package identity.** `test-msix-install.ps1`:
@@ -306,18 +362,27 @@ Start starts it, runs the smoke test with package identity.** `test-msix-install
    whether `ActivateApplication` passes the arguments was open – if it did not, the run would go through the alias of D5
    and the working-directory fact of probe P8 would move to the pilot) – *settled in M2: it passes them as given (`"two
    words"` as one argument), but the process gets the caller's working directory, not the one Start gives; M3's P8 sets
-   the caller's directory or reads it on the pilot (M2's As built)*;
+   the caller's directory or reads it on the pilot (M2's As built). MV: Microsoft documents the application user
+   model id, the optional argument string, `AO_NOERRORUI` and the returned process id, and that the app is activated
+   "in the current session" – not how a full-trust program receives the string or which working directory it gets: both
+   are observations of the runner, not documented behaviour*;
 6. checks from **outside** the package what F1 and F2 need (the AppData matrix, the temp probe file), prints the facts
    (Windows build, package size, install time, first-start time, the matrix table);
 7. `Remove-AppxPackage`, checks again what is left (the matrix after uninstall; `%LOCALAPPDATA%\Packages\<family name>` gone),
-   deletes the probe folders and removes the certificate from both stores.
+   deletes the probe folders and removes the certificate from both stores. *MV: Microsoft says the per-user data stores
+   go with the package, and for virtualized apps the redirected AppData and registry writes; writes to files that
+   already existed in the real AppData and writes outside the package stay; `Remove-AppxPackage` removes the package
+   for the current user (`-AllUsers` for all). No page names other residue – so P3 lists the whole
+   `Packages\<family>` folder and the seeded real folder before and after (D14).*
 
 Runner risks (*settled in M2: neither applies – the image allows sideloading (`AllowDevelopmentWithoutDevLicense` = 1),
 and the runner account activates packages from its interactive session (M2's As built)*): sideloading a trusted package
-on Windows Server 2025 (allowed by default since Windows 10 2004 / Server 2022 as remembered), and package activation
-from the runner's session. If activation cannot work on the hosted runner, M2 keeps steps 1–3 and 7 (install and
-uninstall prove the package is valid), and the packaged probe moves to the pilot (the Store subsection of the pilot
-checklist, M3) – said in the run's summary, not hidden.
+on Windows Server 2025 (allowed by default since Windows 10 2004 / Server 2022 as remembered – *MV: Microsoft documents
+that default for Windows 10 2004 and later and Windows 11 only; no page covers Server 2022 or 2025, and the pages of the
+`AllowAllTrustedApps` policy still read "not configured" as off. The runner does not depend on it: its image turns
+Developer Mode on, which allows sideloading*), and package activation from the runner's session. If activation cannot
+work on the hosted runner, M2 keeps steps 1–3 and 7 (install and uninstall prove the package is valid), and the packaged
+probe moves to the pilot (the Store subsection of the pilot checklist, M3) – said in the run's summary, not hidden.
 
 **D9. Where it runs: a separate `msix` job in CI on every push, and a separate `msix` job in the release.**
 - **CI** (`ci.yml`): job `msix`, `needs: windows`, `runs-on: windows-latest`, `timeout-minutes: 20` (*built with 15 after
@@ -355,18 +420,47 @@ one – a separate decision for phase 7, not part of this note.
 **D30. The first real package is validated in Partner Center right after M2, before any submission.** As soon as
 `identity.json` holds the Store identity, CI builds the package with it (D3). The owner uploads that CI package
 (`AdMng-win-x64-msix` artifact) to the *Packages* page of a **draft** submission – Partner Center validates a package on
-upload without submitting anything – and then deletes the draft (section 9 step 5). This settles early, without a release:
-an identity mismatch, whether a version with first part 0 is accepted (Q10), whether the account may use `runFullTrust`
-(D21), and – if Partner Center counts an uploaded package as use – the name reservation's deadline. Whether a deleted draft
-leaves anything behind (for example a version that later packages must exceed) is **[verify]**; the CI package carries
-`VersionPrefix` (`Directory.Build.props:15`, today 0.17.0 – the version already released), which is never above the next
-release's version, so the next release still has a number Partner Center accepts.
-*M2: Q10 is settled – the Store takes no package whose first part is 0 (M2's As built) – so today's CI package
-(0.17.0.0) is refused on its version, and the first submission waits for 1.0.0. Whether the same upload also reports
-identity or `runFullTrust` problems is **[verify]**. So until 1.0.0 the owner either uploads the 0.x CI package and
-expects the version error, or builds a candidate on Windows with `tools/packaging/build-msix.ps1 -Version 1.0.0` (from
-the unpacked zip, with the Store identity set) and uploads that; whether a deleted draft keeps that version from the
-first submission stays **[verify]** above. Section 9 steps 2, 5 and 7 say so.*
+upload without submitting anything – and then deletes the draft (section 9 step 5). This settles early, without a
+release: an identity mismatch, whether a version with first part 0 is accepted (Q10), whether the account may use
+`runFullTrust` (D21), and – if Partner Center counts an uploaded package as use – the name reservation's deadline.
+Whether a deleted draft leaves anything behind (for example a version that later packages must exceed) is **[verify]**;
+the CI package carries `VersionPrefix` (`Directory.Build.props:15`, today 0.17.0 – the version already released), which
+is never above the next release's version, so the next release still has a number Partner Center accepts. *M2: Q10 is
+settled – the Store takes no package whose first part is 0 (M2's As built) – so today's CI package (0.17.0.0) is refused
+on its version, and the first submission waits for 1.0.0. Whether the same upload also reports identity or
+`runFullTrust` problems is **[verify]**. So until 1.0.0 the owner either uploads the 0.x CI package and expects the
+version error, or builds a candidate on Windows with `tools/packaging/build-msix.ps1 -Version 1.0.0` (from the unpacked
+zip, with the Store identity set) and uploads that (*superseded by MV below: the candidate is 1.0.65535*); whether a
+deleted draft keeps that version from the first submission stays **[verify]** above. Section 9 steps 2, 5 and 7 say so.*
+
+*MV – what the upload shows, and the validation candidate.* Microsoft's pages settle the first question: the upload
+reports identity and name errors (*"The name found in the package is not one of your reserved app names"*, a
+`Publisher` or `Name` that does not match *Product identity*), but `runFullTrust` is only detected there – the
+justification is entered on *Submission options* and the reviewers decide it in certification – so no upload can show
+whether the account may use it (D21). The second question stays open: no Microsoft page says what a deleted draft
+leaves behind; a user report on Microsoft Q&A (2025-12-04) quotes Partner Center refusing the same package full name
+with other content after the package had been deleted, and *"Fix submission failures"* says a package with *"the exact
+same package full name as another package you provided"* is refused. So 1.0.0 – the first real Store package, by the
+owner's decision – must never be uploaded before its release, and the early validation uses a **validation
+candidate**:
+- a version no release ever has: candidate *n* (1 to 10) is **1.0.(65536 − n).0** – the first is **1.0.65535.0**, the
+  next ones count down. It is above 1.0.0.0, as every Store version is (the first part cannot be 0 and the fourth must
+  be 0), and that does not hold 1.0.0 back: Microsoft's package requirements say packages may be submitted in any order,
+  and the candidate is never submitted – its draft is deleted with it. Its full name differs from 1.0.0's, so a full
+  name the deleted draft may keep blocks nothing a release needs; a second candidate with other content (for example
+  after `identity.json` was corrected) takes the next number, because the first one's full name may be kept;
+- `tools/packaging/build-msix.ps1 -ProgramFolder <program> -ValidationCandidate <n>` builds it on a Windows computer
+  with the Windows SDK (makeappx and makepri), from the CI artifact `AdMng-win-x64` with `-AddFile LICENSE, NOTICE` or
+  from an unpacked release zip: `Resolve-PackageBuild` of the module gives it the candidate's version, requires the
+  Store identity (a candidate with the CI test identity tells nothing) and names it
+  `AdMng-1.0.65535-validation-win-x64.msix`, so it is never taken for a release's package;
+- no release can take a candidate's version: `check_msix.py version` (in `release.sh check`) refuses a `VersionPrefix`
+  of 1.0.65526 to 1.0.65535, and `Resolve-PackageBuild` refuses them as `-Version`; the module and the check hold the
+  same ten (the self-test reads the module's line);
+- the candidate may hold any recent build of the program – the CI artifact of the commit that set the identity is the
+  natural one –, and it never stays in a submission: should a candidate ever be published, the Store would give it to
+  every device (it would be the highest version) until a release above it. Section 9 step 5 says how to upload it and
+  delete the draft.
 
 ## 4. App behaviour under MSIX (D12–D20, D28)
 
@@ -384,7 +478,9 @@ first submission stays **[verify]** above. Section 9 steps 2, 5 and 7 say so.*
   (`ProblemReportViewModel.cs:45`).
 - Nothing else branches on it, except the settings folder if Q8 chooses the package folder (D14) and the temp root if M4 is
   needed (D15). Store and sideloaded installs are not told apart (that needs WinRT `Package.SignatureKind`; not worth a
-  Windows SDK target framework).
+  Windows SDK target framework). *MV: the reason is weaker than written – `GetStagedPackageOrigin` (kernel32,
+  `appmodel.h`, Windows 8.1 and later) gives the origin without WinRT. Nothing needs it yet; M3 may add the origin to
+  the problem report's `Distribution` line if it costs no more than the call.*
 
 **D13. The install folder is read-only – nothing needs to change.** The search for writes next to the program found none:
 `AppContext.BaseDirectory` is used only to *read* `$PSHOME`'s `powershell.config.json` and the help file
@@ -401,7 +497,10 @@ does not behave differently in a package (section 2, IL scan). The packaged prob
 scenes of packaged desktop apps", "Flexible virtualization"):
 - **new** files and folders created in `AppData\Local`, `AppData\Local\Microsoft`, `AppData\Roaming` and
   `AppData\Roaming\Microsoft` go to a private per-user, per-package location (under
-  `%LOCALAPPDATA%\Packages\<family>\LocalCache\…` **[verify the exact path]**);
+  `%LOCALAPPDATA%\Packages\<family>\LocalCache\…` **[verify the exact path]**) – *MV: the pages list a fifth such
+  root, `AppData\Roaming\Microsoft\Windows\Start Menu\Programs`; they name `LocalCache` as the place to look for
+  redirected files and give a sub-path (`LocalCache\Local\VFS`) only for writes to protected system folders – none
+  for redirected AppData writes, so P3 names no sub-path but lists the whole package folder (below)*;
 - **changes to existing** files are made on the real files; deletes are allowed when the user has the right;
 - reads look in the private location first, then fall back to the real folder; other programs see only the real folder;
 - the private location is removed with the app.
@@ -410,6 +509,12 @@ Copy-on-write of *every* write, which the first draft of this note assumed, is t
 `MinVersion` (D4). Secondary sources **[search: Tech Community, Advanced Installer]** add that writes into a folder that
 already exists in the real AppData reach the real folder, and that temp-folder writes are not redirected at all and are left
 behind at uninstall.
+
+*MV – Microsoft's pages disagree.* The two pages above now say that this redirection "applies only to virtualized
+apps"; the overview of MSIX containerization (2026-04-15) says AppData writes "pass through for full-trust apps"; the
+page of `desktop6:FileSystemWriteVirtualization` says virtualization is on unless that element turns it off. Which one
+holds for our full-trust package only P3 can show – so the decision rule of Q8 below gets a third outcome, O3, for
+the case that everything lands in the real folders.
 
 *What is not known* – and matters for our files (section 2): what happens to
 - `File.Move(temp, existing, overwrite: true)` when the temporary file is new (private) and the target exists in the real
@@ -438,7 +543,9 @@ expectations are written in M3 from the results.
 | f | packaged probe | the same set in a **fresh** folder `%APPDATA%\AdMng-smoke-fresh-<guid>\` | the same classes |
 
 For every file the probe reports its content hash and the final path of its handle (`GetFinalPathNameByHandle`). The install
-test then, from outside the package: hashes the real files, lists the private location, prints one table "operation → real /
+test then, from outside the package: hashes the real files, lists the private location – *MV: the whole
+`%LOCALAPPDATA%\Packages\<family>` tree (`AC`, `AppData`, `LocalCache`, `LocalState`, `RoamingState`, `SystemAppData`,
+`TempState`), since no page names where redirected AppData writes land* –, prints one table "operation → real /
 private / both / lost", and repeats the listing after `Remove-AppxPackage` (step 7). In M3 the matrix is **informational**
 (the facts go into this note's *as built*); once Q8 is decided, the install test asserts the chosen behaviour.
 
@@ -447,25 +554,38 @@ private / both / lost", and repeats the listing after `Remove-AppxPackage` (step
   stays private. Behaviour then depends on history (shared if the zip edition ran first, private and removed at uninstall if
   not) but is never split. The owner may keep it and document it, or take O2's design for predictability.
 - **O2 – split**: any operation of b–e lands in the private copy while another lands in the real folder. Then the plain
-  `%APPDATA%\AdMng` is not used by the Store edition. **Candidate design:** in the packaged process `AppPaths` returns the
-  package's own folder by its real path, `%LOCALAPPDATA%\Packages\<family>\LocalState` (what `ApplicationData.LocalFolder`
-  returns **[verify]**; computed from `GetCurrentPackageFamilyName`, no WinRT), a folder that exists before the app runs, so
-  writes into it are plain writes **[verify by the probe]**. At the first start, when that folder has no `settings.json` and
-  `%APPDATA%\AdMng\settings.json` can be read, the program copies the settings folder over **once** (an explicit copy of the
-  same files – allowed by rule 1 – including the journal and its DPAPI key, which opens for the same user, P5). Every path the
-  program shows (the journal folder of "Sprawdź Outlooka", `CorrespondenceJournal.cs:72-73`; V5a's *Open folder*) is then a
-  real path Explorer can open. Uninstall removes the folder.
-- Either way: the private copy (or `LocalState`) lives under `%LOCALAPPDATA%` and **does not roam** with a roaming profile;
-  with FSLogix profile containers package data may be discarded at sign-out unless the profile keeps it **[search: FSLogix
-  troubleshooting page; verify]** – a jump host on RDS/VDI is a typical admin workstation, so the guide names it and
-  recommends the zip there.
+  `%APPDATA%\AdMng` is not used by the Store edition. **Candidate design:** in the packaged process `AppPaths` returns
+  the package's own folder by its real path, `%LOCALAPPDATA%\Packages\<family>\LocalState` (what
+  `ApplicationData.LocalFolder` returns – *MV: confirmed, and created at install*; computed from
+  `GetCurrentPackageFamilyName`, no WinRT), a folder that exists before the app runs, so writes into it are plain writes
+  **[verify by the probe]** (*MV: unproven – it lies under `AppData\Local`, one of the redirected roots, and no page
+  exempts it; P3 writes into it and looks from outside*). At the first start, when that folder has no `settings.json`
+  and `%APPDATA%\AdMng\settings.json` can be read, the program copies the settings folder over **once** (an explicit
+  copy of the same files – allowed by rule 1 – including the journal and its DPAPI key, which opens for the same user,
+  P5). Every path the program shows (the journal folder of "Sprawdź Outlooka", `CorrespondenceJournal.cs:72-73`; V5a's
+  *Open folder*) is then a real path Explorer can open. Uninstall removes the folder.
+- **O3 – all real** (*MV*): every operation of b–e and of f reaches the real folders, nothing is private. The Store
+  edition then shares `%APPDATA%\AdMng` with the zip edition like a second copy of the zip, and uninstall leaves the
+  folder. Nothing to build; the owner may still take O2's design for one place per edition, which the guide can name.
+- Either way: the private copy (or `LocalState`) lives under `%LOCALAPPDATA%` and **does not roam** with a roaming
+  profile. *MV – FSLogix, from its troubleshooting page:* FSLogix 2210 and later delete `Packages\*\AC`,
+  `SystemAppData`, `LocalCache`, `TempState` and `AppData` at every sign-out, "regardless of any redirections.xml
+  configuration", and keep `LocalState` and `RoamingState`. So O1's private copies under `LocalCache` are lost at every
+  sign-out on an FSLogix host, O2's `LocalState` survives – a jump host on RDS/VDI is a typical admin workstation, so
+  the guide names it and recommends the zip there unless O2 is built. The other side of `LocalState` (Q8): Microsoft
+  says `LocalFolder` "is backed up to the cloud", which the product declaration of D23 (backup to OneDrive **off**) has
+  to keep away from settings that hold DNs and LDAP filters – `LocalCache` is not backed up.
 - *Not taken:* `desktop6:FileSystemWriteVirtualization="disabled"` – it needs the restricted capability
   `unvirtualizedResources`, and Microsoft describes that element as intended only for certain PC games of Microsoft and
-  partners **[search]**. Flexible virtualization (`virtualization:FileSystemWriteVirtualization` with
-  `virtualization:ExcludedDirectories` such as `$(KnownFolder:RoamingAppData)\AdMng`) would share exactly our folder with the
-  zip edition and roam, but it needs `unvirtualizedResources` too (Store approval case by case through Windows developer
-  support, about five working days, denied without full information **[search]**) – kept as the last resort if pilot users on
-  roaming profiles lose settings.
+  partners **[search]** (*MV: "certain types of desktop PC games"*). Flexible virtualization
+  (`virtualization:FileSystemWriteVirtualization` with `virtualization:ExcludedDirectories` such as
+  `$(KnownFolder:RoamingAppData)\AdMng`) would share exactly our folder with the zip edition and roam, but it needs
+  `unvirtualizedResources` too (Store approval case by case through Windows developer support, about five working days,
+  denied without full information **[search]**) – kept as the last resort if pilot users on roaming profiles lose
+  settings. *MV: weaker still than written – flexible virtualization was "introduced in Windows 11" (the element page
+  gives build 20348), so Windows 10 22H2 would not have it; the approval is now asked for on *Submission options* or in
+  advance through the account team ("5 business days or longer"), and Microsoft says the capability is "not intended to
+  be used for other scenarios".*
 - **Rule 1 is unchanged** in every outcome: the same files with the same content are written; only the place differs. The
   `CLAUDE.md` clause is written in M3 with the outcome.
 
@@ -479,41 +599,63 @@ answer say `%TEMP%` is excluded and its files stay after uninstall **[search: co
 - if it is visible → nothing changes (M4 is dropped, the note's *as built* says so);
 - if it is not → **M4**: one "shared temp root" for files handed to other programs. In the packaged process it is the package's
   own temp folder by its real path, `%LOCALAPPDATA%\Packages\<family name>\TempState` (what `ApplicationData.TemporaryFolder`
-  returns **[verify]**; computed from `GetCurrentPackageFamilyName`, because the WinRT API would need a Windows SDK target
+  returns – *MV: confirmed; Windows "may delete" it while the app is not running, which suits files handed to Outlook
+  during a run*; computed from `GetCurrentPackageFamilyName`, because the WinRT API would need a Windows SDK target
   framework and its ~25 MB projection), elsewhere `Path.GetTempPath()`. Users: `OutlookTempFiles` (its constructor already
   takes `root`, `OutlookTempFiles.cs:24-26`) and `WindowsPolicyPackageExtractor` (`CreateTempSubdirectory` → a root
   parameter). The Edge CAB is **not** a user: it is unpacked in our own process (section 2). The probe then checks the new root
   from outside too. Outlook reads the folder because it runs as the same user (the folder's ACL grants the user) **[verify by
-  P4b]**.
+  P4b]** (*MV: no Microsoft page documents the access rights of `TempState` for a program outside the package; P4b opens
+  a file there from an unpackaged process*). *MV: no Microsoft page settles F2 either – none excludes the temp folder
+  from the redirected `AppData\Local`, and the containerization overview implies pass-through; P4 stays the test.*
 - The PowerShell guide (chapter 5, *Exporting*) gets a sentence for the Store edition: export to Documents or a share, not
   into `AppData` (true either way).
 
 **D16. Everything else is unchanged in kind, and is proved where CI can prove it.**
 - **Child processes** (`mstsc`, `mmc compmgmt.msc`, `eventvwr`, `msiexec /a`, the Office extractor, the WebView2 browser
-  processes) start inside the package's context and see the same view of AppData **[verify]**. Probe P6 starts **the
-  program itself** as a child – `AdMng.exe --smoke-child <file>` from `GetCurrentPackagePath`, which writes the file into
-  `%TEMP%` and exits with 7 before any window or host is built – and the parent reads that file and the exit code. No
+  processes) start inside the package's context and see the same view of AppData **[verify]** (*MV: undocumented, and
+  the documented default points the other way – breakaway from the package is the default "for processes for which no
+  policy has been set", children of `Invoke-CommandInDesktopPackage` have no package context, and anything started
+  through Explorer runs outside the package*). Probe P6 starts **the program itself** as a child – `AdMng.exe
+  --smoke-child <file>` from `GetCurrentPackagePath`, which writes the file into `%TEMP%` and exits with 7 before any
+  window or host is built – and the parent reads that file and the exit code. *MV: that alone proves little; the child
+  also writes its own `GetCurrentPackageFamilyName` result (or 15700) and reads a file that only the parent's private
+  view holds (written by the parent under a redirected root just before), so P6 says whether a child shares the
+  package's context. It still says nothing about `mstsc`, `mmc` or `eventvwr` started through `ShellExecute`: those stay
+  pilot items.* No
   `cmd.exe` is started (the program starts none today, and the kit of D1 may flag one). A tool started through
   `CreateProcessWithLogonW` is created by the Secondary Logon service and may run outside the package – harmless, because it
   gets no file from us; the pilot checks all three tools with both kinds of account.
-- **COM**: the Outlook engine's activation (`GetActiveObject`, `Activator.CreateInstance`, `OutlookClient.cs:345-371`) from a
-  full-trust packaged process is **[verify]** – a **pilot item** (runners have no Outlook, and a stand-in COM server would prove
-  little about Outlook, Click-to-Run Office included). The draft's WMI probe is dropped.
+- **COM**: the Outlook engine's activation (`GetActiveObject`, `Activator.CreateInstance`, `OutlookClient.cs:345-371`)
+  from a full-trust packaged process is **[verify]** (*MV: Microsoft's "Prepare to package" covers COM servers inside a
+  package, not a packaged client of an outside server or the running object table*) – a **pilot item** (runners have no
+  Outlook, and a stand-in COM server would prove little about Outlook, Click-to-Run Office included). The draft's WMI
+  probe is dropped.
 - **LDAP/Kerberos** (wldap32, SSPI), **WinRM/CIM** (`mi.dll` of Windows; the native shim lies beside the exe), **MS-EVEN6**
   (`wevtapi`), **DPAPI**, **registry reads**: no file system writes of ours, nothing changes; the pilot covers them as before.
 - **WebView2**: its user-data folder in `%TEMP%` (`WebView2Host.cs:118`) is written by our process and by the runtime's browser
   processes. If `%TEMP%` is not redirected (F2), all see the real folder; if it is, the browser processes must run inside the
-  package to see it **[verify]** – a **pilot item** (the message preview), and the stale-folder clean-up
+  package to see it **[verify]** (*MV: WebView2's pages give only the default user-data folders and say that Windows
+  deletes a packaged Store app's user-data folders at uninstall*) – a **pilot item** (the message preview), and the
+  stale-folder clean-up
   (`WebView2Host.cs:135-150`) is checked with it.
 - **Office clipboard images** (`PastedImageFileSource`): files written by Outlook/Word into the real `%TEMP%` are read through
   the fall-back; the 8.3/final-path resolution of the temp folder is a pilot item.
 
 **D17. Network: unchanged, and no capability is declared.** The vendor ADMX downloads and *Check HTTP URLs* happen only on the
-operator's request (README privacy policy); a full-trust process is not limited by network capabilities **[verify]**.
+operator's request (README privacy policy); a full-trust process is not limited by network capabilities (*MV:
+confirmed – they "apply only to AppContainer apps"*).
 
 **D18. Updates: the Store updates the package; the app never updates itself – and already does not.** No updater exists
 (section 2). Windows applies a Store update when the app is not running or at its next start **[verify]**; a running window is
-not disturbed. Nothing to remove for Store policy. The README's "no automatic updates" (`README.md:289` in *Security and
+not disturbed. *MV: the second half is not so – MSIX does not change a package "while a process is using it", but the
+system may close the app to update it (`ForceTargetApplicationShutdown`, the default of `uap17:UpdateWhileInUse`); only
+`<uap17:UpdateWhileInUse>defer</uap17:UpdateWhileInUse>` in `Properties` (Windows 11 24H2, build 26100, and later)
+defers an update to the app's next start or the next restart, and required OS updates still close it. No page says
+what the Store client itself does. Whether to declare it is the owner's call (**Q17**); without it, an update may close
+a window in the middle of the operator's work.* Nothing to remove for Store policy (*MV: the rule against updating
+outside the Store is 10.2.5, and in the policies 7.20 (effective 22 October 2026) it covers games and Xbox products
+only; D18 holds anyway*). The README's "no automatic updates" (`README.md:289` in *Security and
 privacy*, `README.md:3680` in the privacy policy, and the same places in `README.pl.md`) becomes "the program does not update
 itself; the Microsoft Store edition is updated by the Store" (M7).
 
@@ -521,19 +663,26 @@ itself; the Microsoft Store edition is updated by the Store" (M7).
 window. What the Store edition finds of the zip edition's settings depends on F1 and Q8 (D14) and is written in M3. No
 first-run dialog about the edition.
 
-**D20. The zip stays, unchanged and first.** Reasons: Windows Server 2019/2022/2025 (common admin jump hosts) have no Store
-**[verify]**; LTSC has none; many organizations block the Store by policy; the zip runs without installation (USB stick, a
-locked-down jump host); SignPath signing targets it; enterprise distribution (Intune/ConfigMgr) of a signed MSI or MSIX is
-phase 7. The Store edition is a second door for Windows 10/11 desktops: an installation without SmartScreen warnings (the
-Store signs the package), automatic updates, and deployment through Intune's Microsoft Store app type (winget's `msstore`
-source) **[verify]**.
+**D20. The zip stays, unchanged and first.** Reasons: Windows Server 2019/2022/2025 (common admin jump hosts) have no
+Store **[verify]** (*MV: stated by Microsoft for Server 2019 only, D4; Server 2025 ships WinGet with the `msstore`
+source, but no page documents Store installs there – `winget install <id> -s msstore` on the `windows-2025` runner can
+try it once the app is live*); LTSC has none (*MV: LTSC leaves out the in-box apps; Store support "might be limited"*);
+many organizations block the Store by policy; the zip runs without installation (USB stick, a locked-down jump host);
+SignPath signing targets it; enterprise distribution (Intune/ConfigMgr) of a signed MSI or MSIX is phase 7. The Store
+edition is a second door for Windows 10/11 desktops: an installation without SmartScreen warnings (the Store signs the
+package), automatic updates, and deployment through Intune's Microsoft Store app type – *MV: confirmed as Intune's
+"Microsoft Store app (new)", which covers MSIX desktop apps and needs the Intune Management Extension; Intune installs
+Store apps even where the policy "Turn off the Store application" hides the Store from users. Its tie to winget's
+`msstore` source is not stated, so the note no longer claims it.*
 
-**D28. The PowerShell window starts in the user's Documents folder, in both editions.** A packaged desktop app started from
-Start gets `C:\Windows\System32` as its working directory **[search: PSF "current working directory" page and forum
-threads]**; the runspace's location is the process's current directory (section 2), so a relative `Export-AdmList existing.csv`
-or `Start-Transcript -Path log.txt` would fail with access denied in the Store edition, while the zip edition writes beside
-`AdMng.exe` (or into whatever folder a console started it from). CI cannot see this: a launch through the alias inherits the
-runner's working directory.
+**D28. The PowerShell window starts in the user's Documents folder, in both editions.** A packaged desktop app started
+from Start gets `C:\Windows\System32` as its working directory **[search: PSF "current working directory" page and forum
+threads]** (*MV: Microsoft's pages say only that a packaged app does not get the working directory of its shortcut and
+should set the directory it needs at run time; System32 stays an assumption that P8 or the pilot reads – D28's rule does
+not depend on it*); the runspace's location is the process's current directory (section 2), so a relative
+`Export-AdmList existing.csv` or `Start-Transcript -Path log.txt` would fail with access denied in the Store edition,
+while the zip edition writes beside `AdMng.exe` (or into whatever folder a console started it from). CI cannot see this:
+a launch through the alias inherits the runner's working directory.
 - Right after `runspace.Open()` (`PowerShellSession.cs:587`) – so for every runspace, also the new one when trusted mode is
   switched off – the session sets the location to `PowerShellSessionOptions.InitialLocation`, which the App fills with
   `Environment.GetFolderPath(SpecialFolder.MyDocuments)` (empty → not set; the Linux engine tests keep their behaviour).
@@ -556,27 +705,30 @@ settings: it writes only probe folders it deletes, under names that start with `
 |---|---|
 | P1 identity | `GetCurrentPackageFamilyName` succeeds; printed for the install test to compare with `Get-AppxPackage` and the computed family name |
 | P2 install folder | `AppContext.BaseDirectory` is the package's `WindowsApps` folder (`GetCurrentPackagePath`); creating a file there fails with `UnauthorizedAccessException`; the existing engine checks (`$PSHOME`, config, help) pass there |
-| P3 AppData matrix | F1 – the table of D14 (seeded folder a–e, fresh folder f), content hash and final path of every file |
+| P3 AppData matrix | F1 – the table of D14 (seeded folder a–e, fresh folder f), content hash and final path of every file; the whole `Packages\<family>` tree listed before and after uninstall (MV) |
 | P4 temp | F2 – writes `%TEMP%\AdMng-smoke-visible-<guid>.txt`, reports path and final path, and leaves it for the install test to look for from outside (P4b: the same for the M4 root when it exists) |
 | P5 DPAPI | `DpapiKeyProtector` protect/unprotect round trip, and the seed's journal key (protected outside the package) opens inside it |
-| P6 child process | `AdMng.exe --smoke-child <file>` from the package path: exit code 7, and the parent reads the child's file |
+| P6 child process | `AdMng.exe --smoke-child <file>` from the package path: exit code 7, and the parent reads the child's file; the child reports its own package family name (or 15700) and whether it sees a file only the parent's private view holds (MV) |
 | P8 working directory | `Environment.CurrentDirectory` of the packaged process (informational) and the runspace's location after D28 (= Documents) |
 
 (P7 of the draft, a WMI COM call, is dropped – D16.)
 
 ## 5. Store compliance and the listing (D21–D27, D29, D31)
 
-**D21. Store policies that matter, and our answers** (Microsoft Store Policies – numbers from the current index as found by
-search, the text of 10.3.2 from the archived version 7.11 **[search]**; the owner reads the current text when submitting):
+**D21. Store policies that matter, and our answers** (Microsoft Store Policies – numbers from the current index as found
+by search, the text of 10.3.2 from the archived version 7.11 **[search]**; the owner reads the current text when
+submitting – *MV: read in full: the policies are version 7.20, published 15 September 2026, in force from 22 October
+2026; 10.3.1 and 10.3.2 are unchanged from 7.11*):
 
 | Policy | Our answer |
 |---|---|
-| 10.1 Distinct function, accurate representation | The listing says what the app is, that it needs an Active Directory domain, and that 0.x is a preview not yet piloted on production AD (the README's warning). It never presents the app as a Microsoft product (D29). Screenshots show the real UI with the sample company `contoso.test` (invented people). |
+| 10.1 Distinct function, accurate representation | The listing says what the app is, that it needs an Active Directory domain, and that 0.x is a preview not yet piloted on production AD (the README's warning; *from 1.0.0 the warning as 1.0.0 states it, 5.1*). It never presents the app as a Microsoft product (D29). Screenshots show the real UI with the sample company `contoso.test` (invented people). |
 | 10.2.2 No dynamic inclusion of code that changes the described function | The PowerShell window is a described function: it runs **only commands the operator types**, like any shell (PowerShell and Windows Terminal are in the Store themselves). The app never downloads or runs code on its own: ConstrainedLanguage, an allow-list of commands, no modules, script files refused (ADR-0010 `docs/en/adr/0010-powershell-window-embedded-engine.md:177`); the operator's own *trusted mode* (FullLanguage) asks first and says what it allows (`docs/en/POWERSHELL.md:345-352`). Said in the description and in the certification notes. |
-| No self-update outside the Store (a 10.2 rule **[verify the number]**) | D18 – none exists. |
-| **10.3 Product is Testable** **[search]** | **The main certification risk.** The archived text says a product that needs a server must have that server working for the test, and asks for a working demo account in *Notes for certification*; Microsoft's product-declarations page says an app that cannot connect to a service it needs may fail certification **[search]**. Every feature needs a domain controller, and without one the app shows only the connection window (section 2). We cannot offer a test domain (D31). Decided before the first submission: **Q9**. |
-| 10.5 Personal information / privacy policy | The app *accesses* personal data (directory data of people) on behalf of the operator's organization, keeps it in memory only, sends nothing to us, has no telemetry. A privacy policy URL is required for apps that access personal information **[verify]** – D24. |
-| Restricted capability `runFullTrust` | The only one; justification text below. Partner Center threads of 2020–2022 report the upload error *"Your developer account isn't authorized to submit apps that use the runFullTrust capability"*, lifted by a Partner Center support request within about a working day **[search; may be outdated]**. Nothing found says a new free individual account may use it at once – the early validation (D30) finds out; if refused, the owner opens a support request (section 9). |
+| No self-update outside the Store (a 10.2 rule **[verify the number]**) – *MV: 10.2.5; in 7.20 it covers game products and products on Xbox only (7.11 applied it to all)* | D18 – none exists. |
+| *MV:* 10.2.4 Dependency on non-integrated software | Allowed when the dependency is disclosed **at the beginning of the description**: the listing's description opens with what the program needs – an Active Directory domain, a domain controller it can reach, a domain account (5.1, 5.2), and *Additional system requirements* repeats it. |
+| **10.3 Product is Testable** **[search]** | **The main certification risk.** The archived text says a product that needs a server must have that server working for the test, and asks for a working demo account in *Notes for certification*; Microsoft's product-declarations page says an app that cannot connect to a service it needs may fail certification **[search]** (*MV: for MSIX apps that sentence stands on "Manage submission options", beside the field for the notes*). Every feature needs a domain controller, and without one the app shows only the connection window (section 2). We cannot offer a test domain (D31). Decided before the first submission: **Q9**. |
+| 10.5 Personal information / privacy policy | The app *accesses* personal data (directory data of people) on behalf of the operator's organization, keeps it in memory only, sends nothing to us, has no telemetry. A privacy policy URL is required for apps that access personal information – *MV: confirmed (10.5.1), and wider: "Desktop Bridge and Win32 products" must always have a privacy policy; it must say what is accessed, how it is used, stored and secured, to whom it is disclosed, which controls users have and how they can access their information* – D24. |
+| Restricted capability `runFullTrust` | The only one; justification text below. Partner Center threads of 2020–2022 report the upload error *"Your developer account isn't authorized to submit apps that use the runFullTrust capability"*, lifted by a Partner Center support request within about a working day **[search; may be outdated]**. *MV:* outdated – "Previously, we required you to contact support … We now allow you to provide this info in Partner Center as part of the submission process": the justification goes on *Submission options* (*Restricted capabilities*), and the reviewers decide it in certification, which adds time to the first submission (updates normally do not repeat it); approval in advance is possible through the account team and takes "5 business days or longer". The upload only detects the capability (D30), so there is no support request to open. |
 
 **`runFullTrust` justification** (Submission options → restricted capabilities; English):
 
@@ -589,7 +741,8 @@ search, the text of 10.3.2 from the archived version 7.11 **[search]**; the owne
 > the app container. The app runs without elevation, installs no service or driver, collects no telemetry and never updates
 > itself.
 
-**Notes for certification** (English; the date is filled in when submitting):
+**Notes for certification** (English; the date is filled in when submitting; *MV: the field takes 2,000 characters on
+the MSI/EXE page – the draft has about 1,100*):
 
 > <date> – Sternik AD is a console for Active Directory administrators. Every feature needs a domain controller reachable
 > from the test computer and a domain account; without them the app shows its "Connect" window and, after a connection
@@ -610,23 +763,44 @@ note (what the demo may do, how it can never be mistaken for a real domain, rule
 
 **D29. The program must not present itself as Microsoft's snap-in before the first submission.** Today the main and the
 connection window are titled "Active Directory Users and Computers" (section 2) – the name of Microsoft's console. In the Store
-this reads as passing for a Microsoft product (10.1, and Microsoft's trademark guidelines **[verify]**). The rename makes the
+this reads as passing for a Microsoft product (10.1, and Microsoft's trademark guidelines – *MV: confirmed, 10.1.1 and
+the guidelines' rule against implying that Microsoft publishes or endorses a product*). The rename makes the
 title "Sternik AD"; if the rename stalls, a small change of `App.Title` alone is a **precondition** of the first submission.
 The listing screenshots are rendered after it.
 
 **D22. Pricing free, all markets, discoverability after the pilot.** Free (Apache-2.0, the zip is free; a price would also make
 the owner a trader under the EU DSA – Q2, Q6). All markets (nothing in the app is market-specific; Partner Center itself leaves
-out embargoed markets **[verify]**). Visibility: *public but not discoverable (direct link only)* until the pilot criteria of
-GOALS 1.0 are met, then discoverable (**Q3**) **[verify the option's name]**.
+out embargoed markets **[verify]** – *MV: the default is every market, future ones included (240 listed); the page does
+not say "embargoed", only that local laws "may prevent certain apps from being listed"*). Visibility: *public but not
+discoverable (direct link only)* until the pilot criteria of GOALS 1.0 are met, then discoverable (**Q3**) **[verify the
+option's name]** – *MV:* the names are *Audience*: **Public audience**; *Discoverability*: **Make this product
+available but not discoverable in the Store**, with **Direct link only**. Microsoft advises **Private audience** for
+pre-release testing – only people of a known user group, signed in with *personal* Microsoft accounts (work or school
+accounts cannot see it) –, and a product once submitted with Public audience can never go back to Private. While the
+product is not discoverable, the *Schedule* section of *Pricing and availability* takes no dates. Which audience the
+first submission gets is **Q18**.
 
-**D23. Properties.** Category **Utilities & tools** (Q7; the list is **[verify]** in Partner Center). Privacy policy URL (D24),
-website `https://github.com/DarienRahl/AD_MNG`, support `https://github.com/DarienRahl/AD_MNG/issues` (**[verify]** that issues
-are open; else the repository URL). Product declarations **[verify the wording]**: *"Windows can include this app's data in
-automatic backups to OneDrive"* → **off** (settings hold DNs and LDAP filters, allowed on the local disk by rule 1, not meant for
-a cloud backup); *"tested to meet accessibility guidelines"* → off (no formal test); *"depends on non-Microsoft drivers or NT
-services"* → off; *install to alternate drives* → leave on. System requirements: x64, keyboard and mouse; nothing else.
+**D23. Properties.** Category **Utilities & tools** (Q7; the list is **[verify]** in Partner Center – *MV: the category
+is "Utilities + tools", and its only subcategories, "Backup + manage" and "File managers", do not fit; "Developer tools"
+(subcategories among them Networking, Servers and Utilities) and "Business" exist too; one subcategory and one secondary
+category may be chosen; which to choose is* **Q19**). Privacy policy URL (D24), website
+`https://github.com/DarienRahl/AD_MNG`, support `https://github.com/DarienRahl/AD_MNG/issues` (**[verify]** that issues
+are open; else the repository URL – *MV: they are: the repository is public, not archived, with issues on*). Product
+declarations **[verify the wording]** – *MV: the MSIX page's wording; the declaration about non-Microsoft drivers or NT
+services exists on the MSI/EXE page only, so it is gone*: *"Windows can include this product's data in automatic backups
+to OneDrive"* (on by default) → **off** (settings hold DNs and LDAP filters, allowed on the local disk by rule 1, not
+meant for a cloud backup; with O2 of D14 also what keeps `LocalState` out of the backup); *"This product has been tested
+to meet accessibility guidelines"* → off (no formal test); *"Customers can install this product to alternate drives or
+removable storage"* (on by default) → leave on; *"This product allows users to make purchases, but does not use the
+Microsoft Store commerce system"* → off (nothing is sold – the page's bullets read as if every product without
+Microsoft's commerce should tick it, its title as being about purchases, so the owner reads it in Partner Center);
+*"This product supports pen and ink input"* → off; *"This product incorporates generative AI features"* → off. System
+requirements: x64, keyboard and mouse; nothing else – *Additional system requirements* repeats the dependency of 10.2.4
+(an Active Directory domain, a reachable domain controller, a domain account).
 
-**IARC age rating** (answers, **[verify]** the questionnaire's wording): category *utility / productivity*; violence, fear,
+**IARC age rating** (answers, **[verify]** the questionnaire's wording – *MV: Microsoft describes only the flow (a
+category first, then its questions); the wording is seen only in Partner Center, when the owner fills it in*): category
+*utility / productivity*; violence, fear,
 sexuality, gambling, language, controlled substances, crude humour → **No**; users interact or communicate → **Yes**;
 shares the user's personal information with third parties → **No**; shares location → **No**; digital purchases → **No**;
 unrestricted web browsing → **No** (the HTML preview loads no remote content). Expected: the lowest rating (3+ / PEGI 3 /
@@ -637,43 +811,70 @@ stays.
 **D24. Privacy policy: a document pair for the Store; the README section stays as it is.**
 - The README pair's *Privacy policy* (`README.md:3671-3681`, `README.pl.md:3590-3602`) is part of the *Code signing policy* that
   SignPath Foundation's terms ask for, and opens with their template sentence; it stays **verbatim** – shrinking it could
-  break SignPath's conditions **[verify SignPath's terms]**. It gets one link to the new pair.
+  break SignPath's conditions **[verify SignPath's terms]** (*MV: SignPath's sites were out of reach of the session's
+  network; settled when SignPath's application is made*). It gets one link to the new pair.
 - New pair `docs/PRYWATNOSC.md` + `docs/en/PRIVACY.md` (`DOC_NAMES` entry in `tools/docs/check_docs.py`, the name list in
   `CLAUDE.md`). Partner Center gets `https://github.com/DarienRahl/AD_MNG/blob/main/docs/en/PRIVACY.md` (one URL per product
-  **[verify]**; the English page links the Polish one).
+  – *MV: confirmed, one entry for all markets, a URL or the text itself, and no default policy*; the English page links
+  the Polish one).
 - Content: the README section's text, then what the Store needs on top: who publishes; what the app accesses (directory data
   of people, read live for the operator's organization) and what it keeps (in memory while shown; on disk only the settings of
   rule 1 – listed – and where the Store edition keeps them, from F1/Q8); the two internet connections on request (template
   downloads, *Check HTTP URLs*); no telemetry, no advertising, no account with the publisher; the Store edition: Microsoft's
   own data collection for the Store and updates, and **Windows Error Reporting**: Partner Center can show the publisher crash
-  data of Store apps **[verify what and with which consent]**; a memory dump could contain directory data in memory, so the
-  publisher does not download crash dumps (Q14) and the organization's WER policy decides what is sent; contact (GitHub issues).
+  data of Store apps **[verify what and with which consent]** (*MV: its health report shows failures with their stacks
+  and rates from devices that send optional diagnostic data; dump files (CABs) only for failures on Windows Insider
+  builds*); a memory dump could contain directory data in memory, so the publisher does not download crash dumps (Q14)
+  and the organization's WER policy decides what is sent; contact (GitHub issues). *MV – what 10.5.1 asks besides,
+  for M6 to word:* the controls users have over their information and how they can access it (here: the program keeps
+  nothing of theirs
+  beyond the settings of rule 1, which the operator sees and deletes in the settings folder; the directory data belongs
+  to the organization's domain, which the program only reads and writes on the operator's order); and a sentence for
+  10.5.3 – the program shows the operator other people's directory data only from their organization's own domain and
+  publishes nothing of it to a third party (a message the operator sends goes to the addressee the operator chose).
 
-**D25. Name: "Sternik AD" – the program's new name.** The owner chose it for the program and for the Store (section 1). It is
-distinctive, avoids "AD Manager" (generic, and close to ManageEngine's *ADManager Plus*), and does not lead with "Active
-Directory" (a Microsoft trademark; Microsoft's trademark guidelines allow "… for Active Directory", not a name led by it
-**[verify]**). The listing uses only "Sternik AD", never the old name. Whether the name is free is seen only when reserving;
-the reservation waits for the rename to be confirmed (section 9 step 2), and alternatives are tried there (Q1). The package
-identity's `Name` comes from Partner Center; the executable stays `AdMng.exe`, the alias `AdMng.exe` (D5).
+**D25. Name: "Sternik AD" – the program's new name.** The owner chose it for the program and for the Store (section 1).
+It is distinctive, avoids "AD Manager" (generic, and close to ManageEngine's *ADManager Plus*), and does not lead with
+"Active Directory" (a Microsoft trademark; Microsoft's trademark guidelines allow "… for Active Directory", not a name
+led by it **[verify]**). *MV: that was wrong – Microsoft's trademark guidelines allow no Microsoft product name
+(registered or not) anywhere in an app's name, the developer's name, its logo or its screenshots; the only exception is
+a truthful compatibility statement in the description ("for Active Directory" there, not in the name). Microsoft's
+naming FAQ says "Do not use trademarked names", and 10.1.1 forbids a name that is "the same as" another product's or
+misleading. "Sternik AD" names no Microsoft product; a name such as "Sternik AD for Active Directory" is out (Q1).* The
+listing uses only "Sternik AD", never the old name. Whether the name is free is seen only when reserving; the
+reservation waits for the rename to be confirmed (section 9 step 2; *the owner confirmed it with the decision of
+2026-12-08, so the name can be reserved now*), and alternatives are tried there (Q1). The package identity's `Name`
+comes from Partner Center; the executable stays `AdMng.exe`, the alias `AdMng.exe` (D5).
 
 **D26. Listing texts live in the repository**, `packaging/msix/listing/en-us.md` and `pl-pl.md` (field by field, to paste), so
 they change with the README in the same commit. The manifest declares `en-us` and `pl-pl`, so Partner Center asks for a listing
-in both **[verify]**. Drafts in 5.1 and 5.2.
+in both **[verify]** – *MV: partly; Partner Center shows the package's languages and requires a listing in one
+language at least (the others can be removed), but policy 10.7 wants the description localized in every language the
+product declares, so both listings are right*. Drafts in 5.1 and 5.2.
 
 **D27. Store screenshots: the README pictures, no new screenshot set.** Desktop screenshots must be at least 1366×768
 (*settled in M1*: Partner Center's *Screenshots and images* page, *"Desktop 1366 x 768 pixels or larger"*); seven README
 pictures are 1440×900 (01, 02, 10, 23, 29, 32, 36 – section 2). The English listing
 uses those seven; the Polish listing uses the same seven rendered in Polish by *Run workflow* with *screenshots* and
 `screenshots_language: pl` (an artifact, nothing committed; `ci.yml:9-17,205-226`). Both sets are rendered **after** D29 (the
-window title). A Store-specific set (more pictures, 1920×1080) waits until a listing needs it.
+window title). A Store-specific set (more pictures, 1920×1080) waits until a listing needs it. *MV: up to 10
+screenshots per language, PNG of at most 50 MB, at least 1366 × 768, captions of at most 200 characters, and no
+Microsoft logo in them (the trademark rule of D25) – M6 looks at the seven pictures for one.*
 
 ### 5.1 Listing draft – English (en-us)
+
+*MV:* the drafts below carry the review's corrections (the dependency first, no address in the description, the
+keywords). Two things M6 still words when it writes `packaging/msix/listing/`: the PREVIEW paragraph – the owner's
+decision of 2026-12-08 makes 1.0.0 the first Store package, so "version 0.x is a preview" no longer holds; M6 takes the
+README's warning as 1.0.0 states it (the rewrite of GOALS in V1) – and the keywords, after Q20.
 
 - **Name:** Sternik AD (D25). **Short description** (first lines on the page):
   *Sternik AD – a fast, modern console for on-premises Active Directory: users, groups, computers and OUs, bulk editing, the AD
   Recycle Bin, Group Policy, event logs and a PowerShell window. Live LDAP, no directory data on disk.*
 - **Description:**
 
+  > Requires an on-premises Active Directory domain: a domain controller this computer can reach and a domain account.
+  >
   > Sternik AD is a Windows desktop console for administrators of on-premises Active Directory: a fast, modern alternative to
   > the classic administration consoles that also brings in the jobs that today need several separate tools.
   >
@@ -705,12 +906,15 @@ window title). A Store-specific set (more pictures, 1920×1080) waits until a li
   > Classic Outlook for the Outlook features; the Microsoft Edge WebView2 Runtime for the message preview. The optional Sternik
   > Watchdog change monitor runs on a Debian server and is installed separately.
   >
-  > Open source under the Apache License 2.0: https://github.com/DarienRahl/AD_MNG
+  > Open source under the Apache License 2.0.
 
   (No sentence sends readers to other downloads: the project page, linked as the website, says where the zip is. Whether a
   listing may point to outside distribution is **[verify]**; leaving it out costs nothing. The name of the watchdog follows the
-  rename.)
-- **Product features** (≤ 20, ≤ 200 characters each **[search: forum, verify]**):
+  rename. *MV: no policy of 7.20 says either way, so it stays open and the description stays without it; the listing
+  guidance says "Do not include … URLs in the description field", so the repository's address left the last line – it
+  is the* Website *of D23. The first line discloses the dependency, as 10.2.4 asks.*)
+- **Product features** (≤ 20, ≤ 200 characters each **[search: forum, verify]** – *MV: confirmed; the Store adds the
+  bullets*):
   1. Fast lists without the 2,000-object limit and search as you type
   2. Bulk editing with a before → after preview, validation, report and undo
   3. Create users, contacts, groups or computers from a spreadsheet
@@ -724,26 +928,39 @@ window title). A Store-specific set (more pictures, 1920×1080) waits until a li
   11. E-mails to users from templates (SMTP, Watchdog or classic Outlook)
   12. Kerberos with signing and encryption; no directory data on disk; no telemetry
   13. English and Polish user interface, light and dark theme
-- **Search terms** (7 × ≤ 30 characters **[verify]**): `Active Directory`, `LDAP`, `Group Policy`, `user management`,
-  `domain administration`, `AD Recycle Bin`, `bulk edit`. No names of other products (Microsoft consoles, competitors) in the
-  name, the description or the search terms **[verify the policy wording]**.
+- **Keywords** (*MV: Partner Center's name for the search terms: up to 7, each at most 40 characters, at most 21 words
+  in all*): `LDAP`, `domain controller`, `user management`, `domain administration`, `bulk edit`, `account lockout`,
+  `directory console` – the recommendation of **Q20** (13 words). The draft before MV had `Active Directory`,
+  `Group Policy` and `AD Recycle Bin` among them. *MV – the policy wording:* 10.1.3 says keywords must "not use other
+  product titles unless those products are also published by you", Microsoft's keyword guidance says "Avoid brand names
+  (unless they're your own)", and 10.1.1 forbids a name or metadata "the same as" another product's or misleading; a
+  truthful compatibility statement is allowed in the description. So the three names of Microsoft's products are a
+  certification risk in the keywords and none in the description, which keeps them (Q20).
 - **Screenshots** (D27) with captions: main window (light) *"Domain tree and fast lists"*; main window (dark) *"Dark theme"*;
   Watchdog event details *"Who changed what, and when"*; Group Policy *"Group Policy in the tree"*; administrative templates
   *"Group Policy from the latest ADMX templates"*; lockout source *"Who locks out an account, and from where"*; PKI overview
   *"Certificate Services at a glance"*.
-- **Store logos:** 300×300 app tile icon (D6). **Copyright:** *© 2025–2026 AD_MNG contributors* (the holder follows the rename's
-  decision about `Company`). **Additional license terms:** *Apache License 2.0 –
-  https://github.com/DarienRahl/AD_MNG/blob/main/LICENSE (see also NOTICE)* (left empty, Microsoft's standard application licence
-  terms would apply **[verify]**).
-- **What's new in this version:** the first paragraph of the release's *English summary* (`docs/releases/vX.Y.Z.md`).
+- **Store logos:** 300×300 app tile icon (D6). **Copyright and trademark info** (at most 200 characters): *© 2025–2026
+  AD_MNG contributors. Active Directory and Windows are trademarks of the Microsoft group of companies; Sternik AD is
+  not made or endorsed by Microsoft.* (162 characters; the holder follows the rename's decision about `Company`; *MV:
+  the trademark sentence is new*). **Additional license terms:**
+  `https://github.com/DarienRahl/AD_MNG/blob/main/LICENSE` alone (left empty, Microsoft's standard application licence
+  terms would apply **[verify]** – *MV: confirmed; and a single URL is shown as a link, while text with a URL is shown
+  as plain text, so the field holds the address alone – the LICENSE file names the Apache License 2.0 and NOTICE lies
+  beside it*).
+- **What's new in this version:** the first paragraph of the release's *English summary* (`docs/releases/vX.Y.Z.md`) –
+  *MV: left empty for the first submission (there is no earlier version in the Store); at most 1,500 characters*.
 
 ### 5.2 Listing draft – Polish (pl-pl)
 
 - **Nazwa:** Sternik AD. **Krótki opis:** *Sternik AD – szybka, nowoczesna konsola lokalnej usługi Active Directory:
   użytkownicy, grupy, komputery i jednostki organizacyjne, edycja zbiorcza, Kosz AD, zasady grupy, dzienniki zdarzeń i okno
-  PowerShell. Dane czytane na żywo z kontrolera, zero danych katalogu na dysku.*
+  PowerShell. Dane czytane na żywo, zero danych katalogu na dysku.* (*MV: 260 characters – Microsoft recommends at most
+  270; the draft before MV had 273, the English one has 225.*)
 - **Opis:**
 
+  > Wymaga lokalnej domeny Active Directory: kontrolera domeny osiągalnego z tego komputera i konta domenowego.
+  >
   > Sternik AD to konsola Windows dla administratorów lokalnej usługi Active Directory: szybka, nowoczesna alternatywa dla
   > klasycznych konsol administracyjnych, która łączy zadania, do których dziś potrzeba kilku osobnych narzędzi.
   >
@@ -776,7 +993,7 @@ window title). A Store-specific set (more pictures, 1920×1080) waits until a li
   > Outlooka wymagają klasycznego Outlooka; podgląd wiadomości – Microsoft Edge WebView2 Runtime. Opcjonalny monitor zmian
   > Sternik Watchdog działa na serwerze Debian i instaluje się go osobno.
   >
-  > Otwarte oprogramowanie na licencji Apache 2.0: https://github.com/DarienRahl/AD_MNG
+  > Otwarte oprogramowanie na licencji Apache 2.0.
 
 - **Funkcje produktu:** 1. Szybkie listy bez limitu 2000 obiektów i wyszukiwanie w trakcie pisania · 2. Edycja zbiorcza z
   podglądem przed → po, walidacją, raportem i cofaniem · 3. Zakładanie użytkowników, kontaktów, grup i komputerów z arkusza ·
@@ -786,14 +1003,18 @@ window title). A Store-specific set (more pictures, 1920×1080) waits until a li
   9. Przegląd AD CS tylko do odczytu z przeglądem bezpieczeństwa ESC · 10. Okno PowerShell 7 na tym samym kontrolerze i koncie ·
   11. E-maile do użytkowników z szablonów (SMTP, Watchdog lub klasyczny Outlook) · 12. Kerberos z podpisywaniem i
   szyfrowaniem; zero danych katalogu na dysku; bez telemetrii · 13. Interfejs po polsku i angielsku, motyw jasny i ciemny
-- **Słowa kluczowe:** `Active Directory`, `LDAP`, `zasady grupy`, `zarządzanie kontami`, `administrator domeny`, `Kosz AD`,
-  `edycja zbiorcza`.
+- **Słowa kluczowe:** `LDAP`, `kontroler domeny`, `zarządzanie kontami`, `administrator domeny`, `edycja zbiorcza`,
+  `blokady kont`, `konsola katalogu` (*MV: the recommendation of Q20; the draft before MV had `Active Directory`,
+  `zasady grupy` and `Kosz AD`*).
 - **Zrzuty ekranu:** te same siedem obrazów w wersji polskiej (D27), podpisy: *Drzewo domeny i szybkie listy*; *Motyw
   ciemny*; *Kto co zmienił i kiedy*; *Zasady grupy w drzewie*; *Zasady grupy z najnowszych szablonów ADMX*; *Kto blokuje
   konto i skąd*; *Usługi certyfikatów w skrócie*.
-- **Prawa autorskie:** *© 2025–2026 AD_MNG contributors*. **Dodatkowe postanowienia licencyjne:** *Licencja Apache 2.0 –
-  https://github.com/DarienRahl/AD_MNG/blob/main/LICENSE (zob. też NOTICE)*.
-- **Co nowego w tej wersji:** pierwszy akapit wstępu notatek wydania (`docs/releases/vX.Y.Z.md`).
+- **Prawa autorskie i znaki towarowe:** *© 2025–2026 AD_MNG contributors. Active Directory i Windows są znakami
+  towarowymi grupy Microsoft; Sternik AD nie pochodzi od firmy Microsoft ani nie jest przez nią polecany.* (174
+  characters). **Dodatkowe postanowienia licencyjne:** the address
+  `https://github.com/DarienRahl/AD_MNG/blob/main/LICENSE` alone, so that it is shown as a link.
+- **Co nowego w tej wersji:** pierwszy akapit wstępu notatek wydania (`docs/releases/vX.Y.Z.md`); empty for the first
+  submission.
 
 ## 6. Release process
 
@@ -801,28 +1022,43 @@ window title). A Store-specific set (more pictures, 1920×1080) waits until a li
   `release.yml`: the `plan` output `msix` and the `msix` job (D9); `plan` already rejects malformed tags
   (`release.yml:140-144`); the `release` job attaches `dist/*` as today plus the package when the job ran. `ci.yml`: the `msix`
   job and its artifact (D9). `checks`: `check_msix.py` and its self-test through `release.sh check` (`ci.yml:49`).
-- **Release notes.** `notes.py downloads()` adds the `.msix` row under the same condition as the workflow – no suffix and the
-  Store identity set – read from `identity.json` **of the release commit**: in the two-step path the notes are rendered at
-  *publish* time while the build uses the Prepare commit (`docs/dev/releasing.md:37-46`), so `notes.py` reads the file with
-  `git show <marker sha>:packaging/msix/identity.json` when a marker is given, and from the working tree otherwise (the one-step
-  path releases the commit that holds the notes). The checksum paragraph names the package; `releasing.md` "six files" becomes
-  "seven files" in that case. `NEXT.template.md`, section *Aktualizacja z*: a line for the Store edition (*"Wersja ze sklepu
-  Microsoft Store zaktualizuje się sama po certyfikacji – zwykle w ciągu 1–3 dni od wydania"*) – added in M7, once the app is
-  live.
+- **Release notes.** `notes.py downloads()` adds the `.msix` row under the same condition as the workflow – no suffix
+  and the Store identity set – read from `identity.json` **of the release commit**: in the two-step path the notes are
+  rendered at *publish* time while the build uses the Prepare commit (`docs/dev/releasing.md:37-46`), so `notes.py`
+  reads the file with `git show <marker sha>:packaging/msix/identity.json` when a marker is given, and from the working
+  tree otherwise (the one-step path releases the commit that holds the notes). The checksum paragraph names the package;
+  `releasing.md` "six files" becomes "seven files" in that case. `NEXT.template.md`, section *Aktualizacja z*: a line
+  for the Store edition (*"Wersja ze sklepu Microsoft Store zaktualizuje się sama, gdy aktualizacja przejdzie
+  certyfikację – zwykle w ciągu trzech dni roboczych od przesłania jej do sklepu"*) – added in M7, once the app is live.
+  *MV: certification takes "up to three business days", counted from the owner's submission, not from the GitHub
+  release, and publishing takes about 15 minutes more; the line said "1–3 days from the release".*
 - **Ordering.** GitHub release first (as today), Store upload after it. Certification takes hours to about three working days
-  (owner's text); in *Submission options* choose *publish automatically after certification* for patches and *manually* when
-  the GitHub release notes need a coordinated announcement **[verify the option names]**.
+  (owner's text; *MV: confirmed, "up to three business days"; a restricted-capability review may add time*); in
+  *Submission options* choose *publish automatically after certification* for patches and *manually* when the GitHub
+  release notes need a coordinated announcement **[verify the option names]** – *MV:* the section is *Publishing hold
+  options*, with **Publish this submission as soon as it passes certification** (the default), **Don't publish this
+  submission until I select Publish now** and **Start publishing this submission on** a date at least 24 hours ahead.
+  While the product is not discoverable (D22), the *Schedule* section takes no dates; the hold options still work.
 - **No rollback in the Store.** A newer package can only be replaced by a higher version; the existing rule "a release that is
-  really wrong gets a new patch version" (`docs/dev/releasing.md:124`) already fits.
+  really wrong gets a new patch version" (`docs/dev/releasing.md:124`) already fits. *MV: partly – a rollback for new
+  acquisitions is documented: a new submission with the older package (packages may come in any order) stops new
+  installs of the bad one; existing installs keep the bad version until a higher one ships. So a bad release gets a
+  patch version, and the Store may meanwhile be set back to the previous package for new customers.*
 - **What stays manual (on purpose):** the Partner Center submission (upload, *What's new*, submit), answering certification
   questions, the listing when features change (paste from `packaging/msix/listing/`), screenshots for releases that change the
   look.
 - **Later automation (not now).** Partner Center's submission API, driven by the `msstore` CLI (`msstore publish`) or the
   Store's GitHub Action, needs an Entra ID app registration associated with the Partner Center account, its tenant id, client
   id and a client secret as GitHub secrets **[verify]**; that is a new secret with publishing rights, and the manual upload
-  takes a few minutes per release. Revisit after a few releases (**Q13**).
+  takes a few minutes per release. Revisit after a few releases (**Q13**). *MV: more is needed than written – an Entra
+  tenant associated with the Partner Center account (its Global administrator associates it), the Entra application
+  added to the account with the Manager role, and four secrets (tenant id, client id, client secret and the seller id
+  `SELLER_ID`); the action is `microsoft/microsoft-store-apppublisher`; it publishes updates only (the first
+  publication is made in Partner Center), of free products only; the sign-in is the Entra application's, not the
+  owner's personal Microsoft account; and `msstore publish` discards changes staged in a draft submission. So it can
+  start only after the first publication is live.*
 
-## 7. Units (M1–M8)
+## 7. Units (M1–M8, MV)
 
 Every unit ends green on both CI runs (Linux checks and the Windows jobs) and with the docs it changes in both languages.
 Sizes: S – a day or less, M – a few days, L – a week or more of an agent's work with CI rounds.
@@ -965,7 +1201,8 @@ once – `SmokeReport`), `--expect-packaged` and the identity line of every smok
 - **No staging folder.** `makeappx pack /f <mapping> /p <package> /o` packs from a mapping file ("[Files]", then
   `"source" "path in the package"`), so the program is not copied; the semantic validation stays on.
 - **The version (Q10 settled).** makeappx and `Add-AppxPackage` take `0.17.0.0` – sideloading works, although the
-  schema page of `Identity` says the major part cannot be 0 –, but Microsoft's *App package requirements for MSIX app*
+  schema page of `Identity` says the major part cannot be 0 (*MV: its source on GitHub says so; the live page does not*)
+  –, but Microsoft's *App package requirements for MSIX app*
   (Package version numbering) says for Store packages: *"The other sections must be set to an integer between 0 and
   65535 (except for the first section, which cannot be 0)."* So the Store takes no `0.x.y.0`; by Q10's accepted
   answer the first Store submission waits for 1.0.0. `check_msix.py version` and `build-msix.ps1` say so for a 0.x
@@ -973,7 +1210,10 @@ once – `SmokeReport`), `--expect-packaged` and the identity line of every smok
   test. So D30's early validation refuses a 0.x CI package on its version; whether the same upload also reports
   identity or `runFullTrust` problems is **[verify]**. Section 9 step 5 gives the owner the two ways (upload the 0.x
   package and expect that error, or build a 1.0.0 candidate on Windows), step 2 times the name reservation against the
-  planned 1.0.0, and step 7 says the first submission is 1.0.0 at the earliest (D30, Q10).
+  planned 1.0.0, and step 7 says the first submission is 1.0.0 at the earliest (D30, Q10). *MV: the upload shows
+  identity errors but not the `runFullTrust` decision, and a 1.0.0 candidate could take 1.0.0's full name before its
+  release, so step 5 now uploads D30's validation candidate (1.0.65535), and 1.0.0 is the first submission by the
+  owner's decision of 2026-12-08.*
 - **The CI test identity's publisher display name** is the project's `Company` read from `Directory.Build.props`
   (Q6), as the Store identity's will be; its family name is `AdMng.CiTest_k1agkkzm36n6t`, which Windows gave and the
   module computed alike.
@@ -1032,7 +1272,9 @@ FAIL without counting against the overall result. That test lists the process-la
 `powershell.exe`, `cmd.exe`, `reg`, `cscript`, `wscript`, `bash` and `MSBuild` in `AdMng.exe` (the embedded PowerShell
 engine), `D3DCompiler_47_cor3.dll`, `pwrshplugin.dll` and the XML documentation files `AdMng*.xml` that the publish puts
 beside the program (the zip ships them too) – the finding D1 expected. Whether Partner Center's own checks weigh it
-shows at the first upload (section 9 step 5); M6's certification notes name the PowerShell window as the reason. The DPI
+shows at the first upload (section 9 step 5); M6's certification notes name the PowerShell window as the reason. *MV:
+settled – Microsoft lists* Blocked executables *among the optional tests of desktop apps, "informational only and will
+not be used to evaluate your app during Microsoft Store onboarding" (D1).* The DPI
 test, for which the spike's stand-in got a WARNING (it declares no DPI awareness), passes (`app.manifest` declares
 PerMonitorV2). The spike job was removed after this run; the job `msix` is what stays.
 
@@ -1131,22 +1373,70 @@ a plain `.msix` (D7; it recommends `.msixupload`), the version rule above (Q10) 
 Store's update behaviour and the policies (sections 5, 6, 9) – among them what a 0.x upload reports besides its version,
 and whether a deleted draft keeps a version (D30) –, D1's "EXE or MSI app" type, the Store on Windows Server (D4), the
 network capabilities of a full-trust process (D5), what an `.msixupload` holds (D7), D14–D17 (M3's probe and the pilot),
-and the block-map size of updates (Q11).
+and the block-map size of updates (Q11). *MV read all of them on Microsoft's pages: what they settled stands as an
+inline note where the statement is, and what no page answers is listed in section 12 with what settles it.*
+
+**MV – Review against Microsoft's pages (S; between M2 and M3).** Apply the read-only check of every [verify] item
+against learn.microsoft.com (2026-12-08; 91 items) to this note – each correction where its statement stands or with a
+reason why not, the open items kept as [verify] with what settles them, the other findings weighed – and build what
+a correction implies, test-first: the full rule of the `Identity` name (D3), the 400 % pictures (D6) and the
+certification kit's size limit for them, and D30's validation candidate. The owner decisions the findings raise become
+Q17–Q20; section 9 is rewritten for an owner who starts today. Review nits of M2 are fixed with it.
+
+*As built (MV):* the record of the review – the 39 corrections and where each went, the open items, the other
+findings – is section 12's *Review against Microsoft's pages*. In the code:
+- `check_msix.py identity` and `Get-MsixIdentity` (through the new `Get-IdentityNameProblem`) refuse every form of an
+  `Identity` name the Windows 8 schema page forbids (D3): a name that begins with a device name and a period or with
+  `xn--`, ends with a period or contains `.xn--`, in any case of the letters;
+- `ASSETS` lists `Square44x44Logo.scale-400.png` (176 px) and `Square150x150Logo.scale-400.png` (600 px, the icon at
+  400), rendered by `build-msix-assets.sh` – which wrote the 52 earlier pictures to the same bytes –, so the package has
+  54 pictures (`resources.pri` 53 candidates); `check_msix.py assets` refuses a picture of the package of 204,800 bytes
+  or more (the kit's *App resources* test; the listing's art is not packed and is not held to it);
+- `build-msix.ps1 -ValidationCandidate <n>` builds D30's candidate through `Resolve-PackageBuild` of the module – the
+  version 1.0.(65536 − n) for n of 1 to 10, the Store identity required, the name
+  `AdMng-<version>-validation-win-x64.msix` –, and `check_msix.py version` refuses a `VersionPrefix` among those ten, as
+  `Resolve-PackageBuild` refuses them as `-Version`; the self-test reads the module's line, so the two lists cannot
+  drift;
+- M2's review nits: `check_msix.py template` refuses an alias of another namespace beside the one
+  `desktop:ExecutionAlias` (a `uap5:ExecutionAlias Alias="Sternik.exe"` in the same `uap3:AppExecutionAlias` had
+  passed, D5) and anything in the alias's extension beside the one `uap3:AppExecutionAlias`; a self-test case holds
+  the refusal of an unknown element of `Package` other than `Extensions` (deleting that branch had still passed
+  382 of 382); a missing space after a comma is restored; `Invoke-Tool` takes `-OutputEncoding`, and the three
+  `makepri` calls read its output as UTF-16 (`[Text.Encoding]::Unicode`) – the CI log of run 48029096677 showed
+  `makepri`'s lines with a NUL after every character.
+
+Tests (test-first): `check_msix.py --self-test` 427 cases (382 before). Against a copy of the check with the new
+tests and the implementation of `ff1615dc` (only the new constants added) and `ff1615dc`'s module, 22 of 419 failed:
+the nine new forbidden names, the two 400 % pictures (listed, and their sizes – four cases), the 204,800-byte limit, the
+template case that now counts the third medium tile, the three alias cases (the `uap5` alias beside `AdMng.exe` had
+passed; an alias `AdMng.exe` of another namespace and a second `uap3:AppExecutionAlias` were refused already, under
+another message), the three candidate versions as `VersionPrefix` and the pin of the module's list. A copy with the
+branch for unknown `Package` elements deleted fails the new `PhoneIdentity` case (426 of 427), and one with the old
+alias check fails the three alias cases. `AdMng.Packaging.Tests.ps1` 98 cases (59 before): against `ff1615dc`'s module
+with stubs for the two new functions (the old name rule with one message, the old version handling of `build-msix.ps1`)
+and an `-OutputEncoding` that is taken but not used, 27 of 98 failed – the identity-name cases (the old rule refused
+none of the nine new forms and gave one reason for the rest), the two new refusals of `Get-MsixIdentity`, every case
+of the validation candidate and the UTF-16 case; the case that shows the NULs of the default decoding passes before
+and after, as it documents what `-OutputEncoding` is for.
 
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
-(Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field; strings
-`Ui.EditionArchive`, `Ui.EditionPackaged`, `ProblemReport.Distribution…` in `Strings.resx` and `Strings.pl.resx`;
-`SmokeTest.Packaged.cs` (P1–P6, P8) with `--smoke-appdata`, `--smoke-child`; the install test's seeding, outside checks and
-matrix table (D8, D14); D28 (the PowerShell window starts in Documents). Then, from the results: Q8 answered by the owner, the
-chosen settings behaviour built and asserted by the install test (O1: nothing to build; O2: the package folder and the one-time
-copy in `AppPaths`/`AppHost`, M). Tests: Presentation tests of the About helper and the problem report field with a fake
-`IAppDistribution`, `HostTests` (registration), engine test of the initial location, `StartupOptionsTests`, the CI packaged
-run. Docs: this note's *as built* with the P3/P4/P8 facts and the matrix; `CLAUDE.md` rule 1 clause for the Store edition (from
-the outcome); `docs/en/PILOT.md` + `docs/PILOTAZ.md` a new subsection *Microsoft Store edition* (the next free number – 3.9
-today; the card lookup adds rows A18–A21 to 3.1, not a subsection): install from the Store or a test-signed package; the three
-local tools with both account kinds; Outlook send with inline images and attachments, Click-to-Run Office; *Update templates*
-with the Windows MSI; WebView2 preview; pasting from Word/Outlook; settings with and without the zip edition used before, and
-after uninstall – the expectations from F1; the guide pair of the PowerShell window (D28); `NEXT.md` lines (section 8).
+(Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
+strings `Ui.EditionArchive`, `Ui.EditionPackaged`, `ProblemReport.Distribution…` in `Strings.resx` and
+`Strings.pl.resx`; `SmokeTest.Packaged.cs` (P1–P6, P8) with `--smoke-appdata`, `--smoke-child`; the install test's
+seeding, outside checks and matrix table (D8, D14); D28 (the PowerShell window starts in Documents). Then, from the
+results: Q8 answered by the owner, the chosen settings behaviour built and asserted by the install test (O1: nothing to
+build; O2: the package folder and the one-time copy in `AppPaths`/`AppHost`, M; O3: nothing to build). *MV:* P3 lists
+the whole `Packages\<family>` tree before and after the uninstall (no page names where redirected writes land); P6's
+child also reports its own package family name and whether it sees a file of the parent's private view (D16); P8 reads
+the working directory Start gives, which Microsoft does not document (D28). Tests: Presentation tests of the About
+helper and the problem report field with a fake `IAppDistribution`, `HostTests` (registration), engine test of the
+initial location, `StartupOptionsTests`, the CI packaged run. Docs: this note's *as built* with the P3/P4/P8 facts and
+the matrix; `CLAUDE.md` rule 1 clause for the Store edition (from the outcome); `docs/en/PILOT.md` + `docs/PILOTAZ.md` a
+new subsection *Microsoft Store edition* (the next free number – 3.9 today; the card lookup adds rows A18–A21 to 3.1,
+not a subsection): install from the Store or a test-signed package; the three local tools with both account kinds;
+Outlook send with inline images and attachments, Click-to-Run Office; *Update templates* with the Windows MSI; WebView2
+preview; pasting from Word/Outlook; settings with and without the zip edition used before, and after uninstall – the
+expectations from F1; the guide pair of the PowerShell window (D28); `NEXT.md` lines (section 8).
 
 **M4 – Shared temp root (S–M; only if P4 shows `%TEMP%` redirected).** `ISharedTempRoot` (or a static on `AppDistribution`),
 used by `OutlookTempFiles` and `WindowsPolicyPackageExtractor`; probe P4b. Tests: `AdMng.Outlook.Tests` already construct
@@ -1163,18 +1453,29 @@ when the Store identity is set –, new section *Microsoft Store* with the per-r
 release is made* (one clause: *"and the package for the Microsoft Store"*). Tests: `notes.py` cases for the row's condition
 (suffix, null identity, set identity, a marker whose commit has another identity than the working tree); the release path is
 checked by `release.sh <version> --dry-run` output and by the first real release (the CI job runs the same scripts on every
-push). Docs: as listed, `NEXT.md` line.
+push). Docs: as listed, `NEXT.md` line. *MV:* if the owner takes Q17's recommendation, M5 also declares
+`uap17:UpdateWhileInUse` `defer` in the template (with `uap17` among the ignorable namespaces), lets `check_msix.py
+template` take that one element in `Properties`, and the CI install test shows that makeappx and Windows take it
+**[verify on the runner]**.
 
 **M6 – Store texts and the privacy policy (M, documents only).** `docs/PRYWATNOSC.md` + `docs/en/PRIVACY.md` (D24) with
 `check_docs.py` `DOC_NAMES` and the `CLAUDE.md` name list; one link from the README pair's *Privacy policy* (the section itself
 unchanged); `packaging/msix/listing/en-us.md` and `pl-pl.md` (5.1, 5.2, the justification and the certification notes).
 Tests: `check_docs` (pair, links). Needs the rename's names (D25, D29) and F1's outcome (where the Store edition keeps its
-files).
+files). *MV:* the privacy policy also says what 10.5.1 lists (the users' controls and how they access their
+information) and has the sentence for 10.5.3 (D24); the listings open with the dependency of 10.2.4, carry no address
+in the description, the trademark sentence in *Copyright and trademark info*, the keywords of Q20 and the category of
+Q19, and the PREVIEW paragraph as 1.0.0 states it (5.1).
 
 **M7 – Go live (S; after the owner's first approved submission).** README pair *Download and run*: a *Microsoft Store*
 paragraph with Microsoft's official badge (the image generated by Microsoft's badge tool and hot-linked, per Microsoft's badge
 guidelines **[verify]**; English badge in `README.md`, Polish in `README.pl.md`) placed **after** the zip paragraph (D20), the
-Store edition's differences (no Windows Server; where its settings are, from F1/Q8; updates from the Store);
+Store edition's differences (no Windows Server; where its settings are, from F1/Q8; updates from the Store); *MV: no
+badge guidelines page was found on Learn, and Microsoft's FAQ describes the badge as "a web component"
+(`ms-store-badge`) built from the Store ID, which a GitHub README cannot run – so M7 uses a picture the badge tool
+offers if it offers one, else a plain link to the listing; the hosts of the badge tool were out of the session's reach.
+The differences also name Windows Server 2019, where the package does not install at all (D4), and the alias that
+users can turn off (D5)*;
 `docs/en/GOALS.md` + `docs/CELE.md` (criterion 3 "an installer next to the zip": the Store edition counts for Windows 10/11
 desktops, the signed MSI/MSIX for enterprises stays phase 7), README pair Phase 7 line, `NEXT.template.md` *Aktualizacja z*
 line, the "no automatic updates" sentences of both READMEs (D18), `NEXT.md` "Nowe" section.
@@ -1185,7 +1486,10 @@ line, the "no automatic updates" sentences of both READMEs (D18), `NEXT.md` "Now
 Order: M1 → M2 → *owner: steps 2–5 of section 9* → M3 → (M4) → M5 → M6 → owner's first submission → M7; M8 only on a
 rejection. M1–M3 do not need the owner's Partner Center values; M5's release attaches the Store package only once
 `identity.json` is set (D10), so it can merge before. The first submission also waits for D29 (the window title) and for the
-rename's listing names.
+rename's listing names. *Since the owner's decision of 2026-12-08:* M1 → M2 → MV → M3 → (M4) → M5 → M6 → V1 (the
+rename note's last unit) → **release 1.0.0** with the Store package → the owner's first submission (section 9 step 7) →
+M7. The owner's steps 1–6 run beside the units from now on; 1.0.0 cannot attach the Store package before step 3 has put
+the identity into `identity.json`.
 
 ## 8. Release-note lines (NEXT.md)
 
@@ -1205,74 +1509,113 @@ rename's listing names.
 
 ## 9. Owner checklist (Partner Center)
 
+*Rewritten by MV (2026-12-08) for an owner who starts today: with the owner's decision of 2026-12-08 (1.0.0 is the
+first Store submission) and Microsoft's pages as MV read them. Steps 1–6 can be done now, beside the units; step 7
+follows the release of 1.0.0.*
+
 One-time:
-1. **Account.** storedeveloper.microsoft.com → *Get started for free* → *Individual developer*, with a **personal** Microsoft
-   account; identity check with a government photo ID and a selfie; the fee is waived for individuals **[search]**. Choose the
-   **publisher display name** (public, goes into the manifest – Q6). If asked about **EU DSA trader status**, answer for
-   yourself (a free, non-commercial app suggests non-trader; a trader's address and contact become public) **[verify that
-   Partner Center asks]**. Can be done now.
-2. **Reserve the name – when M2 is green and the rename is confirmed.** *Apps and games → New product → MSIX or PWA app* →
-   **Sternik AD** (Q1; try the alternatives there if it is taken). A reserved name that is not used **within three months** is
-   released **[search: "Reserve your app's name"]** – write the date down; the first submission (step 7) must come before it.
-   Whether an uploaded package in a draft (step 5) counts as use is **[verify]**; plan as if it does not.
-   *M2:* the first submission is 1.0.0 at the earliest (Q10, M2's As built), so time the reservation against the planned
-   1.0.0: reserve at most three months before it, or reserve now and expect to reserve again if the name lapses first
-   (whether a lapsed name is then free for anyone is **[verify]**).
-3. **Copy the identity.** *Product management → Product identity*: *Package/Identity/Name*, *Package/Identity/Publisher*,
-   *Package/Properties/PublisherDisplayName*, *Package Family Name (PFN)*, *Store ID* → into `packaging/msix/identity.json` (a
-   commit, or send them and it is committed for you). They are public values; `release.sh check` verifies them.
-4. **Wait for the CI run** of that commit: its `msix` job builds the package with the Store identity (artifact
-   `AdMng-win-x64-msix` on the run's page).
-5. **Validate the package early (D30).** In the product: *Start your submission* → *Packages* → upload the `.msix` from
-   step 4 → read the result: accepted, or the error (identity, version 0.x, `runFullTrust`). **Do not submit.** Then
-   delete the draft submission. *M2:* the version error is now expected – the Store takes no package whose first part is
-   0, and the CI package carries `VersionPrefix` (today 0.17.0.0; Q10, M2's As built). Whether the same upload also
-   reports identity or `runFullTrust` problems is **[verify]**. To validate those before 1.0.0, build a candidate on
-   Windows instead – the release zip unpacked, then `tools/packaging/build-msix.ps1 -ProgramFolder <folder> -Version
-   1.0.0` with the identity of step 3 committed – and upload that; whether the deleted draft then keeps 1.0.0 from the
-   first submission is **[verify]** (D30). If the error says the account is not authorized for `runFullTrust`: open a
-   support request in Partner Center (*Help + support*), quoting the justification text of section 5, and repeat step 5
-   when it is lifted.
-6. **Properties, age rating, pricing** – answers in section 5 (D22, D23, IARC) – can be filled in the draft any time.
-7. **First submission** – after the first release with the Store package (M5 + identity), after D29 and the rename, and
-   before the reservation's three months run out (*M2:* that release is 1.0.0 at the earliest, Q10): download
-   `AdMng-X.Y.Z-win-x64.msix` from the GitHub release and check its line in `SHA256SUMS.txt`; *Start your submission* →
-   *Pricing and availability* (free, all markets, direct link only – Q3), *Properties*, *Age ratings*, *Packages*
-   (upload the `.msix`; device family Desktop), *Store listings* (English and Polish: paste from
-   `packaging/msix/listing/`, screenshots of D27, logo from `packaging/msix/listing/`), *Submission options* (the
-   `runFullTrust` justification and the certification notes with today's date and the recording's link) → *Submit to the
-   Store*. Answer certification questions in Partner Center. If certification fails for lack of a test environment: Q9.
+
+1. **Decide the account type and the publisher name (Q6) – before you register: neither can be changed later.**
+   Partner Center fixes the publisher display name, the account type and the country or region at registration. The
+   publisher display name is public: the Store shows it on the product's page, and every package carries it in its
+   manifest (`PublisherDisplayName`, so `identity.json` too).
+   - **Individual** (recommended, Q6): free. You publish under **your own name** as your ID shows it – the identity
+     check fills it in, so neither "AD_MNG" nor "Sternik AD" can be the publisher of an Individual account. It is meant
+     for a single developer whose Store distribution is not related to a business, trade or profession; policy 10.14
+     asks for a Company account when a reasonable consumer would take the publisher's or the app's name for a business.
+   - **Company**: publishes under the name of a registered legal entity, with a DUNS number or business documents not
+     older than 12 months. Under the EU Digital Services Act such an account is a **trader**, and its phone number,
+     address and e-mail address appear on the product's page in some regions. There is no separate DSA question – the
+     account type is the trader test.
+
+   Then: storedeveloper.microsoft.com → *Get started for free* → *Individual developer* (or company), with a
+   **personal** Microsoft account; identity check with a government photo ID and a selfie; no fee for either type. The
+   manual review of the ID takes 2–5 business days, and nothing can be submitted before it ends – so this step should
+   start now.
+2. **Reserve the name – now.** *Apps and games → New product → MSIX or PWA app* → **Sternik AD** → *Check
+   availability* → *Reserve product name*. The rename is confirmed (the decision of 2026-12-08), and the release 1.0.0
+   can attach the Store package only after this step and step 3. Write the date down: a reserved name that is **not used
+   within three months** loses its reservation, and Microsoft does not say whether an uploaded package in a draft (step
+   5) counts as use **[verify: no page defines "used"]** – plan as if only the published first submission (step 7)
+   does. If the reservation lapses before step 7, reserve again: a lapsed name is presumably free again, but only a
+   *deleted* name is documented as becoming available to others at once. If "Sternik AD" is taken: no name with a
+   Microsoft product name in it (D25) and no descriptive text (10.1.1) – choose another with the agent (Q1).
+3. **Copy the identity.** *Product management → Product identity*: *Package/Identity/Name*,
+   *Package/Identity/Publisher*, *Package/Properties/PublisherDisplayName*, *Package Family Name (PFN)*, *Store ID* →
+   into `packaging/msix/identity.json`, with the display name `Sternik AD` (a commit, or send them and it is committed
+   for you). They are public values; `release.sh check` verifies them (the name's form, the family name computed from
+   the name and the publisher, the Store ID's form).
+4. **Wait for the CI run** of that commit: its `msix` job builds and install-tests the package with the Store identity
+   (artifact `AdMng-win-x64-msix`). That package carries `VersionPrefix` – 0.17.0.0 until the release of 1.0.0 –, which
+   the Store refuses for its first part 0, so it proves the identity on Windows, not in Partner Center.
+5. **Validate a candidate in Partner Center (D30) – optional, recommended.** On a Windows computer with the Windows SDK
+   (makeappx and makepri) and a checkout of that commit: download the run's artifact `AdMng-win-x64` (the program) into
+   a folder `publish` and run `tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
+   -ValidationCandidate 1` (without the SDK, ask for the candidate to be built in CI – a one-off step of the job
+   `msix`). It writes `AdMng-1.0.65535-validation-win-x64.msix`, version 1.0.65535.0, which no release ever has. In the
+   product: **Start submission** → *Packages* → upload it → read the result. An identity or name error shows here (*"The
+   name found in the package is not one of your reserved app names"*, a `Name` or `Publisher` that does not match
+   *Product identity*); `runFullTrust` is only detected here – the reviewers decide it in certification (step 7). **Do
+   not submit.** Then **Delete submission**: it removes the draft "and all its information", the candidate with it. If
+   an error needs a corrected `identity.json`, repeat steps 3–5 with `-ValidationCandidate 2` – the next number, because
+   Partner Center may keep the first candidate's full name and refuses it with other content. Never upload a 1.0.0
+   package before its release.
+6. **Prepare the first submission's draft – after step 5.** **Start submission** again and fill in what does not depend
+   on the package; the draft keeps it until step 7 (fill it only after step 5's draft is deleted, or it is lost with
+   it): *Pricing and availability* – free, markets: all (the default), *Audience* and *Discoverability* per **Q18**
+   (recommended: *Public audience*, *Make this product available but not discoverable in the Store*, *Direct link
+   only*) –, *Properties* – the category per **Q19**, the product declarations and the URLs of D23 –, *Age ratings* –
+   the IARC answers of section 5.
+7. **First submission – the release 1.0.0.** After the release of 1.0.0 with the Store package (M5 and step 3; the
+   window title of D29 and the rename are in it): download `AdMng-1.0.0-win-x64.msix` from the GitHub release and check
+   its line in `SHA256SUMS.txt`. In the draft of step 6: *Packages* – upload it (device family: Desktop only), and no
+   other package may stay on the page (a validation candidate would be the highest version and go to every device) –;
+   *Store listings* – English and Polish, pasted from `packaging/msix/listing/` (M6), the screenshots of D27, the logo
+   from `packaging/msix/listing/`, *What's new* empty –; *Submission options* – under *Restricted capabilities* the
+   `runFullTrust` justification of section 5, the *Notes for certification* with today's date and the recording's link,
+   and the *Publishing hold options* of section 6 –; then **Submit for certification** on the app's overview page.
+   Certification takes up to three business days, longer with the first review of `runFullTrust` and with the
+   testability question (Q9); answer the reviewers' questions in Partner Center. All this before the reservation's
+   three months run out (step 2). If certification fails for lack of a test environment: Q9.
 
 Every release:
 
-8. After the GitHub release: open the app → *Update* (new submission) → *Packages*: upload the new `.msix` (remove the old one
-   if Partner Center keeps it **[verify]**) → *Store listings*: *What's new* (5.1/5.2) → submit. Users get it automatically after
-   certification.
+8. After the GitHub release: the app's page → *Product release* → **Start update** – the new submission copies the
+   previous one –; *Packages*: upload the new `.msix` (the old one stays; removing it is optional – Partner Center flags
+   redundant packages and offers to remove them); *Store listings*: *What's new* (5.1/5.2, at most 1,500 characters);
+   **Submit for certification**. Users get the update from the Store automatically after certification, usually within
+   three business days of the submission.
 
 ## 10. Open questions (with recommendations)
 
-The owner accepted every recommendation below. Q8 is decided after M3's measurement; Q16 means: the build-tools package
-only as a build tool with a pinned version, fetched by the script and only if the runner lacks a tool (M2's first run
-finds out).
+The owner accepted every recommendation of Q1–Q16 (2026-12-02). Q8 is decided after M3's measurement; Q16 means: the
+build-tools package only as a build tool with a pinned version, fetched by the script and only if the runner lacks a
+tool (M2's first run finds out – it did not, M2's As built). *MV (2026-12-08):* Microsoft's pages corrected Q1, Q6, Q7,
+Q10 and Q13 – Q6's facts change the publisher name the owner had accepted, so **Q6 is open again** and must be decided
+before section 9 step 1 –, and raised **Q17–Q20**, which wait for the owner.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | The Store name | **"Sternik AD"**, the program's new name (D25). Reserve it only once the rename is confirmed; if it is taken, "Sternik AD for Active Directory" or "Sternik – AD console" – never a name that starts with "Active Directory" and never "AD Manager". |
+| Q1 | The Store name | **"Sternik AD"**, the program's new name (D25). Reserve it now (section 9 step 2) – the decision of 2026-12-08 confirms the rename. If it is taken, another name chosen with the owner: *MV:* never a Microsoft product name in it, not even "… for Active Directory" (Microsoft's trademark guidelines, D25 – the earlier fallback "Sternik AD for Active Directory" is gone), no descriptive text (10.1.1, so not "Sternik – AD console" either), never a name that starts with "Active Directory" and never "AD Manager". |
 | Q2 | Free or paid | **Free.** The zip and the source are free; a price would add tax and DSA trader duties for little gain. |
-| Q3 | Markets and visibility | **All markets; "direct link only" until the pilot of GOALS 1.0 is done**, then discoverable. Pilot users get the link. |
+| Q3 | Markets and visibility | **All markets; "direct link only" until the pilot of GOALS 1.0 is done**, then discoverable. Pilot users get the link. *MV: the options' names and the audience are Q18.* |
 | Q4 | Where the privacy policy lives | **A new doc pair `docs/en/PRIVACY.md` / `docs/PRYWATNOSC.md`, linked on `main`** (D24); the README's privacy section stays word for word because of SignPath. |
 | Q5 | Keep the zip | **Yes, first and unchanged** (D20): Windows Server, LTSC, blocked Store, no-install use, SignPath. |
-| Q6 | Account type, publisher display name, DSA | **Individual account** (free). Publisher display name: the project's name as in `Company` (`Directory.Build.props:13`, today "AD_MNG"); if the rename changes `Company`, use the new one – decide both together, before step 3 of section 9, because the manifest carries it. DSA status is your own legal call – non-trader is plausible for a free app. |
-| Q7 | Category | **Utilities & tools**; *Developer tools* or *Business* if the list in Partner Center fits better. |
-| Q8 | Where the Store edition keeps its settings | **Decide after M3's measurement (F1).** If the measurement shows a split (O2): the Store edition keeps its own settings folder and takes over the zip edition's settings once at its first start (recommended). If it shows a consistent behaviour (O1): the same design is still recommended for predictability, but keeping Windows' default is acceptable. Shared settings through a special capability only if pilot users on roaming profiles lose settings. |
+| Q6 | Account type, publisher display name, DSA – **open again (MV); decide before section 9 step 1** | **Individual account** (free). *MV – the facts:* the account type, the publisher display name and the country are fixed at registration; an Individual account publishes under the owner's own name as the ID check gives it, so the public `PublisherDisplayName` of every package is that name – the project's name (`Company`, "AD_MNG") as publisher, which the owner had accepted, needs a Company account; a Company account needs a registered business (a DUNS number or business documents) and, as a DSA trader, shows its phone, address and e-mail on the product's page; the account type is the trader test, with no separate question; policy 10.14 asks for a Company account when the publisher's or app's name reads as a business's. Recommendation: **Individual, accepting the owner's own name as the Store's publisher**; Company only if a registered business exists and its contact details may be public. The CI test identity keeps `Company` of `Directory.Build.props`. |
+| Q7 | Category | **Utilities & tools**; *Developer tools* or *Business* if the list in Partner Center fits better. *MV: superseded by Q19 (the category's name is "Utilities + tools", and none of its subcategories fits).* |
+| Q8 | Where the Store edition keeps its settings | **Decide after M3's measurement (F1).** If the measurement shows a split (O2): the Store edition keeps its own settings folder and takes over the zip edition's settings once at its first start (recommended). If it shows a consistent behaviour (O1): the same design is still recommended for predictability, but keeping Windows' default is acceptable. Shared settings through a special capability only if pilot users on roaming profiles lose settings. *MV:* a third outcome, O3 (everything in the real folders – Microsoft's pages disagree, D14), needs nothing built and shares `%APPDATA%\AdMng` with the zip edition; O2's `LocalState` survives FSLogix's clean-up at sign-out, which deletes `LocalCache` (where O1's private copies would lie), and is the folder Windows may back up to OneDrive unless D23's declaration is off. |
 | Q9 | Reviewers cannot test without a domain (policy 10.3) | **Decide before the first submission.** Recommended: submit with the certification notes and a recording, **accepting that one rejection round may follow**; if it does, build the demo connection (M8, own design note, a time limit you set) and resubmit. Not recommended: building the demo first (a large product change for a risk that may not materialize) or giving reviewers a real domain (unsafe). |
-| Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. *Settled in M2: Microsoft's package requirements refuse a first part 0, so the first submission waits for 1.0.0 (M2's As built).* |
+| Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. *Settled in M2: Microsoft's package requirements refuse a first part 0, so the first submission waits for 1.0.0 (M2's As built). The owner's decision of 2026-12-08: the next release is 1.0.0 and it is the first submission; the early validation uses D30's candidate 1.0.65535, never 1.0.0.* |
 | Q11 | Single file vs folder publish inside the package | **Single file now** (D2). After three Store updates, compare the download sizes Partner Center/Delivery Optimization report; a folder layout needs its own engine review (ADR-0010). |
 | Q12 | ARM64 | **x64 only**; Windows 11 on ARM runs it emulated. An arm64 publish + `.msixbundle` later if users ask. |
-| Q13 | Automating Store submissions | **Not now** (section 6): an Entra app and a publishing secret for a few minutes saved per release. |
+| Q13 | Automating Store submissions | **Not now** (section 6): an Entra app and a publishing secret for a few minutes saved per release. *MV: and it cannot start before the first publication is live – the Store's action publishes updates of free products only, and needs an Entra tenant associated with the account, the application with the Manager role and four secrets (section 6).* |
 | Q14 | Crash data in Partner Center | **Never download crash dumps (CABs) from Partner Center**, and say so in the privacy policy: a dump can hold directory data from memory (rule 1). Ship no symbols (D7). |
 | Q15 | The PowerShell window's starting folder | **Documents, in both editions** (D28): a relative export path then lands in Documents; today it lands beside the program or wherever a console started it, and in the Store edition it would fail. |
 | Q16 | If the runner lacks the packaging tools: use Microsoft's build-tools package (not open source, not shipped)? | **Yes, as a build tool only** – downloaded by the script with a fixed version and checksum, nothing of it in any file we publish (D1). Only asked if M2's first run finds a tool missing. |
+| Q17 | *MV:* Should the package ask Windows to defer an update while the program runs (`uap17:UpdateWhileInUse` = `defer`, D18)? | **Yes, built in M5.** By default the system may close a running Sternik AD to update it, which can cut the operator's work in the middle – a batch of the change pipeline between two objects, a message not yet sent; `defer` moves the update to the program's next start or the next restart on Windows 11 24H2 (build 26100) and later, and required OS updates still close it. Older Windows ignores the element when its namespace is ignorable **[verify: makeappx and Windows on the runner take it; Windows 10 only in the pilot]**. Cost: one element, the `Properties` pin of `check_msix.py`, an install-test run. Not taking it: the guide says that a Store update may close the window. |
+| Q18 | *MV:* Which audience does the first submission get – *Public audience* (with *not discoverable*, *Direct link only*) or *Private audience*? | **Public audience, not discoverable, direct link only**, discoverable after the pilot (Q3). Microsoft advises *Private audience* for pre-release testing, but it reaches only people of a known user group signed in with **personal** Microsoft accounts – the pilot's administrators work on computers with work accounts, which cannot see a private-audience app – and the program is public anyway (the zip and the source). Consequence: a product submitted with Public audience can never go back to Private. Not taking it: Private for the first submission with the owner's personal account as the only tester, Public in a later submission (which may go through certification again). |
+| Q19 | *MV:* Category, subcategory and secondary category (replaces Q7) | **Primary "Utilities + tools" without a subcategory, secondary "Developer tools".** "Utilities + tools" is the category the owner accepted (Q7) and describes "apps which assist user in solving problems or completing specific tasks"; its only subcategories, "Backup + manage" and "File managers", do not fit, and a subcategory is optional. "Developer tools", whose subcategories include Servers, Networking and Utilities, is where server and network tools are browsed. Alternatives: primary "Developer tools" with the subcategory "Servers" (more specific, but the category is described as tools for developers), or "Business" (its subcategories are about running a business). Any later submission can change it. |
+| Q20 | *MV:* Keywords – keep the names of Microsoft's products (`Active Directory`, `Group Policy`, `AD Recycle Bin`)? | **No – keep them in the description, not in the keywords** (5.1, 5.2: `LDAP`, `domain controller`, `user management`, `domain administration`, `bulk edit`, `account lockout`, `directory console`, and the Polish ones). Policy 10.1.3 says keywords must not use other products' titles unless the publisher publishes them, and Microsoft's keyword guidance says to avoid brand names that are not one's own; the description may say truthfully that the program is for Active Directory. A finding there costs a certification round, which Q9's testability question may already cost. Not taking it: keep the three and accept that certification may ask to remove them. |
 
 ## 11. Interactions and what this note does not do
 
@@ -1328,6 +1671,118 @@ checked again in the code or by web search before it was applied.
 | Found while applying: without a domain the app shows only the connection window; the draft's certification notes promised settings and *About* without one | **fixed** | section 2, certification notes |
 | Found while applying: the window title is the snap-in's name | **added** | D29 |
 
+### Review against Microsoft's pages (MV, 2026-12-08)
+
+learn.microsoft.com was reachable on 2026-12-08. Four readers – tools and manifest, run time, Store policy and listing,
+Partner Center – checked every **[verify]** item of the note, and the [search] items beside them, on Microsoft's full
+pages: **91 items – 1 wrong, 38 partly right, 37 confirmed, 15 that no Microsoft page answers.** Some questions were
+checked twice (the Store on Windows Server, the network capabilities, the deleted draft, what an early upload reports,
+the version rules, the badge). MV applied the result: each of the 39 corrections below stands where its statement is,
+with an inline *MV* note; what the confirmed items settled is marked there too; the items no page answers keep
+**[verify]** with what settles them; the other findings were weighed, and those that change a decision are listed with
+what they changed. The owner decisions the findings raise are Q17–Q20; Q6 is open again.
+
+| # | Correction | Verdict | Where |
+|---|---|---|---|
+| 1 | The runner's readme lists only the Windows SDK; M2's run proves the tools and the kit | partly | D1, section 2 |
+| 2 | The full rule of the `Identity` name (prefixes, trailing period, `.xn--`) | partly | D3; built in `check_msix.py` and the module (MV's As built, section 7) |
+| 3 | "No Store" is stated for Server 2019 only; 2022/2025 assumed | partly | D4, D20 |
+| 4 | The 400 % pictures of the app list icon and the medium tile | partly | D6; built (54 pictures) |
+| 5 | Argument delivery and the working directory of `ActivateApplication` are runner observations | partly | D8 step 5 |
+| 6 | What survives `Remove-AppxPackage`; it removes per user | partly | D8 step 7, D14 (P3) |
+| 7 | Sideloading by default is documented for Windows 10 2004+/11 only; the runner has Developer Mode | partly | D8 runner risks |
+| 8 | The upload shows identity and name errors; `runFullTrust` is decided in certification | partly | D30, D21, section 9 step 5 |
+| 9 | The pages disagree on full-trust AppData redirection; a fifth root; a third outcome for Q8 | partly | D14 (O3), Q8 |
+| 10 | No sub-path for redirected AppData writes; P3 lists the whole package folder | partly | D14, probe table, M3 |
+| 11 | Plain writes into `LocalState` stay unproven until P3 | partly | D14 (O2) |
+| 12 | FSLogix's list of what it deletes at sign-out | partly | D14, Q8 |
+| 13 | Flexible virtualization: Windows 11 only in practice; how it is approved; "not intended" | partly | D14 (not taken) |
+| 14 | An update may close a running app; `uap17:UpdateWhileInUse` `defer` | partly | D18, M5, **Q17** |
+| 15 | LTSC: in-box apps left out, Store support "might be limited" | partly | D4, D20 |
+| 16 | Intune's "Microsoft Store app (new)", the Intune Management Extension; winget's `msstore` no longer claimed | partly | D20 |
+| 17 | System32 as Start's working directory stays an assumption | partly | D28, M3 (P8) |
+| 18 | No Microsoft product name in the app name at all; the Q1 fallback is gone | **wrong** | D25, Q1, section 9 step 2 |
+| 19 | The self-update rule is 10.2.5, for games and Xbox only in 7.20 | partly | D21, D18 |
+| 20 | "All markets" by default; "embargoed" is not Microsoft's word | partly | D22 |
+| 21 | The visibility options' names; Private audience advised for pre-release; Public is final | partly | D22, section 9 step 6, **Q18** |
+| 22 | "Utilities + tools" has no fitting subcategory; "Developer tools" and "Business" | partly | D23, **Q19** (Q7 superseded) |
+| 23 | The MSIX declarations' wording; the drivers/NT services declaration is MSI/EXE only; purchases, pen and ink, generative AI | partly | D23 |
+| 24 | One listing is required; 10.7 makes both right | partly | D26 |
+| 25 | "Keywords": 7 × ≤ 40 characters, ≤ 21 words | partly | 5.1, 5.2 |
+| 26 | Keywords may not use other products' titles; "Active Directory" and "Group Policy" are a risk | partly | 5.1, 5.2, **Q20** |
+| 27 | Certification: up to three business days from the owner's submission | partly | section 6 (the `NEXT.template.md` line), section 9 step 8 |
+| 28 | The publishing hold options' names; no Schedule dates while not discoverable | partly | section 6, D22 |
+| 29 | Rollback for new acquisitions; existing installs need a higher version | partly | section 6 |
+| 30 | The prerequisites of the Store's GitHub Action; updates of free products only | partly | section 6, Q13 |
+| 31 | The publisher display name is fixed at registration; an Individual account publishes under the owner's name | partly | section 9 step 1, **Q6** |
+| 32 | The account type is the DSA trader test; a trader's contact details are public | partly | section 9 step 1, Q6 |
+| 33 | A lapsed name is presumably free; only a deleted one is documented as free at once | partly | section 9 step 2 |
+| 34 | The button is *Start submission*; deleting the draft loses its answers, so step 6 follows step 5 | partly | section 9 steps 5 and 6 |
+| 35 | As 8 | partly | section 9 step 5 |
+| 36 | No support request: the justification goes on *Submission options*, or approval in advance through the account team | partly | D21, section 9 steps 5 and 7 |
+| 37 | The button is *Submit for certification*, on the app's overview page | partly | section 9 step 7 |
+| 38 | The button is *Start update*; the submission copies the previous one | partly | section 9 step 8 |
+| 39 | The old package is kept; removing it is optional | partly | section 9 step 8 |
+
+None of the 39 was left out. The confirmed items are marked where they stand: D1's "EXE or MSI app" type and the kit's
+command line, D2's 64 KB blocks, D3's version rules, D4's device family attributes, D5's alias syntax, `runFullTrust`
+and the network capabilities, the splash screen, makepri, D7's `.msixupload` and plain `.msix`, D8's certificate and
+`signtool` line, D11's re-signing, `GetCurrentPackageFamilyName`, `LocalState` and `TempState`, D16's registry reads,
+the privacy policy rule (10.5.1, one URL per product), the snap-in title (D29), the open issues of the support URL, the
+crash data of the health report, the product features' limits, the empty licence terms, and section 9's account,
+reservation, three-month lapse, *Product identity* fields, version rules, free and direct-link options and automatic
+updates.
+
+**Still unverified** – no Microsoft page answers; each stays **[verify]** where it stands, with what settles it:
+
+| Item | Where | What settles it |
+|---|---|---|
+| A direct start of the installed `AdMng.exe` has package identity | D5 | M2's run 47983326517 observed it; nothing relies on it |
+| What a deleted draft leaves behind (a version, a full name) | D30 | Nothing needs it any more: the validation candidate uses a version no release has (1.0.65535 and down) |
+| Whether `%TEMP%` writes are redirected (F2) | D15 | P4 in M3 |
+| Whether a program outside the package (Outlook) can read `TempState` | D15 | P4b in M3/M4 |
+| Whether child processes run in the package's context | D16 | P6 (with MV's change) for our own child; the pilot for `mstsc`, `mmc`, `eventvwr` |
+| COM activation of Outlook from the package | D16 | the pilot (runners have no Outlook) |
+| WebView2's browser processes and the package | D16 | the pilot (the message preview) |
+| No Store on Windows Server 2022/2025 | D4, D20 | a test machine or the pilot; `winget install -s msstore` on the runner once the app is live |
+| The IARC questionnaire's wording | section 5 | the owner, in Partner Center |
+| SignPath's terms on the README's privacy section | D24 | SignPath's application (their sites were out of the session's reach) |
+| May the listing point to outside distribution | 5.1 | no rule either way; the description stays without it |
+| Microsoft's badge guidelines | M7 | M7, with the badge tool (its hosts were out of the session's reach) |
+| Does a package in a draft count as using the reserved name | section 9 step 2 | not defined; plan as if it does not |
+
+**The other findings, weighed:**
+
+| Finding | What it changed |
+|---|---|
+| *Blocked executables* is an optional, informational test | Settles M2's open point (D1, M2's As built): no certification risk |
+| Microsoft prefers `uap10:RuntimeBehavior`/`TrustLevel` from 10.0.19041 on | Recorded at D5; the template keeps `EntryPoint="Windows.FullTrustApplication"` (valid, measured, pinned) |
+| "The first part cannot be 0" is in the source of the `Identity` page, not on the live page | M2's As built says so; the Store's rule is on *App package requirements* |
+| Windows Server 2019 cannot take the package (build 17763, no app execution alias) | D4; M7's text for the README's "Windows Server 2019+" |
+| The runner image's `vs2026` label is deprecated from December 2026; D: becomes ReFS | Section 2; nothing to do now (packages install to C:) |
+| Users can turn an alias off; the last app registered wins | D5; M7's operator text |
+| The kit's *App resources* test refuses pictures of 204,800 bytes or more | Built: `check_msix.py assets` checks it (D6) |
+| `GetStagedPackageOrigin` tells Store from sideloaded installs without WinRT | D12's reason corrected; M3 may report the origin |
+| `LocalState` is backed up to the cloud, `LocalCache` is not but FSLogix wipes it | D14, D23, Q8 |
+| `TempState` may be deleted while the app is not running | D15: fine for files handed to Outlook during a run |
+| P6 as designed did not prove D16 | D16 and the probe table: the child reports its package family name and reads a file of the parent's private view |
+| Intune installs Store apps even where the Store is turned off for users; Server 2025 ships WinGet with `msstore` | D20 |
+| "Behind the scenes of packaged desktop apps" is now "Understanding how packaged desktop apps run on Windows" | Section 13 |
+| No address in the description; 10.2.4's dependency first; the Polish short description over 270 characters; *What's new* empty at first; the licence terms as a bare URL; a trademark sentence | 5.1, 5.2, M6 |
+| 10.5.1 wants the users' controls and access; Win32 products always need a policy; 10.5.3 | D21, D24, M6 |
+| The policies are 7.20; the MSIX source of "may fail certification" is *Manage submission options*; certification notes take 2,000 characters on the MSI page | D21, the certification notes |
+| Screenshots: up to 10 per language, PNG ≤ 50 MB, ≥ 1366 × 768, captions ≤ 200 characters, no Microsoft logos | D27 |
+| Policy 10.14: a Company account when a name reads as a business's | Section 9 step 1, Q6 |
+| The ID review takes 2–5 business days and blocks submissions; the first `runFullTrust` review adds time; the naming FAQ says "Do not use trademarked names"; automation needs the first publication | Section 9 steps 1 and 7, D25, Q13 |
+
+**The partial work of the first MV session** (stopped before it committed) was read and taken where it was right: the
+two 400 % pictures (re-rendered by `build-msix-assets.sh` to the same bytes), the name rule, the validation candidate
+(`Resolve-PackageBuild`, `-ValidationCandidate`, the ten reserved versions), the 204,800-byte check, the alias check and
+`-OutputEncoding`, with their tests (the case for an unknown element of `Package` and the restored space among them),
+and the lines of `CLAUDE.md`, `releasing.md` and the icons' README. MV then saw every new case fail first against the
+code of `ff1615dc` (and the `PhoneIdentity` case fail with the branch it holds deleted), re-wrapped the docs and wrote
+this note's part.
+
 ## 13. Sources
 
 - Repository files: as referenced in each decision; CI logs of the Windows job of 2026-12-01 (runner image, build, publish
@@ -1338,9 +1793,49 @@ checked again in the code or by web search before it was applied.
   package with the MakeAppx.exe tool", "Create PRI files with MakePri.exe", "Create a certificate for package signing", "Sign
   an app package using SignTool", "App icons and logos", "Package version numbering", "Create app Store listings", "App
   screenshots, images and trailers", "Age ratings", "Windows App Certification Kit", `IApplicationActivationManager`,
-  Microsoft trademark guidelines, the Microsoft Store badge guidelines.
+  Microsoft trademark guidelines, the Microsoft Store badge guidelines. *MV read them – and the pages below – in full.*
+- Read in full in MV (2026-12-08; the review's record is in section 12), among them: [Identity (package schema for
+  Windows 8)](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/appxmanifestschema/element-identity), [Construct
+  your Windows app's icon](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction),
+  [Windows App Certification Kit
+  tests](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-app-certification-kit-tests), [Windows
+  Desktop Bridge app
+  tests](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-desktop-bridge-app-tests), [App package
+  requirements for MSIX
+  app](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements), [Fix
+  submission failures](https://learn.microsoft.com/en-us/windows/apps/publish/fix-submission-failures), [MSIX support on
+  Windows Server 2019](https://learn.microsoft.com/en-us/windows/msix/msix-server-2019),
+  [uap17:UpdateWhileInUse](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-uap17-updatewhileinuse),
+  [App capability
+  declarations](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations), [MSIX
+  containerization overview](https://learn.microsoft.com/en-us/windows/msix/msix-containerization-overview),
+  [Troubleshooting AppX/MSIX with FSLogix](https://learn.microsoft.com/en-us/fslogix/troubleshooting-appx-issues),
+  [Microsoft Store Policies 7.20](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies), [Visibility
+  options](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/visibility-options), [Categories
+  and
+  subcategories](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/categories-and-subcategories),
+  [Product declarations for MSIX
+  apps](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/product-declarations), [Additional
+  information
+  (keywords)](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/add-additional-information),
+  [Manage submission
+  options](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/manage-submission-options),
+  [Configure the release
+  schedule](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/configure-release-schedule),
+  [Publish updates with GitHub
+  Actions](https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/github-actions), [Partner Center
+  account setup](https://learn.microsoft.com/en-us/partner-center/account-settings/partner-center-account-setup),
+  [Business verification
+  requirements](https://learn.microsoft.com/en-us/windows/apps/publish/store-business-verification-reqs), [Manage app
+  name
+  reservations](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/msix/manage-app-name-reservations),
+  the runner image's readme (`actions/runner-images`, `images/windows/Windows2025-VS2026-Readme.md`), and the user
+  report [Partner Center does not allow uploading
+  …](https://learn.microsoft.com/en-us/answers/questions/5646390/microsoft-store-partner-center-does-not-allow-uplo)
+  (Microsoft Q&A, 2025-12-04).
 - Cross-checked by web search (summaries, not full pages):
-  [Behind the scenes of packaged desktop apps](https://learn.microsoft.com/tr-tr/windows/msix/desktop/desktop-to-uwp-behind-the-scenes),
+  [Behind the scenes of packaged desktop apps](https://learn.microsoft.com/tr-tr/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)
+  (*MV: now titled "Understanding how packaged desktop apps run on Windows", the same address*),
   [Flexible virtualization](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization),
   [virtualization:FileSystemWriteVirtualization](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-virtualization-filesystemwritevirtualization),
   [desktop6:FileSystemWriteVirtualization](https://learn.microsoft.com/ro-ro/uwp/schemas/appxpackage/uapmanifestschema/element-desktop6-filesystemwritevirtualization),
