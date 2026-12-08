@@ -72,7 +72,7 @@ public sealed class PowerShellWindowUiTests
     public Task TheSession_StartsInTheUsersDocumentsFolder() => WpfTestHost.RunAsync(async () =>
     {
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        Assert.SkipUnless(Directory.Exists(documents), "This profile has no Documents folder.");
+        Assert.SkipUnless(System.IO.Directory.Exists(documents), "This profile has no Documents folder.");
         var (context, _, _, window) = await PowerShellUiSupport.OpenAsync();
         await using var _c = context;
 
