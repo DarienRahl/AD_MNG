@@ -239,7 +239,7 @@ ran.
 | MS6 | *Correspondence*: a message with inline images and attachments through classic Outlook, also with Click-to-Run Microsoft 365 Apps | Outlook is started or attached, the message has its images and attachments, and the temporary files are deleted after saving (measured in CI: the Store edition's `%TEMP%` is the real one, which other programs see) | the zip edition |
 | MS7 | *Group Policy*: *Update templates…* from Windows' MSI package and from Office's administrative templates | the templates are unpacked and loaded | the zip edition |
 | MS8 | The message preview (WebView2), and an image pasted from Word or Outlook into a message | the preview shows the message; the pasted image appears | the zip edition |
-| MS9 | The PowerShell window: `Export-AdmList list.csv` and open the file in Excel; then `Export-AdmList` into a new folder under `%APPDATA%` | the first file is in *Documents* and opens; the second is not seen by Excel or File Explorer (the package's own storage) – the guide says to export to *Documents* or a share | – |
+| MS9 | The PowerShell window: `Export-AdmList list.csv` and open the file in Excel; then `Export-AdmList` into a new folder under `%APPDATA%` | the first file is in *Documents* and opens; the second is not seen by Excel or File Explorer (the package's own storage) – in this edition, export to *Documents* or a share | – |
 | MS10 | Windows Server 2022 or 2025, and Windows 10/11 LTSC: the Store, or `winget install <Store ID> -s msstore` | note whether the Store edition installs; where it does not, use the zip edition | – |
 
 What CI measured, and the decision about a settings folder of the Store edition's own, are in the design note

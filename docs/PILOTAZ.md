@@ -237,7 +237,7 @@ którym działała już wersja zip, i jednego, na którym nigdy nie działała.
 | MS6 | *Korespondencja*: wiadomość z obrazami w treści i załącznikami przez klasycznego Outlooka, także z Microsoft 365 Apps w wersji Click-to-Run | Outlook zostaje uruchomiony albo podłączony, wiadomość ma obrazy i załączniki, a pliki tymczasowe znikają po zapisaniu (zmierzone w CI: `%TEMP%` wersji ze sklepu to prawdziwy folder, który widzą inne programy) | wersja zip |
 | MS7 | *Zasady grupy*: *Zaktualizuj szablony…* z pakietu MSI Windows i z szablonów administracyjnych Office | szablony zostają rozpakowane i wczytane | wersja zip |
 | MS8 | Podgląd wiadomości (WebView2) oraz obraz wklejony do wiadomości z Worda albo Outlooka | podgląd pokazuje wiadomość; wklejony obraz się pojawia | wersja zip |
-| MS9 | Okno PowerShell: `Export-AdmList lista.csv` i otwórz plik w Excelu; potem `Export-AdmList` do nowego folderu w `%APPDATA%` | pierwszy plik jest w *Dokumentach* i się otwiera; drugiego nie widzą Excel ani Eksplorator plików (prywatny magazyn pakietu) – instrukcja mówi, by eksportować do *Dokumentów* albo na udział sieciowy | – |
+| MS9 | Okno PowerShell: `Export-AdmList lista.csv` i otwórz plik w Excelu; potem `Export-AdmList` do nowego folderu w `%APPDATA%` | pierwszy plik jest w *Dokumentach* i się otwiera; drugiego nie widzą Excel ani Eksplorator plików (prywatny magazyn pakietu) – w tej wersji eksportuj do *Dokumentów* albo na udział sieciowy | – |
 | MS10 | Windows Server 2022 albo 2025 oraz Windows 10/11 LTSC: sklep albo `winget install <Store ID> -s msstore` | zanotuj, czy wersja ze sklepu się instaluje; tam, gdzie nie, używaj wersji zip | – |
 
 Co zmierzyło CI i decyzja o własnym folderze ustawień wersji ze sklepu są w notatce projektowej

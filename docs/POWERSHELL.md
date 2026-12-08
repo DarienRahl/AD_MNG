@@ -251,9 +251,7 @@ odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`
 uruchomiono program, więc `Export-AdmList lista.csv` zapisuje `Dokumenty\lista.csv`, a `Start-Transcript -Path log.txt` –
 `Dokumenty\log.txt`. `Set-Location` (`cd`) zmienia folder na czas sesji; nowe okno i sesja po wyłączeniu trybu zaufanego
 (rozdział 7) zaczynają znowu w *Dokumentach*. `Get-Location` pokazuje, gdzie jesteś. Gdy profil nie ma folderu *Dokumenty*, okno
-zaczyna w folderze, z którego uruchomiono program. W wersji ze sklepu Microsoft Store eksportuj do *Dokumentów* albo na
-udział sieciowy, nie do `AppData`: Windows może zachować zapisany tam plik w prywatnym magazynie pakietu, którego nie
-widzą Excel ani Eksplorator plików.
+zaczyna w folderze, z którego uruchomiono program.
 
 ## 6. Historia i to, co zostaje w pamięci
 

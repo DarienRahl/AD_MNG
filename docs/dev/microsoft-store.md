@@ -6,7 +6,9 @@ Partner Center reported "Sternik AD" unavailable as a Store name; section 9 step
 failed attempt – and Q6 are open again); being built unit by unit (the *As built* paragraphs of section 7); built: M1,
 M2 (the package and its install test in CI), MV (the review against Microsoft's pages, section 12) and M3 (the program
 knows its edition, the PowerShell window starts in Documents, and the install test measures F1 and F2: outcome O1, so
-Q8 is the owner's with the facts and a recommendation; `%TEMP%` is not redirected, so M4 is not needed). Written
+Q8 is the owner's with the facts and a recommendation; `%TEMP%` is not redirected, so M4 is not needed). **Since the
+owner's decision of 2026-12-08 in the evening, 1.0.0 is released first, without the Store package**; the Store edition
+comes later in a release of its own, with the review of M3's Store-only parts, Q8, M5, M6 and the identity (below). Written
 2026-12-02 against 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** and
 **MV** (the letter M is not used by any phase or track), open questions **Q1–Q22**; section 9 is the owner's Partner
 Center checklist, section 10 the open questions with a recommended answer each, section 12 says how the review of the
@@ -22,6 +24,16 @@ Store submission**: it carries the rename, everything built since 0.17.0 and the
 wait for code signing: the Store signs the package it distributes (D11), and the zip stays unsigned until SignPath is
 ready. No text a user sees names the previous names any more in 1.0.0 (the rename note's unit V1 removes its transition
 texts). The units run MV, M3, M4, M5, M6, V1; the owner's steps 1–6 of section 9 can run beside them from now on.
+
+**The owner's decision of 2026-12-08 in the evening** overrides the packaging of the morning's: **1.0.0 is released now,
+without the Store package**, and the Store edition comes later in a release of its own. What stays: the version is 1.0.0
+(there is no 0.18.0), 1.0.0 does not wait for code signing (the zip stays unsigned), and no text a user sees names the
+previous names. What moves after 1.0.0: the review of M3's Store-only parts (the install test, the AppData matrix, the
+wording of F1 and F2), the owner's Q8, M5 (release integration), M6 (the privacy policy and the listing) and the identity
+the owner copies into `identity.json`, which stays `null` until then. The CI job `msix` keeps building and install-testing
+the package with the CI test identity on every push, and it must stay green: a green CI run is a release gate of 1.0.0
+too. What 1.0.0 carries of M3 is what the zip edition runs – the edition line (*Edition: zip archive*), the problem
+report's line and the PowerShell window in Documents (M3's review, section 7).
 
 How sure each statement is:
 
@@ -496,6 +508,17 @@ candidate**:
   `kernel32.dll` exports it too or names `kernelbase.dll`.* *Built in M3: the origin is in the problem report's line,
   imported from `kernelbase.dll` (the runner gave* DeveloperSigned*), and the imports stay `DllImport` like every native
   call of the App (M3's As built).*
+- *Review of M3 (M3R, 2026-12-08): identity alone does not make the Store edition.* A zip `AdMng.exe` that a program of
+  another MSIX package starts can inherit that package's identity – P6's child inherited the Store package's –, and the
+  first `AppDistribution` would then have named the zip edition *Microsoft Store (MSIX)*. The program is now the Store
+  edition only when it runs from the folder of the package whose identity it has (`GetCurrentPackagePath`, the comparison
+  of P2, a subfolder counted); otherwise it is the zip edition, and the problem report names the inherited identity
+  (*Edition: zip archive (package identity inherited from …)*, `ProblemReport.DistributionArchiveInherited`,
+  `IAppDistribution.InheritedPackageFamilyName`), because Windows may then keep its new files under AppData in that
+  package's private folder. Reading the edition never stops the start (the main window takes it in its constructor): any
+  error gives the zip edition, and without package identity it is one call. The smoke test holds the edition to the
+  process (`SmokeTest.CheckEdition`): the zip edition without identity in every smoke run, the package's with
+  `--expect-packaged` in the install test's two packaged runs.
 
 **D13. The install folder is read-only – nothing needs to change.** The search for writes next to the program found none:
 `AppContext.BaseDirectory` is used only to *read* `$PSHOME`'s `powershell.config.json` and the help file
@@ -642,11 +665,13 @@ conflicting]**. So:
   a file there from an unpackaged process*). *MV: no Microsoft page settles F2 either – none excludes the temp folder
   from the redirected `AppData\Local`, and the containerization overview implies pass-through; P4 stays the test.*
 - The PowerShell guide (chapter 5, *Exporting*) gets a sentence for the Store edition: export to Documents or a share, not
-  into `AppData` (true either way).
+  into `AppData` (true either way). *Since the owner's decision of 2026-12-08 in the evening the sentence waits for the
+  release that carries the package: 1.0.0's guide is read by zip users, for whom no Store edition exists (M3R took it out
+  of the guide pair again; pilot scenario MS9 keeps the advice for a test-signed package).*
 - *Measured in M3 (F2):* `%TEMP%`, a folder that exists in the real `AppData\Local`, is **not** redirected: a file written
   there and a file in a new folder there are seen from outside the package under their paths (P4), as F1's rule predicts.
   So Outlook and the Windows Installer see the files we hand them: **M4 is not needed** (M4's As built), and only the
-  guide's sentence is written.
+  guide's sentence is written (with the Store release, above).
 
 **D16. Everything else is unchanged in kind, and is proved where CI can prove it.**
 - **Child processes** (`mstsc`, `mmc compmgmt.msc`, `eventvwr`, `msiexec /a`, the Office extractor, the WebView2 browser
@@ -1694,6 +1719,41 @@ before): the 20 of the matrix functions failed first ("not recognized"), the cas
 first (120 of 123: d "both", e "private" and the table), and the case of a file named `AdMng-smoke-…` itself failed first
 with the runner's error.
 
+*Review (M3R, 2026-12-08):* the parts of M3 that 1.0.0 ships – what every zip user runs – were reviewed against D12, D15,
+D28 and `CLAUDE.md`, and three were wrong:
+- **The edition came from the identity alone** – a zip `AdMng.exe` that a program of another MSIX package started would
+  have been named *Microsoft Store (MSIX)* in the About box. Now the program's folder decides (D12's M3R bullet), and the
+  problem report names an inherited identity (`ProblemReport.DistributionArchiveInherited`, en + pl).
+- **`AppDistribution` caught only `Win32Exception`**: any other exception of a P/Invoke (a missing export, a length Windows
+  never gives) would have stopped the main window, which takes the edition in its constructor. Every exception now gives
+  the zip edition; without package identity the edition costs one call instead of two.
+- **`NEXT.md`'s edition line** said the About box tells the zip archive from "a package from the Microsoft Store", and its
+  PowerShell line linked to the guide's chapter 5, whose last sentence advised "the Microsoft Store edition": both told a
+  1.0.0 user of an edition that does not exist (and `ROADMAP.md` names none). The line now says *Edition: zip archive*
+  plainly and explains the report's inherited identity; the guide's sentence waits for the Store release (D15), and pilot
+  scenario MS9 keeps the advice itself instead of pointing to the guide.
+
+What holds: `IAppDistribution` is an application-wide singleton (`HostTests`, the `SharedApp` list) shown only by the
+About box and the problem report, whose line carries no directory value; the strings are in both languages. D28's
+`InitialLocation` takes Documents with `DoNotVerify`, so a Documents folder redirected to a share is not touched when the
+path is read; the engine sets it literally (brackets); a folder that is gone, a drive or provider that does not exist, a
+file or a path with a NUL character fail with `SessionStateException` types that `SetInitialLocation` catches (measured on
+the Linux engine; the runspace then keeps the process's current directory, as the guide says); the runspace opens on a
+pool thread, so a slow share delays only the PowerShell window; OneDrive's known-folder move gives a plain local path.
+`--smoke-appdata` acts only with `--smoke-test`, and `--smoke-child` writes only a file named `AdMng-smoke-…` (a family
+name and whether two files exist – no directory value) and ends before any host is built; a normal start never reads
+either. Tests (test-first): `AppDistributionTests` (15 cases on Windows: no identity – one call –, the package's folder in
+three spellings, an inherited identity from three folders, a subfolder of the package, five kinds of error at each of the
+four calls, this unpackaged test process, `CheckEdition`), which did not compile before `IPackageIdentityReader`;
+`ProblemReportTests` – the inherited identity in English and Polish and in `Collect`, which did not compile before
+`ProblemReportDistribution` took it (CS1729) –; `AboutTextTests` (an inherited identity is the zip edition; it held from
+the start); `HostTests` (the property of the registered instance).
+
+*2026-12-08, evening:* the owner decided to release 1.0.0 first, without the Store package. The review of M3's
+Store-only parts – the install test, the AppData matrix and the wording of F1 and F2 – and Q8 come with the Store units
+after the release (M5, M6 and the owner's identity); until then the CI job `msix` keeps building and install-testing the
+package with the CI test identity on every push, and it stays a release gate.
+
 **M4 – Shared temp root (S–M; only if P4 shows `%TEMP%` redirected).** `ISharedTempRoot` (or a static on `AppDistribution`),
 used by `OutlookTempFiles` and `WindowsPolicyPackageExtractor`; probe P4b. Tests: `AdMng.Outlook.Tests` already construct
 `OutlookTempFiles` with a root – add one for the packaged root's stale clean-up; App test of the root selection with a fake
@@ -1703,7 +1763,8 @@ rule 1's Outlook sentence (*"temp files – in the Store edition in the package'
 `%TEMP%` visible, M4 is closed with one *as built* sentence and only the PowerShell guide sentence is written.
 
 *As built (M3): M4 is not needed* – P4 sees a file in `%TEMP%` and one in a new folder there from outside the package
-(F2, D15); the PowerShell guide pair's chapter 5 has the sentence (export to Documents or a share, not into `AppData`).
+(F2, D15); the PowerShell guide pair's chapter 5 sentence (export to Documents or a share, not into `AppData`) was written
+in M3 and taken out again in M3R: it comes with the release that carries the package (D15).
 
 **M5 – Release integration (M).** `release.yml`: the `plan` output and the `msix` job, the `release` job's `needs`, condition
 and download (D9, D10); the zip step uses the shared selection function; `notes.py downloads()` row and checksum sentence with
@@ -1751,7 +1812,9 @@ rejection. M1–M3 do not need the owner's Partner Center values; M5's release a
 rename's listing names. *Since the owner's decision of 2026-12-08:* M1 → M2 → MV → M3 → (M4) → M5 → M6 → V1 (the
 rename note's last unit) → **release 1.0.0** with the Store package → the owner's first submission (section 9 step 7) →
 M7. The owner's steps 1–6 run beside the units from now on; 1.0.0 cannot attach the Store package before step 3 has put
-the identity into `identity.json`.
+the identity into `identity.json`. *Since the owner's decision of 2026-12-08 in the evening:* M1 → M2 → MV → M3 (with
+its review M3R) → V1 → **release 1.0.0 without the Store package** → the review of M3's Store-only parts and Q8 → M5 →
+M6 → the identity in `identity.json` → a later release with the Store package → the owner's first submission → M7.
 
 ## 8. Release-note lines (NEXT.md)
 
@@ -1770,6 +1833,9 @@ the identity into `identity.json`.
 - *As built (M3):* the first two lines are in `NEXT.md`, the first worded for 1.0.0, which carries the package (*"Edycja w
   oknie O programie"* – the About box names the edition, the problem report also the family name and the origin – without
   "w przygotowaniu"), the second with a link to the guide's chapter 5; the line after Q8 waits for the owner's answer.
+  *M3R (2026-12-08, evening):* 1.0.0 carries no package, so the first line names the zip edition only (*Edycja: archiwum
+  zip*) and the report's inherited identity, with no word of a Store edition; the M3 line above, with "w przygotowaniu"
+  dropped, and the M5 line belong to the release that carries the package.
 - M7 (*Nowe: Sternik AD w Microsoft Store*): where to find it, what differs from the zip edition (D14, D20), link to the listing.
 
 ## 9. Owner checklist (Partner Center)

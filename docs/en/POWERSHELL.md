@@ -250,9 +250,7 @@ that says so, and redirection to a file (`>`, `>>`, `2>`) is refused before the 
 from, so `Export-AdmList list.csv` writes `Documents\list.csv` and `Start-Transcript -Path log.txt` writes `Documents\log.txt`.
 `Set-Location` (`cd`) changes the folder for the session; a new window, and the session after the trusted mode is turned off
 (chapter 7), start in *Documents* again. `Get-Location` shows where you are. When the profile has no *Documents* folder, the
-window starts in the folder the program was started in. In the Microsoft Store edition, export to *Documents* or a share,
-not into `AppData`: Windows may keep a file written there in the package's own storage, which Excel and File Explorer do
-not see.
+window starts in the folder the program was started in.
 
 ## 6. History and what stays in memory
 
