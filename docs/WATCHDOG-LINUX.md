@@ -2,9 +2,9 @@
 
 # Sternik Watchdog na Linuksie – wdrożenie krok po kroku (Debian + systemd)
 
-Ta instrukcja prowadzi przez całe wdrożenie usługi Sternik Watchdog (dawniej AdMng Watchdog) na Linuksie: od domeny
-testowej, przez przygotowanie Active Directory i serwera Debian, po pilotaż i wycofanie zmian. Jest pisana dla
-administratora AD, który najpierw uruchamia całość w domenie **testowej**, a dopiero potem w produkcji.
+Ta instrukcja prowadzi przez całe wdrożenie usługi Sternik Watchdog na Linuksie: od domeny testowej, przez
+przygotowanie Active Directory i serwera Debian, po pilotaż i wycofanie zmian. Jest pisana dla administratora AD, który
+najpierw uruchamia całość w domenie **testowej**, a dopiero potem w produkcji.
 
 - Decyzja i jej uzasadnienie: [ADR-0009](adr/0009-watchdog-na-linuksie.md). Specyfikacja wykonawcza (po angielsku,
   wiążąca dla etapu B): [`dev/watchdog-linux-design.md`](dev/watchdog-linux-design.md).
@@ -21,11 +21,11 @@ administratora AD, który najpierw uruchamia całość w domenie **testowej**, a
   pakiety przeszły testy instalacji na Debianie 12 i 13 oraz testy w laboratorium Samba AD (zmiana hasła i keytab, LDAP
   z szyfrowaniem GSSAPI, API z Kerberosem, OpenWEC, odczyt SYSVOL), ale **nie przeszły jeszcze pilotażu na kontrolerach
   Windows Server 2025 i 2022** – to rozdz. 7. Zacznij od domeny testowej.
-- **Nazwy.** Nazwy pakietów, plików i folderów, użytkowników systemowych, jednostek systemd, poleceń, konta usługi,
-  grup ról i obiektów GPO pochodzą z wcześniejszej nazwy usługi i zostają bez zmian – w tej instrukcji i na
-  zainstalowanych serwerach: `admng-watchdog`, `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`,
-  `AdMng-Watchdog-Admins`, GPO `AdMng - WEF`, `AdMng - inspekcja DC` i `AdMng - ograniczenia konta Watchdog`.
-  Zostają też komentarze w plikach konfiguracji z pakietu, więc aktualizacja nie pyta o pliki, które zmieniłeś.
+- **Nazwy.** Pakiety, pliki i foldery, użytkownicy systemowi, jednostki systemd, polecenia, konto usługi, grupy ról
+  i obiekty GPO mają nazwy z identyfikatorem AdMng – w tej instrukcji i na zainstalowanych serwerach: `admng-watchdog`,
+  `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, GPO `AdMng - WEF`,
+  `AdMng - inspekcja DC` i `AdMng - ograniczenia konta Watchdog`. Aktualizacja nie zmienia plików konfiguracji
+  z pakietu (także ich komentarzy), więc nie pyta o pliki, które zmieniłeś.
 
 ## Jak czytać tę instrukcję
 
@@ -3368,8 +3368,6 @@ podepnijcie pod nie `journalctl` (priorytet warning i wyżej) albo przynajmniej 
 `systemctl is-failed admng-watchdog`.
 
 ---
-
-<a name="6-ad-manager"></a>
 
 ## 6. Sternik AD
 

@@ -42,11 +42,11 @@ public sealed class SettingsTransferTests : IDisposable
         saved.AddRecentContainer("OU=Gdańsk,DC=contoso,DC=test");
 
         // Every box ticked: still none of what must never travel.
-        var json = SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: true, connections: true), "0.18.0");
+        var json = SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: true, connections: true), "1.0.0");
         var file = JsonNode.Parse(json)!.AsObject();
         Assert.Equal("AdMng.Settings", (string?)file["format"]);
         Assert.Equal(1, (int?)file["version"]);
-        Assert.Equal("0.18.0", (string?)file["app"]);
+        Assert.Equal("1.0.0", (string?)file["app"]);
         Assert.Equal(["Preferences", "MailSender", "Connections"], file["groups"]!.AsArray().Select(g => (string?)g));
 
         // Each value in the file is one of an exported descriptor: preferences and configuration, the saved connections.
@@ -91,7 +91,7 @@ public sealed class SettingsTransferTests : IDisposable
         var saved = SettingsCatalogTests.Different();
         saved.UserMessages.FromName = null;
 
-        var neither = Settings(SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: false, connections: false), "0.18.0"));
+        var neither = Settings(SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: false, connections: false), "1.0.0"));
         Assert.Equal("Dark", (string?)neither["theme"]);
         Assert.Equal(120, (int?)neither["inactiveDays"]);
         Assert.Equal("uLLegPracCSN", (string?)neither["cardAssignment"]!["attribute"]);
@@ -101,7 +101,7 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.False(neither["userMessages"]!.AsObject().ContainsKey("outlookAccount"));
 
         // E-mail: the sender, the addresses and the SMTP server - an empty one written out, so an import empties it too.
-        var mail = Settings(SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: true, connections: false), "0.18.0"));
+        var mail = Settings(SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: true, connections: false), "1.0.0"));
         Assert.Equal("helpdesk@contoso.test", (string?)mail["userMessages"]!["fromAddress"]);
         Assert.True(mail["userMessages"]!.AsObject().ContainsKey("fromName"));
         Assert.Null(mail["userMessages"]!["fromName"]);
@@ -109,7 +109,7 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.Equal("helpdesk@contoso.test", (string?)mail["userMessages"]!["smtp"]!["userName"]);
         Assert.False(mail.ContainsKey("connectionProfiles"));
 
-        var connections = Settings(SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: false, connections: true), "0.18.0"));
+        var connections = Settings(SettingsTransfer.Export(saved, SettingsTransfer.Groups(mailSender: false, connections: true), "1.0.0"));
         Assert.Equal("Łódź", (string?)connections["connectionProfiles"]![0]!["name"]);
         Assert.False(connections["userMessages"]!.AsObject().ContainsKey("smtp"));
     }
@@ -221,7 +221,7 @@ public sealed class SettingsTransferTests : IDisposable
         source.UserMessages.Smtp.Host = "smtp.contoso.test";
         source.UserMessages.Smtp.Certificate = SmtpCertificateCheck.PinnedSha256;
         source.UserMessages.Smtp.PinnedSha256 = new string('A', 64);
-        var file = SettingsTransfer.Parse(SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: true, connections: false), "0.18.0"));
+        var file = SettingsTransfer.Parse(SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: true, connections: false), "1.0.0"));
 
         // This computer has no pin: the system's trust, and the line says the pin is confirmed on each computer.
         var unpinned = Fresh();
@@ -249,7 +249,7 @@ public sealed class SettingsTransferTests : IDisposable
         source.UserMessages.Smtp.Tls = SmtpTlsMode.None;
         source.Normalize();
         Assert.Equal(SmtpTlsMode.None, source.UserMessages.Smtp.Tls);
-        var file = SettingsTransfer.Parse(SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: true, connections: false), "0.18.0"));
+        var file = SettingsTransfer.Parse(SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: true, connections: false), "1.0.0"));
 
         var unconfirmed = Fresh();
         var result = SettingsTransfer.Apply(file, unconfirmed);
@@ -270,7 +270,7 @@ public sealed class SettingsTransferTests : IDisposable
         var source = SettingsCatalogTests.Different();
         source.ConnectionProfiles.Add(new ConnectionProfile { Name = "Kraków", Domain = "fabrikam.test" });
         var groups = SettingsTransfer.Groups(mailSender: true, connections: true);
-        var file = SettingsTransfer.Parse(SettingsTransfer.Export(source, groups, "0.18.0"));
+        var file = SettingsTransfer.Parse(SettingsTransfer.Export(source, groups, "1.0.0"));
         Assert.Equal(groups, file.Groups);
 
         var draft = Fresh();
@@ -312,7 +312,7 @@ public sealed class SettingsTransferTests : IDisposable
         var h = scenario.Harness;
         var source = SettingsCatalogTests.Different();
         var path = await WriteAsync(SettingsTransfer.DefaultFileName(new DateOnly(2026, 12, 2)),
-            SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: true, connections: false), "0.18.0"));
+            SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: true, connections: false), "1.0.0"));
         using var settings = scenario.Factory.CreateSettings();
         Assert.Equal(0, settings.UnsavedCount);
 
@@ -342,7 +342,7 @@ public sealed class SettingsTransferTests : IDisposable
             settings.Status.Current.Message, StringComparison.Ordinal);
 
         // A file without the e-mail group: nothing about trust.
-        var preferences = await WriteAsync("preferences.json", SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: false, connections: false), "0.18.0"));
+        var preferences = await WriteAsync("preferences.json", SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: false, connections: false), "1.0.0"));
         h.Files.NextOpenPath = preferences;
         await settings.ImportCommand.ExecuteAsync(null);
         Assert.Equal(count, settings.UnsavedCount);
@@ -362,7 +362,7 @@ public sealed class SettingsTransferTests : IDisposable
         var h = scenario.Harness;
         await h.Settings.UpdateAsync(s => s.Computers.RemotePort = 5986, Ct);
         var path = await WriteAsync("settings.json",
-            SettingsTransfer.Export(SettingsCatalogTests.Different(), SettingsTransfer.Groups(mailSender: false, connections: false), "0.18.0"));
+            SettingsTransfer.Export(SettingsCatalogTests.Different(), SettingsTransfer.Groups(mailSender: false, connections: false), "1.0.0"));
         using var settings = scenario.Factory.CreateSettings();
         var raised = 0;
         settings.ImportCommand.CanExecuteChanged += (_, _) => raised++;
@@ -394,7 +394,7 @@ public sealed class SettingsTransferTests : IDisposable
         var h = await B2Harness.CreateAsync();
         await h.Settings.UpdateAsync(s => s.InactiveDays = 60, Ct);
         var source = SettingsCatalogTests.Different();
-        var path = await WriteAsync("settings.json", SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: false, connections: false), "0.18.0"));
+        var path = await WriteAsync("settings.json", SettingsTransfer.Export(source, SettingsTransfer.Groups(mailSender: false, connections: false), "1.0.0"));
         var before = JsonSettingsStore.Serialize(h.Settings.Current);
         var saves = h.Settings.SaveCount;
         using var settings = h.Factory.CreateSettings();

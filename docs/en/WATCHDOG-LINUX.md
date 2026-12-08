@@ -2,9 +2,9 @@
 
 # Sternik Watchdog on Linux – step-by-step deployment (Debian + systemd)
 
-This guide walks through the whole deployment of the Sternik Watchdog service (formerly AdMng Watchdog) on Linux: from
-a test domain, through preparing Active Directory and the Debian server, to the pilot and rollback. It is written for an
-AD administrator who first runs everything in a **test** domain and only then in production.
+This guide walks through the whole deployment of the Sternik Watchdog service on Linux: from a test domain, through
+preparing Active Directory and the Debian server, to the pilot and rollback. It is written for an AD administrator who
+first runs everything in a **test** domain and only then in production.
 
 - The decision and its rationale: [ADR-0009](adr/0009-watchdog-on-linux.md). The implementation specification (in
   English, binding for stage B): [`dev/watchdog-linux-design.md`](../dev/watchdog-linux-design.md).
@@ -21,11 +21,11 @@ AD administrator who first runs everything in a **test** domain and only then in
   version**: the packages passed installation tests on Debian 12 and 13 and tests in the Samba AD lab (password change
   and keytab, LDAP with GSSAPI encryption, API with Kerberos, OpenWEC, SYSVOL reading), but they have **not yet passed a
   pilot on Windows Server 2025 and 2022 domain controllers** – that is chapter 7. Start with a test domain.
-- **Names.** The names of the packages, files and folders, system users, systemd units, commands, the service account,
-  the role groups and the GPOs come from the service's earlier name and stay unchanged – in this guide and on installed
-  servers: `admng-watchdog`, `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, the GPOs
-  `AdMng - WEF`, `AdMng - inspekcja DC` and `AdMng - ograniczenia konta Watchdog`. The comments in the configuration
-  files of the package stay too, so an upgrade does not ask about the files you have changed.
+- **Names.** The packages, files and folders, system users, systemd units, commands, the service account, the role
+  groups and the GPOs are named with the identifier AdMng – in this guide and on installed servers: `admng-watchdog`,
+  `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, the GPOs `AdMng - WEF`,
+  `AdMng - inspekcja DC` and `AdMng - ograniczenia konta Watchdog`. An upgrade does not change the configuration files
+  of the package (their comments included), so it does not ask about the files you have changed.
 
 ## How to read this guide
 
@@ -3433,8 +3433,6 @@ missing daily report. If you have Zabbix or a SIEM, hook `journalctl` into it (p
 check `systemctl is-failed admng-watchdog` every day.
 
 ---
-
-<a name="6-ad-manager"></a>
 
 ## 6. Sternik AD
 

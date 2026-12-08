@@ -267,7 +267,7 @@ public sealed class WatchdogViewTests
     /// <summary>
     /// docs/dev/rename-sternik-ad.md, RN-U5: the instance name and the subject prefix are edited at the top of "Kanały i SMTP",
     /// above the e-mail server, on the card "Nazwa w powiadomieniach" with its two hints (where the name shows; mail rules
-    /// may match the prefix, test messages use the saved values). The sample was saved before 0.18.0 and shows "AD Watchdog"
+    /// may match the prefix, test messages use the saved values). The sample was saved before 1.0.0 and shows "AD Watchdog"
     /// (RN-D10); typing makes the configuration unsaved, and the service's "required" for an empty instance name is shown
     /// under its field.
     /// </summary>

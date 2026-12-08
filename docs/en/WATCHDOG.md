@@ -2,7 +2,7 @@
 
 # Sternik Watchdog – Active Directory change monitor
 
-Sternik Watchdog (formerly AdMng Watchdog) is a separate service that watches the Active Directory domain around the
+Sternik Watchdog is a separate service that watches the Active Directory domain around the
 clock, records the change history (who, what, when, from where, was → is – 3 years by default) in its own data folder,
 and notifies administrators (email, daily report, Microsoft Teams, webhook). From version **0.3.0** it runs on Linux
 only – as the systemd service `admng-watchdog` on a **Debian 12 or 13** server outside the domain, with the computer
@@ -486,8 +486,6 @@ DC logs are shown as "�" in the attribution evidence – the record is not rej
   with an unhealthy channel or an authentication error they are dropped immediately (Sternik AD has already received
   the error information).
 
-<a name="58-messages-to-users-from-ad-manager"></a>
-
 ### 5.8 Messages to users (from Sternik AD)
 
 Sternik AD can send messages to users from templates ("password expires on November 5", "account will be disabled" …,
@@ -601,14 +599,12 @@ At the top of the *Channels and SMTP* sub-tab, the card **Name in notifications*
   `[Sternik Watchdog][HIGH] …`) and of the title of the event page.
 
 A new installation uses the name `Sternik Watchdog` and the prefix `[Sternik Watchdog]`. An installation configured
-before version 0.18.0 keeps its saved values – usually `AD Watchdog` and `[AD Watchdog]` – because mail rules (Outlook,
+before version 1.0.0 keeps its saved values – usually `AD Watchdog` and `[AD Watchdog]` – because mail rules (Outlook,
 Exchange) and monitoring may recognize notifications by the prefix; the service never changes them by itself. Change
 the prefix only once the rules recognize the new one too, and save the configuration. Test messages (e-mail, Teams,
 webhook) use the saved values – save the change before a test.
 
 ---
-
-<a name="6-the-watchdog-tab-in-ad-manager"></a>
 
 ## 6. The Watchdog tab in Sternik AD
 

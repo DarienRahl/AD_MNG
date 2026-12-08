@@ -17,17 +17,19 @@
 #   * | <text>              the same in every file
 # Globs as in Python's fnmatch: * and ? match "/" too, so docs/dev/* is the whole folder; the last path entry that
 # matches a file decides. An entry that allows no old name – or, with a text, only ones a path entry allows anyway – is
-# an error: delete it with the text it allowed (the transition lines of RN-D9 when the transition ends). Comments, XML
+# an error: delete it with the text it allowed (as the transition lines of RN-D9 went before 1.0.0). Comments, XML
 # docs and test names are checked like any other text (RN-U11): one that names the program says Sternik AD, one that
 # names the service Sternik Watchdog; a comment keeps an old name only where a section below says why (what an
 # installation keeps, the migrations' SQL, the guards).
 
 # ---- History, kept as written (RN-D4, RN-D13)
 docs/releases/v*.md
-# the draft of the next notes: the notes of the rename quote the old names (section 3.2 of the note). Delete this entry
-# in the first commit after the release of 0.18.0 (docs/dev/releasing.md, "Afterwards"): the check cannot see that it is
-# stale, because the new draft's repository address keeps it in use. Not text entries instead: the release commit moves
-# the text to v0.18.0.md and runs this check, and text entries for NEXT.md would be stale in that very commit.
+# the draft of the next notes: the notes of 1.0.0, the release that carries the rename, quote the subject prefix and the
+# account name an installation stored (section 3.2 of the note; no earlier name of the program or the service, the
+# owner's decision of 2026-12-08). Delete this entry in the first commit after the release of 1.0.0
+# (docs/dev/releasing.md, "Afterwards"): the check cannot see that it is stale, because the new draft's repository
+# address keeps it in use. Not text entries instead: the release commit moves the text to v1.0.0.md and runs this check,
+# and text entries for NEXT.md would be stale in that very commit.
 docs/releases/NEXT.md
 docs/adr/*
 docs/en/adr/*
@@ -39,43 +41,27 @@ packaging/*/debian/changelog
 docs/RESEARCH.md
 docs/en/RESEARCH.md
 
-# ---- Transition lines of RN-D9, until 1.0.0 and not before 2027-03-01 (RN-Q8)
-README.md | **Sternik AD** (formerly AD Manager) –
-README.pl.md | **Sternik AD** (dawniej AD Manager) –
-src/AdMng.Presentation/Resources/Strings.resx | Formerly AD Manager.</value>
-src/AdMng.Presentation/Resources/Strings.pl.resx | Dawniej AD Manager.</value>
-docs/WATCHDOG.md | Sternik Watchdog (dawniej AdMng Watchdog) to osobna usługa
-docs/en/WATCHDOG.md | Sternik Watchdog (formerly AdMng Watchdog) is a separate service
-docs/WATCHDOG-LINUX.md | usługi Sternik Watchdog (dawniej AdMng Watchdog) na Linuksie
-docs/en/WATCHDOG-LINUX.md | the Sternik Watchdog service (formerly AdMng Watchdog) on Linux
-docs/POWERSHELL.md | (do wersji 0.17.0 *AD Manager PowerShell* –
-docs/en/POWERSHELL.md | (*AD Manager PowerShell* up to version 0.17.0:
-packaging/admng-watchdog/debian/control.in | Formerly AdMng Watchdog.
-tools/packaging/test-deb-install.sh | grep -qx ' Formerly AdMng Watchdog.'
-NOTICE | Sternik AD (formerly AD Manager),
-
-# ---- Lines of RN-D9 that stay for good, and the naming rule
-README.md | Sternik AD was called AD Manager up to version 0.17.0, and Sternik Watchdog was AdMng Watchdog.
-README.pl.md | Do wersji 0.17.0 Sternik AD nazywał się AD Manager, a Sternik Watchdog – AdMng Watchdog.
-docs/dev/README.md | Notes written before 0.18.0 call the program AD Manager and the service AdMng Watchdog.
+# ---- No transition lines: 1.0.0 names the program and the service by no earlier name (the owner's decision of
+# 2026-12-08, under RN-D9 of the note). The line of the developer notes' index, and the naming rule
+docs/dev/README.md | Notes written before 1.0.0 call the program AD Manager and the service AdMng Watchdog.
 CLAUDE.md | `AD_MNG` is the repository, never the program.
 CLAUDE.md | "AD Manager", "AdMng Watchdog" and "AD Watchdog" are the names up to 0.17.0
 CLAUDE.md | the subject prefix `[AD Watchdog]` and instance name that configured installations stored
 CLAUDE.md | never "w Sterniku AD"
 
-# ---- Values an installation configured before 0.18.0 keeps (RN-D10, RN-D12): its stored instance name and subject
+# ---- Values an installation configured before 1.0.0 keeps (RN-D10, RN-D12): its stored instance name and subject
 # prefix (the subjects in the formatters' examples are those of the tests' stored samples), the audit rows of its
 # automatic migrations, the GECOS of its system user, the lab that runs as such an installation (RN-U4), and the samples
 # of stored configurations in the tests
 docs/WATCHDOG.md | zwykle `AD Watchdog` i `[AD Watchdog]`
 docs/en/WATCHDOG.md | usually `AD Watchdog` and `[AD Watchdog]`
-src/AdMng.Watchdog.Contracts/Configuration/GeneralSettings.cs | saved before 0.18.0 says "AD Watchdog"
-src/AdMng.Watchdog.Contracts/Configuration/NotificationSettings.cs | saved before 0.18.0 says "[AD Watchdog]"
-src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs | entries written before 0.18.0 keep "AdMng Watchdog"
-src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | saved before 0.18.0 keeps "AD Watchdog" and "[AD Watchdog]"
-src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | ("[AD Watchdog]" in a configuration saved before 0.18.0)
-src/AdMng.Watchdog.Core/Formatting/EmailSubjectBuilder.cs | For a configuration saved before 0.18.0: "[AD Watchdog]
-src/AdMng.Watchdog.Core/Formatting/EmailDigestFormatter.cs | for a configuration saved before 0.18.0: "[AD Watchdog]
+src/AdMng.Watchdog.Contracts/Configuration/GeneralSettings.cs | saved before 1.0.0 says "AD Watchdog"
+src/AdMng.Watchdog.Contracts/Configuration/NotificationSettings.cs | saved before 1.0.0 says "[AD Watchdog]"
+src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs | entries written before 1.0.0 keep "AdMng Watchdog"
+src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | saved before 1.0.0 keeps "AD Watchdog" and "[AD Watchdog]"
+src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | ("[AD Watchdog]" in a configuration saved before 1.0.0)
+src/AdMng.Watchdog.Core/Formatting/EmailSubjectBuilder.cs | For a configuration saved before 1.0.0: "[AD Watchdog]
+src/AdMng.Watchdog.Core/Formatting/EmailDigestFormatter.cs | for a configuration saved before 1.0.0: "[AD Watchdog]
 tools/packaging/test-deb-install.sh | which keeps "AdMng Watchdog" (RN-D12)
 tools/testlab/watchdog/* | AD Watchdog
 tests/AdMng.Watchdog.* | AD Watchdog

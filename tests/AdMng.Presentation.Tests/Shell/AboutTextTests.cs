@@ -58,5 +58,20 @@ public sealed class AboutTextTests
         Assert.StartsWith("Nowoczesne zarządzanie", Lines(AboutText.Build(Polish, "1.0.0", new FakeAppDistribution()))[3], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The description is the text's last line: the About box names the program only as Sternik AD, with no line about an
+    /// earlier name (the owner's decision of 2026-12-08 for 1.0.0; docs/dev/rename-sternik-ad.md, RN-D9).
+    /// </summary>
+    [Theory]
+    [InlineData("en-US", "Modern management of Active Directory users")]
+    [InlineData("pl-PL", "Nowoczesne zarządzanie użytkownikami")]
+    public void TheDescription_IsTheLastLine(string culture, string description)
+    {
+        var lines = Lines(AboutText.Build(new ResxLocalizer(CultureInfo.GetCultureInfo(culture)), "1.0.0", new FakeAppDistribution()));
+
+        Assert.Equal(4, lines.Length);
+        Assert.StartsWith(description, lines[^1], StringComparison.Ordinal);
+    }
+
     private static string[] Lines(string text) => text.ReplaceLineEndings("\n").Split('\n');
 }

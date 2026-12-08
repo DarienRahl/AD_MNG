@@ -8,7 +8,7 @@
   <img alt="Sternik AD – a modern Active Directory console" src="docs/assets/banner-light.svg" width="100%">
 </picture>
 
-**Sternik AD** (formerly AD Manager) – a fast, modern successor to the `dsa.msc` snap-in, with bulk editing, the AD Recycle Bin and a directory change monitor
+**Sternik AD** – a fast, modern successor to the `dsa.msc` snap-in, with bulk editing, the AD Recycle Bin and a directory change monitor
 
 [![CI](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml/badge.svg)](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-0.17.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
@@ -273,8 +273,6 @@ Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](do
 Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u1d-u2-u4-and-u5-),
 [docs/en/CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md).
 
-<a name="-admng-watchdog--change-monitoring"></a>
-
 ### 🛡 Sternik Watchdog – change monitoring
 
 - 🛡 **Sternik Watchdog – AD change monitor** – a separate service (24/7) on a **Debian 12/13** server outside the domain
@@ -311,8 +309,6 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
 
 What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user"): see
 [known limitations](#known-limitations).
-
-<a name="ad-manager-vs-aduc"></a>
 
 ### Sternik AD vs. ADUC
 
@@ -935,8 +931,6 @@ ADUC tabs.
 - Time-bound membership (PAM/TTL), authentication policies and silos (view only), smart card logon.
 
 </details>
-
-<a name="admng-watchdog--ad-change-monitor-"></a>
 
 ### Sternik Watchdog – AD change monitor 🟡
 
@@ -3595,8 +3589,8 @@ repository. Step-by-step installation (service account and keytab, permissions, 
 [docs/en/WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md). The Windows service (archive `AdMng-Watchdog-0.2.0-win-x64.zip`) is
 only in release 0.2.0 and will not be developed further.
 
-Sternik AD was called AD Manager up to version 0.17.0, and Sternik Watchdog was AdMng Watchdog. The file and package
-names keep their earlier form: `AdMng.exe`, `AdMng-<version>-win-x64.zip` and the `admng-…` packages.
+File and package names use the identifier AdMng: the program is `AdMng.exe` in the archive
+`AdMng-<version>-win-x64.zip`, and the packages of Sternik Watchdog are `admng-…`.
 
 <details>
 <summary><b>How a release is made</b></summary>

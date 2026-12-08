@@ -7,7 +7,7 @@ namespace AdMng.Watchdog.Testing.Client;
 /// <summary>
 /// A configured watchdog (Polish sample data): the built-in rules of section 12.4 plus one custom rule, SMTP with a stored
 /// password, a Teams and a webhook channel with stored secrets, two recipient groups and the daily digest. It was saved
-/// before 0.18.0, so it keeps the instance name and the subject prefix of that time, "AD Watchdog – Contoso" and
+/// before 1.0.0, so it keeps the instance name and the subject prefix of that time, "AD Watchdog – Contoso" and
 /// "[AD Watchdog]" (docs/dev/rename-sternik-ad.md, RN-D10: nothing migrates them).
 /// </summary>
 public static class SampleConfiguration

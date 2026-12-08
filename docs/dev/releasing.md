@@ -104,9 +104,10 @@ default branch; `gh workflow run` works before that.
   three `.deb`, the OpenWEC source tarball, `SHA256SUMS.txt`), marked as pre-release for `0.x`;
 - `sha256sum --ignore-missing -c SHA256SUMS.txt` on the downloaded files;
 - `git fetch --tags`, then `tools/release/release.sh status` shows the new tag;
-- after 0.18.0 only: delete the entry `docs/releases/NEXT.md` of `tools/docs/old-names.allow` in the next commit (the
-  notes of the rename needed it; the check cannot tell that it is stale, because the repository address in the new
-  draft keeps it in use – `docs/dev/rename-sternik-ad.md`, RN-U10).
+- after 1.0.0 only: delete the entry `docs/releases/NEXT.md` of `tools/docs/old-names.allow` in the next commit (the
+  notes of the release that carries the rename quote the subject prefix and the account name an installation stored;
+  the check cannot tell that the entry is stale, because the repository address in the new draft keeps it in use –
+  `docs/dev/rename-sternik-ad.md`, RN-U10).
 
 ## Checks
 

@@ -48,7 +48,8 @@ systemctl --version | grep -o '[+-]BPF_FRAMEWORK' || echo "BPF_FRAMEWORK not lis
 step "The service's name (docs/dev/rename-sternik-ad.md, RN-D12): package description and units; the names stay admng-…"
 description=$(dpkg-query -W -f='${Description}' admng-watchdog)
 [ "${description%%$'\n'*}" = "Sternik Watchdog - Active Directory change monitor" ] || fail "package description: ${description%%$'\n'*}"
-grep -qx ' Formerly AdMng Watchdog.' <<< "$description" || fail "the transition line of the package description (RN-D9)"
+[ "${description##*$'\n'}" = " admng-watchdog; its history is kept in /var/lib/admng-watchdog." ] \
+    || fail "the last line of the package description: ${description##*$'\n'}"
 units=(/usr/lib/systemd/system/admng-*.service)
 [ "${#units[@]}" = 4 ] || fail "expected the four admng-*.service units, found ${#units[@]}"
 for unit in "${units[@]}"; do

@@ -8,7 +8,7 @@
   <img alt="Sternik AD – nowoczesna konsola Active Directory" src="docs/assets/banner-light.svg" width="100%">
 </picture>
 
-**Sternik AD** (dawniej AD Manager) – szybki, nowoczesny następca przystawki `dsa.msc`, z edycją zbiorczą, Koszem AD i monitorem zmian w katalogu
+**Sternik AD** – szybki, nowoczesny następca przystawki `dsa.msc`, z edycją zbiorczą, Koszem AD i monitorem zmian w katalogu
 
 [![CI](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml/badge.svg)](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml)
 [![Wersja](https://img.shields.io/badge/wersja-0.17.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
@@ -272,8 +272,6 @@ Szczegóły: [ścieżka R](#ścieżka-r--okno-powershell--r1-), [docs/POWERSHELL
 Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytkowników--u1a-u1b-u1c-u1d-u2-u4-i-u5-),
 [docs/KORESPONDENCJA.md](docs/KORESPONDENCJA.md).
 
-<a name="-admng-watchdog--monitorowanie-zmian"></a>
-
 ### 🛡 Sternik Watchdog – monitorowanie zmian
 
 - 🛡 **Sternik Watchdog – monitor zmian w AD** – osobna usługa (24/7) na serwerze **Debian 12/13** poza domeną (od 0.3.0;
@@ -311,8 +309,6 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
 
 Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL, „Kopiuj użytkownika”): zob.
 [znane ograniczenia](#znane-ograniczenia).
-
-<a name="ad-manager-a-aduc"></a>
 
 ### Sternik AD a ADUC
 
@@ -930,8 +926,6 @@ karty ADUC.
 - Członkostwo czasowe (PAM/TTL), polityki i silosy uwierzytelniania (podgląd), logowanie kartą inteligentną.
 
 </details>
-
-<a name="admng-watchdog--monitor-zmian-w-ad-"></a>
 
 ### Sternik Watchdog – monitor zmian w AD 🟡
 
@@ -3522,8 +3516,8 @@ Instalacja krok po kroku (konto usługi i keytab, uprawnienia, inspekcja, WEF, c
 [docs/WATCHDOG-LINUX.md](docs/WATCHDOG-LINUX.md). Usługa Windows (archiwum `AdMng-Watchdog-0.2.0-win-x64.zip`) jest
 tylko w wydaniu 0.2.0 i nie będzie rozwijana.
 
-Do wersji 0.17.0 Sternik AD nazywał się AD Manager, a Sternik Watchdog – AdMng Watchdog. Nazwy plików i pakietów
-zostają w dotychczasowej postaci: `AdMng.exe`, `AdMng-<wersja>-win-x64.zip` i pakiety `admng-…`.
+Nazwy plików i pakietów używają identyfikatora AdMng: program to `AdMng.exe` w archiwum `AdMng-<wersja>-win-x64.zip`,
+a pakiety usługi Sternik Watchdog to `admng-…`.
 
 <details>
 <summary><b>Jak powstaje wydanie</b></summary>

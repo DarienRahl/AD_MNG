@@ -5,7 +5,7 @@ using AdMng.Watchdog.Core.Notifications;
 namespace AdMng.Watchdog.Core.Formatting;
 
 /// <summary>
-/// The digest e-mail (sections 13.4, 14.2–14.3): the subject (for a configuration saved before 0.18.0: "[AD Watchdog]
+/// The digest e-mail (sections 13.4, 14.2–14.3): the subject (for a configuration saved before 1.0.0: "[AD Watchdog]
 /// Raport dzienny contoso.com – 14.10.2026: 71 zdarzeń (2 wymagają uwagi)"), a banner, the period and health line, the
 /// counters, "Wymaga uwagi" with the acknowledgement state and one table per non-empty section ("… i N kolejnych –
 /// pełna lista w zakładce Watchdog"). An empty period renders "Brak zmian w okresie." (heartbeat). HTML via

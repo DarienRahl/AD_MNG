@@ -2102,9 +2102,7 @@ Profil: {2}</value>
     <value>{0} {1}
 {2}
 
-Nowoczesne zarządzanie użytkownikami, grupami, komputerami i jednostkami organizacyjnymi usługi Active Directory. Wszystkie dane są odczytywane na bieżąco z kontrolera domeny i nigdy nie są zapisywane na tym komputerze.
-
-Dawniej AD Manager.</value>
+Nowoczesne zarządzanie użytkownikami, grupami, komputerami i jednostkami organizacyjnymi usługi Active Directory. Wszystkie dane są odczytywane na bieżąco z kontrolera domeny i nigdy nie są zapisywane na tym komputerze.</value>
   </data>
   <data name="Ui.EditionArchive" xml:space="preserve">
     <value>Edycja: archiwum zip</value>

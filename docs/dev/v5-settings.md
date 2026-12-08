@@ -362,7 +362,7 @@ without a reader only forces the next check scan (card note D6). The page shows:
   schema it read. Per-domain card settings are the lookup note's question 3.
 
 **D15. Export and import, version 1.** Two cards in *Saved data*.
-- **File:** JSON with the store's serializer options – `{"format": "AdMng.Settings", "version": 1, "app": "0.18.0",
+- **File:** JSON with the store's serializer options – `{"format": "AdMng.Settings", "version": 1, "app": "1.0.0",
   "groups": [...], "settings": { …a partial AppSettings… }}`, the marker pattern of views and filters (ViewLibrary.cs:19,
   :97-110). Default name `AdMng-settings-2026-12-02.json`; no computer or user name in it.
 - **Groups** (each descriptor has one, D7):

@@ -63,7 +63,7 @@ public sealed class SettingsDataUiTests
             var source = new AppSettings { Theme = ThemePreference.Dark, InactiveDays = 45 };
             source.Normalize();
             files.NextOpenPath = files.NextSavePath;
-            await File.WriteAllTextAsync(files.NextOpenPath, SettingsTransfer.Export(source, SettingsTransfer.Groups(false, false), "0.18.0"));
+            await File.WriteAllTextAsync(files.NextOpenPath, SettingsTransfer.Export(source, SettingsTransfer.Groups(false, false), "1.0.0"));
             ControlHost.Press(window.ImportButton);
             await UiWait.UntilAsync(() => window.UnsavedChangesText.IsVisible, "the import to reach the draft");
             Assert.Equal(ThemePreference.Dark, settings.Theme.Value);

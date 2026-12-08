@@ -126,8 +126,9 @@ public sealed partial class PackagingFilesTests
 
     /// <summary>
     /// The package and its units name the service "Sternik Watchdog" (docs/dev/rename-sternik-ad.md, RN-D12): what
-    /// <c>apt show</c> and <c>systemctl status</c> print, with the transition line of RN-D9 at the end of the long description
-    /// until 1.0.0 (<c>apt search</c> finds both names). The names stay: the package, the units, the user, the paths.
+    /// <c>apt show</c> and <c>systemctl status</c> print. The long description ends with where the service runs and keeps
+    /// its history – the transition line of RN-D9 went before 1.0.0 (the owner's decision of 2026-12-08). The names stay:
+    /// the package, the units, the user, the paths.
     /// </summary>
     [Fact]
     public void ThePackageAndItsUnits_NameTheService()
@@ -138,7 +139,7 @@ public sealed partial class PackagingFilesTests
         Assert.Contains("Package: admng-watchdog\n", control, StringComparison.Ordinal);
         Assert.Equal("Description: Sternik Watchdog - Active Directory change monitor", description[0]);
         Assert.Contains(" Microsoft Teams or webhook. The HTTPS + Kerberos API is used by Sternik AD.", description);
-        Assert.Equal(" Formerly AdMng Watchdog.", description[^1]);
+        Assert.Equal(" admng-watchdog; its history is kept in /var/lib/admng-watchdog.", description[^1]);
         Assert.Equal("Sternik Watchdog for Debian", Lines(Package + "debian/README.Debian")[0]);
         Assert.Contains("Upstream-Name: Sternik Watchdog", Lines(Package + "debian/copyright"));
         foreach (var (unit, what) in new[]
@@ -171,8 +172,8 @@ public sealed partial class PackagingFilesTests
     /// <summary>
     /// No text of the package names the service, or the program, by an old name (RN-D12) – descriptions, units, the wrapper's
     /// messages, comments. Kept on purpose: the conffiles, byte for byte (<see cref="TheConffiles_AreTheShippedOnes"/>), the
-    /// old changelog entries, the transition line of RN-D9, and the repository named as the repository or the copyright
-    /// holder (RN-Q4; the maintainer address is the owner's to change, RN-Q11).
+    /// old changelog entries, and the repository named as the repository or the copyright holder (RN-Q4; the maintainer
+    /// address is the owner's to change, RN-Q11).
     /// </summary>
     [Fact]
     public void NoTextOfThePackage_NamesAnOldName()
@@ -199,7 +200,7 @@ public sealed partial class PackagingFilesTests
     /// anywhere else in the same files – the long description, the README – is reported.
     /// </summary>
     [Theory]
-    [InlineData("debian/control.in", " Formerly AdMng Watchdog.", true)]
+    [InlineData("debian/control.in", " Formerly AdMng Watchdog.", false)]
     [InlineData("debian/control.in", "Maintainer: AD_MNG contributors <admng-watchdog@contoso.com>", true)]
     [InlineData("debian/copyright", "Source: https://github.com/DarienRahl/AD_MNG", true)]
     [InlineData("debian/copyright", "Copyright: 2025-2026 AD_MNG contributors", true)]
@@ -267,13 +268,12 @@ public sealed partial class PackagingFilesTests
     }
 
     /// <summary>
-    /// The old names the package keeps, each on its own kind of line only: "AdMng Watchdog" in the transition line of RN-D9
-    /// (the last line of the description), "AD_MNG" in the maintainer line (RN-Q11), in the source address and the
-    /// copyright holder of <c>debian/copyright</c> and where <c>README.Debian</c> points to the repository (RN-Q4).
+    /// The old names the package keeps, each on its own kind of line only: "AD_MNG" in the maintainer line (RN-Q11), in the
+    /// source address and the copyright holder of <c>debian/copyright</c> and where <c>README.Debian</c> points to the
+    /// repository (RN-Q4). The service's old name is no longer one of them: the transition line of RN-D9 went before 1.0.0.
     /// </summary>
     private static bool KeptInThePackage(string file, string name, string line) => (name, file) switch
     {
-        ("AdMng Watchdog", Package + "debian/control.in") => line == " Formerly AdMng Watchdog.",
         ("AD_MNG", Package + "debian/control.in") => line.StartsWith("Maintainer: AD_MNG contributors <", StringComparison.Ordinal),
         ("AD_MNG", Package + "debian/copyright") => line == "Source: https://github.com/DarienRahl/AD_MNG"
             || (line.StartsWith("Copyright: ", StringComparison.Ordinal) && line.EndsWith(" AD_MNG contributors", StringComparison.Ordinal)),

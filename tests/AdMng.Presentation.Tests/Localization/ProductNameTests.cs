@@ -23,13 +23,6 @@ public sealed partial class ProductNameTests
 
     private static readonly ResourceManager Resources = new(ResxLocalizer.ResourceBaseName, typeof(ResxLocalizer).Assembly);
 
-    /// <summary>The transition line of the About text (RN-D9), the one place an old name stays until 1.0.0.</summary>
-    private static readonly Dictionary<string, string> AboutTransitionLine = new(StringComparer.Ordinal)
-    {
-        ["en"] = "Formerly AD Manager.",
-        ["pl"] = "Dawniej AD Manager.",
-    };
-
     /// <summary>
     /// The forms of the new names a text may use (RN-D1, RN-D3): "Sternik" never stands alone and "Sternik AD" is never
     /// shortened; Polish declines "Sternik" (but "w Sterniku AD" is written "w programie Sternik AD"), and "Sternik Watchdog"
@@ -46,14 +39,8 @@ public sealed partial class ProductNameTests
     [InlineData("pl")]
     public void NoValue_NamesTheProgramOrTheServiceByAnOldName(string language)
     {
+        // No exception: the transition line of the About text (RN-D9) went before 1.0.0 (the owner's decision of 2026-12-08).
         var entries = Load(language);
-        var line = AboutTransitionLine[language];
-        var about = entries[L.Ui.AboutText].ReplaceLineEndings("\n");
-
-        // RN-D9: the About text ends with the transition line until 1.0.0 (not before 2027-03-01); when it goes, so does
-        // this exception.
-        Assert.EndsWith("\n\n" + line, about, StringComparison.Ordinal);
-        entries[L.Ui.AboutText] = about[..^line.Length];
 
         var found = entries
             .SelectMany(e => OldName().Matches(e.Value).Select(m => $"{e.Key}: {string.Join(' ', m.Value.Split())}"))

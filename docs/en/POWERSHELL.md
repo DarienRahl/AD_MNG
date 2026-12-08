@@ -429,10 +429,9 @@ nothing. Where the provider is not registered, nothing is written.
 - module logging (event 4103) goes by module: Sternik AD's commands and the window's own versions of `ForEach-Object`,
   `New-Object`, `Tee-Object` and `Start-Transcript` belong to no module, so it does not log them as it logs the commands of a
   module (in `pwsh.exe` these four are commands of PowerShell's modules);
-- an event that names its host (4103, for example) gives *Sternik AD PowerShell* as its *Host Name* (*AD Manager PowerShell* up to
-  version 0.17.0: a rule that looks for the old name needs the new one too) and `AdMng.exe` as its *Host Application*, and the
-  events `pwsh.exe` writes about its own console (40961, 40962) and about its pipe for `Enter-PSHostProcess` (53504) never come
-  from the window, which has no console and switches that pipe off.
+- an event that names its host (4103, for example) gives *Sternik AD PowerShell* as its *Host Name* and `AdMng.exe` as its
+  *Host Application*, and the events `pwsh.exe` writes about its own console (40961, 40962) and about its pipe for
+  `Enter-PSHostProcess` (53504) never come from the window, which has no console and switches that pipe off.
 
 **What the window does about it:**
 

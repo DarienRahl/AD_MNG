@@ -12,28 +12,29 @@
 
 {{DOWNLOADS}}
 
-## Nowa nazwa: Sternik AD
+## Nazwy w oknach, zdarzeniach i pakietach
 
-Od tej wersji program nazywa się **Sternik AD** (dawniej AD Manager), a usługa – **Sternik Watchdog** (dawniej AdMng
-Watchdog). Zmieniły się nazwy, które widać: tytuły okien (kończą się teraz nazwą programu zamiast „Użytkownicy
-i komputery usługi Active Directory”), okno *O programie*, komunikaty, raport problemu, okno PowerShell, nagłówek
-eksportowanych skryptów, powiadomienia usługi, opisy pakietów i dokumentacja. Bez zmian zostaje wszystko, na czym może
-polegać instalacja albo skrypt: plik `AdMng.exe` i archiwum `AdMng-<wersja>-win-x64.zip`, folder ustawień
-`%APPDATA%\AdMng` (ustawienia, profile połączeń, zapisane widoki i dziennik Korespondencji działają dalej), pliki
-eksportu widoków, filtrów i szablonów (starsze i nowsze wersje czytają je nawzajem), polecenia `…-Adm…` okna
-PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracyjnymi, jednostki systemd, konto
-`ADMNG-WD$`, nazwy obiektów GPO z instrukcji, adresy API i nagłówki `X-AdMng-*`.
+Program nazywa się **Sternik AD**, a usługa – **Sternik Watchdog**, i tak są teraz podpisane tytuły okien (kończą się
+nazwą programu zamiast „Użytkownicy i komputery usługi Active Directory”), okno *O programie*, komunikaty, raport
+problemu, okno PowerShell, nagłówek eksportowanych skryptów, powiadomienia usługi, opisy pakietów i dokumentacja. Bez
+zmian zostaje wszystko, na czym może polegać instalacja albo skrypt: plik `AdMng.exe` i archiwum
+`AdMng-<wersja>-win-x64.zip`, folder ustawień `%APPDATA%\AdMng` (ustawienia, profile połączeń, zapisane widoki
+i dziennik Korespondencji działają dalej), pliki eksportu widoków, filtrów i szablonów (starsze i nowsze wersje czytają
+je nawzajem), polecenia `…-Adm…` okna PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami
+konfiguracyjnymi, jednostki systemd, konto `ADMNG-WD$`, nazwy obiektów GPO z instrukcji, adresy API i nagłówki
+`X-AdMng-*`.
 
 - **Dla zespołu bezpieczeństwa:** zdarzenie 4103 (rejestrowanie modułów PowerShell) podaje teraz w polu *Host Name*
-  `Sternik AD PowerShell` zamiast `AD Manager PowerShell`. Reguły SIEM, które szukają starej nazwy, trzeba poprawić;
+  `Sternik AD PowerShell`. Reguły SIEM, które szukają w tym polu wartości z wcześniejszych wersji, trzeba poprawić;
   pole *Host Application* (`AdMng.exe`) i transkrypcje się nie zmieniły.
 - Skrypty, które szukają okna po tytule (np. AutoHotkey z „Active Directory Users and Computers”), trzeba przestawić na
   `Sternik AD` albo na nazwę procesu `AdMng.exe`. Menedżer zadań i właściwości pliku `AdMng.exe` podają teraz opis
   i nazwę produktu „Sternik AD”.
-- Przycisk *Pokaż w AD Manager* w szczegółach zdarzenia na karcie Watchdog nazywa się teraz *Pokaż obiekt* – otwiera
+- Przycisk szczegółów zdarzenia na karcie Watchdog, który otwiera obiekt, nazywa się teraz *Pokaż obiekt* – otwiera
   obiekt w jego bieżącej lokalizacji (wymaga połączenia z domeną obiektu), a usunięty obiekt – w Koszu AD.
-- Pobieranie szablonów administracyjnych (Edge, Chrome, Firefox) przedstawia się serwerom jako `SternikAD/1.0` zamiast
-  `ADManager/1.0` – ważne tylko wtedy, gdy serwer proxy przepuszcza żądania według nagłówka `User-Agent`.
+- Pobieranie szablonów administracyjnych (Edge, Chrome, Firefox) przedstawia się serwerom jako `SternikAD/1.0` – ważne
+  tylko wtedy, gdy serwer proxy przepuszcza żądania według nagłówka `User-Agent`: lista dozwolonych potrzebuje tej
+  wartości.
 
 ## Nowe: Wyszukiwanie właściciela karty
 
@@ -168,22 +169,23 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
 ## Sternik Watchdog {{VERSION}}
 
 <!-- TODO: przed wydaniem przygotuj wiersze wpisu debian/changelog pakietu admng-watchdog i podaj je release.sh jako
---watchdog-note "…" (każdy wiersz osobno; docs/dev/releasing.md): nowa nazwa w opisie pakietu i jednostek oraz
-w dzienniku; domyślny przedrostek tematu i nazwa instancji nowych instalacji (zapisane konfiguracje bez zmian); teksty
-powiadomień; konto migracji; pliki konfiguracyjne bez zmian, bez migracji bazy. Domyślny wpis („No change in how the
+--watchdog-note "…" (każdy wiersz osobno; docs/dev/releasing.md; bez wcześniejszych nazw – decyzja właściciela
+z 2026-12-08): nazwa Sternik Watchdog w opisie pakietu i jednostek oraz w dzienniku; domyślny przedrostek tematu
+i nazwa instancji nowych instalacji (zapisane konfiguracje bez zmian); teksty powiadomień; konto migracji; pliki konfiguracyjne bez zmian, bez migracji bazy. Domyślny wpis („No change in how the
 service works and no database migration.”, „Rebuilt for Sternik AD …”) nie mówi, co się zmieniło
 (docs/dev/rename-sternik-ad.md, RN-U4). Usuń ten komentarz, gdy wiersze są gotowe – release.sh odmawia wydania, dopóki
 on tu jest. -->
-- Nowa nazwa w opisie pakietu i jednostek systemd oraz w dzienniku: wpis o zatrzymaniu usługi brzmi teraz „Sternik
-  Watchdog zatrzymany – …”, a wpis o starcie „Sternik Watchdog … started …”. Identyfikator `admng-watchdog`, priorytet
-  `crit` i numery zdarzeń się nie zmieniły – monitoring, który szuka starego tekstu, przestaw na identyfikator. Nowa
+- Opis pakietu i jednostek systemd oraz dziennik podają nazwę Sternik Watchdog: wpis o zatrzymaniu usługi brzmi teraz
+  „Sternik Watchdog zatrzymany – …”, a wpis o starcie „Sternik Watchdog … started …”. Identyfikator `admng-watchdog`,
+  priorytet `crit` i numery zdarzeń się nie zmieniły – monitoring, który szuka tekstu tych wpisów, przestaw na
+  identyfikator. Nowa
   instalacja zakłada użytkownika `admng-watchdog` z opisem „Sternik Watchdog”; istniejący użytkownik zachowuje swój.
 - Pliki konfiguracyjne w `/etc/admng-watchdog` i `/etc/default/admng-wec-rotate` są bez zmian, więc aktualizacja nie
   pyta o nie (także w `unattended-upgrades`).
-- Usługa z zapisaną konfiguracją wysyła powiadomienia z dotychczasowym przedrostkiem tematu (`[AD Watchdog]`) i nazwą
-  instancji, więc reguły poczty działają jak dotąd; nowe instalacje dostają `[Sternik Watchdog]` i nazwę instancji
-  „Sternik Watchdog”. Wiadomość i karta testowa (także pole `message` testowego webhooka) podają teraz nazwę instancji,
-  podgląd powiadomienia Teams na telefonie zaczyna się od niej zamiast od „AD Watchdog”, przycisk kart Teams nazywa się
+- Usługa z zapisaną konfiguracją wysyła powiadomienia z zapisanym przedrostkiem tematu (zwykle `[AD Watchdog]`)
+  i zapisaną nazwą instancji, więc reguły poczty działają jak dotąd; nowe instalacje dostają `[Sternik Watchdog]`
+  i nazwę instancji „Sternik Watchdog”. Wiadomość i karta testowa (także pole `message` testowego webhooka) podają teraz
+  nazwę instancji, podgląd powiadomienia Teams na telefonie zaczyna się od niej, przycisk kart Teams nazywa się
   *Otwórz w przeglądarce*, a e-maile wskazują zdarzenie słowami „W programie Sternik AD: Narzędzia → Watchdog → …”.
 - Nazwę instancji i przedrostek tematu zmienia się teraz w programie Sternik AD: zakładka Watchdog → *Kanały i SMTP* →
   karta *Nazwa w powiadomieniach* na początku podzakładki (rola Admin; dotąd tylko przez API). Przedrostek zmień dopiero
@@ -192,13 +194,13 @@ on tu jest. -->
 - Nagłówek `User-Agent` wysyłek do Teams i webhooków zostaje `AdMng-Watchdog/<wersja>`, więc listy dozwolonych
   w proxy działają dalej.
 - Bez migracji bazy; w *Historii zmian konfiguracji* automatyczne zmiany konfiguracji są teraz zapisywane na konto
-  „Sternik Watchdog” (wpisy sprzed aktualizacji zachowują „AdMng Watchdog”).
+  „Sternik Watchdog” (wpisy sprzed aktualizacji zachowują zapisane w nich konto „AdMng Watchdog”).
 
 ## Aktualizacja z {{PREVIOUS}}
 
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **Sternik Watchdog:** aktualizacja nie jest konieczna – zmieniają się nazwa w opisach i w dzienniku oraz teksty
-  powiadomień, nie działanie (rozdział wyżej); na serwerze, jako root:
+- **Sternik Watchdog:** aktualizacja nie jest konieczna – zmieniają się opisy, wpisy dziennika i teksty powiadomień,
+  nie działanie (rozdział wyżej); na serwerze, jako root:
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb` (pakiet OpenWEC nie wymaga aktualizacji). Usługa działa dalej
   z dotychczasową konfiguracją i bazą.
 - **Powrót do {{PREVIOUS}}:** możliwy. {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy zapisze
@@ -234,9 +236,9 @@ on tu jest. -->
 ## English summary
 
 <!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} (preview) adds ...", links to docs/en with the tag
-v{{VERSION}}; it ends with the sentences on the new name below (docs/dev/rename-sternik-ad.md 3.2) -->
+v{{VERSION}}; it ends with the practical sentences below, which name no earlier name of the program or the service (the
+owner's decision of 2026-12-08; docs/dev/rename-sternik-ad.md, RN-D9) -->
 
-AD Manager is now called **Sternik AD**, and AdMng Watchdog is **Sternik Watchdog**. Only the names you see have
-changed: `AdMng.exe`, the settings folder `%APPDATA%\AdMng`, the Debian packages and their configuration files, the
-service's API and the subject prefix of configured installations stay the same. Security teams: PowerShell event 4103
-now names the host `Sternik AD PowerShell`.
+The program `AdMng.exe`, the settings folder `%APPDATA%\AdMng`, the Debian packages and their configuration files, the
+service's API and the e-mail subject prefix a configured installation saved stay as they are. Security teams: PowerShell
+event 4103 names the host `Sternik AD PowerShell`.

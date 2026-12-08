@@ -426,10 +426,9 @@ nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 - rejestrowanie modułów (zdarzenie 4103) działa według modułów: polecenia Sternika AD i własne wersje `ForEach-Object`,
   `New-Object`, `Tee-Object` i `Start-Transcript` w oknie nie należą do żadnego modułu, więc nie rejestruje ich tak, jak rejestruje
   polecenia modułu (w `pwsh.exe` te cztery są poleceniami modułów PowerShell);
-- zdarzenie, które podaje swój host (np. 4103), podaje jako *Host Name* nazwę *Sternik AD PowerShell* (do wersji 0.17.0
-  *AD Manager PowerShell* – reguła, która szuka starej nazwy, potrzebuje też nowej), a jako *Host Application* `AdMng.exe`;
-  zdarzenia, które `pwsh.exe` zapisuje o swojej konsoli (40961, 40962) i o swoim potoku dla `Enter-PSHostProcess` (53504),
-  nigdy nie pochodzą z okna, które nie ma konsoli i ten potok wyłącza.
+- zdarzenie, które podaje swój host (np. 4103), podaje jako *Host Name* nazwę *Sternik AD PowerShell*, a jako *Host
+  Application* `AdMng.exe`; zdarzenia, które `pwsh.exe` zapisuje o swojej konsoli (40961, 40962) i o swoim potoku dla
+  `Enter-PSHostProcess` (53504), nigdy nie pochodzą z okna, które nie ma konsoli i ten potok wyłącza.
 
 **Co okno robi w tej sprawie:**
 

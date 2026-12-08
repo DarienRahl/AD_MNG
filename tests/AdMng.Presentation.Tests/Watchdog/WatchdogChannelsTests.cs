@@ -39,7 +39,7 @@ public sealed class WatchdogChannelsTests
 
     /// <summary>
     /// docs/dev/rename-sternik-ad.md, RN-U5: the instance name and the subject prefix are edited on this sub-tab. A configuration
-    /// saved before 0.18.0 shows its stored "AD Watchdog" values (RN-D10: nothing migrates them); an edit reaches the working
+    /// saved before 1.0.0 shows its stored "AD Watchdog" values (RN-D10: nothing migrates them); an edit reaches the working
     /// copy without its surrounding spaces and changes nothing else of its section, the save sends it, and the card shows the
     /// saved values afterwards.
     /// </summary>

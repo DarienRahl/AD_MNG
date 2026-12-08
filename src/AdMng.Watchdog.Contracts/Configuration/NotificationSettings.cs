@@ -3,7 +3,7 @@ namespace AdMng.Watchdog.Contracts.Configuration;
 /// <summary>Immediate notifications: holds, aggregation, throttling (section 13).</summary>
 public sealed record NotificationSettings
 {
-    /// <summary>The start of every e-mail subject. A stored configuration keeps its value – one saved before 0.18.0 says
+    /// <summary>The start of every e-mail subject. A stored configuration keeps its value – one saved before 1.0.0 says
     /// "[AD Watchdog]", which mail rules may match (docs/dev/rename-sternik-ad.md, RN-D10).</summary>
     public string SubjectPrefix { get; init; } = "[Sternik Watchdog]";
     public TimeSpan AttributionGrace { get; init; } = TimeSpan.FromSeconds(90);    // hold < High waiting for the actor

@@ -7,7 +7,7 @@ namespace AdMng.Presentation.Watchdog;
 /// "Nazwa w powiadomieniach" on the Channels and SMTP sub-tab (docs/dev/rename-sternik-ad.md, RN-U5): the instance name
 /// (<see cref="GeneralSettings.InstanceName"/> – the Status sub-tab, Teams previews and cards, test messages, the
 /// webhook's <c>instance</c>) and the subject prefix (<see cref="NotificationSettings.SubjectPrefix"/> – the start of every
-/// e-mail subject). A configuration saved before 0.18.0 keeps "AD Watchdog" and "[AD Watchdog]" until an administrator
+/// e-mail subject). A configuration saved before 1.0.0 keeps "AD Watchdog" and "[AD Watchdog]" until an administrator
 /// changes them here (RN-D10), once the mail rules that match the prefix are ready. Each field writes only its own value,
 /// without surrounding spaces, so opening the card or editing one field never rewrites the other. The service checks the
 /// values (an empty instance name is <c>general.instanceName</c> <c>required</c>); its issues are shown under the fields.
@@ -36,7 +36,7 @@ public sealed partial class WatchdogNotificationNamesViewModel : ObservableObjec
     [ObservableProperty]
     public partial string InstanceName { get; set; }
 
-    /// <summary>The start of every e-mail subject ("[AD Watchdog]" in a configuration saved before 0.18.0).</summary>
+    /// <summary>The start of every e-mail subject ("[AD Watchdog]" in a configuration saved before 1.0.0).</summary>
     [ObservableProperty]
     public partial string SubjectPrefix { get; set; }
 

@@ -268,7 +268,7 @@ public sealed class ConfigApiTests : IAsyncLifetime
 
     /// <summary>
     /// docs/dev/rename-sternik-ad.md, RN-D10 and RN-U5: the instance name and the subject prefix that the Watchdog tab of
-    /// Sternik AD edits make the round trip through the API. A configuration saved before 0.18.0 keeps "AD Watchdog" and
+    /// Sternik AD edits make the round trip through the API. A configuration saved before 1.0.0 keeps "AD Watchdog" and
     /// "[AD Watchdog]" (nothing migrates them), a new pair is saved, read back and named by the status, and an empty instance
     /// name is refused by the existing GeneralValidator with the path the tab shows under its field.
     /// </summary>

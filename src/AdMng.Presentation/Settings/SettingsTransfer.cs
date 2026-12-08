@@ -50,7 +50,7 @@ public sealed class SettingsFile
     /// <summary>The groups the file says were exported (<em>Preferences and configuration</em> always).</summary>
     public IReadOnlySet<ExportGroup> Groups { get; }
 
-    /// <summary>The version of the program that wrote it ("0.18.0"), or null.</summary>
+    /// <summary>The version of the program that wrote it ("1.0.0"), or null.</summary>
     public string? App { get; }
 
     /// <summary>The partial settings: only the paths of the exported values, nulls written out.</summary>
@@ -75,7 +75,7 @@ public sealed record SettingsImportResult(IReadOnlyList<SettingDescriptor> Chang
 
 /// <summary>
 /// Export and import of the settings, version 1 (design note docs/dev/v5-settings.md D15): a JSON file with the store's
-/// options – <c>{"format": "AdMng.Settings", "version": 1, "app": "0.18.0", "groups": [...], "settings": {...}}</c> – that
+/// options – <c>{"format": "AdMng.Settings", "version": 1, "app": "1.0.0", "groups": [...], "settings": {...}}</c> – that
 /// holds the values of the chosen groups only. <em>Preferences and configuration</em> always travel; <em>E-mail: sender and
 /// server</em> and <em>Connections</em> when their boxes are ticked. Libraries, remembered state, trust decisions and the
 /// Watchdog address never do (their export group is <see cref="ExportGroup.None"/>), and the settings hold no password.

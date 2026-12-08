@@ -2102,9 +2102,7 @@ Profile: {2}</value>
     <value>{0} {1}
 {2}
 
-Modern management of Active Directory users, groups, computers and organizational units. All data is read live from the domain controller and never stored on this computer.
-
-Formerly AD Manager.</value>
+Modern management of Active Directory users, groups, computers and organizational units. All data is read live from the domain controller and never stored on this computer.</value>
   </data>
   <data name="Ui.EditionArchive" xml:space="preserve">
     <value>Edition: zip archive</value>

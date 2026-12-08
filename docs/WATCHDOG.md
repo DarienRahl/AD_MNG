@@ -2,7 +2,7 @@
 
 # Sternik Watchdog – monitor zmian w Active Directory
 
-Sternik Watchdog (dawniej AdMng Watchdog) to osobna usługa, która przez całą dobę obserwuje domenę Active Directory,
+Sternik Watchdog to osobna usługa, która przez całą dobę obserwuje domenę Active Directory,
 zapisuje historię zmian (kto, co, kiedy, skąd, było → jest – domyślnie 3 lata) w swoim własnym folderze danych
 i powiadamia administratorów (e-mail, raport dzienny, Microsoft Teams, webhook). Od wersji **0.3.0** działa wyłącznie
 na Linuksie – jako usługa systemd `admng-watchdog` na serwerze **Debian 12 lub 13** poza domeną, z kontem komputera
@@ -485,8 +485,6 @@ dowodach atrybucji pokazywane jako „�” – rekord nie jest z tego powodu o
   a przy niesprawnym kanale lub błędzie uwierzytelnienia są porzucane od razu (Sternik AD dostał już informację
   o błędzie).
 
-<a name="58-wiadomości-do-użytkowników-z-ad-managera"></a>
-
 ### 5.8 Wiadomości do użytkowników (ze Sternika AD)
 
 Sternik AD może wysyłać wiadomości do użytkowników z szablonów („hasło wygasa 5 listopada”, „konto zostanie
@@ -596,14 +594,12 @@ Na początku podzakładki *Kanały i SMTP* karta **Nazwa w powiadomieniach** ma 
   `[Sternik Watchdog][WYSOKI] …`) i tytułu strony zdarzenia.
 
 Nowa instalacja używa nazwy `Sternik Watchdog` i przedrostka `[Sternik Watchdog]`. Instalacja skonfigurowana przed
-wersją 0.18.0 zachowuje zapisane wartości – zwykle `AD Watchdog` i `[AD Watchdog]` – bo reguły poczty (Outlook,
+wersją 1.0.0 zachowuje zapisane wartości – zwykle `AD Watchdog` i `[AD Watchdog]` – bo reguły poczty (Outlook,
 Exchange) i monitoring mogą rozpoznawać powiadomienia po przedrostku; usługa nigdy nie zmienia ich sama. Zmień
 przedrostek dopiero wtedy, gdy reguły rozpoznają także nowy, i zapisz konfigurację. Wiadomości testowe (e-mail, Teams,
 webhook) używają zapisanych wartości – zapisz zmianę przed testem.
 
 ---
-
-<a name="6-zakładka-watchdog-w-ad-manager"></a>
 
 ## 6. Zakładka Watchdog w programie Sternik AD
 

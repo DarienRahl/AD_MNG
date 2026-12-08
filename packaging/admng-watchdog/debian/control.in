@@ -15,5 +15,3 @@ Description: Sternik Watchdog - Active Directory change monitor
  .
  Runs as the systemd unit admng-watchdog.service under the system user
  admng-watchdog; its history is kept in /var/lib/admng-watchdog.
- .
- Formerly AdMng Watchdog.
