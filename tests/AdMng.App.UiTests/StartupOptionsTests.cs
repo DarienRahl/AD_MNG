@@ -84,8 +84,12 @@ public sealed class StartupOptionsTests
 
         Assert.Equal(@"C:\Users\runner\AppData\Roaming\AdMng-smoke-fresh-0123", names.FreshFolder);
         Assert.Equal(Path.Combine(Path.GetTempPath(), "AdMng-smoke-visible-0123.txt"), names.TempFile);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "AdMng-smoke-visible-0123"), names.TempFolder);
         Assert.Equal(Path.Combine(Path.GetTempPath(), "AdMng-smoke-child-0123.txt"), names.ChildFile);
-        Assert.Equal("AdMng-smoke-0123", names.PackageFolderName);
+
+        // Its own name, not the seeded folder's: the install test tells the files of two probe folders apart by the path from
+        // their AdMng-smoke-… folder on.
+        Assert.Equal("AdMng-smoke-local-0123", names.PackageFolderName);
     }
 
     [Fact]

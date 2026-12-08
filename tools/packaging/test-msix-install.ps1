@@ -81,14 +81,14 @@ $certificate = $null
 $installed = $null
 $failures = [Collections.Generic.List[string]]::new()
 # What the probes of the packaged run write outside the package (D14-D16, M3): the seeded and the fresh folder, the temp
-# file of P4, the child's file and the parent's files of P6 - all named AdMng-smoke-<id>, listed after the uninstall and
+# file and folder of P4, the child's file and the parent's files of P6 - all named AdMng-smoke-<id>, listed after the uninstall and
 # then deleted.
 $probeId = [guid]::NewGuid().ToString('N')
 $seeded = Join-Path $env:APPDATA "AdMng-smoke-$probeId"
 $temp = [IO.Path]::GetTempPath().TrimEnd('\')
 $probePaths = @($seeded, (Join-Path $env:APPDATA "AdMng-smoke-fresh-$probeId"), (Join-Path $temp "AdMng-smoke-visible-$probeId.txt"),
-    (Join-Path $temp "AdMng-smoke-child-$probeId.txt"), (Join-Path $env:LOCALAPPDATA "AdMng-smoke-child-$probeId.txt"),
-    (Join-Path $env:APPDATA "AdMng-smoke-child-$probeId.txt"))
+    (Join-Path $temp "AdMng-smoke-visible-$probeId"), (Join-Path $temp "AdMng-smoke-child-$probeId.txt"),
+    (Join-Path $env:LOCALAPPDATA "AdMng-smoke-child-$probeId.txt"), (Join-Path $env:APPDATA "AdMng-smoke-child-$probeId.txt"))
 $packageData = Join-Path $env:LOCALAPPDATA "Packages\$family"
 try {
     # 2. A throwaway certificate whose subject is the manifest's Publisher, trusted on this computer; a signed copy.

@@ -171,7 +171,8 @@ internal static partial class SmokeTest
         var parentFiles = new[] { names.ParentFile(Environment.SpecialFolder.LocalApplicationData), names.ParentFile(Environment.SpecialFolder.ApplicationData) };
         foreach (var file in parentFiles)
         {
-            await File.WriteAllTextAsync(file, "Sternik AD probe (P6, the parent)").ConfigureAwait(true);
+            // Other bytes in each: the install test tells the two files of one name apart by their content.
+            await File.WriteAllTextAsync(file, "Sternik AD probe (P6, the parent): " + Path.GetDirectoryName(file)).ConfigureAwait(true);
         }
 
         foreach (var file in Describe("P6", parentFiles))

@@ -83,11 +83,15 @@ internal static partial class SmokeTest
         /// <summary>P4: the temp file another program (Outlook) must be able to open.</summary>
         public string TempFile => Path.Combine(Path.GetTempPath(), ProbePrefix + "visible-" + Id + ".txt");
 
+        /// <summary>P4: a new folder in <c>%TEMP%</c>, as Outlook's images and the template extractor get one.</summary>
+        public string TempFolder => Path.Combine(Path.GetTempPath(), ProbePrefix + "visible-" + Id);
+
         /// <summary>P6: the file the child writes.</summary>
         public string ChildFile => Path.Combine(Path.GetTempPath(), ProbePrefix + "child-" + Id + ".txt");
 
-        /// <summary>(g): the name of the probe's folder in the package's <c>LocalState</c>.</summary>
-        public string PackageFolderName => ProbePrefix + Id;
+        /// <summary>(g): the name of the probe's folder in the package's <c>LocalState</c> - not the seeded folder's name: the install
+        /// test tells the files of two probe folders apart by their path from the <c>AdMng-smoke-…</c> folder on.</summary>
+        public string PackageFolderName => ProbePrefix + "local-" + Id;
 
         /// <summary>P6: the file the parent writes under <paramref name="root"/> for the child to look for (<see cref="SmokeChild"/>).</summary>
         public string ParentFile(Environment.SpecialFolder root) => Path.Combine(Environment.GetFolderPath(root), Path.GetFileName(ChildFile));
@@ -201,9 +205,11 @@ internal static partial class SmokeTest
             files.AddRange(Describe("g", [local.FilePath]));
         }
 
-        // P4: a file in %TEMP%, which Outlook must be able to open by its path (D15).
+        // P4: a file in %TEMP% and one in a new folder there, which Outlook must be able to open by their paths (D15).
         await File.WriteAllTextAsync(names.TempFile, "Sternik AD probe (P4)", cancellationToken).ConfigureAwait(false);
-        files.AddRange(Describe("P4", [names.TempFile]));
+        var inFolder = Path.Combine(System.IO.Directory.CreateDirectory(names.TempFolder).FullName, "file.txt");
+        await File.WriteAllTextAsync(inFolder, "Sternik AD probe (P4, a new folder)", cancellationToken).ConfigureAwait(false);
+        files.AddRange(Describe("P4", [names.TempFile, inFolder]));
         return files;
     }
 

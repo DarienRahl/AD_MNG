@@ -363,6 +363,10 @@ $stream.Flush()
         [pscustomobject]@{ Operation = 'e'; Path = $new; Sha256 = (Hash-Of 'lost'); FinalPath = '-' }
     )
     $null = Write-Probe (Join-Path $private 'abc.png') 'image'
+    # The same name and bytes in the private copy of another probe folder (the fresh one) belong to that folder's file,
+    # not to this one (CI run 48135339715 counted them as copies of d, g and a lock file of a, and so gave O2 for O1).
+    $null = Write-Probe (Join-Path $packages 'LocalCache/Roaming/AdMng-smoke-fresh-1/settings.json') 'probe settings'
+    $null = Write-Probe (Join-Path $packages 'LocalCache/Roaming/AdMng-smoke-fresh-1/new.txt') 'lost'
     $outcome = @(Get-AppDataOutcome -File $probe -Seed $seed -PackageFolder $packages)
     $by = @{}; foreach ($row in $outcome) { $by["$($row.Operation) $(Split-Path -Leaf $row.Path)"] = $row }
     Expect 'Get-AppDataOutcome: a read of the seed''s bytes' ($by['a settings.json'].Outcome -ceq 'read the seed') $by['a settings.json'].Outcome
@@ -402,7 +406,9 @@ $stream.Flush()
 
     $listing = @(Get-FolderListing -Folder $packages)
     Expect 'Get-FolderListing lists every file under the folder with its size, by relative path' `
-        (($listing -join ',') -ceq ((@('LocalCache/Roaming/AdMng-smoke-1/abc.png (5 bytes)', 'LocalCache/Roaming/AdMng-smoke-1/journal.txt (13 bytes)', 'LocalState/AdMng-smoke-1/settings.json (11 bytes)') | ForEach-Object { $_.Replace('/', [IO.Path]::DirectorySeparatorChar) }) -join ',')) `
+        (($listing -join ',') -ceq ((@('LocalCache/Roaming/AdMng-smoke-1/abc.png (5 bytes)', 'LocalCache/Roaming/AdMng-smoke-1/journal.txt (13 bytes)',
+                        'LocalCache/Roaming/AdMng-smoke-fresh-1/new.txt (4 bytes)', 'LocalCache/Roaming/AdMng-smoke-fresh-1/settings.json (14 bytes)',
+                        'LocalState/AdMng-smoke-1/settings.json (11 bytes)') | ForEach-Object { $_.Replace('/', [IO.Path]::DirectorySeparatorChar) }) -join ',')) `
         ($listing -join ',')
     Expect 'Get-FolderListing of a folder that does not exist is empty' (@(Get-FolderListing -Folder (Join-Path $work 'gone')).Count -eq 0)
 }

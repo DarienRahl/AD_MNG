@@ -19,7 +19,7 @@ public sealed class PackagedProbeTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var folder in new[] { _names.Folder, _names.FreshFolder })
+        foreach (var folder in new[] { _names.Folder, _names.FreshFolder, _names.TempFolder })
         {
             if (System.IO.Directory.Exists(folder))
             {
@@ -93,12 +93,14 @@ public sealed class PackagedProbeTests : IDisposable
         Assert.True(File.Exists(Assert.Single(probe, f => f.Operation == "d").Path));
         Assert.True(File.Exists(Assert.Single(probe, f => f.Operation == "e").Path));
 
-        // f: the same set in a fresh folder; P4: the temp file another program could open. No package, so no LocalState (g).
+        // f: the same set in a fresh folder; P4: a temp file and a file in a new temp folder (as Outlook's images and the
+        // template extractor get them), which another program must open. No package, so no LocalState (g).
         Assert.Contains(probe, f => f.Operation == "f" && f.Path == Path.Combine(_names.FreshFolder, "settings.json"));
         Assert.Contains(probe, f => f.Operation == "f" && f.Path == Path.Combine(_names.FreshFolder, "correspondence", "journal.txt"));
         Assert.All(probe.Where(f => f.Operation == "f"), f => Assert.Equal(Hash(f.Path), f.Sha256));
-        Assert.Equal(_names.TempFile, Assert.Single(probe, f => f.Operation == "P4").Path);
+        Assert.Equal([_names.TempFile, Path.Combine(_names.TempFolder, "file.txt")], probe.Where(f => f.Operation == "P4").Select(f => f.Path));
         Assert.True(File.Exists(_names.TempFile));
+        Assert.True(File.Exists(Path.Combine(_names.TempFolder, "file.txt")));
         Assert.DoesNotContain(probe, f => f.Operation == "g");
     }
 

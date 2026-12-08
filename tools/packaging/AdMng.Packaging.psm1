@@ -535,7 +535,9 @@ function Get-AppDataOutcome {
     <#
     .SYNOPSIS
     Where each file of the AppData probe is, seen from outside the package (D14, P3): Outcome is "real" (the real path holds
-    the probe's bytes), "private" (only a file of the same name and bytes under the package's folder does), "both", "lost"
+    the probe's bytes), "private" (only a copy under the package's folder does: a file with the probe's bytes whose path
+    ends as this one does from its first AdMng-smoke-… folder or file on - so the same name in another probe folder is not
+    taken for it), "both", "lost"
     (neither), "unchanged" (the probe only read it: the seed's bytes) or, for the reads of operation a, "read the seed" /
     "read other bytes" / "not seeded". Real says what the real path holds (the probe's bytes, the seed's bytes, other
     bytes, missing), Private the copies found, relative to PackageFolder, and Written whether the probe wrote the file.
@@ -550,11 +552,16 @@ function Get-AppDataOutcome {
     $root = (Resolve-Path -LiteralPath $PackageFolder -ErrorAction SilentlyContinue).Path
     foreach ($entry in $File) {
         $sha = $entry.Sha256.ToLowerInvariant()
+        $parts = $entry.Path.Split([char[]]@('\', '/'))
+        $first = [Array]::FindIndex($parts, [Predicate[string]] { param($part) $part.StartsWith('AdMng-smoke-', [StringComparison]::OrdinalIgnoreCase) })
+        $tail = if ($first -ge 0) { $parts[$first..($parts.Count - 1)] } else { @($parts[-1]) }
         $seedSha = $seeded[$entry.Path.ToLowerInvariant()]
         $realSha = if (Test-Path -LiteralPath $entry.Path -PathType Leaf) { & $hashOf $entry.Path }
         $real = if ($null -eq $realSha) { 'missing' } elseif ($realSha -ceq $sha) { 'the probe''s bytes' } elseif ($realSha -ceq $seedSha) { 'the seed''s bytes' } else { 'other bytes' }
         $private = @(foreach ($copy in $copies) {
-                if ($copy.Name -ieq (Split-Path -Leaf $entry.Path) -and $copy.FullName -ine $entry.Path -and (& $hashOf $copy.FullName) -ceq $sha) {
+                $copyParts = $copy.FullName.Split([char[]]@('\', '/'))
+                $ends = $copyParts.Count -gt $tail.Count -and (($copyParts[($copyParts.Count - $tail.Count)..($copyParts.Count - 1)] -join '/') -ieq ($tail -join '/'))
+                if ($ends -and $copy.FullName -ine $entry.Path -and (& $hashOf $copy.FullName) -ceq $sha) {
                     $copy.FullName.Substring($root.Length).TrimStart('\', '/')
                 }
             })
