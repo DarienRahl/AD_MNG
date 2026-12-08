@@ -147,15 +147,15 @@ is committed:
 | Script | Writes |
 |---|---|
 | `tools/icon/build-icon.sh` | `src/AdMng.App/Assets/AdMng.ico` (16 to 256 px) and `docs/assets/admng-icon-256.png` |
-| `tools/icon/build-msix-assets.sh` | the pictures of the Microsoft Store edition: `packaging/msix/Assets/` – the logos the package's manifest names (the app icon in 14 target sizes from 16 to 256 px, each plated, unplated and light unplated; the app list icon at 100 and 200 %; the medium tile with the icon at two thirds of it on a transparent background; the package logo at 100, 125, 150, 200 and 400 %) – and `packaging/msix/listing/` – the 300 x 300 app tile icon of the Store listing, uploaded in Partner Center |
+| `tools/icon/build-msix-assets.sh` | the pictures of the Microsoft Store edition: `packaging/msix/Assets/` – the logos the package's manifest names (the app icon in 14 target sizes from 16 to 256 px, each plated, unplated and light unplated; the app list icon at 100, 200 and 400 %; the medium tile at the same three scales with the icon at two thirds of it on a transparent background; the package logo at 100, 125, 150, 200 and 400 %) – and `packaging/msix/listing/` – the 300 x 300 app tile icon of the Store listing, uploaded in Partner Center |
 
 The Store pictures, their pixel sizes and the size of the icon in each are one list, `ASSETS` in
 `tools/packaging/check_msix.py`: the generator renders exactly that list, and the check – part of
 `tools/release/release.sh check`, so of the CI job `checks` – fails when a picture is missing, has another size, is not
-an 8-bit RGBA PNG or is not in the list; the generator deletes what the list does not name (in `Assets/` every such
-file or folder, in `listing/` only pictures). The renderer is not byte-reproducible, so CI checks the pictures instead of
-rendering them again. After a change of the application icon, run both scripts and commit what they wrote (the design
-is `docs/dev/microsoft-store.md`, D6).
+an 8-bit RGBA PNG, is not in the list or – in `Assets/` – has 204,800 bytes or more (the certification kit's limit); the
+generator deletes what the list does not name (in `Assets/` every such file or folder, in `listing/` only pictures). The
+renderer is not byte-reproducible, so CI checks the pictures instead of rendering them again. After a change of the
+application icon, run both scripts and commit what they wrote (the design is `docs/dev/microsoft-store.md`, D6).
 
 ## Licence
 

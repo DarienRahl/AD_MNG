@@ -2,22 +2,23 @@
 """Checks of the sources of the Microsoft Store package (python3 standard library only; docs/dev/microsoft-store.md).
 
   assets  the pictures of packaging/msix: every picture of ASSETS below lies there as a well-formed 8-bit RGBA PNG of
-          its pixel size – in Assets/ the logos the package's manifest names, in listing/ the art of the Store listing
-          that is uploaded in Partner Center –, no other file lies in Assets/ (the package takes the whole folder) and
-          no other picture in listing/
+          its pixel size – in Assets/ the logos the package's manifest names, each smaller than 204,800 bytes (the
+          certification kit's limit), in listing/ the art of the Store listing that is uploaded in Partner Center –,
+          no other file lies in Assets/ (the package takes the whole folder) and no other picture in listing/
   template  packaging/msix/AppxManifest.xml: well-formed XML with exactly the five placeholders that
           tools/packaging/build-msix.ps1 fills (the identity's three of them in Identity, the names in Properties and
           VisualElements), the x64 architecture only (Q12), the one application AdMng.exe started as a full-trust
-          program with its pictures and the alias AdMng.exe as its only extension (D5), the device family
+          program with its pictures and the alias AdMng.exe as its only extension and only alias (D5), the device family
           Windows.Desktop from 10.0.19041.0 with a MaxVersionTested from there on (D4) as the only dependency, the
           languages en-us and pl-pl (D26), every picture it names has its files in ASSETS and every picture of Assets/
           is named, runFullTrust is its only capability (D3, D5), and nothing else: no package-level extension, no
           package dependency, nothing in Properties beside the names and the logo (D5, D14)
   identity  packaging/msix/identity.json: the six keys, all null (the package is built with the CI test identity)
-          or all set from Partner Center - a valid identity name, a CN=... publisher, the package family name the
-          two of them give (computed, D3) and a Store ID
-  version  VersionPrefix of Directory.Build.props gives a package version X.Y.Z.0 (each part at most 65535); it says
-          whether the Store takes it (not with a first part 0)
+          or all set from Partner Center - an identity name the schema allows, a CN=... publisher, the package family
+          name the two of them give (computed, D3) and a Store ID
+  version  VersionPrefix of Directory.Build.props gives a package version X.Y.Z.0 (each part at most 65535) and is not
+          one of the validation candidates' versions (D30); it says whether the Store takes it (not with a first part
+          0)
 
 Usage: check_msix.py [--root DIR] [assets|template|identity|version ...]   (no check named = all of them)
        check_msix.py --self-test              the checks' own tests (the repository has no Python test runner)
@@ -77,13 +78,17 @@ def _assets() -> tuple[Asset, ...]:
     pictures = [Asset(f"Assets/Square44x44Logo.targetsize-{size}{variant}.png", size, size, app_icon(size), size)
                 for size in TARGET_SIZES for variant in TARGET_VARIANTS]
     pictures += [
-        # The app list icon of Windows 10 by scale factor (100 %, 200 %): the icon fills the picture.
+        # The app list icon of Windows 10 by scale factor (100, 200 and 400 % - the guidance's "at minimum" for it and
+        # the medium tile): the icon fills the picture.
         Asset("Assets/Square44x44Logo.scale-100.png", 44, 44, FULL, 44),
         Asset("Assets/Square44x44Logo.scale-200.png", 88, 88, FULL, 88),
-        # The medium tile of Windows 10 Start (the Store requires the 100 % one): the icon at two thirds of the tile on
-        # a transparent background, so the tile colour of Start shows around it.
+        Asset("Assets/Square44x44Logo.scale-400.png", 176, 176, FULL, 176),
+        # The medium tile of Windows 10 Start (the Store requires the 100 % one; 200 and 400 % as the guidance's "at
+        # minimum"): the icon at two thirds of the tile on a transparent background, so the tile colour of Start shows
+        # around it.
         Asset("Assets/Square150x150Logo.scale-100.png", 150, 150, FULL, 100),
         Asset("Assets/Square150x150Logo.scale-200.png", 300, 300, FULL, 200),
+        Asset("Assets/Square150x150Logo.scale-400.png", 600, 600, FULL, 400),
         # The package logo (the Store, App Installer, Settings) in the five scales the guidance requires to publish
         # (100, 125, 150, 200 and 400 % of 50 px): the icon fills the picture.
         Asset("Assets/StoreLogo.scale-100.png", 50, 50, FULL, 50),
@@ -212,6 +217,10 @@ def check_assets(root: Path, report: Report) -> None:
         if (png.depth, png.colour) != (8, 6):
             report.error(name, f"not an 8-bit RGBA PNG (bit depth {png.depth}, colour type {png.colour}): the pictures "
                                f"keep their transparent background – render them again with {GENERATOR}")
+        size = file.stat().st_size
+        if asset.path.startswith("Assets/") and size >= PICTURE_LIMIT:
+            report.error(name, f"{size:,} bytes - a picture of the package must be smaller than {PICTURE_LIMIT:,} "
+                               f"bytes (the certification kit's App resources test)")
     for folder in ASSET_FOLDERS:
         directory = root / MSIX_DIR / folder
         if not directory.is_dir():
@@ -260,9 +269,18 @@ PACKAGE_CHILDREN = tuple(f"{{{FOUNDATION}}}{name}" for name in
                          ("Identity", "Properties", "Dependencies", "Resources", "Applications", "Capabilities"))
 PROPERTIES_CHILDREN = tuple(f"{{{FOUNDATION}}}{name}" for name in ("DisplayName", "PublisherDisplayName", "Logo"))
 APPLICATION_CHILDREN = (f"{{{UAP}}}VisualElements", f"{{{FOUNDATION}}}Extensions")
-# The Identity Name of the manifest schema: 3 to 50 letters, digits, periods and dashes, none of the device names.
+# The Identity Name of the manifest schema (the remarks of the Windows 8 page of Identity, which the Windows 10 page
+# leaves out): 3 to 50 letters, digits, periods and dashes; not a device name; not beginning with a device name and a
+# period or with "xn--", not ending with a period, not containing ".xn--" - in any case of the letters.
 RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{device}{n}" for device in ("COM", "LPT") for n in range(1, 10)}
+RESERVED_PREFIXES = tuple(f"{name.lower()}." for name in sorted(RESERVED_NAMES)) + ("xn--",)
 FAMILY_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford's base 32 in lower case
+# D30: the versions of the validation candidates (build-msix.ps1 -ValidationCandidate 1 to 10), 1.0.65535 down to
+# 1.0.65526 - never a release's version: the Store refuses a package whose full name it already has with other content,
+# and a deleted draft may keep its package's full name. AdMng.Packaging.psm1 reserves the same ten.
+VALIDATION_VERSIONS = tuple(f"1.0.{65536 - attempt}" for attempt in range(1, 11))
+# The certification kit's "App resources" test: every picture of the package is smaller than 204,800 bytes.
+PICTURE_LIMIT = 204_800
 
 
 @dataclass(frozen=True)
@@ -310,6 +328,12 @@ def identity_name_problem(name: str) -> str | None:
         return f"has {len(name)} characters, the schema allows 3 to 50"
     if name.upper() in RESERVED_NAMES:
         return "is a reserved device name"
+    if prefix := next((prefix for prefix in RESERVED_PREFIXES if name.lower().startswith(prefix)), None):
+        return f"begins with {prefix!r}, which the schema of Identity refuses"
+    if name.endswith("."):
+        return "ends with a period, which the schema of Identity refuses"
+    if ".xn--" in name.lower():
+        return "contains '.xn--', which the schema of Identity refuses"
     return None
 
 
@@ -390,6 +414,17 @@ def local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+def prefixed(tag: str) -> str:
+    """An element's name with the prefix the template gives its namespace (uap5 and others by their number):
+    {http://.../desktop/windows10}ExecutionAlias -> desktop:ExecutionAlias."""
+    namespace, _, name = tag[1:].partition("}") if tag.startswith("{") else ("", "", tag)
+    prefix = {FOUNDATION: "", UAP: "uap", UAP3: "uap3", DESKTOP: "desktop", RESCAP: "rescap"}.get(namespace)
+    if prefix is None:
+        match = re.fullmatch(r"http://schemas\.microsoft\.com/appx/manifest/(uap|desktop)/windows10/(\d+)", namespace)
+        prefix = f"{match.group(1)}{match.group(2)}" if match else namespace
+    return f"{prefix}:{name}" if prefix else name
+
+
 def check_fixed_values(manifest: ElementTree.Element, report: Report) -> None:
     """The values of APPLICATION, ALIAS_EXTENSION, ALIAS, DEVICE_FAMILY and LANGUAGES in the template, and what D5 rules
     out beside them: the elements PACKAGE_CHILDREN, PROPERTIES_CHILDREN and APPLICATION_CHILDREN do not name (a
@@ -446,11 +481,17 @@ def check_fixed_values(manifest: ElementTree.Element, report: Report) -> None:
                                    f"{ALIAS} (uap3:Extension windows.appExecutionAlias) and nothing else")
         else:
             fixed("the alias's uap3:Extension", extensions[0], ALIAS_EXTENSION, f"D5: the alias starts {ALIAS}")
-            aliases = [element.get("Alias") for element in
-                       extensions[0].findall(f"{{{UAP3}}}AppExecutionAlias/{{{DESKTOP}}}ExecutionAlias")]
-            if aliases != [ALIAS]:
-                report.error(TEMPLATE, f"desktop:ExecutionAlias must be {ALIAS} alone, not "
-                                       f"{', '.join(map(str, aliases)) or 'none'} (D5: operators start the packaged "
+            # One alias (D5): one uap3:AppExecutionAlias holding one desktop:ExecutionAlias - an alias of any other
+            # namespace (uap5:ExecutionAlias) beside it would be a second one.
+            holders = list(extensions[0])
+            if [element.tag for element in holders] != [f"{{{UAP3}}}AppExecutionAlias"]:
+                report.error(TEMPLATE, f"the alias's uap3:Extension must hold one uap3:AppExecutionAlias and nothing "
+                                       f"else, not {', '.join(prefixed(element.tag) for element in holders) or 'none'} "
+                                       f"(D5: one alias)")
+            elif (aliases := [f"{prefixed(element.tag)} {element.get('Alias')}" for element in holders[0]]) != \
+                    [f"desktop:ExecutionAlias {ALIAS}"]:
+                report.error(TEMPLATE, f"uap3:AppExecutionAlias must hold desktop:ExecutionAlias {ALIAS} alone, not "
+                                       f"{', '.join(aliases) or 'none'} (D5: one alias - operators start the packaged "
                                        f"program by the name of the zip's)")
     families = manifest.findall(f"{{{FOUNDATION}}}Dependencies/{{{FOUNDATION}}}TargetDeviceFamily")
     if len(families) != 1:
@@ -552,6 +593,11 @@ def check_version(root: Path, report: Report) -> None:
     if version.package is None:
         report.summary(f"version: {prefix.text.strip()} -> no package (a version with a suffix gets no Store package, "
                        f"D3)")
+        return
+    if prefix.text.strip() in VALIDATION_VERSIONS:
+        report.error(name, f"VersionPrefix {prefix.text.strip()} is a validation candidate's version (D30: "
+                           f"{VALIDATION_VERSIONS[-1]} to {VALIDATION_VERSIONS[0]} are never a release's - a deleted "
+                           f"draft may keep a candidate's full name, and the Store refuses it with other content)")
         return
     store = ("the Store takes it" if version.store else
              "sideloading only: the Store takes no package whose first part is 0, so no Store package before 1.0.0")
@@ -677,6 +723,26 @@ def self_test() -> int:
     expect("the listing texts beside the listing's pictures pass",
            problems(lambda msix: (msix / "listing/en-us.md").write_text("x")) == [])
 
+    # The certification kit's "App resources" test refuses a picture of the package of 204,800 bytes or more; the
+    # listing's art is uploaded in Partner Center, not packed, and is not held to it.
+    def padded(width: int, height: int, size: int) -> bytes:
+        """A well-formed PNG of exactly `size` bytes: a text chunk fills it up."""
+        plain = make_png(width, height)
+        return plain[:-12] + _chunk(b"tEXt", b"x\0" + b"a" * (size - len(plain) - 14)) + plain[-12:]
+
+    expect("the padded test picture is well-formed and of its size",
+           len(padded(4, 3, 204_800)) == 204_800 and refusal(padded(4, 3, 204_800)).startswith("accepted"),
+           refusal(padded(4, 3, 204_800)))
+    one_problem("a picture of Assets of 204,800 bytes fails (the certification kit's limit)",
+                lambda msix: (msix / "Assets/StoreLogo.scale-400.png").write_bytes(padded(200, 200, 204_800)),
+                "StoreLogo.scale-400.png", "204,800 bytes", "204,800")
+    expect("a picture of Assets of 204,799 bytes passes",
+           problems(lambda msix: (msix / "Assets/StoreLogo.scale-400.png").write_bytes(padded(200, 200, 204_799)))
+           == [])
+    expect("a picture of the listing of 204,800 bytes passes (Partner Center takes it, the package does not hold it)",
+           problems(lambda msix: (msix / "listing/app-tile-icon-300x300.png").write_bytes(padded(300, 300, 204_800)))
+           == [])
+
     def remove_all(msix: Path) -> None:
         for asset in ASSETS:
             (msix / asset.path).unlink()
@@ -714,8 +780,16 @@ def self_test() -> int:
                      ("", "_altform-unplated", "_altform-lightunplated")]
     store_minimum += ["Square150x150Logo.scale-100"]
     store_minimum += [f"StoreLogo.scale-{scale}" for scale in (100, 125, 150, 200, 400)]
+    # Its "Scale factors" section (2026-07-27, review MV): "At minimum, provide assets at 100%, 200%, and 400% scale
+    # for the Square44x44Logo and Square150x150Logo entries".
+    store_minimum += [f"{name}.scale-{scale}" for name in ("Square44x44Logo", "Square150x150Logo")
+                      for scale in (100, 200, 400)]
     for stem in store_minimum:
         expect(f"the minimum of Microsoft's guidance is listed: {stem}", f"Assets/{stem}.png" in paths)
+    for stem, pixels, icon in (("Square44x44Logo.scale-400", 176, 176), ("Square150x150Logo.scale-400", 600, 400)):
+        picture = next((asset for asset in ASSETS if asset.path == f"Assets/{stem}.png"), None)
+        expect(f"{stem} is {pixels} x {pixels} px with the icon at {icon} px, as its 100 % picture scaled by four",
+               picture is not None and (picture.width, picture.height, picture.icon) == (pixels, pixels, icon), picture)
     for scale, pixels in ((100, 50), (125, 63), (150, 75), (200, 100), (400, 200)):
         logo = next((asset for asset in ASSETS if asset.path == f"Assets/StoreLogo.scale-{scale}.png"), None)
         expect(f"the package logo at {scale} % is {pixels} x {pixels} px, the icon filling it",
@@ -758,9 +832,18 @@ def self_test() -> int:
     expect("the family name of the CI test identity, as Windows gave it on the CI runner (M2)",
            family_name("AdMng.CiTest", "CN=AdMng CI Test") == "AdMng.CiTest_k1agkkzm36n6t",
            family_name("AdMng.CiTest", "CN=AdMng CI Test"))
+    # The Identity Name rules of the schema (the Windows 8 page of Identity lists them all): 3 to 50 letters, digits,
+    # periods and dashes; not a device name, not ".", ".."; not beginning with a device name and a period or with
+    # "xn--", not ending with a period, not containing ".xn--" - in any case of the letters.
     for name, fragment in (("12345Example.SternikAD", None), ("AdMng.CiTest", None), ("a-b", None),
                            ("ab", "3 to 50"), ("a" * 51, "3 to 50"), ("Example_SternikAD", "underscore"),
-                           ("Sternik AD", "letters, digits"), ("CON", "reserved"), ("lpt1", "reserved")):
+                           ("Sternik AD", "letters, digits"), ("CON", "reserved"), ("lpt1", "reserved"),
+                           ("con.Tools", "begins with 'con.'"), ("COM9.Tools", "begins with 'com9.'"),
+                           ("Lpt1.x", "begins with 'lpt1.'"), ("xn--sternik", "begins with 'xn--'"),
+                           ("XN--Sternik", "begins with 'xn--'"), ("Example.SternikAD.", "ends with a period"),
+                           ("...", "ends with a period"), ("Example.xn--SternikAD", "contains '.xn--'"),
+                           ("Example.XN--SternikAD", "contains '.xn--'"), ("Console.Tools", None),
+                           ("com10.Tools", None), ("Example.xnSternik", None), ("Examplexn--Sternik", None)):
         got = identity_name_problem(name)
         expect(f"the identity name {name!r} is {'valid' if fragment is None else 'refused'}",
                got is None if fragment is None else (got is not None and fragment in got), got)
@@ -841,8 +924,8 @@ def self_test() -> int:
            "ASSETS", template=lambda text: text.replace('BackgroundColor="transparent"',
                                                         'BackgroundColor="transparent" '
                                                         'Wide310x150Logo="Assets\\Wide310x150Logo.png"'))
-    faults("pictures of ASSETS that the template does not name fail", "template", 2,
-           "Square150x150Logo.scale-100.png", "Square150x150Logo.scale-200.png",
+    faults("pictures of ASSETS that the template does not name fail", "template", 3,
+           "Square150x150Logo.scale-100.png", "Square150x150Logo.scale-200.png", "Square150x150Logo.scale-400.png",
            template=lambda text: text.replace('Square150x150Logo="Assets\\Square150x150Logo.png" ', ""))
     faults("a capability beside runFullTrust fails", "template", 1, "internetClient", "D5",
            template=lambda text: text.replace("<Capabilities>",
@@ -951,7 +1034,30 @@ def self_test() -> int:
                "    </Application>",
                '      <uap:ApplicationContentUriRules><uap:Rule Match="https://sternik-ad.example" Type="include" />'
                '</uap:ApplicationContentUriRules>\n    </Application>'))
-    expect("a Store identity passes",tree("identity", identity=json.dumps(calculator)) == [],
+    faults("an element of Package beside its six fails (D3-D5)", "template", 1, "Package holds PhoneIdentity",
+           template=lambda text: text.replace(
+               "  <Properties>",
+               '  <mp:PhoneIdentity xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" '
+               'PhoneProductId="9b4e3b4c-0d3c-4a43-9f3a-6b1d3c2e1a00" '
+               'PhonePublisherId="00000000-0000-0000-0000-000000000000" />\n  <Properties>', 1))
+    # D5 allows one alias: the alias's extension holds one uap3:AppExecutionAlias with the one desktop:ExecutionAlias
+    # AdMng.exe - an alias of another namespace beside it is a second alias as well.
+    faults("a uap5:ExecutionAlias beside the alias fails (D5: one alias)", "template", 1,
+           "uap5:ExecutionAlias Sternik.exe", "desktop:ExecutionAlias AdMng.exe", "D5", template=lambda text: text.replace(
+               '<desktop:ExecutionAlias Alias="AdMng.exe" />',
+               '<desktop:ExecutionAlias Alias="AdMng.exe" />\n            <uap5:ExecutionAlias '
+               'xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" Alias="Sternik.exe" />'))
+    faults("the alias AdMng.exe in another namespace fails (D5: desktop:ExecutionAlias)", "template", 1,
+           "uap5:ExecutionAlias AdMng.exe", template=lambda text: text.replace(
+               '<desktop:ExecutionAlias Alias="AdMng.exe" />',
+               '<uap5:ExecutionAlias xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" '
+               'Alias="AdMng.exe" />'))
+    faults("a second uap3:AppExecutionAlias in the alias's extension fails", "template", 1,
+           "not uap3:AppExecutionAlias, uap3:AppExecutionAlias", template=lambda text: text.replace(
+               "          </uap3:AppExecutionAlias>",
+               '          </uap3:AppExecutionAlias>\n          <uap3:AppExecutionAlias><desktop:ExecutionAlias '
+               'Alias="Sternik.exe" /></uap3:AppExecutionAlias>'))
+    expect("a Store identity passes", tree("identity", identity=json.dumps(calculator)) == [],
            tree("identity", identity=json.dumps(calculator)))
     faults("identity.json that is not JSON fails", "identity", 1, IDENTITY, "JSON", identity="{displayName: null}")
     faults("identity.json that is not an object fails", "identity", 1, "object", identity="[]")
@@ -984,6 +1090,21 @@ def self_test() -> int:
                and not any("None" in text for text in version_report.summaries),
                (version_report.problems, version_report.summaries))
     faults("a VersionPrefix part above 65535 fails", "version", 1, "65536", props="1.65536.0")
+    # D30: the validation candidates' versions 1.0.65535 down to 1.0.65526 are never a release's - a deleted draft may
+    # keep a candidate's full name, and the Store refuses the same full name with other content.
+    expect("the validation candidates are 1.0.65535 down to 1.0.65526",
+           VALIDATION_VERSIONS == tuple(f"1.0.{65536 - attempt}" for attempt in range(1, 11)), VALIDATION_VERSIONS)
+    for prefix in ("1.0.65535", "1.0.65530", "1.0.65526"):
+        faults(f"VersionPrefix {prefix} fails: a validation candidate's version (D30)", "version", 1, prefix,
+               "validation candidate", "D30", props=prefix)
+    for prefix in ("1.0.65525", "1.1.65535", "2.0.65535"):
+        expect(f"VersionPrefix {prefix} passes (not a validation candidate's version)",
+               tree("version", props=prefix) == [], tree("version", props=prefix))
+    module = (Path(__file__).resolve().parent / "AdMng.Packaging.psm1").read_text(encoding="utf-8")
+    pinned = re.search(r'^\$script:ValidationVersions = @\(1\.\.(\d+) \| ForEach-Object '
+                       r'\{ "1\.0\.\$\(65536 - \$_\)" \}\)', module, re.MULTILINE)
+    expect("AdMng.Packaging.psm1 reserves the same validation versions",
+           pinned is not None and int(pinned.group(1)) == len(VALIDATION_VERSIONS), pinned and pinned.group(0))
     faults("a Directory.Build.props without VersionPrefix fails", "version", 1, "VersionPrefix",
            props="<Project><PropertyGroup /></Project>")
     faults("a Directory.Build.props that is not XML fails", "version", 1, "Directory.Build.props", props="<Project>")

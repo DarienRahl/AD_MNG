@@ -131,19 +131,23 @@ and the CI job `checks` on every push:
   (`docs/dev/rename-sternik-ad.md`, RN-D3, RN-U10);
 - the pictures of the Microsoft Store package are all there – each picture of the list `ASSETS` in
   `check_msix.py` lies in `packaging/msix/Assets` or `packaging/msix/listing` as a well-formed 8-bit RGBA PNG of its
-  pixel size, and no other file lies in `Assets` and no other picture in `listing` (`docs/dev/microsoft-store.md`,
-  D6);
+  pixel size, each one in `Assets` smaller than 204,800 bytes (the certification kit's limit), and no other file lies
+  in `Assets` and no other picture in `listing` (`docs/dev/microsoft-store.md`, D6);
 - the rest of the Store package's sources hold together: the manifest template `packaging/msix/AppxManifest.xml` has
   exactly its five placeholders, each in its place (the identity in `Identity`, the names in `Properties` and
   `VisualElements`), the architecture x64 alone, the one application `AdMng.exe` started as a full-trust program with
-  its pictures and the alias `AdMng.exe` as its only extension, the device family `Windows.Desktop` from
-  `10.0.19041.0` (with a `MaxVersionTested` from there on, each part at most 65535) as its only dependency, the
-  languages `en-us` and `pl-pl`, names only pictures of the list and every one of them, declares `runFullTrust` alone,
-  and nothing else – no package-level extension (firewall rules, a COM server), no package dependency, nothing in
+  its pictures and the alias `AdMng.exe` as its only extension and only alias (one `desktop:ExecutionAlias`, no alias
+  of another namespace beside it), the device family `Windows.Desktop` from `10.0.19041.0` (with a `MaxVersionTested`
+  from there on, each part at most 65535) as its only dependency, the languages `en-us` and `pl-pl`, names only
+  pictures of the list and every one of them, declares `runFullTrust` alone, and nothing else – no package-level
+  extension (firewall rules, a COM server), no other element of `Package`, no package dependency, nothing in
   `Properties` beside the names and the logo (no virtualization element); `packaging/msix/identity.json` is all `null`
-  or all set, with the package family name its identity gives;
-  `VersionPrefix` gives a package version X.Y.Z.0 (the check says whether the Store takes it – not with a first part
-  0). `check_msix.py --self-test` runs first: the repository has no Python test runner, so the check tests itself.
+  or all set, with an identity name the schema allows (3 to 50 letters, digits, periods and dashes, not a device name,
+  not beginning with one and a period or with `xn--`, not ending with a period, without `.xn--`) and the package
+  family name its identity gives; `VersionPrefix` gives a package version X.Y.Z.0 (the check says whether the Store
+  takes it – not with a first part 0) and is none of the validation candidates' versions, 1.0.65526 to 1.0.65535,
+  which no release takes (`build-msix.ps1 -ValidationCandidate`, D30). `check_msix.py --self-test` runs first: the
+  repository has no Python test runner, so the check tests itself.
 
 ## Troubleshooting
 

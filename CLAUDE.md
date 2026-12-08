@@ -138,6 +138,8 @@ dotnet publish src/AdMng.App/AdMng.App.csproj -c Release -r win-x64 --self-conta
 tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
 tools/packaging/test-msix-install.ps1 -Package (Get-ChildItem artifacts/msix/*.msix | Sort-Object LastWriteTime | Select-Object -Last 1).FullName `
     -ProgramFolder publish -AddFile LICENSE, NOTICE                  # the newest package of artifacts/msix
+# the owner's validation candidate (D30; needs the Store identity): 1.0.65535, never a release's version
+tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -ValidationCandidate 1 -OutputFolder artifacts/msix-validation
 tools/packaging/AdMng.Packaging.Tests.ps1
 ```
 

@@ -11,10 +11,21 @@ The identity comes from packaging/msix/identity.json, or is the CI test identity
 version is VersionPrefix of Directory.Build.props unless -Version is given, X.Y.Z -> X.Y.Z.0. A version with a suffix
 gets no package. The package is not signed: the Store signs it (D11); test-msix-install.ps1 signs a copy to install it.
 
+-ValidationCandidate n builds the package the owner uploads to a draft submission before the first release (D30,
+section 9 step 5 of docs/dev/microsoft-store.md): with the Store identity and the version 1.0.(65536 - n) - 1.0.65535
+for the first -, which no release ever has (a deleted draft may keep the package's full name, and Partner Center
+refuses the same full name with other content). A second candidate with other content takes the next number (up to 10).
+
 .EXAMPLE
 tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
 
 Writes artifacts/msix/AdMng-<version>-win-x64.msix (the default OutputFolder, which git ignores).
+
+.EXAMPLE
+tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -ValidationCandidate 1 -OutputFolder artifacts/msix-validation
+
+With the Store identity in packaging/msix/identity.json: artifacts/msix-validation/AdMng-1.0.65535-validation-win-x64.msix
+(a folder of its own, so that the newest package of artifacts/msix stays the one to install-test).
 #>
 [CmdletBinding()]
 param(
@@ -24,6 +35,8 @@ param(
     [string[]]$AddFile = @(),
     # X.Y.Z; default VersionPrefix.
     [string]$Version,
+    # D30: the validation candidate's number, 1 to 10 - its version is 1.0.(65536 - n), never a release's.
+    [ValidateRange(1, 10)][int]$ValidationCandidate,
     [string]$OutputFolder = 'artifacts/msix'
 )
 
@@ -33,13 +46,18 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Import-Module (Join-Path $PSScriptRoot 'AdMng.Packaging.psm1') -Force
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
-if (-not $Version) { $Version = Get-ProjectProperty -RepositoryRoot $root -Name VersionPrefix }
-$packageVersion = ConvertTo-PackageVersion $Version
-if (-not $packageVersion.Package) { throw "Version $Version has a suffix: a pre-release gets no Store package (D3)." }
-$identity = Get-MsixIdentity -RepositoryRoot $root
-"Package $($identity.IdentityName) $($packageVersion.Package) of $($identity.Publisher) ('$($identity.DisplayName)' by '$($identity.PublisherDisplayName)'), family $($identity.PackageFamilyName)$(if ($identity.IsCiTest) { ' - the CI test identity: packaging/msix/identity.json is not set yet' })"
-if (-not $packageVersion.Store) {
-    $message = "Version $($packageVersion.Package): the Store takes no package whose first part is 0 (app package requirements, Package version numbering) - this package installs by sideloading only."
+# The version, the identity and the file name (D3, D30): VersionPrefix, -Version or the validation candidate's own.
+$resolve = @{ RepositoryRoot = $root }
+if ($Version) { $resolve.Version = $Version }
+if ($PSBoundParameters.ContainsKey('ValidationCandidate')) { $resolve.ValidationCandidate = $ValidationCandidate }
+$build = Resolve-PackageBuild @resolve
+$identity = $build.Identity
+"Package $($identity.IdentityName) $($build.Package) of $($identity.Publisher) ('$($identity.DisplayName)' by '$($identity.PublisherDisplayName)'), family $($identity.PackageFamilyName)$(if ($identity.IsCiTest) { ' - the CI test identity: packaging/msix/identity.json is not set yet' })"
+if ($build.ValidationCandidate) {
+    "Validation candidate $($build.ValidationCandidate) (D30): upload it to a draft submission, read what Partner Center reports, do not submit; its version $($build.Version) is never a release's."
+}
+if (-not $build.Store) {
+    $message = "Version $($build.Package): the Store takes no package whose first part is 0 (app package requirements, Package version numbering) - this package installs by sideloading only."
     if ($identity.IsCiTest) { $message } elseif ($env:GITHUB_ACTIONS -eq 'true') { "::warning::$message" } else { Write-Warning $message }
 }
 
@@ -59,7 +77,7 @@ try {
     $template = Get-Content -Raw -LiteralPath (Join-Path $root 'packaging/msix/AppxManifest.xml')
     $manifest = Expand-ManifestTemplate -Template $template -Values @{
         IdentityName = $identity.IdentityName; Publisher = $identity.Publisher; PublisherDisplayName = $identity.PublisherDisplayName
-        DisplayName = $identity.DisplayName; Version = $packageVersion.Package
+        DisplayName = $identity.DisplayName; Version = $build.Package
     }
     $manifestFile = Join-Path $work 'AppxManifest.xml'
     [IO.File]::WriteAllText($manifestFile, $manifest, [Text.UTF8Encoding]::new($false))
@@ -72,17 +90,19 @@ try {
     $priRoot = New-Item -ItemType Directory -Path (Join-Path $work 'pri/Assets') -Force
     $assets | Copy-Item -Destination $priRoot
     $priConfig = Join-Path $work 'priconfig.xml'
-    # Each tool has its bound (makepri took at most 0.1 s and makeappx 6-10 s in CI): a hanging one ends this step, not the job.
-    $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o') -TimeoutSeconds 30
+    # Each tool has its bound (makepri took at most 0.1 s and makeappx 6-10 s in CI): a hanging one ends this step, not the
+    # job. makepri writes UTF-16.
+    $wide = [Text.Encoding]::Unicode
+    $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o') -TimeoutSeconds 30 -OutputEncoding $wide
     $config = [xml](Get-Content -Raw -LiteralPath $priConfig)
     foreach ($packaging in @($config.SelectNodes('/resources/packaging'))) { [void]$packaging.ParentNode.RemoveChild($packaging) }
     $config.Save($priConfig)
     $pri = Join-Path $work 'resources.pri'
-    $null = Invoke-Tool $makepri @('new', '/pr', (Join-Path $work 'pri'), '/cf', $priConfig, '/mn', $manifestFile, '/of', $pri, '/o') -TimeoutSeconds 30
+    $null = Invoke-Tool $makepri @('new', '/pr', (Join-Path $work 'pri'), '/cf', $priConfig, '/mn', $manifestFile, '/of', $pri, '/o') -TimeoutSeconds 30 -OutputEncoding $wide
     $split = @(Get-ChildItem -LiteralPath $work -Filter 'resources*.pri' | Where-Object Name -NE 'resources.pri')
     if ($split) { throw "makepri split the resources into $($split.Name -join ', ')." }
     $dump = Join-Path $work 'resources-dump.xml'
-    $null = Invoke-Tool $makepri @('dump', '/if', $pri, '/of', $dump, '/o') -TimeoutSeconds 30
+    $null = Invoke-Tool $makepri @('dump', '/if', $pri, '/of', $dump, '/o') -TimeoutSeconds 30 -OutputEncoding $wide
     $indexed = @(([xml](Get-Content -Raw -LiteralPath $dump)).SelectNodes('//Candidate/Value') | ForEach-Object { $_.InnerText })
     $notIndexed = @($assets | Where-Object { "Assets\$($_.Name)" -notin $indexed })
     if ($notIndexed) { throw "resources.pri has no candidate for $($notIndexed.Name -join ', ')." }
@@ -96,7 +116,7 @@ try {
     $mapping = Join-Path $work 'mapping.txt'
     [IO.File]::WriteAllText($mapping, (New-MakeAppxMapping -Files $files), [Text.UTF8Encoding]::new($false))
     New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
-    $package = Join-Path (Resolve-Path -LiteralPath $OutputFolder).Path "AdMng-$Version-win-x64.msix"
+    $package = Join-Path (Resolve-Path -LiteralPath $OutputFolder).Path $build.FileName
     $null = Invoke-Tool $makeappx @('pack', '/f', $mapping, '/p', $package, '/o') -TimeoutSeconds 120
 
     $programSize = ($program | Measure-Object Length -Sum).Sum

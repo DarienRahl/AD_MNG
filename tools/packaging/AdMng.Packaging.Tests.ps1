@@ -69,6 +69,21 @@ try {
     Expect 'the publisher id of Microsoft Windows' ((Get-PublisherId $windows) -ceq 'cw5n1h2txyewy') (Get-PublisherId $windows)
     Expect 'the family name of Windows Calculator' ((Get-PackageFamilyName 'Microsoft.WindowsCalculator' $microsoft) -ceq 'Microsoft.WindowsCalculator_8wekyb3d8bbwe')
 
+    # Get-IdentityNameProblem: the Identity Name rules of the schema, as identity_name_problem of check_msix.py (the
+    # Windows 8 page of Identity lists them all) - $null for a valid name, else why it is not.
+    foreach ($case in @(
+            @('12345Example.SternikAD', $null), @('AdMng.CiTest', $null), @('a-b', $null), @('Console.Tools', $null),
+            @('com10.Tools', $null), @('Example.xnSternik', $null), @('Examplexn--Sternik', $null),
+            @('ab', '3 to 50'), @(('a' * 51), '3 to 50'), @('Example_SternikAD', 'underscore'), @('Sternik AD', 'letters, digits'),
+            @('CON', 'device name'), @('lpt1', 'device name'), @('con.Tools', "begins with 'con.'"), @('COM9.Tools', "begins with 'com9.'"),
+            @('Lpt1.x', "begins with 'lpt1.'"), @('xn--sternik', "begins with 'xn--'"), @('XN--Sternik', "begins with 'xn--'"),
+            @('Example.SternikAD.', 'ends with a period'), @('...', 'ends with a period'),
+            @('Example.xn--SternikAD', "contains '.xn--'"), @('Example.XN--SternikAD', "contains '.xn--'"))) {
+        $problem = Get-IdentityNameProblem $case[0]
+        if ($null -eq $case[1]) { Expect "the identity name '$($case[0])' is valid" ($null -eq $problem) $problem }
+        else { Expect "the identity name '$($case[0])' is refused ($($case[1]))" ($null -ne $problem -and $problem -clike "*$($case[1])*") $problem }
+    }
+
     # Get-MsixIdentity: identity.json all null -> the CI test identity; all set -> checked, the family computed.
     $repository = New-Item -ItemType Directory -Path (Join-Path $work 'repository')
     New-Item -ItemType Directory -Path (Join-Path $repository 'packaging/msix') | Out-Null
@@ -98,6 +113,8 @@ try {
             @{ Case = 'a reserved device name as identity name'; Change = @{ identityName = 'CON' }; Fragment = 'identityName' },
             @{ Case = 'a reserved device name in lower case'; Change = @{ identityName = 'com1' }; Fragment = 'identityName' },
             @{ Case = 'an identity name of two characters'; Change = @{ identityName = 'ab' }; Fragment = 'identityName' },
+            @{ Case = 'an identity name that begins with a device name and a period'; Change = @{ identityName = 'con.Tools' }; Fragment = 'identityName' },
+            @{ Case = 'an identity name that ends with a period'; Change = @{ identityName = 'Microsoft.WindowsCalculator.' }; Fragment = 'identityName' },
             @{ Case = 'an empty value'; Change = @{ displayName = ' ' }; Fragment = 'displayName' },
             @{ Case = 'a value with spaces around it'; Change = @{ publisherDisplayName = ' Microsoft Corporation' }; Fragment = 'publisherDisplayName' },
             @{ Case = 'a value that is no string'; Change = @{ storeId = 12 }; Fragment = 'storeId' },
@@ -118,6 +135,38 @@ try {
     Set-Content -LiteralPath $identityFile -Value '{ "displayName": null }'
     $refused = Refusal { Get-MsixIdentity -RepositoryRoot $repository }
     Expect 'Get-MsixIdentity refuses missing keys' ($refused -like '*identityName*') $refused
+
+    # Resolve-PackageBuild: what build-msix.ps1 packs - the version (VersionPrefix, -Version, or a validation candidate's
+    # of D30), the package version, the identity and the file name.
+    $null6 | ConvertTo-Json | Set-Content -LiteralPath $identityFile
+    $build = Resolve-PackageBuild -RepositoryRoot $repository
+    Expect 'Resolve-PackageBuild packs VersionPrefix with the CI test identity' ($build.Version -ceq '0.17.0' -and $build.Package -ceq '0.17.0.0' `
+            -and -not $build.Store -and $build.Identity.IsCiTest -and $build.FileName -ceq 'AdMng-0.17.0-win-x64.msix' -and -not $build.ValidationCandidate) ($build | Out-String)
+    $build = Resolve-PackageBuild -RepositoryRoot $repository -Version 1.2.3
+    Expect 'Resolve-PackageBuild packs the version given' ($build.Package -ceq '1.2.3.0' -and $build.Store -and $build.FileName -ceq 'AdMng-1.2.3-win-x64.msix') ($build | Out-String)
+    $build = Resolve-PackageBuild -RepositoryRoot $repository -Version 1.0.65525
+    Expect 'Resolve-PackageBuild packs 1.0.65525, below the validation candidates' ($build.Package -ceq '1.0.65525.0') ($build | Out-String)
+    $refused = Refusal { Resolve-PackageBuild -RepositoryRoot $repository -Version 1.0.0-rc.1 }
+    Expect 'Resolve-PackageBuild refuses a version with a suffix' ($refused -like '*suffix*') $refused
+    foreach ($reserved in '1.0.65535', '1.0.65526') {
+        $refused = Refusal { Resolve-PackageBuild -RepositoryRoot $repository -Version $reserved }
+        Expect "Resolve-PackageBuild refuses $reserved, a validation candidate's version, as a release version (D30)" ($refused -like "*$reserved*validation candidate*D30*") $refused
+    }
+    $refused = Refusal { Resolve-PackageBuild -RepositoryRoot $repository -ValidationCandidate 1 }
+    Expect 'Resolve-PackageBuild builds no validation candidate with the CI test identity' ($refused -like '*Store identity*') $refused
+    $calculator | ConvertTo-Json | Set-Content -LiteralPath $identityFile
+    $build = Resolve-PackageBuild -RepositoryRoot $repository -ValidationCandidate 1
+    Expect 'the first validation candidate is 1.0.65535 with the Store identity (D30)' ($build.Version -ceq '1.0.65535' -and $build.Package -ceq '1.0.65535.0' `
+            -and $build.Store -and -not $build.Identity.IsCiTest -and $build.ValidationCandidate -eq 1 `
+            -and $build.FileName -ceq 'AdMng-1.0.65535-validation-win-x64.msix') ($build | Out-String)
+    $build = Resolve-PackageBuild -RepositoryRoot $repository -ValidationCandidate 10
+    Expect 'the tenth validation candidate is 1.0.65526' ($build.Package -ceq '1.0.65526.0' -and $build.FileName -ceq 'AdMng-1.0.65526-validation-win-x64.msix') ($build | Out-String)
+    foreach ($attempt in 0, 11, -1) {
+        $refused = Refusal { Resolve-PackageBuild -RepositoryRoot $repository -ValidationCandidate $attempt }
+        Expect "Resolve-PackageBuild refuses the validation candidate $attempt (1 to 10)" ($refused -like '*1 to 10*') $refused
+    }
+    $refused = Refusal { Resolve-PackageBuild -RepositoryRoot $repository -ValidationCandidate 1 -Version 1.0.0 }
+    Expect 'Resolve-PackageBuild refuses a version beside a validation candidate (it has its own)' ($refused -like '*-Version*') $refused
 
     # Expand-ManifestTemplate: every placeholder filled, the values escaped for XML.
     $template = '<Package><Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" /><DisplayName>@DISPLAY_NAME@</DisplayName><P>@PUBLISHER_DISPLAY_NAME@</P></Package>'
@@ -218,6 +267,20 @@ foreach ($n in 1..80) { [Console]::Out.WriteLine(('{0:D2}' -f $n) + ('x' * 998))
     Expect 'Invoke-Tool keeps every line of both streams in order, standard output first' `
         ($long.ExitCode -eq 0 -and $long.Complete -and $long.Output -ceq $expectedOutput) `
         "exit code $($long.ExitCode), complete $($long.Complete), $(@($long.Output -split '\r?\n').Count) lines"
+    # A tool that writes UTF-16 (makepri does; makeappx, signtool and the kit write 8-bit text): read with the default
+    # encoding, every other character is a NUL (CI run 48029096677 showed makepri's lines so); -OutputEncoding reads it.
+    Set-Content -LiteralPath $child -Value @'
+$bytes = [Text.Encoding]::Unicode.GetBytes("Index Pass Completed.`r`nResource Map Name: Zażółć gęślą`r`n")
+$stream = [Console]::OpenStandardOutput()
+$stream.Write($bytes, 0, $bytes.Length)
+$stream.Flush()
+'@
+    $wide = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60
+    Expect 'Invoke-Tool reads UTF-16 output with the default encoding as text with NULs (what -OutputEncoding is for)' `
+        ($wide.Output.Contains([char]0)) "output '$($wide.Output)'"
+    $wide = Refusal { (Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60 -OutputEncoding ([Text.Encoding]::Unicode)).Output }
+    Expect 'Invoke-Tool -OutputEncoding Unicode reads a tool that writes UTF-16' `
+        ($wide -ceq "accepted as Index Pass Completed.$([Environment]::NewLine)Resource Map Name: Zażółć gęślą") "output '$wide'"
     Set-Content -LiteralPath $child -Value "[Console]::Out.WriteLine('waiting'); Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
     Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
     $toolClock.Restart()

@@ -12,7 +12,12 @@ $script:Placeholders = [ordered]@{
     '@IDENTITY_NAME@' = 'IdentityName'; '@PUBLISHER@' = 'Publisher'; '@PUBLISHER_DISPLAY_NAME@' = 'PublisherDisplayName'
     '@DISPLAY_NAME@' = 'DisplayName'; '@VERSION@' = 'Version'
 }
+# The Identity Name rules of the schema (the Windows 8 page of Identity lists them all), as check_msix.py applies them.
 $script:ReservedNames = @('CON', 'PRN', 'AUX', 'NUL') + (1..9 | ForEach-Object { "COM$_"; "LPT$_" })
+$script:ReservedPrefixes = @($script:ReservedNames | ForEach-Object { "$($_.ToLowerInvariant())." }) + 'xn--'
+# D30: the versions of the validation candidates, 1.0.65535 down to 1.0.65526 (build-msix.ps1 -ValidationCandidate 1 to
+# 10) - never a release's; check_msix.py reserves the same ten (VALIDATION_VERSIONS) and holds this line to it.
+$script:ValidationVersions = @(1..10 | ForEach-Object { "1.0.$(65536 - $_)" })
 
 function Select-ProgramFiles {
     <#
@@ -120,9 +125,7 @@ function Get-MsixIdentity {
     }
     if ($unset) { throw "$file is set in part ($($unset -join ', ') still null): set all six from Partner Center or none." }
     $name = [string]$values.identityName
-    if ($name -cnotmatch '^[A-Za-z0-9.-]{3,50}$' -or $script:ReservedNames -contains $name.ToUpperInvariant()) {
-        throw "$file`: identityName '$name' is no package name (3 to 50 letters, digits, periods and dashes, no device name such as CON; no underscore)."
-    }
+    if ($problem = Get-IdentityNameProblem $name) { throw "$file`: identityName '$name' $problem." }
     $publisher = [string]$values.publisher
     if (-not $publisher.StartsWith('CN=', [StringComparison]::Ordinal)) { throw "$file`: publisher '$publisher' is not the CN=... of Partner Center." }
     if ($publisher.Length -gt 8192) { throw "$file`: publisher has $($publisher.Length) characters, at most 8192." }
@@ -137,6 +140,68 @@ function Get-MsixIdentity {
     [pscustomobject]@{
         IsCiTest = $false; IdentityName = $name; Publisher = $publisher; DisplayName = [string]$values.displayName
         PublisherDisplayName = [string]$values.publisherDisplayName; PackageFamilyName = $family; StoreId = [string]$values.storeId
+    }
+}
+
+function Get-IdentityNameProblem {
+    <#
+    .SYNOPSIS
+    Why a name cannot be the Identity Name of a package ($null when it can), as identity_name_problem of check_msix.py:
+    3 to 50 letters, digits, periods and dashes; not a device name; not beginning with a device name and a period or
+    with xn--, not ending with a period, not containing .xn-- - in any case of the letters (the schema's rules).
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Name)
+    if ($Name.Contains('_')) { return 'has an underscore, which separates the fields of a package name (D3)' }
+    if ($Name -cnotmatch '^[A-Za-z0-9.-]*$') { return 'may hold only letters, digits, periods and dashes' }
+    if ($Name.Length -lt 3 -or $Name.Length -gt 50) { return "has $($Name.Length) characters, the schema allows 3 to 50" }
+    if ($script:ReservedNames -contains $Name.ToUpperInvariant()) { return 'is a reserved device name' }
+    $lower = $Name.ToLowerInvariant()
+    $prefix = $script:ReservedPrefixes | Where-Object { $lower.StartsWith($_, [StringComparison]::Ordinal) } | Select-Object -First 1
+    if ($prefix) { return "begins with '$prefix', which the schema of Identity refuses" }
+    if ($Name.EndsWith('.')) { return 'ends with a period, which the schema of Identity refuses' }
+    if ($lower.Contains('.xn--')) { return "contains '.xn--', which the schema of Identity refuses" }
+    $null
+}
+
+function Resolve-PackageBuild {
+    <#
+    .SYNOPSIS
+    What build-msix.ps1 packs: Version (VersionPrefix of Directory.Build.props, -Version, or with -ValidationCandidate
+    the candidate's own), Package (X.Y.Z.0), Store (whether the Store takes the version), Identity (Get-MsixIdentity),
+    FileName and ValidationCandidate (0 or the candidate's number).
+    .DESCRIPTION
+    A validation candidate (D30) is the package the owner uploads to a draft submission to see what Partner Center
+    reports before the first release: candidate n (1 to 10) has the version 1.0.(65536 - n) - 1.0.65535 the first -,
+    which no release ever has (check_msix.py version refuses them as VersionPrefix and this function as -Version): the
+    Store refuses a package whose full name it already has with other content, and a deleted draft may keep its
+    package's full name. It needs the Store identity (validating the CI test identity tells nothing), and is named
+    AdMng-<version>-validation-win-x64.msix. A second candidate with other content takes the next number.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepositoryRoot, [string]$Version, [int]$ValidationCandidate)
+    $candidate = $PSBoundParameters.ContainsKey('ValidationCandidate')
+    if ($candidate) {
+        if ($ValidationCandidate -lt 1 -or $ValidationCandidate -gt $script:ValidationVersions.Count) {
+            throw "A validation candidate is numbered 1 to $($script:ValidationVersions.Count), not $ValidationCandidate (D30)."
+        }
+        if ($Version) { throw "-Version and -ValidationCandidate exclude each other: a validation candidate has its own version (D30)." }
+        $Version = $script:ValidationVersions[$ValidationCandidate - 1]
+    }
+    elseif (-not $Version) { $Version = Get-ProjectProperty -RepositoryRoot $RepositoryRoot -Name VersionPrefix }
+    $packageVersion = ConvertTo-PackageVersion $Version
+    if (-not $packageVersion.Package) { throw "Version $Version has a suffix: a pre-release gets no Store package (D3)." }
+    if (-not $candidate -and $script:ValidationVersions -contains $Version) {
+        throw "Version $Version is a validation candidate's version (D30: $($script:ValidationVersions[-1]) to $($script:ValidationVersions[0]) are never a release's); build the candidate with -ValidationCandidate."
+    }
+    $identity = Get-MsixIdentity -RepositoryRoot $RepositoryRoot
+    if ($candidate -and $identity.IsCiTest) {
+        throw 'A validation candidate needs the Store identity in packaging/msix/identity.json (D30): Partner Center checks the package against the reserved name.'
+    }
+    [pscustomobject]@{
+        Version = $Version; Package = $packageVersion.Package; Store = $packageVersion.Store; Identity = $identity
+        FileName = if ($candidate) { "AdMng-$Version-validation-win-x64.msix" } else { "AdMng-$Version-win-x64.msix" }
+        ValidationCandidate = if ($candidate) { $ValidationCandidate } else { 0 }
     }
 }
 
@@ -217,13 +282,18 @@ function Invoke-Tool {
     Runs a tool with its arguments, prints what it wrote, and fails on an exit code other than 0 (unless -AllowFailure)
     or when it runs longer than TimeoutSeconds (then it is stopped with its child processes). Returns ExitCode, Output
     (what it printed of the tool's standard output, then of its standard error) and Complete (false when a process the
-    tool started still held its output 5 s after the tool ended).
+    tool started still held its output 5 s after the tool ended). OutputEncoding reads a tool that writes another
+    encoding than the console's: makepri writes UTF-16 ([Text.Encoding]::Unicode), read otherwise as text with NULs.
     Every call names its bound, so that a hanging tool ends its step and not the CI job (which would lose the package
     and the reports).
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$AllowFailure)
+    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$AllowFailure, [Text.Encoding]$OutputEncoding)
     $info = [Diagnostics.ProcessStartInfo]::new($File)
+    if ($OutputEncoding) {
+        $info.StandardOutputEncoding = $OutputEncoding
+        $info.StandardErrorEncoding = $OutputEncoding
+    }
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
@@ -444,5 +514,5 @@ namespace AdMngPackaging
 }
 
 Export-ModuleMember -Function Select-ProgramFiles, ConvertTo-PackageVersion, Get-PublisherId, Get-PackageFamilyName,
-    Get-ProjectProperty, Get-MsixIdentity, Expand-ManifestTemplate, New-MakeAppxMapping, Compare-PackageFiles, Find-WindowsSdkTool, Invoke-Tool,
+    Get-ProjectProperty, Get-MsixIdentity, Get-IdentityNameProblem, Resolve-PackageBuild, Expand-ManifestTemplate, New-MakeAppxMapping, Compare-PackageFiles, Find-WindowsSdkTool, Invoke-Tool,
     Invoke-BoundedProcess, Read-PackageManifest, Start-PackagedApplication
