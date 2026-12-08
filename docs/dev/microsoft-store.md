@@ -180,7 +180,7 @@ Content = the top-level files of `publish/` without `.pdb` (the selection rule o
   cannot begin with a device name and a period (`con.`, `prn.`, `aux.`, `nul.`, `com1.`–`com9.`, `lpt1.`–`lpt9.`) or
   with `xn--`, cannot end with a period and cannot contain `.xn--`, in any case of the letters. Partner Center
   generates the name, so a valid name is expected, but `identity.json` is typed by hand: `check_msix.py identity` and
-  `Get-MsixIdentity` of the module now refuse every such form (MV in section 12).*
+  `Get-MsixIdentity` of the module now refuse every such form (MV's As built, section 7).*
 - The package family name is **computed, not trusted**: `<identityName>_<publisher id>`, where the publisher id is the first
   8 bytes of SHA-256 over the UTF-16LE `Publisher` string, read as 65 bits (a zero bit appended) in 13 groups of 5 over the
   alphabet `0123456789abcdefghjkmnpqrstvwxyz`. Checked in the design session against two known families: the Microsoft
@@ -1418,6 +1418,16 @@ and an `-OutputEncoding` that is taken but not used, 27 of 98 failed – the ide
 none of the nine new forms and gave one reason for the rest), the two new refusals of `Get-MsixIdentity`, every case
 of the validation candidate and the UTF-16 case; the case that shows the NULs of the default decoding passes before
 and after, as it documents what `-OutputEncoding` is for.
+
+*Measured (MV):* CI run 48049944910 on `852afd65` is green in every job. On the Windows runner the module's tests pass
+98 of 98 – the UTF-16 case shows a NUL after every character with the default decoding and the whole Polish line with
+`-OutputEncoding` –, and `makepri`'s three calls now print plain text (*Writing PRI config file …*, *Index Pass
+Completed.*, *Successfully Completed*) where run 48029096677 had printed every character followed by a NUL;
+`resources.pri` has 53 candidates; the package is 76.5 MiB (the 31 program files 192.3 MiB, 53 pictures; `makeappx`
+8.6 s, `signtool` 2.0 s); install 3.8 s, the smoke runs 51 s through `ActivateApplication` and 49 s through the alias,
+uninstall 1.5 s, nothing of the package left; the certification kit PASS in 50 s, its *App resources* and *Branding*
+tests passing with the two 400 % pictures, *Blocked executables* FAIL as before (informational, D1). The job `msix`
+took 3.7 minutes.
 
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
