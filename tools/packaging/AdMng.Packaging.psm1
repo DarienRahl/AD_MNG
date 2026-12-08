@@ -26,9 +26,10 @@ function Select-ProgramFiles {
     param([Parameter(Mandatory)][string]$Folder, [string[]]$Add = @())
     if (-not (Test-Path -LiteralPath $Folder -PathType Container)) { throw "The program folder $Folder does not exist." }
     $files = [Collections.Generic.List[IO.FileInfo]]::new()
-    $program = @(Get-ChildItem -LiteralPath $Folder -File | Where-Object { $_.Extension -ne '.pdb' })
-    [Array]::Sort([IO.FileInfo[]]$program, [Comparison[IO.FileInfo]] { param($a, $b) [StringComparer]::OrdinalIgnoreCase.Compare($a.Name, $b.Name) })
-    $files.AddRange([IO.FileInfo[]]$program)
+    # Ordinal and case-insensitive, NTFS's own order (the zip's before the function existed), on every system and culture.
+    [IO.FileInfo[]]$program = @(Get-ChildItem -LiteralPath $Folder -File | Where-Object { $_.Extension -ne '.pdb' })
+    [Array]::Sort($program, [Comparison[IO.FileInfo]] { param($a, $b) [StringComparer]::OrdinalIgnoreCase.Compare($a.Name, $b.Name) })
+    $files.AddRange($program)
     foreach ($path in $Add) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The file $path to add to the program files does not exist." }
         $files.Add((Get-Item -LiteralPath $path))
@@ -225,6 +226,51 @@ function Invoke-Tool {
     $process.ExitCode
 }
 
+function Invoke-BoundedProcess {
+    <#
+    .SYNOPSIS
+    Starts a program with its standard output and error redirected to two files and waits for it at most TimeoutSeconds;
+    one that runs longer is stopped with its child processes. The result has ProcessId, ExitCode (null when stopped),
+    TimedOut, Seconds and Output (the lines of standard output, then those of standard error). The install test starts
+    the packaged program through its alias this way (D8). Each argument arrives as given: one with a space or a quote is
+    quoted by the rules programs read their command line with (CommandLineToArgvW, .NET on every system).
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [Parameter(Mandatory)][string]$WorkingDirectory,
+        [Parameter(Mandatory)][string]$StandardOutput, [Parameter(Mandatory)][string]$StandardError, [int]$TimeoutSeconds = 300
+    )
+    $start = @{
+        FilePath = $File; PassThru = $true; WorkingDirectory = $WorkingDirectory
+        RedirectStandardOutput = $StandardOutput; RedirectStandardError = $StandardError
+    }
+    # Start-Process joins its arguments with spaces as they are, so each is quoted here: backslashes before a quote and
+    # at the end are doubled, a quote gets a backslash.
+    $quoted = foreach ($argument in $Arguments) {
+        if ($argument -cmatch '^[^\s"]+$') { $argument }
+        else { '"' + (($argument -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }
+    }
+    if ($quoted) { $start.ArgumentList = @($quoted) -join ' ' }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $process = Start-Process @start
+    # The handle at once: a process of Start-Process -PassThru whose handle was never opened while it ran has no exit
+    # code once it has ended.
+    $null = $process.Handle
+    $ended = $process.WaitForExit($TimeoutSeconds * 1000)
+    if (-not $ended) {
+        try { $process.Kill($true) } catch [InvalidOperationException] { }
+        $null = $process.WaitForExit(10000)
+    }
+    $seconds = $clock.Elapsed.TotalSeconds
+    [pscustomobject]@{
+        ProcessId = $process.Id
+        ExitCode = if ($ended) { $process.ExitCode } else { $null }
+        TimedOut = -not $ended
+        Seconds = $seconds
+        Output = @(Get-Content -LiteralPath $StandardOutput, $StandardError -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+    }
+}
+
 function Read-PackageManifest {
     <# .SYNOPSIS The AppxManifest.xml inside a package (.msix is a zip file). #>
     [CmdletBinding()]
@@ -332,4 +378,4 @@ namespace AdMngPackaging
 
 Export-ModuleMember -Function Select-ProgramFiles, ConvertTo-PackageVersion, Get-PublisherId, Get-PackageFamilyName,
     Get-ProjectProperty, Get-MsixIdentity, Expand-ManifestTemplate, New-MakeAppxMapping, Compare-PackageFiles, Find-WindowsSdkTool, Invoke-Tool,
-    Read-PackageManifest, Start-PackagedApplication
+    Invoke-BoundedProcess, Read-PackageManifest, Start-PackagedApplication

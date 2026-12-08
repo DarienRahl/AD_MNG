@@ -12,7 +12,9 @@ version is VersionPrefix of Directory.Build.props unless -Version is given, X.Y.
 gets no package. The package is not signed: the Store signs it (D11); test-msix-install.ps1 signs a copy to install it.
 
 .EXAMPLE
-tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -OutputFolder msix
+tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
+
+Writes artifacts/msix/AdMng-<version>-win-x64.msix (the default OutputFolder, which git ignores).
 #>
 [CmdletBinding()]
 param(

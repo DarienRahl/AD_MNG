@@ -42,6 +42,12 @@ try {
     Expect 'Select-ProgramFiles refuses an added file that does not exist' ($missing -like '*NOPE*') $missing
     $noFolder = Refusal { Select-ProgramFiles -Folder (Join-Path $work 'nothing') }
     Expect 'Select-ProgramFiles refuses a folder that does not exist' ($noFolder -like '*nothing*') $noFolder
+    # The order is ordinal, case-insensitive (NTFS's own order, which the zip step had before it used the function), not
+    # the order a culture or the file system gives: there "a_b" comes before "ab", here after it.
+    $order = New-Item -ItemType Directory -Path (Join-Path $work 'order')
+    foreach ($name in 'c.txt', 'a_b.txt', 'B.txt', 'ab.txt', 'A.txt') { Set-Content -LiteralPath (Join-Path $order $name) -Value $name }
+    $sorted = (@(Select-ProgramFiles -Folder $order).Name -join ',')
+    Expect 'Select-ProgramFiles sorts the program files by name, ordinal and case-insensitive' ($sorted -ceq 'A.txt,ab.txt,a_b.txt,B.txt,c.txt') $sorted
 
     # ConvertTo-PackageVersion: as package_version of check_msix.py (D3).
     foreach ($case in @(
@@ -132,6 +138,29 @@ try {
     Expect 'Compare-PackageFiles names a missing and an extra file' (($other.Missing -join ',') -ceq 'LICENSE' -and ($other.Extra -join ',') -ceq 'notes.txt') ($other | Out-String)
     $noManifest = Compare-PackageFiles -Expected $expected -Present @($present | Where-Object { $_ -ne 'AppxManifest.xml' })
     Expect 'Compare-PackageFiles misses the manifest like any packed file' (($noManifest.Missing -join ',') -ceq 'AppxManifest.xml') ($noManifest | Out-String)
+
+    # Invoke-BoundedProcess: how the install test starts the packaged program through its alias (D8) - its output and
+    # exit code, and a bound after which it is stopped. The child is this PowerShell with a script (pwsh, or dotnet with
+    # pwsh.dll where PowerShell runs as a .NET tool).
+    $shell = [Environment]::ProcessPath
+    $shellArguments = @(if ([IO.Path]::GetFileNameWithoutExtension($shell) -eq 'dotnet') { Join-Path $PSHOME 'pwsh.dll' }) + '-NoProfile', '-File'
+    $child = Join-Path (New-Item -ItemType Directory -Path (Join-Path $work 'with space')) 'child.ps1'
+    Set-Content -LiteralPath $child -Value @'
+[Console]::Out.WriteLine("out " + (($args | ForEach-Object { "[$_]" }) -join '|'))
+[Console]::Error.WriteLine("err")
+exit 3
+'@
+    $streams = @{ WorkingDirectory = $work; StandardOutput = (Join-Path $work 'child-out.txt'); StandardError = (Join-Path $work 'child-err.txt') }
+    $ran = Invoke-BoundedProcess -File $shell -Arguments ($shellArguments + $child + 'x' + 'two words' + 'say "hi"' + 'C:\dir with space\') -TimeoutSeconds 120 @streams
+    Expect 'Invoke-BoundedProcess gives the exit code and the output (standard output, then standard error)' `
+        (-not $ran.TimedOut -and $ran.ExitCode -eq 3 -and $ran.ProcessId -gt 0 `
+            -and $ran.Output -ceq "out [x]|[two words]|[say `"hi`"]|[C:\dir with space\]$([Environment]::NewLine)err") ($ran | Out-String)
+    $marker = Join-Path $work 'child-marker.txt'
+    Set-Content -LiteralPath $child -Value "Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
+    $stopped = Invoke-BoundedProcess -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 1 @streams
+    Start-Sleep -Seconds 8
+    Expect 'Invoke-BoundedProcess stops a program that runs longer than its bound' `
+        ($stopped.TimedOut -and $null -eq $stopped.ExitCode -and $stopped.Seconds -lt 30 -and -not (Test-Path -LiteralPath $marker)) ($stopped | Out-String)
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

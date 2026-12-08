@@ -39,8 +39,8 @@ internal static partial class SmokeTest
     }
 
     /// <summary>Prints the package identity of the run (or that there is none) and, with <c>--expect-packaged</c>,
-    /// fails a run without one.</summary>
-    private static void CheckPackage(StartupOptions options, List<string> failures)
+    /// fails a run without one. Internal for <c>StartupOptionsTests</c>.</summary>
+    internal static void CheckPackage(StartupOptions options, List<string> failures)
     {
         var package = PackageIdentity.CurrentFullName();
         Console.Error.WriteLine(package is null

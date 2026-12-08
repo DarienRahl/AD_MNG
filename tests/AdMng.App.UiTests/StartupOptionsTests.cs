@@ -96,6 +96,20 @@ public sealed class StartupOptionsTests
         Assert.Null(PackageIdentity.CurrentFullName());
     }
 
+    [Fact]
+    public void CheckPackage_FailsAnUnpackagedRunOnlyWithExpectPackaged()
+    {
+        SkipUnlessWindows();
+        var failures = new List<string>();
+
+        // This test process has no package identity, as the zip edition runs.
+        SmokeTest.CheckPackage(new StartupOptions(SmokeTest: true), failures);
+        Assert.Empty(failures);
+
+        SmokeTest.CheckPackage(new StartupOptions(SmokeTest: true, ExpectPackaged: true), failures);
+        Assert.Contains("--expect-packaged", Assert.Single(failures), StringComparison.Ordinal);
+    }
+
     private static readonly string Expected =
         "SMOKE TEST PASSED" + Environment.NewLine + "smoke test: the en pass took 12.3 s" + Environment.NewLine + "x";
 

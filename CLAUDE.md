@@ -124,15 +124,20 @@ tools/packaging/build-openwec-deb.sh --release 13 --output artifacts/deb --sourc
 # checks of versions, release notes, Polish/English document pairs, links, resx keys and the Store package's sources
 # (python3 only; CI job "checks")
 tools/release/release.sh check
-# Microsoft Store package (Windows, pwsh; CI job "msix"): AdMng-<version>-win-x64.msix from a publish folder, then the
-# install test (an administrator: it trusts a throwaway certificate, installs, smoke-tests and removes the package)
-dotnet publish src/AdMng.App/AdMng.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
-tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -OutputFolder msix
-tools/packaging/test-msix-install.ps1 -Package (Get-Item msix/*.msix).FullName -ProgramFolder publish -AddFile LICENSE, NOTICE
 # release (docs/dev/releasing.md): one commit "Release X.Y.Z" from docs/releases/NEXT.md, then git push starts release.yml
 tools/release/release.sh status && tools/release/release.sh 0.16.0 --dry-run && tools/release/release.sh 0.16.0
 tools/release/release.sh prepare 0.16.0   # two-step path: "Prepare X.Y.Z", git push, wait for a green CI run, then
 tools/release/release.sh publish          # "Release notes X.Y.Z" with the marker of the Prepare commit, git push
+```
+
+```powershell
+# Microsoft Store package (Windows, pwsh; CI job "msix"): AdMng-<version>-win-x64.msix from a publish folder into
+# artifacts/msix, then the install test (an administrator: it trusts a throwaway certificate, installs, smoke-tests and
+# removes the package); the module's tests run anywhere pwsh does (Linux too)
+dotnet publish src/AdMng.App/AdMng.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
+tools/packaging/test-msix-install.ps1 -Package (Get-Item artifacts/msix/*.msix).FullName -ProgramFolder publish -AddFile LICENSE, NOTICE
+tools/packaging/AdMng.Packaging.Tests.ps1
 ```
 
 The WPF app cannot run on Linux; it is compiled here and tested on Windows CI

@@ -20,7 +20,7 @@ checked by the Windows App Certification Kit and removed again.
 Windows only; changes the computer (a package installed and removed, a certificate trusted and removed).
 
 .EXAMPLE
-tools/packaging/test-msix-install.ps1 -Package msix/AdMng-0.17.0-win-x64.msix -ProgramFolder publish -AddFile LICENSE, NOTICE
+tools/packaging/test-msix-install.ps1 -Package artifacts/msix/AdMng-0.17.0-win-x64.msix -ProgramFolder publish -AddFile LICENSE, NOTICE
 #>
 [CmdletBinding()]
 param(
@@ -121,7 +121,9 @@ try {
     $text.TrimEnd()
     '---'
     $facts['Smoke test, ActivateApplication'] = if ($run.TimedOut) { "stopped after $SmokeTimeoutSeconds s" } else { 'exit code {0}, {1:N0} s' -f $run.ExitCode, $run.Seconds }
-    if ($run.TimedOut -or $run.ExitCode -ne 0 -or $text -notmatch '(?m)^SMOKE TEST PASSED' -or $text -notmatch "(?m)^smoke test: package $([regex]::Escape($installed.PackageFullName))") {
+    # Both runs must pass and run from this package: its identity line names the installed package's full name.
+    $identityLine = "(?m)^smoke test: package $([regex]::Escape($installed.PackageFullName)),"
+    if ($run.TimedOut -or $run.ExitCode -ne 0 -or $text -notmatch '(?m)^SMOKE TEST PASSED' -or $text -notmatch $identityLine) {
         $failures.Add("The packaged smoke test through ActivateApplication did not pass ($($facts['Smoke test, ActivateApplication']); report $report).")
     }
 
@@ -132,16 +134,15 @@ try {
         $failures.Add("The alias $alias is missing after the install (D5).")
     }
     else {
-        $aliasClock = [Diagnostics.Stopwatch]::StartNew()
-        $process = Start-Process -FilePath $alias -ArgumentList '--smoke-test', '--expect-packaged' -PassThru -Wait -WorkingDirectory $work `
-            -RedirectStandardOutput (Join-Path $work 'alias-out.txt') -RedirectStandardError (Join-Path $work 'alias-err.txt')
-        $aliasText = (@(Get-Content -LiteralPath (Join-Path $work 'alias-out.txt'), (Join-Path $work 'alias-err.txt') -ErrorAction SilentlyContinue) -join [Environment]::NewLine)
-        [IO.File]::WriteAllText($aliasReport, $aliasText)
-        '--- msix-smoke-alias.txt (standard output, then standard error) ---'
-        $aliasText.TrimEnd()
+        "$alias --smoke-test --expect-packaged"
+        $aliasRun = Invoke-BoundedProcess -File $alias -Arguments '--smoke-test', '--expect-packaged' -WorkingDirectory $work `
+            -StandardOutput (Join-Path $work 'alias-out.txt') -StandardError (Join-Path $work 'alias-err.txt') -TimeoutSeconds $SmokeTimeoutSeconds
+        [IO.File]::WriteAllText($aliasReport, $aliasRun.Output)
+        "--- msix-smoke-alias.txt (process $($aliasRun.ProcessId); standard output, then standard error) ---"
+        $aliasRun.Output.TrimEnd()
         '---'
-        $facts['Smoke test, alias'] = 'exit code {0}, {1:N0} s' -f $process.ExitCode, $aliasClock.Elapsed.TotalSeconds
-        if ($process.ExitCode -ne 0 -or $aliasText -notmatch '(?m)^SMOKE TEST PASSED' -or $aliasText -notmatch '(?m)^smoke test: package ') {
+        $facts['Smoke test, alias'] = if ($aliasRun.TimedOut) { "stopped after $SmokeTimeoutSeconds s" } else { 'exit code {0}, {1:N0} s' -f $aliasRun.ExitCode, $aliasRun.Seconds }
+        if ($aliasRun.TimedOut -or $aliasRun.ExitCode -ne 0 -or $aliasRun.Output -notmatch '(?m)^SMOKE TEST PASSED' -or $aliasRun.Output -notmatch $identityLine) {
             $failures.Add("The packaged smoke test through the alias did not pass ($($facts['Smoke test, alias']); report $aliasReport).")
         }
     }
@@ -176,9 +177,11 @@ finally {
             foreach ($test in $wack.SelectNodes('//TEST')) {
                 $result = $test.SelectSingleNode('RESULT').InnerText
                 '  {0,-8} {1}' -f $result, $test.NAME
-                foreach ($message in $test.SelectNodes('.//MESSAGE')) {
-                    "           $($message.TEXT)"
-                    if ($result -ne 'PASS') { Write-Annotation 'warning' "Windows App Certification Kit, $($test.NAME): $($message.TEXT)" }
+                $messages = @($test.SelectNodes('.//MESSAGE'))
+                foreach ($message in $messages) { "           $($message.TEXT)" }
+                # One annotation per test that did not pass; its messages are in this log and in wack-report.xml.
+                if ($result -ne 'PASS') {
+                    Write-Annotation 'warning' ('Windows App Certification Kit, {0}: {1} with {2} message(s), listed in the log of this step and in wack-report.xml' -f $test.NAME, $result, $messages.Count)
                 }
             }
             $facts['Certification kit'] = '{0} ({1}), {2:N0} s - wack-report.xml' -f $wack.REPORT.OVERALL_RESULT,
