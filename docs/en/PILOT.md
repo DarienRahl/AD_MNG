@@ -219,6 +219,32 @@ What exactly was not looked at is listed in the design note [v-interface-renewal
 [v5-settings.md](../dev/v5-settings.md) (section 9, the *Only the Windows CI confirms* points); the window is described
 in [SETTINGS.md](SETTINGS.md). The PowerShell window has its own scenarios (3.7).
 
+### 3.9 Microsoft Store edition
+
+The package for the Microsoft Store (MSIX) holds the same `AdMng.exe` as the zip archive. Every CI run installs a
+test-signed copy on Windows Server 2025, runs the smoke test in it and looks from outside the package where its files go;
+what the runner cannot show – Start, the three Windows tools, Outlook, WebView2, Office's clipboard, a roaming or FSLogix
+profile – is checked here. Install the edition from the Store once it is published, or a test-signed copy as
+`tools/packaging/test-msix-install.ps1` installs it. Run the scenarios with the pilot administrator and with the helpdesk
+account; MS2 and MS3 need two computers (or two Windows accounts): one where the zip edition ran before, one where it never
+ran.
+
+| # | Scenario | Expected result | Compare with |
+|---|---|---|---|
+| MS1 | Start the program from Start and as `AdMng` from a console (or **Win+R**); *Help → About* and *Help → Report a problem…*; Process Explorer: the current directory of `AdMng.exe` started from Start; in the PowerShell window `Get-Location` | it starts both ways; *About* says *Edition: Microsoft Store (MSIX)*, the report *Edition: MSIX package, family …, origin Store* (a test-signed copy: *DeveloperSigned*); note the current directory Start gives (CI sees only that of the program that starts it); the PowerShell window is in *Documents* | – |
+| MS2 | Where the zip edition ran before (`%APPDATA%\AdMng` exists): start the Store edition, change a setting (the theme), close it, start the zip edition; then send a message through Correspondence in one edition and look for it in the other's "already sent" journal | the Store edition starts with the zip edition's settings and journal, and the zip edition sees the change: the two editions share `%APPDATA%\AdMng` (measured in CI: writes into a folder that exists in the real `%APPDATA%` reach the real files) | `%APPDATA%\AdMng\settings.json` |
+| MS3 | Where the zip edition never ran: start the Store edition, change a setting, *Settings → Saved data → Settings folder → Open folder*, *Correspondence → Check Outlook* (the journal's folder); sign out and in again – also on an RDS/VDI host with FSLogix, and with a roaming profile on a second computer | measured in CI: the settings go to the package's private copy `%LOCALAPPDATA%\Packages\<family>\LocalCache\Roaming\AdMng`, which the program sees as `%APPDATA%\AdMng` and File Explorer does not – note what *Open folder* shows; expected: the settings stay after signing out on an ordinary computer, are lost at sign-out with FSLogix (it deletes `LocalCache`) and do not roam | – |
+| MS4 | Uninstall the Store edition (*Settings → Apps*) after MS2 and after MS3 | after MS2 `%APPDATA%\AdMng` stays with its settings and journal; after MS3 the settings go with the package | – |
+| MS5 | *Computers*: Remote Desktop, Computer Management and Event Viewer for a computer, once with the window's own account and once with an entered credential | each tool starts and connects as in the zip edition | the zip edition |
+| MS6 | *Correspondence*: a message with inline images and attachments through classic Outlook, also with Click-to-Run Microsoft 365 Apps | Outlook is started or attached, the message has its images and attachments, and the temporary files are deleted after saving (measured in CI: the Store edition's `%TEMP%` is the real one, which other programs see) | the zip edition |
+| MS7 | *Group Policy*: *Update templates…* from Windows' MSI package and from Office's administrative templates | the templates are unpacked and loaded | the zip edition |
+| MS8 | The message preview (WebView2), and an image pasted from Word or Outlook into a message | the preview shows the message; the pasted image appears | the zip edition |
+| MS9 | The PowerShell window: `Export-AdmList list.csv` and open the file in Excel; then `Export-AdmList` into a new folder under `%APPDATA%` | the first file is in *Documents* and opens; the second is not seen by Excel or File Explorer (the package's own storage) – the guide says to export to *Documents* or a share | – |
+| MS10 | Windows Server 2022 or 2025, and Windows 10/11 LTSC: the Store, or `winget install <Store ID> -s msstore` | note whether the Store edition installs; where it does not, use the zip edition | – |
+
+What CI measured, and the decision about a settings folder of the Store edition's own, are in the design note
+[microsoft-store.md](../dev/microsoft-store.md) (section 7, *As built (M3)*, and Q8).
+
 ## 4. Reporting problems
 
 **Help → Report a problem…** creates a description without directory data: the program and system version, the connection
@@ -234,6 +260,6 @@ organization's rules.
 | A1 | | | | |
 | … | | | | |
 
-The pilot ends when all A, G, E, P, PW and I scenarios (A12–A21 only with a card reader) and the computer checklist of
-section 3.2 (and the Watchdog and Correspondence checklists, if used) have the result "match" or reported and fixed
-differences; the version can then be considered stable.
+The pilot ends when all A, G, E, P, PW, I and MS scenarios (A12–A21 only with a card reader, MS only with the Microsoft
+Store edition) and the computer checklist of section 3.2 (and the Watchdog and Correspondence checklists, if used) have the
+result "match" or reported and fixed differences; the version can then be considered stable.

@@ -24,7 +24,11 @@ Code, comments, commit messages and these notes are in English.
    with the mailbox's address or DN) – HMAC-SHA-256 with a per-user key protected by DPAPI – send times and the subjects
    as typed, its key, lock file and `journal-<date>.old` backups; no address, name or other directory value). Outlook
    gets images and attachments as temp files that are deleted once the item is saved (operator content, never directory
-   values).
+   values). The Microsoft Store edition (MSIX) writes the same files; where Windows puts them was measured in M3
+   (`docs/dev/microsoft-store.md` F1, F2): into the real `%APPDATA%\AdMng` when that folder exists (the zip edition ran
+   first; it stays after uninstall), else into the package's private `%LOCALAPPDATA%\Packages\<family>\LocalCache\Roaming\AdMng`,
+   which the program sees under the real path and the uninstall removes; its `%TEMP%` is the real one. Whether the Store
+   edition gets a settings folder of its own is the owner's Q8.
    **Only exception:** the Sternik Watchdog service host (`src/AdMng.Watchdog.Service` and the store implementations it
    hosts) stores snapshots of watched attributes, GPO settings snapshots (never `cpassword` or other secrets), events,
    normalized DC log records (logon records 48 h), its outbox (alerts and, when switched on, Sternik AD's user messages

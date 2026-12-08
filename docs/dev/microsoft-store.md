@@ -4,7 +4,9 @@ State: **accepted by the owner** – every recommended answer of Q1–Q16 in sec
 Q17–Q22, which the review against Microsoft's pages and its review round 1 raised, wait for the owner's answer, and Q1 –
 Partner Center reported "Sternik AD" unavailable as a Store name; section 9 step 2 first rules out the owner's own
 failed attempt – and Q6 are open again); being built unit by unit (the *As built* paragraphs of section 7); built: M1,
-M2 (the package and its install test in CI) and MV (the review against Microsoft's pages, section 12). Written
+M2 (the package and its install test in CI), MV (the review against Microsoft's pages, section 12) and M3 (the program
+knows its edition, the PowerShell window starts in Documents, and the install test measures F1 and F2: outcome O1, so
+Q8 is the owner's with the facts and a recommendation; `%TEMP%` is not redirected, so M4 is not needed). Written
 2026-12-02 against 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** and
 **MV** (the letter M is not used by any phase or track), open questions **Q1–Q22**; section 9 is the owner's Partner
 Center checklist, section 10 the open questions with a recommended answer each, section 12 says how the review of the
@@ -491,7 +493,9 @@ candidate**:
   Windows 8.1 and later) gives the origin without WinRT. Nothing needs it yet; M3 may add the origin to the problem
   report's `Distribution` line if it costs no more than the call. Its page names `Kernelbase.dll` (library
   `onecoreuap.lib`), not kernel32 as the* `GetCurrentPackage…` *pages do – M3's `LibraryImport` either checks that
-  `kernel32.dll` exports it too or names `kernelbase.dll`.*
+  `kernel32.dll` exports it too or names `kernelbase.dll`.* *Built in M3: the origin is in the problem report's line,
+  imported from `kernelbase.dll` (the runner gave* DeveloperSigned*), and the imports stay `DllImport` like every native
+  call of the App (M3's As built).*
 
 **D13. The install folder is read-only – nothing needs to change.** The search for writes next to the program found none:
 `AppContext.BaseDirectory` is used only to *read* `$PSHOME`'s `powershell.config.json` and the help file
@@ -508,7 +512,8 @@ does not behave differently in a package (section 2, IL scan). The packaged prob
 scenes of packaged desktop apps", "Flexible virtualization"):
 - **new** files and folders created in `AppData\Local`, `AppData\Local\Microsoft`, `AppData\Roaming` and
   `AppData\Roaming\Microsoft` go to a private per-user, per-package location (under
-  `%LOCALAPPDATA%\Packages\<family>\LocalCache\…` **[verify the exact path]**) – *MV: the pages list a fifth such
+  `%LOCALAPPDATA%\Packages\<family>\LocalCache\…` **[verify the exact path]** – *measured in M3:*
+  `LocalCache\Roaming\<folder>` and `LocalCache\Local\<file>`) – *MV: the pages list a fifth such
   root, `AppData\Roaming\Microsoft\Windows\Start Menu\Programs`; they name `LocalCache` as the place to look for
   redirected files and give a sub-path (`LocalCache\Local\VFS`) only for writes to protected system folders – none
   for redirected AppData writes, so P3 names no sub-path but lists the whole package folder (below)*;
@@ -560,6 +565,18 @@ test then, from outside the package: hashes the real files, lists the private lo
 private / both / lost", and repeats the listing after `Remove-AppxPackage` (step 7). In M3 the matrix is **informational**
 (the facts go into this note's *as built*); once Q8 is decided, the install test asserts the chosen behaviour.
 
+*Measured in M3 (F1; the table is in M3's As built):* on Windows Server 2025 (build 26100) the packaged, full-trust
+program writes **into a folder that exists in the real `%APPDATA%` on the real files** – the temporary file moved over the
+existing one (the settings, the journal's prune), the append in place, a new image and a new folder in it (b–e) –, while a
+folder **that does not exist there yet** (f) and a new file directly in `%APPDATA%` or `%LOCALAPPDATA%` (P6's parent files)
+are created in the package's private `%LOCALAPPDATA%\Packages\<family>\LocalCache\Roaming\…` (`LocalCache\Local\…`),
+which the program sees under the real path – the final path of its handle names `LocalCache` –, other programs do not, and
+the uninstall removes; the package's own `LocalState` by its real path is a plain write (g). So the pages that apply the
+redirection to full-trust apps hold, with the secondary sources' rule that a folder existing in the real AppData wins:
+outcome **O1**, consistent – shared with the zip edition where it ran first, private where it did not. The seed's
+settings, journal and image are read as written (a), and its journal key, protected outside the package, opens inside
+it (P5). Q8 is the owner's, with the facts and a recommendation in section 10.
+
 *The decision rule (Q8)*, applied to the results:
 - **O1 – consistent**: with the seeded folder every operation (b–e) reaches the real files, with the fresh folder every one
   stays private. Behaviour then depends on history (shared if the zip edition ran first, private and removed at uninstall if
@@ -570,7 +587,8 @@ private / both / lost", and repeats the listing after `Remove-AppxPackage` (step
   `ApplicationData.LocalFolder` returns – *MV: confirmed, and created at install*; computed from
   `GetCurrentPackageFamilyName`, no WinRT), a folder that exists before the app runs, so writes into it are plain writes
   **[verify by the probe]** (*MV: unproven – it lies under `AppData\Local`, one of the redirected roots, and no page
-  exempts it; P3 writes into it and looks from outside*). At the first start, when that folder has no `settings.json`
+  exempts it; P3 writes into it and looks from outside* – *measured in M3: a plain write, seen from outside under its
+  real path (P3 g)*). At the first start, when that folder has no `settings.json`
   and `%APPDATA%\AdMng\settings.json` can be read, the program copies the settings folder over **once** (an explicit
   copy of the same files – allowed by rule 1 – including the journal and its DPAPI key, which opens for the same user,
   P5). Every path the program shows (the journal folder of "Sprawdź Outlooka", `CorrespondenceJournal.cs:72-73`; V5a's
@@ -625,6 +643,10 @@ conflicting]**. So:
   from the redirected `AppData\Local`, and the containerization overview implies pass-through; P4 stays the test.*
 - The PowerShell guide (chapter 5, *Exporting*) gets a sentence for the Store edition: export to Documents or a share, not
   into `AppData` (true either way).
+- *Measured in M3 (F2):* `%TEMP%`, a folder that exists in the real `AppData\Local`, is **not** redirected: a file written
+  there and a file in a new folder there are seen from outside the package under their paths (P4), as F1's rule predicts.
+  So Outlook and the Windows Installer see the files we hand them: **M4 is not needed** (M4's As built), and only the
+  guide's sentence is written.
 
 **D16. Everything else is unchanged in kind, and is proved where CI can prove it.**
 - **Child processes** (`mstsc`, `mmc compmgmt.msc`, `eventvwr`, `msiexec /a`, the Office extractor, the WebView2 browser
@@ -637,7 +659,9 @@ conflicting]**. So:
   also writes its own `GetCurrentPackageFamilyName` result (or 15700) and reads a file that only the parent's private
   view holds (written by the parent under a redirected root just before), so P6 says whether a child shares the
   package's context. It still says nothing about `mstsc`, `mmc` or `eventvwr` started through `ShellExecute`: those stay
-  pilot items.* No
+  pilot items.* *Measured in M3 (P6): the program started again from the package's folder (`Process.Start`, so
+  `CreateProcess`) runs with the package's identity – it reports the package's family name – and sees the parent's private
+  files: a child created by `CreateProcess` runs in the package's context and shares its view.* No
   `cmd.exe` is started (the program starts none today, and the kit of D1 may flag one). A tool started through
   `CreateProcessWithLogonW` is created by the Secondary Logon service and may run outside the package – harmless, because it
   gets no file from us; the pilot checks all three tools with both kinds of account.
@@ -679,7 +703,8 @@ itself; the Microsoft Store edition is updated by the Store" (M7).
 
 **D19. First run: the same as the zip.** The Start menu gets the reserved display name; the first window is the connection
 window. What the Store edition finds of the zip edition's settings depends on F1 and Q8 (D14) and is written in M3. No
-first-run dialog about the edition.
+first-run dialog about the edition. *M3: with Windows' behaviour (O1) it finds and shares the zip edition's settings where
+`%APPDATA%\AdMng` exists and starts with defaults elsewhere; Q8 decides whether that stays.*
 
 **D20. The zip stays, unchanged and first.** Reasons: Windows Server 2019/2022/2025 (common admin jump hosts) have no
 Store **[verify]** (*MV: stated by Microsoft for Server 2019 only, D4; Server 2025 ships WinGet with the `msstore`
@@ -700,7 +725,9 @@ should set the directory it needs at run time; System32 stays an assumption that
 not depend on it*); the runspace's location is the process's current directory (section 2), so a relative
 `Export-AdmList existing.csv` or `Start-Transcript -Path log.txt` would fail with access denied in the Store edition,
 while the zip edition writes beside `AdMng.exe` (or into whatever folder a console started it from). CI cannot see this:
-a launch through the alias inherits the runner's working directory.
+a launch through the alias inherits the runner's working directory. *Measured in M3 (P8): both CI starts give the
+process the caller's current directory (`ActivateApplication` the step's, the alias the install test's), and the
+PowerShell window starts in `C:\Users\runneradmin\Documents` in both; the directory Start gives is pilot scenario MS1.*
 - Right after `runspace.Open()` (`PowerShellSession.cs:587`) – so for every runspace, also the new one when trusted mode is
   switched off – the session sets the location to `PowerShellSessionOptions.InitialLocation`, which the App fills with
   `Environment.GetFolderPath(SpecialFolder.MyDocuments)` (empty → not set; the Linux engine tests keep their behaviour).
@@ -1570,6 +1597,103 @@ Outlook send with inline images and attachments, Click-to-Run Office; *Update te
 preview; pasting from Word/Outlook; settings with and without the zip edition used before, and after uninstall – the
 expectations from F1; the guide pair of the PowerShell window (D28); `NEXT.md` lines (section 8).
 
+*As built (M3):* the program knows its edition, the PowerShell window starts in Documents, and every push whose
+Windows job uploads the program measures F1 and F2 in the install test. In the program: `Services/AppDistribution.cs`
+(application-wide singleton; the `HostTests` list) reads the package identity once – `GetCurrentPackageFamilyName` and
+`GetCurrentPackageFullName` of kernel32 through `PackageIdentity`, which also has `GetCurrentPackagePath` – and the
+origin through `GetStagedPackageOrigin`; `IAppDistribution` with `AppPackageOrigin` is in `PlatformServices.cs`; the About
+text is `AboutText.Build` (Presentation), which puts *Edition: zip archive* / *Edition: Microsoft Store (MSIX)* under the
+version (`Ui.EditionArchive`, `Ui.EditionPackaged`; `Ui.AboutText` takes the line as `{2}`), and the problem report's
+environment section names the edition with the family name and the origin (`ProblemReport.DistributionArchive`,
+`DistributionPackaged`, `DistributionUnknown`, through an optional `IAppDistribution` of `ProblemReportServices`); D28 is
+`PowerShellSessionOptions.InitialLocation`, set on every runspace after `Open` and filled by the App's
+`PowerShellSessionFactory` with Documents; the probes are `SmokeTest.Packaged.cs` (P1, P2, P5, P6, P8),
+`SmokeTest.AppData.cs` (the seed, P3 a–g, P4) and `SmokeChild.cs` (P6's child), driven by `--smoke-appdata seed|probe
+<folder>` and `--smoke-child <file>`. In the install test (`test-msix-install.ps1`, D8 steps 4 and 6): the unpackaged
+`AdMng.exe` seeds `%APPDATA%\AdMng-smoke-<id>`, the `ActivateApplication` run probes it, and the module's
+`Get-AppDataOutcome` looks for every file from outside – the real path, a copy under `%LOCALAPPDATA%\Packages\<family>`
+whose path ends as the file's does from its first `AdMng-smoke-…` part, both or neither –, prints one table with Q8's
+rule (`Get-AppDataVerdict`), saves it as `msix-appdata.txt` in the artifact, lists the package's data folder before and
+after the packaged run and what the probes left outside the package after the uninstall, and deletes it. The matrix is
+informational (Q8 is not decided); the probes that the program relies on fail the run: the identity (P1), the program
+folder (P2), DPAPI and the seed's journal key (P5), the child's exit code (P6), the PowerShell window in Documents (P8).
+Where the note was silent or out of date:
+- **D12's origin is built**, since it cost one call: `GetStagedPackageOrigin` is imported from `kernelbase.dll`, where its
+  page names it (the runner resolved it: *DeveloperSigned*); a Windows without the export gives *Unknown*.
+  `DllImport` as every native call of the App – `LibraryImport` would need `AllowUnsafeBlocks` for no gain.
+- **Polish "Edycja"** for the edition (*Edycja: archiwum zip*), not "Wydanie", which the release notes use for a release.
+- **The About text keeps the rename's transition line** ("Formerly AD Manager."); V1 removes it.
+- **D28 does not touch the process's current directory**: the engine's location is its own (an engine test reads
+  `Environment.CurrentDirectory` before and after); a folder that cannot be entered (a Documents folder on a share that is
+  gone) leaves the runspace where it was, and a folder name with brackets is set literally.
+- **The seed renders no window** (`--smoke-test --smoke-appdata seed` writes, prints and ends in about 6 s); P3, P4 and P6
+  run only with `--smoke-appdata probe`, P1, P2, P5 and P8 in every packaged run (the alias run too).
+- **P2's write test is informational**: no code writes into the program's folder (D13); the probe says whether a new file
+  can be made there.
+- **P6's child** finds the parent's files by convention, not by a second argument: the parent writes a file of the child
+  file's name into `%LOCALAPPDATA%` and `%APPDATA%` (other bytes in each).
+- **(g) writes into `LocalState` by its real path**, the folder of O2, and P4 also into a new folder in `%TEMP%`, as
+  Outlook's images (`AdMng-Outlook-…`) and the template extractor (`admng-admx-…`) get one.
+- **The first matching of private copies was wrong**: CI run 48135339715 took a file of the same name and bytes in the
+  fresh folder's private copy (the same image, the empty lock file, the same settings) for a copy of d, g and a's lock file
+  and printed "O2"; a copy now counts only when its path ends as the file's does from its first `AdMng-smoke-…` part,
+  (g)'s folder has a name of its own (`AdMng-smoke-local-<id>`) and P6's two parent files hold other bytes. The next run
+  (48141573388) stopped at a file named `AdMng-smoke-…` itself, whose one-part tail PowerShell had unrolled into a
+  string under strict mode (fixed in `ab12bfb0`, and a failure of the table no longer skips the run through the alias).
+
+*Measured (M3):* CI runs 48135339715 (on `45023939`) and 48141573388 (on `3fdd1c0b`, its re-run) on Windows Server 2025
+Datacenter 10.0.26100.33828, with the CI test identity. The seed (unpackaged, about 6 s) wrote five files into
+`%APPDATA%\AdMng-smoke-<id>`; the packaged run through `ActivateApplication` passed with every probe; where each file of the
+probes is, seen from outside the package (the probe's own final path agrees in every row):
+
+| Operation | File | Where it is |
+|---|---|---|
+| a – read the seed | `settings.json`, `correspondence\journal.key`, `journal.lock`, `journal.txt`, `message-images\<sha>.png` | each read with the seed's bytes |
+| b – the journal: prune (temporary file + move) and append | `correspondence\journal.txt` | **real** – the seeded file holds the probe's bytes; the key was only read |
+| c – the settings: temporary file + move over the seeded file | `settings.json` | **real** |
+| d – a new image in the seeded `message-images` | `message-images\<sha>.png` | **real** |
+| e – a new folder with a file in the seeded folder | `AdMng-smoke-new\new.txt` | **real** |
+| f – the same set in a folder that did not exist | `AdMng-smoke-fresh-<id>\…` (6 files) | **private**: `Packages\<family>\LocalCache\Roaming\AdMng-smoke-fresh-<id>\…`; nothing at the real path |
+| g – settings in the package's `LocalState` by its real path | `LocalState\AdMng-smoke-local-<id>\settings.json` | **real** (a plain write) |
+| P4 – a file in `%TEMP%` and one in a new folder there | `AdMng-smoke-visible-<id>.txt`, `AdMng-smoke-visible-<id>\file.txt` | **real** – `%TEMP%` is not redirected |
+| P6 – a new file directly in `%LOCALAPPDATA%` and in `%APPDATA%` | `AdMng-smoke-child-<id>.txt` | **private**: `LocalCache\Local\…` and `LocalCache\Roaming\…` |
+
+So **F1 is outcome O1** (D14): consistent – a folder that exists in the real `%APPDATA%` is written in place, with every
+kind of write the program makes, and a folder or file that does not exist there yet is the package's own, under
+`LocalCache`. **F2: `%TEMP%` is not redirected**, so M4 is not built. The other probes: P1 – the family name
+`AdMng.CiTest_k1agkkzm36n6t`, origin *DeveloperSigned*; P2 – the program runs from `C:\Program Files\WindowsApps\AdMng.CiTest_0.17.0.0_x64__k1agkkzm36n6t`,
+and a new file there is refused (`UnauthorizedAccessException`, although the runner's account is an elevated
+administrator); P5 – the DPAPI round trip works, and the journal key the unpackaged seed protected opens in the package
+(no reset; the old entry pruned, one kept); P6 – the child ended with 7, reported the package's family name and saw both
+of the parent's private files, and the parent read the child's file in `%TEMP%`; P8 – the current directory is the
+caller's in both runs (`D:\a\AD_MNG\AD_MNG` through `ActivateApplication`, the install test's folder through the alias),
+and the PowerShell window starts in `C:\Users\runneradmin\Documents`. The package's data folder held only
+`Settings\roaming.lock` and `Settings\settings.dat` after the install, and after the packaged runs also the `LocalCache`
+files above, `LocalState\…` and the private registry hive `SystemAppData\Helium\User.dat` (with `UserClasses.dat` and
+their logs); the uninstall removed it at once. After the uninstall the seeded folder stayed with its seven files (the
+seed's five, the probe's image and `new.txt`), and so did the temp file, the temp folder and the child's file; the fresh
+folder, gone with the package's data, was never in the real `%APPDATA%`. The job `msix` took 4.1 minutes in run
+48135339715 (the install test 175 s: the seed 6 s, install 3.7–4.6 s, the smoke runs 53 and 49 s, uninstall 1.7 s, the kit
+53 s).
+
+*Q8 for the owner:* the outcome is O1, so the choice is O1 as Windows does it or O2's folder; the facts and the
+recommendation – **O2's design**, because with O1 a computer that never ran the zip edition keeps the settings in a
+private copy that the program's *Open folder* and the journal's folder point past and that FSLogix deletes at every
+sign-out – are in Q8's row of section 10. O2 is built only after the owner's answer (a unit of its own); with O1 kept,
+nothing more is built and the guides describe both cases.
+
+Tests (test-first): `AboutTextTests` (3) and five cases of `ProblemReportTests` with `FakeAppDistribution` (they did not
+compile before the types; the Presentation tests pass 4,842 of 4,842); `InitialLocationTests` (5, the engine on Linux and Windows; the
+location and a relative `Export-AdmList` path, the new runspace after the trusted mode, no location, a folder that is gone –
+the first two failed first, the other three hold the old behaviour – and the process's directory untouched); UI tests
+(Windows): `HostTests` (the registration, the unpackaged test process, the instance in a connection's problem report, the
+`SharedApp` list), the PowerShell window in Documents, `StartupOptionsTests` (the two options, their refusals, the probe
+paths and the derived names) and `PackagedProbeTests` (the seed, the probe without a package – every write real –, the
+child and its refusal of another name) – none compiled before the code; `AdMng.Packaging.Tests.ps1` 124 cases (103
+before): the 20 of the matrix functions failed first ("not recognized"), the case of copies in another probe folder failed
+first (120 of 123: d "both", e "private" and the table), and the case of a file named `AdMng-smoke-…` itself failed first
+with the runner's error.
+
 **M4 – Shared temp root (S–M; only if P4 shows `%TEMP%` redirected).** `ISharedTempRoot` (or a static on `AppDistribution`),
 used by `OutlookTempFiles` and `WindowsPolicyPackageExtractor`; probe P4b. Tests: `AdMng.Outlook.Tests` already construct
 `OutlookTempFiles` with a root – add one for the packaged root's stale clean-up; App test of the root selection with a fake
@@ -1577,6 +1701,9 @@ identity; the CI packaged run (P4b visible from outside). Docs: `docs/en/CORRESP
 the temp files of the Store edition lie), `docs/en/POWERSHELL.md` + `docs/POWERSHELL.md` chapter 5 sentence (D15), `CLAUDE.md`
 rule 1's Outlook sentence (*"temp files – in the Store edition in the package's TempState folder"*), `NEXT.md` line. If P4 shows
 `%TEMP%` visible, M4 is closed with one *as built* sentence and only the PowerShell guide sentence is written.
+
+*As built (M3): M4 is not needed* – P4 sees a file in `%TEMP%` and one in a new folder there from outside the package
+(F2, D15); the PowerShell guide pair's chapter 5 has the sentence (export to Documents or a share, not into `AppData`).
 
 **M5 – Release integration (M).** `release.yml`: the `plan` output and the `msix` job, the `release` job's `needs`, condition
 and download (D9, D10); the zip step uses the shared selection function; `notes.py downloads()` row and checksum sentence with
@@ -1640,6 +1767,9 @@ the identity into `identity.json`.
   pakietu, który Outlook widzi.”*
 - M3 after Q8, if O2's design is built: one line saying where the Store edition keeps its settings and that it takes over the
   zip edition's settings once – worded from the measured behaviour.
+- *As built (M3):* the first two lines are in `NEXT.md`, the first worded for 1.0.0, which carries the package (*"Edycja w
+  oknie O programie"* – the About box names the edition, the problem report also the family name and the origin – without
+  "w przygotowaniu"), the second with a link to the guide's chapter 5; the line after Q8 waits for the owner's answer.
 - M7 (*Nowe: Sternik AD w Microsoft Store*): where to find it, what differs from the zip edition (D14, D20), link to the listing.
 
 ## 9. Owner checklist (Partner Center)
@@ -1774,7 +1904,7 @@ before section 9 step 1 –, and raised **Q17–Q20**, which wait for the owner;
 round 2 of MV:* Partner Center reported "Sternik AD" unavailable as a Store name (2026-12-08), so **Q1 is open again** –
 *review round 3 of MV:* unless the check of section 9 step 2 finds that the owner's own failed attempt of that day holds
 the name; Q21 now says that keeping the pictures as they are is a certification risk the compatibility exception does
-not cover.
+not cover. *M3:* F1 is measured (outcome O1, D14), so **Q8 waits for the owner**, with the facts and a recommendation.
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -1785,7 +1915,7 @@ not cover.
 | Q5 | Keep the zip | **Yes, first and unchanged** (D20): Windows Server, LTSC, blocked Store, no-install use, SignPath. |
 | Q6 | Account type, publisher display name, DSA – **open again (MV); decide before section 9 step 1** | **Individual account** (free). *MV – the facts:* the account type, the publisher display name and the country are fixed at registration; an Individual account publishes under the owner's own name as the ID check gives it, so the public `PublisherDisplayName` of every package is that name – the project's name (`Company`, "AD_MNG") as publisher, which the owner had accepted, needs a Company account; a Company account needs a registered business (a DUNS number or business documents) and, as a DSA trader, shows its phone, address and e-mail on the product's page; the account type is the trader test, with no separate question. Policy 10.14 begins "Company accounts must be used for organizations, businesses, and any person acting in relation to their trade or profession" and asks for one too "if a reasonable consumer would interpret your application or publisher name to be that of a business entity" (*review round 2 of MV*). Two readings for the owner to weigh: a tool published as part of one's job may count as acting in relation to a trade or profession – this note reads an open-source program that is neither sold nor offered as a service, published by its author, as what an Individual account is for ("not related to a business, trade or profession", section 9 step 1), but the owner knows whether it is part of their work –; and "AD" is the abbreviation of a joint-stock company in Serbian, Macedonian and Bulgarian (a.d., АД), so the application name "Sternik AD" could read as a company's – a small certification risk for an Individual account, answered by the listing, which says what the program is (no change of the program's name implied; the Store name is Q1). Recommendation: **Individual, accepting the owner's own name as the Store's publisher**; Company only if a registered business exists and its contact details may be public. The CI test identity keeps `Company` of `Directory.Build.props`. |
 | Q7 | Category | **Utilities & tools**; *Developer tools* or *Business* if the list in Partner Center fits better. *MV: superseded by Q19 (the category's name is "Utilities + tools", and none of its subcategories fits).* |
-| Q8 | Where the Store edition keeps its settings | **Decide after M3's measurement (F1).** If the measurement shows a split (O2): the Store edition keeps its own settings folder and takes over the zip edition's settings once at its first start (recommended). If it shows a consistent behaviour (O1): the same design is still recommended for predictability, but keeping Windows' default is acceptable. Shared settings through a special capability only if pilot users on roaming profiles lose settings. *MV:* a third outcome, O3 (everything in the real folders – Microsoft's pages disagree, D14), needs nothing built and shares `%APPDATA%\AdMng` with the zip edition; O2's `LocalState` survives FSLogix's clean-up at sign-out, which deletes `LocalCache` (where O1's private copies would lie), and is the folder Windows may back up to OneDrive unless D23's declaration is off. |
+| Q8 | Where the Store edition keeps its settings – *measured in M3 (F1): outcome O1; the owner's call* | *Measured (D14, M3's As built):* writes into a folder that exists in the real `%APPDATA%` reach the real files, and a folder that does not exist there yet is created privately in `%LOCALAPPDATA%\Packages\<family>\LocalCache\Roaming` – so the Store edition **shares `%APPDATA%\AdMng` with the zip edition where the zip edition ran first** (the folder stays at uninstall) and **keeps a private copy where it did not** (removed at uninstall); `%TEMP%` is not redirected (F2). **Recommendation: O2's design – the Store edition's own folder, `%LOCALAPPDATA%\Packages\<family>\LocalState` by its real path, filled once from `%APPDATA%\AdMng` at its first start** (a unit of its own after this answer, size M: `AppPaths`/`AppHost` with `IAppDistribution`, the one-time copy of the settings folder with the journal and its key – P5 showed that a key the zip edition protected opens in the package –, the install test asserting the folder and the copy, `CLAUDE.md` rule 1, the guides, `NEXT.md`). Why, from the facts: (1) with O1 a computer that never ran the zip edition keeps the settings in `LocalCache\Roaming\AdMng`, while every path the program shows is `%APPDATA%\AdMng` – *Settings → Saved data → Open folder*, the journal's folder of *Check Outlook* – which File Explorer, outside the package, does not see (a write there lands in the real folder, which does not exist); (2) FSLogix deletes `LocalCache` at every sign-out and keeps `LocalState` (D14), so on an RDS/VDI jump host such a user would lose the settings at each sign-out; (3) one place for every Store user instead of one that depends on the computer's history; `LocalState` by its real path is a plain write (P3 g). Costs: after the copy the two editions diverge (a change in one is not seen in the other); `LocalState` is backed up to OneDrive unless D23's declaration is off (recommended off); neither `LocalState` nor `LocalCache` roams with a roaming profile (only the shared real folder of O1 does). Not taking it (keep O1, nothing to build): the guides describe both cases, *Open folder* and the journal's folder point to a folder File Explorer does not see on computers without the zip edition, and FSLogix hosts lose those settings at sign-out (pilot MS3). Shared settings through `unvirtualizedResources` stay out (D14). |
 | Q9 | Reviewers cannot test without a domain (policy 10.3) | **Decide before the first submission.** Recommended: submit with the certification notes and a recording, **accepting that one rejection round may follow**; if it does, build the demo connection (M8, own design note, a time limit you set) and resubmit. Not recommended: building the demo first (a large product change for a risk that may not materialize) or giving reviewers a real domain (unsafe). *Review round 1 of MV:* the first submission has a second risk of this kind – policy 10.5.3 applies its consent requirement to a product that gives a customer access to another person's personal information, which a directory console does; the certification notes and the privacy policy answer it (D21, D24), and a rejection on it is answered the same way, not by a product change. |
 | Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. *Settled in M2: Microsoft's package requirements refuse a first part 0, so the first submission waits for 1.0.0 (M2's As built). The owner's decision of 2026-12-08: the next release is 1.0.0 and it is the first submission; the early validation uses D30's candidate 1.0.65535, never 1.0.0.* |
 | Q11 | Single file vs folder publish inside the package | **Single file now** (D2). After three Store updates, compare the download sizes Partner Center/Delivery Optimization report; a folder layout needs its own engine review (ADR-0010). |
@@ -1925,9 +2055,9 @@ updates.
 | What a deleted draft leaves behind (a version, a full name) | D30 | Not needed for 1.0.0: Microsoft's package requirements say "you can submit these packages in any order; you are not limited to providing higher-versioned packages with each subsequent submission", so no version a draft left could hold 1.0.0 back; a full name it kept blocks only that candidate's own (the next candidate takes the next number). Section 9 step 5 is optional – an owner who wants no doubt skips it (*review round 2*) |
 | *Review round 2:* whether `uap:VisualElements/@DisplayName` (the name Start shows) may differ from the reserved name in `Properties/DisplayName` | Q1, section 9 step 3 | `identity.json` has one `displayName` for both, and the template pins both to it; only an upload with the two names different (a validation candidate, step 5) would tell – and such a candidate needs a change first (*review round 3*): `build-msix.ps1` fills both from the one `@DISPLAY_NAME@`, and `check_msix.py template` refuses a template whose `uap:VisualElements/@DisplayName` is not `@DISPLAY_NAME@`, so the template, the check and `identity.json` would get a second name before such an upload; needed only if the owner wants Start to show "Sternik AD" under another Store name |
 | *Review round 3:* whether the reservation that failed under a work or school account (2026-12-08, at the Entra application registration) left a product or a name that holds "Sternik AD" | Q1, section 9 step 2 | Partner Center with that account (step 2 (a)); if it shows nothing or cannot be opened, Microsoft's answer to reportapp@microsoft.com (step 2 (c)) |
-| Whether `%TEMP%` writes are redirected (F2) | D15 | P4 in M3 |
-| Whether a program outside the package (Outlook) can read `TempState` | D15 | P4b in M3/M4 |
-| Whether child processes run in the package's context | D16 | P6 (with MV's change) for our own child; the pilot for `mstsc`, `mmc`, `eventvwr` |
+| Whether `%TEMP%` writes are redirected (F2) | D15 | P4 in M3 – *settled in M3: not redirected (D15)* |
+| Whether a program outside the package (Outlook) can read `TempState` | D15 | P4b in M3/M4 – *moot since M3: `%TEMP%` is not redirected, so M4 and its `TempState` root are not built* |
+| Whether child processes run in the package's context | D16 | P6 (with MV's change) for our own child – *settled in M3: a child created by `CreateProcess` has the package's identity and its view* –; the pilot for `mstsc`, `mmc`, `eventvwr` (MS5) |
 | COM activation of Outlook from the package | D16 | the pilot (runners have no Outlook) |
 | WebView2's browser processes and the package | D16 | the pilot (the message preview) |
 | No Store on Windows Server 2022/2025 | D4, D20 | a test machine or the pilot; `winget install -s msstore` on the runner once the app is live |

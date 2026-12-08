@@ -217,6 +217,32 @@ angielsku; punkty *Not seen on a screen* etapów V1 i V2), a dla okna ustawień 
 (rozdział 9, punkty *Only the Windows CI confirms*); okno opisuje [USTAWIENIA.md](USTAWIENIA.md). Okno PowerShell ma
 własne scenariusze (3.7).
 
+### 3.9 Wersja ze sklepu Microsoft Store
+
+Pakiet dla sklepu Microsoft Store (MSIX) zawiera ten sam `AdMng.exe` co archiwum zip. Każdy przebieg CI instaluje kopię
+podpisaną certyfikatem testowym na Windows Server 2025, uruchamia w niej test dymny i sprawdza spoza pakietu, gdzie trafiają
+jego pliki; tego, czego maszyna CI nie pokaże – menu Start, trzech narzędzi Windows, Outlooka, WebView2, schowka Office,
+profilu mobilnego albo FSLogix – dotyczy ten rozdział. Zainstaluj wersję ze sklepu, gdy zostanie opublikowana, albo kopię
+podpisaną certyfikatem testowym tak, jak instaluje ją `tools/packaging/test-msix-install.ps1`. Uruchom scenariusze
+administratorem pilotażu i kontem helpdesku; MS2 i MS3 wymagają dwóch komputerów (albo dwóch kont Windows): jednego, na
+którym działała już wersja zip, i jednego, na którym nigdy nie działała.
+
+| # | Scenariusz | Oczekiwany wynik | Porównaj z |
+|---|---|---|---|
+| MS1 | Uruchom program z menu Start oraz jako `AdMng` z konsoli (albo **Win+R**); *Pomoc → O programie* i *Pomoc → Zgłoś problem…*; Process Explorer: bieżący folder `AdMng.exe` uruchomionego z menu Start; w oknie PowerShell `Get-Location` | program uruchamia się na oba sposoby; *O programie* podaje *Edycja: Microsoft Store (MSIX)*, raport *Edycja: pakiet MSIX, rodzina …, pochodzenie Store* (kopia podpisana certyfikatem testowym: *DeveloperSigned*); zanotuj bieżący folder, który daje menu Start (CI widzi tylko folder programu, który go uruchamia); okno PowerShell jest w *Dokumentach* | – |
+| MS2 | Tam, gdzie działała już wersja zip (istnieje `%APPDATA%\AdMng`): uruchom wersję ze sklepu, zmień ustawienie (motyw), zamknij ją, uruchom wersję zip; potem wyślij wiadomość przez Korespondencję w jednej wersji i poszukaj jej w dzienniku „już wysłane” drugiej | wersja ze sklepu startuje z ustawieniami i dziennikiem wersji zip, a wersja zip widzi zmianę: obie wersje dzielą `%APPDATA%\AdMng` (zmierzone w CI: zapisy do folderu, który istnieje w prawdziwym `%APPDATA%`, trafiają do prawdziwych plików) | `%APPDATA%\AdMng\settings.json` |
+| MS3 | Tam, gdzie wersja zip nigdy nie działała: uruchom wersję ze sklepu, zmień ustawienie, *Ustawienia → Zapisane dane → Folder ustawień → Otwórz folder*, *Korespondencja → Sprawdź Outlooka* (folder dziennika); wyloguj się i zaloguj ponownie – także na hoście RDS/VDI z FSLogix i z profilem mobilnym na drugim komputerze | zmierzone w CI: ustawienia trafiają do prywatnej kopii pakietu `%LOCALAPPDATA%\Packages\<rodzina>\LocalCache\Roaming\AdMng`, którą program widzi jako `%APPDATA%\AdMng`, a Eksplorator plików nie – zanotuj, co pokazuje *Otwórz folder*; oczekiwane: na zwykłym komputerze ustawienia zostają po wylogowaniu, z FSLogix giną przy wylogowaniu (FSLogix usuwa `LocalCache`) i nie przenoszą się z profilem mobilnym | – |
+| MS4 | Odinstaluj wersję ze sklepu (*Ustawienia → Aplikacje*) po MS2 i po MS3 | po MS2 `%APPDATA%\AdMng` zostaje z ustawieniami i dziennikiem; po MS3 ustawienia znikają razem z pakietem | – |
+| MS5 | *Komputery*: Pulpit zdalny, Zarządzanie komputerem i Podgląd zdarzeń dla komputera, raz kontem okna, raz z podanym poświadczeniem | każde narzędzie uruchamia się i łączy jak w wersji zip | wersja zip |
+| MS6 | *Korespondencja*: wiadomość z obrazami w treści i załącznikami przez klasycznego Outlooka, także z Microsoft 365 Apps w wersji Click-to-Run | Outlook zostaje uruchomiony albo podłączony, wiadomość ma obrazy i załączniki, a pliki tymczasowe znikają po zapisaniu (zmierzone w CI: `%TEMP%` wersji ze sklepu to prawdziwy folder, który widzą inne programy) | wersja zip |
+| MS7 | *Zasady grupy*: *Zaktualizuj szablony…* z pakietu MSI Windows i z szablonów administracyjnych Office | szablony zostają rozpakowane i wczytane | wersja zip |
+| MS8 | Podgląd wiadomości (WebView2) oraz obraz wklejony do wiadomości z Worda albo Outlooka | podgląd pokazuje wiadomość; wklejony obraz się pojawia | wersja zip |
+| MS9 | Okno PowerShell: `Export-AdmList lista.csv` i otwórz plik w Excelu; potem `Export-AdmList` do nowego folderu w `%APPDATA%` | pierwszy plik jest w *Dokumentach* i się otwiera; drugiego nie widzą Excel ani Eksplorator plików (prywatny magazyn pakietu) – instrukcja mówi, by eksportować do *Dokumentów* albo na udział sieciowy | – |
+| MS10 | Windows Server 2022 albo 2025 oraz Windows 10/11 LTSC: sklep albo `winget install <Store ID> -s msstore` | zanotuj, czy wersja ze sklepu się instaluje; tam, gdzie nie, używaj wersji zip | – |
+
+Co zmierzyło CI i decyzja o własnym folderze ustawień wersji ze sklepu są w notatce projektowej
+[microsoft-store.md](dev/microsoft-store.md) (rozdział 7, *As built (M3)*, oraz Q8).
+
 ## 4. Zgłaszanie problemów
 
 **Pomoc → Zgłoś problem…** tworzy opis bez danych katalogu: wersja programu i systemu, sposób połączenia (bez nazw
@@ -231,6 +257,6 @@ narzędzie Microsoftu. Zrzuty ekranu i eksporty z nazwami z katalogu przekazujci
 | A1 | | | | |
 | … | | | | |
 
-Pilotaż kończy się, gdy wszystkie scenariusze A, G, E, P, PW i I (A12–A21 tylko z czytnikiem kart) oraz lista kontrolna
-komputerów z rozdziału 3.2 (a także listy Watchdoga i Korespondencji, jeśli są używane) mają wynik „zgodne” albo
-zgłoszone i poprawione różnice; wtedy wersję można uznać za stabilną.
+Pilotaż kończy się, gdy wszystkie scenariusze A, G, E, P, PW, I i MS (A12–A21 tylko z czytnikiem kart, MS tylko z wersją
+ze sklepu Microsoft Store) oraz lista kontrolna komputerów z rozdziału 3.2 (a także listy Watchdoga i Korespondencji,
+jeśli są używane) mają wynik „zgodne” albo zgłoszone i poprawione różnice; wtedy wersję można uznać za stabilną.
