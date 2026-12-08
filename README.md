@@ -5,10 +5,10 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
-  <img alt="AD Manager – a modern Active Directory console" src="docs/assets/banner-light.svg" width="100%">
+  <img alt="Sternik AD – a modern Active Directory console" src="docs/assets/banner-light.svg" width="100%">
 </picture>
 
-**A fast, modern successor to the `dsa.msc` snap-in – with bulk editing, the AD Recycle Bin and a directory change monitor**
+**Sternik AD** (formerly AD Manager) – a fast, modern successor to the `dsa.msc` snap-in, with bulk editing, the AD Recycle Bin and a directory change monitor
 
 [![CI](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml/badge.svg)](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-0.17.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
@@ -31,18 +31,18 @@
 > implemented, as are creating multiple accounts and assigning RFID cards from phase 3 (finding the owner of a card
 > comes in the next release), the AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review
 > and messages (U), computers and Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1)
-> and the interface renewal (V1–V2; the new settings window, V5a, comes in the next release) – and the AdMng Watchdog
+> and the interface renewal (V1–V2; the new settings window, V5a, comes in the next release) – and the Sternik Watchdog
 > service. The application is tested automatically (unit tests, UI tests on Windows, integration tests against a Samba
 > AD domain controller), but **it has not yet been piloted on a production Windows AD** – start with a test domain or an
 > account with limited permissions.
 
 ## ✨ Features
 
-AD Manager is a Windows desktop console for administrators of on-premises Active Directory. It replaces the
+Sternik AD is a Windows desktop console for administrators of on-premises Active Directory. It replaces the
 **Active Directory Users and Computers** snap-in (`dsa.msc`) with a fast, modern application – and brings in the jobs
 that today need several separate tools: changing many objects at once, creating accounts from a spreadsheet, restoring
 deleted objects, reviewing accounts and privileges, Group Policy, Certificate Services (AD CS), event logs, PowerShell
-and messages to users. A separate service, **AdMng Watchdog**, records every change in the directory around the clock.
+and messages to users. A separate service, **Sternik Watchdog**, records every change in the directory around the clock.
 
 <table>
   <tr>
@@ -57,7 +57,7 @@ and messages to users. A separate service, **AdMng Watchdog**, records every cha
   </tr>
   <tr>
     <td width="33%" valign="top"><b>✉ Messages to users</b><br>E-mails from templates with account data ("your password expires on …") via SMTP, the Watchdog service or classic Outlook.</td>
-    <td width="33%" valign="top"><b>🛡 AdMng Watchdog</b><br>A 24/7 change monitor on Linux: what changed (old → new value), who did it and from which computer – with alerts by e-mail, Teams or webhook.</td>
+    <td width="33%" valign="top"><b>🛡 Sternik Watchdog</b><br>A 24/7 change monitor on Linux: what changed (old → new value), who did it and from which computer – with alerts by e-mail, Teams or webhook.</td>
     <td width="33%" valign="top"><b>🔒 Secure by design</b><br>Kerberos with signing and encryption, one DC per session, no directory data on disk, no telemetry, every change through a plan you review first.</td>
   </tr>
   <tr>
@@ -72,7 +72,7 @@ and messages to users. A separate service, **AdMng Watchdog**, records every cha
 ```mermaid
 flowchart LR
     subgraph WS["Administrator's workstation (Windows)"]
-        APP["AD Manager<br/>WPF · .NET 10"]
+        APP["Sternik AD<br/>WPF · .NET 10"]
     end
     subgraph AD["Active Directory"]
         DC["Domain controllers"]
@@ -80,7 +80,7 @@ flowchart LR
     end
     subgraph SRV["Debian server (optional)"]
         WEC["OpenWEC<br/>event receiver"]
-        WD["AdMng Watchdog<br/>change monitor"]
+        WD["Sternik Watchdog<br/>change monitor"]
     end
     APP -->|"LDAP · Kerberos, signed and encrypted"| DC
     APP -.->|"WinRM, event logs – on request"| PC
@@ -91,9 +91,9 @@ flowchart LR
     WD -->|"e-mail · Teams · webhook"| ALERT["Alerts and reports"]
 ```
 
-- **AD Manager** works only with live data: each window talks to one domain controller with your credentials and keeps
+- **Sternik AD** works only with live data: each window talks to one domain controller with your credentials and keeps
   directory data in memory only while it is shown. Every change goes through a change plan that you see before it runs.
-- **AdMng Watchdog** is optional. It is the only component that stores data – the history of changes – in its own
+- **Sternik Watchdog** is optional. It is the only component that stores data – the history of changes – in its own
   protected folder on the server.
 
 ### 🗂 Everyday administration
@@ -237,8 +237,8 @@ Details: [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-
 
 ### 📋 Event logs and troubleshooting
 
-- 📋 **Event log reader** – the logs of domain controllers, servers, workstations and `.evtx` files straight from AD
-  Manager: any channel, one timeline across several computers, fields and codes explained in plain language, SIDs and
+- 📋 **Event log reader** – the logs of domain controllers, servers, workstations and `.evtx` files straight from
+  Sternik AD: any channel, one timeline across several computers, fields and codes explained in plain language, SIDs and
   computers linked to their AD objects; nothing is written to disk.
 - 🔓 **Lockout source and failed logons** – *Find the lockout source…* shows the state on all DCs and their logs at
   once, where the bad passwords came from (with the codes explained) and checks the source computer (sessions,
@@ -251,7 +251,7 @@ Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-)
 ### ⌨ PowerShell window
 
 - ⌨ **PowerShell window** – *Tools → PowerShell…* (Ctrl+Shift+P): a PowerShell 7 command line built into the program, next
-  to the connection window, with AD Manager's own read commands (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
+  to the connection window, with Sternik AD's own read commands (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember -Recursive`, `Search-AdmObject` …) that use the window's session – the same domain controller and
   account, every value escaped, results as ordinary objects that open in a grid and link to the object. Reads only for
   now: ConstrainedLanguage by default (a trusted mode on request), a fixed list of commands without background jobs and
@@ -273,17 +273,19 @@ Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](do
 Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u1d-u2-u4-and-u5-),
 [docs/en/CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md).
 
-### 🛡 AdMng Watchdog – change monitoring
+<a name="-admng-watchdog--change-monitoring"></a>
 
-- 🛡 **AdMng Watchdog – AD change monitor** – a separate service (24/7) on a **Debian 12/13** server outside the domain
+### 🛡 Sternik Watchdog – change monitoring
+
+- 🛡 **Sternik Watchdog – AD change monitor** – a separate service (24/7) on a **Debian 12/13** server outside the domain
   (since 0.3.0; `.deb` packages, systemd, a read-only computer account with a keytab and a password changed every 30
   days) detects new and deleted objects, attribute changes (old → new value), lockouts, expiring accounts, changes of
   membership and **privileged access** (also through nested groups), Tier 0 changes and **GPO content** changes
   ("setting: was → is"); it determines **who and from where** from the domain controllers' security logs forwarded
   through Windows Event Forwarding (OpenWEC, no agents on the DCs), keeps a 3-year history and notifies by e-mail
-  (immediately and in a daily report), in Microsoft Teams (Workflows) and through a signed webhook (SIEM). In AD_MNG the
-  **Watchdog** tab (Tools → Watchdog) shows events, rules, channels and the service status. The service is the only part
-  of the solution that stores data – in its own protected folder
+  (immediately and in a daily report), in Microsoft Teams (Workflows) and through a signed webhook (SIEM). In Sternik AD
+  the **Watchdog** tab (Tools → Watchdog) shows events, rules, channels and the service status. The service is the only
+  part of the solution that stores data – in its own protected folder
   ([ADR-0008](docs/en/adr/0008-watchdog-data-in-separate-folder.md), [ADR-0009](docs/en/adr/0009-watchdog-on-linux.md)).
   Features: [docs/en/WATCHDOG.md](docs/en/WATCHDOG.md), deployment: [docs/en/WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md).
 
@@ -310,9 +312,11 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
 What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user"): see
 [known limitations](#known-limitations).
 
-### AD Manager vs. ADUC
+<a name="ad-manager-vs-aduc"></a>
 
-| | ADUC (`dsa.msc`) | AD Manager |
+### Sternik AD vs. ADUC
+
+| | ADUC (`dsa.msc`) | Sternik AD |
 |---|---|---|
 | **Large OUs** | "Not Responding", 2000-object limit | results streamed page by page, no limit, with cancellation; containers > 5000 objects as a VLV virtual list (sorting and type-ahead search on the server, constant memory) |
 | **Search** | Find in a separate window | ANR as you type (Ctrl+E), command palette (Ctrl+K) |
@@ -323,7 +327,7 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
 | **Credentials** | `runas /netonly`, a separate console | the current Windows account or another one, connection profiles without passwords |
 | **Look** | blurry on high DPI, no dark mode | Fluent, light and dark theme, colour object icons, one status line with Stop in every window, EN / PL without a restart |
 | **Installation** | RSAT | one folder from a zip archive (`AdMng.exe` with its libraries) – no installation, .NET or RSAT |
-| **Who changed what** | nothing | AdMng Watchdog: actor, old → new value, notifications |
+| **Who changed what** | nothing | Sternik Watchdog: actor, old → new value, notifications |
 | **Account lockouts** | LockoutStatus and EventCombMT separately, Event Viewer computer by computer | *Find the lockout source*: state on all DCs and their logs at once, sources of the attempts with the codes explained, a check of the source computer (sessions, services, scheduled tasks) |
 
 ## 📸 Screenshots
@@ -383,8 +387,8 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
       <br><sub><b>Find</b> – advanced conditions and a ready LDAP filter</sub>
     </td>
     <td width="50%" valign="top">
-      <img alt="AdMng Watchdog – event details" src="docs/assets/screenshots/10-watchdog-event-details.png">
-      <br><sub><b>AdMng Watchdog</b> – what changed, who and from where</sub>
+      <img alt="Sternik Watchdog – event details" src="docs/assets/screenshots/10-watchdog-event-details.png">
+      <br><sub><b>Sternik Watchdog</b> – what changed, who and from where</sub>
     </td>
   </tr>
   <tr>
@@ -393,8 +397,8 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
       <br><sub><b>Certificate Services (AD CS)</b> – CA certificates, AIA and CDP locations and CRLs with their dates, read-only</sub>
     </td>
     <td width="50%" valign="top">
-      <img alt="PowerShell window – AD Manager's read commands" src="docs/assets/screenshots/44-powershell.png">
-      <br><sub><b>PowerShell window</b> – AD Manager's read commands over the window's session, results linked to the objects</sub>
+      <img alt="PowerShell window – Sternik AD's read commands" src="docs/assets/screenshots/44-powershell.png">
+      <br><sub><b>PowerShell window</b> – Sternik AD's read commands over the window's session, results linked to the objects</sub>
     </td>
   </tr>
 </table>
@@ -431,7 +435,7 @@ flowchart TB
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · AdMng Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS and DHCP<br/>zones, records, scopes"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS and DHCP<br/>zones, records, scopes"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -456,15 +460,15 @@ flowchart TB
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
-| W | AdMng Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in AD_MNG | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
-| U | Account review and messages to users (parallel track) | E-mail messages (SMTP) from templates with account data (e.g. "password expires on …") to a single user from the properties window or to many at once, a review of all accounts (locked out, expired and expiring passwords and accounts, inactive, password hygiene), account privileges (every account with rights beyond those of an ordinary domain user, with level and path), filter builder, automatic reminders in the Watchdog service, mail merge through classic Outlook (address files, recipients from AD, fields, preview, test, "already sent" journal) and queries to owners of shared mailboxes | 🟡 (U1a – messages from AD Manager over direct SMTP, U1b – sending through the Watchdog service, U1c – formatted messages pasted from Outlook with embedded images, U1d – salutations with title and gender, U2 – account status review, U4 – account privileges: U4a from groups and account settings with the filter builder, U4b from delegations in ACLs and U4c from local rights granted by GPO: 🟡 implemented, awaiting a pilot on Windows Server AD; U5 – Correspondence (Outlook) and queries to mailbox owners: 🟡 implemented, awaiting a pilot with classic Outlook and Exchange; U3: ⬜) |
+| W | Sternik Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in Sternik AD | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
+| U | Account review and messages to users (parallel track) | E-mail messages (SMTP) from templates with account data (e.g. "password expires on …") to a single user from the properties window or to many at once, a review of all accounts (locked out, expired and expiring passwords and accounts, inactive, password hygiene), account privileges (every account with rights beyond those of an ordinary domain user, with level and path), filter builder, automatic reminders in the Watchdog service, mail merge through classic Outlook (address files, recipients from AD, fields, preview, test, "already sent" journal) and queries to owners of shared mailboxes | 🟡 (U1a – messages from Sternik AD over direct SMTP, U1b – sending through the Watchdog service, U1c – formatted messages pasted from Outlook with embedded images, U1d – salutations with title and gender, U2 – account status review, U4 – account privileges: U4a from groups and account settings with the filter builder, U4b from delegations in ACLs and U4c from local rights granted by GPO: 🟡 implemented, awaiting a pilot on Windows Server AD; U5 – Correspondence (Outlook) and queries to mailbox owners: 🟡 implemented, awaiting a pilot with classic Outlook and Exchange; U3: ⬜) |
 | C | Microsoft 365: Entra ID, Exchange Online, Teams and SharePoint (parallel track) | Sign-in with an administrator or Global Reader account with automatic role detection (including roles eligible in PIM) and matching of the available features; users, groups, licenses, MFA and sign-ins in Entra ID, mailboxes and permissions in Exchange Online, Teams, SharePoint and OneDrive, linking an AD account to its Entra ID account; Microsoft Graph and PowerShell modules | ⬜ planned |
-| T | Team collaboration (parallel track) | Several administrators on different computers work together through the AdMng Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
+| T | Team collaboration (parallel track) | Several administrators on different computers work together through the Sternik Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
 | K | Computers and Group Policy (GPO) (parallel track) | Computer inventory and reports, computer account lifecycle, remote actions over WinRM; GPOs in the tree (creating, linking to OUs, order, filtering), Administrative Templates editor based on the latest ADMX files (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox and others) with central store updates, security settings, "What will the computer get" report, readable settings and Group Policy diagnostics, searching for settings across all GPOs, copying settings and cleaning up GPOs | 🟡 (K1 – computers, K2 – GPOs in the tree, K3 – ADMX editor with central store updates, K4 – security settings, K5 – "What will the computer get" report, K6 – readability, editing convenience and diagnostics and K7 – searching, copying settings and cleaning up GPOs: implemented, awaiting a pilot on Windows Server AD) |
 | E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – reader and, from E2, the account lockout source and failed logons: implemented, awaiting a pilot on Windows Server AD) |
-| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for AD Manager – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2–P5: ⬜) |
+| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2–P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
-| R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – AD Manager commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
+| R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
 | V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – built, in the next release (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
 
@@ -758,7 +762,7 @@ owner of a card** is built and comes in the next release.
 - 🟡 **Finding the owner of a card** (next release; *Tools → Find card owner…*, Ctrl+Shift+K, palette
   "card"). A scanned card or a typed printed number is looked up with one search of the persons (users,
   `inetOrgPerson`, contacts) of the window's domain: in the card attribute of *Assign cards* and up to two *Also look
-  in* attributes – e.g. a custom `uLLegPracCSN` that another system writes, searched without AD Manager writing it – in
+  in* attributes – e.g. a custom `uLLegPracCSN` that another system writes, searched without Sternik AD writing it – in
   every usual format (hex and decimal, both byte orders, separators, leading zeros). The answer shows the photo, name,
   logon name, department, account state and how the card is stored; several owners, no owner with *Search every stored
   value*, *Open properties*, *Show in the tree*, *Copy*, *Assign a new card…* (the new card replaces the lost one,
@@ -917,7 +921,7 @@ ADUC tabs.
 <details>
 <summary><b>Phase 7 details</b> – MSI installer, WDAC/AppLocker, "four-eyes", PAM</summary>
 
-- Signed MSI installer (AD Manager itself issues the code signing certificate from the company AD CS – see [Track P,
+- Signed MSI installer (Sternik AD itself issues the code signing certificate from the company AD CS – see [Track P,
   stage P2](#track-p--certification-authority-ad-cs-and-certificates--p1-)), WDAC/AppLocker rules, distribution via
   Intune/ConfigMgr/GPO.
 - "Four-eyes" approval: operator A exports a signed change plan, operator B verifies it live and executes it.
@@ -925,14 +929,16 @@ ADUC tabs.
 
 </details>
 
-### AdMng Watchdog – AD change monitor 🟡
+<a name="admng-watchdog--ad-change-monitor-"></a>
+
+### Sternik Watchdog – AD change monitor 🟡
 
 **Goal:** know within minutes what changed in the directory, who did it and from where – without reading DC logs and
 without alerts about routine work. A separate service – since version 0.3.0 on Linux only (Debian 12/13, systemd;
 [WATCHDOG.md](docs/en/WATCHDOG.md), deployment [WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md),
 [ADR-0008](docs/en/adr/0008-watchdog-data-in-separate-folder.md), [ADR-0009](docs/en/adr/0009-watchdog-on-linux.md),
 specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
-[dev/watchdog-linux-design.md](docs/dev/watchdog-linux-design.md)); AD_MNG has a Watchdog tab.
+[dev/watchdog-linux-design.md](docs/dev/watchdog-linux-design.md)); Sternik AD has a Watchdog tab.
 
 <details>
 <summary><b>Track W details</b> – detection, attribution, notifications, service, plan before the stable release</summary>
@@ -960,7 +966,7 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
   Data Protection with the key in a systemd credential (TPM2), bound to their destination, package installation tests in
   CI. The Windows service (gMSA, DPAPI-NG, HTTP.sys) is available only as the 0.2.0 release and will be removed from
   the code.
-- 🟡 **Watchdog tab in AD_MNG**: events with filters and details, rules with preview, channels and test sends,
+- 🟡 **Watchdog tab in Sternik AD**: events with filters and details, rules with preview, channels and test sends,
   daily digest, service status (since 0.3.0 also the service account, the WEF collector, GPO content, the host), delivery
   log, "Sources and retention", certificate thumbprint confirmation on the first connection.
 - ✅ **Test environment:** engine and service tests on Linux, integration tests on the Samba lab (detection scenarios
@@ -970,7 +976,7 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
 
 **To do before the stable release (0.17.0 is a preview release):** a pilot in a Windows Server 2025 lab
 with Debian 13 and an admin workstation, then in a test domain with 2025 and 2022 domain controllers – the shared
-checklist [PILOT.md](docs/en/PILOT.md) (AD Manager, Group Policy, event logs) and the service checklist
+checklist [PILOT.md](docs/en/PILOT.md) (Sternik AD, Group Policy, event logs) and the service checklist
 [WATCHDOG-LINUX.md, section 7](docs/en/WATCHDOG-LINUX.md#7-pilot--checklist) (forwarding events from real
 DCs to OpenWEC and "who and from where" attribution, computer account password change with a deny entry for SELF, the
 first automatic change after 30 days, LDAP signing on Windows Server 2025 with GSSAPI, `tokenGroups` after granting
@@ -979,7 +985,7 @@ approval of the data scope and the 3-year retention by the data protection offic
 removal of the Windows service code.
 
 **Watchdog Phase 2:** Microsoft Graph `sendMail`, a certificate for Exchange Online OAuth2 on Linux, event stream
-(SSE), correlation with AD_MNG change plans (less noise during bulk editing), change attribution via ADWS, multiple
+(SSE), correlation with Sternik AD change plans (less noise during bulk editing), change attribution via ADWS, multiple
 domains in one instance, time-bound membership values (PAM TTL), signed packages and an APT repository.
 
 </details>
@@ -992,7 +998,7 @@ or from a review result – with the same preview, report and safeguards as in b
 the filter chips (Phase 1), the template engine (Phase 2) and the Watchdog SMTP transport
 ([WATCHDOG.md](docs/en/WATCHDOG.md#52-smtp)). U1 and U2 can be implemented independently; U3 needs the templates from U1
 and the Watchdog service; U4 (account privileges) is the second tab of the U2 review window; U5 brings the
-*Korespondencja WPiA* program (mail merge through classic Outlook) into AD Manager and adds queries to owners of shared
+*Korespondencja WPiA* program (mail merge through classic Outlook) into Sternik AD and adds queries to owners of shared
 mailboxes.
 
 <details>
@@ -1000,7 +1006,7 @@ mailboxes.
 
 #### U1 – E-mail messages to users (SMTP) 🟡
 
-**Implementation status – U1a (the AD Manager side with direct sending through SMTP), U1b (sending through the Watchdog
+**Implementation status – U1a (the Sternik AD side with direct sending through SMTP), U1b (sending through the Watchdog
 service), U1c (formatted message pasted from Outlook with embedded images) and U1d (salutations with title and gender)
 done; awaiting the pilot.** The salutation fields also work in pasted HTML content (shared test: a message from Outlook
 with the fields `{$salutation}`, `{$honorific}` and `{$byGender:…}` split by Outlook and with a logo – "Szanowny Panie
@@ -1062,7 +1068,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   an unencrypted connection). The *E-mail messages* category of the settings: sender (default `noreply@<domena AD>`),
   reply-to address, CC (helpdesk), test address, language, limits, threshold, allowed domains, sending method, SMTP
   server, *Test connection*, *Send a test message to me*, *Pin the certificate from the test*.
-- ✅ Sending through AdMng Watchdog (U1b): automatic mode picks Watchdog when it is configured and the service has
+- ✅ Sending through Sternik Watchdog (U1b): automatic mode picks Watchdog when it is configured and the service has
   messages to users switched on (a switch in the Watchdog tab → Channels and SMTP, off by default), otherwise SMTP.
   Watchdog administrators and viewers can send (`DeniedSids` wins). Each message is one
   `POST /api/v1/user-messages` – idempotent by message ID, so a retry after a timeout never sends it twice. The service
@@ -1070,7 +1076,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   only from the SMTP channel configuration or the list of allowed senders – the envelope sender is always `smtp.from`),
   enforces the hourly and daily limit (all callers), sends through the existing SMTP channel (also Exchange Online
   OAuth2) via a queue with retries and a delivery log (without subject and addresses), and deletes the content right
-  after sending. AD Manager gets the result of the first attempt (accepted / rejected with an SMTP code / channel error
+  after sending. Sternik AD gets the result of the first attempt (accepted / rejected with an SMTP code / channel error
   that stops the run) or "queued in the service" (counted as accepted – the service will finish sending).
   Audit in the service: who, when, recipient count and a SHA-256 hash of the addresses – no content.
 - ✅ Formatted message pasted from Outlook with images embedded in the body (U1c,
@@ -1082,7 +1088,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   `ul`/`ol`, Safe Links unwrapped, fields split by Outlook (`{<span>sAMAccountName</span>}`) repaired;
   the same sanitizer
   (AngleSharp, allow lists of tags, attributes and CSS properties, no hidden content or overlays) checks the HTML
-  in AD Manager and in the Watchdog service. Links to domains outside the allow list are shown in *Paste results* with
+  in Sternik AD and in the Watchdog service. Links to domains outside the allow list are shown in *Paste results* with
   the actions *Allow domain …* and *Remove link*. Images (Outlook's `clip_image001.png` – only from the temp folder,
   never from a network share; `data:` from browsers; *Paste image* from the clipboard) are read once, checked (PNG,
   JPEG, GIF by content, up to 1 MB and 4096 px, up to 10 per message and 2 MB in total), stripped of metadata (EXIF with
@@ -1094,7 +1100,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   without the WebView2 runtime or when switched off in the settings (`UserMessages.RenderedPreview`) – the HTML source.
   Watchdog accepts images (the `inlineImages` capability in `GET /api/v1/user-messages/status`, the switch
   `userMessages.allowInlineImages`, the storage limit `userMessages.maxStoredImageMb`, route up to 6 MiB; images only
-  in the body of queued messages, deleted after sending); with an older service AD Manager stops sending and offers
+  in the body of queued messages, deleted after sending); with an older service, Sternik AD stops sending and offers
   *Send directly through SMTP* or *Send without images* – it never silently drops images. Unit tests (CF_HTML, CSS,
   sanitizer with malicious samples, import of samples from Outlook, Word and browsers, images, plan), MIME of both
   senders, Mailpit (two images as *inline* parts with the same bytes), service contract and API, migration 0007, lab
@@ -1105,7 +1111,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   the sender address from the settings. Templates, footer, no attachments, the allowed-domain list, preview, report and
   "Retry failed" unchanged; the sending window shows *Sending through Outlook: …*, and the report shows `outlook.*` codes
   with a hint. Automatic mode still picks Watchdog or SMTP, never Outlook. Requirements (classic Outlook, the same
-  privilege level as AD Manager, Outlook's programmatic access security):
+  privilege level as Sternik AD, Outlook's programmatic access security):
   [CORRESPONDENCE.md, section 10](docs/en/CORRESPONDENCE.md#10-messages-to-users-u1-through-outlook).
 - ⬜ XOAUTH2 (Exchange Online) in direct sending – does not fit the existing MSAL code (the Watchdog service's
   confidential client); Exchange Online with OAuth2 – through Watchdog (U1b, ✅) or through Outlook (U5, ✅).
@@ -1115,7 +1121,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   465, rejections, 535 5.7.139) and against Mailpit (Polish subject and body, rejection, 4xx retry, rate limit), UI test,
   smoke test and the screenshot `18-user-messages.png`; U1b: JSON contract, in-process service endpoint (roles
   administrator / viewer / none / deny, validation, idempotency, limits, switch, SMTP sink, rejection,
-  "queued"), audit store, HTTPS client, AD Manager transport against a fake client, lab test with Mailpit.
+  "queued"), audit store, HTTPS client, Sternik AD transport against a fake client, lab test with Mailpit.
 - 🟡 To verify on Windows and Exchange: authentication with the current Windows account (GSSAPI/NTLM) against Exchange
   on-premises, sending to ≥ 500 recipients from a selection, the "no directory data on disk" test after sending; U1c:
   pasting from the real clipboard of Outlook, Word and browsers, the WebView2 preview and its fallback source view, the
@@ -1128,7 +1134,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   - Images from the internet (`http(s)`) are never downloaded – they are removed with a warning; the image has to be
     pasted with the content or via *Paste image*. A U1b template with such an image shows an error until the image is
     removed (U1c rule).
-  - An older Watchdog service (U1b) does not accept images (AD Manager offers SMTP or sending without images) and still
+  - An older Watchdog service (U1b) does not accept images (Sternik AD offers SMTP or sending without images) and still
     applies the old, stricter HTML check to the whole body, so it may reject a message that the new service accepts.
   - On Windows, converting a clipboard bitmap to PNG (when the clipboard has no PNG format) still runs on the UI
     thread – with a very large image the window stops responding for a moment; inlining styles from the stylesheet on
@@ -1181,12 +1187,12 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
      the Watchdog channel tests), "retry failed", CSV export on demand, a session log entry (template and number of
      recipients – no content).
 - **Transport:** SMTP with required STARTTLS, TLS 1.2+ and certificate validation. Recommended: **sending through the
-  AdMng Watchdog service** – the same SMTP configuration (relay, Basic, Exchange Online OAuth2 – Basic SMTP AUTH in
+  Sternik Watchdog service** – the same SMTP configuration (relay, Basic, Exchange Online OAuth2 – Basic SMTP AUTH in
   Exchange Online is being switched off), secrets encrypted on the service side, a queue with retries, a delivery log
-  and a new "Sender" role assigned by AD group. Variant without the service: sending directly from AD_MNG through a relay
-  without authentication or with authentication as the current Windows account; the SMTP password, if needed, only in
-  memory for the session (the "we never store passwords" rule). Third option (since U5): sending through the operator's
-  classic Outlook – from their account and profile, without SMTP configuration in AD Manager.
+  and a new "Sender" role assigned by AD group. Variant without the service: sending directly from Sternik AD through a
+  relay without authentication or with authentication as the current Windows account; the SMTP password, if needed, only
+  in memory for the session (the "we never store passwords" rule). Third option (since U5): sending through the
+  operator's classic Outlook – from their account and profile, without SMTP configuration in Sternik AD.
 - **Security and GDPR:** a password cannot be put into a template (there is no such field – sending a new password
   by e-mail is blocked); links only to domains on the allow list, a fixed footer "we never ask for your
   password", no attachments; values from AD are HTML-encoded, and newline characters are removed from the subject and
@@ -1387,7 +1393,7 @@ with each part below and in [known limitations](#known-limitations)).
   memory only, with a size limit: `GptTmpl.inf` – *Restricted Groups* (both forms: *Members* and *Member Of*)
   and *User Rights Assignment* – and *Group Policy Preferences* `Groups.xml` (adding and removing members,
   "remove all", replace/delete; items with item-level targeting marked as conditional). The parsers are
-  shared with AdMng Watchdog (`AdMng.Core.GroupPolicy`).
+  shared with Sternik Watchdog (`AdMng.Core.GroupPolicy`).
 - ✅ Local groups by SID: Administrators (high on servers, elevated on workstations), Backup Operators (high), Power
   Users, Remote Desktop Users, Remote Management Users (elevated) and minor ones; sensitive rights: `SeDebugPrivilege`,
   `SeBackupPrivilege`, `SeRestorePrivilege`, `SeTakeOwnershipPrivilege`, `SeLoadDriverPrivilege`,
@@ -1431,7 +1437,7 @@ Samba lab (each only in its own OU). Details:
 
 **Goal:** the *Korespondencja WPiA* program (`MailerWPiA.exe`, mass sending of the same message through classic
 Outlook – a separate message to each recipient, with a copy in *Sent Items*, with the operator's account and signature)
-with all its features in AD Manager, plus **recipients straight from AD** and **queries to mailbox owners**: a shared
+with all its features in Sternik AD, plus **recipients straight from AD** and **queries to mailbox owners**: a shared
 mailbox account bearing the first and last name of the person it was assigned to leads to that person's own account,
 and the person receives a message asking whether the mailbox is still needed.
 
@@ -1486,7 +1492,7 @@ and the person receives a message asking whether the mailbox is still needed.
 - 🟡 To verify in the pilot: the checklist in
   [CORRESPONDENCE.md, ch. 14](docs/en/CORRESPONDENCE.md#14-pilot-checklist) – among others Microsoft 365 Apps 32-
   and 64-bit, Exchange Online and on-premises, *On behalf of*, images in Outlook, in the browser and in Gmail, voting
-  buttons and reading votes, Outlook's programmatic access security, AD Manager run as administrator, 300 messages with
+  buttons and reading votes, Outlook's programmatic access security, Sternik AD run as administrator, 300 messages with
   a 3 s interval, real `msExchRecipientTypeDetails` values in a hybrid environment.
 
 **Completion criteria**
@@ -1518,7 +1524,7 @@ and the person receives a message asking whether the mailbox is still needed.
 
 **Goal:** checking and managing accounts in the Microsoft 365 cloud as well – from Entra ID to Exchange Online, Teams and
 SharePoint – from the same tool, after signing in with an administrator account or an account with the **Global Reader**
-role. After sign-in, AD Manager **checks the roles of the signed-in account by itself** and adapts the available
+role. After sign-in, Sternik AD **checks the roles of the signed-in account by itself** and adapts the available
 features to them: whatever the role does not allow is grayed out, with information on which role is needed. In a hybrid
 environment it links an AD object with its counterpart in Entra ID. Parallel track; uses the change pipeline (Phase 2),
 multiple connections at once (a separate window per connection) and object comparison.
@@ -1530,7 +1536,7 @@ reports, stages</summary>
 #### Sign-in and role detection
 
 - Interactive sign-in through Microsoft (MSAL: system browser or the Windows account manager) with MFA and Conditional
-  Access – AD Manager never sees the password. Tokens in memory only, separately for each connection window (like
+  Access – Sternik AD never sees the password. Tokens in memory only, separately for each connection window (like
   connections to several domains); the "we never store passwords" rule covers tokens.
 - Right after sign-in, the roles of the signed-in account are read: Entra ID directory roles (active and **eligible in
   PIM**, including those assigned through groups and scoped to administrative units), Exchange Online RBAC roles, Teams
@@ -1592,10 +1598,10 @@ reports, stages</summary>
 
 - **Microsoft Graph** wherever it is sufficient (Entra ID, groups, licenses, authentication methods, logs, Teams,
   SharePoint); **PowerShell modules** where Graph does not reach: `ExchangeOnlineManagement`, `MicrosoftTeams`,
-  `PnP.PowerShell` – in an embedded PowerShell 7 inside the AD Manager process, with the token from the same sign-in
+  `PnP.PowerShell` – in an embedded PowerShell 7 inside the Sternik AD process, with the token from the same sign-in
   (no second sign-in). Every operation has an equivalent PowerShell command in the history, as for AD today. The
   PowerShell window ([Track R](#track-r--powershell-window--r1-)) uses the same embedded PowerShell 7.
-- **Delegated permissions** only: AD Manager always acts on behalf of the signed-in person and never with application
+- **Delegated permissions** only: Sternik AD always acts on behalf of the signed-in person and never with application
   permissions of its own – it cannot grant more than that person's roles allow.
 - Read-only by default; changes go through the same pipeline as in AD (plan → validation → preview → execution →
   report) with PowerShell commands to copy.
@@ -1617,12 +1623,12 @@ reports, stages</summary>
 - **C3** – Teams plus SharePoint and OneDrive.
 - **C4** – changes through the pipeline matched to roles: password reset and session revocation, licenses, membership,
   mailbox permissions; role activation in PIM.
-- **C5** – reports and (optionally) AdMng Watchdog alerts from Entra ID logs: new roles, consents for applications,
+- **C5** – reports and (optionally) Sternik Watchdog alerts from Entra ID logs: new roles, consents for applications,
   administrator sign-ins from new locations.
 
 #### To be agreed with the team
 
-- App registration: in the organization's own tenant (recommended) or a multi-tenant AD Manager application, and who
+- App registration: in the organization's own tenant (recommended) or a multi-tenant Sternik AD application, and who
   grants admin consent.
 - Entra ID P1/P2 licenses – some features (PIM, risky users, sign-in logs) require them.
 - Whether the Watchdog should monitor the cloud as well (C5); national clouds and GCC – out of scope at the start.
@@ -1641,7 +1647,7 @@ reports, stages</summary>
 
 **Goal:** several administrators work together from different computers – they see the same **pinned objects** and
 **object notes** ("waiting for the manager's approval – do not unlock"), without e-mails and sticky notes. The exchange
-goes **through the AdMng Watchdog service**, which already runs on the network (Kerberos, roles, database, access only
+goes **through the Sternik Watchdog service**, which already runs on the network (Kerberos, roles, database, access only
 from the administrators' subnet) – no workstation-to-workstation connections and no ports opened on workstations; it
 also works over VPN. Parallel track; uses the Watchdog tab (connection to the service), multiple connections at once
 and the details pane.
@@ -1671,12 +1677,12 @@ and the details pane.
 
 #### How it works technically
 
-- A new AdMng Watchdog service API (HTTPS + Kerberos, roles from AD groups): Watchdog administrators and observers read
-  and add, authors edit their own entries, administrators moderate; `DeniedSids` wins, as everywhere.
+- A new Sternik Watchdog service API (HTTPS + Kerberos, roles from AD groups): Watchdog administrators and observers
+  read and add, authors edit their own entries, administrators moderate; `DeniedSids` wins, as everywhere.
 - Objects are identified by `objectGUID` (with the DN for display), so moving or renaming an object does not lose the
   note or pin; deleted object – the note is marked as "object deleted".
 - Collaboration data (pins, notes, authors, dates) in the service database – requires an amendment to ADR-0008/0009
-  (team data, not a copy of the directory; retention and permissions as for events). AD Manager still **stores nothing
+  (team data, not a copy of the directory; retention and permissions as for events). Sternik AD still **stores nothing
   locally** (rule 1): without a connection to the service, the "Shared" panel and notes are unavailable, with an
   explanation.
 - Every change to pins and notes goes to the service log (who, what, when) – no content in the diagnostic log.
@@ -1698,7 +1704,7 @@ and the details pane.
 - A note added on one workstation appears on another within a few seconds, and in a second window of another domain
   only when it concerns that domain.
 - Moving and renaming an object do not lose the note or pin.
-- Without a connection to the service, AD Manager works as it does today, and the "Shared" panel explains what is
+- Without a connection to the service, Sternik AD works as it does today, and the "Shared" panel explains what is
   missing; no collaboration data on the workstation's disk.
 
 </details>
@@ -1711,8 +1717,8 @@ settings from the **latest ADMX templates**, security settings and the "what wil
 in AD and in SYSVOL – goes through the change plan preview, with rollback. Parallel track: K1 (computers), K2 (GPOs in
 the tree), K3 (ADMX editor with the central store), K4 (security settings), K5 ("what will the computer get" report),
 K6 (readable settings, editing convenience, Group Policy diagnostics) and K7 (searching for settings, copying settings
-and cleaning up GPOs) have a first version. AD Manager's own ADMX templates (confirmation thresholds, export limits)
-stay in Phase 6. AdMng Watchdog sees GPO changes right away (GPO content "before → after").
+and cleaning up GPOs) have a first version. Sternik AD's own ADMX templates (confirmation thresholds, export limits)
+stay in Phase 6. Sternik Watchdog sees GPO changes right away (GPO content "before → after").
 
 <details>
 <summary><b>Track K details</b> – computers, GPOs, ADMX editor, security, report, cleanup, stages</summary>
@@ -1863,7 +1869,7 @@ stay in Phase 6. AdMng Watchdog sees GPO changes right away (GPO content "before
 Proposals for the next stages – order and scope to be agreed with the team.
 
 - ⬜ **K8 – history and safe rollout.**
-  - **GPO version history** from the content snapshots AdMng Watchdog already stores: a timeline of changes and
+  - **GPO version history** from the content snapshots Sternik Watchdog already stores: a timeline of changes and
     comparison with any earlier version. *Restore this setting* works through the change plan.
   - **Staged rollout**: a GPO first for a pilot group (security filtering) or a test OU, then for everyone. A wizard
     guides through the steps.
@@ -1885,11 +1891,11 @@ Proposals for the next stages – order and scope to be agreed with the team.
   - **Comparing GPOs with a security baseline** from a backup the operator points to (e.g., Microsoft Security
     Baseline or CIS). The compliance report shows every setting, and *Apply differences* works through the change plan.
   - **Starter GPOs and migration tables** when copying GPOs between domains (from the window of another connection).
-  - **Group Policy diagnostics run daily by AdMng Watchdog**, with a notification about new critical and high
+  - **Group Policy diagnostics run daily by Sternik Watchdog**, with a notification about new critical and high
     findings.
 
 **Completion criteria**
-- A GPO created and changed in AD Manager works on a test computer (`gpresult /h`) the same as one changed in
+- A GPO created and changed in Sternik AD works on a test computer (`gpresult /h`) the same as one changed in
   Microsoft's GPO editor; `Registry.pol` and GPO versions consistent with GPMC.
 - The central store update shows the differences before saving and keeps a copy of the previous version.
 - Remote actions work on Windows 11 and Server 2025 with the window's account (also one other than the Windows
@@ -1900,15 +1906,16 @@ Proposals for the next stages – order and scope to be agreed with the team.
 ### Track E – Event logs: reader and analysis 🟡 (E1 and part of E2: 🟡)
 
 **Goal:** read the event logs of domain controllers, servers and workstations as well as `.evtx` files **directly from
-AD Manager** and get ready answers instead of thousands of rows: *who is locking out this account and from where*,
+Sternik AD** and get ready answers instead of thousands of rows: *who is locking out this account and from where*,
 *who will stop working once NTLMv1, RC4 or unsigned LDAP is disabled*, *why a GPO did not apply on this computer*,
 *what is going on with replication and SYSVOL*. The results are linked to the directory: SIDs as AD objects with a jump
 to their properties, privileged account markers (U4), actions on the source computer (K1), fixes to audit settings
 through the GPO editors (K4, K3).
-This is a **separate feature, independent of AdMng Watchdog**: Watchdog is a service that continuously collects selected
-security events of the domain controllers, keeps the history and sends alerts. Track E is ad hoc investigation in the
-application: any channel, any computer, history reaching as far back as the log itself, without installing anything and
-without writing anything to disk (rule 1). When Watchdog is connected, the reader offers its longer history.
+This is a **separate feature, independent of Sternik Watchdog**: Watchdog is a service that continuously collects
+selected security events of the domain controllers, keeps the history and sends alerts. Track E is ad hoc investigation
+in the application: any channel, any computer, history reaching as far back as the log itself, without installing
+anything and without writing anything to disk (rule 1). When Watchdog is connected, the reader offers its longer
+history.
 
 <details>
 <summary><b>Track E details</b> – reader, analyses, technology, stages</summary>
@@ -2058,7 +2065,7 @@ and proposes every fix in AD as a **change plan with preview and rollback**. It 
 accounts and DCs (*Published Certificates*, *Name Mappings* with an assessment against strong mapping (KB5014754), KDC
 and LDAPS certificates). It **issues certificates** from the CA's templates – instead of `certreq` and the *Certificate
 Enrollment* wizard (*Request New Certificate…*) in the *Certificates* snap-in – for users, computers, servers and DCs,
-from requests made on any system and on behalf of other people, also for AD Manager (code signing) and the Watchdog
+from requests made on any system and on behalf of other people, also for Sternik AD (code signing) and the Watchdog
 service (an HTTPS certificate from the host's request). It also works with the CA itself: issued, pending and revoked
 certificates, approval and revocation over DCOM with the window's account. A parallel track; it takes over the *Name
 Mappings* and *Published Certificates* tabs from phase 6 and lifts the part of the U4b limitation about the PKI
@@ -2233,12 +2240,12 @@ issuance, CA, stages</summary>
     list of certificates in the Windows store that are close to expiration (from P4 – from the *Issued Certificates* view
     with an expiration filter);
   - **a self-signed certificate** for the lab and tests (no CA; the preview says that workstations do not trust it).
-- **Certificates for AD Manager and the Watchdog service:**
-  - **HTTPS of the AdMng Watchdog service on Debian:** the key and the request are created on the host by a new
-    `admng-watchdog` subcommand (next to `cert-fingerprint` and `cert-renew-self-signed`; the name is to be decided), AD
-    Manager sends the request to the CA (a template with the *Server Authentication* EKU, a SAN with the service name,
-    e.g. `admng-wd.contoso.com`) and hands the issued certificate with its chain to the host; **the key never leaves the
-    host**. This replaces the manual steps with `certreq` and `certutil` from
+- **Certificates for Sternik AD and the Watchdog service:**
+  - **HTTPS of the Sternik Watchdog service on Debian:** the key and the request are created on the host by a new
+    `admng-watchdog` subcommand (next to `cert-fingerprint` and `cert-renew-self-signed`; the name is to be decided),
+    Sternik AD sends the request to the CA (a template with the *Server Authentication* EKU, a SAN with the service
+    name, e.g. `admng-wd.contoso.com`) and hands the issued certificate with its chain to the host; **the key never
+    leaves the host**. This replaces the manual steps with `certreq` and `certutil` from
     [WATCHDOG-LINUX.md, 3.8](docs/en/WATCHDOG-LINUX.md#38-tls-certificate-for-the-api), also on renewal (a new pair next
     to the working one, swapped only after checking that the key matches the certificate).
   - **Code signing** of `AdMng.exe` and of the MSI installer ([phase 7](#phase-7--deployment-and-extras-)): a template
@@ -2297,7 +2304,7 @@ issuance, CA, stages</summary>
   about expiring CA certificates, CRLs and LDAPS certificates; optionally the CA events (4886, 4887, 4888, 4870, 4882,
   4885, 4899, 4900) from the CA hosts through OpenWEC as a Tier 0 source – this needs an amendment of
   ADR-0008/ADR-0009 (a new source: the Security log of the CAs, the range of fields, retention, the WEF subscription) and
-  of WATCHDOG-LINUX.md. The HTTPS certificate of the service itself is issued by AD Manager from the host's request
+  of WATCHDOG-LINUX.md. The HTTPS certificate of the service itself is issued by Sternik AD from the host's request
   (P2, see "Issuing certificates").
 - **E – Event logs:** an *AD CS* analysis on the CAs (requests with a SAN in the attributes, changes of templates, of
   permissions and of the audit filter, deleted database rows) with a check of whether CA auditing is turned on; a
@@ -2327,7 +2334,7 @@ issuance, CA, stages</summary>
   the window's DC. Kerberos with the window's credentials, packet encryption, passwords in memory only (rule 2); Windows
   code in a new project used only by the application (like `AdMng.Remote`). The template flag decoders, the ESC
   assessment from LDAP data and the building of strong mappings are in `AdMng.Core` (no Windows types), shared with
-  AdMng Watchdog – like the GPO and security descriptor parsers.
+  Sternik Watchdog – like the GPO and security descriptor parsers.
 - **Nothing on disk (rule 1):** certificates, CRLs, CA database rows, the CA configuration and ESC findings are in memory
   only while they are visible. A `.cer`, `.crl` or CSV file is created only at the operator's explicit request; a
   diagnostic log without values.
@@ -2405,7 +2412,7 @@ issuance, CA, stages</summary>
   [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)): a wizard with the choice of the CA and the template
   and an explanation of the template's requirements; certificates for yourself and for the computer with the key in the
   Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the Watchdog service from the
-  host's request), on behalf of others through an enrollment agent, renewal, a code signing certificate for AD Manager,
+  host's request), on behalf of others through an enrollment agent, renewal, a code signing certificate for Sternik AD,
   web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests and retrieving issued
   certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx` only with an exportable key). Every issuance
   as a change plan action with preview and audit.
@@ -2448,7 +2455,7 @@ issuance, CA, stages</summary>
 - Who may submit requests on behalf of others (enrollment agents, their restrictions on the CA) and whether the wizard
   should allow templates with the subject from the request and an authentication EKU (ESC1) at all, even with a
   warning.
-- How the request and the certificate of the Watchdog service travel between the host and AD Manager: as a file
+- How the request and the certificate of the Watchdog service travel between the host and Sternik AD: as a file
   (`scp`, as today) or through the Watchdog API (HTTPS with Kerberos) – and who may order a replacement of the service
   certificate.
 
@@ -2712,7 +2719,7 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
   and WMI permissions is to be confirmed.
 - **Decoders in `AdMng.Core`:** `dnsRecord` (a header with the type, version, rank, serial number, TTL and a timestamp
   counted in hours since 1601, where 0 means a static record; data by type) and `dnsProperty` – pure code without
-  Windows types, later shared with AdMng Watchdog (like the GPO and security descriptor parsers). Unknown types and
+  Windows types, later shared with Sternik Watchdog (like the GPO and security descriptor parsers). Unknown types and
   properties are kept byte for byte; the program tolerates unusual values seen in practice (a zero-length property from
   some Windows servers, a node without records and without `dNSTombstoned`) the way Samba does.
 - **Nothing on disk (rule 1):** zones, records, leases with MAC addresses and host names, reservations, statistics and
@@ -2800,7 +2807,7 @@ and memberships) and scripts – without a separate console, without RSAT and wi
 commands use the window's session: the same DC, the same credentials (in memory only), safely built LDAP filters. The
 results are PowerShell objects that can be opened in the program's grid; from every DN you can jump to the object, and
 the results go to a file only when the operator chooses one. **Reads work right away, writes never go straight to AD:**
-the write commands (AD Manager's and the translated commands of the `ActiveDirectory` module) add operations to a
+the write commands (Sternik AD's and the translated commands of the `ActiveDirectory` module) add operations to a
 pending change plan, which the operator looks at in the preview and executes – with audit, rollback and PowerShell
 history; the window rejects the other RSAT write commands. The installed RSAT `ActiveDirectory` and `GroupPolicy`
 modules connect to the window's DC by default (`ActiveDirectory` also with the window's credentials). A parallel track;
@@ -2821,7 +2828,7 @@ stages</summary>
   line editor in WPF (PSReadLine works only in a console): completion of commands, parameters, attribute names and DNs,
   syntax highlighting, multi-line scripts, a command history only in the window's memory; a long command does not block
   the window and can be interrupted (rule 6).
-- **AD Manager commands** bound to the window's session, without `-Server` and `-Credential` (the prefix `Adm` is decided,
+- **Sternik AD commands** bound to the window's session, without `-Server` and `-Credential` (the prefix `Adm` is decided,
   see "Decided"): `Get-AdmObject`, `Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`, `Get-AdmGroupMember` (`-Recursive`
   for nested membership) and `Search-AdmObject` – with a ready LDAP filter or with parameters (`-Name`, `-Attribute`, `-Value`, `-SearchBase`,
   `-Scope`) from which the program builds the filter itself through `LdapFilter` (rule 3). Results are streamed, with
@@ -2866,7 +2873,7 @@ stages</summary>
   modules from the `Get-Command -Module` list, e.g. `Get-ADUser:Server`) and the window's credentials
   (`<command>:Credential` only for the read commands of the `ActiveDirectory` module, in memory only); a key with a
   wildcard, e.g. `*-AD*:Credential`, would also cover the commands of other modules (e.g.
-  `Install-ADDSDomainController`) and AD Manager's commands. The `AD:` drive points to the window's DC (the default drive
+  `Install-ADDSDomainController`) and Sternik AD's commands. The `AD:` drive points to the window's DC (the default drive
   is turned off through `ADPS_LoadDefaultDrive=0`) and is read-only: the window rejects the provider commands that write
   to it (`Set-Item`, `Set-ItemProperty`, `Clear-ItemProperty`, `New-Item`, `Remove-Item`, `Rename-Item`, `Move-Item`,
   `Copy-Item`, `Set-Acl`) with a hint (the `…-Adm…` counterpart). The operator can override the defaults in reads – the
@@ -2886,21 +2893,21 @@ stages</summary>
   `Set-ADOrganizationalUnit`, `Add-ADPrincipalGroupMembership`, `New-GPLink` and the `GroupPolicy` commands that write
   to SYSVOL – as well as a call that cannot be translated faithfully (e.g. `-Instance`, an unknown value type).
   `-WhatIf` in RSAT commands only prints text, so it is not suitable for building a plan.
-- **`GroupPolicy`:** the commands of this module have no `-Credential` parameter – they run with the identity of the AD
-  Manager process, not with the window's credentials, and the window says so when the window's credentials differ.
+- **`GroupPolicy`:** the commands of this module have no `-Credential` parameter – they run with the identity of the
+  Sternik AD process, not with the window's credentials, and the window says so when the window's credentials differ.
   Microsoft marks this module as "Untested with Compatibility Layer" – it is not natively compatible with PowerShell 7,
   so `pwsh` loads it through the compatibility layer (serialized objects – which is why `Get-GPInheritance` shows type
   names instead of GPOs in `InheritedGpoLinks`), and natively only with `Import-Module GroupPolicy -SkipEditionCheck`
   (untested). With the compatibility layer turned off, R3 has to choose one of the two – to be confirmed.
 - Older systems without modules compatible with PowerShell 7: the Windows PowerShell 5.1 compatibility layer (a
-  separate `powershell.exe` process, serialized objects, proxy modules in `%TEMP%`) is on by default in PowerShell 7; AD
-  Manager turns it off in its `powershell.config.json` (`DisableImplicitWinCompat`) and allows it only on request
+  separate `powershell.exe` process, serialized objects, proxy modules in `%TEMP%`) is on by default in PowerShell 7;
+  Sternik AD turns it off in its `powershell.config.json` (`DisableImplicitWinCompat`) and allows it only on request
   (`Import-Module -UseWindowsPowerShell`); whether it works from an embedded host is to be confirmed.
 
 #### Security and data
 
 - **Nothing on disk (rule 1):** results, the command history and the window's content are only in memory and disappear
-  when the window is closed. AD Manager does not save a command history or transcripts: PSReadLine is not loaded, and a
+  when the window is closed. Sternik AD does not save a command history or transcripts: PSReadLine is not loaded, and a
   configuration file in the program folder turns off transcription and module logging turned on in the user's
   `powershell.config.json` (script block logging it leaves to Windows and Group Policy – see "Outside the program's
   control"). Only what the operator explicitly exports goes to a file (the engine itself
@@ -2915,7 +2922,7 @@ stages</summary>
   results. The `ActiveDirectory` module gets them as a `PSCredential` in `$PSDefaultParameterValues`, from where a
   script in the window can take them and read the password in any language mode (`GetNetworkCredential()`) – see "To be
   agreed with the team".
-- **One DC (rule 4):** AD Manager's commands go through the window's LDAP session; the RSAT modules point to the same DC
+- **One DC (rule 4):** Sternik AD's commands go through the window's LDAP session; the RSAT modules point to the same DC
   by default.
 - **Writes through the change plan (rule 5):** as above. Intercepting commands protects against mistakes, it is **not a
   security boundary**: in any language mode it is bypassed by the call `& (Get-Command -Module ActiveDirectory
@@ -2926,7 +2933,7 @@ stages</summary>
 - **Outside the program's control:** a computer or user GPO can turn on PowerShell transcription, script block logging
   (event 4104 in the *PowerShellCore/Operational* log) and module logging (event 4103, the same log). Transcription
   covers every program with the PowerShell engine, so the commands and results – that is, directory data – end up in the
-  file specified in the GPO; module logging can write results to the event log too. AD Manager does not set script block
+  file specified in the GPO; module logging can write results to the event log too. Sternik AD does not set script block
   logging (decision after the audit, PS-04): a GPO decides it, then the user's own `powershell.config.json`, and with it
   on the text of every command is logged, as in `pwsh.exe`. Without either, PowerShell itself still logs, as a warning
   4104, the commands its built-in check finds suspicious (a list of words and certain constructs); which ones is the
@@ -2939,10 +2946,10 @@ stages</summary>
   PowerShell policies only for a policy whose *Use Windows PowerShell Policy setting* is turned on. The window reads them
   by the engine's rules when it opens and points these policies out clearly – it does not try to get around them. AMSI checks every script block (the
   antivirus program sees its content). WDAC (App Control) and AppLocker enforce the ConstrainedLanguage mode – the
-  window switches to this mode by itself, and AD Manager's commands keep working in it. Execution policies
+  window switches to this mode by itself, and Sternik AD's commands keep working in it. Execution policies
   (`ExecutionPolicy`) apply to `.ps1` and `.psm1` files.
 - **Other:** PowerShell telemetry turned off; also turned off is the diagnostics channel through which another process
-  of the same user or an administrator could attach to the AD Manager process with the `Enter-PSHostProcess` command.
+  of the same user or an administrator could attach to the Sternik AD process with the `Enter-PSHostProcess` command.
   EDR systems may report "a PowerShell engine in a process other than `powershell.exe`" (e.g. a Sigma rule for
   `System.Management.Automation.dll`) – hence the signed `AdMng.exe` (phase 7, certificate from P2) and information for
   the security team (SOC).
@@ -2966,14 +2973,14 @@ stages</summary>
 #### How it works technically
 
 - **Embedded PowerShell 7.6 (LTS, supported until November 2028)** from the `Microsoft.PowerShell.SDK` package in the
-  AD Manager process, in a new project used only by the application (like `AdMng.Remote`). PowerShell 7.7 requires .NET
+  Sternik AD process, in a new project used only by the application (like `AdMng.Remote`). PowerShell 7.7 requires .NET
   11, so we will move to it only together with the upgrade to .NET 11. A custom host (`PSHost`,
   `PSHostUserInterface`) – the `-WhatIf` text and confirmation prompts go to the window; a separate runspace for every
   PowerShell window. The package makes the program about 19 MB larger (single file with compression) or about 54 MB
-  larger (without compression), and every PowerShell security update (roughly once a month) means a new AD Manager
+  larger (without compression), and every PowerShell security update (roughly once a month) means a new Sternik AD
   release. It works in the single-file `AdMng.exe` (the smoke test of the published file in Windows CI starts the engine),
   which is about 38 MB larger (uncompressed); `powershell.config.json` and the help file sit beside it.
-- **AD Manager's commands** are cmdlets from the program's assembly added to `InitialSessionState` (no module on
+- **Sternik AD's commands** are cmdlets from the program's assembly added to `InitialSessionState` (no module on
   disk), which call the same services as the program's windows: the window's `IDirectorySession` (rule 4), `LdapFilter`
   and `DistinguishedName` (rule 3), the change planning mechanism (`IChangePlanner`) for writes (rule 5). The calls are
   asynchronous with a `CancellationToken`, and interrupting a command cancels the read (rule 6). Writes build operations
@@ -3005,7 +3012,7 @@ stages</summary>
 #### Stages
 
 - 🟡 **R1** – window and reads: the PowerShell window next to the connection window, with a custom
-  line editor (completion, highlighting, history in memory), AD Manager's read commands in the window's session
+  line editor (completion, highlighting, history in memory), Sternik AD's read commands in the window's session
   (`Get-Adm…`, `Search-Adm…` with safely built filters), results as objects, `Out-AdmGrid`, *Open in the program* for
   DNs, export only to a file the operator chooses; detection of the transcription and logging policies from GPOs and of
   the language mode; no PSReadLine, profiles, telemetry or diagnostics channel. **Built:** the engine, ten commands, the
@@ -3013,7 +3020,7 @@ stages</summary>
   `AdMng.exe` start the engine, but **nobody has seen the window on a screen yet** and nothing ran against a Windows Server
   AD or a real Group Policy; user guide: [POWERSHELL.md](docs/en/POWERSHELL.md); as-built note:
   [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md#12-r1-as-built).
-- **R2** – writes through the change plan: AD Manager's write commands adding operations to the pending plan, the
+- **R2** – writes through the change plan: Sternik AD's write commands adding operations to the pending plan, the
   pending plan panel with preview and execution through the pipeline (audit, rollback, PowerShell history), copying
   commands from the pipeline history into the window.
 - **R3** – RSAT modules: `ActiveDirectory` and `GroupPolicy` pointed by default at the window's DC (`ActiveDirectory`
@@ -3021,7 +3028,7 @@ stages</summary>
   write commands into the change plan and a refusal with an explanation for the others; code snippets saved in the
   settings (only code typed by the operator).
 - **Later (to be decided):** remote PowerShell sessions to servers (WinRM, like K1) with the window's credentials;
-  scripts run on a schedule – rather out of scope (AD Manager is not a service), and if at all, then as a separate
+  scripts run on a schedule – rather out of scope (Sternik AD is not a service), and if at all, then as a separate
   decision about the Watchdog service.
 
 #### Decided
@@ -3043,13 +3050,13 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   window refuses them, whatever the execution policy says).
 - **Modules and scripts from disk:** `Import-Module` and `using module` only for the modules on a list, which is empty in R1
   (the RSAT modules come with R3, the Microsoft 365 modules with track C).
-- **Language mode:** ConstrainedLanguage by default (AD Manager's commands work in it); a per-window switch *Trusted mode
+- **Language mode:** ConstrainedLanguage by default (Sternik AD's commands work in it); a per-window switch *Trusted mode
   (FullLanguage)* the operator turns on after a confirmation that says what it allows (any .NET code, writes around the
   change plan), shown in the window title and in a lasting note while on and never remembered between windows or
   sessions; with a system lockdown (WDAC / AppLocker) the window stays in ConstrainedLanguage and the switch is
   disabled with the reason. Turning it off gives the window a new PowerShell session in ConstrainedLanguage, so nothing
   defined in the trusted mode (functions, aliases, script blocks, variables) runs in FullLanguage afterwards. The trusted
-  mode adds no command; its .NET code reaches the whole AD Manager process, the window's session and credentials included,
+  mode adds no command; its .NET code reaches the whole Sternik AD process, the window's session and credentials included,
   and what it changes outside the session (a thread, a member added to a .NET type) stays until the program closes. It is a
   protection against mistakes, not a security boundary. No mode protects
   the password in a `PSCredential` object: `PSCredential` is an allowed type in ConstrainedLanguage, so
@@ -3059,7 +3066,7 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   `Export-AdmList`; the write
   names above stay reserved for R2. The window's shortcut is **Ctrl+Shift+P** (no existing binding uses it).
 - **The line editor:** our own WPF control without a new dependency; completion of commands, parameters and variables
-  through the engine plus completers on AD Manager's parameters (attribute names from the session's in-memory schema, DNs
+  through the engine plus completers on Sternik AD's parameters (attribute names from the session's in-memory schema, DNs
   from what the session already knows – never a directory read per keystroke); no file system completion in R1;
   highlighting from the parser's tokens; Shift+Enter inserts a line, Enter runs a complete command, Ctrl+C / Stop cancels;
   the history only in the window's memory (Up/Down, Ctrl+R); a line with a plain-text password is not remembered.
@@ -3095,7 +3102,7 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   moment.
 - A value with a parenthesis, an asterisk, a backslash or Polish characters (e.g. `Łukasz (Kraków)*`) in the
   `Search-AdmObject` parameters gives a correctly escaped filter (RFC 4515) – without extra results.
-- No write command – AD Manager's or RSAT's – changes AD without a preview and confirmation; after execution the change
+- No write command – Sternik AD's or RSAT's – changes AD without a preview and confirmation; after execution the change
   is in the audit, the report and the PowerShell history and can be rolled back; an RSAT write command that is not on
   the translated list, a call that cannot be translated and a write on the `AD:` drive are rejected with an
   explanation.
@@ -3106,13 +3113,13 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   on script block logging; the warnings 4104 PowerShell writes on its own for the commands it finds suspicious are in the
   event log where the PowerShell 7 event provider is registered); with transcription turned on by a GPO, the window warns
   before the first command; the password does not appear in the history or in the audit.
-- When a WDAC policy applies, the window works in ConstrainedLanguage mode, and AD Manager's commands work.
+- When a WDAC policy applies, the window works in ConstrainedLanguage mode, and Sternik AD's commands work.
 
 </details>
 
 ### Track V – Interface renewal (look, motion, icons) 🟡 (V1, V2: 🟡)
 
-**Goal:** make AD Manager as easy to use as the best current Windows tools and give it a current look: every page built
+**Goal:** make Sternik AD as easy to use as the best current Windows tools and give it a current look: every page built
 the same way, every function found by name, the result of every action shown in one place, calm motion that explains
 what changed, and a set of colourful icons of our own. The model the owner named is *Harden System Security* and
 *AppControl Manager* (WinUI 3): the ease of use is to match strongly, the look partly. The track adds no function and
@@ -3263,11 +3270,11 @@ simplifications in what already works.
   operations (after confirmation). When the computer's site is unknown (a computer outside the domain, the DsGetDcName
   locator does not respond), the "Any writable domain controller in my site" option is unavailable and the DC list
   comes only from the directory. A controller of another domain cannot be chosen – that requires a new connection.
-- **AdMng Watchdog on Linux – not verified with Windows domain controllers:** the Linux service has passed installation
-  tests on Debian 12 and 13 and tests against the Samba lab, but event forwarding from real domain controllers (WEF →
-  OpenWEC), the computer account password change with a deny entry for SELF, encryption of secrets with a vTPM
-  (systemd) and the GPO content of a real domain will only be confirmed by the pilot (list:
-  [WATCHDOG-LINUX.md, 7.4](docs/en/WATCHDOG-LINUX.md#74-what-the-pilot-is-to-settle)). AD Manager does not yet have an
+- **Sternik Watchdog on Linux – not verified with Windows domain controllers:** the Linux service has passed
+  installation tests on Debian 12 and 13 and tests against the Samba lab, but event forwarding from real domain
+  controllers (WEF → OpenWEC), the computer account password change with a deny entry for SELF, encryption of secrets
+  with a vTPM (systemd) and the GPO content of a real domain will only be confirmed by the pilot (list:
+  [WATCHDOG-LINUX.md, 7.4](docs/en/WATCHDOG-LINUX.md#74-what-the-pilot-is-to-settle)). Sternik AD does not yet have an
   editor for event retention and the database size limit; Exchange Online OAuth2 works on Linux only with a client
   secret; notifications that the service stopped because of a configuration error go only to the system journal.
   Details: [WATCHDOG.md, chapter 9](docs/en/WATCHDOG.md#9-limitations).
@@ -3351,13 +3358,13 @@ simplifications in what already works.
   evaluated ("conditional" findings), and neither are the sites of member computers; the local accounts and groups of
   the computers themselves are out of scope (only what GPOs grant); SYSVOL only on Windows. Enterprise / Schema Admins
   of the forest root domain are not visible from a child domain.
-- **Messages to users (U1)** – sent by AD Manager directly over SMTP, by the Watchdog service (U1b: queue, secrets on
+- **Messages to users (U1)** – sent by Sternik AD directly over SMTP, by the Watchdog service (U1b: queue, secrets on
   the service side, Exchange Online OAuth2) or – since U5 – by the operator's classic Outlook; XOAUTH2 is not supported
   for direct sending – without Watchdog, the options for Exchange Online are a relay, an account with SMTP AUTH enabled
-  or Outlook. When sending through Watchdog, the service does not know AD Manager's list
-  of allowed link domains (AD Manager checks it), and the report shows a message "queued in the service" as
+  or Outlook. When sending through Watchdog, the service does not know Sternik AD's list
+  of allowed link domains (Sternik AD checks it), and the report shows a message "queued in the service" as
   accepted – the final result is in Watchdog's send log. The SMTP password has to be entered once per
-  session (it is not saved). The rate limit and the daily recipient limit are counted only by this AD Manager instance
+  session (it is not saved). The rate limit and the daily recipient limit are counted only by this Sternik AD instance
   (in memory, since it started) – other computers and the sender mailbox in other programs are not counted. `{$input:…}`
   fields have one value for all recipients. HTML content is pasted from Outlook, Word or a browser or edited as HTML
   source (no visual editor); the rendered preview (WebView2) requires the WebView2 Runtime – without it the HTML source
@@ -3369,7 +3376,7 @@ simplifications in what already works.
   *On behalf of*, delivery at a set time, voting buttons and reading them (the date filter of *Sent Items*), the editor
   on Windows and the `msExchRecipientTypeDetails` values in a hybrid environment will only be confirmed by the pilot
   ([list](docs/en/CORRESPONDENCE.md#14-pilot-checklist)). Only classic Outlook works (not the "new Outlook" or
-  Outlook on the web), at the same privilege level as AD Manager. The recipient list is not saved (after an
+  Outlook on the web), at the same privilege level as Sternik AD. The recipient list is not saved (after an
   interruption the file is loaded again, and the "already sent" journal skips the addresses already sent to); the
   journal knows only hashes of the addresses, is separate for each Windows user and does not take over the `wyslane.csv`
   journal of Korespondencja WPiA. The *Do not send* list and attachments are not remembered. In BCC mode the column
@@ -3377,7 +3384,7 @@ simplifications in what already works.
   and the votes are counted by the sender's Outlook. A query to mailbox owners matches people by the first and last name
   stored on the mailbox account – without this data (or without the Exchange schema and mailbox delegations) the result
   needs manual review; the *Last logon* of the mailbox account does not say whether the mailbox is in use. Only the
-  windows of one running AD Manager write to the "already sent" journal one after another. Two separately started
+  windows of one running Sternik AD write to the "already sent" journal one after another. Two separately started
   programs that send at the same moment wait for each other only through the journal's file lock, for at most 15 s;
   after that the sending reports a write error.
 - **Multiple connections and object comparison** – a modal window of one connection (confirmation, *Reset password*,
@@ -3397,7 +3404,7 @@ simplifications in what already works.
 - **Group Policy (K2)** – verified on a fake directory and on the Samba 4.19 lab (SYSVOL through `smbclient`); writing
   to SYSVOL on Windows, the WPF windows and screenshot 23 are verified only by CI on Windows. Two-way compatibility of
   backups with GPMC, the GPMC permission level masks, the query format of WMI filters and the behavior of a GPO created
-  in AD Manager on a client (`gpresult /h`) will be confirmed by the pilot. GPO changes go to the window's controller –
+  in Sternik AD on a client (`gpresult /h`) will be confirmed by the pilot. GPO changes go to the window's controller –
   when it is not the PDC emulator, the tabs show a warning (switching is manual only). The operator's permissions are not
   checked up front (a missing right = an error in the preview results, the SYSVOL files return to their state before
   the change). Security settings are edited on the K4 tab (without the firewall, file and registry permissions and the
@@ -3500,7 +3507,7 @@ next phases:
 6. **CSV data source** (HR system?): format, encoding, uniqueness of `employeeID`.
 7. **Exchange:** on-premises, hybrid or only Entra/Exchange Online; whether address changes should go through AD.
 8. **Rarely used ADUC tabs in use** (RDS, Dial-in) – decides the scope of phase 6; certificates – Track P.
-9. **Messages to users (track U):** sending through the Watchdog service (recommended) or directly from AD_MNG; the
+9. **Messages to users (track U):** sending through the Watchdog service (recommended) or directly from Sternik AD; the
    sender mailbox (e.g. a shared helpdesk mailbox) and the reply address; who can send and to how many people at once;
    template content and footer approved by security (phishing protection) and the DPO (GDPR); whether copies stay in
    Sent Items; whether automatic reminders should replace the current scripts and with which thresholds.
@@ -3531,7 +3538,7 @@ next phases:
   10, often missing on Windows Server 2019 and 2022); without it the window shows the HTML source.
 - The *Correspondence* window (U5) and sending messages to users through Outlook require **classic Outlook**
   (Microsoft 365 Apps or Office 2016+) with a mail profile on the same computer, running at the same privilege level as
-  AD Manager (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
+  Sternik AD (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
 - Assigning RFID cards needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4 MultiTech – see
   [CARDS.md](docs/en/CARDS.md#2-the-reader); finding the owner of a card (next release) works with such a reader or a
   number typed by hand.
@@ -3572,7 +3579,7 @@ are shared by all windows; each window shows pinned and recently opened containe
 are modal for the whole program (they briefly block the other windows too). Details:
 [docs/dev/multi-window.md](docs/dev/multi-window.md).
 
-**AdMng Watchdog** (since version 0.3.0 – a Debian 12 or 13 server, amd64) is in the same release as the packages
+**Sternik Watchdog** (since version 0.3.0 – a Debian 12 or 13 server, amd64) is in the same release as the packages
 `admng-watchdog_<version>-1_amd64.deb` (one for both Debian versions) and `admng-openwec_…-deb12_amd64.deb` /
 `admng-openwec_…-deb13_amd64.deb` (the receiver of events from the domain controllers, GPL-3.0 – its sources are
 attached as `admng-openwec-…-source.tar.xz`), and between releases as the CI artifacts **admng-watchdog-deb** and
@@ -3581,13 +3588,16 @@ repository. Step-by-step installation (service account and keytab, permissions, 
 [docs/en/WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md). The Windows service (archive `AdMng-Watchdog-0.2.0-win-x64.zip`) is
 only in release 0.2.0 and will not be developed further.
 
+Sternik AD was called AD Manager up to version 0.17.0, and Sternik Watchdog was AdMng Watchdog. The file and package
+names keep their earlier form: `AdMng.exe`, `AdMng-<version>-win-x64.zip` and the `admng-…` packages.
+
 <details>
 <summary><b>How a release is made</b></summary>
 
 A release is created by the `.github/workflows/release.yml` workflow when a new description
 `docs/releases/v<version>.md` reaches a release branch (its first line may name the commit:
 `<!-- release-commit: <sha> -->`) or when a `v<version>` tag is pushed. The workflow builds and tests that commit on
-Windows (AD Manager; screenshots only for a major release `X.0.0` or when the notes contain
+Windows (Sternik AD; screenshots only for a major release `X.0.0` or when the notes contain
 `<!-- screenshots -->`) and on Linux (Debian packages of the Watchdog and OpenWEC with an installation test on
 Debian 12 and 13), creates the tag and the release with the application archive, the packages, the OpenWEC sources,
 the screenshots (if any) and SHA-256 checksums; a later change of the description only updates the release description.
@@ -3620,7 +3630,7 @@ The solution also builds on Linux (the WPF application is only compiled there); 
 systems.
 
 <details>
-<summary><b>AdMng Watchdog</b> – tests, lab and service smoke test</summary>
+<summary><b>Sternik Watchdog</b> – tests, lab and service smoke test</summary>
 
 Each test project in a separate `dotnet test` call:
 
@@ -3674,12 +3684,12 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 
 | Document | About |
 |---|---|
-| 🎯 [Goals](docs/en/GOALS.md) | what AD Manager is for and for whom, product goals and their measures, the rules that never bend, what it is not, where we are, the goals of the next releases and the road to 1.0 (proposals) |
-| 🏗 [Architecture](docs/en/ARCHITECTURE.md) | layers, directory session, change pipeline, UI, security, AdMng Watchdog, tests |
+| 🎯 [Goals](docs/en/GOALS.md) | what Sternik AD is for and for whom, product goals and their measures, the rules that never bend, what it is not, where we are, the goals of the next releases and the road to 1.0 (proposals) |
+| 🏗 [Architecture](docs/en/ARCHITECTURE.md) | layers, directory session, change pipeline, UI, security, Sternik Watchdog, tests |
 | 📐 [Architecture decision records (ADR)](docs/en/adr/) | why WPF .NET 10, S.DS.P, no local data, one change pipeline, a session pinned to a DC … |
 | 🔬 [Research findings](docs/en/RESEARCH.md) | `dsa.msc`, ADAC, competing products, LDAP techniques |
-| 🛡 [AdMng Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
-| 🐧 [AdMng Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
+| 🛡 [Sternik Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
+| 🐧 [Sternik Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window (next release): what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
@@ -3688,19 +3698,19 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
 | ⚙ [Settings](docs/en/SETTINGS.md) | the settings window (next release): the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
-| ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, AD Manager's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
+| ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, Sternik AD's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |
 | 🧑‍💻 [Developer notes](CLAUDE.md) | rules, project layout, commands, conventions (English) |
 
 ## 📄 License
 
-AD Manager and AdMng Watchdog are released under the [Apache 2.0](LICENSE) license – © 2025–2026 AD_MNG contributors,
+Sternik AD and Sternik Watchdog are released under the [Apache 2.0](LICENSE) license – © 2025–2026 AD_MNG contributors,
 see also [NOTICE](NOTICE).
 
 Exception: the files of the `admng-openwec` package in [`packaging/admng-openwec`](packaging/admng-openwec) are, like
 OpenWEC itself, licensed under GPL-3.0 ([details](packaging/admng-openwec/debian/copyright)). OpenWEC runs as a separate
-process and is not linked with AdMng Watchdog, so the GPL does not cover the AD_MNG code.
+process and is not linked with Sternik Watchdog, so the GPL does not cover the code of Sternik AD and Sternik Watchdog.
 
 ## 🔏 Code signing policy
 
@@ -3724,16 +3734,16 @@ Team roles:
 This program will not transfer any information to other networked systems unless specifically requested by the user
 or the person installing or operating it.
 
-AD Manager connects only to the domain controllers and servers the operator specifies (LDAP, WinRM, event logs, the
-AdMng Watchdog service, mail). It has only two connections to the internet, both at the operator's explicit request:
+Sternik AD connects only to the domain controllers and servers the operator specifies (LDAP, WinRM, event logs, the
+Sternik Watchdog service, mail). It has only two connections to the internet, both at the operator's explicit request:
 downloading the ADMX templates of the Edge, Chrome and Firefox browsers (*Update templates…*) and – when the AIA, CDP or
 OCSP URLs in the forest's certificates name servers on the internet – *Check HTTP URLs* in the PKI overview (without
 credentials). The program has no telemetry and no automatic updates, and the HTML message preview does not fetch remote
-images or other resources. AdMng Watchdog sends notifications only to the channels configured by the service
+images or other resources. Sternik Watchdog sends notifications only to the channels configured by the service
 administrator.
 
 ---
 
 <div align="center">
-<sub>AD Manager · WPF .NET 10 · live LDAP, zero directory data on disk · <a href="#top">⬆ back to top</a></sub>
+<sub>Sternik AD · WPF .NET 10 · live LDAP, zero directory data on disk · <a href="#top">⬆ back to top</a></sub>
 </div>
