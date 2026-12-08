@@ -1521,6 +1521,13 @@ AD" unavailable as a Store name, so Q1 is open again. Section 12 records each fi
 the first `makepri` call –, and a module case reads both scripts' syntax trees and requires PowerShell 7.2 or later.
 Tests: `AdMng.Packaging.Tests.ps1` 101 cases (99 before); the two new cases failed first ("no #Requires", 99 of 101).
 
+*Measured (review round 2 of MV):* CI run 48088555063 on `9675b129` is green in every job. On the Windows runner the
+module's tests pass 101 of 101 in PowerShell 7 – the job's `pwsh` takes both scripts with their `#Requires -Version
+7.2` –, `makepri`'s three calls print plain text, `resources.pri` has 53 candidates, and the package is 76.5 MiB with 53
+pictures (`makeappx` 8.5 s, `signtool` 2.2 s); install 3.3 s, the smoke runs 50 s through `ActivateApplication` and
+49 s through the alias, uninstall 1.6 s, nothing of the package left; the certification kit PASS in 49 s (*Blocked
+executables* FAIL as before, informational). The job `msix` took 3.7 minutes.
+
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
 strings `Ui.EditionArchive`, `Ui.EditionPackaged`, `ProblemReport.Distribution…` in `Strings.resx` and
