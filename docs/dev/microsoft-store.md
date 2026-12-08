@@ -1,8 +1,9 @@
 # Microsoft Store edition – an MSIX package built in CI (design)
 
 State: **accepted by the owner** – every recommended answer of Q1–Q16 in section 10 (Q8 waits for M3's measurement;
-Q17–Q22, which the review against Microsoft's pages and its review round 1 raised, wait for the owner's answer, and Q6
-is open again); being built unit by unit (the *As built* paragraphs of section 7); built: M1, M2 (the package and its install test in CI) and MV (the review against
+Q17–Q22, which the review against Microsoft's pages and its review round 1 raised, wait for the owner's answer, and Q1 –
+Partner Center reported "Sternik AD" unavailable as a Store name – and Q6 are open again); being built unit by unit (the
+*As built* paragraphs of section 7); built: M1, M2 (the package and its install test in CI) and MV (the review against
 Microsoft's pages, section 12). Written 2026-12-02 against 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open
 facts **F1–F2**, build units **M1–M8** and **MV** (the letter M is not used by any phase or track), open questions
 **Q1–Q22**; section 9 is the owner's Partner Center checklist, section 10 the open questions with a recommended answer
@@ -420,7 +421,9 @@ one – a separate decision for phase 7, not part of this note.
 
 **D30. The first real package is validated in Partner Center right after M2, before any submission.** As soon as
 `identity.json` holds the Store identity, CI builds the package with it (D3). The owner uploads that CI package
-(`AdMng-win-x64-msix` artifact) to the *Packages* page of a **draft** submission – Partner Center validates a package on
+(`AdMng-win-x64-msix` artifact; *MV: not that package, whose version 0.x the Store refuses, but the validation
+candidate built from the same program – the bullets below and section 9 step 5*) to the *Packages* page of a
+**draft** submission – Partner Center validates a package on
 upload without submitting anything – and then deletes the draft (section 9 step 5). This settles early, without a
 release: an identity mismatch, whether a version with first part 0 is accepted (Q10), whether the account may use
 `runFullTrust` (D21) (*MV: not settled by an upload, below*), and – if Partner Center counts an uploaded package as
@@ -447,13 +450,14 @@ same package full name as another package you provided"* is refused. So 1.0.0 �
 owner's decision – must never be uploaded before its release, and the early validation uses a **validation
 candidate**:
 - a version no release ever has: candidate *n* (1 to 10) is **1.0.(65536 − n).0** – the first is **1.0.65535.0**, the
-  next ones count down. It is above 1.0.0.0, as every Store version is (the first part cannot be 0 and the fourth must
-  be 0), and that does not hold 1.0.0 back: Microsoft's package requirements say packages may be submitted in any order,
-  and the candidate is never submitted – its draft is deleted with it. Its full name differs from 1.0.0's, so a full
-  name the deleted draft may keep blocks nothing a release needs; a second candidate with other content (for example
-  after `identity.json` was corrected) takes the next number, because the first one's full name may be kept;
+  next ones count down. It is above 1.0.0.0, as every other Store version is (the first part cannot be 0 and the fourth
+  must be 0), and that does not hold 1.0.0 back: Microsoft's package requirements say packages may be submitted in any
+  order, and the candidate is never submitted – its draft is deleted with it. Its full name differs from 1.0.0's, so a
+  full name the deleted draft may keep blocks nothing a release needs; a second candidate with other content (for
+  example after `identity.json` was corrected) takes the next number, because the first one's full name may be kept;
 - `tools/packaging/build-msix.ps1 -ProgramFolder <program> -ValidationCandidate <n> -OutputFolder
-  artifacts/msix-validation` builds it on a Windows computer with the Windows SDK (makeappx and makepri), from the CI
+  artifacts/msix-validation` builds it on a Windows computer with the Windows SDK (makeappx and makepri), in
+  PowerShell 7 (`pwsh`; both scripts begin with `#Requires -Version 7.2`, review round 2 of MV), from the CI
   artifact `AdMng-win-x64` with `-AddFile LICENSE, NOTICE` or from an unpacked release zip: `Resolve-PackageBuild` of
   the module gives it the candidate's version, requires the Store identity (a candidate with the CI test identity tells
   nothing) and names it `AdMng-1.0.65535-validation-win-x64.msix`, so it is never taken for a release's package; the
@@ -591,10 +595,11 @@ private / both / lost", and repeats the listing after `Remove-AppxPackage` (step
   denied without full information **[search]**) – kept as the last resort if pilot users on roaming profiles lose
   settings. *MV: weaker still than written – flexible virtualization was "introduced in Windows 11" (the element page
   gives build 20348), so Windows 10 22H2 would not have it; the approval is now asked for on *Submission options* and
-  decided in certification – approval in advance goes through a Microsoft account team ("5 business days or longer"),
-  which the capability page offers to submissions in a development sandbox (Xbox games through ID@Xbox, managed
-  partners) and an Individual account does not have (D21) –, and Microsoft says the capability is "not intended to be
-  used for other scenarios".*
+  decided in certification – approval in advance goes through "your Microsoft account team" ("5 business days or
+  longer"), which the capability page requires in a development sandbox and offers to those publishing a game to Xbox
+  through ID@Xbox or as a managed partner, "whether or not you're using a development sandbox"; no page offers an
+  account team to an Individual account, so this note reads that route as closed to it (D21) –, and Microsoft says
+  the capability is "not intended to be used for other scenarios".*
 - **Rule 1 is unchanged** in every outcome: the same files with the same content are written; only the place differs. The
   `CLAUDE.md` clause is written in M3 with the outcome.
 
@@ -741,7 +746,7 @@ submitting – *MV: read in full: the policies are version 7.20, published 15 Se
 | *MV:* 10.2.4 Dependency on non-integrated software | Allowed when the dependency is disclosed **at the beginning of the description**: the listing's description opens with what the program needs – an Active Directory domain, a domain controller it can reach, a domain account (5.1, 5.2), and *Additional system requirements* repeats it. |
 | **10.3 Product is Testable** **[search]** | **The main certification risk.** The archived text says a product that needs a server must have that server working for the test, and asks for a working demo account in *Notes for certification*; Microsoft's product-declarations page says an app that cannot connect to a service it needs may fail certification **[search]** (*MV: for MSIX apps that sentence stands on "Manage submission options", beside the field for the notes*). Every feature needs a domain controller, and without one the app shows only the connection window (section 2). We cannot offer a test domain (D31). Decided before the first submission: **Q9**. |
 | 10.5 Personal information / privacy policy | The app *accesses* personal data (directory data of people) on behalf of the operator's organization, keeps it in memory only, sends nothing to us, has no telemetry. A privacy policy URL is required for apps that access personal information – *MV: confirmed (10.5.1), and wider: "Desktop Bridge and Win32 products" must always have a privacy policy; it must say what is accessed, how it is used, stored and secured, to whom it is disclosed, which controls users have and how they can access their information* – D24. *Review round 1 of MV:* 10.5.3 asks for the "express written consent" of a person whose Personal Information a product publishes to a third party, withdrawable at any time, and ends: "If your product provides a customer with access to another person's Personal Information, this requirement would also apply". A directory console gives its operator access to colleagues' directory data, so a reviewer may read 10.5.3 onto it – **a certification risk beside 10.3**. Our answer, in the privacy policy (D24, M6) and the certification notes: the program gives an administrator access only to the directory of their own organization, which holds the data and authorises them; it collects nothing and publishes nothing to us or to any third party. |
-| Restricted capability `runFullTrust` | The only one; justification text below. Partner Center threads of 2020–2022 report the upload error *"Your developer account isn't authorized to submit apps that use the runFullTrust capability"*, lifted by a Partner Center support request within about a working day **[search; may be outdated]**. *MV:* outdated – "Previously, we required you to contact support … We now allow you to provide this info in Partner Center as part of the submission process": the justification goes on *Submission options* (*Restricted capabilities*), and the reviewers decide it in certification, which adds time to the first submission (updates normally do not repeat it). *Review round 1 of MV:* approval in advance goes through a Microsoft account team ("5 business days or longer") – the capability page requires it for submissions in a development sandbox and offers it to those publishing a game to Xbox through ID@Xbox or as a managed partner; an Individual account publishing a desktop app has no account team, so the justification on *Submission options* is this product's only route. The upload only detects the capability (D30), so there is no support request to open. |
+| Restricted capability `runFullTrust` | The only one; justification text below. Partner Center threads of 2020–2022 report the upload error *"Your developer account isn't authorized to submit apps that use the runFullTrust capability"*, lifted by a Partner Center support request within about a working day **[search; may be outdated]**. *MV:* outdated – "Previously, we required you to contact support … We now allow you to provide this info in Partner Center as part of the submission process": the justification goes on *Submission options* (*Restricted capabilities*), and the reviewers decide it in certification, which adds time to the first submission (updates normally do not repeat it). *Review round 1 of MV:* approval in advance goes through "your Microsoft account team" ("5 business days or longer") – the capability page requires it for submissions in a development sandbox, offers it to those publishing a game to Xbox through ID@Xbox or as a managed partner, and allows it "whether or not you're using a development sandbox"; no page offers an account team to an Individual account publishing a desktop app, so this note reads the justification on *Submission options* as this product's only route (*review round 2 of MV: the note's reading, not a page's statement*). The upload only detects the capability (D30), so there is no support request to open. |
 
 **`runFullTrust` justification** (Submission options → restricted capabilities; English):
 
@@ -790,8 +795,11 @@ not say "embargoed", only that local laws "may prevent certain apps from being l
 discoverable (direct link only)* until the pilot criteria of GOALS 1.0 are met, then discoverable (**Q3**) **[verify the
 option's name]** – *MV:* the names are *Audience*: **Public audience**; *Discoverability*: **Make this product
 available but not discoverable in the Store**, with **Direct link only**. Microsoft advises **Private audience** for
-pre-release testing – only people of a known user group, signed in with *personal* Microsoft accounts (work or school
-accounts cannot see it) –, and a product once submitted with Public audience can never go back to Private. While the
+pre-release testing, in so many words under the option *not discoverable*: "If your goal is to limit distribution to a
+small, controlled audience (for example, internal testing or pre-release validation), do not use this option.
+Instead, use Private audience" (*review round 2 of MV*) – only people of a known user group, signed in with
+*personal* Microsoft accounts (work or school accounts cannot see it) –, and a product once submitted with Public
+audience can never go back to Private. While the
 product is not discoverable, the *Schedule* section of *Pricing and availability* takes no dates. Which audience the
 first submission gets is **Q18**.
 
@@ -872,8 +880,10 @@ trademark list; the first certification]**; *a name such as "Sternik AD for Acti
 covers the screenshots, their captions and the product features as well (D27, Q21).* The listing uses only "Sternik AD",
 never the old name. Whether the name is free is seen only when reserving; the reservation waits for the rename to be
 confirmed (section 9 step 2; *the owner confirmed it with the decision of 2026-12-08, so the name can be reserved now*),
-and alternatives are tried there (Q1). The package identity's `Name` comes from Partner Center; the executable stays
-`AdMng.exe`, the alias `AdMng.exe` (D5).
+and alternatives are tried there (Q1). *Review round 2 of MV: it was not free – on 2026-12-08* Check availability
+*reported "Sternik AD" unavailable, so the Store name is* **Q1** *again; the program's name stays Sternik AD, and the
+rules above hold for whatever the Store name becomes.* The package identity's `Name` comes from Partner Center; the
+executable stays `AdMng.exe`, the alias `AdMng.exe` (D5).
 
 **D26. Listing texts live in the repository**, `packaging/msix/listing/en-us.md` and `pl-pl.md` (field by field, to paste), so
 they change with the README in the same commit. The manifest declares `en-us` and `pl-pl`, so Partner Center asks for a listing
@@ -892,9 +902,12 @@ screenshots per language, PNG of at most 50 MB, at least 1366 × 768, captions o
 or their captions, the only exception being a compatibility statement in the description's text (the screenshot page
 itself says only "Don't add additional logos, icons, or marketing messages to your screenshots", the narrower rule).
 The captions of 5.1 and 5.2 are worded without product names; the real UI the seven pictures show names the Microsoft
-features the program works with (the tree's* Group Policy Objects, *the* Model Group Policy… *button,* Group Policy
-Inheritance*) – whether that UI text stays as it is, and what the product features say, is* **Q21**. *M6 checks the
-seven pictures for a Microsoft logo and the captions for a product name.*
+features the program works with (the tree's* Group Policy Objects *in all seven, the* Model Group Policy… *button,*
+Group Policy Inheritance*, and more – Q21 lists them) – whether that UI text stays as it is, and what the product
+features say, is* **Q21**. *Review round 2 of MV: the exception does not cover the pictures, so keeping them is a
+certification risk; cropping cannot remove the tree (the rest is under 1366 px wide), so a set without those names
+would be the Store-specific set above (Q21). M6 checks the seven pictures for a Microsoft logo and the captions for a
+product name.*
 
 ### 5.1 Listing draft – English (en-us)
 
@@ -904,7 +917,8 @@ still words when it writes `packaging/msix/listing/`: the PREVIEW paragraph – 
 1.0.0 the first Store package, so "version 0.x is a preview" no longer holds; M6 takes the README's warning as 1.0.0
 states it (the rewrite of GOALS in V1) – and the keywords, after Q20.
 
-- **Name:** Sternik AD (D25). **Short description** (first lines on the page):
+- **Name:** Sternik AD (D25; *review round 2 of MV: the reserved Store name of* **Q1**). **Short description**
+  (first lines on the page):
   *Sternik AD – a fast, modern console for on-premises Active Directory: users, groups, computers and OUs, bulk editing, the AD
   Recycle Bin, Group Policy, event logs and a PowerShell window. Live LDAP, no directory data on disk.*
 - **Description:**
@@ -993,7 +1007,8 @@ states it (the rewrite of GOALS in V1) – and the keywords, after Q20.
 
 ### 5.2 Listing draft – Polish (pl-pl)
 
-- **Nazwa:** Sternik AD. **Krótki opis:** *Sternik AD – szybka, nowoczesna konsola lokalnej usługi Active Directory:
+- **Nazwa:** Sternik AD (*review round 2 of MV: the reserved Store name of* **Q1**). **Krótki opis:**
+  *Sternik AD – szybka, nowoczesna konsola lokalnej usługi Active Directory:
   użytkownicy, grupy, komputery i jednostki organizacyjne, edycja zbiorcza, Kosz AD, zasady grupy, dzienniki zdarzeń i okno
   PowerShell. Dane czytane na żywo, zero danych katalogu na dysku.* (*MV: 260 characters – Microsoft recommends at most
   270; the draft before MV had 273, the English one has 225.*)
@@ -1478,7 +1493,7 @@ took 3.7 minutes.
 *Review round 1 (MV):* the verification of MV found the note contradicting itself on Microsoft product names (D25
 named the screenshots, D27 only logos, and the captions of 5.1 and 5.2 kept "Group Policy" and "Certificate
 Services"), the package's picture count (54 is `ASSETS`, 53 are packed) and the advance approval of restricted
-capabilities (only through a Microsoft account team, which an Individual account does not have), with nits; section
+capabilities (only through a Microsoft account team, which no page offers to an Individual account), with nits; section
 12 records each finding and where it went. In the code: `Invoke-Tool`'s `-OutputEncoding` is now `-ToolEncoding` –
 the old name hid PowerShell's preference variable `$OutputEncoding` inside the function –, and a module case reads the
 syntax tree of `build-msix.ps1` and requires `-ToolEncoding` on every `Invoke-Tool` call of `$makepri` (deleting it
@@ -1493,6 +1508,18 @@ calls print plain text as in run 48049944910, `resources.pri` has 53 candidates,
 pictures (`makeappx` 9.7 s, `signtool` 2.5 s); install 3.8 s, the smoke runs 57 s through `ActivateApplication` and
 55 s through the alias, uninstall 1.6 s, nothing of the package left; the certification kit PASS in 57 s (*Blocked
 executables* FAIL as before, informational). The job `msix` took 4.2 minutes.
+
+*Review round 2 (MV):* the second verification found Q21's recommendation resting on a false reading – it kept the
+Microsoft names in the pictures' UI and would have answered a reviewer with the compatibility exception, which covers
+only the description's text –, and nits: the checklist (the personal Microsoft account, the time of the ID check, the
+reserved name as the manifest's display name, PowerShell 7 for step 5, Q22 and the privacy URL in step 6), the full
+text of policy 10.14 in Q6, the visibility page quoted in Q18, the account team as the note's reading, D30's wording,
+the package's own description, and section 13's missing pages; and the owner's *Check availability* reported "Sternik
+AD" unavailable as a Store name, so Q1 is open again. Section 12 records each finding and where it went. In the code:
+`build-msix.ps1` and `test-msix-install.ps1` begin with `#Requires -Version 7.2` – `Invoke-Tool` uses
+`ProcessStartInfo.ArgumentList`, which the .NET Framework of Windows PowerShell 5.1 lacks, so step 5 run there failed at
+the first `makepri` call –, and a module case reads both scripts' syntax trees and requires PowerShell 7.2 or later.
+Tests: `AdMng.Packaging.Tests.ps1` 101 cases (99 before); the two new cases failed first ("no #Requires", 99 of 101).
 
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
@@ -1600,41 +1627,60 @@ One-time:
    - **Individual** (recommended, Q6): free. You publish under **your own name** – Microsoft's account page: "Choose
      an Individual account if you want to publish apps under your own name, or choose a Company account if you want to
      publish apps under the name of a registered legal business entity" –, so neither "AD_MNG" nor "Sternik AD" can be
-     the publisher of an Individual account: policy 10.14 asks for a Company account "if a reasonable consumer would
-     interpret your application or publisher name to be that of a business entity". (The sign-up fills in what the ID
-     check read – "Review your auto-filled information, and update if required" –; that is not what fixes the name.)
-     It is meant for a single developer whose Store distribution is not related to a business, trade or profession.
+     the publisher of an Individual account. Policy 10.14 says "Company accounts must be used for organizations,
+     businesses, and any person acting in relation to their trade or profession", and asks for one too "if a
+     reasonable consumer would interpret your application or publisher name to be that of a business entity" – the
+     application's name counts as well as the publisher's (Q6 weighs both readings for this program). (The sign-up
+     fills in what the ID check read – "Review your auto-filled information, and update if required" –; that is not
+     what fixes the name.) It is meant for a single developer whose Store distribution is not related to a business,
+     trade or profession.
    - **Company**: publishes under the name of a registered legal entity, with a DUNS number or business documents not
      older than 12 months. Under the EU Digital Services Act such an account is a **trader**, and its phone number,
      address and e-mail address appear on the product's page in some regions. There is no separate DSA question – the
      account type is the trader test.
 
    Then: storedeveloper.microsoft.com → *Get started for free* → *Individual developer* (or company), with a
-   **personal** Microsoft account; identity check with a government photo ID and a selfie; no fee for either type. The
-   manual review of the ID takes 2–5 business days, and nothing can be submitted before it ends – so this step should
-   start now.
-2. **Reserve the name – now.** *Apps and games → New product → MSIX or PWA app* → **Sternik AD** → *Check
-   availability* → *Reserve product name*. The rename is confirmed (the decision of 2026-12-08), and the release 1.0.0
-   can attach the Store package only after this step and step 3. Write the date down: a reserved name that is **not used
-   within three months** loses its reservation, and Microsoft does not say whether an uploaded package in a draft (step
-   5) counts as use **[verify: no page defines "used"]** – plan as if only the published first submission (step 7)
-   does. If the reservation lapses before step 7, reserve again: a lapsed name is presumably free again, but only a
-   *deleted* name is documented as becoming available to others at once – and compare *Product identity* with
-   `identity.json` (step 3) again before the release: Microsoft does not say whether *Package/Identity/Name* survives a
-   lapse. If "Sternik AD" is taken: no name with a Microsoft product name in it (D25) and no descriptive text (10.1.1) –
-   choose another with the agent (Q1).
+   **personal** Microsoft account – **never a work or school account**: "Individual developer accounts must use a
+   personal Microsoft account"; a Microsoft Entra work account can sign up only for a Company account, and finishing
+   that onboarding onboards the whole Entra tenant (*Open a developer account*). Do every later step with the same
+   account: on 2026-12-08 an attempt to reserve the name signed in with a work or school account failed because that
+   account may not register applications in its organization's Entra directory (*review round 2 of MV*). Identity
+   check with a government photo ID and a selfie; no fee for either type. Many verification steps finish in minutes;
+   those sent to manual review typically take 2–5 business days, and nothing can be submitted before the account is
+   verified – so this step should start now.
+2. **Reserve the name – now.** *Apps and games → New product → MSIX or PWA app* → the name → *Check availability* →
+   *Reserve product name*. The rename is confirmed (the decision of 2026-12-08), and the release 1.0.0 can attach the
+   Store package only after this step and step 3. *Review round 2 of MV:* on 2026-12-08 *Check availability* reported
+   **"Sternik AD" unavailable**, with the message (Partner Center in Polish, translated) "The name is unavailable. If
+   this name was reserved for another product, update it so that it doesn't use this name. Write to
+   reportapp@microsoft.com for help" – it does not say whether another developer holds the name or another product of
+   the same account does. Microsoft's page says a name can be unavailable with no app of that name in the Store,
+   "usually because another developer has reserved the name for their app but has not submitted it yet", and points to
+   contacting Microsoft only for a name one "hold[s] the trademark or other legal right" to. So the **Store name is open
+   again (Q1)**: reserve the name the owner chooses there, one that *Check availability* accepts; the program's own name
+   stays Sternik AD (its window title, D29). Write the date down: a reserved name that is **not used within three
+   months** loses its reservation, and Microsoft does not say whether an uploaded package in a draft (step 5) counts as
+   use **[verify: no page defines "used"]** – plan as if only the published first submission (step 7) does. If the
+   reservation lapses before step 7, reserve again: a lapsed name is presumably free again, but only a *deleted* name is
+   documented as becoming available to others at once – and compare *Product identity* with `identity.json` (step 3)
+   again before the release: Microsoft does not say whether *Package/Identity/Name* survives a lapse. For any name
+   chosen: no Microsoft product name in it (D25) and no descriptive text (10.1.1) – Q1.
 3. **Copy the identity.** *Product management → Product identity*: *Package/Identity/Name*,
    *Package/Identity/Publisher*, *Package/Properties/PublisherDisplayName*, *Package Family Name (PFN)*, *Store ID* →
-   into `packaging/msix/identity.json`, with the display name `Sternik AD` (a commit, or send them and it is committed
-   for you). They are public values; `release.sh check` verifies them (the name's form, the family name computed from
-   the name and the publisher, the Store ID's form).
+   into `packaging/msix/identity.json`, with the display name = the name reserved in step 2 (*review round 2 of MV*:
+   the upload refuses a manifest whose display name is not a reserved name – *"The name found in the package is not
+   one of your reserved app names"* –, and that one value fills both the package's `DisplayName` and the name Start
+   shows, `uap:VisualElements/@DisplayName`) – a commit, or send them and it is committed for you. They are public
+   values; `release.sh check` verifies them (the name's form, the family name computed from the name and the
+   publisher, the Store ID's form).
 4. **Wait for the CI run** of that commit: its `msix` job builds and install-tests the package with the Store identity
    (artifact `AdMng-win-x64-msix`). That package carries `VersionPrefix` – 0.17.0.0 until the release of 1.0.0 –, which
    the Store refuses for its first part 0, so it proves the identity on Windows, not in Partner Center.
 5. **Validate a candidate in Partner Center (D30) – optional, recommended.** On a Windows computer with the Windows SDK
-   (makeappx and makepri) and a checkout of that commit: download the run's artifact `AdMng-win-x64` (the program) into
-   a folder `publish` and run `tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
-   -ValidationCandidate 1 -OutputFolder artifacts/msix-validation` (the command of `CLAUDE.md` and of the script's
+   (makeappx and makepri), in PowerShell 7 (`pwsh` – the Windows PowerShell 5.1 that Windows ships refuses the script),
+   and a checkout of that commit: download the run's artifact `AdMng-win-x64` (the program) into a folder `publish`
+   and run `tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -ValidationCandidate 1
+   -OutputFolder artifacts/msix-validation` (the command of `CLAUDE.md` and of the script's
    example; without the SDK, ask for the candidate to be built in CI – a one-off step of the job `msix`). It writes
    `artifacts/msix-validation/AdMng-1.0.65535-validation-win-x64.msix`, version 1.0.65535.0, which no release ever has.
    In the product: **Start submission** → *Packages* → upload it → read the result. An identity or name error shows here
@@ -1648,14 +1694,15 @@ One-time:
    on the package; the draft keeps it until step 7 (fill it only after step 5's draft is deleted, or it is lost with
    it): *Pricing and availability* – free, markets: all (the default), *Audience* and *Discoverability* per **Q18**
    (recommended: *Public audience*, *Make this product available but not discoverable in the Store*, *Direct link
-   only*) –, *Properties* – the category per **Q19**, the product declarations and the URLs of D23 –, *Age ratings* –
-   the IARC answers of section 5.
+   only*) –, *Properties* – the category per **Q19**, the product declarations (D23, **Q22**) and the URLs of D23 (the
+   privacy policy's URL resolves only once M6's `docs/en/PRIVACY.md` is on `main`: until then leave that field for
+   step 7) –, *Age ratings* – the IARC answers of section 5.
 7. **First submission – the release 1.0.0.** After the release of 1.0.0 with the Store package (M5 and step 3; the
    window title of D29 and the rename are in it): download `AdMng-1.0.0-win-x64.msix` from the GitHub release and check
    its line in `SHA256SUMS.txt`. In the draft of step 6: *Packages* – upload it (device family: Desktop only), and no
    other package may stay on the page (a validation candidate would be the highest version and go to every device) –;
-   *Store listings* – English and Polish, pasted from `packaging/msix/listing/` (M6), the screenshots of D27, the logo
-   from `packaging/msix/listing/`, *What's new* empty –; *Submission options* – under *Restricted capabilities* the
+   *Store listings* – English and Polish, pasted from `packaging/msix/listing/` (M6), the screenshots of D27 (Q21), the
+   logo from `packaging/msix/listing/`, *What's new* empty –; *Submission options* – under *Restricted capabilities* the
    `runFullTrust` justification of section 5, the *Notes for certification* with today's date and the recording's link,
    and the *Publishing hold options* of section 6 –; then **Submit for certification** on the app's overview page.
    Certification takes up to three business days, longer with the first review of `runFullTrust` and with the
@@ -1677,16 +1724,18 @@ build-tools package only as a build tool with a pinned version, fetched by the s
 tool (M2's first run finds out – it did not, M2's As built). *MV (2026-12-08):* Microsoft's pages corrected Q1, Q6, Q7,
 Q10 and Q13 – Q6's facts change the publisher name the owner had accepted, so **Q6 is open again** and must be decided
 before section 9 step 1 –, and raised **Q17–Q20**, which wait for the owner; MV's review round 1 raised **Q21** (Microsoft
-product names in the screenshots and the product features) and **Q22** (the purchases declaration).
+product names in the screenshots and the product features) and **Q22** (the purchases declaration). *Review round 2 of
+MV:* Partner Center reported "Sternik AD" unavailable as a Store name (2026-12-08), so **Q1 is open again**; Q21 now
+says that keeping the pictures as they are is a certification risk the compatibility exception does not cover.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | The Store name | **"Sternik AD"**, the program's new name (D25). Reserve it now (section 9 step 2) – the decision of 2026-12-08 confirms the rename. If it is taken, another name chosen with the owner: *MV:* never a Microsoft product name in it, not even "… for Active Directory" (Microsoft's trademark guidelines, D25 – the earlier fallback "Sternik AD for Active Directory" is gone), no descriptive text (10.1.1, so not "Sternik – AD console" either), never a name that starts with "Active Directory" and never "AD Manager". |
+| Q1 | The Store name – *open again (review round 2 of MV): Partner Center reported "Sternik AD" unavailable* | **"Sternik AD"**, the program's new name (D25), was the recommendation; on 2026-12-08 *Check availability* reported it unavailable (section 9 step 2 – the message does not say whether another developer or another product of the same account holds it). So the Store name is another name the owner reserves, and the program's own name stays Sternik AD (the rename, the window title of D29). The Store name must pass *Check availability* and follows the rules MV found: never a Microsoft product name in it, not even "… for Active Directory" (Microsoft's trademark guidelines, D25 – the earlier fallback "Sternik AD for Active Directory" is gone), no "marketing or descriptive text" (10.1.1, so not "Sternik – AD console" either), never a name that starts with "Active Directory" and never "AD Manager". Candidates offered to the owner: "SternikAD", "Sternik AD Studio", "Sternik AD Admin". Recommendation, for the owner to decide: **"SternikAD"** if it is free – the program's name in the form the project already uses where a space cannot stand (`SternikAD`, the user agent `SternikAD/1.0`, CLAUDE.md), with no added word, and "AD" no longer a separate word that could read as a company suffix (Q6) –; then "Sternik AD Studio"; "Sternik AD Admin" last ("Admin" describes, which 10.1.1 counts against a name). The name reserved is `identity.json`'s `displayName` and so the name in Start and in the Store (section 9 step 3), beside "Sternik AD" in the window title and the docs: the naming rule of `CLAUDE.md` (ADR-0011) gets a line for it when it is chosen. If the owner holds a trademark or other legal right to "Sternik AD", Microsoft's reservation page points to contacting Microsoft. |
 | Q2 | Free or paid | **Free.** The zip and the source are free; a price would add tax and DSA trader duties for little gain. |
 | Q3 | Markets and visibility | **All markets; "direct link only" until the pilot of GOALS 1.0 is done**, then discoverable. Pilot users get the link. *MV: the options' names and the audience are Q18.* |
 | Q4 | Where the privacy policy lives | **A new doc pair `docs/en/PRIVACY.md` / `docs/PRYWATNOSC.md`, linked on `main`** (D24); the README's privacy section stays word for word because of SignPath. |
 | Q5 | Keep the zip | **Yes, first and unchanged** (D20): Windows Server, LTSC, blocked Store, no-install use, SignPath. |
-| Q6 | Account type, publisher display name, DSA – **open again (MV); decide before section 9 step 1** | **Individual account** (free). *MV – the facts:* the account type, the publisher display name and the country are fixed at registration; an Individual account publishes under the owner's own name as the ID check gives it, so the public `PublisherDisplayName` of every package is that name – the project's name (`Company`, "AD_MNG") as publisher, which the owner had accepted, needs a Company account; a Company account needs a registered business (a DUNS number or business documents) and, as a DSA trader, shows its phone, address and e-mail on the product's page; the account type is the trader test, with no separate question; policy 10.14 asks for a Company account when the publisher's or app's name reads as a business's. Recommendation: **Individual, accepting the owner's own name as the Store's publisher**; Company only if a registered business exists and its contact details may be public. The CI test identity keeps `Company` of `Directory.Build.props`. |
+| Q6 | Account type, publisher display name, DSA – **open again (MV); decide before section 9 step 1** | **Individual account** (free). *MV – the facts:* the account type, the publisher display name and the country are fixed at registration; an Individual account publishes under the owner's own name as the ID check gives it, so the public `PublisherDisplayName` of every package is that name – the project's name (`Company`, "AD_MNG") as publisher, which the owner had accepted, needs a Company account; a Company account needs a registered business (a DUNS number or business documents) and, as a DSA trader, shows its phone, address and e-mail on the product's page; the account type is the trader test, with no separate question. Policy 10.14 begins "Company accounts must be used for organizations, businesses, and any person acting in relation to their trade or profession" and asks for one too "if a reasonable consumer would interpret your application or publisher name to be that of a business entity" (*review round 2 of MV*). Two readings for the owner to weigh: a tool published as part of one's job may count as acting in relation to a trade or profession – this note reads an open-source program that is neither sold nor offered as a service, published by its author, as what an Individual account is for ("not related to a business, trade or profession", section 9 step 1), but the owner knows whether it is part of their work –; and "AD" is the abbreviation of a joint-stock company in Serbian, Macedonian and Bulgarian (a.d., АД), so the application name "Sternik AD" could read as a company's – a small certification risk for an Individual account, answered by the listing, which says what the program is (no change of the program's name implied; the Store name is Q1). Recommendation: **Individual, accepting the owner's own name as the Store's publisher**; Company only if a registered business exists and its contact details may be public. The CI test identity keeps `Company` of `Directory.Build.props`. |
 | Q7 | Category | **Utilities & tools**; *Developer tools* or *Business* if the list in Partner Center fits better. *MV: superseded by Q19 (the category's name is "Utilities + tools", and none of its subcategories fits).* |
 | Q8 | Where the Store edition keeps its settings | **Decide after M3's measurement (F1).** If the measurement shows a split (O2): the Store edition keeps its own settings folder and takes over the zip edition's settings once at its first start (recommended). If it shows a consistent behaviour (O1): the same design is still recommended for predictability, but keeping Windows' default is acceptable. Shared settings through a special capability only if pilot users on roaming profiles lose settings. *MV:* a third outcome, O3 (everything in the real folders – Microsoft's pages disagree, D14), needs nothing built and shares `%APPDATA%\AdMng` with the zip edition; O2's `LocalState` survives FSLogix's clean-up at sign-out, which deletes `LocalCache` (where O1's private copies would lie), and is the folder Windows may back up to OneDrive unless D23's declaration is off. |
 | Q9 | Reviewers cannot test without a domain (policy 10.3) | **Decide before the first submission.** Recommended: submit with the certification notes and a recording, **accepting that one rejection round may follow**; if it does, build the demo connection (M8, own design note, a time limit you set) and resubmit. Not recommended: building the demo first (a large product change for a risk that may not materialize) or giving reviewers a real domain (unsafe). *Review round 1 of MV:* the first submission has a second risk of this kind – policy 10.5.3 applies its consent requirement to a product that gives a customer access to another person's personal information, which a directory console does; the certification notes and the privacy policy answer it (D21, D24), and a rejection on it is answered the same way, not by a product change. |
@@ -1698,10 +1747,10 @@ product names in the screenshots and the product features) and **Q22** (the purc
 | Q15 | The PowerShell window's starting folder | **Documents, in both editions** (D28): a relative export path then lands in Documents; today it lands beside the program or wherever a console started it, and in the Store edition it would fail. |
 | Q16 | If the runner lacks the packaging tools: use Microsoft's build-tools package (not open source, not shipped)? | **Yes, as a build tool only** – downloaded by the script with a fixed version and checksum, nothing of it in any file we publish (D1). Only asked if M2's first run finds a tool missing. |
 | Q17 | *MV:* Should the package ask Windows to defer an update while the program runs (`uap17:UpdateWhileInUse` = `defer`, D18)? | **Yes, built in M5.** By default the system may close a running Sternik AD to update it, which can cut the operator's work in the middle – a batch of the change pipeline between two objects, a message not yet sent; `defer` moves the update to the program's next start or the next restart on Windows 11 24H2 (build 26100) and later, and required OS updates still close it. Older Windows ignores the element when its namespace is ignorable **[verify: makeappx and Windows on the runner take it; Windows 10 only in the pilot]**. Cost: one element, the `Properties` pin of `check_msix.py`, an install-test run. Not taking it: the guide says that a Store update may close the window. |
-| Q18 | *MV:* Which audience does the first submission get – *Public audience* (with *not discoverable*, *Direct link only*) or *Private audience*? | **Public audience, not discoverable, direct link only**, discoverable after the pilot (Q3). Microsoft advises *Private audience* for pre-release testing, but it reaches only people of a known user group signed in with **personal** Microsoft accounts – the pilot's administrators work on computers with work accounts, which cannot see a private-audience app – and the program is public anyway (the zip and the source). Consequence: a product submitted with Public audience can never go back to Private. Not taking it: Private for the first submission with the owner's personal account as the only tester, Public in a later submission (which may go through certification again). |
+| Q18 | *MV:* Which audience does the first submission get – *Public audience* (with *not discoverable*, *Direct link only*) or *Private audience*? | **Public audience, not discoverable, direct link only**, discoverable after the pilot (Q3). This goes against what Microsoft's visibility page says under *not discoverable*: "If your goal is to limit distribution to a small, controlled audience (for example, internal testing or pre-release validation), do not use this option. Instead, use Private audience" (*quoted in review round 2 of MV*). But Private audience reaches only people of a known user group signed in with **personal** Microsoft accounts – the pilot's administrators work on computers with work accounts, which cannot see a private-audience app – and the program is public anyway (the zip and the source). Consequence: a product submitted with Public audience can never go back to Private. Not taking it: Private for the first submission with the owner's personal account as the only tester, Public in a later submission (which may go through certification again). |
 | Q19 | *MV:* Category, subcategory and secondary category (replaces Q7) | **Primary "Utilities + tools" without a subcategory, secondary "Developer tools".** "Utilities + tools" is the category the owner accepted (Q7) and describes "apps which assist user in solving problems or completing specific tasks"; its only subcategories, "Backup + manage" and "File managers", do not fit, and a subcategory is optional. "Developer tools", whose subcategories include Servers, Networking and Utilities, is where server and network tools are browsed. Alternatives: primary "Developer tools" with the subcategory "Servers" (more specific, but the category is described as tools for developers), or "Business" (its subcategories are about running a business). Any later submission can change it. |
 | Q20 | *MV:* Keywords – keep the names of Microsoft's products (`Active Directory`, `Group Policy`, `AD Recycle Bin`)? | **No – keep them in the description, not in the keywords** (5.1, 5.2: `LDAP`, `domain controller`, `user management`, `domain administration`, `bulk edit`, `account lockout`, `directory console`, and the Polish ones). Policy 10.1.3 says keywords must not use other products' titles unless the publisher publishes them, and Microsoft's keyword guidance says to avoid brand names that are not one's own; the description may say truthfully that the program is for Active Directory. A finding there costs a certification round, which Q9's testability question may already cost. Not taking it: keep the three and accept that certification may ask to remove them. |
-| Q21 | *Review round 1 of MV:* Microsoft product names outside the description – in the screenshots' captions, the product features and the UI text the seven pictures show | **Captions and product features without them; the UI as it is; the description keeps them** (5.1, 5.2). Microsoft's trademark guidelines want "everything about your app (including developer name, app name, logo, description, screenshots, and other app collateral)" free of Microsoft's brand assets – product names among them –, with one exception: a truthful compatibility statement "within the text description" (D25, D27). Captions and features lose nothing by other words ("Policies in the domain tree", "Restore deleted objects and whole OU subtrees"); the description, short description included, names Active Directory, Group Policy, the AD Recycle Bin, PowerShell 7, classic Outlook and WebView2 as what the program works with, which is the exception. The pictures show the real program, and the program names the Microsoft features it administers (*Group Policy Objects*, *Model Group Policy…*, *Group Policy Inheritance*): 10.1 asks for an accurate representation, so the UI is not changed for the Store – a reviewer's remark on it would be answered with the compatibility exception. The *Copyright and trademark info* sentence names Active Directory and Windows to disclaim them, which stays. Cost of the recommendation: none for the product. Not taking it: the names stay in captions and features, and certification may ask to remove them (a round, as with Q20). |
+| Q21 | *Review round 1 of MV:* Microsoft product names outside the description – in the screenshots' captions, the product features and the UI text the seven pictures show | **Captions and product features without them; the description keeps them; the pictures show the UI as it is – accepting a certification risk.** Microsoft's trademark guidelines want "everything about your app (including developer name, app name, logo, description, screenshots, and other app collateral)" free of Microsoft's brand assets – product names among them –, with one exception: a truthful compatibility statement "within the text description about your app" (D25, D27); the guidelines' approved example lists "Image/screenshots: <No Microsoft Content Featured>". Captions and features lose nothing by other words ("Policies in the domain tree", "Restore deleted objects and whole OU subtrees"); the description, short description included, names Active Directory, Group Policy, the AD Recycle Bin, PowerShell 7, classic Outlook and WebView2 as what the program works with, which is the exception, and so is the package's own description (`uap:VisualElements/@Description`, "Console for on-premises Active Directory", `packaging/msix/AppxManifest.xml:28`): a description of the app that states what it works with, as this note reads the exception. *Review round 2 of MV:* the pictures are not covered by the exception. All seven show the real program, which names the Microsoft features it administers: the tree's *Group Policy Objects* (the domain's container) in all seven, the *Group Policy* button and *Logon Name (pre-Windows 2000)* in 01 and 02, a *Group Policy link changed* event in 10, *Group Policy*, *Model Group Policy…*, *Group Policy Inheritance* and *GPMC* in 23, *Windows Components* and *At least Windows 10* in 29. Keeping them is defended only by 10.1's demand for an accurate representation – the pictures show the program as it is –, not by the exception: a certification risk beside Q9 and Q20. If a reviewer objects, the answer is another round with a Store set of pictures whose visible text names no Microsoft product (D27's Store-specific set, rendered by the screenshot tests with the domain's node collapsed and from views chosen for it, each picture checked), or accepting the round; cropping the seven does not do it – without the tree a 1440 × 900 picture is about 1,180 px wide, under the 1366 × 768 minimum (D27). The *Copyright and trademark info* sentence names Active Directory and Windows to disclaim them, which stays. Cost of the recommendation: nothing for the product now; possibly one certification round, and then the Store set. Not taking it: (a) the Store set before the first submission – no round from the pictures, at the cost of a change of the screenshot tests and pictures that show less of the program (M6); (b) the names in captions and features too – certification may ask to remove them (a round, as with Q20). |
 | Q22 | *Review round 1 of MV:* The product declaration *"This product allows users to make purchases, but does not use the Microsoft Store commerce system"* (D23) – tick it or not? | **Leave it off.** The program sells nothing and has no purchases at all; the declaration's title and the paragraph under it (the App Developer Agreement's exception of 2015 for in-app purchasing without Microsoft's commerce) are about products that sell something, and ticking it would tell customers that the app takes payments outside the Store – a statement 10.1 would count as inaccurate. The page's line *"If your app does not use Microsoft Commerce, tick this box"*, read alone, says the opposite; if Partner Center or a reviewer asks for it, tick it then. Not taking it: tick it as the line literally says; what the Store then shows on the product's page is not documented. |
 
 ## 11. Interactions and what this note does not do
@@ -1806,7 +1855,7 @@ what they changed. The owner decisions the findings raise are Q17–Q20; Q6 is o
 | 33 | A lapsed name is presumably free; only a deleted one is documented as free at once | partly | section 9 step 2 |
 | 34 | The button is *Start submission*; deleting the draft loses its answers, so step 6 follows step 5 | partly | section 9 steps 5 and 6 |
 | 35 | As 8 | partly | section 9 step 5 |
-| 36 | No support request: the justification goes on *Submission options*; approval in advance goes only through a Microsoft account team (development sandbox, ID@Xbox, managed partners), which an Individual account does not have (*review round 1*) | partly | D21, D14, section 9 steps 5 and 7 |
+| 36 | No support request: the justification goes on *Submission options*; approval in advance goes only through a Microsoft account team (development sandbox, ID@Xbox, managed partners), which no page offers to an Individual account – the note's reading (*review rounds 1 and 2*) | partly | D21, D14, section 9 steps 5 and 7 |
 | 37 | The button is *Submit for certification*, on the app's overview page | partly | section 9 step 7 |
 | 38 | The button is *Start update*; the submission copies the previous one | partly | section 9 step 8 |
 | 39 | The old package is kept; removing it is optional | partly | section 9 step 8 |
@@ -1825,7 +1874,8 @@ updates.
 | Item | Where | What settles it |
 |---|---|---|
 | A direct start of the installed `AdMng.exe` has package identity | D5 | M2's run 47983326517 observed it; nothing relies on it |
-| What a deleted draft leaves behind (a version, a full name) | D30 | Nothing needs it any more: the validation candidate uses a version no release has (1.0.65535 and down) |
+| What a deleted draft leaves behind (a version, a full name) | D30 | Not needed for 1.0.0: Microsoft's package requirements say "you can submit these packages in any order; you are not limited to providing higher-versioned packages with each subsequent submission", so no version a draft left could hold 1.0.0 back; a full name it kept blocks only that candidate's own (the next candidate takes the next number). Section 9 step 5 is optional – an owner who wants no doubt skips it (*review round 2*) |
+| *Review round 2:* whether `uap:VisualElements/@DisplayName` (the name Start shows) may differ from the reserved name in `Properties/DisplayName` | Q1, section 9 step 3 | `identity.json` has one `displayName` for both, and the template pins both to it; only an upload with the two names different (a validation candidate, step 5) would tell – needed only if the owner wants Start to show "Sternik AD" under another Store name |
 | Whether `%TEMP%` writes are redirected (F2) | D15 | P4 in M3 |
 | Whether a program outside the package (Outlook) can read `TempState` | D15 | P4b in M3/M4 |
 | Whether child processes run in the package's context | D16 | P6 (with MV's change) for our own child; the pilot for `mstsc`, `mmc`, `eventvwr` |
@@ -1861,7 +1911,7 @@ updates.
 | The policies are 7.20; the MSIX source of "may fail certification" is *Manage submission options*; certification notes take 2,000 characters on the MSI page | D21, the certification notes |
 | Screenshots: up to 10 per language, PNG ≤ 50 MB, ≥ 1366 × 768, captions ≤ 200 characters, no Microsoft logos | D27 |
 | *Review round 1:* the trademark guidelines keep "everything about your app" – the screenshots and their captions, the product features, the logo, the names – free of Microsoft's product names, not only of its logos; the only exception is a compatibility statement in the description's text | D25 (the full quote), D27 (the same rule), 5.1 and 5.2 (captions and product features without the names), M6, **Q21** (captions, product features, the UI text the pictures show) |
-| *Review round 1:* advance approval of a restricted capability goes through a Microsoft account team (development sandbox, ID@Xbox, managed partners) | D21, D14 and row 36: the justification on *Submission options* is this product's only route |
+| *Review round 1:* advance approval of a restricted capability goes through a Microsoft account team (development sandbox, ID@Xbox, managed partners) | D21, D14 and row 36: the justification on *Submission options* is this product's only route – the note's reading, since no page offers an account team to an Individual account (*review round 2*) |
 | *Review round 1:* the purchases declaration's page says "If your app does not use Microsoft Commerce, tick this box" | D23, **Q22** |
 | *Review round 1:* `uap17:UpdateWhileInUse`'s page states no default; the troubleshooting guide makes a forced close an option of the deployment | D18 (Q17 unchanged) |
 | *Review round 1:* `GetStagedPackageOrigin` is in `Kernelbase.dll` (`onecoreuap.lib`) | D12: M3 checks the kernel32 export or names `kernelbase.dll` |
@@ -1883,7 +1933,7 @@ the trademark guidelines' site refused the session's fetch, so their quotes are 
 
 | Finding | Verdict | Where |
 |---|---|---|
-| Section 5 contradicted itself on Microsoft product names: D25 named the screenshots, D27 only logos, and the captions kept "Group Policy" and "Certificate Services" | **accepted** | D25 quotes the guidelines in full, D27 states the same rule, the captions of 5.1 and 5.2 are reworded, the product features follow **Q21** (new: captions, product features, the UI text the pictures show), M6, the table above |
+| Section 5 contradicted itself on Microsoft product names: D25 named the screenshots, D27 only logos, and the captions kept "Group Policy" and "Certificate Services" | **accepted** | D25 quotes the guidelines in full, D27 states the same rule, the captions of 5.1 and 5.2 are reworded, the product features follow **Q21** (new: captions, product features, the UI text the pictures show), M6, the table above; *round 2:* Q21's recommendation reworded – the exception covers only the description's text, so the pictures' UI is a risk (below) |
 | "The package has 54 pictures" – 54 is `ASSETS`, 53 are packed | **accepted** | section 7 (MV's As built), D6, row 4 above |
 | Advance approval of `runFullTrust` "through the account team" is not a route for this product | **accepted**, with the page's nuance: the account team's route may be used with or without a development sandbox, but only by those who have a Microsoft account team (ID@Xbox, managed partners) | D21, D14, row 36 above |
 | Nits: the candidate's command without `-OutputFolder artifacts/msix-validation` (D30, section 9 step 5); D30's lead sentence and its M2 note without an MV marker; D18's "default" of `UpdateWhileInUse`; D12's kernel32; section 9 step 1's "auto-fill" as the reason; 10.5.3's access clause (D21, D24, the certification notes, Q9); D15's F2 without a literal [verify]; D25's reading of "AD"; D5's stale "allowed"; the purchases declaration as a question (**Q22**); step 2's identity after a lapsed reservation | **all accepted** | where each statement stands |
@@ -1891,6 +1941,17 @@ the trademark guidelines' site refused the session's fetch, so their quotes are 
 
 Q17's "By default the system may close a running Sternik AD" stays as the verification allowed: it says what may happen,
 not what a default is.
+
+**Review round 2 of MV (2026-12-08).** The second verification read the note against the trademark guidelines (its
+copy of the page), the policies 7.20, the visibility, account, verification and package-requirement pages, *Fix
+submission failures*, the capability page and the two scripts; the quotes that changed were read again on the pages
+saved by the verification, and the seven pictures were looked at for the Microsoft names they show:
+
+| Finding | Verdict | Where |
+|---|---|---|
+| Q21 kept the Microsoft names in the pictures' UI and would have answered a reviewer with the compatibility exception, which covers only "the text description about your app" – section 10 contradicted D25, D27 and the guidelines, whose approved example has "Image/screenshots: <No Microsoft Content Featured>" | **accepted**, with one correction: the finding's "01/02/10 could stay" does not hold – the tree shows the domain's *Group Policy Objects* in all seven pictures, 01 and 02 also the *Group Policy* button and *pre-Windows 2000*, 10 a *Group Policy link changed* event –, and cropping cannot help (without the tree a picture is about 1,180 px wide, under the 1366 px minimum); so the answer to an objection is a Store set rendered for it, or accepting the round | Q21 (recommendation, cost, "Not taking it"), D27 |
+| Nits: step 6 without Q22; Q6 without 10.14's first sentence; section 13 without the pages of review round 1 and the trademark guidelines' URL; the account team stated as a fact; PowerShell 7 for step 5; step 3's fixed display name; the D30 row of the unverified list, "every other Store version" and D30's lead sentence; the package's own description; "AD" as a company suffix under 10.14; Q18 without the visibility page's words; the ID check's time and the privacy URL in steps 1 and 6 | **all accepted** | section 9 steps 1, 3, 5 and 6, Q6, Q18, D22, Q21, D14, D21, row 36, section 7, the unverified list, D30, section 13; in the code `#Requires -Version 7.2` in both scripts and a module case (section 7, *Review round 2 (MV)*) |
+| Queued with the round: the owner's *Check availability* reported "Sternik AD" unavailable (2026-12-08); Individual accounts must sign up with a personal Microsoft account, and an attempt to reserve the name under a work or school account failed for want of the right to register applications | **applied** | Q1 (open again, the candidates and a recommendation for the owner), section 9 steps 1–3, D25, the *Name* of 5.1 and 5.2, the state line, the unverified list (the name Start shows) |
 
 ## 13. Sources
 
@@ -1942,6 +2003,17 @@ not what a default is.
   report [Partner Center does not allow uploading
   …](https://learn.microsoft.com/en-us/answers/questions/5646390/microsoft-store-partner-center-does-not-allow-uplo)
   (Microsoft Q&A, 2025-12-04).
+- Read in MV's review rounds 1 and 2 (2026-12-08) besides: [MSIX troubleshooting
+  guide](https://learn.microsoft.com/en-us/windows/msix/msix-troubleshooting-guide),
+  [GetStagedPackageOrigin](https://learn.microsoft.com/en-us/windows/win32/api/appmodel/nf-appmodel-getstagedpackageorigin),
+  [Open a developer
+  account](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account), [Prepare
+  your developer account](https://learn.microsoft.com/en-us/windows/apps/publish/prepare-developer-account), [Reserve
+  your app's
+  name](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/reserve-your-apps-name) (MSIX),
+  and the [Microsoft Trademark and Brand
+  Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) (D25, D27, Q21 – microsoft.com
+  refused the session's own fetch, so the quotes are from the verification's copy of the page).
 - Cross-checked by web search (summaries, not full pages):
   [Behind the scenes of packaged desktop apps](https://learn.microsoft.com/tr-tr/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)
   (*MV: now titled "Understanding how packaged desktop apps run on Windows", the same address*),
