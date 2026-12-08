@@ -1058,6 +1058,23 @@ the check's own pattern line), all allow-file matches; G9 prints nothing; G10 "c
 messages of the unit gave G1 as 542 in 223, without the allow file). The check failed on a planted wrapped name (a C# doc
 comment, a Markdown quote), on a planted *Sterniku AD* (also split, in a new tracked file), on four stale entries and on
 `NOTICE` without its transition, and passed on the tree (the runs are in the commit message).
+*As built, round 2 (verification of RN-U10):* the check knows two kinds of names – G1's old names and the forms RN-D3
+rejects, *Sterniku AD* and now a declined *Sternik Watchdog* (*Sternik* with the ending -a, -u, -owi or -iem before
+*Watchdog*, split ones too) – and a path entry allows the old names only: the draft `NEXT.md`, the released notes and
+the design notes may quote "AD Manager", but none of them may use a rejected form. Those are allowed only by text
+entries, a section of their own for the places that state the rule (the locative line of the ADR-0011 pair, this note,
+the comment of the three `ProductNameTests.cs`) and `check_docs.py`'s quoted form. The `docs/releases/NEXT.md` entry
+stays a path entry until the release of 0.18.0 and is deleted in the next commit (`releasing.md`, *Afterwards*): text
+entries for `NEXT.md` would be stale in the release commit itself, which moves the text to `v0.18.0.md` and runs the
+check, and the path entry cannot go stale on its own, because the new draft's repository address keeps it in use.
+Narrower entries: `tools/*.py | consistency checks of AD_MNG.` instead of `* | …`; the formatters' subject examples
+read *For a configuration saved before 0.18.0: "[AD Watchdog] …"*, and their entries quote that clause; the card
+schema's `adminDescription` reads *Sternik AD test lab only:* (nothing reads it; a lab that has the schema keeps the old
+text) and has no entry. `CONTRIBUTING.md` names the check and the allow file; the matching lines of `CLAUDE.md` (the
+`release.sh check` comment and the naming bullet) are left to the session. Proof after round 2: the check finds 1552
+old names and rejected forms with this paragraph, all allowed by the 276 entries; G1 811 matches in 223 files – 272 of
+them the allow file's own lines, the other 539 in 222 files (the 542 above without the three of `card-schema.ldf`),
+all allow-file matches; G9 prints nothing; G10 "conffiles unchanged".
 
 **RN-U11 – Comment and test-name sweep (recommended).** Comments and XML docs in `src`, `tests`, csproj/props,
 workflows and scripts (~190 lines in ~135 files of `src` and `tests`, the three wrapped names in
