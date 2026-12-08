@@ -1004,7 +1004,7 @@ z polami `{$salutation}`, `{$honorific}` i `{$byGender:…}` rozciętymi przez O
 Profesorze” we wklejonym formatowaniu z logo osadzonym, bezpośrednio przez SMTP i przez Watchdoga). Opis techniczny:
 [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c i U1d:
 [docs/dev/u1c-u1d-rich-html-and-salutations.md](docs/dev/u1c-u1d-rich-html-and-salutations.md), po stronie usługi:
-[WATCHDOG.md, rozdz. 5.8](docs/WATCHDOG.md#58-wiadomości-do-użytkowników-z-ad-managera).
+[WATCHDOG.md, rozdz. 5.8](docs/WATCHDOG.md#58-wiadomości-do-użytkowników-ze-sternika-ad).
 
 - ✅ Okno *Wyślij wiadomość…* z okna właściwości (karta Konto), z menu kontekstowego listy i menu Obiekt, z palety
   poleceń (`object.sendMessage`) i z każdej listy przeglądu kont (U2) – z szablonem pasującym do sprawdzenia i jego

@@ -1013,7 +1013,7 @@ with the fields `{$salutation}`, `{$honorific}` and `{$byGender:…}` split by O
 Profesorze" in the pasted formatting with the logo embedded, directly through SMTP and through Watchdog). Technical
 description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c and U1d:
 [docs/dev/u1c-u1d-rich-html-and-salutations.md](docs/dev/u1c-u1d-rich-html-and-salutations.md), on the service side:
-[WATCHDOG.md, section 5.8](docs/en/WATCHDOG.md#58-messages-to-users-from-ad-manager).
+[WATCHDOG.md, section 5.8](docs/en/WATCHDOG.md#58-messages-to-users-from-sternik-ad).
 
 - ✅ The *Send message…* window from the properties window (Account tab), from the list context menu and the Object
   menu, from the command palette (`object.sendMessage`) and from every account review list (U2) – with the template

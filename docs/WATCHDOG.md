@@ -1,13 +1,14 @@
 [English](en/WATCHDOG.md) · **Polski**
 
-# AdMng Watchdog – monitor zmian w Active Directory
+# Sternik Watchdog – monitor zmian w Active Directory
 
-AdMng Watchdog to osobna usługa, która przez całą dobę obserwuje domenę Active Directory, zapisuje historię zmian
-(kto, co, kiedy, skąd, było → jest – domyślnie 3 lata) w swoim własnym folderze danych i powiadamia administratorów
-(e-mail, raport dzienny, Microsoft Teams, webhook). Od wersji **0.3.0** działa wyłącznie na Linuksie – jako usługa
-systemd `admng-watchdog` na serwerze **Debian 12 lub 13** poza domeną, z kontem komputera `ADMNG-WD$` i keytabem,
-z odbiorem zdarzeń kontrolerów przez Windows Event Forwarding i OpenWEC. W aplikacji AD Manager (AD_MNG) usługa ma
-własną zakładkę **Watchdog**: podgląd zdarzeń, reguły powiadomień, konfigurację SMTP i kanałów oraz stan usługi.
+Sternik Watchdog (dawniej AdMng Watchdog) to osobna usługa, która przez całą dobę obserwuje domenę Active Directory,
+zapisuje historię zmian (kto, co, kiedy, skąd, było → jest – domyślnie 3 lata) w swoim własnym folderze danych
+i powiadamia administratorów (e-mail, raport dzienny, Microsoft Teams, webhook). Od wersji **0.3.0** działa wyłącznie
+na Linuksie – jako usługa systemd `admng-watchdog` na serwerze **Debian 12 lub 13** poza domeną, z kontem komputera
+`ADMNG-WD$` i keytabem, z odbiorem zdarzeń kontrolerów przez Windows Event Forwarding i OpenWEC. W programie Sternik AD
+usługa ma własną zakładkę **Watchdog**: podgląd zdarzeń, reguły powiadomień, konfigurację SMTP i kanałów oraz stan
+usługi.
 
 Ten dokument opisuje funkcje. Wdrożenie krok po kroku (AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie):
 [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md). Usługa Windows (gMSA, skrypt PowerShell) była dostępna w wersji 0.2.0 – jej
@@ -121,7 +122,7 @@ serwer Debian 12/13 poza domeną (Tier 0), konto komputera CONTOSO\ADMNG-WD$ z k
 │   └── /var/lib/openwec/out/<DC>/security.jsonl (pliki przejściowe, usuwane po odczycie)
 └─ timery: zmiana hasła konta usługi (codziennie, gdy hasło ma > 30 dni), porządkowanie plików OpenWEC (co godzinę)
                                    ▲ HTTPS + Kerberos
-              AD Manager → Narzędzia → Watchdog (Ctrl+Shift+A)
+              Sternik AD → Narzędzia → Watchdog (Ctrl+Shift+A)
 ```
 
 1. **Wykrywanie (LDAP).** Usługa jest „przypięta” do jednego kontrolera (domyślnie emulatora PDC – tam trafiają
@@ -182,13 +183,13 @@ serwer Debian 12/13 poza domeną (Tier 0), konto komputera CONTOSO\ADMNG-WD$ z k
   Warunki wdrożenia w produkcji: `ms-DS-MachineAccountQuota` = 0 i wpis odmowy zapisu dla SELF na obiekcie konta. Nie
   jest potrzebne prawo „Replicating Directory Changes”.
 - Rekord DNS typu **A** dla usługi (np. `admng-wd.contoso.com`) – nie CNAME – i PTR; czas serwera z kontrolerów (chrony).
-- **Certyfikat TLS:** z firmowego CA albo generowany przez pakiet (z podpisem własnym – AD Manager 0.3.0 prosi wtedy
+- **Certyfikat TLS:** z firmowego CA albo generowany przez pakiet (z podpisem własnym – Sternik AD prosi wtedy
   o potwierdzenie odcisku przy pierwszym połączeniu).
 - **Kontrolery domeny:** Windows Server 2016 lub nowszy (pilotaż – 2025 i 2022), Kerberos AES (RC4 jest wyłączane na DC
   w 2026 r.); dla atrybucji – zasady inspekcji, SACL i GPO Windows Event Forwarding (bez agentów na DC).
 - Dla e-maili: serwer SMTP (Exchange Online, Exchange w firmie albo przekaźnik) z TLS; Teams – opcjonalnie.
-- Stacje administratorów z **AD Manager 0.3.0** w podsieci, z której zapora serwera przepuszcza port 8443/TCP; przed
-  usługą nie może stać serwer pośredniczący ani urządzenie inspekcji TLS.
+- Stacje administratorów ze **Sternikiem AD** (od wersji 0.3.0) w podsieci, z której zapora serwera przepuszcza port
+  8443/TCP; przed usługą nie może stać serwer pośredniczący ani urządzenie inspekcji TLS.
 
 Szczegóły (porty, uprawnienia, inspekcja, kolejność kroków): [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md), rozdziały 0–3.
 
@@ -205,7 +206,7 @@ Wdrożenie wersji 0.3.0 opisuje [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md):
 | Serwer Debian: system, .NET, pakiety, SSH, zapora, DNS i czas, Kerberos, keytab, zmiana hasła co 30 dni, certyfikat, kopie | 3 |
 | OpenWEC – odbiór zdarzeń z kontrolerów | 4 |
 | Usługa: ustawienia startowe (`/etc/admng-watchdog/appsettings.json`), pierwsze uruchomienie, kody wyjścia, kontrole stanu | 5 |
-| AD Manager: połączenie, potwierdzenie certyfikatu, pierwsze kroki | 6 |
+| Sternik AD: połączenie, potwierdzenie certyfikatu, pierwsze kroki | 6 |
 | Pilotaż – lista kontrolna | 7 |
 | Wycofanie, rozwiązywanie problemów | 8, 9 |
 
@@ -292,13 +293,13 @@ reguła i ile wiadomości by wysłała.
   sama nie poprawia konfiguracji; `CN=Builtin`, `CN=System` i wykluczone poddrzewa nie są sprawdzane.
 
 **Wyjątki** (np. konto synchronizacji Entra Connect, które stale zmienia `msDS-KeyCredentialLink`, albo konto
-porządkujące stare komputery) wymagają podania powodu, wskazują wykonawcę po SID (wybór z AD w AD Manager), mogą mieć
-datę wygaśnięcia, są zapisywane w historii zmian konfiguracji i wymieniane w każdym raporcie dziennym. „Utworzył /
-kiedy” ustala usługa (konto administratora, który zapisał wyjątek, i czas serwera) – edycja wyjątku (powód, data
-wygaśnięcia, zakres) ustawia je od nowa, także wiek wyjątku pokazywany w raporcie dziennym. Wyjątki wykonawców zapisane
-z symbolem `{domainSid}` lub `{rootDomainSid}` niczego nie wykluczają, dopóki usługa nie zna SID-u domeny (bezpieczna
-odmowa). Watchdog sam **proponuje** takie wyjątki (zakładka Reguły → „Dodaj wyjątek”), ale nigdy nie dodaje ich
-automatycznie.
+porządkujące stare komputery) wymagają podania powodu, wskazują wykonawcę po SID (wybór z AD w programie Sternik AD),
+mogą mieć datę wygaśnięcia, są zapisywane w historii zmian konfiguracji i wymieniane w każdym raporcie dziennym.
+„Utworzył / kiedy” ustala usługa (konto administratora, który zapisał wyjątek, i czas serwera) – edycja wyjątku (powód,
+data wygaśnięcia, zakres) ustawia je od nowa, także wiek wyjątku pokazywany w raporcie dziennym. Wyjątki wykonawców
+zapisane z symbolem `{domainSid}` lub `{rootDomainSid}` niczego nie wykluczają, dopóki usługa nie zna SID-u domeny
+(bezpieczna odmowa). Watchdog sam **proponuje** takie wyjątki (zakładka Reguły → „Dodaj wyjątek”), ale nigdy nie dodaje
+ich automatycznie.
 
 **Ochrona przed wyciszeniem**: każda zapisana zmiana konfiguracji wywołuje zdarzenie „Zmiana konfiguracji Watchdog”
 (kto, co), wysyłane także do **dotychczasowych** odbiorców – usunięcie siebie z listy odbiorców nie przejdzie
@@ -325,7 +326,7 @@ jest wysyłane, trafia tylko do raportu).
 
 Przygotowanie Exchange Online OAuth2 (jednorazowo, administrator Entra/Exchange):
 
-1. Entra ID → Rejestracje aplikacji → nowa aplikacja „AdMng Watchdog SMTP”; uprawnienie aplikacji **Office 365
+1. Entra ID → Rejestracje aplikacji → nowa aplikacja „Sternik Watchdog SMTP”; uprawnienie aplikacji **Office 365
    Exchange Online → SMTP.SendAsApp**, zgoda administratora; dodaj **sekret klienta** (usługa na Linuksie w wersji
    0.3.0 obsługuje tylko sekret – certyfikat z magazynu `LocalMachine\My` działał wyłącznie w usłudze Windows 0.2.0;
    sekret ma ograniczoną ważność, zapisz w kalendarzu termin jego wymiany).
@@ -338,7 +339,7 @@ Przygotowanie Exchange Online OAuth2 (jednorazowo, administrator Entra/Exchange)
    ```
    (Object ID musi pochodzić z „Aplikacje dla przedsiębiorstw”, nie z „Rejestracje aplikacji”.)
 3. W zakładce: chmura, identyfikator dzierżawy, identyfikator aplikacji, sekret klienta, nadawca
-   `AD Watchdog <watchdog@contoso.com>`. Token OAuth jest wysyłany tylko do serwerów z listy `OAuthSmtpHosts`.
+   `Sternik Watchdog <watchdog@contoso.com>`. Token OAuth jest wysyłany tylko do serwerów z listy `OAuthSmtpHosts`.
 
 Hasła i sekrety są **powiązane z miejscem docelowym**: po zmianie serwera, portu, użytkownika, dzierżawy lub adresu
 kanału trzeba wpisać hasło/sekret ponownie – zapisany sekret nigdy nie zostanie wysłany pod nowy adres (także przy
@@ -480,27 +481,30 @@ dowodach atrybucji pokazywane jako „�” – rekord nie jest z tego powodu o
   przechodzi w ostrzeżenie aż do następnej udanej wysyłki – także wtedy, gdy nic nie jest wysyłane. Kolejna awaria po
   tym czasie wywołuje nowy alarm „kanał nie może dostarczać powiadomień”.
 - Częściowe doręczenie e-maili i limity wiadomości SMTP opisuje rozdział 5.2, sygnały heartbeat – 5.4.
-- **Wiadomości do użytkowników** (rozdział 5.8) idą tą samą kolejką, ale **po** czekających alarmach swojego kanału, a
-  przy niesprawnym kanale lub błędzie uwierzytelnienia są porzucane od razu (AD Manager dostał już informację o błędzie).
+- **Wiadomości do użytkowników** (rozdział 5.8) idą tą samą kolejką, ale **po** czekających alarmach swojego kanału,
+  a przy niesprawnym kanale lub błędzie uwierzytelnienia są porzucane od razu (Sternik AD dostał już informację
+  o błędzie).
 
-### 5.8 Wiadomości do użytkowników (z AD Managera)
+<a name="58-wiadomości-do-użytkowników-z-ad-managera"></a>
 
-AD Manager może wysyłać wiadomości do użytkowników z szablonów („hasło wygasa 5 listopada”, „konto zostanie
+### 5.8 Wiadomości do użytkowników (ze Sternika AD)
+
+Sternik AD może wysyłać wiadomości do użytkowników z szablonów („hasło wygasa 5 listopada”, „konto zostanie
 wyłączone” …, [README, U1](../README.pl.md#u1--wiadomości-e-mail-do-użytkowników-smtp-)) bezpośrednio przez SMTP albo
 **przez tę usługę** – wtedy korzysta z jej kanału SMTP (także Exchange Online z OAuth2), sekretów, kolejki z
 ponawianiem i dziennika wysyłek. Funkcja jest **domyślnie wyłączona**.
 
-**Włączenie:** zakładka Watchdog → *Kanały i SMTP* → karta *Wiadomości do użytkowników (z AD Managera)* (Admin). Karta
+**Włączenie:** zakładka Watchdog → *Kanały i SMTP* → karta *Wiadomości do użytkowników (ze Sternika AD)* (Admin). Karta
 zmienia pierwsze cztery ustawienia z tabeli; `userMessages.allowInlineImages`, `userMessages.maxStoredImageMb`
 i `retention.userMessageAuditDays` zmienia administrator Watchdoga przez API (niżej):
 
 | Ustawienie | Domyślnie | Znaczenie |
 |---|---|---|
-| `userMessages.enabled` | wyłączone | pozwala AD Managerowi wysyłać wiadomości do użytkowników (wymaga włączonego SMTP z nadawcą) |
+| `userMessages.enabled` | wyłączone | pozwala Sternikowi AD wysyłać wiadomości do użytkowników (wymaga włączonego SMTP z nadawcą) |
 | `userMessages.maxMessagesPerHour` | 300 | ile wiadomości przyjmie usługa w ostatnich 60 minutach – od wszystkich operatorów razem |
 | `userMessages.maxMessagesPerDay` | 2000 | to samo dla ostatnich 24 godzin |
 | `userMessages.allowedSenders` | pusta | dodatkowi dozwoleni nadawcy (*Od*) i adresy odpowiedzi: cały adres albo `@domena`; nadawca i adres odpowiedzi kanału SMTP są dozwolone zawsze |
-| `userMessages.allowInlineImages` | włączone | wiadomości mogą zawierać obrazy osadzone w treści (logo, zrzut ekranu z instrukcji – niżej); wyłączone: wiadomość z obrazami jest odrzucana (`imagesDisabled`), a AD Manager proponuje wysyłkę bez obrazów albo bezpośrednio przez SMTP |
+| `userMessages.allowInlineImages` | włączone | wiadomości mogą zawierać obrazy osadzone w treści (logo, zrzut ekranu z instrukcji – niżej); wyłączone: wiadomość z obrazami jest odrzucana (`imagesDisabled`), a Sternik AD proponuje wysyłkę bez obrazów albo bezpośrednio przez SMTP |
 | `userMessages.maxStoredImageMb` | 256 (16–4096) | ile megabajtów obrazów może jednocześnie czekać w kolejce (wiadomości jeszcze niewysłane i porzucone); powyżej – 429 `imageStorageFull` dla wiadomości z obrazami, wiadomości bez obrazów nie są wstrzymywane |
 | `retention.userMessageAuditDays` | 365 | jak długo przechowywany jest audyt wysłanych wiadomości |
 
@@ -510,33 +514,35 @@ w `configuration.userMessages` (albo `configuration.retention`) pliku `config.js
 `curl --negotiate -u : -X PUT -H 'X-AdMng-Client: 1' -H 'Content-Type: application/json' -H 'If-Match: <ETag z naglowki.txt>' --data-binary @config.json https://admng-wd.contoso.com:8443/api/v1/config`.
 Gdy w międzyczasie ktoś zmienił konfigurację, usługa odpowiada 412 – odczytaj ją ponownie. Oba pliki usuń po zmianie.
 
-Zmiana przełącznika i listy nadawców ma w audycie konfiguracji ważność „wysoka”, zmiana ustawień obrazów – „średnia”. W AD Managerze ustawienie *Sposób
-wysyłki* = *Automatycznie* (domyślne) wybiera Watchdoga, gdy połączenie z usługą jest skonfigurowane, a funkcja włączona
-– w przeciwnym razie wysyła bezpośrednio przez SMTP; *Przez AdMng Watchdog* pokazuje powód, gdy usługa nie może
-przyjąć wiadomości (wyłączone, brak uprawnień, brak połączenia, starsza wersja usługi).
+Zmiana przełącznika i listy nadawców ma w audycie konfiguracji ważność „wysoka”, zmiana ustawień obrazów – „średnia”.
+W programie Sternik AD ustawienie *Sposób wysyłki* = *Automatycznie* (domyślne) wybiera Watchdoga, gdy połączenie
+z usługą jest skonfigurowane, a funkcja włączona – w przeciwnym razie wysyła bezpośrednio przez SMTP; *Przez usługę
+Sternik Watchdog* pokazuje powód, gdy usługa nie może przyjąć wiadomości (wyłączone, brak uprawnień, brak połączenia,
+starsza wersja usługi).
 
 **Kto może wysyłać:** administratorzy **i obserwatorzy** Watchdoga (helpdesk to zwykle obserwatorzy); `DeniedSids`
 wygrywa jak wszędzie. Konfigurację zmienia tylko administrator.
 
-**Co sprawdza usługa** (niezależnie od AD Managera, przy każdej wiadomości – `POST /api/v1/user-messages`):
+**Co sprawdza usługa** (niezależnie od Sternika AD, przy każdej wiadomości – `POST /api/v1/user-messages`):
 
 - jedna wiadomość na konto: 1–2 adresy *Do*, razem z *DW* najwyżej 10; każdy adres to dokładnie jedna skrzynka,
 - żadnych znaków CR/LF ani innych sterujących w temacie, adresach i nazwach (wiadomość jest odrzucana, nie
   „naprawiana”), temat do 250 znaków, treść tekstowa do 50 000 znaków, HTML do 400 000 (usługa sprzed U1c: 100 000),
 - HTML bez skryptów, ramek, formularzy, `on…=`, `javascript:`/`data:`/`vbscript:`/`file:` – sprawdzany **tym samym
-  sanitizerem co w AD Managerze** (parser HTML5, listy dozwolonych znaczników, atrybutów i właściwości CSS); źródłem
-  obrazu może być tylko `cid:` obrazu przesłanego w tej wiadomości; usługa wysyła dokument po tej kontroli; język `pl`
-  lub `en`; wiadomość **bez** obrazów osadzonych (tak wysyła także AD Manager sprzed U1c) jest odrzucana tylko za to,
-  co odrzucała wersja U1b (skrypty, ramki, formularze, `on…=`, niedozwolone schematy, zbyt głębokie zagnieżdżenie) –
-  obraz z serwera WWW, ukryty tekst czy nakładka są z niej usuwane przed wysyłką, a nie powodują odrzucenia,
+  sanitizerem co w programie Sternik AD** (parser HTML5, listy dozwolonych znaczników, atrybutów i właściwości CSS);
+  źródłem obrazu może być tylko `cid:` obrazu przesłanego w tej wiadomości; usługa wysyła dokument po tej kontroli;
+  język `pl` lub `en`; wiadomość **bez** obrazów osadzonych (tak wysyła także Sternik AD sprzed U1c) jest odrzucana
+  tylko za to, co odrzucała wersja U1b (skrypty, ramki, formularze, `on…=`, niedozwolone schematy, zbyt głębokie
+  zagnieżdżenie) – obraz z serwera WWW, ukryty tekst czy nakładka są z niej usuwane przed wysyłką, a nie powodują
+  odrzucenia,
 - **brak załączników** – żądanie z nieznanym polem (np. `attachments`, `bcc`) jest odrzucane; obrazy osadzone w treści
   (niżej) nie są załącznikami,
 - *Od* i *Odpowiedz do* tylko z konfiguracji kanału SMTP lub listy dozwolonych nadawców; **nadawcą koperty** (MAIL
-  FROM) jest zawsze `smtp.from`. Usługa nie zna listy dozwolonych domen łączy AD Managera – tę sprawdza AD Manager.
+  FROM) jest zawsze `smtp.from`. Usługa nie zna listy dozwolonych domen łączy Sternika AD – tę sprawdza sam Sternik AD.
 
-**Obrazy w treści (U1c).** Wiadomość wklejona w AD Managerze z Outlooka może mieć obrazy osadzone w treści (pole
-`inlineImages`, [README, U1c](../README.pl.md#u1--wiadomości-e-mail-do-użytkowników-smtp-)). Usługa nie ufa klientowi i przy
-każdej wiadomości sprawdza:
+**Obrazy w treści (U1c).** Wiadomość wklejona z Outlooka w programie Sternik AD może mieć obrazy osadzone w treści
+(pole `inlineImages`, [README, U1c](../README.pl.md#u1--wiadomości-e-mail-do-użytkowników-smtp-)). Usługa nie ufa
+klientowi i przy każdej wiadomości sprawdza:
 
 - tylko **PNG, JPEG i GIF** – rozpoznawane po zawartości (sygnatura, struktura pliku do znacznika końca, wymiary
   najwyżej 4096 × 4096 px), nigdy po nazwie; SVG, WebP i inne formaty są odrzucane (`invalidImage`),
@@ -549,18 +555,18 @@ każdej wiadomości sprawdza:
 Tylko trasa `POST /api/v1/user-messages` przyjmuje treść żądania do **6 MiB** (obrazy w base64); wszystkie inne trasy API
 zostają przy 1 MB. `GET /api/v1/user-messages/status` zgłasza możliwość `inlineImages` i limity (liczba i rozmiar
 obrazów, długość HTML, zajętość i limit miejsca na obrazy w kolejce). Starsza usługa jej nie zgłasza (i odrzuca nieznane
-pole jako `invalidJson`) – AD Manager wtedy nie wysyła obrazów po cichu, tylko zatrzymuje wysyłkę i proponuje
+pole jako `invalidJson`) – Sternik AD wtedy nie wysyła obrazów po cichu, tylko zatrzymuje wysyłkę i proponuje
 *Wyślij bezpośrednio przez SMTP* (tylko ta wysyłka) albo *Wyślij bez obrazów* (podgląd pokazuje wtedy opisy obrazów).
 Skrót treści do kontroli idempotencji obejmuje także obrazy.
 
-**Wynik dla AD Managera.** Wiadomość trafia do kolejki wysyłek (rodzaj „Wiadomość do użytkownika”), a żądanie czeka do
+**Wynik dla Sternika AD.** Wiadomość trafia do kolejki wysyłek (rodzaj „Wiadomość do użytkownika”), a żądanie czeka do
 20 sekund na pierwszą próbę SMTP:
 
-| Odpowiedź | Kiedy | Raport w AD Managerze |
+| Odpowiedź | Kiedy | Raport w programie Sternik AD |
 |---|---|---|
 | `Delivered` (200) | serwer SMTP przyjął wiadomość dla adresata *Do* | przyjęta (odrzucone kopie *DW* jako ostrzeżenie) |
 | `Rejected` (200) | odrzucenie stałe 5xx, np. `smtp.550.5.1.1` | nieudana, kod i podpowiedź; w dzienniku wysyłek „Niedostarczone” |
-| `Queued` (202) | limit tempa kanału, chwilowy błąd 4xx/przekroczony czas albo brak próby w 20 s | **przyjęta** z dopiskiem „w kolejce AdMng Watchdog” – usługa ponawia jak alarmy, wynik w dzienniku wysyłek |
+| `Queued` (202) | limit tempa kanału, chwilowy błąd 4xx/przekroczony czas albo brak próby w 20 s | **przyjęta** z dopiskiem „W kolejce usługi Sternik Watchdog…” – usługa ponawia jak alarmy, wynik w dzienniku wysyłek |
 | `Failed` (200) | błąd uwierzytelnienia, TLS, konfiguracji kanału | nieudana; przebieg zatrzymany (pozostałe „niewysłane”), wiadomość porzucona od razu |
 | 409 / 429 | funkcja wyłączona / limit godzinowy lub dobowy (z `Retry-After`) | przebieg zatrzymany, pozostałe „niewysłane” – *Ponów nieudane* później |
 | 429 `imageStorageFull` | obrazy czekające w kolejce osiągnęły `userMessages.maxStoredImageMb` (`Retry-After` 1 h) | przebieg zatrzymany; wiadomości bez obrazów nadal przechodzą |
@@ -597,14 +603,16 @@ webhook) używają zapisanych wartości – zapisz zmianę przed testem.
 
 ---
 
-## 6. Zakładka Watchdog w AD Manager
+<a name="6-zakładka-watchdog-w-ad-manager"></a>
+
+## 6. Zakładka Watchdog w programie Sternik AD
 
 Otwieranie: menu **Narzędzia → Watchdog**, paleta poleceń (Ctrl+K → „Watchdog”) lub **Ctrl+Shift+A**; dla wybranego
 obiektu: menu kontekstowe / panel szczegółów → **„Historia zmian (Watchdog)”** (zdarzenia tego obiektu po GUID).
 Zakładka działa niezależnie od połączenia z AD (zostaje otwarta po zmianie DC); łączy się z usługą przez HTTPS (tylko
 `https://`) z bieżącym kontem Windows (działa też `runas /netonly`); karta połączenia zawsze pokazuje adres usługi.
 Nagłówek zakładki pokazuje liczbę niepotwierdzonych zdarzeń wysokich i krytycznych (odświeżaną co minutę także w tle).
-AD Manager nie zapisuje danych Watchdoga na dysku – w ustawieniach zapamiętuje tylko adres usługi, układ i nazwane
+Sternik AD nie zapisuje danych Watchdoga na dysku – w ustawieniach zapamiętuje tylko adres usługi, układ i nazwane
 filtry.
 
 - **Karta połączenia** (pod nagłówkiem zakładki) pokazuje adres usługi i – po połączeniu – konto, rolę i poziom
@@ -626,7 +634,7 @@ filtry.
   filtry”, „Więcej filtrów” i przycisk ✕ „Wyczyść filtry” są zawsze razem na końcu pierwszego wiersza filtrów; w wąskim
   oknie pozostałe filtry przechodzą do kolejnego wiersza.
 - **Kolumny list** zdarzeń, reguł i dziennika dostarczeń (podzakładka Stan) mieszczą się w szerokości listy – lista nie
-  przewija się w bok, także w domyślnym rozmiarze okna AD Manager (1360 × 840, w którym program się otwiera) przy
+  przewija się w bok, także w domyślnym rozmiarze okna Sternika AD (1360 × 840, w którym program się otwiera) przy
   panelu szczegółów zdarzenia o szerokości 400 px. Na liście zdarzeń zawsze widać ważność, czas, zdarzenie i obiekt;
   tytuł zdarzenia zajmuje miejsce, które zostaje po pozostałych kolumnach. Kolumny ✓ (potwierdzone), Wykonawca, Źródło, Lokalizacja i Blokady
   pojawiają się w tej kolejności, gdy lista ma na nie miejsce (szersze okno, węższy panel szczegółów) – ich wartości są
@@ -664,7 +672,7 @@ filtry.
 
 | Podzakładka | Zawartość |
 |---|---|
-| Zdarzenia | lista na żywo (nowe zdarzenia pojawiają się same), filtry (priorytet, kategoria, rodzaj, obiekt, OU, tagi – np. „uprzywilejowane”, status atrybucji – np. „pokaż nieustalone”, wykonawca, tekst także po stacji/IP, daty, niepotwierdzone) z zapisywanymi zestawami, potwierdzanie wielu zdarzeń naraz; szczegóły: zmiany stara → nowa, wykonawca i źródło z poziomem pewności i dowodami (DC, numer zdarzenia), dla blokad źródła błędnych haseł, powiązane zdarzenia, wysłane powiadomienia; „Potwierdź”, „Pokaż w AD Manager” (bieżące położenie obiektu po GUID; obiekt usunięty – okno Kosza AD), „Odblokuj konto” (przez plan zmian z podglądem), „Kopiuj”, eksport CSV (tylko na polecenie operatora) |
+| Zdarzenia | lista na żywo (nowe zdarzenia pojawiają się same), filtry (priorytet, kategoria, rodzaj, obiekt, OU, tagi – np. „uprzywilejowane”, status atrybucji – np. „pokaż nieustalone”, wykonawca, tekst także po stacji/IP, daty, niepotwierdzone) z zapisywanymi zestawami, potwierdzanie wielu zdarzeń naraz; szczegóły: zmiany stara → nowa, wykonawca i źródło z poziomem pewności i dowodami (DC, numer zdarzenia), dla blokad źródła błędnych haseł, powiązane zdarzenia, wysłane powiadomienia; „Potwierdź”, „Pokaż obiekt” (bieżące położenie obiektu po GUID; obiekt usunięty – okno Kosza AD), „Odblokuj konto” (przez plan zmian z podglądem), „Kopiuj”, eksport CSV (tylko na polecenie operatora) |
 | Reguły | lista reguł, edytor, wyjątki i propozycje wyjątków, podgląd skutków, uwaga o trybie wdrożenia z przyciskiem „Zakończ tryb wdrożenia” |
 | Kanały i SMTP | nazwa w powiadomieniach (nazwa instancji, przedrostek tematu – 5.9), SMTP, grupy odbiorców, kanały Teams i webhook, wysyłki testowe z diagnostyką |
 | Raport dzienny | harmonogram, odbiorcy, podgląd treści, „Wyślij teraz” |
@@ -672,7 +680,7 @@ filtry.
 | Źródła i retencja (od 0.3.0) | atrybucja (włączona, źródło „OpenWEC (WEF)”, odrzucanie logowań kont komputerów i anonimowych, progi ciszy kolektora), treść GPO (włączona, tolerancja opóźnienia SYSVOL, limity plików) i czas przechowywania rekordów logowań |
 
 **Certyfikat usługi (od 0.3.0).** Gdy certyfikat usługi nie pochodzi z zaufanego urzędu (wariant z podpisem własnym),
-AD Manager przy pierwszym połączeniu pokazuje okno z odciskiem SHA-256, nazwą i datami ważności; operator porównuje
+Sternik AD przy pierwszym połączeniu pokazuje okno z odciskiem SHA-256, nazwą i datami ważności; operator porównuje
 odcisk z wynikiem `admng-watchdog cert-fingerprint` na serwerze i klika „Ufam temu certyfikatowi” – odcisk zostaje
 przypięty w ustawieniach (Ustawienia → Watchdog, „Usuń przypięcie”). Zmieniony certyfikat nigdy nie jest przyjmowany
 po cichu (okno pokazuje stary i nowy odcisk), a niezgodność nazwy – nigdy. Zmiana adresu usługi usuwa przypięcie.
@@ -694,14 +702,14 @@ starcie – przy szerszych uprawnieniach usługa nie startuje).
 | Znormalizowane zdarzenia z dzienników DC związane ze zmianami (tylko pola potrzebne do dopasowania; wartości wyłącznie obserwowanych, nietajnych atrybutów) | `watchdog.db` | 30 dni; najstarsze usuwane wcześniej, gdy baza przekroczy limit rozmiaru (domyślnie 4096 MB) |
 | Rekordy logowań i nieudanych logowań (4624 typ 3 i 10, 4625, 4771, nieudane 4776 – bez logowań kont komputerów i anonimowych) | `watchdog.db` | 48 godzin (ustalone źródło jest kopiowane do zdarzenia) |
 | Migawka ustawień GPO (tylko najnowsza dla każdego GPO; hasła GPP i wartości wyglądające na hasła – wyłącznie informacja o obecności; skrypty – tylko skrót SHA-256) | `watchdog.db` | bieżący stan; usunięte GPO – do przywrócenia |
-| Kolejka wysyłek (treść wiadomości – także wiadomości do użytkowników z AD Managera i ich obrazy osadzone, rozdz. 5.8) | `watchdog.db` | treść, także obrazy osadzone, usuwana zaraz po wysłaniu; nieudane 90 dni (obrazy razem najwyżej `userMessages.maxStoredImageMb`, domyślnie 256 MB); metadane wysłanych 30 dni (dla wiadomości do użytkowników bez tematu i adresów) |
+| Kolejka wysyłek (treść wiadomości – także wiadomości do użytkowników ze Sternika AD i ich obrazy osadzone, rozdz. 5.8) | `watchdog.db` | treść, także obrazy osadzone, usuwana zaraz po wysłaniu; nieudane 90 dni (obrazy razem najwyżej `userMessages.maxStoredImageMb`, domyślnie 256 MB); metadane wysłanych 30 dni (dla wiadomości do użytkowników bez tematu i adresów) |
 | Audyt wiadomości do użytkowników (kto, kiedy, liczba odbiorców, skróty SHA-256 adresów i treści) | `watchdog.db` | 365 dni (`retention.userMessageAuditDays`) |
 | Konfiguracja i historia jej zmian | `watchdog.db` | konfiguracja bieżąca; historia 3 lata |
 | Sekrety kanałów (hasło SMTP, sekret OAuth, adresy Teams/webhook, klucze podpisu) | `watchdog.db`, zaszyfrowane Data Protection i powiązane z miejscem docelowym; klucze w `keys/` zaszyfrowane kluczem z poświadczenia systemd (`/etc/admng-watchdog/credentials/dp-key.cred`, TPM2 + klucz hosta albo klucz hosta) | do usunięcia |
 | Kopie bazy | `backup/` (codziennie 3:15, 7 ostatnich; kopie sprzed migracji – najnowsza + 30 dni); gdy na `/var` brakuje miejsca, kopia jest pomijana (`storage.backupSkipped`) | 7 kopii |
 | Surowe zdarzenia z kontrolerów (pliki OpenWEC) | `/var/lib/openwec/out/<DC>/` | do odczytu przez usługę (pliki rotowane co godzinę); nieprzeczytane – najwyżej 7 dni lub 8 GB razem |
 
-Retencję i limit rozmiaru zapisuje konfiguracja usługi (AD Manager 0.3.0 edytuje z nich tylko czas przechowywania
+Retencję i limit rozmiaru zapisuje konfiguracja usługi (Sternik AD edytuje z nich tylko czas przechowywania
 rekordów logowań). Usuwane rekordy są nadpisywane w pliku bazy (`secure_delete`). Do odtworzenia potrzebne są **baza,
 folder `keys/` i poświadczenie systemd z tego samego hosta** (przy wariancie TPM2 – także ten sam vTPM); na innej
 maszynie `admng-watchdog reset-secrets-key` tworzy nowy klucz, a sekrety kanałów wpisuje się ponownie
@@ -802,7 +810,7 @@ Nieudana retencja lub konserwacja bazy daje stan „Konserwacja bazy danych” (
   sekretu (np. hasła w ustawieniach rejestru) widać tylko po dacie zmiany elementu GPP, nie po wartości; plik, którego
   nie da się odczytać lub rozebrać, jest raportowany jako „nie udało się odczytać”.
 - Usługa niczego nie blokuje ani nie cofa – tylko raportuje.
-- AD Manager 0.3.0 nie ma edytora retencji zdarzeń ani limitu rozmiaru bazy (zmiana tylko przez API usługi);
+- Sternik AD nie ma edytora retencji zdarzeń ani limitu rozmiaru bazy (zmiana tylko przez API usługi);
   konfiguracja przeniesiona z wersji 0.2.0 zachowuje limit 10 240 MB.
 - Exchange Online OAuth2 na Linuksie – tylko z sekretem klienta (bez certyfikatu, 5.2).
 - Zmiana grup ról działa na obserwację grup uprzywilejowanych dopiero po restarcie usługi; zmiana podsieci w
@@ -898,8 +906,8 @@ Pakiety Debiana buduje `tools/packaging/build-deb.sh` (`admng-watchdog`) i `tool
 (`admng-openwec`, w obrazie Rust danej wersji Debiana); `tools/packaging/test-deb-install.sh` sprawdza instalację w
 czystym kontenerze Debian 12 lub 13.
 
-CI (`.github/workflows/ci.yml`): na Windows wszystkie projekty testów (także testy tylko-Windows), aplikacja AD Manager
+CI (`.github/workflows/ci.yml`): na Windows wszystkie projekty testów (także testy tylko-Windows), program Sternik AD
 i – na żądanie (*Run workflow*) – zrzuty ekranu, także zakładek Watchdog; na Ubuntu z Samba DC – testy silnika i usługi, testy
 integracyjne z Mailpit i skrypty laboratorium (`lab-scenario.sh --verify`); zadania `openwec-package` (Debian 12 i 13,
 źródła GPL-3.0) i `linux-package` (pakiet `admng-watchdog`, test instalacji na Debianie 12 i 13, lintian). Wydanie
-(`.github/workflows/release.yml`) publikuje te pakiety razem z AD Managerem.
+(`.github/workflows/release.yml`) publikuje te pakiety razem ze Sternikiem AD.
