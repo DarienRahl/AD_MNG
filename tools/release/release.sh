@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Releases of AD Manager (docs/dev/releasing.md). Needs git, sed, awk and python3; run it from any directory.
+# Releases of Sternik AD (docs/dev/releasing.md). Needs git, sed, awk and python3; run it from any directory.
 #
 #   release.sh <version>           one-step release: the version in its four places, release notes from
 #                                  docs/releases/NEXT.md, the checks and one commit "Release <version>".

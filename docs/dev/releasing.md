@@ -1,4 +1,4 @@
-# Releasing AD Manager
+# Releasing Sternik AD
 
 A release is one command and one push. `tools/release/release.sh` writes the commit, the workflow
 `.github/workflows/release.yml` builds, tests and packages it, and only then creates the tag and the GitHub release.
@@ -62,11 +62,15 @@ new ones). To put them into the tag, release the picture commit, which changes o
 
 `NEXT.md` is always there and is the draft of the next release notes (Polish, with an English summary; its name does
 not match the workflow trigger `v*.md`). **Every user-visible change adds its paragraph to it in the same commit** –
-under `## Nowe: <feature>`, `## Inne zmiany`, `## AdMng Watchdog`, `## Znane ograniczenia` – and removes the
+under `## Nowe: <feature>`, `## Inne zmiany`, `## Sternik Watchdog`, `## Znane ograniczenia` – and removes the
 `<!-- TODO: ... -->` comment it replaces. At release time `release.sh` fills `{{VERSION}}`, `{{PREVIOUS}}` and
 `{{DOWNLOADS}}` (the download table and the checksum paragraph, with the OpenWEC version from
 `tools/packaging/build-openwec-deb.sh`) and refuses to release while a TODO comment or an empty section is left.
 The template is `tools/release/NEXT.template.md`; `python3 tools/release/notes.py reset` restores the draft from it.
+A required section renamed in the draft is renamed in the template in the same commit: `release.sh` starts the next
+draft from the template in the release commit, and `release.sh check` holds both to the sections of
+`tools/release/notes.py` (`REQUIRED_SECTIONS`). The first line under `## Sternik Watchdog` tells the download table
+whether the package changed (`- Bez zmian w działaniu…` or a description of the changes).
 
 ## What the workflow does
 
@@ -76,7 +80,9 @@ commit), from a pushed tag, or from a manual start – and fails early without t
 smoke test of the unpacked zip), `openwec-package` and `linux-package` (the three `.deb` files, no PowerShell engine in
 `admng-watchdog`, install tests on Debian 12 and 13, lintian) all work on that one commit. `release` runs last: it uploads
 the files with `SHA256SUMS.txt` to a draft and publishes it, which creates the tag. A failed build therefore leaves
-no tag and no release behind.
+no tag and no release behind. The release is titled "Sternik AD X.Y.Z" when it is created, and only then: a retried
+run, notes corrected later and a run for an older version change the description and the files, never the title, so
+the releases published under the earlier name keep it ([ADR-0011](../en/adr/0011-product-name-sternik-ad.md)).
 
 ## Retrying and starting by hand
 
@@ -89,13 +95,13 @@ gh workflow run release.yml --ref <branch> -f version=0.16.0
 This releases `docs/releases/v<version>.md` as it is on that branch – the commit of its marker or, without a marker,
 the head of the branch – without touching the notes. Use it after a failed run (push the fix first when one was
 needed; notes without a marker then release the fixed head). For a version whose release is already published it only
-updates the description. The *Run workflow* button appears once this version of the workflow is on the default
-branch; `gh workflow run` works before that.
+updates the description, not the title. The *Run workflow* button appears once this version of the workflow is on the
+default branch; `gh workflow run` works before that.
 
 ## Afterwards
 
-- the release page: the tag is on the intended commit, six files (`AdMng-X.Y.Z-win-x64.zip`, three `.deb`, the OpenWEC
-  source tarball, `SHA256SUMS.txt`), marked as pre-release for `0.x`;
+- the release page: titled "Sternik AD X.Y.Z", the tag on the intended commit, six files (`AdMng-X.Y.Z-win-x64.zip`,
+  three `.deb`, the OpenWEC source tarball, `SHA256SUMS.txt`), marked as pre-release for `0.x`;
 - `sha256sum --ignore-missing -c SHA256SUMS.txt` on the downloaded files;
 - `git fetch --tags`, then `tools/release/release.sh status` shows the new tag.
 
@@ -106,7 +112,8 @@ library only); `release.sh` runs them before every commit it makes and the CI jo
 
 - the version agrees in all its places and the changelog starts with `@VERSION@`;
 - release notes have valid names, a well-formed marker on the first line, no `{{PLACEHOLDER}}` or TODO left, and none
-  is newer than `VersionPrefix`; `NEXT.md` exists with its sections;
+  is newer than `VersionPrefix`; `NEXT.md` and its template `tools/release/NEXT.template.md` exist with their
+  sections;
 - every Polish document and its English twin (both READMEs, `docs/` and `docs/en/`, the ADRs, the test lab READMEs)
   have the same headings – levels and numbering, in order; a document without its twin is an error. The file name map
   is `DOC_NAMES` in `check_docs.py` (keep it in step with the list at the top of `CLAUDE.md`);
@@ -133,7 +140,7 @@ library only); `release.sh` runs them before every commit it makes and the CI jo
 - writing the notes: what is new, the known limitations, the English summary;
 - `git push` – the script never pushes;
 - the wording of the Watchdog changelog entry when the service changed (`--watchdog-note`), and the sections
-  "AdMng Watchdog" and "Aktualizacja z" of the notes in that case;
+  "Sternik Watchdog" and "Aktualizacja z" of the notes in that case;
 - pre-releases with a suffix (`1.0.0-rc.1`) and the first stable release (the preview-release sentence leaves the
   READMEs): edit the files by hand, the workflow accepts such tags as before;
 - starting the README pictures job (`readme-screenshots`, see [The two-step path](#the-two-step-path)) and publishing

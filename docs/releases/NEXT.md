@@ -157,7 +157,7 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
   przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
   [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
 
-## AdMng Watchdog {{VERSION}}
+## Sternik Watchdog {{VERSION}}
 
 <!-- TODO: przed wydaniem przygotuj wiersze wpisu debian/changelog pakietu admng-watchdog i podaj je release.sh jako
 --watchdog-note "…" (każdy wiersz osobno; docs/dev/releasing.md): nowa nazwa w opisie pakietu i jednostek oraz
@@ -188,8 +188,8 @@ on tu jest. -->
 
 ## Aktualizacja z {{PREVIOUS}}
 
-- **AD Manager:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **AdMng Watchdog:** aktualizacja nie jest konieczna – zmieniają się nazwa w opisach i w dzienniku oraz teksty
+- **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
+- **Sternik Watchdog:** aktualizacja nie jest konieczna – zmieniają się nazwa w opisach i w dzienniku oraz teksty
   powiadomień, nie działanie (rozdział wyżej); na serwerze, jako root:
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb` (pakiet OpenWEC nie wymaga aktualizacji). Usługa działa dalej
   z dotychczasową konfiguracją i bazą.
@@ -225,4 +225,10 @@ on tu jest. -->
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "AD Manager {{VERSION}} (preview) adds ...", links to docs/en with the tag v{{VERSION}} -->
+<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} (preview) adds ...", links to docs/en with the tag
+v{{VERSION}}; it ends with the sentences on the new name below (docs/dev/rename-sternik-ad.md 3.2) -->
+
+AD Manager is now called **Sternik AD**, and AdMng Watchdog is **Sternik Watchdog**. Only the names you see have
+changed: `AdMng.exe`, the settings folder `%APPDATA%\AdMng`, the Debian packages and their configuration files, the
+service's API and the subject prefix of configured installations stay the same. Security teams: PowerShell event 4103
+now names the host `Sternik AD PowerShell`.

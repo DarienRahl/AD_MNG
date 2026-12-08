@@ -7,7 +7,8 @@
   notes     docs/releases holds only v<major>.<minor>.<patch>[-suffix].md and NEXT.md; a release-commit marker is on
             the first line and has 7-40 hex digits (in a full clone: the marker of the current version is a commit in
             the history of HEAD); no notes are newer than VersionPrefix; no placeholder or TODO comment is left
-  draft     docs/releases/NEXT.md exists and still has the sections of the template
+  draft     docs/releases/NEXT.md exists and still has the sections of the template, and the template
+            tools/release/NEXT.template.md has them too (a fresh draft after a release must pass)
 
 Usage: check_release.py [--root DIR]
 Exit code 0 when everything is consistent, 1 otherwise. Run by `tools/release/release.sh check` and the CI job "checks".
@@ -153,9 +154,15 @@ def check_draft(root: Path, report: Report) -> None:
         return
     for problem in notes.problems(path.read_text(encoding="utf-8"), final=False):
         report.error(notes.DRAFT, problem)
-    if not (root / notes.TEMPLATE).is_file():
+    # release.sh starts the next draft from the template in the release commit itself: a template that lost a
+    # required section (a heading renamed in the draft only) would otherwise fail first in that commit.
+    template = root / notes.TEMPLATE
+    if not template.is_file():
         report.error(notes.TEMPLATE, "the template of the draft is missing")
-    print(f"draft: {notes.DRAFT}")
+    else:
+        for problem in notes.problems(template.read_text(encoding="utf-8"), final=False):
+            report.error(notes.TEMPLATE, problem)
+    print(f"draft: {notes.DRAFT} and its template {notes.TEMPLATE}")
 
 
 def main() -> int:

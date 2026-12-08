@@ -1,6 +1,6 @@
 name: Release
 
-# Releases of AD Manager (docs/dev/releasing.md; tools/release/release.sh writes the commits). Three ways to start one:
+# Releases of Sternik AD (docs/dev/releasing.md; tools/release/release.sh writes the commits). Three ways to start one:
 #  - push release notes docs/releases/v<major>.<minor>.<patch>[-suffix].md to a release branch (below). The first line
 #    may name the commit to release: <!-- release-commit: <sha> --> (default: the pushed commit; it must be in the
 #    branch history). The workflow creates the tag on that commit and the GitHub release. Changing the notes of a tag
@@ -14,9 +14,9 @@ name: Release
 # The tag is created by the last job only: after the build, the tests and all packages succeeded.
 # The build job builds, tests and publishes AdMng.exe on Windows and – only for a major release X.0.0 (X >= 1) or when
 # the notes contain <!-- screenshots --> – renders screenshots of exactly that commit (they are large); the
-# openwec-package and linux-package jobs build the Debian packages of AdMng Watchdog from the same commit exactly like
+# openwec-package and linux-package jobs build the Debian packages of Sternik Watchdog from the same commit exactly like
 # the CI jobs of the same names (admng-openwec for Debian 12 and 13 with its GPL-3.0 source tarball, admng-watchdog with
-# the install test on Debian 12 and 13 and lintian). The release gets the AD Manager zip, the screenshots if any, the three
+# the install test on Debian 12 and 13 and lintian). The release gets the Sternik AD zip, the screenshots if any, the three
 # .deb packages, the OpenWEC source tarball and SHA256SUMS.txt of all of them. From 0.3.0 the Watchdog service is
 # Linux-only (docs/dev/watchdog-linux-design.md L1): no Windows Watchdog zip is published any more. Tags v0.* and tags
 # with a suffix are pre-releases.
@@ -214,7 +214,7 @@ jobs:
           if (-not $env:VERSION.StartsWith($prefix)) {
             throw "Release version $($env:VERSION) does not match VersionPrefix $prefix in Directory.Build.props."
           }
-          "Releasing AD Manager $($env:VERSION) from $(git rev-parse HEAD)"
+          "Releasing Sternik AD $($env:VERSION) from $(git rev-parse HEAD)"
       - name: Restore
         run: dotnet restore AdMng.slnx
       - name: Build
@@ -503,14 +503,16 @@ jobs:
           NOTES: ${{ needs.plan.outputs.notes }}
         run: |
           set -euo pipefail
-          title="AD Manager ${VERSION}"
+          # The title is set only when the release is created (ADR-0011, RN-D8 of docs/dev/rename-sternik-ad.md): a
+          # retried run and notes corrected later keep the title a release already has, so older releases keep theirs.
+          title="Sternik AD ${VERSION}"
           prerelease=()
           case "$TAG" in
             v0.*|*-*) prerelease=(--prerelease) ;;
           esac
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" --title "$title" --notes-file "$NOTES" "${prerelease[@]}"
+            gh release edit "$TAG" --notes-file "$NOTES" "${prerelease[@]}"
           elif [ "$REF_TYPE" = tag ]; then
             gh release create "$TAG" dist/* --verify-tag --title "$title" --notes-file "$NOTES" "${prerelease[@]}"
           else
@@ -553,5 +555,6 @@ jobs:
           NOTES: ${{ needs.plan.outputs.notes }}
         run: |
           set -euo pipefail
-          gh release edit "$TAG" --title "AD Manager ${VERSION}" --notes-file "$NOTES"
+          # Only the description: the release keeps the title it was created with (ADR-0011, RN-D8).
+          gh release edit "$TAG" --notes-file "$NOTES"
           gh release view "$TAG" --json url --jq .url

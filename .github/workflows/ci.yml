@@ -179,16 +179,16 @@ jobs:
           name: AdMng-win-x64
           path: publish/
           retention-days: 14
-      - name: Publish AdMng Watchdog (framework-dependent)
+      - name: Publish Sternik Watchdog (framework-dependent)
         # Framework-dependent, so Microsoft Update services the ASP.NET Core runtime on the server (spec 19.7).
         run: dotnet publish src/AdMng.Watchdog.Service/AdMng.Watchdog.Service.csproj -c Release -r win-x64 --self-contained false -o publish-watchdog
-      - name: Smoke test published AdMng Watchdog
+      - name: Smoke test published Sternik Watchdog
         # Temporary data folder, loopback HTTP, Development authentication, directory and attribution disabled:
         # migrations, /healthz, /api/v1/status and every formatter (spec 19.1).
         shell: pwsh
         run: |
           & publish-watchdog/AdMng.Watchdog.exe --smoke-test
-          if ($LASTEXITCODE -ne 0) { throw "AdMng Watchdog smoke test failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "Sternik Watchdog smoke test failed with exit code $LASTEXITCODE" }
           foreach ($script in 'Install-AdMngWatchdog.ps1', 'AdMngWatchdog.Install.psm1', 'Uninstall-AdMngWatchdog.ps1') {
             if (-not (Test-Path "publish-watchdog/Deploy/$script")) { throw "Deploy/$script is missing from the publish output" }
           }
@@ -505,8 +505,8 @@ jobs:
           retention-days: 14
 
   linux-package:
-    # AdMng Watchdog on Linux (docs/dev/watchdog-linux-design.md 13, 20 item 4, 21 B1/B4): one amd64 .deb for Debian 12 and
-    # 13, installed together with that release's admng-openwec into plain Debian containers with the Microsoft repository
+    # Sternik Watchdog on Linux (docs/dev/watchdog-linux-design.md 13, 20 item 4, 21 B1/B4): one amd64 .deb for Debian
+    # 12 and 13, installed with that release's admng-openwec into plain Debian containers with the Microsoft repository
     # (no systemd as PID 1 there: the units are checked offline with systemd-analyze verify / security).
     name: Linux package (Debian 12 and 13)
     needs: openwec-package

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release notes of AD Manager: the draft docs/releases/NEXT.md and what `release.sh` makes of it.
+"""Release notes of Sternik AD: the draft docs/releases/NEXT.md and what `release.sh` makes of it.
 
   notes.py render --version V --previous P [--marker SHA] [--openwec-changed] [--output FILE]
       docs/releases/NEXT.md -> docs/releases/v<V>.md; refuses while a TODO comment, a placeholder or an empty
@@ -29,8 +29,11 @@ COMMENT = re.compile(r"<!--.*?-->", re.S)
 # Placeholders of the release tools are upper case; "{{Termin}}" and other message template fields are product text.
 PLACEHOLDER = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
 FENCE = re.compile(r"^\s*(```|~~~)")
+# The section of the Linux service, "## Sternik Watchdog <version>" (ADR-0011); its first bullet tells the download
+# table whether the package changed.
+WATCHDOG_SECTION = "Sternik Watchdog"
 # Sections every release has (prefix of the "## " heading) and the ones of which at least one must be there.
-REQUIRED_SECTIONS = ["Pobieranie", "AdMng Watchdog", "Aktualizacja z", "Znane ograniczenia", "English summary"]
+REQUIRED_SECTIONS = ["Pobieranie", WATCHDOG_SECTION, "Aktualizacja z", "Znane ograniczenia", "English summary"]
 CHANGE_SECTIONS = ["Nowe:", "Inne zmiany"]
 WATCHDOG_UNCHANGED = "- Bez zmian w działaniu"
 
@@ -91,16 +94,17 @@ def openwec_version() -> str:
 
 def downloads(version: str, watchdog_changed: bool, openwec_changed: bool) -> str:
     """The download table and the checksum paragraph. GitHub publishes '+' and '~' in asset names as '.' and '-'
-    (release.yml, "Collect the release files")."""
+    (release.yml, "Collect the release files"). The texts name Sternik AD and Sternik Watchdog; the file names keep
+    their identifier form (ADR-0011)."""
     openwec = openwec_version().replace("+", ".")
     watchdog_note = "zmiany opisuje rozdział niżej" if watchdog_changed else "bez zmian w działaniu (pakiet zbudowany ponownie)"
     openwec_note = "" if openwec_changed else " – bez zmian"
     return "\n".join([
         "| Plik | Co to jest |",
         "|---|---|",
-        f"| `AdMng-{version}-win-x64.zip` | AD Manager – `AdMng.exe` (wersja samodzielna: bez instalacji, .NET i RSAT) "
+        f"| `AdMng-{version}-win-x64.zip` | Sternik AD – `AdMng.exe` (wersja samodzielna: bez instalacji, .NET i RSAT) "
         "z bibliotekami natywnymi oraz `LICENSE` i `NOTICE`; rozpakuj całe archiwum do jednego folderu |",
-        f"| `admng-watchdog_{version}-1_amd64.deb` | usługa AdMng Watchdog – {watchdog_note} |",
+        f"| `admng-watchdog_{version}-1_amd64.deb` | usługa Sternik Watchdog – {watchdog_note} |",
         f"| `admng-openwec_{openwec}-1-deb13_amd64.deb` | odbiornik zdarzeń OpenWEC dla Debiana 13{openwec_note} |",
         f"| `admng-openwec_{openwec}-1-deb12_amd64.deb` | to samo dla Debiana 12 |",
         f"| `admng-openwec-{openwec}-source.tar.xz` | kod źródłowy OpenWEC (GPL-3.0) i nasz przepis budowania pakietu |",
@@ -118,7 +122,7 @@ def render(draft: str, version: str, previous: str, marker: str | None, openwec_
     if found:
         raise SystemExit(f"{DRAFT} is not ready to be released:\n  " + "\n  ".join(dict.fromkeys(found)))
     text = DRAFT_HEADER.sub("", draft, count=1).lstrip("\n")
-    watchdog = next((body for _, heading, body in sections(text) if heading.startswith("AdMng Watchdog")), "")
+    watchdog = next((body for _, heading, body in sections(text) if heading.startswith(WATCHDOG_SECTION)), "")
     watchdog_changed = not without_comments(watchdog).startswith(WATCHDOG_UNCHANGED)
     text = text.replace("{{DOWNLOADS}}", downloads(version, watchdog_changed, openwec_changed))
     text = text.replace("{{VERSION}}", version).replace("{{PREVIOUS}}", previous)
@@ -141,7 +145,7 @@ def state() -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Release notes draft of AD Manager.")
+    parser = argparse.ArgumentParser(description="Release notes draft of Sternik AD.")
     commands = parser.add_subparsers(dest="command", required=True)
     render_command = commands.add_parser("render")
     render_command.add_argument("--version", required=True)
