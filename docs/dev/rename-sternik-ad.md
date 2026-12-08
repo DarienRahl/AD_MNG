@@ -1085,6 +1085,37 @@ mechanical is safe), reviewed diff. `PlatformServices.cs:84` also gets the real 
 `AD_MNG`). The five test methods of 1.8 are renamed (`Texts_NameTheProduct`, `TheLimits_EqualTheDesktops`, …). Not
 swept: the SQL comments of the migrations (RN-D17). The guard drops the comment entries. *Check:* build at 0 warnings
 (XML docs), all tests unchanged in number and result.
+*As built:* the sweep took the 188 places of the last section of `tools/docs/old-names.allow` (RN-U10's generated
+per-comment entries) in 130 files – 93 in `src` (C# comments and XML docs, three XAML comments, the comments of five
+csproj files and `PowerShellEngineConsumer.props`), 30 in `tests` (one csproj), the labels and comments of
+`Directory.Packages.props` and the comments of six lab scripts: "AD Manager" and `AD_MNG` as the program → "Sternik AD",
+"AdMng Watchdog" → "Sternik Watchdog", with the article ("an AD Manager window" → "a Sternik AD window",
+"an AdMng Watchdog" → "a Sternik Watchdog"), the example sender of `SmtpSettings.cs` and
+`UserMessageRequestValidator.cs` → "Sternik Watchdog <watchdog@contoso.com>", and `PlatformServices.cs:84` the real
+folder `%APPDATA%\AdMng`. The three wrapped names (`Transport.cs:20`, `SqliteOutboxStore.cs:10`,
+`UserMessageInlineImageMimeTests.cs:16`) are rewrapped so that the new name stands on one line, and the eight comment
+lines that grew past 120 columns are rewrapped. Of the five test methods of 1.8, `Texts_NameTheProductAsAdManager` had
+already gone with RN-U2 (`ProductNameTests`); the other four are `TheLimits_EqualTheDesktops`,
+`AMessageRenderedLikeTheDesktopDoes_IsAccepted_AndDelivered`,
+`AMessageWithoutImages_AsAnOlderDesktopSendsIt_IsSent_WithWhatU1cRefusesRemoved` and
+`TheServicesBody_IsTheBodyOfTheDesktopsDirectSmtp`. Where the note was silent or out of date: the comments of the
+Watchdog event details (view and view model) name the button by its text since RN-D14, "show object", instead of "open
+in AD_MNG"; the comments of the Watchdog tab's glyph and view say "the Watchdog tab" (its name, RN-D1), and the two
+fake-directory doc comments "Watchdog additions" / "Watchdog emulation", which keep their wrapping; the composer's
+comment quotes today's Polish text "przez usługę Sternik Watchdog"; the private `ldap.conf` that `keytab-lab.sh` writes
+for the lab says "Sternik Watchdog lab" (a lab file – the packaged conffile keeps its comment, RN-D12); the comment of
+`AdMng.Watchdog.Service.csproj` keeps the Windows service name `AdMngWatchdog` of the 0.2.0 code (an identifier). The
+guard is tightened: the 188 entries are deleted (276 → 89 entries), the allow file's header says that comments, XML docs
+and test names are checked like any other text, and – where the note was silent, because G1's pattern cannot see a
+CamelCase test name – the check also reports `AdManager` inside an identifier; test-first, the tree without the 188
+entries and with the new form failed with 192 problems (the 188 comments and the four test names), and the check's own
+two lines with the form have a guard entry. Not swept, with their entries: the doc comments that state what an
+installation configured before 0.18.0 keeps, the SQL comments of the migrations, the Windows 0.2.0 leftovers and the
+guards. Proof: the check finds 1375 old names before this paragraph, all allowed by the 89 entries; G1 432 matches in 99
+files – 81 of them the allow file's own lines, the other 351 in 98 files (the 539 of RN-U10 round 2 without the 188) all
+allow-file matches; G9 prints nothing; G10 "conffiles unchanged"; the build has 0 warnings and every test project on
+Linux counts the same tests with the same results before and after (`AdMng.App.UiTests`, which only lost an old name in
+a comment, runs on the Windows CI).
 
 **Owner actions outside the code** (any time after RN-U6, before the first signed release):
 
