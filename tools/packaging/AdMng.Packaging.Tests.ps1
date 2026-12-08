@@ -296,6 +296,15 @@ $stream.Flush()
     Expect 'build-msix.ps1 reads every makepri call with -ToolEncoding (makepri writes UTF-16)' `
         (-not $parseErrors -and $makepriCalls.Count -gt 0 -and -not $unread) `
         "$($makepriCalls.Count) makepri calls, without -ToolEncoding: $(($unread | ForEach-Object { "line $($_.Extent.StartLineNumber)" }) -join ', ')"
+    # Both scripts need PowerShell 7 (Invoke-Tool uses ProcessStartInfo.ArgumentList, which .NET Framework lacks): the
+    # Windows PowerShell 5.1 that Windows ships must refuse them at once, not at the first makepri call (section 9 step 5).
+    foreach ($name in 'build-msix.ps1', 'test-msix-install.ps1') {
+        $tokens = $parseErrors = $null
+        $requirements = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name), [ref]$tokens, [ref]$parseErrors).ScriptRequirements
+        Expect "$name requires PowerShell 7.2 or later (#Requires -Version)" `
+            (-not $parseErrors -and $requirements -and $requirements.RequiredPSVersion -ge [version]'7.2') `
+            "$(if ($requirements) { $requirements.RequiredPSVersion } else { 'no #Requires' })"
+    }
     Set-Content -LiteralPath $child -Value "[Console]::Out.WriteLine('waiting'); Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
     Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
     $toolClock.Restart()
