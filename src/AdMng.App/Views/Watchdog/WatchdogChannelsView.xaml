@@ -1,6 +1,7 @@
 <!--
-  The "Channels and SMTP" sub-tab (WatchdogChannelsViewModel): the e-mail server (SMTP) with a test e-mail, the recipient
-  groups and the Teams / webhook channels with their test sends, plus the save bar. Secrets are write-only fields.
+  The "Channels and SMTP" sub-tab (WatchdogChannelsViewModel): the name in notifications (instance name and subject prefix,
+  docs/dev/rename-sternik-ad.md RN-U5), the e-mail server (SMTP) with a test e-mail, the recipient groups and the Teams /
+  webhook channels with their test sends, plus the save bar. Secrets are write-only fields.
 -->
 <UserControl x:Class="AdMng.App.Views.Watchdog.WatchdogChannelsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -35,8 +36,53 @@
           <ColumnDefinition Width="*" MinWidth="360" />
         </Grid.ColumnDefinitions>
 
-        <!-- Left: e-mail -->
+        <!-- Left: the name in notifications and e-mail -->
         <StackPanel>
+          <!-- The name in notifications: what every channel names the installation by, and the start of every e-mail subject -->
+          <Border x:Name="NotificationNamesCard"
+                  DataContext="{Binding NotificationNames, Mode=OneWay}"
+                  Style="{StaticResource Wd.Card}"
+                  Visibility="{Binding Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}, FallbackValue=Collapsed}">
+            <StackPanel IsEnabled="{Binding CanEdit, Mode=OneWay}">
+              <TextBlock Style="{StaticResource Wd.CardTitle}" Text="{l:Tr Watchdog.Ui.NotificationNamesTitle}" />
+              <TextBlock Style="{StaticResource Wd.Hint}" Text="{l:Tr Watchdog.Ui.NotificationNamesHint}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" MinWidth="170" />
+                  <ColumnDefinition Width="*" MinWidth="250" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource Wd.FormLabel}" Text="{l:Tr Watchdog.Ui.InstanceName}" />
+                <StackPanel Grid.Column="1">
+                  <TextBox x:Name="InstanceNameBox"
+                           Margin="0,8,0,0"
+                           AutomationProperties.Name="{l:Tr Watchdog.Ui.InstanceName}"
+                           Text="{Binding InstanceName, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock x:Name="InstanceNameError"
+                             Style="{StaticResource Wd.FieldError}"
+                             Text="{Binding InstanceNameError, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock Grid.Row="1"
+                           Style="{StaticResource Wd.FormLabel}"
+                           Text="{l:Tr Watchdog.Ui.SubjectPrefix}" />
+                <StackPanel Grid.Row="1" Grid.Column="1">
+                  <TextBox x:Name="SubjectPrefixBox"
+                           Margin="0,8,0,0"
+                           AutomationProperties.HelpText="{l:Tr Watchdog.Ui.SubjectPrefixHint}"
+                           AutomationProperties.Name="{l:Tr Watchdog.Ui.SubjectPrefix}"
+                           Text="{Binding SubjectPrefix, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Style="{StaticResource Wd.FieldError}" Text="{Binding SubjectPrefixError, Mode=OneWay}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Margin="0,6,0,0"
+                         Style="{StaticResource Wd.Hint}"
+                         Text="{l:Tr Watchdog.Ui.SubjectPrefixHint}" />
+            </StackPanel>
+          </Border>
+
           <!-- SMTP -->
           <Border x:Name="SmtpCard"
                   DataContext="{Binding Smtp, Mode=OneWay}"

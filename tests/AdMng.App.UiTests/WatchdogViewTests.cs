@@ -19,6 +19,7 @@ using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Watchdog;
 using AdMng.Watchdog.Client;
+using AdMng.Watchdog.Contracts.Api;
 using AdMng.Watchdog.Contracts.Configuration;
 using AdMng.Watchdog.Contracts.Events;
 using AdMng.Watchdog.Testing.Client;
@@ -263,6 +264,56 @@ public sealed class WatchdogViewTests
         context.AssertHealthy();
     });
 
+    /// <summary>
+    /// docs/dev/rename-sternik-ad.md, RN-U5: the instance name and the subject prefix are edited at the top of "Kanały i SMTP",
+    /// above the e-mail server, on the card "Nazwa w powiadomieniach" with its two hints (where the name shows; mail rules
+    /// may match the prefix, test messages use the saved values). The sample was saved before 0.18.0 and shows "AD Watchdog"
+    /// (RN-D10); typing makes the configuration unsaved, and the service's "required" for an empty instance name is shown
+    /// under its field.
+    /// </summary>
+    [Fact]
+    public Task Admin_NotificationNames_AreEditedAboveTheEmailServer() => WpfTestHost.RunAsync(async () =>
+    {
+        var client = WatchdogUiSupport.CreateClient();
+        client.Validator = c => string.IsNullOrWhiteSpace(c.General.InstanceName)
+            ? [new ConfigIssue { Path = "general.instanceName", Code = "required", Severity = IssueSeverity.Error, Message = "x" }]
+            : [];
+        await using var context = await UiTestContext.CreateAsync("pl", WatchdogUiSupport.Use(client));
+        await WatchdogUiSupport.ConfigureAddressAsync(context);
+        var window = await ShowMainWindowAsync(context, connect: true);
+        var (tab, view) = await WatchdogUiSupport.OpenConnectedAsync(window);
+        await WatchdogUiSupport.SelectAsync(tab, WatchdogSubTab.Channels);
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+
+        var channels = view.ChannelsView;
+        var card = channels.NotificationNamesCard;
+        Assert.True(card.IsVisible);
+        Assert.True(card.TranslatePoint(default, channels.SmtpCard).Y < 0, "The card is above the e-mail server.");
+        var texts = UiWait.Descendants<TextBlock>(card).Where(t => t.IsVisible).Select(t => t.Text).ToList();
+        Assert.Contains("Nazwa w powiadomieniach", texts);
+        Assert.Contains(texts, t => t.StartsWith("Reguły poczty i monitoring mogą rozpoznawać powiadomienia po przedrostku", StringComparison.Ordinal));
+        Assert.Equal("AD Watchdog – Contoso", channels.InstanceNameBox.Text);
+        Assert.Equal("[AD Watchdog]", channels.SubjectPrefixBox.Text);
+        Assert.True(channels.InstanceNameBox.IsEnabled);
+        Assert.Equal("Nazwa instancji", AutomationProperties.GetName(channels.InstanceNameBox));
+        Assert.Equal("Przedrostek tematu", AutomationProperties.GetName(channels.SubjectPrefixBox));
+        Assert.StartsWith("Reguły poczty", AutomationProperties.GetHelpText(channels.SubjectPrefixBox), StringComparison.Ordinal);
+        Assert.False(channels.InstanceNameError.IsVisible);
+
+        channels.SubjectPrefixBox.Text = "[Sternik Watchdog]";
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Equal("[Sternik Watchdog]", tab.Config.Working!.Notifications.SubjectPrefix);
+        Assert.True(tab.Config.IsDirty);
+        Assert.True(channels.ConfigBar.SaveButton.IsEnabled);
+
+        channels.InstanceNameBox.Text = string.Empty;
+        await tab.Config.ValidateAsync();
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.True(channels.InstanceNameError.IsVisible);
+        Assert.Equal("To pole jest wymagane.", channels.InstanceNameError.Text);
+        context.AssertHealthy();
+    });
+
     [Fact]
     public Task Viewer_GetsAReadOnlyTab() => WpfTestHost.RunAsync(async () =>
     {
@@ -280,6 +331,8 @@ public sealed class WatchdogViewTests
 
         await WatchdogUiSupport.SelectAsync(tab, WatchdogSubTab.Channels);
         Assert.False(view.ChannelsView.SmtpHostBox.IsEnabled);
+        Assert.False(view.ChannelsView.InstanceNameBox.IsEnabled);
+        Assert.False(view.ChannelsView.SubjectPrefixBox.IsEnabled);
         Assert.False(view.ChannelsView.SendTestEmailButton.IsEnabled);
 
         await WatchdogUiSupport.SelectAsync(tab, WatchdogSubTab.Status);

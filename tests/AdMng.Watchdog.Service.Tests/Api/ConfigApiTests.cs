@@ -5,6 +5,7 @@ using AdMng.Watchdog.Contracts.Configuration;
 using AdMng.Watchdog.Contracts.Events;
 using AdMng.Watchdog.Core.Abstractions;
 using AdMng.Watchdog.Core.Configuration;
+using AdMng.Watchdog.Core.Rules;
 using AdMng.Watchdog.Service.Api;
 using AdMng.Watchdog.Service.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -263,6 +264,50 @@ public sealed class ConfigApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(ApiProblem.Validation, (await ApiJson.ProblemAsync(response)).GetProperty("type").GetString());
         Assert.NotEmpty(await ApiJson.IssueCodesAsync(response));
+    }
+
+    /// <summary>
+    /// docs/dev/rename-sternik-ad.md, RN-D10 and RN-U5: the instance name and the subject prefix that the Watchdog tab of
+    /// Sternik AD edits make the round trip through the API. A configuration saved before 0.18.0 keeps "AD Watchdog" and
+    /// "[AD Watchdog]" (nothing migrates them), a new pair is saved, read back and named by the status, and an empty instance
+    /// name is refused by the existing GeneralValidator with the path the tab shows under its field.
+    /// </summary>
+    [Fact]
+    public async Task InstanceNameAndSubjectPrefix_MakeTheRoundTrip_AndAnEmptyInstanceNameIsRefused()
+    {
+        using var admin = _factory.Admin();
+        var defaults = TestData.Configuration();
+        Assert.Equal(("Sternik Watchdog", "[Sternik Watchdog]"), (defaults.General.InstanceName, defaults.Notifications.SubjectPrefix));
+        await PutAsync(admin, defaults with
+        {
+            General = defaults.General with { InstanceName = "AD Watchdog" },
+            Notifications = defaults.Notifications with { SubjectPrefix = "[AD Watchdog]" },
+        }, version: 0);
+
+        var stored = await ApiJson.ReadAsync<ConfigEnvelope>(await admin.GetAsync(WatchdogRoutes.Config, Ct));
+        Assert.Equal(("AD Watchdog", "[AD Watchdog]"), (stored.Configuration.General.InstanceName, stored.Configuration.Notifications.SubjectPrefix));
+
+        var renamed = stored.Configuration with
+        {
+            General = stored.Configuration.General with { InstanceName = "Sternik Watchdog – Zakład Główny" },
+            Notifications = stored.Configuration.Notifications with { SubjectPrefix = "[Sternik Watchdog]" },
+        };
+        var saved = await PutAsync(admin, renamed, stored.Version);
+
+        var read = await ApiJson.ReadAsync<ConfigEnvelope>(await admin.GetAsync(WatchdogRoutes.Config, Ct));
+        Assert.Equal(saved.Version, read.Version);
+        Assert.Equal(("Sternik Watchdog – Zakład Główny", "[Sternik Watchdog]"), (read.Configuration.General.InstanceName, read.Configuration.Notifications.SubjectPrefix));
+        Assert.Equal("Sternik Watchdog – Zakład Główny", (await ApiJson.ReadAsync<StatusDto>(await admin.GetAsync(WatchdogRoutes.Status, Ct))).InstanceName);
+
+        var empty = read.Configuration with { General = read.Configuration.General with { InstanceName = "  " } };
+        using var refused = await admin.PutAsync(WatchdogRoutes.Config, ApiJson.Content(new ConfigEnvelope { Version = read.Version, Configuration = empty }), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var issues = (await ApiJson.ProblemAsync(refused)).GetProperty("issues").EnumerateArray()
+            .Select(i => (Path: i.GetProperty("path").GetString(), Code: i.GetProperty("code").GetString()))
+            .ToList();
+        Assert.Contains(("general.instanceName", ConfigValidationCodes.Required), issues);
+        Assert.Equal(saved.Version, (await ApiJson.ReadAsync<ConfigEnvelope>(await admin.GetAsync(WatchdogRoutes.Config, Ct))).Version);
     }
 
     [Fact]

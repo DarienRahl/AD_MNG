@@ -9707,6 +9707,21 @@ Anyone who can read the file can see these values - store it securely and delete
   <data name="Watchdog.Ui.UserMessagingSendersHint" xml:space="preserve">
     <value>One address or @domain per line; the sender and reply-to of the e-mail channel are always allowed.</value>
   </data>
+  <data name="Watchdog.Ui.NotificationNamesTitle" xml:space="preserve">
+    <value>Name in notifications</value>
+  </data>
+  <data name="Watchdog.Ui.NotificationNamesHint" xml:space="preserve">
+    <value>The instance name names this installation on the Status sub-tab, in Teams previews and cards, in test messages and in the "instance" field of webhooks; every e-mail subject starts with the prefix. A new installation uses Sternik Watchdog and [Sternik Watchdog]; a configuration saved earlier keeps its values until you change them here.</value>
+  </data>
+  <data name="Watchdog.Ui.InstanceName" xml:space="preserve">
+    <value>Instance name</value>
+  </data>
+  <data name="Watchdog.Ui.SubjectPrefix" xml:space="preserve">
+    <value>Subject prefix</value>
+  </data>
+  <data name="Watchdog.Ui.SubjectPrefixHint" xml:space="preserve">
+    <value>Mail rules and monitoring may recognize notifications by the prefix – change it once they recognize the new one too. Test messages use the saved values.</value>
+  </data>
   <data name="Commands.SavedFilters" xml:space="preserve">
     <value>Saved filters...</value>
   </data>

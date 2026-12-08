@@ -11,7 +11,10 @@ using AdMng.Watchdog.Testing.Client;
 
 namespace AdMng.Presentation.Tests.Watchdog;
 
-/// <summary>"Kanały i SMTP": SMTP, write-only secrets, recipient groups, Teams / webhook channels and their test sends.</summary>
+/// <summary>
+/// "Kanały i SMTP": the name in notifications (instance name and subject prefix), SMTP, write-only secrets, recipient
+/// groups, Teams / webhook channels and their test sends.
+/// </summary>
 public sealed class WatchdogChannelsTests
 {
     private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl-PL");
@@ -28,8 +31,110 @@ public sealed class WatchdogChannelsTests
             Assert.Equal(["teams-it", "siem"], channels.Channels.Select(c => c.Id));
             Assert.All(channels.Channels, c => Assert.Equal(Json(session.Envelope.Configuration.Channels[c.Index]), Json(c.Build())));
             Assert.Equal(["Administratorzy IT (2)", "Helpdesk (1)"], channels.RecipientGroups!.Groups.Select(g => g.DisplayText));
+            Assert.Equal(("AD Watchdog – Contoso", "[AD Watchdog]"), (channels.NotificationNames!.InstanceName, channels.NotificationNames.SubjectPrefix));
             Assert.False(session.IsDirty);
             Assert.Same(channels.Channels[0], channels.SelectedChannel);
+        });
+    }
+
+    /// <summary>
+    /// docs/dev/rename-sternik-ad.md, RN-U5: the instance name and the subject prefix are edited on this sub-tab. A configuration
+    /// saved before 0.18.0 shows its stored "AD Watchdog" values (RN-D10: nothing migrates them); an edit reaches the working
+    /// copy without its surrounding spaces and changes nothing else of its section, the save sends it, and the card shows the
+    /// saved values afterwards.
+    /// </summary>
+    [Fact]
+    public async Task NotificationNames_AnEditReachesTheWorkingConfiguration_AndTheSave()
+    {
+        using var h = await WatchdogHarness.CreateAsync();
+        await h.Ui.RunAsync(async () =>
+        {
+            var (session, channels) = await OpenAsync(h);
+            var names = channels.NotificationNames!;
+            Assert.True(names.CanEdit);
+
+            names.InstanceName = "  Sternik Watchdog – Contoso ";
+            Assert.True(session.IsDirty);
+            names.SubjectPrefix = " [Sternik Watchdog] ";
+
+            var stored = session.Envelope!.Configuration;
+            var working = session.Working!;
+            Assert.Equal(Json(stored.General with { InstanceName = "Sternik Watchdog – Contoso" }), Json(working.General));
+            Assert.Equal(Json(stored.Notifications with { SubjectPrefix = "[Sternik Watchdog]" }), Json(working.Notifications));
+            Assert.Equal(Json(stored with { General = working.General, Notifications = working.Notifications }), Json(working));
+
+            Assert.True(await session.SaveAsync());
+
+            var sent = h.Client.SavedEnvelopes[^1].Configuration;
+            Assert.Equal(("Sternik Watchdog – Contoso", "[Sternik Watchdog]"), (sent.General.InstanceName, sent.Notifications.SubjectPrefix));
+            Assert.False(session.IsDirty);
+            Assert.Equal(("Sternik Watchdog – Contoso", "[Sternik Watchdog]"), (channels.NotificationNames!.InstanceName, channels.NotificationNames.SubjectPrefix));
+        });
+    }
+
+    /// <summary>RN-U5: an edit of one field leaves the other as stored, and Revert shows the stored values again.</summary>
+    [Fact]
+    public async Task NotificationNames_OneFieldAlone_AndRevert()
+    {
+        using var h = await WatchdogHarness.CreateAsync();
+        await h.Ui.RunAsync(async () =>
+        {
+            var (session, channels) = await OpenAsync(h);
+
+            channels.NotificationNames!.SubjectPrefix = "[Sternik Watchdog]";
+
+            Assert.Equal("AD Watchdog – Contoso", session.Working!.General.InstanceName);
+            Assert.Equal("[Sternik Watchdog]", session.Working.Notifications.SubjectPrefix);
+
+            channels.NotificationNames.SubjectPrefix = "[AD Watchdog]";
+            Assert.False(session.IsDirty);
+
+            channels.NotificationNames.InstanceName = "Sternik Watchdog";
+            Assert.True(session.IsDirty);
+            session.Revert();
+
+            Assert.False(session.IsDirty);
+            Assert.Equal(("AD Watchdog – Contoso", "[AD Watchdog]"), (channels.NotificationNames!.InstanceName, channels.NotificationNames.SubjectPrefix));
+        });
+    }
+
+    /// <summary>
+    /// RN-U5: the service's own check (an empty instance name is <c>general.instanceName</c> <c>required</c>, the existing
+    /// GeneralValidator) is shown next to the field, an issue of <c>notifications.subjectPrefix</c> next to the prefix, and
+    /// both go away once the values pass.
+    /// </summary>
+    [Fact]
+    public async Task NotificationNames_ShowTheServicesIssues_NextToTheirFields()
+    {
+        using var h = await WatchdogHarness.CreateAsync();
+        h.Client.Validator = c =>
+        [
+            .. string.IsNullOrWhiteSpace(c.General.InstanceName)
+                ? [new ConfigIssue { Path = "general.instanceName", Code = "required", Severity = IssueSeverity.Error, Message = "x" }]
+                : Array.Empty<ConfigIssue>(),
+            .. c.Notifications.SubjectPrefix.Length > 40
+                ? [new ConfigIssue { Path = "notifications.subjectPrefix", Code = "range", Severity = IssueSeverity.Error, Message = "x" }]
+                : Array.Empty<ConfigIssue>(),
+        ];
+        await h.Ui.RunAsync(async () =>
+        {
+            var (session, channels) = await OpenAsync(h);
+            var names = channels.NotificationNames!;
+            var localizer = h.Ad.Localizer;
+
+            names.InstanceName = "   ";
+            names.SubjectPrefix = new string('[', 41);
+            Assert.Equal(string.Empty, session.Working!.General.InstanceName);
+
+            Assert.False(await session.ValidateAsync());
+            Assert.Equal(localizer[WatchdogDisplay.ValidationKey("required")], names.InstanceNameError);
+            Assert.Equal(localizer[WatchdogDisplay.ValidationKey("range")], names.SubjectPrefixError);
+
+            names.InstanceName = "Sternik Watchdog";
+            names.SubjectPrefix = "[Sternik Watchdog]";
+            Assert.True(await session.ValidateAsync());
+            Assert.Null(names.InstanceNameError);
+            Assert.Null(names.SubjectPrefixError);
         });
     }
 
@@ -586,6 +691,7 @@ public sealed class WatchdogChannelsTests
             using var channels = new WatchdogChannelsViewModel(h.Services, session);
 
             Assert.False(channels.Smtp!.CanEdit);
+            Assert.False(channels.NotificationNames!.CanEdit);
             Assert.False(channels.SendTestEmailCommand.CanExecute(null));
             Assert.False(channels.AddTeamsChannelCommand.CanExecute(null));
             Assert.False(channels.RemoveChannelCommand.CanExecute(null));
@@ -595,6 +701,8 @@ public sealed class WatchdogChannelsTests
             Assert.All(channels.RecipientGroups.Groups, g => Assert.Equal(string.Empty, g.Addresses));
 
             channels.Smtp.Host = "smtp.innafirma.pl";
+            channels.NotificationNames.InstanceName = "Zmieniona nazwa instancji";
+            channels.NotificationNames.SubjectPrefix = "[Zmieniony]";
             channels.Channels[1].Name = "Zmieniona nazwa";
             Assert.Same(session.Envelope!.Configuration, session.Working);
             Assert.False(session.IsDirty);

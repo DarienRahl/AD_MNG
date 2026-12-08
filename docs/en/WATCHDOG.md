@@ -588,6 +588,22 @@ the SHA-256 hash of the sorted addresses (it allows checking "did this address r
 and the content hash (idempotency check) – for `retention.userMessageAuditDays`. The diagnostic log contains one line per
 message (identifier, operator account, number of recipients) – without addresses, hashes and content.
 
+### 5.9 Name in notifications
+
+At the top of the *Channels and SMTP* sub-tab, the card **Name in notifications** has two fields (Admin role):
+
+- **Instance name** (`general.instanceName`) – the name of this installation on the *Status* sub-tab, in the phone
+  preview of Teams notifications and on Teams cards, in test messages and in the `instance` field of webhooks. An empty
+  name does not pass the service's check ("This field is required.").
+- **Subject prefix** (`notifications.subjectPrefix`) – the start of every e-mail subject (e.g.
+  `[Sternik Watchdog][HIGH] …`) and of the title of the event page.
+
+A new installation uses the name `Sternik Watchdog` and the prefix `[Sternik Watchdog]`. An installation configured
+before version 0.18.0 keeps its saved values – usually `AD Watchdog` and `[AD Watchdog]` – because mail rules (Outlook,
+Exchange) and monitoring may recognize notifications by the prefix; the service never changes them by itself. Change
+the prefix only once the rules recognize the new one too, and save the configuration. Test messages (e-mail, Teams,
+webhook) use the saved values – save the change before a test.
+
 ---
 
 ## 6. The Watchdog tab in AD Manager
@@ -661,7 +677,7 @@ layout and the named filters.
 |---|---|
 | Events | a live list (new events appear on their own), filters (priority, category, kind, object, OU, tags – e.g. "privileged", attribution status – e.g. "show undetermined", actor, text also by workstation/IP, dates, unacknowledged) with saved sets, acknowledging many events at once; details: changes old → new, the actor and source with the confidence level and evidence (DC, event number), for lockouts the source of bad passwords, related events, notifications sent; "Acknowledge", "Show in AD Manager" (the current location of the object by GUID; a deleted object – the AD Recycle Bin window), "Unlock account" (through a change plan with preview), "Copy", CSV export (only on the operator's command) |
 | Rules | the rule list, the editor, exclusions and proposed exclusions, preview of the effects, the note about rollout mode with its "End rollout mode" button |
-| Channels and SMTP | SMTP, recipient groups, Teams and webhook channels, test sends with diagnostics |
+| Channels and SMTP | the name in notifications (instance name, subject prefix – 5.9), SMTP, recipient groups, Teams and webhook channels, test sends with diagnostics |
 | Daily digest | the schedule, recipients, a preview of the content, "Send now" |
 | Status | the connection to the DC, the USN marker, the baseline snapshot, the permissions check, the logs of each DC (attribution coverage, the number and time of source queries), channels, the database and backups, the delivery log (retries), the configuration change history; from 0.3.0 also the sections **Service account** (kvno, last and next password change, encryption types, keytab consistency with AD, membership in privileged groups), **WEF collector** (for each DC: the last record, delay, backlog, records stored and rejected), **GPO content** (read progress, errors, SYSVOL delay) and **Host** (system, .NET environment, secrets key variant, free space, clock difference, LDAP encryption); every reported status code has a description and a recommendation – among others an expiring TLS certificate and its private key, database size and maintenance, notification scheduling, "Configured DNs that no longer exist", domain controller discovery, the attribution source, denied search for changes in the directory (`permission.search`) |
 | Sources and retention (from 0.3.0) | attribution (enabled, the "OpenWEC (WEF)" source, dropping computer account and anonymous logons, collector silence thresholds), GPO content (enabled, SYSVOL delay tolerance, file limits) and the retention time of logon records |

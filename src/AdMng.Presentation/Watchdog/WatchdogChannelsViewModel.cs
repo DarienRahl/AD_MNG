@@ -10,7 +10,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace AdMng.Presentation.Watchdog;
 
 /// <summary>
-/// The "Kanały i SMTP" sub-tab: SMTP (<see cref="SmtpSettingsViewModel"/>) with a test e-mail, recipient groups
+/// The "Kanały i SMTP" sub-tab: the name in notifications (<see cref="WatchdogNotificationNamesViewModel"/> – the instance
+/// name and the subject prefix), SMTP (<see cref="SmtpSettingsViewModel"/>) with a test e-mail, recipient groups
 /// (<see cref="RecipientGroupsViewModel"/>) and the Teams / webhook channels (<see cref="ChannelEditorViewModel"/>), each
 /// with a test send. Editors are rebuilt whenever the configuration is loaded, saved or reverted (typed secrets are gone).
 /// The tests are operations of the tab: they say their status in <see cref="Status"/> (in front of the configuration's own
@@ -38,6 +39,10 @@ public sealed partial class WatchdogChannelsViewModel : ObservableObject, IDispo
 
     /// <summary>What the tab says in the status line: its delivery tests; in front of the configuration's status.</summary>
     public PageStatusHolder Status { get; }
+
+    /// <summary>The instance name and the subject prefix (docs/dev/rename-sternik-ad.md, RN-U5).</summary>
+    [ObservableProperty]
+    public partial WatchdogNotificationNamesViewModel? NotificationNames { get; private set; }
 
     [ObservableProperty]
     public partial SmtpSettingsViewModel? Smtp { get; private set; }
@@ -148,6 +153,7 @@ public sealed partial class WatchdogChannelsViewModel : ObservableObject, IDispo
         Channels.Clear();
         if (Session.Working is not { } working)
         {
+            NotificationNames = null;
             Smtp = null;
             RecipientGroups = null;
             UserMessaging = null;
@@ -155,6 +161,7 @@ public sealed partial class WatchdogChannelsViewModel : ObservableObject, IDispo
             return;
         }
 
+        NotificationNames = new WatchdogNotificationNamesViewModel(Session);
         Smtp = new SmtpSettingsViewModel(_services, Session);
         RecipientGroups = new RecipientGroupsViewModel(_services, Session);
         UserMessaging = new WatchdogUserMessagingViewModel(_services, Session);
@@ -175,6 +182,7 @@ public sealed partial class WatchdogChannelsViewModel : ObservableObject, IDispo
 
     private void OnIssuesChanged(object? sender, EventArgs e)
     {
+        NotificationNames?.RefreshErrors();
         Smtp?.RefreshErrors();
         RecipientGroups?.RefreshErrors();
         UserMessaging?.RefreshErrors();

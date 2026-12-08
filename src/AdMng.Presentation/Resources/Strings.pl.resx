@@ -9707,6 +9707,21 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
   <data name="Watchdog.Ui.UserMessagingSendersHint" xml:space="preserve">
     <value>Jeden adres lub @domena w wierszu; nadawca i adres odpowiedzi kanału e-mail są zawsze dozwolone.</value>
   </data>
+  <data name="Watchdog.Ui.NotificationNamesTitle" xml:space="preserve">
+    <value>Nazwa w powiadomieniach</value>
+  </data>
+  <data name="Watchdog.Ui.NotificationNamesHint" xml:space="preserve">
+    <value>Nazwa instancji oznacza tę instalację na podzakładce Stan, w podglądach i kartach Teams, w wiadomościach testowych i w polu „instance” webhooków; każdy temat wiadomości e-mail zaczyna się od przedrostka. Nowa instalacja używa nazwy Sternik Watchdog i przedrostka [Sternik Watchdog]; konfiguracja zapisana wcześniej zachowuje swoje wartości, dopóki ich tu nie zmienisz.</value>
+  </data>
+  <data name="Watchdog.Ui.InstanceName" xml:space="preserve">
+    <value>Nazwa instancji</value>
+  </data>
+  <data name="Watchdog.Ui.SubjectPrefix" xml:space="preserve">
+    <value>Przedrostek tematu</value>
+  </data>
+  <data name="Watchdog.Ui.SubjectPrefixHint" xml:space="preserve">
+    <value>Reguły poczty i monitoring mogą rozpoznawać powiadomienia po przedrostku – zmień go, gdy będą rozpoznawać także nowy. Wiadomości testowe używają zapisanych wartości.</value>
+  </data>
   <data name="Commands.SavedFilters" xml:space="preserve">
     <value>Zapisane filtry...</value>
   </data>

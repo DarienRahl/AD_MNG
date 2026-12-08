@@ -177,6 +177,10 @@ on tu jest. -->
   „Sternik Watchdog”. Wiadomość i karta testowa (także pole `message` testowego webhooka) podają teraz nazwę instancji,
   podgląd powiadomienia Teams na telefonie zaczyna się od niej zamiast od „AD Watchdog”, przycisk kart Teams nazywa się
   *Otwórz w przeglądarce*, a e-maile wskazują zdarzenie słowami „W programie Sternik AD: Narzędzia → Watchdog → …”.
+- Nazwę instancji i przedrostek tematu zmienia się teraz w programie Sternik AD: zakładka Watchdog → *Kanały i SMTP* →
+  karta *Nazwa w powiadomieniach* na początku podzakładki (rola Admin; dotąd tylko przez API). Przedrostek zmień dopiero
+  wtedy, gdy reguły poczty i monitoring rozpoznają także nowy; wiadomości testowe używają zapisanych wartości.
+  Instrukcja: [WATCHDOG.md, rozdział 5.9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WATCHDOG.md#59-nazwa-w-powiadomieniach).
 - Nagłówek `User-Agent` wysyłek do Teams i webhooków zostaje `AdMng-Watchdog/<wersja>`, więc listy dozwolonych
   w proxy działają dalej.
 - Bez migracji bazy; w *Historii zmian konfiguracji* automatyczne zmiany konfiguracji są teraz zapisywane na konto

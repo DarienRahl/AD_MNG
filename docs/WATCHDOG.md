@@ -579,6 +579,22 @@ liczba odbiorców, skrót SHA-256 posortowanych adresów (pozwala sprawdzić „
 przechowując go) i skrót treści (kontrola idempotencji) – przez `retention.userMessageAuditDays`. Dziennik diagnostyczny
 zawiera jedną linię na wiadomość (identyfikator, konto operatora, liczba odbiorców) – bez adresów, skrótów i treści.
 
+### 5.9 Nazwa w powiadomieniach
+
+Na początku podzakładki *Kanały i SMTP* karta **Nazwa w powiadomieniach** ma dwa pola (rola Admin):
+
+- **Nazwa instancji** (`general.instanceName`) – nazwa tej instalacji na podzakładce *Stan*, w podglądzie powiadomień
+  Teams na telefonie i na kartach Teams, w wiadomościach testowych i w polu `instance` webhooków. Pusta nazwa nie
+  przechodzi sprawdzenia usługi („To pole jest wymagane.”).
+- **Przedrostek tematu** (`notifications.subjectPrefix`) – początek tematu każdej wiadomości e-mail (np.
+  `[Sternik Watchdog][WYSOKI] …`) i tytułu strony zdarzenia.
+
+Nowa instalacja używa nazwy `Sternik Watchdog` i przedrostka `[Sternik Watchdog]`. Instalacja skonfigurowana przed
+wersją 0.18.0 zachowuje zapisane wartości – zwykle `AD Watchdog` i `[AD Watchdog]` – bo reguły poczty (Outlook,
+Exchange) i monitoring mogą rozpoznawać powiadomienia po przedrostku; usługa nigdy nie zmienia ich sama. Zmień
+przedrostek dopiero wtedy, gdy reguły rozpoznają także nowy, i zapisz konfigurację. Wiadomości testowe (e-mail, Teams,
+webhook) używają zapisanych wartości – zapisz zmianę przed testem.
+
 ---
 
 ## 6. Zakładka Watchdog w AD Manager
@@ -650,7 +666,7 @@ filtry.
 |---|---|
 | Zdarzenia | lista na żywo (nowe zdarzenia pojawiają się same), filtry (priorytet, kategoria, rodzaj, obiekt, OU, tagi – np. „uprzywilejowane”, status atrybucji – np. „pokaż nieustalone”, wykonawca, tekst także po stacji/IP, daty, niepotwierdzone) z zapisywanymi zestawami, potwierdzanie wielu zdarzeń naraz; szczegóły: zmiany stara → nowa, wykonawca i źródło z poziomem pewności i dowodami (DC, numer zdarzenia), dla blokad źródła błędnych haseł, powiązane zdarzenia, wysłane powiadomienia; „Potwierdź”, „Pokaż w AD Manager” (bieżące położenie obiektu po GUID; obiekt usunięty – okno Kosza AD), „Odblokuj konto” (przez plan zmian z podglądem), „Kopiuj”, eksport CSV (tylko na polecenie operatora) |
 | Reguły | lista reguł, edytor, wyjątki i propozycje wyjątków, podgląd skutków, uwaga o trybie wdrożenia z przyciskiem „Zakończ tryb wdrożenia” |
-| Kanały i SMTP | SMTP, grupy odbiorców, kanały Teams i webhook, wysyłki testowe z diagnostyką |
+| Kanały i SMTP | nazwa w powiadomieniach (nazwa instancji, przedrostek tematu – 5.9), SMTP, grupy odbiorców, kanały Teams i webhook, wysyłki testowe z diagnostyką |
 | Raport dzienny | harmonogram, odbiorcy, podgląd treści, „Wyślij teraz” |
 | Stan | połączenie z DC, znacznik USN, zrzut bazowy, kontrola uprawnień, dzienniki każdego DC (pokrycie atrybucji, liczba i czas zapytań o źródło), kanały, baza danych i kopie, dziennik wysyłek (ponawianie), historia zmian konfiguracji; od 0.3.0 także sekcje **Konto usługi** (kvno, ostatnia i następna zmiana hasła, typy szyfrowania, zgodność keytabu z AD, członkostwo w grupach uprzywilejowanych), **Kolektor WEF** (dla każdego DC: ostatni rekord, opóźnienie, zaległości, rekordy zapisane i odrzucone), **Zawartość GPO** (postęp odczytu, błędy, opóźnienie SYSVOL) i **Host** (system, środowisko .NET, wariant klucza sekretów, wolne miejsce, różnica zegara, szyfrowanie LDAP); każdy zgłaszany kod stanu ma opis i zalecenie – m.in. wygasający certyfikat TLS i jego klucz prywatny, rozmiar i konserwacja bazy, planowanie powiadomień, „Nieistniejące DN w konfiguracji”, wykrywanie kontrolerów domeny, źródło atrybucji, odmowa wyszukiwania zmian w katalogu (`permission.search`) |
 | Źródła i retencja (od 0.3.0) | atrybucja (włączona, źródło „OpenWEC (WEF)”, odrzucanie logowań kont komputerów i anonimowych, progi ciszy kolektora), treść GPO (włączona, tolerancja opóźnienia SYSVOL, limity plików) i czas przechowywania rekordów logowań |
