@@ -61,7 +61,7 @@ public class MessageImageTests
         chunk.AddRange([(byte)(payload.Length >> 24), (byte)(payload.Length >> 16), (byte)(payload.Length >> 8), (byte)payload.Length]);
         var typed = "prVt"u8.ToArray().Concat(payload).ToArray();
         chunk.AddRange(typed);
-        var crc = ImageFormats.Crc32.Compute(typed);
+        var crc = Crc32.Compute(typed);
         chunk.AddRange([(byte)(crc >> 24), (byte)(crc >> 16), (byte)(crc >> 8), (byte)crc]);
         big.InsertRange(33, chunk);
         Assert.Equal(MessageImageError.TooLarge, Assert.Throws<MessageImageException>(() => MessageImage.Create(big.ToArray())).Error);

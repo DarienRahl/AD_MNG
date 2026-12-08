@@ -176,7 +176,7 @@ public class ImageFormatsTests
 
     private static void FixIhdrCrc(byte[] png)
     {
-        var crc = ImageFormats.Crc32.Compute(png.AsSpan(12, 17));
+        var crc = Crc32.Compute(png.AsSpan(12, 17));
         BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(29), crc);
     }
 }
