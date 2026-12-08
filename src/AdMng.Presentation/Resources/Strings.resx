@@ -2100,10 +2100,17 @@ Profile: {2}</value>
   </data>
   <data name="Ui.AboutText" xml:space="preserve">
     <value>{0} {1}
+{2}
 
 Modern management of Active Directory users, groups, computers and organizational units. All data is read live from the domain controller and never stored on this computer.
 
 Formerly AD Manager.</value>
+  </data>
+  <data name="Ui.EditionArchive" xml:space="preserve">
+    <value>Edition: zip archive</value>
+  </data>
+  <data name="Ui.EditionPackaged" xml:space="preserve">
+    <value>Edition: Microsoft Store (MSIX)</value>
   </data>
   <data name="Ui.Address" xml:space="preserve">
     <value>Address</value>
@@ -19883,6 +19890,15 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <data name="ProblemReport.Version" xml:space="preserve">
     <value>Sternik AD version: {0}</value>
+  </data>
+  <data name="ProblemReport.DistributionArchive" xml:space="preserve">
+    <value>Edition: zip archive (no package identity)</value>
+  </data>
+  <data name="ProblemReport.DistributionPackaged" xml:space="preserve">
+    <value>Edition: MSIX package, family {0}, origin {1}</value>
+  </data>
+  <data name="ProblemReport.DistributionUnknown" xml:space="preserve">
+    <value>Edition: not checked</value>
   </data>
   <data name="ProblemReport.OperatingSystem" xml:space="preserve">
     <value>Operating system: {0} ({1})</value>

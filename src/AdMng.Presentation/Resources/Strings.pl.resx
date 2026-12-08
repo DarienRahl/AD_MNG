@@ -2100,10 +2100,17 @@ Profil: {2}</value>
   </data>
   <data name="Ui.AboutText" xml:space="preserve">
     <value>{0} {1}
+{2}
 
 Nowoczesne zarządzanie użytkownikami, grupami, komputerami i jednostkami organizacyjnymi usługi Active Directory. Wszystkie dane są odczytywane na bieżąco z kontrolera domeny i nigdy nie są zapisywane na tym komputerze.
 
 Dawniej AD Manager.</value>
+  </data>
+  <data name="Ui.EditionArchive" xml:space="preserve">
+    <value>Edycja: archiwum zip</value>
+  </data>
+  <data name="Ui.EditionPackaged" xml:space="preserve">
+    <value>Edycja: Microsoft Store (MSIX)</value>
   </data>
   <data name="Ui.Address" xml:space="preserve">
     <value>Adres</value>
@@ -19883,6 +19890,15 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="ProblemReport.Version" xml:space="preserve">
     <value>Wersja Sternika AD: {0}</value>
+  </data>
+  <data name="ProblemReport.DistributionArchive" xml:space="preserve">
+    <value>Edycja: archiwum zip (bez tożsamości pakietu)</value>
+  </data>
+  <data name="ProblemReport.DistributionPackaged" xml:space="preserve">
+    <value>Edycja: pakiet MSIX, rodzina {0}, pochodzenie {1}</value>
+  </data>
+  <data name="ProblemReport.DistributionUnknown" xml:space="preserve">
+    <value>Edycja: nie sprawdzono</value>
   </data>
   <data name="ProblemReport.OperatingSystem" xml:space="preserve">
     <value>System operacyjny: {0} ({1})</value>

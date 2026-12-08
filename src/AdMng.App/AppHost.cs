@@ -141,6 +141,10 @@ public static class AppHost
         services.AddSingleton(uiDispatcher);
         services.AddSingleton<IUiDispatcher>(uiDispatcher);
         services.AddSingleton<IAppPaths>(new AppPaths(options.SettingsDirectory));
+
+        // The edition (docs/dev/microsoft-store.md D12): zip or the Microsoft Store package, read once; the About box and the
+        // problem report show it.
+        services.AddSingleton<IAppDistribution, AppDistribution>();
         services.AddSingleton<IFolderLauncher, FolderLauncher>();
         services.AddSingleton<IAppShutdown, ApplicationShutdown>();
         services.AddSingleton<ThemeService>();

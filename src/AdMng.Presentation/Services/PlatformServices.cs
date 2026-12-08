@@ -86,6 +86,40 @@ public interface IAppPaths
 }
 
 /// <summary>
+/// Where an MSIX package came from as Windows records it (<c>GetStagedPackageOrigin</c>, the names of its <c>PackageOrigin</c>):
+/// <see cref="Store"/> for the Microsoft Store, <see cref="DeveloperSigned"/> for a test-signed package installed by hand (the
+/// install test of docs/dev/microsoft-store.md D8). <see cref="Unknown"/> also when the process has no package.
+/// </summary>
+public enum AppPackageOrigin
+{
+    Unknown,
+    Unsigned,
+    Inbox,
+    Store,
+    DeveloperUnsigned,
+    DeveloperSigned,
+    LineOfBusiness,
+}
+
+/// <summary>
+/// The edition the program runs as (docs/dev/microsoft-store.md D12): the zip edition has no MSIX package identity, the Microsoft
+/// Store edition (and a sideloaded test package) has one. Read once at start-up; application-wide. Only the About box and the
+/// problem report show it – nothing else branches on it.
+/// </summary>
+public interface IAppDistribution
+{
+    /// <summary>The process runs from an MSIX package (it has package identity).</summary>
+    bool IsPackaged { get; }
+
+    /// <summary>The package family name (<c>&lt;name&gt;_&lt;publisher id&gt;</c>; public – every installed package's manifest
+    /// carries it), or null without a package.</summary>
+    string? PackageFamilyName { get; }
+
+    /// <summary>Where the package came from; <see cref="AppPackageOrigin.Unknown"/> without a package or when Windows does not say.</summary>
+    AppPackageOrigin PackageOrigin { get; }
+}
+
+/// <summary>
 /// Opens a folder of this computer in the file manager (<em>Settings folder</em> of the settings window, design note
 /// docs/dev/v5-settings.md D13). Never reads or writes anything in it.
 /// </summary>

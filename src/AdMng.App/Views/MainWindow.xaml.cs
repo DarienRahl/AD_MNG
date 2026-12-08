@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private readonly ViewLibrary _views;
     private readonly ILocalizer _localizer;
     private readonly ToolWindows _tools;
+    private readonly IAppDistribution _distribution;
     private readonly ConnectionWindowManager? _windows;
     private readonly IObjectLocator? _locator;
     private GridLength _detailsWidth = new(300);
@@ -58,6 +59,7 @@ public partial class MainWindow : Window
         ViewLibrary views,
         ILocalizer localizer,
         ToolWindows tools,
+        IAppDistribution distribution,
         ConnectionContext? connection = null,
         ConnectionWindowManager? windows = null,
         IObjectLocator? locator = null)
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
         _views = views ?? throw new ArgumentNullException(nameof(views));
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
+        _distribution = distribution ?? throw new ArgumentNullException(nameof(distribution));
         _windows = windows;
         shell.AttachToWindow();
         ConnectionChrome.SetConnectionId(this, connection?.Id ?? shell.Connection?.Id);
@@ -424,7 +427,7 @@ public partial class MainWindow : Window
 
     private void OnAboutClick(object sender, RoutedEventArgs e)
     {
-        _ = _dialogs.ShowInfoAsync(_localizer[L.Ui.About], _localizer.Format(L.Ui.AboutText, _localizer[L.App.ShortTitle], AppVersion.Display));
+        _ = _dialogs.ShowInfoAsync(_localizer[L.Ui.About], AboutText.Build(_localizer, AppVersion.Display, _distribution));
     }
 
     /// <summary>The toolbar's "Kopiuj jako…" button opens its menu below itself (also with Enter / Space).</summary>

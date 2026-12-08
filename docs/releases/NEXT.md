@@ -156,6 +156,8 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
   kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają, są pomijane z podaniem powodu; atrybut
   przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
   [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
+- **Edycja w oknie O programie.** Okno *O programie* podaje, czy program działa z archiwum zip, czy z pakietu MSIX ze
+  sklepu Microsoft Store; raport problemu (*Pomoc → Zgłoś problem…*) podaje też nazwę rodziny pakietu i jego pochodzenie.
 
 ## Sternik Watchdog {{VERSION}}
 

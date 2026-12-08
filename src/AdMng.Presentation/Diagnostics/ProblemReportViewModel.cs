@@ -43,6 +43,7 @@ public sealed partial class ProblemReportViewModel : WindowViewModelBase
     {
         CreatedAt = Services.Time.GetUtcNow(),
         Version = AppVersion.Display,
+        Distribution = _report.Distribution is { } distribution ? ProblemReportDistribution.Of(distribution) : null,
         OperatingSystem = RuntimeInformation.OSDescription,
         OperatingSystemArchitecture = RuntimeInformation.OSArchitecture.ToString(),
         Runtime = RuntimeInformation.FrameworkDescription,

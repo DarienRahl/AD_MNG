@@ -30,6 +30,15 @@ public static partial class L
         /// <summary>{0} = version.</summary>
         public const string Version = "ProblemReport.Version";
 
+        /// <summary>The edition (docs/dev/microsoft-store.md D12): the zip edition, without package identity.</summary>
+        public const string DistributionArchive = "ProblemReport.DistributionArchive";
+
+        /// <summary>The edition: an MSIX package; {0} = its family name, {1} = its origin (the code of <c>AppPackageOrigin</c>).</summary>
+        public const string DistributionPackaged = "ProblemReport.DistributionPackaged";
+
+        /// <summary>The edition was not read (a host without <c>IAppDistribution</c>).</summary>
+        public const string DistributionUnknown = "ProblemReport.DistributionUnknown";
+
         /// <summary>{0} = operating system, {1} = its architecture.</summary>
         public const string OperatingSystem = "ProblemReport.OperatingSystem";
 

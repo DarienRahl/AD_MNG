@@ -86,6 +86,11 @@ public sealed class HostTests
         Assert.Same(services.GetRequiredService<ThemeService>(), services.GetRequiredService<IThemeService>());
         Assert.IsType<AppPaths>(services.GetRequiredService<IAppPaths>());
         Assert.IsType<FolderLauncher>(services.GetRequiredService<IFolderLauncher>());
+
+        // The edition (docs/dev/microsoft-store.md D12): the test process runs without package identity, as the zip edition.
+        var distribution = Assert.IsType<AppDistribution>(services.GetRequiredService<IAppDistribution>());
+        Assert.Equal((false, null, AppPackageOrigin.Unknown), (distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin));
+        Assert.Same(distribution, context.CreateConnection().GetRequiredService<Presentation.Diagnostics.ProblemReportServices>().Distribution);
         Assert.NotNull(services.GetRequiredService<IChangePlanner>());
         Assert.NotNull(services.GetRequiredService<IBatchExecutor>());
         Assert.NotNull(services.GetRequiredService<IRollbackPlanner>());
@@ -238,6 +243,7 @@ public sealed class HostTests
         typeof(AppearanceService),
         typeof(IconStyleService),
         typeof(IFolderLauncher),
+        typeof(IAppDistribution),
         typeof(MotionService),
         typeof(ISysvolFileReader),
         typeof(WebView2Host),
