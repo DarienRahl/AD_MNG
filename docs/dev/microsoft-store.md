@@ -1487,6 +1487,13 @@ from all three calls had still passed 98 of 98 module cases and 427 of 427 self-
 and script of `4b3dbf70` (97 of 99), and a copy with the switch removed from one call fails the new case alone (98 of
 99, "line 101").
 
+*Measured (review round 1 of MV):* CI run 48066188628 on `ed69b4b0` is green in every job. On the Windows runner the
+module's tests pass 99 of 99 (the new case finds the three `makepri` calls with `-ToolEncoding`), `makepri`'s three
+calls print plain text as in run 48049944910, `resources.pri` has 53 candidates, and the package is 76.5 MiB with 53
+pictures (`makeappx` 9.7 s, `signtool` 2.5 s); install 3.8 s, the smoke runs 57 s through `ActivateApplication` and
+55 s through the alias, uninstall 1.6 s, nothing of the package left; the certification kit PASS in 57 s (*Blocked
+executables* FAIL as before, informational). The job `msix` took 4.2 minutes.
+
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
 strings `Ui.EditionArchive`, `Ui.EditionPackaged`, `ProblemReport.Distribution…` in `Strings.resx` and
@@ -1831,7 +1838,6 @@ updates.
 | Microsoft's badge guidelines | M7 | M7, with the badge tool (its hosts were out of the session's reach) |
 | Does a package in a draft count as using the reserved name | section 9 step 2 | not defined; plan as if it does not |
 | *Review round 1:* "AD" in "Sternik AD" is not one of Microsoft's marks | D25 | Microsoft's trademark list (a PDF out of the session's reach); the first certification |
-| *Review round 1:* `%TEMP%` (F2), marked where it stands | D15 | P4 in M3 (the row above) |
 
 **The other findings, weighed:**
 
