@@ -18,7 +18,9 @@ from __future__ import annotations
 import argparse
 import base64
 import os
+import re
 import struct
+import subprocess
 import sys
 import tempfile
 import zlib
@@ -66,9 +68,13 @@ def _assets() -> tuple[Asset, ...]:
         # a transparent background, so the tile colour of Start shows around it.
         Asset("Assets/Square150x150Logo.scale-100.png", 150, 150, FULL, 100),
         Asset("Assets/Square150x150Logo.scale-200.png", 300, 300, FULL, 200),
-        # The package logo (the Store, App Installer, Settings): the icon fills the picture.
+        # The package logo (the Store, App Installer, Settings) in the five scales the guidance requires to publish
+        # (100, 125, 150, 200 and 400 % of 50 px): the icon fills the picture.
         Asset("Assets/StoreLogo.scale-100.png", 50, 50, FULL, 50),
+        Asset("Assets/StoreLogo.scale-125.png", 63, 63, FULL, 63),
+        Asset("Assets/StoreLogo.scale-150.png", 75, 75, FULL, 75),
         Asset("Assets/StoreLogo.scale-200.png", 100, 100, FULL, 100),
+        Asset("Assets/StoreLogo.scale-400.png", 200, 200, FULL, 200),
         # Partner Center, Store listing, Store logos: the 1:1 app tile icon, which the Store shows instead of the
         # package logo. Not in the package.
         Asset("listing/app-tile-icon-300x300.png", 300, 300, FULL, 300),
@@ -346,12 +352,29 @@ def self_test() -> int:
                0 < asset.icon <= min(asset.width, asset.height)
                and (asset.width - asset.icon) % 2 == 0 and (asset.height - asset.icon) % 2 == 0)
         expect(f"{asset.path}: its SVG exists", (icon_dir / asset.source).is_file())
-        expect(f"{asset.path}: the simplified SVG exactly up to 24 px", asset.source == app_icon(asset.icon))
-    store_minimum = ["Square44x44Logo.targetsize-16", "Square44x44Logo.targetsize-24", "Square44x44Logo.targetsize-32",
-                     "Square44x44Logo.targetsize-48", "Square44x44Logo.targetsize-256", "Square150x150Logo.scale-100",
-                     "StoreLogo.scale-100"]
+    # The SVG of each size as in AdMng.ico: the sizes build-icon.sh renders from the simplified SVG, read from the
+    # script itself (not from app_icon, which drew the list), and the full SVG at every other size.
+    small_sizes = ico_small_sizes(icon_dir / "build-icon.sh")
+    expect("build-icon.sh renders the simplified SVG at 16, 20 and 24 px", small_sizes == {16, 20, 24}, small_sizes)
+    for asset in ASSETS:
+        wanted = SMALL if asset.icon in small_sizes else FULL
+        expect(f"{asset.path}: drawn from {wanted} at {asset.icon} px, as AdMng.ico is", asset.source == wanted,
+               asset.source)
+    expect("app_icon: the simplified SVG at 24 px, the full one at 25 px",
+           (app_icon(24), app_icon(25)) == (SMALL, FULL), (app_icon(24), app_icon(25)))
+    # What "Construct your Windows app's icon" marks required: the app list icon in 14 target sizes, each plated,
+    # unplated and light unplated; the medium tile at 100 %; the package logo at 100, 125, 150, 200 and 400 %.
+    store_minimum = [f"Square44x44Logo.targetsize-{size}{variant}"
+                     for size in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256) for variant in
+                     ("", "_altform-unplated", "_altform-lightunplated")]
+    store_minimum += ["Square150x150Logo.scale-100"]
+    store_minimum += [f"StoreLogo.scale-{scale}" for scale in (100, 125, 150, 200, 400)]
     for stem in store_minimum:
         expect(f"the minimum of Microsoft's guidance is listed: {stem}", f"Assets/{stem}.png" in paths)
+    for scale, pixels in ((100, 50), (125, 63), (150, 75), (200, 100), (400, 200)):
+        logo = next((asset for asset in ASSETS if asset.path == f"Assets/StoreLogo.scale-{scale}.png"), None)
+        expect(f"the package logo at {scale} % is {pixels} x {pixels} px, the icon filling it",
+               logo is not None and (logo.width, logo.height, logo.icon) == (pixels, pixels, pixels), logo)
     lines = list_assets().splitlines()
     expect("--list-assets prints one line per picture, five fields each",
            len(lines) == len(ASSETS) and all(len(line.split("\t")) == 5 for line in lines), lines[:2])
@@ -359,10 +382,32 @@ def self_test() -> int:
                                                                      str(ASSETS[0].height), ASSETS[0].source,
                                                                      str(ASSETS[0].icon)], lines[:1])
 
+    # The command line.
+    unknown = subprocess.run([sys.executable, __file__, "assets", "pictures"], capture_output=True, text=True,
+                             check=False)
+    expect("an unknown check is refused by name, with the known ones", unknown.returncode == 2
+           and "unknown check 'pictures' (known: assets)" in unknown.stderr and "[]" not in unknown.stderr,
+           (unknown.returncode, unknown.stderr))
+    usage = subprocess.run([sys.executable, __file__, "--help"], capture_output=True, text=True, check=False)
+    expect("the usage line names the checks plainly", usage.returncode == 0 and "[]" not in usage.stdout
+           and "assets" in usage.stdout, usage.stdout[:300])
+
     for failure in failures:
         print(f"  FAILED: {failure}")
     print(f"check_msix --self-test: {cases - len(failures)} of {cases} cases passed")
     return 1 if failures else 0
+
+
+def ico_small_sizes(build_icon: Path) -> set[int]:
+    """The pixel sizes tools/icon/build-icon.sh renders from the simplified SVG into AdMng.ico – the numbers that end
+    its `render-svg.js … admng-icon-small.svg <prefix> <size>...` line (empty when there is no such line)."""
+    try:
+        text = build_icon.read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    line = rf'render-svg\.js"?\s+"?[^"\s]*/{re.escape(SMALL)}"?\s+"?[^"\s]+"?((?:[ \t]+\d+)+)[ \t]*$'
+    match = re.search(line, text, re.MULTILINE)
+    return {int(size) for size in match.group(1).split()} if match else set()
 
 
 def list_assets() -> str:
@@ -375,8 +420,11 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--self-test", action="store_true", help="run the checks' own tests")
     mode.add_argument("--list-assets", action="store_true", help="print the pictures for build-msix-assets.sh")
-    parser.add_argument("checks", nargs="*", choices=[*CHECKS, []], help="checks to run (default: all)")
+    parser.add_argument("checks", nargs="*", metavar="check", help=f"checks to run: {', '.join(CHECKS)} (default: all)")
     arguments = parser.parse_args()
+    for name in arguments.checks:
+        if name not in CHECKS:
+            parser.error(f"unknown check {name!r} (known: {', '.join(CHECKS)})")
     if arguments.self_test:
         return self_test()
     if arguments.list_assets:

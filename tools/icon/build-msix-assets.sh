@@ -5,8 +5,10 @@
 # pixel sizes, the SVG and the size of the icon in each come from tools/packaging/check_msix.py --list-assets – the
 # list the check holds the committed pictures to. The renderer is build-icon.sh's: render-svg.js draws the SVG at the
 # icon's exact size (Node with Playwright, Chromium), Pillow puts it in the middle of a transparent picture.
-# admng-icon-small.svg up to 24 px, admng-icon.svg above, as in AdMng.ico. Pictures of the two folders that are not in
-# the list are deleted; the listing texts stay. Needs Node with Playwright (Chromium) and Python 3 with Pillow.
+# admng-icon-small.svg up to 24 px, admng-icon.svg above, as in AdMng.ico. Everything in Assets/ that the list does
+# not name is deleted – files of any kind and folders, because the package takes the whole folder –, in listing/ only
+# the pictures that are not in the list; the listing texts stay. Needs Node with Playwright (Chromium) and Python 3
+# with Pillow.
 #
 #   tools/icon/build-msix-assets.sh
 set -euo pipefail
@@ -24,6 +26,7 @@ for svg in admng-icon-small.svg admng-icon.svg; do
 done
 
 python3 - "$work" "$root/packaging/msix" <<'PY'
+import shutil
 import sys
 from pathlib import Path
 from PIL import Image
@@ -43,8 +46,12 @@ for path, width, height, svg, icon in rows:
 folders = sorted({Path(row[0]).parent for row in rows})
 for folder in folders:
     (target / folder).mkdir(parents=True, exist_ok=True)
-    for old in (target / folder).glob("*.png"):
-        old.unlink()
+    # Assets/ holds only the listed pictures (the package takes every file of it); listing/ keeps its texts.
+    for old in (target / folder).iterdir() if folder == Path("Assets") else (target / folder).glob("*.png"):
+        if old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
     for new in sorted((out / folder).glob("*.png")):
         (target / folder / new.name).write_bytes(new.read_bytes())
 print(f"Written {len(rows)} pictures to packaging/msix ({', '.join(f'{folder}/' for folder in folders)})")
