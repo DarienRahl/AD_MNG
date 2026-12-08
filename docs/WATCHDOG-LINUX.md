@@ -1,14 +1,15 @@
 [English](en/WATCHDOG-LINUX.md) · **Polski**
 
-# AdMng Watchdog na Linuksie – wdrożenie krok po kroku (Debian + systemd)
+# Sternik Watchdog na Linuksie – wdrożenie krok po kroku (Debian + systemd)
 
-Ta instrukcja prowadzi przez całe wdrożenie linuksowej wersji AdMng Watchdog: od domeny testowej, przez przygotowanie
-Active Directory i serwera Debian, po pilotaż i wycofanie zmian. Jest pisana dla administratora AD, który najpierw
-uruchamia całość w domenie **testowej**, a dopiero potem w produkcji.
+Ta instrukcja prowadzi przez całe wdrożenie usługi Sternik Watchdog (dawniej AdMng Watchdog) na Linuksie: od domeny
+testowej, przez przygotowanie Active Directory i serwera Debian, po pilotaż i wycofanie zmian. Jest pisana dla
+administratora AD, który najpierw uruchamia całość w domenie **testowej**, a dopiero potem w produkcji.
 
 - Decyzja i jej uzasadnienie: [ADR-0009](adr/0009-watchdog-na-linuksie.md). Specyfikacja wykonawcza (po angielsku,
   wiążąca dla etapu B): [`dev/watchdog-linux-design.md`](dev/watchdog-linux-design.md).
-- Opis funkcji Watchdoga (wykrywane zdarzenia, reguły, kanały, zakładka w AD Managerze): [`WATCHDOG.md`](WATCHDOG.md).
+- Opis funkcji Watchdoga (wykrywane zdarzenia, reguły, kanały, zakładka w programie Sternik AD):
+  [`WATCHDOG.md`](WATCHDOG.md).
   Instrukcja usługi Windows (gMSA, skrypt PowerShell, HTTP.sys, DPAPI-NG) dotyczy tylko wydania 0.2.0 i jest dostępna
   w [`WATCHDOG.md` z wersji 0.2.0](https://github.com/DarienRahl/AD_MNG/blob/v0.2.0/docs/WATCHDOG.md); od wydania
   0.3.0 usługa działa wyłącznie na Linuksie.
@@ -16,10 +17,15 @@ uruchamia całość w domenie **testowej**, a dopiero potem w produkcji.
   Debiana 12 i 13, z narzędziem `admng-watchdog-keytab`) i `admng-openwec` (osobne kompilacje dla Debiana 12 i 13) są
   w każdym kolejnym wydaniu. Instaluj najnowsze wydanie ze strony
   [Releases](https://github.com/DarienRahl/AD_MNG/releases) (3.1) – np. 0.16.0 usuwa awaryjne zakończenie usługi przy
-  zamykaniu połączenia LDAP – a na stacji administratora AD Managera z tego samego wydania. To **wersja zapoznawcza**:
+  zamykaniu połączenia LDAP – a na stacji administratora Sternika AD z tego samego wydania. To **wersja zapoznawcza**:
   pakiety przeszły testy instalacji na Debianie 12 i 13 oraz testy w laboratorium Samba AD (zmiana hasła i keytab, LDAP
   z szyfrowaniem GSSAPI, API z Kerberosem, OpenWEC, odczyt SYSVOL), ale **nie przeszły jeszcze pilotażu na kontrolerach
   Windows Server 2025 i 2022** – to rozdz. 7. Zacznij od domeny testowej.
+- **Nazwy.** Nazwy pakietów, plików i folderów, użytkowników systemowych, jednostek systemd, poleceń, konta usługi,
+  grup ról i obiektów GPO pochodzą z wcześniejszej nazwy usługi i zostają bez zmian – w tej instrukcji i na
+  zainstalowanych serwerach: `admng-watchdog`, `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`,
+  `AdMng-Watchdog-Admins`, GPO `AdMng - WEF`, `AdMng - inspekcja DC` i `AdMng - ograniczenia konta Watchdog`.
+  Zostają też komentarze w plikach konfiguracji z pakietu, więc aktualizacja nie pyta o pliki, które zmieniłeś.
 
 ## Jak czytać tę instrukcję
 
@@ -30,7 +36,7 @@ Każdy krok ma te same części:
     zalogowane konto z grupy Domain Admins. W domenie testowej rolę PAW pełni ADM-WS01 (1.6).
   - **DC01 / DC02** – konsola kontrolera domeny, PowerShell uruchomiony jako administrator.
   - **Debian** – serwer `admng-wd`, powłoka roota (`sudo -i`) po zalogowaniu przez SSH na własne konto administratora.
-  - **ADM-WS01** – stacja administratora z AD Managerem w podsieci 10.0.20.0/24.
+  - **ADM-WS01** – stacja administratora ze Sternikiem AD w podsieci 10.0.20.0/24.
 - **Co i po co** – co krok zmienia i dlaczego jest potrzebny.
 - **Sprawdzenie** – polecenie i oczekiwany wynik. Nie przechodź dalej, dopóki sprawdzenie nie daje tego wyniku.
 
@@ -87,9 +93,9 @@ Pojęcia, które wracają w całej instrukcji:
 | Konto administratora (osoba) | `adm-jan` – konto Tier 0 w domenie i lokalne konto na Debianie | 1.5, 2.3, 3.2, pilotaż |
 | Grupa uprawniona do SSH na Debianie | `ssh-admins` | 3.2 |
 | Przekaźnik SMTP | `smtp.contoso.com:587` (STARTTLS), adres 10.0.1.30 (w laboratorium Mailpit – 1.1) | zapora, zakładka Kanały i SMTP |
-| Nadawca powiadomień | `AD Watchdog <watchdog@contoso.com>` | 6.2 |
+| Nadawca powiadomień | `Sternik Watchdog <watchdog@contoso.com>` | 6.2 |
 | Microsoft Teams | przepływ Workflows (adres URL jest sekretem) | 6.2 |
-| Adres API Watchdoga | `https://admng-wd.contoso.com:8443` | AD Manager |
+| Adres API Watchdoga | `https://admng-wd.contoso.com:8443` | Sternik AD |
 | Adres WEF (OpenWEC) | `http://admng-wd.contoso.com:5985/wsman/SubscriptionManager/WEC` | GPO na kontrolerach |
 | Urząd certyfikacji (wariant A) | `CA01.contoso.com\Contoso-Issuing-CA` (w laboratorium z 1.7: `DC01.contoso.com\Contoso-Issuing-CA`) | 1.7, 2.1, 2.5, 3.8 |
 | OU testowa pilotażu | `OU=Pilot,OU=Firma,DC=contoso,DC=com` | 1.5, 7 |
@@ -132,7 +138,7 @@ Przegląd opisuje działanie wersji 0.3.0.
                                          │ HTTPS 8443 + Kerberos, tylko z 10.0.20.0/24
 ┌────────────────────────────────────────┴───────────────────────────────────────────────────────┐
 │ STACJE ADMINISTRATORÓW 10.0.20.0/24                                                            │
-│ AD Manager, zakładka Watchdog: zdarzenia, reguły, kanały, stan (role z grup AD)                │
+│ Sternik AD, zakładka Watchdog: zdarzenia, reguły, kanały, stan (role z grup AD)                │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -142,7 +148,7 @@ Przegląd opisuje działanie wersji 0.3.0.
   konfigurujemy na nim ręcznie. Działają tam dwie usługi systemd: `openwecd` (odbiera zdarzenia z DC) i
   `admng-watchdog` (wykrywa zmiany, ustala wykonawców, powiadamia, przechowuje historię) oraz dwa timery: zmiana hasła
   konta usługi i porządkowanie plików OpenWEC.
-- **AD Manager** łączy się z usługą przez HTTPS na porcie 8443 z kontem Windows operatora (Kerberos). Role w
+- **Sternik AD** łączy się z usługą przez HTTPS na porcie 8443 z kontem Windows operatora (Kerberos). Role w
   Watchdogu wynikają z członkostwa w grupach AD.
 
 ### 0.2 Co Watchdog widzi, a czego nigdy nie robi
@@ -214,15 +220,15 @@ Watchdog **nigdy**:
    wyłącznie Tier 0; Watchdog traktuje je jak grupy uprzywilejowane.
 5. **Ustawienia startowe** (kto jest administratorem Watchdoga, z jakich podsieci można się łączyć, czy wolno wyciszać
    zdarzenia krytyczne, jak długo co najmniej trzeba przechowywać historię) leżą w pliku na serwerze, którego usługa
-   nie może zmienić. Zmienia je tylko root serwera. Administrator Watchdoga nie skróci więc w AD Managerze retencji
-   zdarzeń poniżej 3 lat, a każde skrócenie retencji jest zdarzeniem krytycznym.
+   nie może zmienić. Zmienia je tylko root serwera. Administrator Watchdoga nie skróci więc retencji zdarzeń poniżej
+   3 lat, a każde skrócenie retencji jest zdarzeniem krytycznym.
 
 ### 0.4 Kolejność prac
 
 1. Domena testowa – rozdz. 1 (jeśli jej jeszcze nie masz; 1.7 – opcjonalny urząd certyfikacji).
 2. AD, część pierwsza – 2.1 (czy jest CA), 2.2 (audyt OU Tier 0), 2.3 (grupy), 2.4 (DNS).
-3. Debian – 3.1 do 3.5 (system, środowisko .NET i pakiety AdMng Watchdog, konta, zapora, DNS i czas, konfiguracja
-   Kerberos).
+3. Debian – 3.1 do 3.5 (system, środowisko .NET i pakiety usługi Sternik Watchdog, konta, zapora, DNS i czas,
+   konfiguracja Kerberos).
 4. Konto usługi – 2.5 na PAW (utworzenie **wyłączonego** konta, wpis odmowy dla SELF, dopiero potem włączenie konta
    i przekazanie hasła jednorazowego) i **od razu** 3.6 na Debianie (`admng-watchdog-keytab init` – hasło jednorazowe
    ma żyć kilka minut).
@@ -232,7 +238,7 @@ Watchdog **nigdy**:
    zakładka Stan ostrzega – 2.8).
 6. Debian – 3.7 (timer zmiany hasła), 3.8 (certyfikat: wariant A z firmowego CA albo B z pakietu), 3.9 (kopie,
    dziennik systemowy).
-7. OpenWEC (4), usługa Watchdog (5), AD Manager (6).
+7. OpenWEC (4), usługa Watchdog (5), Sternik AD (6).
 8. Pilotaż – rozdz. 7.
 
 > **Migracja z wersji 0.2.0 (usługa Windows).** Jeśli działa już Watchdog 0.2.0, usługa Windows pracuje dalej aż do
@@ -264,10 +270,10 @@ Watchdog **nigdy**:
 >   plik jest spójny) na Debiana: `scp` na swoje konto, potem
 >   `install -o admng-watchdog -g admng-watchdog -m 0600 /home/adm-jan/watchdog.db /var/lib/admng-watchdog/watchdog.db`
 >   i usuń kopię z katalogu domowego oraz z PAW. Folderu `keys\` **nie** kopiuj – hasło SMTP i adres Teams wpiszesz
->   ponownie w AD Managerze (6.2). Przy starcie usługa wykonuje kopię bazy i migracje, zapisana konfiguracja przechodzi
->   na źródło zdarzeń OpenWEC, retencja zdarzeń 365 dni z wersji 0.2.0 jest podnoszona do progu 1095 dni, a wykrywanie
->   zmian działa dalej przyrostowo wobec tych samych kontrolerów. Limit rozmiaru bazy z wersji 0.2.0 (10 240 MB)
->   zostaje – baza i 7 kopii potrzebują wtedy do ok. 90 GB na `/var` (5.2); AD Manager 0.3.0 nie ma edytora tej
+>   ponownie w programie Sternik AD (6.2). Przy starcie usługa wykonuje kopię bazy i migracje, zapisana konfiguracja
+>   przechodzi na źródło zdarzeń OpenWEC, retencja zdarzeń 365 dni z wersji 0.2.0 jest podnoszona do progu 1095 dni,
+>   a wykrywanie zmian działa dalej przyrostowo wobec tych samych kontrolerów. Limit rozmiaru bazy z wersji 0.2.0
+>   (10 240 MB) zostaje – baza i 7 kopii potrzebują wtedy do ok. 90 GB na `/var` (5.2); Sternik AD nie ma edytora tej
 >   wartości.
 > - **Przełączenie** (po rozdz. 5): zatrzymaj usługę Windows; `setspn -D HTTP/admng-wd.contoso.com svc-admngwd$`;
 >   `setspn -S HTTP/admng-wd.contoso.com ADMNG-WD$`; zmień rekord A i PTR `admng-wd` na adres Debiana (2.4) – albo,
@@ -289,7 +295,7 @@ OU Tier 0), na której bezpiecznie przećwiczysz wszystkie kroki tej instrukcji.
 |---|---|---|---|---|
 | DC01 – **wymagana** | Windows Server 2025 (wersja ewaluacyjna, Desktop Experience) | 2 / 4 GB / 60 GB | 10.0.1.10 | kontroler, DNS, emulator PDC |
 | admng-wd – **wymagana** | Debian 13 netinst | 2 / 4 GB / 60 GB, vTPM opcjonalnie | 10.0.1.25 | serwer Watchdog |
-| ADM-WS01 – **wymagana** | Windows 11 Enterprise (ewaluacyjna) lub Windows Server 2025 | 2 / 4 GB / 60 GB | 10.0.20.15 | stacja administratora: RSAT, AD Manager; w laboratorium także PAW. AD Manager działa tylko na Windows, a zmiana zrobiona na samym DC ma jako źródło kontroler – bez tej stacji nie sprawdzisz „skąd” |
+| ADM-WS01 – **wymagana** | Windows 11 Enterprise (ewaluacyjna) lub Windows Server 2025 | 2 / 4 GB / 60 GB | 10.0.20.15 | stacja administratora: RSAT, Sternik AD; w laboratorium także PAW. Sternik AD działa tylko na Windows, a zmiana zrobiona na samym DC ma jako źródło kontroler – bez tej stacji nie sprawdzisz „skąd” |
 | DC02 – opcjonalna | Windows Server 2022 (ewaluacyjna) | 2 / 4 GB / 60 GB | 10.0.1.11 | drugi kontroler – replikacja hasła konta usługi, przełączenie DC, starszy klient WinRM |
 | smtp – opcjonalna | Debian 13 netinst z Mailpit | 1 / 1 GB / 10 GB | 10.0.1.30 | przekaźnik SMTP laboratorium (wiadomości oglądasz w przeglądarce) – potrzebny do testów e-mail w 6.2 i 7.2 |
 
@@ -503,7 +509,7 @@ Set-ADDefaultDomainPasswordPolicy -Identity contoso.com -LockoutThreshold 5 `
 ### 1.6 Stacja administratora ADM-WS01
 
 **Gdzie:** ADM-WS01. **Co i po co:** z tej stacji wykonujesz zmiany testowe w pilotażu (Watchdog ma pokazać ją jako
-źródło) i łączysz się AD Managerem z usługą.
+źródło) i łączysz się Sternikiem AD z usługą.
 
 ```powershell
 New-NetIPAddress -InterfaceAlias 'Ethernet' -IPAddress 10.0.20.15 -PrefixLength 24 -DefaultGateway 10.0.20.1
@@ -520,7 +526,7 @@ Na Windows 11 doinstaluj RSAT (na Windows Server: `Install-WindowsFeature RSAT-A
     ForEach-Object { Add-WindowsCapability -Online -Name $_ }
 ```
 
-Zainstaluj AD Managera z tego samego wydania co pakiety Watchdoga (archiwum `AdMng-<wersja>-win-x64.zip`; wersje starsze
+Zainstaluj Sternika AD z tego samego wydania co pakiety Watchdoga (archiwum `AdMng-<wersja>-win-x64.zip`; wersje starsze
 niż 0.3.0 nie mają okna potwierdzenia certyfikatu Watchdoga). Loguj się na stacji kontem `CONTOSO\adm-jan`.
 
 **Sprawdzenie:** `Get-ADDomain` działa na stacji; `nltest /sc_query:contoso.com` – `Trusted DC Connection Status
@@ -576,7 +582,7 @@ Jak czytać wynik:
 
 | Wynik | Znaczenie | Dalej |
 |---|---|---|
-| Pusty | W lesie nie ma urzędu typu Enterprise (w laboratorium bez 1.7 – zawsze). Urzędu Standalone to zapytanie nie pokaże – zapytaj zespół PKI. | **Wariant B** w 3.8: certyfikat generowany na serwerze, odcisk potwierdzany w AD Managerze. |
+| Pusty | W lesie nie ma urzędu typu Enterprise (w laboratorium bez 1.7 – zawsze). Urzędu Standalone to zapytanie nie pokaże – zapytaj zespół PKI. | **Wariant B** w 3.8: certyfikat generowany na serwerze, odcisk potwierdzany w programie Sternik AD. |
 | Urząd z `WebServer` na liście `certificateTemplates` | Można wystawić certyfikat serwera WWW. | **Wariant A** w 3.8. Zanotuj ciąg konfiguracji `<dNSHostName>\<Name>`, np. `CA01.contoso.com\Contoso-Issuing-CA`. |
 | Urząd bez szablonu `WebServer` | Urząd jest, ale nie wystawia certyfikatów serwerów. | Poproś zespół PKI o opublikowanie szablonu (albo jego kopii) z prawem Enroll dla administratorów Tier 0 – albo wariant B. |
 
@@ -798,7 +804,7 @@ dsacls 'OU=Tier 0,OU=Admin,DC=contoso,DC=com' /R 'CONTOSO\Helpdesk'
 
 ### 2.3 Grupy ról `AdMng-Watchdog-Admins` i `AdMng-Watchdog-Viewers`
 
-**Gdzie:** PAW. **Co i po co:** dwie grupy globalne zabezpieczeń decydują o dostępie do Watchdoga w AD Managerze:
+**Gdzie:** PAW. **Co i po co:** dwie grupy globalne zabezpieczeń decydują o dostępie do Watchdoga ze Sternika AD:
 
 - **Admins** – zmieniają reguły, kanały, wyjątki, SMTP i Teams, ponawiają wysyłki (mają też uprawnienia Viewers);
 - **Viewers** – przeglądają zdarzenia i stan, potwierdzają zdarzenia; nie widzą wyjątków, adresów odbiorców ani danych
@@ -808,8 +814,8 @@ Przy migracji z wersji 0.2.0 grupy już istnieją – nie twórz ich, tylko prze
 
 ```powershell
 $g = 'OU=Groups,OU=Tier 0,OU=Admin,DC=contoso,DC=com'
-New-ADGroup -Name 'AdMng-Watchdog-Admins'  -GroupScope Global -GroupCategory Security -Path $g -Description 'AdMng Watchdog - administratorzy (reguły, kanały)'
-New-ADGroup -Name 'AdMng-Watchdog-Viewers' -GroupScope Global -GroupCategory Security -Path $g -Description 'AdMng Watchdog - podgląd i potwierdzanie zdarzeń'
+New-ADGroup -Name 'AdMng-Watchdog-Admins'  -GroupScope Global -GroupCategory Security -Path $g -Description 'Sternik Watchdog - administratorzy (reguły, kanały)'
+New-ADGroup -Name 'AdMng-Watchdog-Viewers' -GroupScope Global -GroupCategory Security -Path $g -Description 'Sternik Watchdog - podgląd i potwierdzanie zdarzeń'
 Add-ADGroupMember -Identity 'AdMng-Watchdog-Admins' -Members 'adm-jan'
 (Get-ADGroup 'AdMng-Watchdog-Admins').SID.Value      # -> Authorization.AdminSids  (rozdz. 5.2)
 (Get-ADGroup 'AdMng-Watchdog-Viewers').SID.Value     # -> Authorization.ViewerSids (rozdz. 5.2)
@@ -896,7 +902,7 @@ pokaże jako źródło tylko adres IP.
 
 #### Czym jest i dlaczego tak
 
-Usługa potrzebuje w domenie tożsamości Kerberos: do LDAP, do SYSVOL, do przyjmowania biletów od AD Managera
+Usługa potrzebuje w domenie tożsamości Kerberos: do LDAP, do SYSVOL, do przyjmowania biletów od Sternika AD
 (`HTTP/admng-wd.contoso.com`) i od kontrolerów (WEF). Używamy **obiektu komputera** z keytabem:
 
 - konto gMSA odpada – serwer spoza domeny nie pobierze hasła gMSA bez drugiej, osobnej tożsamości;
@@ -932,7 +938,7 @@ New-ADComputer -Name 'ADMNG-WD' -SamAccountName 'ADMNG-WD$' -Path $ou `
     -KerberosEncryptionType AES128, AES256 `
     -AccountNotDelegated $true -PasswordNotRequired $false `
     -AccountPassword $otp -Enabled $false `
-    -Description 'AdMng Watchdog (Debian admng-wd, 10.0.1.25) - konto usługi Tier 0, tylko odczyt'
+    -Description 'Sternik Watchdog (Debian admng-wd, 10.0.1.25) - konto usługi Tier 0, tylko odczyt'
 (Get-ADComputer ADMNG-WD).Enabled      # False – konto czeka na wpis odmowy dla SELF
 ```
 
@@ -940,7 +946,7 @@ SPN-y – po co każdy:
 
 | SPN | Kto o niego prosi |
 |---|---|
-| `HTTP/admng-wd.contoso.com` | AD Manager (API 8443) i klient WinRM na Windows Server 2022 (WEF) |
+| `HTTP/admng-wd.contoso.com` | Sternik AD (API 8443) i klient WinRM na Windows Server 2022 (WEF) |
 | `HOST/admng-wd.contoso.com` | klient WinRM na Windows Server 2025 – według dokumentacji OpenWEC od tej wersji domyślnie prosi o `HOST/`; OpenWEC przyjmuje bilety do obu nazw (ten sam klucz konta, 4.6) |
 | `HOST/ADMNG-WD` | krótka nazwa hosta – zwyczajowy SPN konta komputera |
 
@@ -2024,9 +2030,9 @@ Oczekiwane: na Debianie 13 `systemd-creds has-tpm2` odpowiada `yes` (kod 0) z wi
 ostatnie polecenie wypisuje `4`. Pakiet `admng-watchdog` przy instalacji (niżej) użyje wariantu „TPM2 + klucz hosta”,
 gdy maszyna ma TPM, a gdy to się nie uda – samego klucza hosta, i wypisze, którego wariantu użył i dlaczego.
 
-**Pakiety AdMng Watchdog.** Pobierz z [najnowszego wydania](https://github.com/DarienRahl/AD_MNG/releases) pakiet
-usługi, pakiet OpenWEC dla swojej wersji Debiana i listę sum kontrolnych – na serwerze (konto root może łączyć się
-z Internetem, także po włączeniu zapory z 3.3) albo na PAW i dalej przez `scp`. Dla Debiana 12 w nazwie pakietu
+**Pakiety usługi Sternik Watchdog.** Pobierz z [najnowszego wydania](https://github.com/DarienRahl/AD_MNG/releases)
+pakiet usługi, pakiet OpenWEC dla swojej wersji Debiana i listę sum kontrolnych – na serwerze (konto root może łączyć
+się z Internetem, także po włączeniu zapory z 3.3) albo na PAW i dalej przez `scp`. Dla Debiana 12 w nazwie pakietu
 OpenWEC zamiast `deb13` wpisz `deb12`:
 
 ```bash
@@ -2064,7 +2070,7 @@ nazwy plików z takimi znakami; wersja pakietu się nie zmienia).
 **Gdzie:** Debian. **Co i po co:** serwerem administrują 1–3 osoby z Tier 0, każda z własnym kontem, wyłącznie kluczami
 SSH, bez logowania roota i tylko ze stacji PAW (zapora – 3.3). Konta są lokalne (serwer nie jest w domenie).
 
-Na stacji **PAW** (Tier 0 – nie na stacjach z AD Managerem, z których korzystają też osoby spoza Tier 0) utwórz klucz
+Na stacji **PAW** (Tier 0 – nie na stacjach ze Sternikiem AD, z których korzystają też osoby spoza Tier 0) utwórz klucz
 chroniony hasłem, jeśli go nie masz (PowerShell, wbudowany klient OpenSSH; z kluczem sprzętowym FIDO2 użyj
 `-t ed25519-sk`):
 
@@ -2135,7 +2141,7 @@ przykład `/usr/share/admng-watchdog/nftables/admng-watchdog.nft`.
 | Kierunek | Port | Druga strona | Po co |
 |---|---|---|---|
 | przychodzący | 22/tcp | tylko adresy stacji PAW (`PAWS`; w przykładach 10.0.20.15) | SSH administratorów |
-| przychodzący | 8443/tcp | 10.0.20.0/24 | API Watchdog (HTTPS + Kerberos) dla AD Managera |
+| przychodzący | 8443/tcp | 10.0.20.0/24 | API Watchdog (HTTPS + Kerberos) dla Sternika AD |
 | przychodzący | 5985/tcp | 10.0.1.10, 10.0.1.11 | OpenWEC – zdarzenia z kontrolerów |
 | wychodzący | 53/udp+tcp | kontrolery | DNS |
 | wychodzący | 88/udp+tcp | kontrolery | Kerberos |
@@ -2151,7 +2157,7 @@ przykład `/usr/share/admng-watchdog/nftables/admng-watchdog.nft`.
 
 - **SSH tylko ze stacji PAW.** W podsieci 10.0.20.0/24 pracują też osoby spoza Tier 0 (np. helpdesk z rolą Viewer
   w Watchdogu), więc port 22 jest otwarty wyłącznie dla adresów stacji PAW – w `define PAWS` wpisz je wszystkie (po
-  przecinku). API (8443) zostaje dla całej podsieci stacji z AD Managerem – także dla operacji administracyjnych
+  przecinku). API (8443) zostaje dla całej podsieci stacji ze Sternikiem AD – także dla operacji administracyjnych
   Watchdoga, których nie ograniczamy do stacji PAW (ADR-0009; skutek – 0.3, punkt 2). W laboratorium PAW to ADM-WS01.
 - **Konto `openwec` bez połączeń wychodzących.** Odbiornik OpenWEC (rozdz. 4) ma dostęp do keytabu, a jako odbiorca
   biletów nigdy nie musi sam niczego otwierać. Reguła `meta skuid "openwec" drop` odrzuca każdy pakiet tego konta, który
@@ -2696,7 +2702,7 @@ nowsza równa się `msDS-KeyVersionNumber` (PAW: `Get-ADComputer ADMNG-WD -Prope
 
 ### 3.8 Certyfikat TLS dla API
 
-**Gdzie:** Debian i PAW. **Co i po co:** AD Manager łączy się z usługą przez HTTPS. Certyfikat musi zawierać nazwę
+**Gdzie:** Debian i PAW. **Co i po co:** Sternik AD łączy się z usługą przez HTTPS. Certyfikat musi zawierać nazwę
 `admng-wd.contoso.com` (SAN) i przeznaczenie „Uwierzytelnianie serwera”. Usługa czyta go z plików PEM:
 `/etc/admng-watchdog/tls/admng-wd.crt` (certyfikat, potem certyfikaty pośrednie) i `/etc/admng-watchdog/tls/admng-wd.key`
 (klucz prywatny). Usługa przyjmuje tylko TLS 1.2 i 1.3.
@@ -2766,7 +2772,7 @@ Oczekiwane: `admng-wd.crt: OK`; `subject=CN=admng-wd.contoso.com` (OpenSSL 3.0 n
 `subject=CN = admng-wd.contoso.com`), `DNS:admng-wd.contoso.com`, `TLS Web Server
 Authentication`; `klucz pasuje` (brak tego wiersza – klucz nie pasuje albo któregoś pliku nie da się odczytać);
 po instalacji pakietu katalog `root:admng-watchdog 750`, `admng-wd.key` `root:admng-watchdog 640`, `admng-wd.crt`
-`… 644`. Stacje w domenie ufają firmowemu CA, więc AD Manager połączy się bez dodatkowych pytań.
+`… 644`. Stacje w domenie ufają firmowemu CA, więc Sternik AD połączy się bez dodatkowych pytań.
 
 **Odnowienie** (przed datą `notAfter`, z zapasem na zatwierdzenie wniosku). **Nie** powtarzaj pierwszego bloku
 wariantu A: nadpisałby działający klucz, zanim urząd wystawi nowy certyfikat (wniosek może czekać na zatwierdzenie
@@ -2832,13 +2838,13 @@ certyfikat z podpisem własnym (ECDSA P-256, ważny 825 dni, nazwa z `hostname -
 `/etc/hosts`; pliki `admng-wd.crt` i `admng-wd.key`) i wypisał jego odcisk SHA-256. Odcisk pokaże też w każdej chwili
 `admng-watchdog cert-fingerprint` (w postaci `3F:2A:9C:…` – 32 pary cyfr szesnastkowych) i wpis 1008 w dzienniku przy
 każdym starcie usługi. Odnowienie (przed upływem 825 dni albo gdy nazwa serwera się zmieniła):
-`admng-watchdog cert-renew-self-signed` – usługa przyjmuje nowy certyfikat w ciągu kilku sekund, a AD Manager poprosi
+`admng-watchdog cert-renew-self-signed` – usługa przyjmuje nowy certyfikat w ciągu kilku sekund, a Sternik AD poprosi
 o potwierdzenie nowego odcisku.
 
-Takiemu certyfikatowi stacje nie ufają, dlatego AD Manager przy **pierwszym** połączeniu pokaże okno z odciskiem
+Takiemu certyfikatowi stacje nie ufają, dlatego Sternik AD przy **pierwszym** połączeniu pokaże okno z odciskiem
 certyfikatu (grupy po 4 cyfry szesnastkowe). Porównaj go cyfra po cyfrze z wynikiem `admng-watchdog cert-fingerprint`
 na serwerze (przez SSH; dwukropki i podział na grupy nie mają znaczenia) i dopiero wtedy kliknij „Ufam temu
-certyfikatowi” – AD Manager zapamięta odcisk. Jeśli certyfikat się zmieni (odnowienie, podmiana), AD Manager **nie**
+certyfikatowi” – Sternik AD zapamięta odcisk. Jeśli certyfikat się zmieni (odnowienie, podmiana), Sternik AD **nie**
 przyjmie go po cichu: pokaże stary i nowy odcisk i znów poprosi o potwierdzenie. Niezgodność nazwy nigdy nie jest
 akceptowana. (6.1)
 
@@ -2882,8 +2888,8 @@ Scenariusze:
 - **Odtworzenie na nowej maszynie** (inny klucz hosta lub TPM): poświadczenia nie da się odszyfrować i systemd nie
   uruchomi usługi (`systemctl status admng-watchdog` pokazuje `status=243/CREDENTIALS`).
   `sudo admng-watchdog reset-secrets-key` odkłada stare klucze, tworzy nowe poświadczenie i uruchamia usługę; historia
-  zostaje, a hasło SMTP i adres Teams wpisujesz ponownie w AD Managerze. Eksportu klucza nie ma – celowo. (Kopia całego
-  dysku w wariancie „klucz hosta” zawiera klucz – odtworzona na nowej VM działa jak ta sama maszyna.)
+  zostaje, a hasło SMTP i adres Teams wpisujesz ponownie w programie Sternik AD. Eksportu klucza nie ma – celowo.
+  (Kopia całego dysku w wariancie „klucz hosta” zawiera klucz – odtworzona na nowej VM działa jak ta sama maszyna.)
 
 Dziennik systemowy – ogranicz jego rozmiar (usługa nie pisze własnych plików dziennika):
 
@@ -2909,7 +2915,7 @@ tylko **czyta** te pliki; niczego w nich nie zmienia.
   z przypiętej wersji źródeł (commit `86de07f` z 8 września 2026 – wersja pakietu `0.3.0+git20260908.86de07f-1~deb13`
   albo `~deb12`). Kod źródłowy (GPL-3.0: źródła, użyte biblioteki Rust i nasz przepis budowania) jest dołączony do
   wydania jako `admng-openwec-0.3.0.git20260908.86de07f-source.tar.xz`. Licencja GPL nie obejmuje przez to kodu
-  AdMng.
+  Sternika AD ani usługi Sternik Watchdog.
 - Pliki wyjściowe to jedyne miejsce, w którym surowe zdarzenia z DC leżą na dysku – tylko do czasu ich przetworzenia
   (szczegóły w 4.5).
 - Jeśli Watchdog na chwilę stanie, zdarzenia czekają w plikach; jeśli stanie OpenWEC, kontrolery przechowują zdarzenia
@@ -3279,7 +3285,7 @@ identyfikatorem subskrypcji, który zostaje bez zmian:
 | `Watchdog.Directory.Servers` | `[ "DC01.contoso.com", "DC02.contoso.com" ]` | tylko pełne nazwy, nie adresy IP; usługa wybiera emulator PDC |
 | `Watchdog.Kerberos.Realm` / `ServicePrincipal` | `CONTOSO.COM` / `ADMNG-WD$@CONTOSO.COM` | 2.5 |
 | `Watchdog.Collector.SubscriptionUuid` | `4f7c2e1a-9b3d-4c55-8e21-6a0d9c7b3e10` | **nie zmieniaj** – musi być równy `uuid` subskrypcji wygenerowanej w 4.4 i wczytanej w 4.6 (`grep ^uuid /etc/openwec/subscriptions/admng-dc-security.toml`); po zmianie Watchdog odrzuca wszystkie rekordy (4.4, „Zasada na później”) |
-| `Watchdog.Retention.MinEventsDays` | `1095` | najkrótsza retencja zdarzeń, jaką można ustawić w AD Managerze (3 lata); niżej – tylko po zmianie tego pliku przez roota, np. po decyzji IOD |
+| `Watchdog.Retention.MinEventsDays` | `1095` | najkrótsza retencja zdarzeń, jaką przyjmie usługa (3 lata); niżej – tylko po zmianie tego pliku przez roota, np. po decyzji IOD |
 
 Pakiet wpisuje w miejsce SID-ów grup wartość zastępczą `S-1-5-21-0-0-0-0` – dopóki jej nie zmienisz,
 `--check-config` i start usługi kończą się komunikatem, że trzeba podać SID-y grup. Pozostałe ustawienia
@@ -3292,14 +3298,14 @@ Po każdej edycji:
 admng-watchdog --check-config
 ```
 
-SMTP, Teams, reguły i czas przechowywania rekordów logowań ustawiasz w AD Managerze (rozdz. 6) – zapisują się w bazie
-usługi. Pozostałe wartości retencji mają wartości domyślne (AD Manager 0.3.0 nie ma ich edytora). Domyślna retencja
-w 0.3.0: zdarzenia **1095 dni**, rekordy dzienników DC związane ze zmianami 30 dni, rekordy logowań 48 godzin, 7 kopii
-bazy, limit rozmiaru bazy 4 GB (`MaxDatabaseMb` 4096 – baza i 7 kopii mieszczą się wtedy na zalecanych 40 GB `/var`).
-Krótszej retencji zdarzeń niż `MinEventsDays` usługa nie przyjmie (`retentionBelowFloor`), a każde skrócenie retencji
-(zdarzeń, rekordów DC, rekordów logowań, liczby kopii) jest zdarzeniem krytycznym, które trafia także do
-dotychczasowych odbiorców. Gdy na dysku brakuje miejsca na kolejną kopię bazy, usługa jej nie robi i zgłasza błąd
-(`storage.backupSkipped`).
+SMTP, Teams, nazwę w powiadomieniach, reguły i czas przechowywania rekordów logowań ustawiasz w programie Sternik AD
+(rozdz. 6) – zapisują się w bazie usługi. Pozostałe wartości retencji mają wartości domyślne (Sternik AD nie ma ich
+edytora). Domyślna retencja w 0.3.0: zdarzenia **1095 dni**, rekordy dzienników DC związane ze zmianami 30 dni, rekordy
+logowań 48 godzin, 7 kopii bazy, limit rozmiaru bazy 4 GB (`MaxDatabaseMb` 4096 – baza i 7 kopii mieszczą się wtedy na
+zalecanych 40 GB `/var`). Krótszej retencji zdarzeń niż `MinEventsDays` usługa nie przyjmie (`retentionBelowFloor`),
+a każde skrócenie retencji (zdarzeń, rekordów DC, rekordów logowań, liczby kopii) jest zdarzeniem krytycznym, które
+trafia także do dotychczasowych odbiorców. Gdy na dysku brakuje miejsca na kolejną kopię bazy, usługa jej nie robi
+i zgłasza błąd (`storage.backupSkipped`).
 
 ### 5.3 Pierwsze uruchomienie
 
@@ -3337,7 +3343,7 @@ kodach systemd **nie** ponawia startu – trzeba usunąć przyczynę i wykonać 
 
 ### 5.4 Kontrole stanu
 
-- **Zakładka Stan w AD Managerze** (nowe sekcje): „Konto usługi” (DN, kvno, ostatnia i następna zmiana hasła,
+- **Zakładka Stan w programie Sternik AD** (nowe sekcje): „Konto usługi” (DN, kvno, ostatnia i następna zmiana hasła,
   typy szyfrowania, członkostwo w grupach uprzywilejowanych, zgodność keytabu z AD), „Kolektor WEF” (dla każdego DC:
   ostatni rekord, opóźnienie, zaległości, rekordy odrzucone), „Zawartość GPO” (postęp odczytu, błędy, opóźnienie
   SYSVOL), „Host” (system, środowisko .NET, wariant klucza sekretów, wolne miejsce, różnica zegara, poziom szyfrowania
@@ -3363,7 +3369,9 @@ podepnijcie pod nie `journalctl` (priorytet warning i wyżej) albo przynajmniej 
 
 ---
 
-## 6. AD Manager
+<a name="6-ad-manager"></a>
+
+## 6. Sternik AD
 
 ### 6.1 Połączenie z usługą
 
@@ -3378,16 +3386,17 @@ podepnijcie pod nie `journalctl` (priorytet warning i wyżej) albo przynajmniej 
 
    Oczekiwane: bilet `Server: HTTP/admng-wd.contoso.com @ CONTOSO.COM` z `KerbTicket Encryption Type:
    AES-256-CTS-HMAC-SHA1-96`; `TcpTestSucceeded : True`.
-2. W AD Managerze: **Narzędzia → Watchdog** (Ctrl+Shift+A) → adres `https://admng-wd.contoso.com:8443` → **Połącz**.
-   Zawsze pełna nazwa z rekordu A – nie adres IP, nie alias (wtedy Windows próbuje NTLM, który usługa odrzuca).
+2. W programie Sternik AD: **Narzędzia → Watchdog** (Ctrl+Shift+A) → adres `https://admng-wd.contoso.com:8443` →
+   **Połącz**. Zawsze pełna nazwa z rekordu A – nie adres IP, nie alias (wtedy Windows próbuje NTLM, który usługa
+   odrzuca).
 3. **Wariant A** (certyfikat z firmowego CA) – połączenie od razu.
-   **Wariant B** (certyfikat własny serwera) – AD Manager pokaże okno z odciskiem SHA-256 (16 grup po 4 cyfry
+   **Wariant B** (certyfikat własny serwera) – Sternik AD pokaże okno z odciskiem SHA-256 (16 grup po 4 cyfry
    szesnastkowe), nazwą i datami ważności. Na serwerze uruchom `sudo admng-watchdog cert-fingerprint` (wypisuje te same
    cyfry w parach rozdzielonych dwukropkami: `3F:2A:9C:…`), porównaj **cały** odcisk cyfra po cyfrze i dopiero wtedy
-   kliknij „Ufam temu certyfikatowi” (Enter i Esc zamykają okno bez zaufania). Odcisk zostaje zapamiętany w ustawieniach AD Managera
-   (Ustawienia → Watchdog, z przyciskiem „Usuń przypięcie”); potwierdzenie robisz na każdej
-   stacji raz. Zmieniony certyfikat AD Manager pokaże jako zmianę (stary i nowy odcisk) – nie akceptuj go bez
-   sprawdzenia na serwerze.
+   kliknij „Ufam temu certyfikatowi” (Enter i Esc zamykają okno bez zaufania). Odcisk zostaje zapamiętany w ustawieniach
+   Sternika AD (Ustawienia → Watchdog, z przyciskiem „Usuń przypięcie”); potwierdzenie robisz na każdej stacji raz.
+   Zmieniony certyfikat Sternik AD pokaże jako zmianę (stary i nowy odcisk) – nie akceptuj go bez sprawdzenia na
+   serwerze.
 4. Role: członkowie `AdMng-Watchdog-Admins` widzą wszystko i mogą zmieniać konfigurację; `AdMng-Watchdog-Viewers` – tylko
    odczyt i potwierdzanie. Zmiana członkostwa działa w ciągu 5 minut, bez wylogowania.
 
@@ -3397,12 +3406,15 @@ Opis wszystkich opcji: [`WATCHDOG.md`](WATCHDOG.md), rozdz. 5 i 6. Minimum na st
 
 1. **Stan** – połączenie z DC (emulator PDC), kontrola uprawnień (bez braków), atrybucja (pokrycie rośnie po pierwszych
    zmianach), nowe sekcje z 5.4 bez błędów.
-2. **Kanały i SMTP → SMTP**: serwer `smtp.contoso.com`, port `587`, **STARTTLS wymagane**, uwierzytelnianie zgodnie z
-   ustawieniami przekaźnika (bez logowania – gdy przekaźnik przyjmuje pocztę z adresu 10.0.1.25; albo użytkownik i
-   hasło). Hasło jest zapisywane zaszyfrowane, tylko do zapisu (nigdy nie wraca do AD Managera) i powiązane z tym
-   serwerem – po zmianie serwera, portu lub użytkownika trzeba je wpisać ponownie. Nadawca np. `AD Watchdog
-   <watchdog@contoso.com>`. **Wyślij wiadomość testową** – okno pokazuje każdy etap (połączenie, TLS, logowanie,
-   odbiorcy).
+2. **Kanały i SMTP**: pierwsza karta, **Nazwa w powiadomieniach**, zawiera nazwę instancji i przedrostek tematu
+   e-maili (nowa instalacja: `Sternik Watchdog` i `[Sternik Watchdog]`); jeśli chcesz innych, zmień je teraz, zanim
+   powstaną reguły poczty rozpoznające powiadomienia po przedrostku
+   ([WATCHDOG.md, rozdz. 5.9](WATCHDOG.md#59-nazwa-w-powiadomieniach)). Potem **SMTP**: serwer `smtp.contoso.com`, port
+   `587`, **STARTTLS wymagane**, uwierzytelnianie zgodnie z ustawieniami przekaźnika (bez logowania – gdy przekaźnik
+   przyjmuje pocztę z adresu 10.0.1.25; albo użytkownik i hasło). Hasło jest zapisywane zaszyfrowane, tylko do zapisu
+   (nigdy nie wraca do Sternika AD) i powiązane z tym serwerem – po zmianie serwera, portu lub użytkownika trzeba je
+   wpisać ponownie. Nadawca np. `Sternik Watchdog <watchdog@contoso.com>`. **Wyślij wiadomość testową** – okno
+   pokazuje każdy etap (połączenie, TLS, logowanie, odbiorcy).
 
    W laboratorium (Mailpit z 1.1) – bez logowania, a ponieważ certyfikat Mailpit jest samopodpisany, w weryfikacji
    certyfikatu serwera SMTP wybierz przypięty odcisk i wklej odcisk SHA-256 odczytany na Debianie (64 znaki
@@ -3426,7 +3438,7 @@ Opis wszystkich opcji: [`WATCHDOG.md`](WATCHDOG.md), rozdz. 5 i 6. Minimum na st
    zdarzeniem krytycznym. Przy każdej regule widać, ile wiadomości by wysłała (przycisk Podgląd).
 6. **Źródła i retencja**: atrybucja włączona ze źródłem „OpenWEC (WEF)”, odrzucanie logowań kont komputerów
    i anonimowych, progi ciszy kolektora, treść GPO (włączona; tolerancja opóźnienia SYSVOL, limity rozmiaru) i czas
-   przechowywania rekordów logowań (48 godzin). Zdarzenia są przechowywane 1095 dni – tej wartości AD Manager 0.3.0 nie
+   przechowywania rekordów logowań (48 godzin). Zdarzenia są przechowywane 1095 dni – tej wartości Sternik AD nie
    edytuje, a krótszej niż `MinEventsDays` z ustawień startowych (5.2) usługa nie przyjmie. Trzy lata historii to dane
    osobowe pracowników – uzgodnij cel i okres z IOD i wpisz przetwarzanie do rejestru czynności.
 7. **Tryb wdrożenia** (7 dni): w produkcji przez tydzień przeglądaj Reguły i dodawaj wyjątki z podpowiedzi (np. konto
@@ -3444,26 +3456,26 @@ Opis wszystkich opcji: [`WATCHDOG.md`](WATCHDOG.md), rozdz. 5 i 6. Minimum na st
   testowa).
 - W produkcji: maszyna wirtualna stoi na platformie wirtualizacji Tier 0 (3.1) – zapisz, na którym klastrze lub
   hoście i kto nim administruje.
-- Zmiany testowe wykonuj z **ADM-WS01** jako `CONTOSO\adm-jan`. AD Manager oraz konsole „Użytkownicy i komputery AD”
+- Zmiany testowe wykonuj z **ADM-WS01** jako `CONTOSO\adm-jan`. Sternik AD oraz konsole „Użytkownicy i komputery AD”
   i GPMC łączą się z kontrolerem bezpośrednio (LDAP) – wtedy Watchdog pokaże jako źródło `ADM-WS01` / 10.0.20.15 (nazwa
   z rekordu PTR, z dopiskiem „(DNS)”). Polecenia modułu ActiveDirectory w PowerShell i Centrum administracyjne AD
   działają przez usługę ADWS na kontrolerze: wykonawca (`adm-jan`) jest ustalany tak samo, ale jako źródło Watchdog może
   pokazać „lokalnie na DC” – test 18 w 7.2 pokazuje różnicę. Zmiana zrobiona w konsoli kontrolera ma jako źródło sam
   DC.
-- Notuj przy każdym teście: czas wykonania, czas pojawienia się zdarzenia w AD Managerze, czas e-maila/karty Teams.
-  Zdarzenie pojawia się zwykle w ciągu kilkunastu–kilkudziesięciu sekund; wykonawca może mieć przez chwilę status
+- Notuj przy każdym teście: czas wykonania, czas pojawienia się zdarzenia w programie Sternik AD, czas e-maila/karty
+  Teams. Zdarzenie pojawia się zwykle w ciągu kilkunastu–kilkudziesięciu sekund; wykonawca może mieć przez chwilę status
   „ustalanie…”.
 
 ### 7.2 Testy zmian i oczekiwany wynik
 
-Kolumna „Kto / skąd” to oczekiwana atrybucja zmiany wykonanej w AD Managerze albo w konsoli (ADUC, GPMC):
+Kolumna „Kto / skąd” to oczekiwana atrybucja zmiany wykonanej w programie Sternik AD albo w konsoli (ADUC, GPMC):
 `CONTOSO\adm-jan`, stacja `ADM-WS01 (DNS)` (10.0.20.15), DC, na którym wykonano zmianę. Polecenie PowerShell w kolumnie
-„Akcja” opisuje zmianę – możesz je wykonać zamiast AD Managera, ale wtedy zmiana przechodzi przez ADWS: wykonawca jest
+„Akcja” opisuje zmianę – możesz je wykonać zamiast Sternika AD, ale wtedy zmiana przechodzi przez ADWS: wykonawca jest
 ten sam, a źródłem może być „lokalnie na DC” (7.1). Tę różnicę celowo sprawdza test 18. Testy dMSA (11–12) mają
 `-Server DC01.contoso.com`, bo DC02 (Windows Server 2022) nie obsługuje dMSA. Powiadomienia według reguł domyślnych po
 zakończeniu trybu wdrożenia (godziny pracy: pon.–pt. 7:00–17:00).
 
-| # | Akcja (ADM-WS01, AD Manager lub PowerShell) | Oczekiwane zdarzenie w Watchdogu | Kto / skąd (AD Manager, konsola) | Powiadomienie |
+| # | Akcja (ADM-WS01, Sternik AD lub PowerShell) | Oczekiwane zdarzenie w Watchdogu | Kto / skąd (Sternik AD, konsola) | Powiadomienie |
 |---|---|---|---|---|
 | 1 | `New-ADUser -Name 'Test Pilot1' -SamAccountName test.pilot1 -Path 'OU=Użytkownicy,OU=Firma,DC=contoso,DC=com' -AccountPassword (Read-Host -AsSecureString) -Enabled $true` | „Nowe konto” (jedno zdarzenie ze stanem końcowym, mimo kilku kroków tworzenia) | adm-jan / ADM-WS01 | e-mail do „Administratorzy IT” w godzinach pracy (zbiorczo co 5 min) + raport dzienny |
 | 2 | `Disable-ADAccount test.pilot1` | „Wyłączono konto” | adm-jan / ADM-WS01 | raport dzienny |
@@ -3480,9 +3492,9 @@ zakończeniu trybu wdrożenia (godziny pracy: pon.–pt. 7:00–17:00).
 | 13 | `Set-ADDomain -Identity contoso.com -Replace @{ 'ms-DS-MachineAccountQuota' = 10 }` (z 0) | „Zmieniono zasady domeny” – `ms-DS-MachineAccountQuota: 0 → 10`, **krytyczne** (reguła `tier0-machine-quota`); powrót do 0 – wysokie | adm-jan / ADM-WS01 | e-mail natychmiast |
 | 14 | `Set-ADComputer ADMNG-WD -KerberosEncryptionType RC4, AES128, AES256`, potem z powrotem `-KerberosEncryptionType AES128, AES256` | zmiana konta usługi – **krytyczne** (reguła `watchdog-self`) – oba kroki; Stan → Konto usługi chwilowo pokazuje rozbieżność typów szyfrowania | adm-jan / ADM-WS01 | e-mail natychmiast |
 | 15 | `Add-ADGroupMember AdMng-Watchdog-Viewers -Members hd-ewa` | „Dodano do grupy uprzywilejowanej” (grupy ról Watchdoga są traktowane jak uprzywilejowane); po ≤ 5 min `hd-ewa` może się połączyć jako Viewer | adm-jan / ADM-WS01 | e-mail natychmiast |
-| 16 | W AD Managerze zmień dowolną regułę i zapisz | „Zmieniono konfigurację Watchdog” (kto, co) | adm-jan | e-mail także do dotychczasowych odbiorców |
+| 16 | W programie Sternik AD zmień dowolną regułę i zapisz | „Zmieniono konfigurację Watchdog” (kto, co) | adm-jan | e-mail także do dotychczasowych odbiorców |
 | 17 | (opcjonalnie) na DC02: `wevtutil cl Security` | „Wyczyszczono dziennik zabezpieczeń” (krytyczne) | konto, które wyczyściło dziennik | e-mail natychmiast |
-| 18 | Ta sama zmiana dwiema drogami: w AD Managerze zmień opis konta `anna.nowak` na „test LDAP”, potem w PowerShell `Set-ADUser anna.nowak -Description 'test ADWS'` | dwa zdarzenia „Zmiana parametrów konta” – `description`: było → jest | pierwsze: adm-jan / ADM-WS01 (DNS); drugie: adm-jan / ADM-WS01 albo „lokalnie na DC” – zanotuj wynik (7.4) | raport dzienny |
+| 18 | Ta sama zmiana dwiema drogami: w programie Sternik AD zmień opis konta `anna.nowak` na „test LDAP”, potem w PowerShell `Set-ADUser anna.nowak -Description 'test ADWS'` | dwa zdarzenia „Zmiana parametrów konta” – `description`: było → jest | pierwsze: adm-jan / ADM-WS01 (DNS); drugie: adm-jan / ADM-WS01 albo „lokalnie na DC” – zanotuj wynik (7.4) | raport dzienny |
 
 Po testach 11–12 posprzątaj – najpierw wycofaj migrację (dMSA musi jeszcze istnieć), dopiero potem usuń dMSA:
 
@@ -3504,10 +3516,10 @@ przywróć `0`.
 | 1 | Restart odbiornika pod obciążeniem | w trakcie testów z 7.2: `systemctl restart openwecd` | Stan → Kolektor WEF bez luki; zdarzenia z czasu restartu docierają (kontrolery je ponawiają) |
 | 2 | Przerwa w pracy usługi | `systemctl stop admng-watchdog`, zmiana testowa, po 10 min `systemctl start admng-watchdog` | zmiana zgłoszona po starcie, z wykonawcą (pliki OpenWEC czekały) |
 | 3 | Awaria DC01 | wyłącz DC01 na 30 min | usługa przechodzi na DC02 (Stan, zdarzenie „Kontroler domeny niedostępny”), Kerberos działa przez DC02; po powrocie DC01 usługa zostaje na DC02, dopóki ten działa – na PDC wraca po restarcie usługi albo awarii DC02, bez pełnego ponownego skanowania |
-| 4 | Zmiana hasła konta usługi | pierwsza automatyczna zmiana po 30 dniach – albo szybciej `admng-watchdog-keytab rotate --if-older-than 0` (3.7); potem naprawa z 3.7 (nowe hasło jednorazowe + `admng-watchdog-keytab init`) | AD Manager, LDAP i WEF działają bez restartu; Stan → Konto usługi pokazuje nowe kvno równe AD. Zmiana przez narzędzie nie wywołuje alarmu `watchdog-self`; reset hasła przez administratora w ścieżce z hasłem jednorazowym – wywołuje (alarm krytyczny, oczekiwany) |
+| 4 | Zmiana hasła konta usługi | pierwsza automatyczna zmiana po 30 dniach – albo szybciej `admng-watchdog-keytab rotate --if-older-than 0` (3.7); potem naprawa z 3.7 (nowe hasło jednorazowe + `admng-watchdog-keytab init`) | Sternik AD, LDAP i WEF działają bez restartu; Stan → Konto usługi pokazuje nowe kvno równe AD. Zmiana przez narzędzie nie wywołuje alarmu `watchdog-self`; reset hasła przez administratora w ścieżce z hasłem jednorazowym – wywołuje (alarm krytyczny, oczekiwany) |
 | 5 | Certyfikat (wariant B) | połączenie z drugiej stacji; potem `cert-renew-self-signed` | okno odcisku przy pierwszym połączeniu; po odnowieniu – ostrzeżenie o zmianie z dwoma odciskami |
 | 6 | Odtworzenie na innej maszynie | wariant TPM2: odtwórz dysk na nowej VM bez tego samego vTPM; wariant „klucz hosta”: nowa VM z Debianem z 3.1, skopiuj tylko `/etc/admng-watchdog` i `/var/lib/admng-watchdog` (bez `/var/lib/systemd/credential.secret`) | `systemctl status admng-watchdog` pokazuje `status=243/CREDENTIALS`; po `reset-secrets-key` usługa startuje, historia jest, SMTP i Teams trzeba wpisać ponownie. (Kopia całego dysku w wariancie „klucz hosta” zawiera klucz – usługa startuje normalnie, to oczekiwane.) |
-| 7 | Role | `Add-ADGroupMember AdMng-Watchdog-Viewers -Members anna.nowak`, logowanie AD Managerem z jej kontem; potem jej SID w `DeniedSids` | po ≤ 5 min dostęp tylko do odczytu; po wpisie w `DeniedSids` – odmowa w ciągu sekund |
+| 7 | Role | `Add-ADGroupMember AdMng-Watchdog-Viewers -Members anna.nowak`, logowanie Sternikiem AD z jej kontem; potem jej SID w `DeniedSids` | po ≤ 5 min dostęp tylko do odczytu; po wpisie w `DeniedSids` – odmowa w ciągu sekund |
 | 8 | Zapora | z sieci spoza 10.0.20.0/24: połączenie na 8443 i 22; z komputera w 10.0.20.0/24, który nie jest PAW: połączenie na 22 | brak połączenia; ze stacji w 10.0.20.0/24 port 8443 działa |
 
 ### 7.4 Co pilotaż ma rozstrzygnąć
@@ -3630,7 +3642,7 @@ zespołem.
 | `Client not found in Kerberos database` | zła nazwa konta (brak `$`, literówka, małe litery obszaru) | `ADMNG-WD$@CONTOSO.COM` – w apostrofach (znak `$`) |
 | `Client's credentials have been revoked` | konto wyłączone: nie włączono go po wpisie odmowy dla SELF (2.5, „Włączenie konta…”) albo wyłączono je po wycieku keytabu | `Get-ADComputer ADMNG-WD -Properties Enabled`; `Enable-ADAccount 'ADMNG-WD$'` (po wycieku – dopiero według 2.5, „Gdy keytab mógł wyciec”) |
 | `Preauthentication failed` przy `kinit -k` | klucze w keytabie nie pasują do hasła w AD: zła sól, keytab sprzed zmiany hasła, zmiana hasła w AD poza Debianem | 3.6 (sól), porównaj kvno: `klist -k` vs `msDS-KeyVersionNumber`; naprawa – nowe hasło jednorazowe i 3.7 |
-| `kvno -k` bez `keytab entry valid` / AD Manager „Usługa odrzuciła uwierzytelnienie Kerberos” (401) przy poprawnym bilecie | keytab nie zawiera wersji klucza, którą KDC szyfruje bilety (kvno), albo brak nazwy `HTTP/…` w keytabie | `klist -k -e` – trzy nazwy, aktualne kvno; dziennik usługi, wpis 2501 z podpowiedzią |
+| `kvno -k` bez `keytab entry valid` / Sternik AD „Usługa odrzuciła uwierzytelnienie Kerberos” (401) przy poprawnym bilecie | keytab nie zawiera wersji klucza, którą KDC szyfruje bilety (kvno), albo brak nazwy `HTTP/…` w keytabie | `klist -k -e` – trzy nazwy, aktualne kvno; dziennik usługi, wpis 2501 z podpowiedzią |
 | `KDC has no support for encryption type` | konto nie ma kluczy AES (typy szyfrowania ustawione, ale hasło nie zmienione od tego czasu) albo klient wymusza AES, a konto ma tylko RC4 | `Get-ADComputer ADMNG-WD -Properties msDS-SupportedEncryptionTypes` = 24; nowe hasło jednorazowe i `init` (3.7, „Naprawa”) |
 | `Server not found in Kerberos database` | SPN nie istnieje albo klient używa aliasu (CNAME), adresu IP lub nazwy z innej domeny | `setspn -Q HTTP/admng-wd.contoso.com`; łącz się nazwą z rekordu A (2.4) |
 | Ten sam SPN na dwóch kontach (np. stary gMSA z 0.2.0) | KDC nie wie, kluczem którego konta szyfrować; uwierzytelnianie zawodzi | `setspn -X` (duplikaty), `setspn -Q HTTP/admng-wd.contoso.com`, `setspn -D …` na starym koncie |
@@ -3665,7 +3677,7 @@ zawiera kod błędu.
 | `Strong(er) authentication required` (`… requires binds to turn on integrity checking …`) | wiązanie bez podpisu – DC wymaga podpisywania LDAP (domyślnie na Windows Server 2025) | użyj `-Y GSSAPI` z `ldap.conf` z 3.5 (`minssf=56`); nie używaj prostego wiązania bez TLS |
 | `SASL(-15): mechanism too weak for this user` (wiązanie GSSAPI odrzucone, bo serwer nie oferuje szyfrowania ≥ 56 bitów) | wymuszone szyfrowanie (`minssf=56`) – i dobrze | sprawdź klucze AES konta i `ldap.conf`; nie obniżaj `minssf` |
 | `SASL SSF: 0` | `ldap.conf` z `maxssf=0` (to ustawienie wyłącznie dla opcjonalnego LDAPS na 636) | dla portu 389 przywróć `ldap.conf` z 3.5 |
-| Brak `tokenGroups` w teście z 2.6 / AD Manager: „Brak uprawnień” mimo członkostwa w grupie | konto nie może czytać `tokenGroups` kont operatorów | 2.6 – wpis `GR` dla klas `user`, `inetOrgPerson`, `computer` (Windows Authorization Access Group nie pomaga) |
+| Brak `tokenGroups` w teście z 2.6 / Sternik AD: „Brak uprawnień” mimo członkostwa w grupie | konto nie może czytać `tokenGroups` kont operatorów | 2.6 – wpis `GR` dla klas `user`, `inetOrgPerson`, `computer` (Windows Authorization Access Group nie pomaga) |
 | Stan: braki uprawnień (`permission.*`) | brak jawnych praw odczytu | 2.6 (także AdminSDHolder; SDProp do 60 min) |
 
 ### 9.4 SYSVOL

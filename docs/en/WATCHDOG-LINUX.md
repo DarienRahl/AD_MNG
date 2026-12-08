@@ -1,14 +1,15 @@
 **English** · [Polski](../WATCHDOG-LINUX.md)
 
-# AdMng Watchdog on Linux – step-by-step deployment (Debian + systemd)
+# Sternik Watchdog on Linux – step-by-step deployment (Debian + systemd)
 
-This guide walks through the whole deployment of the Linux version of AdMng Watchdog: from a test domain, through
-preparing Active Directory and the Debian server, to the pilot and rollback. It is written for an AD administrator who
-first runs everything in a **test** domain and only then in production.
+This guide walks through the whole deployment of the Sternik Watchdog service (formerly AdMng Watchdog) on Linux: from
+a test domain, through preparing Active Directory and the Debian server, to the pilot and rollback. It is written for an
+AD administrator who first runs everything in a **test** domain and only then in production.
 
 - The decision and its rationale: [ADR-0009](adr/0009-watchdog-on-linux.md). The implementation specification (in
   English, binding for stage B): [`dev/watchdog-linux-design.md`](../dev/watchdog-linux-design.md).
-- Description of Watchdog features (detected events, rules, channels, the tab in AD Manager): [`WATCHDOG.md`](WATCHDOG.md).
+- Description of Watchdog features (detected events, rules, channels, the tab in Sternik AD):
+  [`WATCHDOG.md`](WATCHDOG.md).
   The guide for the Windows service (gMSA, PowerShell script, HTTP.sys, DPAPI-NG) applies only to release 0.2.0 and is
   available in [`WATCHDOG.md` from version 0.2.0](https://github.com/DarienRahl/AD_MNG/blob/v0.2.0/docs/WATCHDOG.md);
   from release 0.3.0 the service runs on Linux only.
@@ -16,10 +17,15 @@ first runs everything in a **test** domain and only then in production.
   (one for Debian 12 and 13, with the `admng-watchdog-keytab` tool) and the `admng-openwec` packages (separate builds
   for Debian 12 and 13) are in every later release. Install the newest release from
   [Releases](https://github.com/DarienRahl/AD_MNG/releases) (3.1) – e.g. 0.16.0 removes a crash of the service when it
-  closes an LDAP connection – and AD Manager from the same release on the admin workstation. This is a **preview
+  closes an LDAP connection – and Sternik AD from the same release on the admin workstation. This is a **preview
   version**: the packages passed installation tests on Debian 12 and 13 and tests in the Samba AD lab (password change
   and keytab, LDAP with GSSAPI encryption, API with Kerberos, OpenWEC, SYSVOL reading), but they have **not yet passed a
   pilot on Windows Server 2025 and 2022 domain controllers** – that is chapter 7. Start with a test domain.
+- **Names.** The names of the packages, files and folders, system users, systemd units, commands, the service account,
+  the role groups and the GPOs come from the service's earlier name and stay unchanged – in this guide and on installed
+  servers: `admng-watchdog`, `admng-openwec`, `/etc/admng-watchdog`, `ADMNG-WD$`, `AdMng-Watchdog-Admins`, the GPOs
+  `AdMng - WEF`, `AdMng - inspekcja DC` and `AdMng - ograniczenia konta Watchdog`. The comments in the configuration
+  files of the package stay too, so an upgrade does not ask about the files you have changed.
 
 ## How to read this guide
 
@@ -32,7 +38,7 @@ Every step has the same parts:
   - **DC01 / DC02** – the domain controller console, PowerShell run as administrator.
   - **Debian** – the `admng-wd` server, a root shell (`sudo -i`) after logging in over SSH with your own administrator
     account.
-  - **ADM-WS01** – the administrator workstation with AD Manager in the 10.0.20.0/24 subnet.
+  - **ADM-WS01** – the administrator workstation with Sternik AD in the 10.0.20.0/24 subnet.
 - **What and why** – what the step changes and why it is needed.
 - **Verification** – a command and the expected result. Do not move on until the verification gives that result.
 
@@ -89,9 +95,9 @@ Terms that recur throughout the guide:
 | Administrator account (a person) | `adm-jan` – a Tier 0 account in the domain and a local account on Debian | 1.5, 2.3, 3.2, pilot |
 | Group allowed SSH on Debian | `ssh-admins` | 3.2 |
 | SMTP relay | `smtp.contoso.com:587` (STARTTLS), address 10.0.1.30 (in the lab, Mailpit – 1.1) | firewall, the Channels and SMTP tab |
-| Notification sender | `AD Watchdog <watchdog@contoso.com>` | 6.2 |
+| Notification sender | `Sternik Watchdog <watchdog@contoso.com>` | 6.2 |
 | Microsoft Teams | a Workflows flow (the URL is a secret) | 6.2 |
-| Watchdog API address | `https://admng-wd.contoso.com:8443` | AD Manager |
+| Watchdog API address | `https://admng-wd.contoso.com:8443` | Sternik AD |
 | WEF address (OpenWEC) | `http://admng-wd.contoso.com:5985/wsman/SubscriptionManager/WEC` | GPO on the controllers |
 | Certification authority (variant A) | `CA01.contoso.com\Contoso-Issuing-CA` (in the lab from 1.7: `DC01.contoso.com\Contoso-Issuing-CA`) | 1.7, 2.1, 2.5, 3.8 |
 | Pilot test OU | `OU=Pilot,OU=Firma,DC=contoso,DC=com` | 1.5, 7 |
@@ -134,7 +140,7 @@ The overview describes how version 0.3.0 works.
                                          │ HTTPS 8443 + Kerberos, only from 10.0.20.0/24
 ┌────────────────────────────────────────┴───────────────────────────────────────────────────────┐
 │ ADMINISTRATOR WORKSTATIONS 10.0.20.0/24                                                        │
-│ AD Manager, Watchdog tab: events, rules, channels, status (roles from AD groups)               │
+│ Sternik AD, Watchdog tab: events, rules, channels, status (roles from AD groups)               │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -144,7 +150,7 @@ The overview describes how version 0.3.0 works.
   Kerberos, DNS and time are configured on it manually. Two systemd services run there: `openwecd` (receives events from
   the DCs) and `admng-watchdog` (detects changes, determines the actors, notifies, stores the history), plus two timers:
   the service account password change and the cleanup of OpenWEC files.
-- **AD Manager** connects to the service over HTTPS on port 8443 with the operator's Windows account (Kerberos). Roles
+- **Sternik AD** connects to the service over HTTPS on port 8443 with the operator's Windows account (Kerberos). Roles
   in Watchdog result from membership in AD groups.
 
 ### 0.2 What Watchdog sees and what it never does
@@ -218,14 +224,14 @@ Watchdog **never**:
 5. **The startup settings** (who is a Watchdog administrator, which subnets connections may come from, whether critical
    events may be silenced, how long the history must be kept at minimum) reside in a file on the server that the
    service cannot change. Only the server's root changes them. A Watchdog administrator therefore cannot shorten the
-   event retention in AD Manager below 3 years, and every retention shortening is a critical event.
+   event retention below 3 years, and every retention shortening is a critical event.
 
 ### 0.4 Order of work
 
 1. Test domain – chapter 1 (if you do not have one yet; 1.7 – an optional certification authority).
 2. AD, part one – 2.1 (is there a CA), 2.2 (Tier 0 OU audit), 2.3 (groups), 2.4 (DNS).
-3. Debian – 3.1 to 3.5 (the system, the .NET environment and AdMng Watchdog packages, accounts, firewall, DNS and time,
-   Kerberos configuration).
+3. Debian – 3.1 to 3.5 (the system, the .NET environment and the Sternik Watchdog packages, accounts, firewall, DNS
+   and time, Kerberos configuration).
 4. The service account – 2.5 on the PAW (creating a **disabled** account, a deny entry for SELF, only then enabling the
    account and handing over the one-time password) and **immediately** 3.6 on Debian (`admng-watchdog-keytab init` – the
    one-time password is meant to live for a few minutes).
@@ -235,7 +241,7 @@ Watchdog **never**:
    without it, but the Status tab warns – 2.8).
 6. Debian – 3.7 (the password change timer), 3.8 (certificate: variant A from the company CA or B from the package),
    3.9 (backups, system log).
-7. OpenWEC (4), the Watchdog service (5), AD Manager (6).
+7. OpenWEC (4), the Watchdog service (5), Sternik AD (6).
 8. The pilot – chapter 7.
 
 > **Migration from version 0.2.0 (the Windows service).** If Watchdog 0.2.0 is already running, the Windows service keeps
@@ -269,11 +275,11 @@ Watchdog **never**:
 >   service is stopped – the file is consistent) to Debian: `scp` to your account, then
 >   `install -o admng-watchdog -g admng-watchdog -m 0600 /home/adm-jan/watchdog.db /var/lib/admng-watchdog/watchdog.db`
 >   and delete the copy from the home directory and from the PAW. Do **not** copy the `keys\` folder – you will enter the
->   SMTP password and the Teams address again in AD Manager (6.2). On startup the service makes a copy of the database
+>   SMTP password and the Teams address again in Sternik AD (6.2). On startup the service makes a copy of the database
 >   and runs migrations, the saved configuration moves to the OpenWEC event source, the 365-day event retention from
 >   version 0.2.0 is raised to the 1095-day threshold, and change detection continues incrementally against the same
 >   controllers. The database size limit from version 0.2.0 (10,240 MB) stays – the database and 7 copies then need up to
->   about 90 GB on `/var` (5.2); AD Manager 0.3.0 has no editor for this value.
+>   about 90 GB on `/var` (5.2); Sternik AD has no editor for this value.
 > - **The switchover** (after chapter 5): stop the Windows service; `setspn -D HTTP/admng-wd.contoso.com svc-admngwd$`;
 >   `setspn -S HTTP/admng-wd.contoso.com ADMNG-WD$`; change the A and PTR records of `admng-wd` to the Debian address
 >   (2.4) – or, after shutting down the old server, move its address to Debian (`/etc/network/interfaces` and
@@ -294,7 +300,7 @@ a Tier 0 OU), on which you can safely rehearse all the steps of this guide.
 |---|---|---|---|---|
 | DC01 – **required** | Windows Server 2025 (evaluation version, Desktop Experience) | 2 / 4 GB / 60 GB | 10.0.1.10 | controller, DNS, PDC emulator |
 | admng-wd – **required** | Debian 13 netinst | 2 / 4 GB / 60 GB, vTPM optional | 10.0.1.25 | Watchdog server |
-| ADM-WS01 – **required** | Windows 11 Enterprise (evaluation) or Windows Server 2025 | 2 / 4 GB / 60 GB | 10.0.20.15 | administrator workstation: RSAT, AD Manager; in the lab also the PAW. AD Manager runs only on Windows, and a change made on the DC itself has the controller as its source – without this workstation you cannot verify "from where" |
+| ADM-WS01 – **required** | Windows 11 Enterprise (evaluation) or Windows Server 2025 | 2 / 4 GB / 60 GB | 10.0.20.15 | administrator workstation: RSAT, Sternik AD; in the lab also the PAW. Sternik AD runs only on Windows, and a change made on the DC itself has the controller as its source – without this workstation you cannot verify "from where" |
 | DC02 – optional | Windows Server 2022 (evaluation) | 2 / 4 GB / 60 GB | 10.0.1.11 | second controller – replication of the service account password, DC switchover, an older WinRM client |
 | smtp – optional | Debian 13 netinst with Mailpit | 1 / 1 GB / 10 GB | 10.0.1.30 | the lab SMTP relay (you view messages in a browser) – needed for the e-mail tests in 6.2 and 7.2 |
 
@@ -513,7 +519,7 @@ accounts, `Enabled = True`; `Get-ADGroupMember "$((Get-ADDomain).DomainSID)-512"
 ### 1.6 The administrator workstation ADM-WS01
 
 **Where:** ADM-WS01. **What and why:** from this workstation you make the test changes in the pilot (Watchdog is to show
-it as the source) and connect to the service with AD Manager.
+it as the source) and connect to the service with Sternik AD.
 
 ```powershell
 New-NetIPAddress -InterfaceAlias 'Ethernet' -IPAddress 10.0.20.15 -PrefixLength 24 -DefaultGateway 10.0.20.1
@@ -530,7 +536,7 @@ On Windows 11 install RSAT (on Windows Server: `Install-WindowsFeature RSAT-AD-P
     ForEach-Object { Add-WindowsCapability -Online -Name $_ }
 ```
 
-Install AD Manager from the same release as the Watchdog packages (the archive `AdMng-<version>-win-x64.zip`; versions
+Install Sternik AD from the same release as the Watchdog packages (the archive `AdMng-<version>-win-x64.zip`; versions
 older than 0.3.0 do not have the Watchdog certificate confirmation window). Log on to the workstation with the account
 `CONTOSO\adm-jan`.
 
@@ -588,7 +594,7 @@ How to read the result:
 
 | Result | Meaning | Next |
 |---|---|---|
-| Empty | There is no Enterprise CA in the forest (in the lab without 1.7 – always). This query does not show a Standalone CA – ask the PKI team. | **Variant B** in 3.8: certificate generated on the server, thumbprint confirmed in AD Manager. |
+| Empty | There is no Enterprise CA in the forest (in the lab without 1.7 – always). This query does not show a Standalone CA – ask the PKI team. | **Variant B** in 3.8: certificate generated on the server, thumbprint confirmed in Sternik AD. |
 | A CA with `WebServer` in the `certificateTemplates` list | A web server certificate can be issued. | **Variant A** in 3.8. Note the configuration string `<dNSHostName>\<Name>`, e.g. `CA01.contoso.com\Contoso-Issuing-CA`. |
 | A CA without the `WebServer` template | The CA exists but does not issue server certificates. | Ask the PKI team to publish the template (or a copy of it) with the Enroll permission for Tier 0 administrators – or use variant B. |
 
@@ -811,7 +817,7 @@ dsacls 'OU=Tier 0,OU=Admin,DC=contoso,DC=com' /R 'CONTOSO\Helpdesk'
 
 ### 2.3 Role groups `AdMng-Watchdog-Admins` and `AdMng-Watchdog-Viewers`
 
-**Where:** PAW. **What and why:** two global security groups decide who has access to Watchdog in AD Manager:
+**Where:** PAW. **What and why:** two global security groups decide who has access to Watchdog in Sternik AD:
 
 - **Admins** – change rules, channels, exceptions, SMTP and Teams, and retry deliveries (they also have the Viewers
   permissions);
@@ -822,8 +828,8 @@ When migrating from version 0.2.0 the groups already exist – do not create the
 
 ```powershell
 $g = 'OU=Groups,OU=Tier 0,OU=Admin,DC=contoso,DC=com'
-New-ADGroup -Name 'AdMng-Watchdog-Admins'  -GroupScope Global -GroupCategory Security -Path $g -Description 'AdMng Watchdog - administratorzy (reguły, kanały)'
-New-ADGroup -Name 'AdMng-Watchdog-Viewers' -GroupScope Global -GroupCategory Security -Path $g -Description 'AdMng Watchdog - podgląd i potwierdzanie zdarzeń'
+New-ADGroup -Name 'AdMng-Watchdog-Admins'  -GroupScope Global -GroupCategory Security -Path $g -Description 'Sternik Watchdog - administratorzy (reguły, kanały)'
+New-ADGroup -Name 'AdMng-Watchdog-Viewers' -GroupScope Global -GroupCategory Security -Path $g -Description 'Sternik Watchdog - podgląd i potwierdzanie zdarzeń'
 Add-ADGroupMember -Identity 'AdMng-Watchdog-Admins' -Members 'adm-jan'
 (Get-ADGroup 'AdMng-Watchdog-Admins').SID.Value      # -> Authorization.AdminSids  (chapter 5.2)
 (Get-ADGroup 'AdMng-Watchdog-Viewers').SID.Value     # -> Authorization.ViewerSids (chapter 5.2)
@@ -912,7 +918,7 @@ PTR record; without it, it will show only the IP address as the source.
 
 #### What it is and why it is done this way
 
-The service needs a Kerberos identity in the domain: for LDAP, for SYSVOL, to accept tickets from AD Manager
+The service needs a Kerberos identity in the domain: for LDAP, for SYSVOL, to accept tickets from Sternik AD
 (`HTTP/admng-wd.contoso.com`) and from the controllers (WEF). We use a **computer object** with a keytab:
 
 - a gMSA account is out – a server outside the domain cannot retrieve the gMSA password without a second, separate
@@ -950,7 +956,7 @@ New-ADComputer -Name 'ADMNG-WD' -SamAccountName 'ADMNG-WD$' -Path $ou `
     -KerberosEncryptionType AES128, AES256 `
     -AccountNotDelegated $true -PasswordNotRequired $false `
     -AccountPassword $otp -Enabled $false `
-    -Description 'AdMng Watchdog (Debian admng-wd, 10.0.1.25) - konto usługi Tier 0, tylko odczyt'
+    -Description 'Sternik Watchdog (Debian admng-wd, 10.0.1.25) - konto usługi Tier 0, tylko odczyt'
 (Get-ADComputer ADMNG-WD).Enabled      # False – the account is waiting for the deny entry for SELF
 ```
 
@@ -958,7 +964,7 @@ SPNs – what each is for:
 
 | SPN | Who requests it |
 |---|---|
-| `HTTP/admng-wd.contoso.com` | AD Manager (API 8443) and the WinRM client on Windows Server 2022 (WEF) |
+| `HTTP/admng-wd.contoso.com` | Sternik AD (API 8443) and the WinRM client on Windows Server 2022 (WEF) |
 | `HOST/admng-wd.contoso.com` | the WinRM client on Windows Server 2025 – according to the OpenWEC documentation, from this version it requests `HOST/` by default; OpenWEC accepts tickets for both names (the same account key, 4.6) |
 | `HOST/ADMNG-WD` | the short host name – the customary SPN of a computer account |
 
@@ -2059,7 +2065,7 @@ Expected: on Debian 13 `systemd-creds has-tpm2` answers `yes` (code 0) with a `+
 command prints `4`. When installing (below), the `admng-watchdog` package will use the "TPM2 + host key" variant if the
 machine has a TPM, and if that fails – the host key alone, and it will print which variant it used and why.
 
-**AdMng Watchdog packages.** From the [newest release](https://github.com/DarienRahl/AD_MNG/releases)
+**Sternik Watchdog packages.** From the [newest release](https://github.com/DarienRahl/AD_MNG/releases)
 download the service package, the OpenWEC package for your Debian version and the checksum list – on the server (the
 root account may connect to the Internet, also after the firewall from 3.3 is enabled) or on the PAW and then on with
 `scp`. For Debian 12 put `deb12` instead of `deb13` in the OpenWEC package name:
@@ -2102,7 +2108,7 @@ of OpenWEC files. **Check:** `dpkg -l admng-watchdog admng-openwec` – both in 
 with SSH keys, with no root login and only from PAW workstations (firewall – 3.3). The accounts are local (the server is
 not in the domain).
 
-On the **PAW** workstation (Tier 0 – not on workstations with AD Manager that are also used by people outside Tier 0)
+On the **PAW** workstation (Tier 0 – not on workstations with Sternik AD that are also used by people outside Tier 0)
 create a passphrase-protected key if you do not have one (PowerShell, the built-in OpenSSH client; with a FIDO2 hardware
 key use `-t ed25519-sk`):
 
@@ -2173,7 +2179,7 @@ service needs – incoming only from specific senders. The `admng-watchdog` pack
 | Direction | Port | Other side | Why |
 |---|---|---|---|
 | incoming | 22/tcp | only the addresses of PAW workstations (`PAWS`; 10.0.20.15 in the examples) | administrators' SSH |
-| incoming | 8443/tcp | 10.0.20.0/24 | Watchdog API (HTTPS + Kerberos) for AD Manager |
+| incoming | 8443/tcp | 10.0.20.0/24 | Watchdog API (HTTPS + Kerberos) for Sternik AD |
 | incoming | 5985/tcp | 10.0.1.10, 10.0.1.11 | OpenWEC – events from the domain controllers |
 | outgoing | 53/udp+tcp | domain controllers | DNS |
 | outgoing | 88/udp+tcp | domain controllers | Kerberos |
@@ -2189,7 +2195,7 @@ service needs – incoming only from specific senders. The `admng-watchdog` pack
 
 - **SSH only from PAW workstations.** In the 10.0.20.0/24 subnet people outside Tier 0 also work (e.g. the helpdesk with
   the Viewer role in Watchdog), so port 22 is open only for the addresses of PAW workstations – put them all in
-  `define PAWS` (comma-separated). The API (8443) stays open to the whole subnet of workstations with AD Manager – also
+  `define PAWS` (comma-separated). The API (8443) stays open to the whole subnet of workstations with Sternik AD – also
   for Watchdog's administrative operations, which we do not restrict to PAW workstations (ADR-0009; consequence – 0.3,
   point 2). In the lab the PAW is ADM-WS01.
 - **The `openwec` account without outgoing connections.** The OpenWEC receiver (chapter 4) has access to the keytab, and
@@ -2748,7 +2754,7 @@ backup, `keytabWriteFailed`), or a password changed in AD outside Debian:
 
 ### 3.8 TLS certificate for the API
 
-**Where:** Debian and PAW. **What and why:** AD Manager connects to the service over HTTPS. The certificate must contain
+**Where:** Debian and PAW. **What and why:** Sternik AD connects to the service over HTTPS. The certificate must contain
 the name `admng-wd.contoso.com` (SAN) and the purpose "Server Authentication". The service reads it from PEM files:
 `/etc/admng-watchdog/tls/admng-wd.crt` (the certificate, then intermediate certificates) and
 `/etc/admng-watchdog/tls/admng-wd.key` (the private key). The service accepts only TLS 1.2 and 1.3.
@@ -2820,7 +2826,7 @@ Expected: `admng-wd.crt: OK`; `subject=CN=admng-wd.contoso.com` (OpenSSL 3.0 on 
 `subject=CN = admng-wd.contoso.com`), `DNS:admng-wd.contoso.com`, `TLS Web Server
 Authentication`; `klucz pasuje` ("key matches"; if this line is missing, the key does not match or one of the files
 cannot be read); after installing the package the directory is `root:admng-watchdog 750`, `admng-wd.key` is
-`root:admng-watchdog 640`, `admng-wd.crt` is `… 644`. Domain workstations trust the corporate CA, so AD Manager will
+`root:admng-watchdog 640`, `admng-wd.crt` is `… 644`. Domain workstations trust the corporate CA, so Sternik AD will
 connect without any additional prompts.
 
 **Renewal** (before the `notAfter` date, with a margin for the request approval). Do **not** repeat the first block of
@@ -2888,13 +2894,13 @@ which is why 3.1 sets `/etc/hosts`; files `admng-wd.crt` and `admng-wd.key`) and
 fingerprint is also shown at any time by `admng-watchdog cert-fingerprint` (in the form `3F:2A:9C:…` – 32 pairs of
 hexadecimal digits) and by entry 1008 in the log at every service start. Renewal (before the 825 days pass or when the
 server name has changed): `admng-watchdog cert-renew-self-signed` – the service accepts the new certificate within a few
-seconds, and AD Manager will ask for confirmation of the new fingerprint.
+seconds, and Sternik AD will ask for confirmation of the new fingerprint.
 
-Workstations do not trust such a certificate, so on the **first** connection AD Manager shows a window with the
+Workstations do not trust such a certificate, so on the **first** connection Sternik AD shows a window with the
 certificate fingerprint (groups of 4 hexadecimal digits). Compare it digit by digit with the output of
 `admng-watchdog cert-fingerprint` on the server (over SSH; colons and the division into groups do not matter) and only
-then click "I trust this certificate" – AD Manager will remember the fingerprint. If the certificate changes (renewal,
-replacement), AD Manager does **not** accept it silently: it shows the old and the new fingerprint and asks for
+then click "I trust this certificate" – Sternik AD will remember the fingerprint. If the certificate changes (renewal,
+replacement), Sternik AD does **not** accept it silently: it shows the old and the new fingerprint and asks for
 confirmation again. A name mismatch is never accepted. (6.1)
 
 You can also check the fingerprint of any certificate without the package:
@@ -2938,7 +2944,7 @@ Scenarios:
 - **Restoring on a new machine** (different host key or TPM): the credential cannot be decrypted and systemd will not
   start the service (`systemctl status admng-watchdog` shows `status=243/CREDENTIALS`).
   `sudo admng-watchdog reset-secrets-key` sets the old keys aside, creates a new credential and starts the service; the
-  history stays, and you enter the SMTP password and the Teams address again in AD Manager. There is no key export – by
+  history stays, and you enter the SMTP password and the Teams address again in Sternik AD. There is no key export – by
   design. (A backup of the whole disk in the "host key" variant contains the key – restored on a new VM it works like the
   same machine.)
 
@@ -2966,7 +2972,7 @@ only **reads** these files; it changes nothing in them.
   which we build from a pinned version of the sources (commit `86de07f` of September 8, 2026 – package version
   `0.3.0+git20260908.86de07f-1~deb13` or `~deb12`). The source code (GPL-3.0: the sources, the Rust libraries used and
   our build recipe) is attached to the release as `admng-openwec-0.3.0.git20260908.86de07f-source.tar.xz`. The GPL license
-  therefore does not extend to the AdMng code.
+  therefore does not extend to the code of Sternik AD and Sternik Watchdog.
 - The output files are the only place where raw events from the DCs lie on disk – only until they are processed (details
   in 4.5).
 - If Watchdog stops for a moment, the events wait in the files; if OpenWEC stops, the controllers keep the events on
@@ -3343,7 +3349,7 @@ subscription identifier, which stays unchanged:
 | `Watchdog.Directory.Servers` | `[ "DC01.contoso.com", "DC02.contoso.com" ]` | full names only, not IP addresses; the service picks the PDC emulator |
 | `Watchdog.Kerberos.Realm` / `ServicePrincipal` | `CONTOSO.COM` / `ADMNG-WD$@CONTOSO.COM` | 2.5 |
 | `Watchdog.Collector.SubscriptionUuid` | `4f7c2e1a-9b3d-4c55-8e21-6a0d9c7b3e10` | **do not change** – it must equal the `uuid` of the subscription generated in 4.4 and loaded in 4.6 (`grep ^uuid /etc/openwec/subscriptions/admng-dc-security.toml`); after a change Watchdog rejects all records (4.4, "Rule for later") |
-| `Watchdog.Retention.MinEventsDays` | `1095` | the shortest event retention that can be set in AD Manager (3 years); lower – only after root changes this file, e.g. after a DPO decision |
+| `Watchdog.Retention.MinEventsDays` | `1095` | the shortest event retention the service accepts (3 years); lower – only after root changes this file, e.g. after a DPO decision |
 
 In place of the group SIDs the package writes the placeholder `S-1-5-21-0-0-0-0` – until you change it, `--check-config`
 and the service start end with a message that the group SIDs must be provided. Leave the remaining settings
@@ -3356,14 +3362,14 @@ After every edit:
 admng-watchdog --check-config
 ```
 
-SMTP, Teams, rules and the retention time of logon records you set in AD Manager (chapter 6) – they are saved in the
-service's database. The other retention values have defaults (AD Manager 0.3.0 has no editor for them). Default
-retention in 0.3.0: events **1095 days**, DC log records related to changes 30 days, logon records 48 hours, 7 database
-copies, database size limit 4 GB (`MaxDatabaseMb` 4096 – the database and 7 copies then fit on the recommended 40 GB of
-`/var`). The service does not accept an events retention shorter than `MinEventsDays` (`retentionBelowFloor`), and every
-shortening of retention (events, DC records, logon records, number of copies) is a critical event that also goes to the
-existing recipients. When there is not enough disk space for another database copy, the service does not make it and
-reports an error (`storage.backupSkipped`).
+SMTP, Teams, the name in notifications, rules and the retention time of logon records you set in Sternik AD
+(chapter 6) – they are saved in the service's database. The other retention values have defaults (Sternik AD has no
+editor for them). Default retention in 0.3.0: events **1095 days**, DC log records related to changes 30 days, logon
+records 48 hours, 7 database copies, database size limit 4 GB (`MaxDatabaseMb` 4096 – the database and 7 copies then fit
+on the recommended 40 GB of `/var`). The service does not accept an events retention shorter than `MinEventsDays`
+(`retentionBelowFloor`), and every shortening of retention (events, DC records, logon records, number of copies) is
+a critical event that also goes to the existing recipients. When there is not enough disk space for another database
+copy, the service does not make it and reports an error (`storage.backupSkipped`).
 
 ### 5.3 First start
 
@@ -3402,7 +3408,7 @@ admng-watchdog`:
 
 ### 5.4 Health checks
 
-- **The Status tab in AD Manager** (new sections): "Service account" (DN, kvno, last and next password change,
+- **The Status tab in Sternik AD** (new sections): "Service account" (DN, kvno, last and next password change,
   encryption types, membership in privileged groups, keytab consistency with AD), "WEF collector" (for each DC: last
   record, delay, backlog, rejected records), "GPO content" (read progress, errors, SYSVOL lag), "Host" (system, .NET
   environment, secrets key variant, free space, clock difference, LDAP encryption level). Every problem has a
@@ -3428,7 +3434,9 @@ check `systemctl is-failed admng-watchdog` every day.
 
 ---
 
-## 6. AD Manager
+<a name="6-ad-manager"></a>
+
+## 6. Sternik AD
 
 ### 6.1 Connecting to the service
 
@@ -3443,16 +3451,16 @@ check `systemctl is-failed admng-watchdog` every day.
 
    Expected: a ticket `Server: HTTP/admng-wd.contoso.com @ CONTOSO.COM` with `KerbTicket Encryption Type:
    AES-256-CTS-HMAC-SHA1-96`; `TcpTestSucceeded : True`.
-2. In AD Manager: **Tools → Watchdog** (Ctrl+Shift+A) → address `https://admng-wd.contoso.com:8443` → **Connect**.
+2. In Sternik AD: **Tools → Watchdog** (Ctrl+Shift+A) → address `https://admng-wd.contoso.com:8443` → **Connect**.
    Always the full name from the A record – not the IP address, not an alias (Windows then tries NTLM, which the service
    rejects).
 3. **Variant A** (a certificate from the company CA) – the connection works right away.
-   **Variant B** (the server's own certificate) – AD Manager shows a window with the SHA-256 fingerprint (16 groups of 4
+   **Variant B** (the server's own certificate) – Sternik AD shows a window with the SHA-256 fingerprint (16 groups of 4
    hexadecimal digits), the name and the validity dates. On the server run `sudo admng-watchdog cert-fingerprint` (it
    prints the same digits in pairs separated by colons: `3F:2A:9C:…`), compare the **whole** fingerprint digit by digit
    and only then click "I trust this certificate" (Enter and Esc close the window without trust). The fingerprint is
-   remembered in the AD Manager settings (Settings → Watchdog, with the "Remove pin" button); you confirm it once on
-   each workstation. AD Manager will show a changed certificate as a change (old and new fingerprint) – do not accept it
+   remembered in the Sternik AD settings (Settings → Watchdog, with the "Remove pin" button); you confirm it once on
+   each workstation. Sternik AD will show a changed certificate as a change (old and new fingerprint) – do not accept it
    without checking on the server.
 4. Roles: members of `AdMng-Watchdog-Admins` see everything and can change the configuration; `AdMng-Watchdog-Viewers` –
    read-only and acknowledging. A membership change takes effect within 5 minutes, without logging off.
@@ -3463,11 +3471,15 @@ Description of all options: [`WATCHDOG.md`](WATCHDOG.md), chapters 5 and 6. The 
 
 1. **Status** – connection to the DC (PDC emulator), permission check (no gaps), attribution (coverage grows after the
    first changes), the new sections from 5.4 without errors.
-2. **Channels and SMTP → SMTP**: server `smtp.contoso.com`, port `587`, **STARTTLS required**, authentication according
-   to the relay's settings (no login – when the relay accepts mail from the address 10.0.1.25; or user and password).
-   The password is saved encrypted, write-only (it never returns to AD Manager) and bound to this server – after
-   changing the server, port or user you have to enter it again. Sender e.g. `AD Watchdog <watchdog@contoso.com>`.
-   **Send a test message** – the window shows every stage (connection, TLS, login, recipients).
+2. **Channels and SMTP**: the first card, **Name in notifications**, holds the instance name and the e-mail subject
+   prefix (a new installation: `Sternik Watchdog` and `[Sternik Watchdog]`); if you want others, change them now, before
+   mail rules that recognize notifications by the prefix are made
+   ([WATCHDOG.md, chapter 5.9](WATCHDOG.md#59-name-in-notifications)). Then **SMTP**: server `smtp.contoso.com`, port
+   `587`, **STARTTLS required**, authentication according to the relay's settings (no login – when the relay accepts
+   mail from the address 10.0.1.25; or user and password). The password is saved encrypted, write-only (it never
+   returns to Sternik AD) and bound to this server – after changing the server, port or user you have to enter it again.
+   Sender e.g. `Sternik Watchdog <watchdog@contoso.com>`. **Send a test message** – the window shows every stage
+   (connection, TLS, login, recipients).
 
    In the lab (Mailpit from 1.1) – no login, and because the Mailpit certificate is self-signed, in the SMTP server
    certificate verification choose the pinned fingerprint and paste the SHA-256 fingerprint read on Debian (64
@@ -3492,7 +3504,7 @@ Description of all options: [`WATCHDOG.md`](WATCHDOG.md), chapters 5 and 6. The 
    (the Preview button).
 6. **Sources and retention**: attribution enabled with the source "OpenWEC (WEF)", dropping logons of computer accounts
    and anonymous ones, the collector silence thresholds, GPO content (enabled; SYSVOL lag tolerance, size limits) and
-   the retention time of logon records (48 hours). Events are kept for 1095 days – AD Manager 0.3.0 does not edit this
+   the retention time of logon records (48 hours). Events are kept for 1095 days – Sternik AD does not edit this
    value, and the service does not accept one shorter than `MinEventsDays` from the startup settings (5.2). Three years
    of history is personal data of employees – agree the purpose and period with the DPO and enter the processing in the
    register of processing activities.
@@ -3510,26 +3522,26 @@ Description of all options: [`WATCHDOG.md`](WATCHDOG.md), chapters 5 and 6. The 
 - All steps 2.x, 3.x, 4, 5 and 6 completed with verification; Status without errors; rollout mode ended (test domain).
 - In production: the virtual machine sits on the Tier 0 virtualization platform (3.1) – record on which cluster or host
   and who administers it.
-- Perform the test changes from **ADM-WS01** as `CONTOSO\adm-jan`. AD Manager and the "Active Directory Users and
+- Perform the test changes from **ADM-WS01** as `CONTOSO\adm-jan`. Sternik AD and the "Active Directory Users and
   Computers" and GPMC consoles connect to the controller directly (LDAP) – Watchdog then shows `ADM-WS01` / 10.0.20.15 as
   the source (the name from the PTR record, with the note "(DNS)"). ActiveDirectory module commands in PowerShell and
   the Active Directory Administrative Center work through the ADWS service on the controller: the actor (`adm-jan`) is
   determined the same way, but as the source Watchdog may show "locally on the DC" – test 18 in 7.2 shows the
   difference. A change made in the controller's console has the DC itself as the source.
-- For each test note: the execution time, the time the event appeared in AD Manager, the time of the e-mail/Teams card.
+- For each test note: the execution time, the time the event appeared in Sternik AD, the time of the e-mail/Teams card.
   An event usually appears within a dozen to several dozen seconds; the actor may briefly have the status
   "determining…".
 
 ### 7.2 Change tests and expected result
 
-The "Who / from where" column is the expected attribution of a change made in AD Manager or in a console (ADUC, GPMC):
+The "Who / from where" column is the expected attribution of a change made in Sternik AD or in a console (ADUC, GPMC):
 `CONTOSO\adm-jan`, workstation `ADM-WS01 (DNS)` (10.0.20.15), the DC on which the change was made. The PowerShell command
-in the "Action" column describes the change – you can run it instead of AD Manager, but then the change goes through
+in the "Action" column describes the change – you can run it instead of Sternik AD, but then the change goes through
 ADWS: the actor is the same, and the source may be "locally on the DC" (7.1). Test 18 checks this difference on purpose.
 The dMSA tests (11–12) have `-Server DC01.contoso.com`, because DC02 (Windows Server 2022) does not support dMSA.
 Notifications according to the default rules after rollout mode ends (business hours: Mon–Fri 7:00–17:00).
 
-| # | Action (ADM-WS01, AD Manager or PowerShell) | Expected event in Watchdog | Who / from where (AD Manager, console) | Notification |
+| # | Action (ADM-WS01, Sternik AD or PowerShell) | Expected event in Watchdog | Who / from where (Sternik AD, console) | Notification |
 |---|---|---|---|---|
 | 1 | `New-ADUser -Name 'Test Pilot1' -SamAccountName test.pilot1 -Path 'OU=Użytkownicy,OU=Firma,DC=contoso,DC=com' -AccountPassword (Read-Host -AsSecureString) -Enabled $true` | "New account" (one event with the final state, despite several creation steps) | adm-jan / ADM-WS01 | e-mail to "Administratorzy IT" during business hours (batched every 5 min) + daily report |
 | 2 | `Disable-ADAccount test.pilot1` | "Account disabled" | adm-jan / ADM-WS01 | daily report |
@@ -3546,9 +3558,9 @@ Notifications according to the default rules after rollout mode ends (business h
 | 13 | `Set-ADDomain -Identity contoso.com -Replace @{ 'ms-DS-MachineAccountQuota' = 10 }` (from 0) | "Domain policy changed" – `ms-DS-MachineAccountQuota: 0 → 10`, **critical** (rule `tier0-machine-quota`); returning to 0 – high | adm-jan / ADM-WS01 | e-mail immediately |
 | 14 | `Set-ADComputer ADMNG-WD -KerberosEncryptionType RC4, AES128, AES256`, then back to `-KerberosEncryptionType AES128, AES256` | service account change – **critical** (rule `watchdog-self`) – both steps; Status → Service account temporarily shows an encryption type mismatch | adm-jan / ADM-WS01 | e-mail immediately |
 | 15 | `Add-ADGroupMember AdMng-Watchdog-Viewers -Members hd-ewa` | "Added to a privileged group" (the Watchdog role groups are treated as privileged); after ≤ 5 min `hd-ewa` can connect as Viewer | adm-jan / ADM-WS01 | e-mail immediately |
-| 16 | In AD Manager change any rule and save | "Watchdog configuration changed" (who, what) | adm-jan | e-mail also to the existing recipients |
+| 16 | In Sternik AD change any rule and save | "Watchdog configuration changed" (who, what) | adm-jan | e-mail also to the existing recipients |
 | 17 | (optional) on DC02: `wevtutil cl Security` | "Security log cleared" (critical) | the account that cleared the log | e-mail immediately |
-| 18 | The same change by two paths: in AD Manager change the description of the account `anna.nowak` to "test LDAP", then in PowerShell `Set-ADUser anna.nowak -Description 'test ADWS'` | two "Account parameters changed" events – `description`: was → is | first: adm-jan / ADM-WS01 (DNS); second: adm-jan / ADM-WS01 or "locally on the DC" – note the result (7.4) | daily report |
+| 18 | The same change by two paths: in Sternik AD change the description of the account `anna.nowak` to "test LDAP", then in PowerShell `Set-ADUser anna.nowak -Description 'test ADWS'` | two "Account parameters changed" events – `description`: was → is | first: adm-jan / ADM-WS01 (DNS); second: adm-jan / ADM-WS01 or "locally on the DC" – note the result (7.4) | daily report |
 
 After tests 11–12 clean up – first roll back the migration (the dMSA must still exist), only then delete the dMSA:
 
@@ -3570,10 +3582,10 @@ test 13 restore `0`.
 | 1 | Restarting the receiver under load | during the tests from 7.2: `systemctl restart openwecd` | Status → WEF collector without a gap; events from the time of the restart arrive (the controllers retry them) |
 | 2 | Service downtime | `systemctl stop admng-watchdog`, a test change, after 10 min `systemctl start admng-watchdog` | the change is reported after the start, with the actor (the OpenWEC files waited) |
 | 3 | DC01 failure | turn DC01 off for 30 min | the service switches to DC02 (Status, the event "Domain controller unavailable"), Kerberos works through DC02; after DC01 returns the service stays on DC02 as long as it works – it returns to the PDC after a service restart or a DC02 failure, without a full rescan |
-| 4 | Service account password change | the first automatic change after 30 days – or sooner with `admng-watchdog-keytab rotate --if-older-than 0` (3.7); then the repair from 3.7 (a new one-time password + `admng-watchdog-keytab init`) | AD Manager, LDAP and WEF work without a restart; Status → Service account shows the new kvno equal to AD. A change by the tool does not trigger the `watchdog-self` alarm; a password reset by an administrator in the one-time password path – does (a critical alarm, expected) |
+| 4 | Service account password change | the first automatic change after 30 days – or sooner with `admng-watchdog-keytab rotate --if-older-than 0` (3.7); then the repair from 3.7 (a new one-time password + `admng-watchdog-keytab init`) | Sternik AD, LDAP and WEF work without a restart; Status → Service account shows the new kvno equal to AD. A change by the tool does not trigger the `watchdog-self` alarm; a password reset by an administrator in the one-time password path – does (a critical alarm, expected) |
 | 5 | Certificate (variant B) | a connection from a second workstation; then `cert-renew-self-signed` | the fingerprint window at the first connection; after renewal – a change warning with two fingerprints |
 | 6 | Restore on a different machine | TPM2 variant: restore the disk on a new VM without the same vTPM; "host key" variant: a new VM with the Debian from 3.1, copy only `/etc/admng-watchdog` and `/var/lib/admng-watchdog` (without `/var/lib/systemd/credential.secret`) | `systemctl status admng-watchdog` shows `status=243/CREDENTIALS`; after `reset-secrets-key` the service starts, the history is there, SMTP and Teams have to be entered again. (A copy of the whole disk in the "host key" variant contains the key – the service starts normally, this is expected.) |
-| 7 | Roles | `Add-ADGroupMember AdMng-Watchdog-Viewers -Members anna.nowak`, log in with AD Manager using her account; then her SID in `DeniedSids` | after ≤ 5 min read-only access; after the entry in `DeniedSids` – denial within seconds |
+| 7 | Roles | `Add-ADGroupMember AdMng-Watchdog-Viewers -Members anna.nowak`, log in with Sternik AD using her account; then her SID in `DeniedSids` | after ≤ 5 min read-only access; after the entry in `DeniedSids` – denial within seconds |
 | 8 | Firewall | from a network outside 10.0.20.0/24: a connection to 8443 and 22; from a computer in 10.0.20.0/24 that is not a PAW: a connection to 22 | no connection; from a workstation in 10.0.20.0/24 port 8443 works |
 
 ### 7.4 What the pilot is to settle
@@ -3701,7 +3713,7 @@ and addresses – do not publish it outside the team.
 | `Client not found in Kerberos database` | wrong account name (missing `$`, a typo, lowercase realm) | `ADMNG-WD$@CONTOSO.COM` – in single quotes (the `$` character) |
 | `Client's credentials have been revoked` | the account is disabled: it was not enabled after the deny entry for SELF (2.5, "Enabling the account…") or it was disabled after a keytab leak | `Get-ADComputer ADMNG-WD -Properties Enabled`; `Enable-ADAccount 'ADMNG-WD$'` (after a leak – only according to 2.5, "When the keytab may have leaked") |
 | `Preauthentication failed` on `kinit -k` | the keys in the keytab do not match the password in AD: wrong salt, a keytab from before a password change, a password change in AD outside Debian | 3.6 (salt), compare the kvno: `klist -k` vs `msDS-KeyVersionNumber`; repair – a new one-time password and 3.7 |
-| `kvno -k` without `keytab entry valid` / AD Manager "The service rejected the Kerberos authentication" (401) with a valid ticket | the keytab does not contain the key version with which the KDC encrypts tickets (kvno), or the `HTTP/…` name is missing from the keytab | `klist -k -e` – three names, current kvno; the service journal, entry 2501 with a hint |
+| `kvno -k` without `keytab entry valid` / Sternik AD "The service rejected the Kerberos authentication" (401) with a valid ticket | the keytab does not contain the key version with which the KDC encrypts tickets (kvno), or the `HTTP/…` name is missing from the keytab | `klist -k -e` – three names, current kvno; the service journal, entry 2501 with a hint |
 | `KDC has no support for encryption type` | the account has no AES keys (encryption types set, but the password has not been changed since) or the client forces AES while the account has only RC4 | `Get-ADComputer ADMNG-WD -Properties msDS-SupportedEncryptionTypes` = 24; a new one-time password and `init` (3.7, "Repair") |
 | `Server not found in Kerberos database` | the SPN does not exist or the client uses an alias (CNAME), an IP address or a name from another domain | `setspn -Q HTTP/admng-wd.contoso.com`; connect with the name from the A record (2.4) |
 | The same SPN on two accounts (e.g. the old gMSA from 0.2.0) | the KDC does not know whose key to encrypt with; authentication fails | `setspn -X` (duplicates), `setspn -Q HTTP/admng-wd.contoso.com`, `setspn -D …` on the old account |
@@ -3736,7 +3748,7 @@ text contains the error code.
 | `Strong(er) authentication required` (`… requires binds to turn on integrity checking …`) | a bind without signing – the DC requires LDAP signing (the default on Windows Server 2025) | use `-Y GSSAPI` with `ldap.conf` from 3.5 (`minssf=56`); do not use a simple bind without TLS |
 | `SASL(-15): mechanism too weak for this user` (the GSSAPI bind rejected because the server does not offer encryption ≥ 56 bits) | enforced encryption (`minssf=56`) – and that is good | check the account's AES keys and `ldap.conf`; do not lower `minssf` |
 | `SASL SSF: 0` | `ldap.conf` with `maxssf=0` (this setting is only for the optional LDAPS on 636) | for port 389 restore `ldap.conf` from 3.5 |
-| No `tokenGroups` in the test from 2.6 / AD Manager: "No permission" despite group membership | the account cannot read `tokenGroups` of operator accounts | 2.6 – the `GR` entry for the classes `user`, `inetOrgPerson`, `computer` (Windows Authorization Access Group does not help) |
+| No `tokenGroups` in the test from 2.6 / Sternik AD: "No permission" despite group membership | the account cannot read `tokenGroups` of operator accounts | 2.6 – the `GR` entry for the classes `user`, `inetOrgPerson`, `computer` (Windows Authorization Access Group does not help) |
 | Status: permission gaps (`permission.*`) | no explicit read rights | 2.6 (also AdminSDHolder; SDProp up to 60 min) |
 
 ### 9.4 SYSVOL
