@@ -254,12 +254,15 @@ jobs:
     # It runs when the Windows job uploaded its publish folder, also after a later step of that job failed; the Windows
     # job's budget is not touched. The package (unsigned, as Partner Center takes it) and the reports are the artifact
     # AdMng-win-x64-msix. About 3 minutes (CI run 47988163471: build 8 s, install test 146 s with two smoke runs of about
-    # 45 s and the kit's 41 s); the limit leaves room for the script's own bounds (smoke runs 180 s each, the kit 300 s).
+    # 45 s and the kit's 41 s). Every tool the two scripts start has its own bound (makepri 30 s, makeappx 120 s,
+    # signtool 60 s, each smoke run 180 s, the kit's reset 120 s and its test 300 s), so a hanging tool ends its step and
+    # the package and the reports are still uploaded; the limit is above their sum (about 19 minutes with the waits after
+    # a stop) and the rest of the job.
     name: Microsoft Store package (MSIX, install test)
     needs: windows
     if: ${{ !cancelled() && needs.windows.outputs.program-artifact != '' }}
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:

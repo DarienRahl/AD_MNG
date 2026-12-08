@@ -93,13 +93,28 @@ try {
             @{ Case = 'an identity set in part'; Change = @{ storeId = $null }; Fragment = 'storeId' },
             @{ Case = 'a mistyped family name'; Change = @{ packageFamilyName = 'Microsoft.WindowsCalculator_8wekyb3d8bbew' }; Fragment = '8wekyb3d8bbwe' },
             @{ Case = 'an identity name with an underscore'; Change = @{ identityName = 'Microsoft_WindowsCalculator' }; Fragment = 'identityName' },
-            @{ Case = 'a publisher that is not CN=...'; Change = @{ publisher = 'Microsoft' }; Fragment = 'CN=' })) {
+            @{ Case = 'a publisher that is not CN=...'; Change = @{ publisher = 'Microsoft' }; Fragment = 'CN=' },
+            # The rules of check_msix.py identity, which release.sh check runs first (D3).
+            @{ Case = 'a reserved device name as identity name'; Change = @{ identityName = 'CON' }; Fragment = 'identityName' },
+            @{ Case = 'a reserved device name in lower case'; Change = @{ identityName = 'com1' }; Fragment = 'identityName' },
+            @{ Case = 'an identity name of two characters'; Change = @{ identityName = 'ab' }; Fragment = 'identityName' },
+            @{ Case = 'an empty value'; Change = @{ displayName = ' ' }; Fragment = 'displayName' },
+            @{ Case = 'a value with spaces around it'; Change = @{ publisherDisplayName = ' Microsoft Corporation' }; Fragment = 'publisherDisplayName' },
+            @{ Case = 'a value that is no string'; Change = @{ storeId = 12 }; Fragment = 'storeId' },
+            @{ Case = 'a Store ID of another form'; Change = @{ storeId = '9wzdncrfhvn5' }; Fragment = 'storeId' },
+            @{ Case = 'a display name over 256 characters'; Change = @{ displayName = 'x' * 257 }; Fragment = 'displayName' },
+            @{ Case = 'a publisher over 8192 characters'; Change = @{ publisher = 'CN=' + 'x' * 8190 }; Fragment = 'publisher' },
+            @{ Case = 'an unknown key'; Change = @{ storeUrl = 'https://apps.microsoft.com/detail/9WZDNCRFHVN5' }; Fragment = 'storeUrl' })) {
         $values = [ordered]@{}; foreach ($key in $keys) { $values[$key] = $calculator[$key] }
         foreach ($key in $case.Change.Keys) { $values[$key] = $case.Change[$key] }
         $values | ConvertTo-Json | Set-Content -LiteralPath $identityFile
         $refused = Refusal { Get-MsixIdentity -RepositoryRoot $repository }
-        Expect "Get-MsixIdentity refuses $($case.Case)" ($refused -like "*$($case.Fragment)*" -and $refused -like '*identity.json*') $refused
+        Expect "Get-MsixIdentity refuses $($case.Case)" ($refused -clike "*$($case.Fragment)*" -and $refused -like '*identity.json*') $refused
     }
+    # Keys are matched exactly (an [ordered] dictionary would fold the two names into one, so the text is written here).
+    Set-Content -LiteralPath $identityFile -Value (($calculator | ConvertTo-Json).TrimEnd().TrimEnd('}') + ', "storeID": "9WZDNCRFHVN5" }')
+    $refused = Refusal { Get-MsixIdentity -RepositoryRoot $repository }
+    Expect 'Get-MsixIdentity refuses a key that differs in case only' ($refused -clike '*storeID*' -and $refused -like '*identity.json*') $refused
     Set-Content -LiteralPath $identityFile -Value '{ "displayName": null }'
     $refused = Refusal { Get-MsixIdentity -RepositoryRoot $repository }
     Expect 'Get-MsixIdentity refuses missing keys' ($refused -like '*identityName*') $refused
@@ -151,16 +166,34 @@ try {
 exit 3
 '@
     $streams = @{ WorkingDirectory = $work; StandardOutput = (Join-Path $work 'child-out.txt'); StandardError = (Join-Path $work 'child-err.txt') }
-    $ran = Invoke-BoundedProcess -File $shell -Arguments ($shellArguments + $child + 'x' + 'two words' + 'say "hi"' + 'C:\dir with space\') -TimeoutSeconds 120 @streams
+    # Backslashes before a quote are doubled, those elsewhere stay: a\"b arrives as a\"b, not as a\b.
+    $ran = Invoke-BoundedProcess -File $shell -Arguments ($shellArguments + $child + 'x' + 'two words' + 'say "hi"' + 'C:\dir with space\' + 'a\"b' + 'C:\x\"y z') -TimeoutSeconds 120 @streams
     Expect 'Invoke-BoundedProcess gives the exit code and the output (standard output, then standard error)' `
         (-not $ran.TimedOut -and $ran.ExitCode -eq 3 -and $ran.ProcessId -gt 0 `
-            -and $ran.Output -ceq "out [x]|[two words]|[say `"hi`"]|[C:\dir with space\]$([Environment]::NewLine)err") ($ran | Out-String)
+            -and $ran.Output -ceq "out [x]|[two words]|[say `"hi`"]|[C:\dir with space\]|[a\`"b]|[C:\x\`"y z]$([Environment]::NewLine)err") ($ran | Out-String)
     $marker = Join-Path $work 'child-marker.txt'
     Set-Content -LiteralPath $child -Value "Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
     $stopped = Invoke-BoundedProcess -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 1 @streams
     Start-Sleep -Seconds 8
     Expect 'Invoke-BoundedProcess stops a program that runs longer than its bound' `
         ($stopped.TimedOut -and $null -eq $stopped.ExitCode -and $stopped.Seconds -lt 30 -and -not (Test-Path -LiteralPath $marker)) ($stopped | Out-String)
+
+    # Invoke-Tool: a tool that ends while a process it started still holds its output pipes (inherited, as a child
+    # process inherits them) is not waited for beyond a short bound - its exit code counts.
+    Set-Content -LiteralPath $child -Value @'
+$info = [Diagnostics.ProcessStartInfo]::new([Environment]::ProcessPath)
+if ([IO.Path]::GetFileNameWithoutExtension([Environment]::ProcessPath) -eq 'dotnet') { $info.ArgumentList.Add((Join-Path $PSHOME 'pwsh.dll')) }
+foreach ($argument in '-NoProfile', '-Command', 'Start-Sleep -Seconds 20') { $info.ArgumentList.Add($argument) }
+$info.UseShellExecute = $false
+$null = [Diagnostics.Process]::Start($info)
+[Console]::Out.WriteLine('started')
+exit 0
+'@
+    $toolClock = [Diagnostics.Stopwatch]::StartNew()
+    $code = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60
+    $toolSeconds = $toolClock.Elapsed.TotalSeconds
+    Expect 'Invoke-Tool returns the exit code of a tool whose child process holds its output, without waiting for that child' `
+        ($code -eq 0 -and $toolSeconds -lt 15) "exit code $code after $([math]::Round($toolSeconds, 1)) s"
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

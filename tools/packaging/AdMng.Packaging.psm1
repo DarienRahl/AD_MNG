@@ -92,14 +92,23 @@ function Get-MsixIdentity {
     <#
     .SYNOPSIS
     The identity of the package (D3): packaging/msix/identity.json when the owner has set it from Partner Center, checked
-    as check_msix.py checks it (its family name computed, never trusted); the CI test identity while all six are null.
+    by the rules of check_msix.py identity (release.sh check runs that first; keep the two alike) - its family name
+    computed, never trusted; the CI test identity while all six are null.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$RepositoryRoot)
     $file = Join-Path $RepositoryRoot 'packaging/msix/identity.json'
     $values = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json -AsHashtable
-    $missing = @($script:IdentityKeys | Where-Object { -not $values.ContainsKey($_) })
+    if ($values -isnot [Collections.IDictionary]) { throw "$file is not a JSON object with the six keys $($script:IdentityKeys -join ', ')." }
+    $missing = @($script:IdentityKeys | Where-Object { -not $values.Contains($_) })
     if ($missing) { throw "$file has no $($missing -join ', ') (tools/packaging/check_msix.py identity says what is wrong)." }
+    $unknown = @($values.Keys | Where-Object { $script:IdentityKeys -cnotcontains $_ })
+    if ($unknown) { throw "$file has the unknown key $($unknown -join ', ') (the keys are $($script:IdentityKeys -join ', '))." }
+    foreach ($key in $script:IdentityKeys) {
+        $value = $values[$key]
+        if ($null -ne $value -and $value -isnot [string]) { throw "$file`: $key must be a string or null, not $($value | ConvertTo-Json -Compress)." }
+        if ($value -is [string] -and (-not $value.Trim() -or $value -cne $value.Trim())) { throw "$file`: $key is empty or has spaces around it." }
+    }
     $unset = @($script:IdentityKeys | Where-Object { $null -eq $values[$_] })
     if ($unset.Count -eq $script:IdentityKeys.Count) {
         $ci = $script:CiTestIdentity
@@ -112,14 +121,19 @@ function Get-MsixIdentity {
     if ($unset) { throw "$file is set in part ($($unset -join ', ') still null): set all six from Partner Center or none." }
     $name = [string]$values.identityName
     if ($name -cnotmatch '^[A-Za-z0-9.-]{3,50}$' -or $script:ReservedNames -contains $name.ToUpperInvariant()) {
-        throw "$file`: identityName '$name' is no package name (3 to 50 letters, digits, periods and dashes; no underscore)."
+        throw "$file`: identityName '$name' is no package name (3 to 50 letters, digits, periods and dashes, no device name such as CON; no underscore)."
     }
     $publisher = [string]$values.publisher
     if (-not $publisher.StartsWith('CN=', [StringComparison]::Ordinal)) { throw "$file`: publisher '$publisher' is not the CN=... of Partner Center." }
+    if ($publisher.Length -gt 8192) { throw "$file`: publisher has $($publisher.Length) characters, at most 8192." }
+    foreach ($key in 'displayName', 'publisherDisplayName') {
+        if ($values[$key].Length -gt 256) { throw "$file`: $key has $($values[$key].Length) characters, at most 256." }
+    }
     $family = Get-PackageFamilyName $name $publisher
     if ($values.packageFamilyName -cne $family) {
         throw "$file`: packageFamilyName is $($values.packageFamilyName), the identity gives $family (one of the three is mistyped)."
     }
+    if ($values.storeId -cnotmatch '^[0-9A-Z]{12}$') { throw "$file`: storeId '$($values.storeId)' is not a Store ID (12 upper-case letters and digits)." }
     [pscustomobject]@{
         IsCiTest = $false; IdentityName = $name; Publisher = $publisher; DisplayName = [string]$values.displayName
         PublisherDisplayName = [string]$values.publisherDisplayName; PackageFamilyName = $family; StoreId = [string]$values.storeId
@@ -201,10 +215,12 @@ function Invoke-Tool {
     <#
     .SYNOPSIS
     Runs a tool with its arguments, prints what it wrote, and fails on an exit code other than 0 (unless -AllowFailure)
-    or when it runs longer than TimeoutSeconds (then it is stopped). Returns the exit code.
+    or when it runs longer than TimeoutSeconds (then it is stopped with its child processes). Returns the exit code.
+    Every call names its bound, so that a hanging tool ends its step and not the CI job (which would lose the package
+    and the reports).
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [int]$TimeoutSeconds = 600, [switch]$AllowFailure)
+    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$AllowFailure)
     $info = [Diagnostics.ProcessStartInfo]::new($File)
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     $info.RedirectStandardOutput = $true
@@ -217,9 +233,14 @@ function Invoke-Tool {
     $ended = $process.WaitForExit($TimeoutSeconds * 1000)
     if (-not $ended) { $process.Kill($true) }
     $process.WaitForExit()
+    # A process the tool started and left running can hold the inherited output pipes after the tool ended: the rest of
+    # the output is waited for at most 5 s, so that it cannot hold the step past the tool's own bound.
+    $drained = [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($out, $err), 5000)
     "> $([IO.Path]::GetFileName($File)) $($Arguments -join ' ')" | Out-Host
-    if ($out.Result.Trim()) { $out.Result.TrimEnd() | Out-Host }
-    if ($err.Result.Trim()) { $err.Result.TrimEnd() | Out-Host }
+    foreach ($stream in $out, $err) {
+        if ($stream.IsCompletedSuccessfully -and $stream.Result.Trim()) { $stream.Result.TrimEnd() | Out-Host }
+    }
+    if (-not $drained) { '  (output not complete: a process the tool started still holds its output)' | Out-Host }
     ('  exit code {0}, {1:N1} s' -f $process.ExitCode, $clock.Elapsed.TotalSeconds) | Out-Host
     if (-not $ended) { throw "$([IO.Path]::GetFileName($File)) did not end within $TimeoutSeconds s and was stopped." }
     if ($process.ExitCode -ne 0 -and -not $AllowFailure) { throw "$([IO.Path]::GetFileName($File)) failed with exit code $($process.ExitCode)." }
@@ -291,7 +312,8 @@ function Start-PackagedApplication {
     .SYNOPSIS
     Starts an installed packaged application the way Start does - IApplicationActivationManager::ActivateApplication with
     its application user model id (<family name>!<application id>) and the arguments - and waits for the process it
-    returns (D8). The result has ProcessId, ExitCode, TimedOut (the process was then stopped) and Seconds. Windows only.
+    returns (D8). The result has ProcessId, ExitCode, TimedOut (the process was then stopped with its child processes)
+    and Seconds. Windows only.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$AppUserModelId, [string]$Arguments = '', [int]$TimeoutSeconds = 300)
@@ -352,6 +374,18 @@ namespace AdMngPackaging
             {
                 if (WaitForSingleObject(handle, (uint)timeoutSeconds * 1000) == WaitTimeout)
                 {
+                    // Stopped with its child processes, as Invoke-BoundedProcess stops the run through the alias; the
+                    // handle held here keeps the id from being reused meanwhile.
+                    try
+                    {
+                        using var process = Process.GetProcessById((int)id);
+                        process.Kill(entireProcessTree: true);
+                    }
+                    catch (Exception)
+                    {
+                        // It ended meanwhile, or a child could not be stopped: the process itself is stopped below.
+                    }
+
                     TerminateProcess(handle, 1);
                     WaitForSingleObject(handle, 10000);
                     return new ActivationResult { ProcessId = id, TimedOut = true, Seconds = clock.Elapsed.TotalSeconds };

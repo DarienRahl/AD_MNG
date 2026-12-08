@@ -14,7 +14,8 @@ checked by the Windows App Certification Kit and removed again.
 4. The packaged smoke test, started through IApplicationActivationManager::ActivateApplication with --smoke-test
    --expect-packaged --smoke-report <ReportFolder>\msix-smoke.txt (the report file is its only channel), then through
    the alias AdMng.exe with redirected handles (msix-smoke-alias.txt). Both must exit with 0 and report a pass.
-5. Remove-AppxPackage: the package and its alias must be gone. The certificate leaves both stores.
+5. Remove-AppxPackage: the package, its alias and its data folder (%LOCALAPPDATA%\Packages\<family>) must be gone.
+   The certificate leaves both stores.
 6. The Windows App Certification Kit on the signed copy (<ReportFolder>\wack-report.xml): a diagnostic that never fails
    the test (-SkipCertificationKit leaves it out).
 Windows only; changes the computer (a package installed and removed, a certificate trusted and removed).
@@ -80,7 +81,7 @@ try {
     Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
     $signed = Join-Path $work (Split-Path -Leaf $Package)
     Copy-Item -LiteralPath $Package -Destination $signed
-    $null = Invoke-Tool (Find-WindowsSdkTool signtool.exe) @('sign', '/fd', 'SHA256', '/sha1', $certificate.Thumbprint, $signed)
+    $null = Invoke-Tool (Find-WindowsSdkTool signtool.exe) @('sign', '/fd', 'SHA256', '/sha1', $certificate.Thumbprint, $signed) -TimeoutSeconds 60
 
     # 3. Install; the family name and the files.
     $time = Measure-Command { Add-AppxPackage -Path $signed }
@@ -154,8 +155,14 @@ finally {
         $facts['Uninstall'] = '{0:N1} s' -f $time.TotalSeconds
         if (Get-AppxPackage -Name $name | Where-Object Publisher -CEQ $publisher) { $failures.Add("$name is still installed after Remove-AppxPackage.") }
         if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\AdMng.exe')) { $failures.Add('The alias AdMng.exe is left after Remove-AppxPackage.') }
+        # D8 step 7: the package's data folder goes with it (gone at once in every CI run; a few seconds allowed).
         $data = Join-Path $env:LOCALAPPDATA "Packages\$family"
-        $facts['Left after uninstall'] = if (Test-Path -LiteralPath $data) { "$data (the package's data folder)" } else { 'nothing of the package (its data folder is gone)' }
+        for ($wait = 0; $wait -lt 10 -and (Test-Path -LiteralPath $data); $wait++) { Start-Sleep -Seconds 1 }
+        if (Test-Path -LiteralPath $data) {
+            $facts['Left after uninstall'] = "$data (the package's data folder)"
+            $failures.Add("The package's data folder $data is left after Remove-AppxPackage (D8 step 7).")
+        }
+        else { $facts['Left after uninstall'] = 'nothing of the package (its data folder is gone)' }
     }
 
     # 6. The Windows App Certification Kit on the signed copy, while its certificate is still trusted: a diagnostic.

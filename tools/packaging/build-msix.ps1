@@ -72,16 +72,17 @@ try {
     $priRoot = New-Item -ItemType Directory -Path (Join-Path $work 'pri/Assets') -Force
     $assets | Copy-Item -Destination $priRoot
     $priConfig = Join-Path $work 'priconfig.xml'
-    $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o')
+    # Each tool has its bound (makepri took at most 0.1 s and makeappx 6 s in CI): a hanging one ends this step, not the job.
+    $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o') -TimeoutSeconds 30
     $config = [xml](Get-Content -Raw -LiteralPath $priConfig)
     foreach ($packaging in @($config.SelectNodes('/resources/packaging'))) { [void]$packaging.ParentNode.RemoveChild($packaging) }
     $config.Save($priConfig)
     $pri = Join-Path $work 'resources.pri'
-    $null = Invoke-Tool $makepri @('new', '/pr', (Join-Path $work 'pri'), '/cf', $priConfig, '/mn', $manifestFile, '/of', $pri, '/o')
+    $null = Invoke-Tool $makepri @('new', '/pr', (Join-Path $work 'pri'), '/cf', $priConfig, '/mn', $manifestFile, '/of', $pri, '/o') -TimeoutSeconds 30
     $split = @(Get-ChildItem -LiteralPath $work -Filter 'resources*.pri' | Where-Object Name -NE 'resources.pri')
     if ($split) { throw "makepri split the resources into $($split.Name -join ', ')." }
     $dump = Join-Path $work 'resources-dump.xml'
-    $null = Invoke-Tool $makepri @('dump', '/if', $pri, '/of', $dump, '/o')
+    $null = Invoke-Tool $makepri @('dump', '/if', $pri, '/of', $dump, '/o') -TimeoutSeconds 30
     $indexed = @(([xml](Get-Content -Raw -LiteralPath $dump)).SelectNodes('//Candidate/Value') | ForEach-Object { $_.InnerText })
     $notIndexed = @($assets | Where-Object { "Assets\$($_.Name)" -notin $indexed })
     if ($notIndexed) { throw "resources.pri has no candidate for $($notIndexed.Name -join ', ')." }
@@ -96,7 +97,7 @@ try {
     [IO.File]::WriteAllText($mapping, (New-MakeAppxMapping -Files $files), [Text.UTF8Encoding]::new($false))
     New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
     $package = Join-Path (Resolve-Path -LiteralPath $OutputFolder).Path "AdMng-$Version-win-x64.msix"
-    $null = Invoke-Tool $makeappx @('pack', '/f', $mapping, '/p', $package, '/o')
+    $null = Invoke-Tool $makeappx @('pack', '/f', $mapping, '/p', $package, '/o') -TimeoutSeconds 120
 
     $programSize = ($program | Measure-Object Length -Sum).Sum
     'Built {0} - {1:N1} MiB from {2} program files ({3:N1} MiB), the manifest, resources.pri and {4} pictures, in {5:N0} s' -f `
