@@ -71,7 +71,7 @@ public sealed partial class ProductNameTests
     /// fallbacks, defaults, the account of the automatic configuration migrations, journal lines and whatever is added later –
     /// names no old name. Kept on purpose: the SQL comments of the applied migrations (history, RN-D17) and the Windows event
     /// source of 0.2.0, created by its install script (an identifier of the Windows code, removed with it; note 1.14). Comments
-    /// are swept with the rest of the code's comments (RN-U11), and the repository's own check (RN-U10) covers every file.
+    /// were swept with the rest of the code's comments (RN-U11), and the repository's own check (RN-U10) keeps every file clean.
     /// </summary>
     [Fact]
     public void NoStringOfTheService_NamesAnOldName()

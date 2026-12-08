@@ -4,7 +4,7 @@ namespace AdMng.Core.Messaging.Html;
 public static class MessageHtmlLimits
 {
     /// <summary>Characters of the HTML of one language after sanitizing (Outlook HTML is verbose once its styles are
-    /// inlined; U1b's 100 000 was too small). The Sternik Watchdog reports its own value.</summary>
+    /// inlined; U1b's 100 000 was too small). Sternik Watchdog reports its own value.</summary>
     public const int MaxHtmlLength = 400_000;
 
     /// <summary>The HTML length a Sternik Watchdog without the U1c contract accepts.</summary>
@@ -12,7 +12,7 @@ public static class MessageHtmlLimits
 
     /// <summary>Element nesting below the document root that any HTML of a message may have (Outlook and Word nest some
     /// tens of levels). Deeper HTML is refused as a whole before any tree walk: the walks recurse, and a stack overflow
-    /// cannot be caught – it would end Sternik AD or the Sternik Watchdog.</summary>
+    /// cannot be caught – it would end Sternik AD or Sternik Watchdog.</summary>
     public const int MaxNestingDepth = 256;
 
     /// <summary>Style rules × elements the sanitizer inlines (every rule is matched against every element). Over it the

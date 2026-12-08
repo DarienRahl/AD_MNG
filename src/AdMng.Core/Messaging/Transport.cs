@@ -17,7 +17,7 @@ public enum UserMessageTransportKind
 
 /// <summary>
 /// What a transport accepts (U1c, design note section 9.6): inline images and their limits, the longest HTML body and, for
-/// the Sternik Watchdog, how many bytes of images its outbox may still hold. Direct SMTP has the Core limits; a
+/// Sternik Watchdog, how many bytes of images its outbox may still hold. Direct SMTP has the Core limits; a
 /// Sternik Watchdog without the U1c contract has <see cref="Legacy"/>.
 /// </summary>
 public sealed record UserMessageTransportCapabilities

@@ -138,8 +138,8 @@ public sealed partial class ProductNameTests
 
     /// <summary>
     /// Every string literal in the engine's code – the messages above, the host's name, the names of its threads (a debugger shows
-    /// them) and whatever is added later – names no old name. Comments are not strings: they are swept with the rest of the code's
-    /// comments (unit RN-U11), and the repository's own check (RN-U10) covers every file.
+    /// them) and whatever is added later – names no old name. Comments are not strings: they were swept with the rest of the code's
+    /// comments (unit RN-U11), and the repository's own check (RN-U10) keeps every file clean.
     /// </summary>
     [Fact]
     public void NoStringOfTheEngine_NamesTheProgramByAnOldName()
