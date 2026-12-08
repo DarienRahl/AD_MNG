@@ -1541,6 +1541,16 @@ stays 7.2), and a module case requires each script's syntax tree to give help wi
 (`Parser::ParseFile(…).GetHelpContent()`). Tests: `AdMng.Packaging.Tests.ps1` 103 cases (101 before); the two new cases
 failed first against the scripts of `4c95b32d` (101 of 103, "GetHelpContent() is null").
 
+*Measured (review round 3 of MV):* CI run 48108438068 on `2b42fe16` is green in every job – its first attempt's
+integration job hit its 40-minute bound because the Samba lab's setup took 34 minutes (the Ubuntu mirror sent the
+package lists at 77.9 kB/s, and the package installation then ran 30 minutes), and the re-run of that job passed with a
+39-second lab setup. On the Windows runner the module's tests pass 103 of 103 in PowerShell 7 (both scripts give their
+help to the syntax tree, and `#Requires -Version 7.2` still holds), `makepri`'s three calls print plain text,
+`resources.pri` has 53 candidates, and the package is 76.5 MiB with 53 pictures (`makeappx` 7.1 s, `signtool` 2.6 s);
+install 3.2 s, the smoke runs 46 s through `ActivateApplication` and 44 s through the alias, uninstall 1.5 s, nothing of
+the package left; the certification kit PASS in 41 s (*Blocked executables* FAIL as before, informational). The job
+`msix` took 3.4 minutes.
+
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
 strings `Ui.EditionArchive`, `Ui.EditionPackaged`, `ProblemReport.Distribution…` in `Strings.resx` and
