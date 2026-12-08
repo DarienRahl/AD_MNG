@@ -1,7 +1,7 @@
 # Microsoft Store edition – an MSIX package built in CI (design)
 
 State: **accepted by the owner** – every recommended answer of section 10 (Q8 waits for M3's measurement); being built
-unit by unit (the *As built* paragraphs of section 7); built: M1 (CI pending until the push). Written 2026-12-02 against
+unit by unit (the *As built* paragraphs of section 7); built: M1 and M2 (the package and its install test in CI). Written 2026-12-02 against
 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** (the letter M is not
 used by any phase or track), open questions **Q1–Q16**; section 9 is the owner's Partner Center checklist, section 10
 the open questions with a recommended answer each, section 12 says how the review of the draft was applied. Decisions
@@ -96,7 +96,8 @@ the `.msix`; `tools/packaging/test-msix-install.ps1` signs a copy with a throwaw
 smoke test and uninstalls it. CI and the release call the same two scripts. The SDK folder is found at run time (the newest
 `%ProgramFiles(x86)%\Windows Kits\10\bin\10.*\x64\makeappx.exe`).
 - The image is known (section 2: `windows-2025-vs2026`); whether its Windows SDK has all three tools is **[verify]** and is
-  the first thing M2 checks (its first CI run lists the SDK folders).
+  the first thing M2 checks (its first CI run lists the SDK folders) – *settled in M2: all three and the certification
+  kit are there (10.0.26100), so the fallback below is not used (M2's As built)*.
 - **Fallback** if a tool is missing: the NuGet package `Microsoft.Windows.SDK.BuildTools`, which carries the same tools. Its
   licence is Microsoft's, **not OSI**. It would be a build tool only – fetched by the script from nuget.org with a pinned
   version and a pinned SHA-256, unpacked into the runner's temp folder, never a `PackageReference`, nothing of it in any
@@ -159,7 +160,8 @@ Content = the top-level files of `publish/` without `.pdb` (the selection rule o
 - Version: `X.Y.Z` → `X.Y.Z.0`. The fourth part is reserved for the Store and must be 0 **[search]**; each part ≤ 65535; a
   version with a suffix (`1.0.0-rc.1`) gets no Store package (its `1.0.0.0` would collide with the final `1.0.0`). Whether
   Partner Center accepts a first part of 0 (`0.18.0.0`): the web search found no rule against it, and the early validation
-  of section 9 step 5 settles it (**Q10**).
+  of section 9 step 5 settles it (**Q10**) – *settled in M2 from the page's source: the first part cannot be 0, so no
+  Store package before 1.0.0; sideloading takes 0.x (M2's As built)*.
 
 The template (M2 checks every attribute name against the schema; the extension syntax is **[verify]**):
 
@@ -224,7 +226,8 @@ zip stays for them (D20).
 - `windows.appExecutionAlias` with the alias `AdMng.exe`: the packaged program can be started by name from a console or
   `Win+R` **with arguments and with its package identity** – for operators (`AdMng --lang en`, `--settings-dir` for a second
   set of settings) and as the install test's fallback launch path (D8). Running `AdMng.exe` from its `WindowsApps` folder
-  directly would start it *without* package identity **[verify]**.
+  directly would start it *without* package identity **[verify]** – *settled in M2: not so, a direct start has the
+  identity too (M2's As built)*.
 - Not needed: `windows.fullTrustProcess` (that is for a UWP app starting a Win32 part), file type or protocol associations,
   a startup task, firewall rules (the loopback preview listens on 127.0.0.1 only), a COM server registration (the app is only a
   COM client), `allowElevation` (never elevates, `app.manifest:8`), the network capabilities `internetClient` /
@@ -883,9 +886,8 @@ it) – and `MicrosoftDocs/winrt-related` –
 `resources.pri` is needed to pick among the qualified files and `makepri`'s syntax (D6), that `makeappx` takes the
 manifest without a splash screen, and what the certification kit says about the pictures.
 
-*CI (M1):* none yet – M1 is committed locally, as the unit was set, and pushed with a later one; the id of the green
-run of the `checks` job is recorded here after the push, and until then the state line and the index of design notes
-say *CI pending*.
+*CI (M1):* pushed with M2's spike: CI run 47983326517 (commit `e5437f24`) is green in every job, its `checks` job
+included.
 
 **M2 – Package and install test in CI, with the CI test identity; the spike (M–L).** First, a throwaway CI run that lists
 the SDK tools and the App Certification Kit on the image (D1; with Q16 if a tool is missing). Then
@@ -899,6 +901,109 @@ alias, what WACK reports, the package size and the time of the job. Tests: the C
 cases; `StartupOptionsTests` for `--smoke-report` and `--expect-packaged`. Docs: `CLAUDE.md` (Layout row `packaging/msix`,
 Commands: how to build and test the package on Windows), `docs/dev/README.md` row. **After M2 the owner can reserve the name and
 validate the first package (section 9 steps 2–5).**
+
+*As built (M2):* the Store package is built and install-tested on every push. `packaging/msix/AppxManifest.xml` is
+D3's template without the splash screen (M1); `packaging/msix/identity.json` holds the six keys of D3, all `null`.
+`tools/packaging/AdMng.Packaging.psm1` is the module of D2 – `Select-ProgramFiles` (the zip's rule, used by the zip
+step of `release.yml` too), the package version, the identity with its computed family name, the template's filling,
+the makeappx mapping file, the comparison of the installed files, the tool lookup and `Start-PackagedApplication`
+(`ActivateApplication`) –, tested by `AdMng.Packaging.Tests.ps1` (39 cases, plain PowerShell, also on Linux).
+`build-msix.ps1` writes `AdMng-<version>-win-x64.msix`; `test-msix-install.ps1` runs D8's steps 1–3, 5 and 7 and
+the certification kit. The CI job `msix` (`needs: windows`) downloads the publish folder, runs the module's tests and
+both scripts and keeps the package with `msix-smoke.txt`, `msix-smoke-alias.txt` and `wack-report.xml` as the artifact
+`AdMng-win-x64-msix` (14 days). In the program: `--smoke-report <file>` (the console output goes into the file too, at
+once – `SmokeReport`), `--expect-packaged` and the identity line of every smoke run (`SmokeTest.Packaged.cs`,
+`Services/PackageIdentity.cs`). Where the note was silent or out of date:
+- **The tools are on the image (D1, Q16 not needed).** The first CI run of the spike (47983326517) listed
+  `windows-latest` = image `win25-vs2026` 20261129.326.1, Windows Server 2025 Datacenter 10.0.26100.33828: Windows Kits
+  `bin\10.0.26100.0\{x64,x86,arm64}` with `makeappx.exe` and `makepri.exe` 10.0.26100.9457 and `signtool.exe`, and
+  `App Certification Kit\appcert.exe` 10.0.26100.9457; none of them on `PATH`, and the older folders `10.0.14393.0` to
+  `10.0.17134.0` hold none. So the scripts take the newest `bin\10.*\x64`, and Q16's build-tools package is not used.
+- **`resources.pri` is required, and makepri splits it unless told not to.** Without it `makeappx pack` refuses the
+  manifest (*The file name "Assets\StoreLogo.png" ... doesn't exist in the package*, 0x80080204): the manifest names
+  `Assets\Name.png`, and only the qualified files exist. `makepri createconfig /cf <file> /dq lang-en-US /pv 10.0.0 /o`
+  (D6's `/dq en-US_pl-PL` is not used: the pictures carry no language, and a default language is all `/dq` needs)
+  writes a `<packaging>` element with *autoResourcePackage* for language, scale and DirectX level, and `makepri new`
+  then put the 125, 150, 200 and 400 % pictures into `resources.scale-*.pri` files for resource packages that a single
+  `.msix` does not have. The script removes `<packaging>`, indexes a folder that holds `Assets\` alone (`/pr`, the
+  manifest by `/mn`) and checks with `makepri dump` that every picture is a candidate of the one `resources.pri` (51).
+- **No staging folder.** `makeappx pack /f <mapping> /p <package> /o` packs from a mapping file ("[Files]", then
+  `"source" "path in the package"`), so the program is not copied; the semantic validation stays on.
+- **The version (Q10 settled).** makeappx and `Add-AppxPackage` take `0.17.0.0` – sideloading works, although the
+  schema page of `Identity` says the major part cannot be 0 –, but Microsoft's *App package requirements for MSIX app*
+  (Package version numbering) says for Store packages: *"The other sections must be set to an integer between 0 and
+  65535 (except for the first section, which cannot be 0)."* So the Store takes no `0.x.y.0`; by Q10's accepted
+  answer the first Store submission waits for 1.0.0. `check_msix.py version` and `build-msix.ps1` say so for a 0.x
+  version (with the Store identity set, the script writes a warning); CI keeps packing `VersionPrefix` for the install
+  test. D30's early validation of a 0.x CI package would show this refusal first – left for the owner (section 9).
+- **The CI test identity's publisher display name** is the project's `Company` read from `Directory.Build.props`
+  (Q6), as the Store identity's will be; its family name is `AdMng.CiTest_k1agkkzm36n6t`, which Windows gave and the
+  module computed alike.
+- **Both launch paths run (D8 step 5).** `ActivateApplication(<family>!AdMng, <arguments>, AO_NOERRORUI)` starts the
+  packaged process and returns its id; the arguments arrive as given (`"two words"` as one argument), and the exit code
+  is read from a handle opened at once (`SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION`). Through the alias
+  `%LOCALAPPDATA%\Microsoft\WindowsApps\AdMng.exe`, `Start-Process -Wait` with redirected standard output and error
+  gets the process's output and its exit code (7 of the spike's stand-in). Both runs have package identity; the install
+  test runs the smoke test both ways and requires `SMOKE TEST PASSED` and the package's identity line from each.
+- **D5's [verify] was wrong:** the installed `AdMng.exe` started directly from its `WindowsApps` folder also runs with
+  package identity on this Windows (spike, run 47983326517) – the alias is for operators, not for the identity.
+- **D28/P8 needs another start:** a process started by `ActivateApplication` gets the caller's current directory
+  (`D:\a\AD_MNG\AD_MNG`, the step's), so the install test does not see Start's directory, which is explorer's; M3's P8
+  sets the caller's directory to explorer's before it activates, or reads it on the pilot.
+- **Sideloading and the runner (D8's risks).** The image has `AllowDevelopmentWithoutDevLicense = 1`; a package signed
+  with a certificate in `LocalMachine\TrustedPeople` installs in about a second (signature kind *Developer*), and
+  `Remove-AppxPackage` takes the package, its alias and its data folder away. The runner account is an elevated
+  administrator in the interactive session 2 with explorer running, so activation works on the hosted runner.
+- **What makeappx and signtool add** beside the packed files: `AppxBlockMap.xml`, `AppxSignature.p7x` and
+  `AppxMetadata\CodeIntegrity.cat`; the install test compares everything else with the program files, the manifest,
+  `resources.pri` and the pictures, and the program files by their SHA-256 with the publish folder (D2's "same bytes").
+- **The certification kit (D1).** `appcert.exe reset`, then `appcert.exe test -appxpackagepath <package>
+  -reportoutputpath <xml>` (its usage text and Microsoft's page agree); it needs an administrator in an active user
+  session, which the runner is, and it runs "without application deployment" on the signed copy after the uninstall.
+  Its report is printed test by test, anything but PASS becomes a warning annotation, and it never fails the job.
+- **The application's side of D12 begins here:** `PackageIdentity.CurrentFullName()` (static, `GetCurrentPackageFullName`)
+  is what M3's `AppDistribution` builds on; `SmokeTest.Packaged.cs` exists from M2 with the identity check and the
+  report file, and M3 adds its probes there.
+- **The `msix` job runs also when a later step of the Windows job failed:** the Windows job has the output
+  `program-artifact` (the id of its upload), and the `msix` job's condition is that output, not the job's result.
+
+Measured in CI run 47988163471 on `46f825ec`, with the real program: the job `msix` took 3 minutes (build 8 s, the
+install test 146 s); its limit is now 15 minutes, which covers the script's own bounds (each smoke run 180 s, the kit
+300 s). `AdMng-0.17.0-win-x64.msix` is 76.4 MB (the 31 program files are 192.3 MB; the artifact with the reports
+79.7 MB). Install 3.4 s, uninstall 1.3 s, nothing of the package left after it. The smoke test ran with package identity
+from `C:\Program Files\WindowsApps\AdMng.CiTest_0.17.0.0_x64__k1agkkzm36n6t\` – `$PSHOME` there, still the single file –
+in 46 s through `ActivateApplication` and 44 s through the alias (the English and Polish passes 21–23 s and 17 s). The
+certification kit took 41 s: overall **PASS**, 23 tests PASS, and *Blocked executables* FAIL without counting against
+the overall result. That test lists the process-launch functions `CreateProcessW` and `ShellExecuteW` in `AdMng.exe`
+(`ShellExecuteExW` in WPF's `PenImc_cor3.dll`) and names such as `PowerShell`, `powershell.exe`, `cmd.exe`, `reg`,
+`cscript`, `wscript`, `bash` and `MSBuild` in `AdMng.exe` (the embedded PowerShell engine), `D3DCompiler_47_cor3.dll`,
+`pwrshplugin.dll` and the XML documentation files `AdMng*.xml` that the publish puts beside the program (the zip ships
+them too) – the finding D1 expected. Whether Partner Center's own checks weigh it shows at the first upload (section 9
+step 5); M6's certification notes name the PowerShell window as the reason. The DPI test, which the spike's stand-in
+failed, passes (`app.manifest` declares PerMonitorV2). The spike job was removed after this run; the job `msix` is what
+stays.
+
+Tests (test-first): `StartupOptionsTests` (7 cases, Windows; they did not compile before the options existed);
+`check_msix.py --self-test` 347 cases (41 of 346 failed against stubs; a case for a template without capabilities then
+found an operator-precedence bug of the capability check); `AdMng.Packaging.Tests.ps1` 39 cases (run first without the
+module; mutations of the `.pdb` rule, of the appended bit of the publisher id and of the XML escaping each failed it;
+the three cases of `Compare-PackageFiles` failed 2 of 39 with the rule that had counted `AppxManifest.xml` among the
+added files – a bug the spike's second run, 47987755671, found on the runner). Both test sets also hold the CI test
+identity's family name as Windows gave it on the runner.
+
+*[verify] settled in M2, and how:* on the runner (the spike job of runs 47983326517 and 47988163471, the `msix` job of
+47988163471): the tools
+and their versions, the certification kit and its command line, sideloading on Windows Server 2025, activation from the
+runner's session, that `ActivateApplication` passes the arguments, that the alias passes handles and the exit code,
+that the direct start has identity, that `makeappx` takes the manifest without a splash screen (M1's open point), and
+that `resources.pri` is needed and `makepri`'s syntax (D6). From the sources of Microsoft's pages (read through git as
+in M1: `MicrosoftDocs/msix-docs`, `MicrosoftDocs/windows-dev-docs`, `MicrosoftDocs/winrt-related`): the certificate of
+D8 step 1 (*Create a certificate for package signing*, the same `New-SelfSignedCertificate` line), that the Store
+re-signs MSIX packages and needs no certificate of a public CA (D11; *App package requirements for MSIX app*, *Code
+signing for Microsoft Store submissions*), that the *Packages* page takes a plain `.msix` (D7; it recommends
+`.msixupload`), the version rule above (Q10) and the `Identity` name rule of D3 (3 to 50 letters, digits, periods and
+dashes, not a device name). Still **[verify]**: everything about Partner Center, the Store's update behaviour and the
+policies (sections 5, 6, 9), D14–D17 (M3's probe and the pilot), and the block-map size of updates (Q11).
 
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field; strings
@@ -1023,7 +1128,7 @@ finds out).
 | Q7 | Category | **Utilities & tools**; *Developer tools* or *Business* if the list in Partner Center fits better. |
 | Q8 | Where the Store edition keeps its settings | **Decide after M3's measurement (F1).** If the measurement shows a split (O2): the Store edition keeps its own settings folder and takes over the zip edition's settings once at its first start (recommended). If it shows a consistent behaviour (O1): the same design is still recommended for predictability, but keeping Windows' default is acceptable. Shared settings through a special capability only if pilot users on roaming profiles lose settings. |
 | Q9 | Reviewers cannot test without a domain (policy 10.3) | **Decide before the first submission.** Recommended: submit with the certification notes and a recording, **accepting that one rejection round may follow**; if it does, build the demo connection (M8, own design note, a time limit you set) and resubmit. Not recommended: building the demo first (a large product change for a risk that may not materialize) or giving reviewers a real domain (unsafe). |
-| Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. |
+| Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. *Settled in M2: Microsoft's package requirements refuse a first part 0, so the first submission waits for 1.0.0 (M2's As built).* |
 | Q11 | Single file vs folder publish inside the package | **Single file now** (D2). After three Store updates, compare the download sizes Partner Center/Delivery Optimization report; a folder layout needs its own engine review (ADR-0010). |
 | Q12 | ARM64 | **x64 only**; Windows 11 on ARM runs it emulated. An arm64 publish + `.msixbundle` later if users ask. |
 | Q13 | Automating Store submissions | **Not now** (section 6): an Entra app and a publishing secret for a few minutes saved per release. |
