@@ -8,10 +8,11 @@
   template  packaging/msix/AppxManifest.xml: well-formed XML with exactly the five placeholders that
           tools/packaging/build-msix.ps1 fills (the identity's three of them in Identity, the names in Properties and
           VisualElements), the x64 architecture only (Q12), the one application AdMng.exe started as a full-trust
-          program with the alias AdMng.exe as its only extension (D5), the device family Windows.Desktop from
-          10.0.19041.0 with a MaxVersionTested from there on (D4), the languages en-us and pl-pl (D26), every picture
-          it names has its files in ASSETS and every picture of Assets/ is named, and runFullTrust is its only
-          capability (D3, D5)
+          program with its pictures and the alias AdMng.exe as its only extension (D5), the device family
+          Windows.Desktop from 10.0.19041.0 with a MaxVersionTested from there on (D4) as the only dependency, the
+          languages en-us and pl-pl (D26), every picture it names has its files in ASSETS and every picture of Assets/
+          is named, runFullTrust is its only capability (D3, D5), and nothing else: no package-level extension, no
+          package dependency, nothing in Properties beside the names and the logo (D5, D14)
   identity  packaging/msix/identity.json: the six keys, all null (the package is built with the CI test identity)
           or all set from Partner Center - a valid identity name, a CN=... publisher, the package family name the
           two of them give (computed, D3) and a Store ID
@@ -252,6 +253,13 @@ ALIAS_EXTENSION = {"Category": "windows.appExecutionAlias", "Executable": "AdMng
 ALIAS = "AdMng.exe"
 DEVICE_FAMILY = {"Name": "Windows.Desktop", "MinVersion": "10.0.19041.0"}
 LANGUAGES = ("en-us", "pl-pl")
+# The elements the template holds and nothing else (D5): no package-level Extensions (firewall rules, a COM server),
+# nothing in Properties beside the names and the logo (no virtualization element, D14), and in the application its
+# pictures and the alias's Extensions. Dependencies holds the one TargetDeviceFamily (no package dependencies, D5).
+PACKAGE_CHILDREN = tuple(f"{{{FOUNDATION}}}{name}" for name in
+                         ("Identity", "Properties", "Dependencies", "Resources", "Applications", "Capabilities"))
+PROPERTIES_CHILDREN = tuple(f"{{{FOUNDATION}}}{name}" for name in ("DisplayName", "PublisherDisplayName", "Logo"))
+APPLICATION_CHILDREN = (f"{{{UAP}}}VisualElements", f"{{{FOUNDATION}}}Extensions")
 # The Identity Name of the manifest schema: 3 to 50 letters, digits, periods and dashes, none of the device names.
 RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{device}{n}" for device in ("COM", "LPT") for n in range(1, 10)}
 FAMILY_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford's base 32 in lower case
@@ -377,13 +385,47 @@ def check_template(root: Path, report: Report) -> None:
     report.summary(f"template: {TEMPLATE} ({len(PLACEHOLDERS)} placeholders, {len(named)} pictures named)")
 
 
+def local_name(tag: str) -> str:
+    """An element's name without its namespace: {http://...}Extensions -> Extensions."""
+    return tag.rsplit("}", 1)[-1]
+
+
 def check_fixed_values(manifest: ElementTree.Element, report: Report) -> None:
-    """The values of APPLICATION, ALIAS_EXTENSION, ALIAS, DEVICE_FAMILY and LANGUAGES in the template."""
+    """The values of APPLICATION, ALIAS_EXTENSION, ALIAS, DEVICE_FAMILY and LANGUAGES in the template, and what D5 rules
+    out beside them: the elements PACKAGE_CHILDREN, PROPERTIES_CHILDREN and APPLICATION_CHILDREN do not name (a
+    package-level Extensions element among them) and any dependency but the device family."""
     def fixed(where: str, element: ElementTree.Element, expected: dict[str, str], why: str) -> None:
         for attribute, value in expected.items():
             if element.get(attribute) != value:
                 report.error(TEMPLATE, f"{where} {attribute} must be {value}, not {element.get(attribute)!r} ({why})")
 
+    # The package declares nothing beside its identity, names, device family, languages, the application and
+    # runFullTrust: a package-level Extensions element would hold firewall rules or a COM server registration (D5).
+    for element in manifest:
+        if element.tag == f"{{{FOUNDATION}}}Extensions":
+            described = ", ".join(f"{local_name(extension.tag)} {extension.get('Category')}" for extension in element)
+            report.error(TEMPLATE, f"declares package-level extensions ({described or 'none'}) - D5 allows the app "
+                                   f"execution alias of the application and nothing else (no firewall rules: the "
+                                   f"loopback preview listens on 127.0.0.1 only; no COM server registration: the "
+                                   f"program is only a COM client)")
+        elif element.tag not in PACKAGE_CHILDREN:
+            report.error(TEMPLATE, f"Package holds {local_name(element.tag)} - the template declares "
+                                   f"{', '.join(local_name(tag) for tag in PACKAGE_CHILDREN)} "
+                                   f"and nothing else (D3-D5)")
+    properties = manifest.find(f"{{{FOUNDATION}}}Properties")
+    extra = [local_name(element.tag) for element in ([] if properties is None else properties)
+             if element.tag not in PROPERTIES_CHILDREN]
+    if extra:
+        report.error(TEMPLATE, f"Properties holds {', '.join(extra)} - D5 and D14 allow DisplayName, "
+                               f"PublisherDisplayName and Logo and nothing else (no virtualization element: each needs "
+                               f"the restricted capability unvirtualizedResources, which D14 keeps as the last resort)")
+    dependencies = manifest.find(f"{{{FOUNDATION}}}Dependencies")
+    extra = [f"{local_name(element.tag)} {element.get('Name')}"
+             for element in ([] if dependencies is None else dependencies)
+             if element.tag != f"{{{FOUNDATION}}}TargetDeviceFamily"]
+    if extra:
+        report.error(TEMPLATE, f"Dependencies declares {', '.join(extra)} - D5: no package dependencies (.NET is "
+                               f"self-contained, WPF carries its own runtime copies, WebView2 is the system's)")
     applications = manifest.findall(f"{{{FOUNDATION}}}Applications/{{{FOUNDATION}}}Application")
     if len(applications) != 1:
         report.error(TEMPLATE, f"has {len(applications)} Application elements - the package holds one program, "
@@ -391,11 +433,15 @@ def check_fixed_values(manifest: ElementTree.Element, report: Report) -> None:
     else:
         application = applications[0]
         fixed("Application", application, APPLICATION, "D5: the full-trust AdMng.exe, started as <family>!AdMng")
+        extra = [local_name(element.tag) for element in application if element.tag not in APPLICATION_CHILDREN]
+        if extra:
+            report.error(TEMPLATE, f"Application holds {', '.join(extra)} - D5: the full-trust AdMng.exe has its "
+                                   f"uap:VisualElements and the Extensions of its alias and nothing else")
         holder = application.find(f"{{{FOUNDATION}}}Extensions")
         extensions = [] if holder is None else list(holder)
         if [element.tag for element in extensions] != [f"{{{UAP3}}}Extension"] or \
                 extensions[0].get("Category") != ALIAS_EXTENSION["Category"]:
-            described = ", ".join(f"{element.tag.rsplit('}', 1)[-1]} {element.get('Category')}" for element in extensions)
+            described = ", ".join(f"{local_name(element.tag)} {element.get('Category')}" for element in extensions)
             report.error(TEMPLATE, f"has the extensions {described or 'none'} - D5 allows the app execution alias "
                                    f"{ALIAS} (uap3:Extension windows.appExecutionAlias) and nothing else")
         else:
@@ -414,11 +460,12 @@ def check_fixed_values(manifest: ElementTree.Element, report: Report) -> None:
         fixed("TargetDeviceFamily", families[0], DEVICE_FAMILY, "D4: the desktop from Windows 10 2004 on")
         tested = families[0].get("MaxVersionTested") or ""
         minimum = tuple(int(part) for part in DEVICE_FAMILY["MinVersion"].split("."))
-        if not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,5}){3}", tested) or \
-                tuple(int(part) for part in tested.split(".")) < minimum:
+        parts = tuple(int(part) for part in tested.split(".")) \
+            if re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,5}){3}", tested) else None
+        if parts is None or any(part > 65535 for part in parts) or parts < minimum:
             report.error(TEMPLATE, f"TargetDeviceFamily MaxVersionTested must be a version from "
-                                   f"{DEVICE_FAMILY['MinVersion']} on, not {tested!r} (D4: the Windows build the "
-                                   f"install test ran on)")
+                                   f"{DEVICE_FAMILY['MinVersion']} on, each part at most 65535, not {tested!r} (D4: "
+                                   f"the Windows build the install test ran on)")
     languages = [element.get("Language") for element in
                  manifest.findall(f"{{{FOUNDATION}}}Resources/{{{FOUNDATION}}}Resource")]
     if languages != list(LANGUAGES):
@@ -859,7 +906,52 @@ def self_test() -> int:
     faults("a third language fails", "template", 1, "de-de",
            template=lambda text: text.replace('<Resource Language="pl-pl" />',
                                               '<Resource Language="pl-pl" />\n    <Resource Language="de-de" />'))
-    expect("a Store identity passes", tree("identity", identity=json.dumps(calculator)) == [],
+    faults("a MaxVersionTested with a part above 65535 fails", "template", 1, "MaxVersionTested", "10.0.65536.0",
+           template=lambda text: text.replace('MaxVersionTested="10.0.26100.0"', 'MaxVersionTested="10.0.65536.0"'))
+    expect("a MaxVersionTested with the largest part, 65535, passes",
+           tree("template", template=lambda text: text.replace('MaxVersionTested="10.0.26100.0"',
+                                                               'MaxVersionTested="10.0.65535.0"')) == [])
+    # What D5 rules out outside the application: package-level extensions (firewall rules, a COM server), package
+    # dependencies and - in Properties - a virtualization element (D14); and in the application anything beside its
+    # pictures and the alias.
+    faults("a package-level firewall-rules extension fails (D5)", "template", 1, "package-level", "windows.firewallRules",
+           "D5", template=lambda text: text.replace(
+               "</Applications>",
+               '</Applications>\n  <Extensions>\n    <desktop2:Extension xmlns:desktop2="http://schemas.microsoft.com/'
+               'appx/manifest/desktop/windows10/2" Category="windows.firewallRules">\n      <desktop2:FirewallRules '
+               'Executable="AdMng.exe"><desktop2:Rule Direction="in" IPProtocol="TCP" Profile="all" LocalPortMin="1" '
+               'LocalPortMax="65535" /></desktop2:FirewallRules>\n    </desktop2:Extension>\n  </Extensions>'))
+    faults("a package-level COM server registration fails (D5)", "template", 1, "package-level", "windows.comServer",
+           template=lambda text: text.replace(
+               "</Capabilities>",
+               '</Capabilities>\n  <Extensions>\n    <com:Extension xmlns:com="http://schemas.microsoft.com/appx/'
+               'manifest/com/windows10" Category="windows.comServer"><com:ComServer><com:ExeServer '
+               'Executable="AdMng.exe" DisplayName="Sternik AD"><com:Class Id="9b4e3b4c-0d3c-4a43-9f3a-6b1d3c2e1a00" '
+               '/></com:ExeServer></com:ComServer></com:Extension>\n  </Extensions>'))
+    faults("a package dependency fails (D5)", "template", 1, "PackageDependency", "Microsoft.WindowsAppRuntime.1.5",
+           "D5", template=lambda text: text.replace(
+               "</Dependencies>",
+               '  <PackageDependency Name="Microsoft.WindowsAppRuntime.1.5" MinVersion="5001.178.1908.0" '
+               'Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />\n'
+               '  </Dependencies>'))
+    faults("a write-virtualization element in Properties fails (D5, D14)", "template", 1, "Properties",
+           "FileSystemWriteVirtualization", "D14", template=lambda text: text.replace(
+               "</Properties>",
+               '  <desktop6:FileSystemWriteVirtualization xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/'
+               'desktop/windows10/6">disabled</desktop6:FileSystemWriteVirtualization>\n  </Properties>'))
+    faults("flexible virtualization in Properties fails (D14)", "template", 1, "Properties",
+           "FileSystemWriteVirtualization", template=lambda text: text.replace(
+               "</Properties>",
+               '  <virtualization:FileSystemWriteVirtualization xmlns:virtualization="http://schemas.microsoft.com/'
+               'appx/manifest/virtualization/windows10"><virtualization:ExcludedDirectories><virtualization:'
+               'ExcludedDirectory>$(KnownFolder:RoamingAppData)\\AdMng</virtualization:ExcludedDirectory>'
+               '</virtualization:ExcludedDirectories></virtualization:FileSystemWriteVirtualization>\n  </Properties>'))
+    faults("an element of the application beside its pictures and the alias fails (D5)", "template", 1, "Application",
+           "ApplicationContentUriRules", template=lambda text: text.replace(
+               "    </Application>",
+               '      <uap:ApplicationContentUriRules><uap:Rule Match="https://sternik-ad.example" Type="include" />'
+               '</uap:ApplicationContentUriRules>\n    </Application>'))
+    expect("a Store identity passes",tree("identity", identity=json.dumps(calculator)) == [],
            tree("identity", identity=json.dumps(calculator)))
     faults("identity.json that is not JSON fails", "identity", 1, IDENTITY, "JSON", identity="{displayName: null}")
     faults("identity.json that is not an object fails", "identity", 1, "object", identity="[]")

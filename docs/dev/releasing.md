@@ -136,9 +136,12 @@ and the CI job `checks` on every push:
 - the rest of the Store package's sources hold together: the manifest template `packaging/msix/AppxManifest.xml` has
   exactly its five placeholders, each in its place (the identity in `Identity`, the names in `Properties` and
   `VisualElements`), the architecture x64 alone, the one application `AdMng.exe` started as a full-trust program with
-  the alias `AdMng.exe` as its only extension, the device family `Windows.Desktop` from `10.0.19041.0` (with a
-  `MaxVersionTested` from there on), the languages `en-us` and `pl-pl`, names only pictures of the list and every one of
-  them, and declares `runFullTrust` alone; `packaging/msix/identity.json` is all `null` or all set, with the package family name its identity gives;
+  its pictures and the alias `AdMng.exe` as its only extension, the device family `Windows.Desktop` from
+  `10.0.19041.0` (with a `MaxVersionTested` from there on, each part at most 65535) as its only dependency, the
+  languages `en-us` and `pl-pl`, names only pictures of the list and every one of them, declares `runFullTrust` alone,
+  and nothing else – no package-level extension (firewall rules, a COM server), no package dependency, nothing in
+  `Properties` beside the names and the logo (no virtualization element); `packaging/msix/identity.json` is all `null`
+  or all set, with the package family name its identity gives;
   `VersionPrefix` gives a package version X.Y.Z.0 (the check says whether the Store takes it – not with a first part
   0). `check_msix.py --self-test` runs first: the repository has no Python test runner, so the check tests itself.
 
