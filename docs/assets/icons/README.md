@@ -1,6 +1,6 @@
-# AD Manager icon set
+# Sternik AD icon set
 
-Original vector icons for AD Manager: directory object kinds, application areas, statuses and the overlays (badges)
+Original vector icons for Sternik AD: directory object kinds, application areas, statuses and the overlays (badges)
 that the state variants are built from. They are small colourful pictures (not font glyphs), drawn for this project in
 one palette that comes from the application icon (`tools/icon/admng-icon.svg`: blue to indigo, white figures, a green
 shield).
@@ -139,7 +139,7 @@ only: the views still show their glyphs until the icons are wired in.
 
 ## Licence
 
-The icons are original drawings made for AD Manager and are part of it: Apache-2.0 (see `LICENSE` in the repository
+The icons are original drawings made for Sternik AD and are part of it: Apache-2.0 (see `LICENSE` in the repository
 root). No shape was taken from another icon set.
 
 ## Gallery

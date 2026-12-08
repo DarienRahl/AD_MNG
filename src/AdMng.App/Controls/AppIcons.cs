@@ -11,7 +11,7 @@ using AdMng.Presentation.Icons;
 namespace AdMng.App.Controls;
 
 /// <summary>
-/// Resource keys of the AD Manager icon set (Themes/Icons.xaml): one <see cref="DrawingImage"/> of 48 x 48 units per icon,
+/// Resource keys of the Sternik AD icon set (Themes/Icons.xaml): one <see cref="DrawingImage"/> of 48 x 48 units per icon,
 /// drawn in fixed colours that read on the light and on the dark theme surface. Sources, palette and gallery:
 /// docs/assets/icons.
 /// </summary>

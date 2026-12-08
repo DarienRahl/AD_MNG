@@ -1,8 +1,8 @@
 **English** · [Polski](README.pl.md)
 
-# AdMng Watchdog in the lab (Samba AD DC)
+# Sternik Watchdog in the lab (Samba AD DC)
 
-The scripts in this directory run the **AdMng Watchdog** service on Linux against the lab domain controller
+The scripts in this directory run the **Sternik Watchdog** service on Linux against the lab domain controller
 from `tools/testlab` (`CONTOSO.TEST`), with a local **Mailpit** mail server and a webhook receiver.
 Everything runs on the loopback interface only (`127.0.0.1`), and the scenario changes the directory only in disposable OUs
 that it creates and deletes itself. The lab passwords are public test values – never use these scripts
@@ -14,7 +14,7 @@ in a real domain.
 | `webhook-sink.py` | a receiver at `http://127.0.0.1:8091` (Python standard library only): verifies Standard Webhooks signatures (`SINK_SECRET`) and the 5-minute timestamp tolerance, prints the type / id / object, a Teams mode for `/teams…` paths (a `message` envelope with an Adaptive Card – prints the card title); responses controlled by `SINK_STATUS` (`202`, `429`, `500`) and `SINK_RETRY_AFTER` or on the fly with `PUT /_sink/response`; `GET /_sink/requests` returns a summary of the calls received |
 | `appsettings.Lab.json` | the service's startup file (the `Lab` profile): `Development` authentication (loopback only), `http://127.0.0.1:5089`, directory read as `odczyt.test` with a simple bind without TLS (`AllowInsecureLab`, only in the Development environment), data in `~/.local/share/admng-watchdog-lab` |
 | `run-watchdog-lab.sh` | starts Mailpit, the receiver and the service (`dotnet run --launch-profile Lab`); the LDAP password reaches the service only through the `ADMNG_WATCHDOG_LDAP_PASSWORD` variable (from `ADMNG_TEST_LDAP_READONLY_PASSWORD`), never through a file; `--reset` deletes the data folder (a new baseline), `--background` runs the service in the background, `--stop` stops everything |
-| `configure-lab.sh` | configures the service through its API: SMTP → Mailpit (certificate pinned by SHA-256), recipient groups `it-admins` = `admin@contoso.test`, `helpdesk` = `helpdesk@contoso.test`, channels `siem-lab` (webhook) and `teams-lab` (Teams) → the receiver, a daily report in 2 minutes; `--test` sends test messages |
+| `configure-lab.sh` | configures the service through its API: SMTP → Mailpit (certificate pinned by SHA-256), recipient groups `it-admins` = `admin@contoso.test`, `helpdesk` = `helpdesk@contoso.test`, channels `siem-lab` (webhook) and `teams-lab` (Teams) → the receiver, a daily report in 2 minutes, and the instance name "AD Watchdog – laboratorium" with the subject prefix `[AD Watchdog]`, the stored values an installation configured before 0.18.0 keeps (a new installation gets `[Sternik Watchdog]`); `--test` sends test messages |
 | `lab-scenario.sh` | a demonstration scenario in `OU=WatchdogDemo` (Zofia Żak, Łukasz Wiśniewski, Paweł Lewandowski, Grażyna Dąbrowska); `--verify` checks the events in the API, the emails in Mailpit and the signatures in the receiver; `--cleanup` deletes the OU |
 | `krb5-lab.sh` | manual Negotiate experiments (the tests do not use it): a service account with the SPN `HTTP/localhost` in `OU=WatchdogKerberos`, a keytab (`samba-tool domain exportkeytab`) and a private `krb5.conf`; `--cleanup` |
 | `keytab-lab.sh` | the Kerberos environment for the `admng-watchdog-keytab` tool, LDAP over SASL GSSAPI and the API with Negotiate (`KeytabLabTests`, `KerberosNegotiateTests`): a private `krb5.conf` and `ldap.conf` (as in the package), the `KRB5_*` variables, `LDAPCONF`; `env [--admin]`, `cleanup` |
@@ -43,8 +43,8 @@ tools/testlab/watchdog/run-watchdog-lab.sh --stop
 After step 3 you can see:
 
 - events: `curl -s -H 'X-AdMng-Watchdog-Api: 1' http://127.0.0.1:5089/api/v1/events | jq` or the **Watchdog**
-  tab in AD_MNG (the service address `http://127.0.0.1:5089` is allowed only for the loopback interface in development
-  mode) – the page of a single event: the "Open in the browser" link in the email;
+  tab in Sternik AD (the service address `http://127.0.0.1:5089` is allowed only for the loopback interface in
+  development mode) – the page of a single event: the "Open in the browser" link in the email;
 - emails (Polish subjects, e.g. "[AD Watchdog][WYSOKI] Dodano do grupy uprzywilejowanej: Zofia Żak…", "Nowe konta: 4",
   "Zablokowano konto: Paweł Lewandowski" for the help desk) in Mailpit: <http://127.0.0.1:8025>;
 - webhook calls and Teams cards in the receiver log `~/.cache/admng/watchdog-lab/webhook-sink.log`

@@ -82,7 +82,7 @@ rozłączenia, które zaczął klient; każdy inny powód oznacza, że połącze
 
 ### Kerberos (SASL GSSAPI) przez LDAP
 
-AdMng Watchdog na Linuksie łączy się z DC przez LDAP 389 z Kerberosem i szyfrowaniem SASL (GSSAPI, SSF ≥ 56). Do tego
+Sternik Watchdog na Linuksie łączy się z DC przez LDAP 389 z Kerberosem i szyfrowaniem SASL (GSSAPI, SSF ≥ 56). Do tego
 konto DC musi mieć SPN-y `ldap/<nazwa DC>` (np. `ldap/vm.contoso.test`), a pełna nazwa DC musi się rozwiązywać.
 Wcześniej laboratorium miało tylko SPN-y `HOST/…` i GSSAPI kończyło się błędem `Server not found in Kerberos
 database`. Przyczyna: Samba dopisuje SPN-y `ldap/` zadaniem `dnsupdate`, które uruchamia `samba_spnupdate` przez
@@ -153,10 +153,10 @@ zwalnia każdą nazwę atrybutu wpisu odpowiedzi (`ldap_memfree`), a potem wywo�
 połączenia; gdy połączenie zostało w międzyczasie zwolnione (Dispose), to wywołanie rzuca wyjątek, a blok `finally` metody
 zwalnia tę samą nazwę drugi raz ([dotnet/runtime#35189](https://github.com/dotnet/runtime/issues/35189), otwarte od 2020).
 glibc przerywa proces (`free(): double free detected in tcache 2`, `corrupted double-linked list`) albo sterta zostaje
-uszkodzona i proces kończy się później sygnałem SIGSEGV (kod wyjścia 139) lub zawiesza się w `malloc`. AD Manager zwalniał
-połączenia z puli, gdy wyszukiwanie na nich jeszcze budowało odpowiedź: na Linuksie wyszukiwanie wykonuje blokujące
-`SendRequest` na wątku roboczym, które trwa dalej po anulowaniu wywołującego, a zamknięcie sesji zwalniało od razu
-wszystkie połączenia – host Watchdoga, który się zatrzymuje (każdy host testowy, `systemctl stop` lub `restart`,
+uszkodzona i proces kończy się później sygnałem SIGSEGV (kod wyjścia 139) lub zawiesza się w `malloc`. Sternik AD
+zwalniał połączenia z puli, gdy wyszukiwanie na nich jeszcze budowało odpowiedź: na Linuksie wyszukiwanie wykonuje
+blokujące `SendRequest` na wątku roboczym, które trwa dalej po anulowaniu wywołującego, a zamknięcie sesji zwalniało od
+razu wszystkie połączenia – host Watchdoga, który się zatrzymuje (każdy host testowy, `systemctl stop` lub `restart`,
 aktualizacja pakietu), sesja porzucana przez usługę po chwilowym błędzie, gdy inne zadanie czyta, połączenie anulowane
 lub nieudane w trakcie pierwszych odczytów. Ten sam kod działa na Windows (sesja okna połączenia); tam błędu nie
 odtworzono.
@@ -177,7 +177,7 @@ po 20 zamknięć na przypadek: przed poprawką żaden z 60 procesów potomnych n
 6 × 134, 10 × 139 i 4 × żądanie na zwolnionym połączeniu; anulowanie, potem zwolnienie 6 × 134 i 14 × 139; anulowane
 nawiązywanie połączenia 16 × 134 i 4 × 139), po niej każdy z 60 zakończył się kodem wyjścia 0 (1200 zamknięć). Z biblioteką
 System.DirectoryServices.Protocols 10.0.13, którą dostarcza Watchdog i której ten projekt testów używa od wersji 0.16.1
-(wcześniej dostawał 10.0.15, wersję AD Managera, przez PowerShell SDK), wynik jest ten sam: 15 z 15 przebiegów trzech
+(wcześniej dostawał 10.0.15, wersję Sternika AD, przez PowerShell SDK), wynik jest ten sam: 15 z 15 przebiegów trzech
 przypadków przetrwało, 5 z 5 przebiegów kontroli pozytywnej zginęło.
 Same testy integracyjne Watchdoga przed poprawką nie wywróciły się w 20 lokalnych przebiegach – przerwanie wymaga, by
 zamknięcie trafiło w pętlę wpisów dużej odpowiedzi, a to wymusza dopiero ten program – a po niej przeszły w 20 z 20
@@ -229,9 +229,9 @@ ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTes
   pełne przeszukanie 820–930 ms (trzy przebiegi); cel notatki – 1 s przy 20 000 osób – pozostaje pomiarem pilotażowym na
   AD (A20).
 
-## AdMng Watchdog
+## Sternik Watchdog
 
-Usługę monitorującą **AdMng Watchdog** uruchamia się przeciwko temu laboratorium skryptami z
+Usługę monitorującą **Sternik Watchdog** uruchamia się przeciwko temu laboratorium skryptami z
 [`watchdog/`](watchdog/README.pl.md): Mailpit jako serwer SMTP z podglądem wiadomości, odbiornik webhooków i kart Teams,
 scenariusz zmian w jednorazowym `OU=WatchdogDemo` oraz opcjonalny prawdziwy Kerberos.
 

@@ -1,8 +1,8 @@
 [English](README.md) · **Polski**
 
-# AdMng Watchdog w laboratorium (Samba AD DC)
+# Sternik Watchdog w laboratorium (Samba AD DC)
 
-Skrypty z tego katalogu uruchamiają usługę **AdMng Watchdog** na Linuksie przeciwko laboratoryjnemu kontrolerowi
+Skrypty z tego katalogu uruchamiają usługę **Sternik Watchdog** na Linuksie przeciwko laboratoryjnemu kontrolerowi
 domeny z `tools/testlab` (`CONTOSO.TEST`), z lokalnym serwerem pocztowym **Mailpit** i odbiornikiem webhooków.
 Wszystko działa tylko na pętli zwrotnej (`127.0.0.1`), a scenariusz zmienia katalog wyłącznie w jednorazowych OU,
 które sam tworzy i usuwa. Hasła laboratorium są publicznymi wartościami testowymi – nigdy nie używaj tych skryptów
@@ -14,7 +14,7 @@ w prawdziwej domenie.
 | `webhook-sink.py` | odbiornik `http://127.0.0.1:8091` (sama biblioteka standardowa Pythona): sprawdza podpisy Standard Webhooks (`SINK_SECRET`) i tolerancję znacznika czasu 5 min, wypisuje typ / id / obiekt, tryb Teams dla ścieżek `/teams…` (koperta `message` z kartą Adaptive Card – wypisuje tytuł karty); odpowiedzi sterowane `SINK_STATUS` (`202`, `429`, `500`) i `SINK_RETRY_AFTER` lub w locie `PUT /_sink/response`; `GET /_sink/requests` zwraca podsumowanie odebranych wywołań |
 | `appsettings.Lab.json` | plik startowy usługi (profil `Lab`): uwierzytelnianie `Development` (tylko pętla zwrotna), `http://127.0.0.1:5089`, odczyt katalogu jako `odczyt.test` prostym wiązaniem bez TLS (`AllowInsecureLab`, tylko w środowisku Development), dane w `~/.local/share/admng-watchdog-lab` |
 | `run-watchdog-lab.sh` | uruchamia Mailpit, odbiornik i usługę (`dotnet run --launch-profile Lab`); hasło LDAP trafia do usługi wyłącznie przez zmienną `ADMNG_WATCHDOG_LDAP_PASSWORD` (z `ADMNG_TEST_LDAP_READONLY_PASSWORD`), nigdy do pliku; `--reset` usuwa folder danych (nowy baseline), `--background` uruchamia usługę w tle, `--stop` zatrzymuje wszystko |
-| `configure-lab.sh` | konfiguruje usługę przez jej API: SMTP → Mailpit (certyfikat przypięty SHA-256), grupy odbiorców `it-admins` = `admin@contoso.test`, `helpdesk` = `helpdesk@contoso.test`, kanały `siem-lab` (webhook) i `teams-lab` (Teams) → odbiornik, raport dzienny za 2 minuty; `--test` wysyła wiadomości testowe |
+| `configure-lab.sh` | konfiguruje usługę przez jej API: SMTP → Mailpit (certyfikat przypięty SHA-256), grupy odbiorców `it-admins` = `admin@contoso.test`, `helpdesk` = `helpdesk@contoso.test`, kanały `siem-lab` (webhook) i `teams-lab` (Teams) → odbiornik, raport dzienny za 2 minuty oraz nazwę instancji „AD Watchdog – laboratorium” z przedrostkiem tematu `[AD Watchdog]` – zapisane wartości, które zachowuje instalacja skonfigurowana przed wersją 0.18.0 (nowa instalacja dostaje `[Sternik Watchdog]`); `--test` wysyła wiadomości testowe |
 | `lab-scenario.sh` | scenariusz demonstracyjny w `OU=WatchdogDemo` (Zofia Żak, Łukasz Wiśniewski, Paweł Lewandowski, Grażyna Dąbrowska); `--verify` sprawdza zdarzenia w API, e-maile w Mailpit i podpisy w odbiorniku; `--cleanup` usuwa OU |
 | `krb5-lab.sh` | ręczne próby Negotiate (testy go nie używają): konto usługi z SPN `HTTP/localhost` w `OU=WatchdogKerberos`, keytab (`samba-tool domain exportkeytab`) i prywatny `krb5.conf`; `--cleanup` |
 | `keytab-lab.sh` | środowisko Kerberos dla narzędzia `admng-watchdog-keytab`, LDAP przez SASL GSSAPI i API z Negotiate (`KeytabLabTests`, `KerberosNegotiateTests`): prywatne `krb5.conf` i `ldap.conf` (jak w pakiecie), zmienne `KRB5_*`, `LDAPCONF`; `env [--admin]`, `cleanup` |
@@ -43,8 +43,8 @@ tools/testlab/watchdog/run-watchdog-lab.sh --stop
 Po kroku 3 widać:
 
 - zdarzenia: `curl -s -H 'X-AdMng-Watchdog-Api: 1' http://127.0.0.1:5089/api/v1/events | jq` albo zakładka
-  **Watchdog** w AD_MNG (adres usługi `http://127.0.0.1:5089` jest dozwolony tylko dla pętli zwrotnej w trybie
-  deweloperskim) – strona pojedynczego zdarzenia: link „Otwórz w przeglądarce” w e-mailu;
+  **Watchdog** w programie Sternik AD (adres usługi `http://127.0.0.1:5089` jest dozwolony tylko dla pętli zwrotnej
+  w trybie deweloperskim) – strona pojedynczego zdarzenia: link „Otwórz w przeglądarce” w e-mailu;
 - e-maile (polskie tematy, np. „[AD Watchdog][WYSOKI] Dodano do grupy uprzywilejowanej: Zofia Żak…”, „Nowe konta: 4”,
   „Zablokowano konto: Paweł Lewandowski” dla helpdesku) w Mailpit: <http://127.0.0.1:8025>;
 - wywołania webhooka i karty Teams w dzienniku odbiornika `~/.cache/admng/watchdog-lab/webhook-sink.log`

@@ -82,9 +82,9 @@ are disconnects the client started; any other reason means that Samba ended the 
 
 ### Kerberos (SASL GSSAPI) over LDAP
 
-AdMng Watchdog on Linux connects to the DC over LDAP 389 with Kerberos and SASL encryption (GSSAPI, SSF ≥ 56). For that,
-the DC account must have the SPNs `ldap/<DC name>` (e.g. `ldap/vm.contoso.test`), and the full DC name must resolve.
-Earlier the lab had only `HOST/…` SPNs and GSSAPI failed with `Server not found in Kerberos
+Sternik Watchdog on Linux connects to the DC over LDAP 389 with Kerberos and SASL encryption (GSSAPI, SSF ≥ 56). For
+that, the DC account must have the SPNs `ldap/<DC name>` (e.g. `ldap/vm.contoso.test`), and the full DC name must
+resolve. Earlier the lab had only `HOST/…` SPNs and GSSAPI failed with `Server not found in Kerberos
 database`. The cause: Samba adds the `ldap/` SPNs with the `dnsupdate` task, which runs `samba_spnupdate` through
 `#!/usr/bin/python3`; when `/usr/bin/python3` is a different version than the one the Samba modules were built for (here
 3.13 instead of 3.12), the script silently fails with `No module named 'ldb'`. In addition, `--dns-backend=NONE` produces
@@ -153,7 +153,7 @@ attribute name of a response entry (`ldap_memfree`) and then calls `ldap_next_at
 when the connection was disposed meanwhile, that call throws and the method's `finally` frees the same name again
 ([dotnet/runtime#35189](https://github.com/dotnet/runtime/issues/35189), open since 2020). glibc aborts (`free(): double
 free detected in tcache 2`, `corrupted double-linked list`), or the heap is corrupted and the process dies later with
-SIGSEGV (exit code 139) or hangs in `malloc`. AD Manager disposed pooled connections while a search on them was still
+SIGSEGV (exit code 139) or hangs in `malloc`. Sternik AD disposed pooled connections while a search on them was still
 building its response: on Linux a search runs the blocking `SendRequest` on a worker thread, which goes on after its
 caller was cancelled, and closing a session disposed every connection at once – a Watchdog host that stops (every test
 host, `systemctl stop` or `restart`, a package upgrade), a session the service drops after a transient error while
@@ -175,7 +175,7 @@ control disposes plain S.DS.P connections the same way, and that child must die.
 case: before the fix all 60 child processes died (dispose during the search 6 × 134, 10 × 139 and 4 × a request on a
 disposed connection; cancel, then dispose 6 × 134 and 14 × 139; cancelled connect 16 × 134 and 4 × 139), after it
 all 60 ended with exit code 0 (1,200 closes). With System.DirectoryServices.Protocols 10.0.13, which the Watchdog
-ships and which this test project has used since 0.16.1 (until then it got 10.0.15, AD Manager's version, through the
+ships and which this test project has used since 0.16.1 (until then it got 10.0.15, Sternik AD's version, through the
 PowerShell SDK), the result is the same: 15 of 15 runs of the three cases survived, 5 of 5 runs of the positive control
 died. The Watchdog integration tests themselves did not crash in
 20 local runs before the fix – the abort needs a close to land in the entry loop of a large response, which only the
@@ -224,9 +224,9 @@ ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTes
   attributes, 66–69 equality terms) the quick search took 680–720 ms and the thorough read 820–930 ms (three runs); the
   note's target of 1 s on 20,000 persons remains a pilot measurement against AD (A20).
 
-## AdMng Watchdog
+## Sternik Watchdog
 
-The **AdMng Watchdog** monitoring service is run against this lab with the scripts from
+The **Sternik Watchdog** monitoring service is run against this lab with the scripts from
 [`watchdog/`](watchdog/README.md): Mailpit as an SMTP server with a message preview, a receiver of webhooks and Teams cards,
 a change scenario in the disposable `OU=WatchdogDemo` and optional real Kerberos.
 

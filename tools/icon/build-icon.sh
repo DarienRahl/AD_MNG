@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders the AD Manager icon from its SVG sources and packs src/AdMng.App/Assets/AdMng.ico: admng-icon-small.svg
+# Renders the Sternik AD icon from its SVG sources and packs src/AdMng.App/Assets/AdMng.ico: admng-icon-small.svg
 # for 16/20/24 px (fewer details, thicker shapes), admng-icon.svg for 32–256 px; 32-bit DIB frames below 256 px,
 # PNG at 256 px. Also refreshes docs/assets/admng-icon-256.png. Needs Node with Playwright (Chromium) and Python 3
 # with Pillow.
