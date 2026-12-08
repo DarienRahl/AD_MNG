@@ -1,0 +1,317 @@
+# What the Microsoft Store package's scripts (build-msix.ps1, test-msix-install.ps1) and the release's zip step share
+# (docs/dev/microsoft-store.md D1-D3, D8): the files of the program as the zip ships them, the package version, the
+# package identity and its family name, the manifest template, the makeappx mapping file, the Windows SDK tools and
+# the activation of an installed package. Tested by AdMng.Packaging.Tests.ps1.
+Set-StrictMode -Version 3.0
+
+# D3: the identity CI packs with while packaging/msix/identity.json is all null (the publisher display name is the
+# project's Company, as Q6 decided for the Store's).
+$script:CiTestIdentity = @{ IdentityName = 'AdMng.CiTest'; Publisher = 'CN=AdMng CI Test'; DisplayName = 'Sternik AD (CI test)' }
+$script:IdentityKeys = 'displayName', 'identityName', 'publisher', 'publisherDisplayName', 'packageFamilyName', 'storeId'
+$script:Placeholders = [ordered]@{
+    '@IDENTITY_NAME@' = 'IdentityName'; '@PUBLISHER@' = 'Publisher'; '@PUBLISHER_DISPLAY_NAME@' = 'PublisherDisplayName'
+    '@DISPLAY_NAME@' = 'DisplayName'; '@VERSION@' = 'Version'
+}
+$script:ReservedNames = @('CON', 'PRN', 'AUX', 'NUL') + (1..9 | ForEach-Object { "COM$_"; "LPT$_" })
+
+function Select-ProgramFiles {
+    <#
+    .SYNOPSIS
+    The files of the program as the zip ships them (D2, audit DLR-3): the top-level files of the folder without symbols
+    (.pdb) - no runtimes\ subfolders -, then the files to add (LICENSE and NOTICE of the repository). The release's zip
+    step and the Store package take their files from here, so both hold the same program.
+    #>
+    [CmdletBinding()]
+    [OutputType([IO.FileInfo])]
+    param([Parameter(Mandatory)][string]$Folder, [string[]]$Add = @())
+    if (-not (Test-Path -LiteralPath $Folder -PathType Container)) { throw "The program folder $Folder does not exist." }
+    $files = [Collections.Generic.List[IO.FileInfo]]::new()
+    $program = @(Get-ChildItem -LiteralPath $Folder -File | Where-Object { $_.Extension -ne '.pdb' })
+    [Array]::Sort([IO.FileInfo[]]$program, [Comparison[IO.FileInfo]] { param($a, $b) [StringComparer]::OrdinalIgnoreCase.Compare($a.Name, $b.Name) })
+    $files.AddRange([IO.FileInfo[]]$program)
+    foreach ($path in $Add) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The file $path to add to the program files does not exist." }
+        $files.Add((Get-Item -LiteralPath $path))
+    }
+    $twice = @($files | Group-Object { $_.Name.ToUpperInvariant() } | Where-Object Count -GT 1)
+    if ($twice) { throw "The program files name $($twice[0].Group[0].Name) twice." }
+    $files
+}
+
+function ConvertTo-PackageVersion {
+    <#
+    .SYNOPSIS
+    The manifest's Version for a release version (D3), as package_version of check_msix.py: X.Y.Z -> X.Y.Z.0 (Package),
+    no package for a version with a suffix (Package $null), and whether the Store takes it (Store: not with a first part 0).
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Version)
+    if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$') {
+        throw "Version '$Version' is not X.Y.Z (with an optional -suffix)."
+    }
+    $parts = @([long]$Matches[1], [long]$Matches[2], [long]$Matches[3])
+    if (@($parts | Where-Object { $_ -gt 65535 }).Count) { throw "Version '$Version': a package version part is at most 65535." }
+    if ($Matches[4]) { return [pscustomobject]@{ Package = $null; Store = $false } }
+    [pscustomobject]@{ Package = ($parts -join '.') + '.0'; Store = $parts[0] -ne 0 }
+}
+
+function Get-PublisherId {
+    <#
+    .SYNOPSIS
+    The 13 characters after the underscore of a package family name (D3): the first 8 bytes of SHA-256 over the UTF-16LE
+    publisher, read as 65 bits (a zero bit appended) in 13 groups of 5 over 0-9 and a-z without i, l, o and u.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Publisher)
+    $alphabet = '0123456789abcdefghjkmnpqrstvwxyz'
+    $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::Unicode.GetBytes($Publisher))
+    $bits = ''
+    foreach ($byte in $hash[0..7]) { $bits += [Convert]::ToString($byte, 2).PadLeft(8, '0') }
+    $bits += '0'
+    -join (0..12 | ForEach-Object { $alphabet[[Convert]::ToInt32($bits.Substring($_ * 5, 5), 2)] })
+}
+
+function Get-PackageFamilyName {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$IdentityName, [Parameter(Mandatory)][string]$Publisher)
+    "${IdentityName}_$(Get-PublisherId $Publisher)"
+}
+
+function Get-ProjectProperty {
+    <# .SYNOPSIS A property of Directory.Build.props (VersionPrefix, Company). #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepositoryRoot, [Parameter(Mandatory)][string]$Name)
+    $props = [xml](Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'Directory.Build.props'))
+    $node = $props.SelectSingleNode("/Project/PropertyGroup/$Name")
+    if (-not $node -or -not $node.InnerText.Trim()) { throw "Directory.Build.props has no $Name." }
+    $node.InnerText.Trim()
+}
+
+function Get-MsixIdentity {
+    <#
+    .SYNOPSIS
+    The identity of the package (D3): packaging/msix/identity.json when the owner has set it from Partner Center, checked
+    as check_msix.py checks it (its family name computed, never trusted); the CI test identity while all six are null.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepositoryRoot)
+    $file = Join-Path $RepositoryRoot 'packaging/msix/identity.json'
+    $values = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json -AsHashtable
+    $missing = @($script:IdentityKeys | Where-Object { -not $values.ContainsKey($_) })
+    if ($missing) { throw "$file has no $($missing -join ', ') (tools/packaging/check_msix.py identity says what is wrong)." }
+    $unset = @($script:IdentityKeys | Where-Object { $null -eq $values[$_] })
+    if ($unset.Count -eq $script:IdentityKeys.Count) {
+        $ci = $script:CiTestIdentity
+        return [pscustomobject]@{
+            IsCiTest = $true; IdentityName = $ci.IdentityName; Publisher = $ci.Publisher; DisplayName = $ci.DisplayName
+            PublisherDisplayName = Get-ProjectProperty -RepositoryRoot $RepositoryRoot -Name Company
+            PackageFamilyName = Get-PackageFamilyName $ci.IdentityName $ci.Publisher; StoreId = $null
+        }
+    }
+    if ($unset) { throw "$file is set in part ($($unset -join ', ') still null): set all six from Partner Center or none." }
+    $name = [string]$values.identityName
+    if ($name -cnotmatch '^[A-Za-z0-9.-]{3,50}$' -or $script:ReservedNames -contains $name.ToUpperInvariant()) {
+        throw "$file`: identityName '$name' is no package name (3 to 50 letters, digits, periods and dashes; no underscore)."
+    }
+    $publisher = [string]$values.publisher
+    if (-not $publisher.StartsWith('CN=', [StringComparison]::Ordinal)) { throw "$file`: publisher '$publisher' is not the CN=... of Partner Center." }
+    $family = Get-PackageFamilyName $name $publisher
+    if ($values.packageFamilyName -cne $family) {
+        throw "$file`: packageFamilyName is $($values.packageFamilyName), the identity gives $family (one of the three is mistyped)."
+    }
+    [pscustomobject]@{
+        IsCiTest = $false; IdentityName = $name; Publisher = $publisher; DisplayName = [string]$values.displayName
+        PublisherDisplayName = [string]$values.publisherDisplayName; PackageFamilyName = $family; StoreId = [string]$values.storeId
+    }
+}
+
+function Expand-ManifestTemplate {
+    <#
+    .SYNOPSIS
+    packaging/msix/AppxManifest.xml with its five placeholders filled (D3); the values are escaped for XML. Values is a
+    hashtable with IdentityName, Publisher, PublisherDisplayName, DisplayName and Version.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Template, [Parameter(Mandatory)][hashtable]$Values)
+    $found = @([regex]::Matches($Template, '@[A-Z_]+@') | ForEach-Object Value | Sort-Object -Unique)
+    $unknown = @($found | Where-Object { -not $script:Placeholders.Contains($_) })
+    if ($unknown) { throw "The manifest template has the unknown placeholder $($unknown -join ', ')." }
+    $text = $Template
+    foreach ($placeholder in $script:Placeholders.Keys) {
+        if (-not $text.Contains($placeholder)) { throw "The manifest template lacks $placeholder." }
+        $text = $text.Replace($placeholder, [Security.SecurityElement]::Escape([string]$Values[$script:Placeholders[$placeholder]]))
+    }
+    $text
+}
+
+function New-MakeAppxMapping {
+    <#
+    .SYNOPSIS
+    The text of a makeappx mapping file ("[Files]", then "source" "path in the package" per line): the package is packed
+    from the files where they lie, without copying the program.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object[]]$Files)
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $lines = [Text.StringBuilder]::new("[Files]`n")
+    foreach ($file in $Files) {
+        if ("$($file.Source)$($file.Target)".Contains('"')) { throw "A path with a quote cannot go into a makeappx mapping file: $($file.Source)" }
+        if (-not $seen.Add($file.Target)) { throw "The package would hold $($file.Target) twice." }
+        [void]$lines.Append("`"$($file.Source)`" `"$($file.Target)`"`n")
+    }
+    $lines.ToString()
+}
+
+function Find-WindowsSdkTool {
+    <#
+    .SYNOPSIS
+    A tool of the newest Windows SDK on this computer (D1): %ProgramFiles(x86)%\Windows Kits\10\bin\10.*\x64\<name>.
+    The GitHub runner image has makeappx, makepri and signtool of 10.0.26100 there (M2 As built).
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Name)
+    $bin = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    $tool = Get-ChildItem -LiteralPath $bin -Directory -Filter '10.*' -ErrorAction SilentlyContinue |
+        Sort-Object { [version]$_.Name } -Descending |
+        ForEach-Object { Join-Path $_.FullName "x64\$Name" } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $tool) { throw "$Name was not found under $bin\10.*\x64 - install the Windows SDK (docs/dev/microsoft-store.md D1)." }
+    $tool
+}
+
+function Invoke-Tool {
+    <#
+    .SYNOPSIS
+    Runs a tool with its arguments, prints what it wrote, and fails on an exit code other than 0 (unless -AllowFailure)
+    or when it runs longer than TimeoutSeconds (then it is stopped). Returns the exit code.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [int]$TimeoutSeconds = 600, [switch]$AllowFailure)
+    $info = [Diagnostics.ProcessStartInfo]::new($File)
+    foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.UseShellExecute = $false
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $process = [Diagnostics.Process]::Start($info)
+    $out = $process.StandardOutput.ReadToEndAsync()
+    $err = $process.StandardError.ReadToEndAsync()
+    $ended = $process.WaitForExit($TimeoutSeconds * 1000)
+    if (-not $ended) { $process.Kill($true) }
+    $process.WaitForExit()
+    "> $([IO.Path]::GetFileName($File)) $($Arguments -join ' ')" | Out-Host
+    if ($out.Result.Trim()) { $out.Result.TrimEnd() | Out-Host }
+    if ($err.Result.Trim()) { $err.Result.TrimEnd() | Out-Host }
+    ('  exit code {0}, {1:N1} s' -f $process.ExitCode, $clock.Elapsed.TotalSeconds) | Out-Host
+    if (-not $ended) { throw "$([IO.Path]::GetFileName($File)) did not end within $TimeoutSeconds s and was stopped." }
+    if ($process.ExitCode -ne 0 -and -not $AllowFailure) { throw "$([IO.Path]::GetFileName($File)) failed with exit code $($process.ExitCode)." }
+    $process.ExitCode
+}
+
+function Read-PackageManifest {
+    <# .SYNOPSIS The AppxManifest.xml inside a package (.msix is a zip file). #>
+    [CmdletBinding()]
+    [OutputType([xml])]
+    param([Parameter(Mandatory)][string]$Package)
+    $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Package).Path)
+    try {
+        $entry = $zip.GetEntry('AppxManifest.xml')
+        if (-not $entry) { throw "$Package has no AppxManifest.xml." }
+        $reader = [IO.StreamReader]::new($entry.Open())
+        try { [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
+    }
+    finally { $zip.Dispose() }
+}
+
+function Start-PackagedApplication {
+    <#
+    .SYNOPSIS
+    Starts an installed packaged application the way Start does - IApplicationActivationManager::ActivateApplication with
+    its application user model id (<family name>!<application id>) and the arguments - and waits for the process it
+    returns (D8). The result has ProcessId, ExitCode, TimedOut (the process was then stopped) and Seconds. Windows only.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$AppUserModelId, [string]$Arguments = '', [int]$TimeoutSeconds = 300)
+    if (-not ('AdMngPackaging.PackagedApplication' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace AdMngPackaging
+{
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IApplicationActivationManager
+    {
+        [PreserveSig]
+        int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
+            [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId);
+    }
+
+    [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+    internal class ApplicationActivationManager { }
+
+    public sealed class ActivationResult
+    {
+        public uint ProcessId { get; init; }
+        public int? ExitCode { get; init; }
+        public bool TimedOut { get; init; }
+        public double Seconds { get; init; }
+    }
+
+    public static class PackagedApplication
+    {
+        private const int NoErrorUi = 0x2;              // AO_NOERRORUI
+        private const uint Synchronize = 0x00100000;
+        private const uint QueryLimitedInformation = 0x1000;
+        private const uint Terminate = 0x0001;
+        private const uint WaitTimeout = 0x102;
+
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, uint id);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool TerminateProcess(IntPtr handle, uint code);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+
+        public static ActivationResult Run(string appUserModelId, string arguments, int timeoutSeconds)
+        {
+            var clock = Stopwatch.StartNew();
+            var manager = (IApplicationActivationManager)new ApplicationActivationManager();
+            Marshal.ThrowExceptionForHR(manager.ActivateApplication(appUserModelId, arguments, NoErrorUi, out uint id));
+            IntPtr handle = OpenProcess(Synchronize | QueryLimitedInformation | Terminate, false, id);
+            if (handle == IntPtr.Zero)
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), $"The process {id} that ActivateApplication started cannot be opened.");
+            }
+
+            try
+            {
+                if (WaitForSingleObject(handle, (uint)timeoutSeconds * 1000) == WaitTimeout)
+                {
+                    TerminateProcess(handle, 1);
+                    WaitForSingleObject(handle, 10000);
+                    return new ActivationResult { ProcessId = id, TimedOut = true, Seconds = clock.Elapsed.TotalSeconds };
+                }
+
+                if (!GetExitCodeProcess(handle, out uint code))
+                {
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                }
+
+                return new ActivationResult { ProcessId = id, ExitCode = unchecked((int)code), Seconds = clock.Elapsed.TotalSeconds };
+            }
+            finally
+            {
+                CloseHandle(handle);
+            }
+        }
+    }
+}
+'@
+    }
+    [AdMngPackaging.PackagedApplication]::Run($AppUserModelId, $Arguments, $TimeoutSeconds)
+}
+
+Export-ModuleMember -Function Select-ProgramFiles, ConvertTo-PackageVersion, Get-PublisherId, Get-PackageFamilyName,
+    Get-ProjectProperty, Get-MsixIdentity, Expand-ManifestTemplate, New-MakeAppxMapping, Find-WindowsSdkTool, Invoke-Tool,
+    Read-PackageManifest, Start-PackagedApplication

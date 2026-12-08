@@ -54,9 +54,8 @@ jobs:
         run: python3 tools/icon/build-icon-set.py --check
 
   msix-spike:
-    # Temporary, removed again within M2 of docs/dev/microsoft-store.md: what the Windows runner offers for the Store
-    # package (the Windows Kits tools, the App Certification Kit, sideloading, activation) with a stand-in program, so
-    # that the job "msix" is built on facts. It reports and never fails.
+    # Temporary, removed again within M2 of docs/dev/microsoft-store.md: the scripts of the job "msix" with a stand-in
+    # program, minutes after a push instead of after the Windows job (tools/packaging/msix-spike.ps1).
     name: Microsoft Store packaging on the runner (M2 spike, temporary)
     runs-on: windows-latest
     timeout-minutes: 30
@@ -73,12 +72,15 @@ jobs:
         if: always()
         with:
           name: msix-spike
-          path: ${{ runner.temp }}/msix-spike/
+          path: ${{ runner.temp }}/msix-spike/out/
           retention-days: 7
 
   windows:
     name: Build, unit & UI smoke tests (Windows)
     runs-on: windows-latest
+    outputs:
+      # Set when the publish folder was uploaded: the job "msix" packs it.
+      program-artifact: ${{ steps.program.outputs.artifact-id }}
     # The three test steps have their own limits (15, 10 and 60 minutes). A test step that runs out of time fails, and the
     # steps marked to run after a failure still run (PowerShell engine tests, UI tests, Slowest tests, publish, smoke test,
     # layout check, test results); the other steps after it are skipped. When the job's own limit runs out, the job is
@@ -201,6 +203,7 @@ jobs:
           $folder = (Get-ChildItem publish -Recurse -File | Measure-Object Length -Sum).Sum
           'AdMng.exe {0:N1} MB, the publish folder {1:N1} MB' -f ((Get-Item publish/AdMng.exe).Length / 1MB), ($folder / 1MB)
       - uses: actions/upload-artifact@v4
+        id: program
         with:
           name: AdMng-win-x64
           path: publish/
@@ -263,6 +266,47 @@ jobs:
           name: test-results-windows
           path: TestResults/
           retention-days: 7
+
+  msix:
+    # The Microsoft Store package (docs/dev/microsoft-store.md D1, D2, D8, D9): build-msix.ps1 packs the program of the
+    # Windows job's publish folder - the files the release's zip takes (Select-ProgramFiles), the same bytes - with the
+    # manifest and its pictures; test-msix-install.ps1 installs a test-signed copy, runs the packaged smoke test through
+    # ActivateApplication and through the alias, removes it and runs the Windows App Certification Kit as a diagnostic.
+    # It runs when the Windows job uploaded its publish folder, also after a later step of that job failed; the Windows
+    # job's budget is not touched. The package (unsigned, as Partner Center takes it) and the reports are the artifact
+    # AdMng-win-x64-msix.
+    name: Microsoft Store package (MSIX, install test)
+    needs: windows
+    if: ${{ !cancelled() && needs.windows.outputs.program-artifact != '' }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AdMng-win-x64
+          path: publish
+      - name: Packaging module tests
+        shell: pwsh
+        run: tools/packaging/AdMng.Packaging.Tests.ps1
+      - name: Build the package
+        shell: pwsh
+        run: tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -OutputFolder msix
+      - name: Install test
+        shell: pwsh
+        run: >-
+          tools/packaging/test-msix-install.ps1 -Package (Get-Item msix/*.msix).FullName -ProgramFolder publish
+          -AddFile LICENSE, NOTICE
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('msix/*.msix') != '' }}
+        with:
+          name: AdMng-win-x64-msix
+          path: msix/
+          retention-days: 14
 
   integration:
     name: Integration tests (Samba AD DC lab)

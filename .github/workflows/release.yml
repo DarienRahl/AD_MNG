@@ -305,9 +305,12 @@ jobs:
         run: |
           $version = $env:VERSION
           New-Item -ItemType Directory -Path dist | Out-Null
-          # Symbols are not shipped in the zip; LICENSE and NOTICE are (Apache-2.0, section 4).
+          # Symbols are not shipped in the zip; LICENSE and NOTICE are (Apache-2.0, section 4). The rule - the top-level
+          # files of the publish folder without .pdb, then LICENSE and NOTICE - is Select-ProgramFiles, which the Microsoft
+          # Store package takes its program from too (docs/dev/microsoft-store.md D2).
           # SHA256SUMS.txt of all release files is written by the release job.
-          $files = @(Get-ChildItem -Path publish -File | Where-Object { $_.Extension -ne '.pdb' }) + @(Get-Item LICENSE, NOTICE)
+          Import-Module ./tools/packaging/AdMng.Packaging.psm1
+          $files = @(Select-ProgramFiles -Folder publish -Add LICENSE, NOTICE)
           Compress-Archive -Path $files.FullName -DestinationPath "dist/AdMng-$version-win-x64.zip"
           if (Test-Path screenshots) {
             Get-ChildItem screenshots -Filter *.png | ForEach-Object {

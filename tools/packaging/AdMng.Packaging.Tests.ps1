@@ -1,0 +1,130 @@
+# The tests of tools/packaging/AdMng.Packaging.psm1 - the functions the Store package's scripts and the release's zip
+# step share (docs/dev/microsoft-store.md D2, D3) - in plain PowerShell (no test framework): run by the CI job "msix"
+# before it builds the package, and anywhere with `pwsh tools/packaging/AdMng.Packaging.Tests.ps1` (Linux too: the
+# functions tested here touch no Windows tool). Exit code 0 when every case passes.
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 3.0
+Import-Module (Join-Path $PSScriptRoot 'AdMng.Packaging.psm1') -Force
+
+$script:cases = 0
+$script:failures = [Collections.Generic.List[string]]::new()
+
+function Expect([string]$Case, [bool]$Condition, $Detail = '') {
+    $script:cases++
+    if (-not $Condition) { $script:failures.Add("$Case$(if ("$Detail") { " - got $Detail" })") }
+}
+
+function Refusal([scriptblock]$Action) {
+    try { $result = & $Action; "accepted as $($result | Out-String)".Trim() } catch { $_.Exception.Message }
+}
+
+$work = Join-Path ([IO.Path]::GetTempPath()) ("admng-packaging-tests-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work | Out-Null
+try {
+    # Select-ProgramFiles: the zip's rule (D2) - the top-level files of the folder without symbols, then the added files.
+    $publish = New-Item -ItemType Directory -Path (Join-Path $work 'publish')
+    foreach ($name in 'AdMng.exe', 'AdMng.pdb', 'powershell.config.json', 'D3DCompiler_47_cor3.dll', 'AdMng.PowerShell.dll-Help.xml') {
+        Set-Content -LiteralPath (Join-Path $publish $name) -Value $name
+    }
+    New-Item -ItemType Directory -Path (Join-Path $publish 'runtimes/win-x64/lib') -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $publish 'runtimes/win-x64/lib/native.dll') -Value 'x'
+    $legal = foreach ($name in 'LICENSE', 'NOTICE') { $file = Join-Path $work $name; Set-Content -LiteralPath $file -Value $name; $file }
+
+    $selected = @(Select-ProgramFiles -Folder $publish -Add $legal)
+    Expect 'Select-ProgramFiles takes the top-level files without .pdb, then the added files' `
+        (($selected.Name -join ',') -ceq 'AdMng.exe,AdMng.PowerShell.dll-Help.xml,D3DCompiler_47_cor3.dll,powershell.config.json,LICENSE,NOTICE') `
+        ($selected.Name -join ',')
+    Expect 'Select-ProgramFiles gives files with their full paths' (@($selected | Where-Object { -not (Test-Path -LiteralPath $_.FullName) }).Count -eq 0)
+    Expect 'Select-ProgramFiles without added files' ((@(Select-ProgramFiles -Folder $publish).Name -join ',') -ceq 'AdMng.exe,AdMng.PowerShell.dll-Help.xml,D3DCompiler_47_cor3.dll,powershell.config.json')
+    $twice = Refusal { Select-ProgramFiles -Folder $publish -Add (Join-Path $publish 'AdMng.exe') }
+    Expect 'Select-ProgramFiles refuses a file name twice' ($twice -like '*AdMng.exe*twice*') $twice
+    $missing = Refusal { Select-ProgramFiles -Folder $publish -Add (Join-Path $work 'NOPE') }
+    Expect 'Select-ProgramFiles refuses an added file that does not exist' ($missing -like '*NOPE*') $missing
+    $noFolder = Refusal { Select-ProgramFiles -Folder (Join-Path $work 'nothing') }
+    Expect 'Select-ProgramFiles refuses a folder that does not exist' ($noFolder -like '*nothing*') $noFolder
+
+    # ConvertTo-PackageVersion: as package_version of check_msix.py (D3).
+    foreach ($case in @(
+            @('1.2.3', '1.2.3.0', $true), @('0.17.0', '0.17.0.0', $false), @('65535.65535.65535', '65535.65535.65535.0', $true),
+            @('1.0.0-rc.1', $null, $false), @('0.18.0-beta', $null, $false))) {
+        $version = ConvertTo-PackageVersion $case[0]
+        Expect "the package version of $($case[0]) is $($case[1]) (Store: $($case[2]))" `
+            ($version.Package -ceq $case[1] -and $version.Store -eq $case[2]) "$($version.Package) $($version.Store)"
+    }
+    foreach ($case in @(@('1.65536.0', '65535'), @('70000.0.0', '65535'), @('1.2', 'X.Y.Z'), @('1.2.3.4', 'X.Y.Z'), @('01.2.3', 'X.Y.Z'), @('a.b.c', 'X.Y.Z'))) {
+        $refused = Refusal { ConvertTo-PackageVersion $case[0] }
+        Expect "the package version of $($case[0]) is refused ($($case[1]))" ($refused -like "*$($case[1])*" -and $refused -like "*$($case[0])*") $refused
+    }
+
+    # The package family name (D3), against two families Windows itself gives.
+    $microsoft = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US'
+    $windows = 'CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US'
+    Expect 'the publisher id of Microsoft Corporation' ((Get-PublisherId $microsoft) -ceq '8wekyb3d8bbwe') (Get-PublisherId $microsoft)
+    Expect 'the publisher id of Microsoft Windows' ((Get-PublisherId $windows) -ceq 'cw5n1h2txyewy') (Get-PublisherId $windows)
+    Expect 'the family name of Windows Calculator' ((Get-PackageFamilyName 'Microsoft.WindowsCalculator' $microsoft) -ceq 'Microsoft.WindowsCalculator_8wekyb3d8bbwe')
+
+    # Get-MsixIdentity: identity.json all null -> the CI test identity; all set -> checked, the family computed.
+    $repository = New-Item -ItemType Directory -Path (Join-Path $work 'repository')
+    New-Item -ItemType Directory -Path (Join-Path $repository 'packaging/msix') | Out-Null
+    Set-Content -LiteralPath (Join-Path $repository 'Directory.Build.props') -Value '<Project><PropertyGroup><Company>Example &amp; Co</Company><VersionPrefix>0.17.0</VersionPrefix></PropertyGroup></Project>'
+    $identityFile = Join-Path $repository 'packaging/msix/identity.json'
+    $keys = 'displayName', 'identityName', 'publisher', 'publisherDisplayName', 'packageFamilyName', 'storeId'
+    $null6 = [ordered]@{}; foreach ($key in $keys) { $null6[$key] = $null }
+    $null6 | ConvertTo-Json | Set-Content -LiteralPath $identityFile
+    $ci = Get-MsixIdentity -RepositoryRoot $repository
+    Expect 'an identity.json of nulls gives the CI test identity' ($ci.IsCiTest -and $ci.IdentityName -ceq 'AdMng.CiTest' -and $ci.Publisher -ceq 'CN=AdMng CI Test' `
+            -and $ci.DisplayName -ceq 'Sternik AD (CI test)' -and $ci.PublisherDisplayName -ceq 'Example & Co') ($ci | Out-String)
+    Expect 'the CI test identity has its computed family name' ($ci.PackageFamilyName -ceq (Get-PackageFamilyName 'AdMng.CiTest' 'CN=AdMng CI Test')) $ci.PackageFamilyName
+    Expect 'Get-ProjectProperty reads VersionPrefix' ((Get-ProjectProperty -RepositoryRoot $repository -Name VersionPrefix) -ceq '0.17.0')
+
+    $calculator = [ordered]@{ displayName = 'Calculator'; identityName = 'Microsoft.WindowsCalculator'; publisher = $microsoft
+        publisherDisplayName = 'Microsoft Corporation'; packageFamilyName = 'Microsoft.WindowsCalculator_8wekyb3d8bbwe'; storeId = '9WZDNCRFHVN5' }
+    $calculator | ConvertTo-Json | Set-Content -LiteralPath $identityFile
+    $store = Get-MsixIdentity -RepositoryRoot $repository
+    Expect 'a Store identity is read as it is' (-not $store.IsCiTest -and $store.IdentityName -ceq 'Microsoft.WindowsCalculator' -and $store.Publisher -ceq $microsoft `
+            -and $store.PackageFamilyName -ceq 'Microsoft.WindowsCalculator_8wekyb3d8bbwe' -and $store.DisplayName -ceq 'Calculator') ($store | Out-String)
+    foreach ($case in @(
+            @{ Case = 'an identity set in part'; Change = @{ storeId = $null }; Fragment = 'storeId' },
+            @{ Case = 'a mistyped family name'; Change = @{ packageFamilyName = 'Microsoft.WindowsCalculator_8wekyb3d8bbew' }; Fragment = '8wekyb3d8bbwe' },
+            @{ Case = 'an identity name with an underscore'; Change = @{ identityName = 'Microsoft_WindowsCalculator' }; Fragment = 'identityName' },
+            @{ Case = 'a publisher that is not CN=...'; Change = @{ publisher = 'Microsoft' }; Fragment = 'CN=' })) {
+        $values = [ordered]@{}; foreach ($key in $keys) { $values[$key] = $calculator[$key] }
+        foreach ($key in $case.Change.Keys) { $values[$key] = $case.Change[$key] }
+        $values | ConvertTo-Json | Set-Content -LiteralPath $identityFile
+        $refused = Refusal { Get-MsixIdentity -RepositoryRoot $repository }
+        Expect "Get-MsixIdentity refuses $($case.Case)" ($refused -like "*$($case.Fragment)*" -and $refused -like '*identity.json*') $refused
+    }
+    Set-Content -LiteralPath $identityFile -Value '{ "displayName": null }'
+    $refused = Refusal { Get-MsixIdentity -RepositoryRoot $repository }
+    Expect 'Get-MsixIdentity refuses missing keys' ($refused -like '*identityName*') $refused
+
+    # Expand-ManifestTemplate: every placeholder filled, the values escaped for XML.
+    $template = '<Package><Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" /><DisplayName>@DISPLAY_NAME@</DisplayName><P>@PUBLISHER_DISPLAY_NAME@</P></Package>'
+    $values = @{ IdentityName = 'AdMng.CiTest'; Publisher = 'CN=AdMng CI Test'; Version = '0.17.0.0'; DisplayName = 'Sternik AD (CI test)'; PublisherDisplayName = 'Example & "Co" <x>' }
+    $filled = Expand-ManifestTemplate -Template $template -Values $values
+    Expect 'Expand-ManifestTemplate fills the placeholders and escapes the values' `
+        ($filled -ceq '<Package><Identity Name="AdMng.CiTest" Publisher="CN=AdMng CI Test" Version="0.17.0.0" /><DisplayName>Sternik AD (CI test)</DisplayName><P>Example &amp; &quot;Co&quot; &lt;x&gt;</P></Package>') $filled
+    Expect 'the filled template is XML with the values' (([xml]$filled).Package.P -ceq 'Example & "Co" <x>')
+    $refused = Refusal { Expand-ManifestTemplate -Template ($template + '@OTHER@') -Values $values }
+    Expect 'Expand-ManifestTemplate refuses a placeholder it does not know' ($refused -like '*@OTHER@*') $refused
+    $refused = Refusal { Expand-ManifestTemplate -Template $template.Replace('@VERSION@', '1.0.0.0') -Values $values }
+    Expect 'Expand-ManifestTemplate refuses a template without one of the five' ($refused -like '*@VERSION@*') $refused
+
+    # New-MakeAppxMapping: the mapping file of makeappx (source and package path of each file, quoted).
+    $mapping = New-MakeAppxMapping -Files @(
+        [pscustomobject]@{ Source = 'C:\publish\AdMng.exe'; Target = 'AdMng.exe' },
+        [pscustomobject]@{ Source = 'C:\repo\packaging\msix\Assets\StoreLogo.scale-100.png'; Target = 'Assets\StoreLogo.scale-100.png' })
+    Expect 'New-MakeAppxMapping writes [Files] and one quoted pair per file' `
+        ($mapping -ceq "[Files]`n`"C:\publish\AdMng.exe`" `"AdMng.exe`"`n`"C:\repo\packaging\msix\Assets\StoreLogo.scale-100.png`" `"Assets\StoreLogo.scale-100.png`"`n") $mapping
+    $refused = Refusal { New-MakeAppxMapping -Files @([pscustomobject]@{ Source = 'C:\a"b'; Target = 'x' }) }
+    Expect 'New-MakeAppxMapping refuses a quote in a path' ($refused -like '*quote*') $refused
+    $refused = Refusal { New-MakeAppxMapping -Files @([pscustomobject]@{ Source = 'C:\a'; Target = 'x' }, [pscustomobject]@{ Source = 'C:\b'; Target = 'X' }) }
+    Expect 'New-MakeAppxMapping refuses a package path twice' ($refused -like '*twice*') $refused
+}
+finally {
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+foreach ($failure in $script:failures) { "  FAILED: $failure" }
+"AdMng.Packaging tests: $($script:cases - $script:failures.Count) of $($script:cases) cases passed"
+exit ([int]($script:failures.Count -gt 0))
