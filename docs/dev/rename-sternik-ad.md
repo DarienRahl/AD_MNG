@@ -879,6 +879,28 @@ runs `--check`) and the contact sheets (`--preview`, needs Node with Playwright;
 known leftover), `tools/icon/build-icon.sh`, testlab READMEs (both languages; :46 "the Watchdog tab in Sternik AD"),
 `NOTICE`. *Check:* check_docs (README pair sections and order, links, anchors incl. `ROADMAP.md:20` pair), G1 on the
 two READMEs prints only allow-file lines, `build-icon-set.py --check`, the banners viewed in a browser in both themes.
+*As built:* the README pair had grown since the inventory: 131 matches of G1 in each file (6 of them the repository's
+URLs and its copyright holder), 4 + 7 names split over a line break, 8 + 8 uses of `AD_MNG` as the program's name;
+`README.pl.md` held 44 inflected forms (38 *AD Managera*, 4 of them split over a line break, 1 *AD Managerem*, 5 *AD
+Managerze*), not 39. Polish by reading: 38 → *Sternika AD* (3 as *ze Sternika AD*), 1 → *Sternikiem AD*, 5 → *w
+programie Sternik AD*; `AD_MNG` → *w programie Sternik AD*, *ze Sternika AD*, *Sternika AD*; "Sternik Watchdog" after a
+preposition or in an oblique case gets its head noun (*przez usługę, z usługą, od usługi, alerty usługi*); two sentences
+are reordered so the program cannot be read as the service (*gdy usługa jest starsza, Sternik AD zatrzymuje…*, *Sternik
+AD bez połączenia z usługą działa…*; in English a comma). The tagline is "**Sternik AD** (formerly AD Manager) – a fast,
+modern successor to the `dsa.msc` snap-in, with …" (the name in bold, the second dash a comma); the permanent RN-D9
+sentence is the last paragraph before *How a release is made*, followed by one sentence that the file and package names
+keep their earlier form. The old anchors use the form the README already had for `#-pobierz-i-uruchom`,
+`<a name="…"></a>` on its own line before the heading; the ROADMAP pair still links one of them (RN-U7 renames its
+text), and the links to `WATCHDOG.md` 5.8 keep its present anchor until RN-U7 renames that heading. The licence's "the
+GPL does not cover the AD_MNG code" names the code of Sternik AD and Sternik Watchdog. The settings guide pair built
+since added no README text with an old name; no 45-settings.png cell (RN-U9). Banners: measured, "Sternik Watchdog" is
+as wide as "AdMng Watchdog" (Chromium 155.2 / 156.3 px, DejaVu Sans Bold 181.5 / 178.3, all inside the 190 px chip), so
+no shape moves and the "EN · PL" chip stays. Node with Playwright was available, so the contact sheets were rendered;
+they differ only in their heading. The lab README's `configure-lab.sh` row names the pinned "AD Watchdog – laboratorium"
+and `[AD Watchdog]` of an installation configured before 0.18.0 (RN-U4), which explains the example subject. Entries for
+RN-U10's allow file: the tagline and the permanent sentence of both READMEs, the first line of `NOTICE`, the lab's
+pinned name and prefix in both `tools/testlab/watchdog/README*.md` (the `configure-lab.sh` row and the example subject),
+and `AD_MNG contributors` with the repository URLs.
 
 **RN-U7 – User guides.** 14 + 14 guides (H1 titles, named headings with explicit old anchors where linked, running
 text, the wrapped names and `AD_MNG` lines of 1.10, examples `Sternik Watchdog <watchdog@contoso.com>`), Polish by
