@@ -246,6 +246,12 @@ No other command writes a file. `Export-Csv`, `Export-Clixml`, `Out-File`, `Set-
 that says so, and redirection to a file (`>`, `>>`, `2>`) is refused before the command runs (`> $null` still discards output,
 `2>&1` still merges the streams). For a CSV use `Export-AdmList`.
 
+**A relative path is relative to *Documents*.** The window starts in your *Documents* folder, wherever the program was started
+from, so `Export-AdmList list.csv` writes `Documents\list.csv` and `Start-Transcript -Path log.txt` writes `Documents\log.txt`.
+`Set-Location` (`cd`) changes the folder for the session; a new window, and the session after the trusted mode is turned off
+(chapter 7), start in *Documents* again. `Get-Location` shows where you are. When the profile has no *Documents* folder, the
+window starts in the folder the program was started in.
+
 ## 6. History and what stays in memory
 
 - **The history of commands is only in the memory of the window** – the last 500 lines, no duplicates in a row. **Up** and

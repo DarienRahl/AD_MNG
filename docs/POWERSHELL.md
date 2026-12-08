@@ -247,6 +247,12 @@ Plik powstaje w dokładnie trzech przypadkach i tylko wtedy, gdy o to prosisz:
 komunikatem, który to mówi, a przekierowanie do pliku (`>`, `>>`, `2>`) jest odrzucane, zanim polecenie ruszy (`> $null` nadal
 odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`.
 
+**Ścieżka względna oznacza folder *Dokumenty*.** Okno zaczyna pracę w Twoim folderze *Dokumenty*, niezależnie od tego, skąd
+uruchomiono program, więc `Export-AdmList lista.csv` zapisuje `Dokumenty\lista.csv`, a `Start-Transcript -Path log.txt` –
+`Dokumenty\log.txt`. `Set-Location` (`cd`) zmienia folder na czas sesji; nowe okno i sesja po wyłączeniu trybu zaufanego
+(rozdział 7) zaczynają znowu w *Dokumentach*. `Get-Location` pokazuje, gdzie jesteś. Gdy profil nie ma folderu *Dokumenty*, okno
+zaczyna w folderze, z którego uruchomiono program.
+
 ## 6. Historia i to, co zostaje w pamięci
 
 - **Historia poleceń jest tylko w pamięci okna** – ostatnie 500 wierszy, bez powtórzeń z rzędu. **Góra** i **Dół** chodzą po

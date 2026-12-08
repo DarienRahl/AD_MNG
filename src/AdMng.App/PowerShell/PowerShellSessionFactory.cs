@@ -24,9 +24,19 @@ public sealed class PowerShellSessionFactory : IPowerShellSessionFactory
             Context = context,
             Culture = request.Culture,
             OutputWidth = request.OutputWidth,
+
+            // docs/dev/microsoft-store.md D28: every runspace starts in the user's Documents folder, in both editions, so a relative
+            // path means a file there (empty when the profile has none: the process's current directory stays).
+            InitialLocation = InitialLocation(),
         };
         return await PowerShellSession.CreateAsync(options, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Where a window's session starts: the user's Documents folder (D28), or null when the profile has none.</summary>
+    internal static string? InitialLocation() =>
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify) is { Length: > 0 } documents
+            ? documents
+            : null;
 
     /// <summary>The window's commands that call back into the program, over the actions the window was given.</summary>
     private sealed class WindowServicesOverActions(IPowerShellWindowActions actions) : IAdmWindowServices

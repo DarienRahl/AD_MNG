@@ -587,6 +587,7 @@ public sealed class PowerShellSession : IPowerShellSession
         runspace.Open();
         try
         {
+            SetInitialLocation(runspace, _options.InitialLocation);
             runspace.SessionStateProxy.InvokeCommand.PostCommandLookupAction = ScriptFileGuard.DropScriptFiles;
             var setup = SetUp(runspace);
             WindowRegistry.Register(runspace, new WindowEntry(_options.Context, setup.Bridge));
@@ -598,6 +599,30 @@ public sealed class PowerShellSession : IPowerShellSession
             WindowRegistry.Remove(runspace);
             runspace.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Sets the runspace's location to <paramref name="folder"/> (docs/dev/microsoft-store.md D28), taken literally – its name may hold
+    /// brackets –; nothing when it is empty or the engine cannot enter it (a Documents folder on a share that is gone): the runspace then
+    /// keeps the process's current directory, and the window works as before.
+    /// </summary>
+    private static void SetInitialLocation(Runspace runspace, string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return;
+        }
+
+        try
+        {
+            runspace.SessionStateProxy.Path.SetLocation(WildcardPattern.Escape(folder));
+        }
+        catch (Exception error) when (error is ItemNotFoundException or System.Management.Automation.DriveNotFoundException or ProviderNotFoundException
+            or PSArgumentException or PSNotSupportedException or PSInvalidOperationException or ArgumentException or IOException
+            or UnauthorizedAccessException)
+        {
+            // Not there or not allowed: the process's current directory stays the location.
         }
     }
 

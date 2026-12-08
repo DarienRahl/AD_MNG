@@ -19,6 +19,14 @@ public sealed class PowerShellSessionOptions
     /// <summary>The culture of the engine (the window's UI language); the current culture when null.</summary>
     public CultureInfo? Culture { get; init; }
 
+    /// <summary>
+    /// The folder every runspace of the session starts in (docs/dev/microsoft-store.md D28): the program gives the user's Documents
+    /// folder, so a relative path (<c>Export-AdmList list.csv</c>) means a file there in both editions – not the process's current
+    /// directory, which is the program's folder, a console's folder or, for the Store package started from Start, a folder of Windows.
+    /// Null or empty, or a folder the engine cannot enter: the runspace keeps the process's current directory (the engine's tests).
+    /// </summary>
+    public string? InitialLocation { get; init; }
+
     /// <summary>How long a stopped run may take to end before the session leaves it and goes on in a new runspace (a command stuck in .NET code cannot be interrupted).</summary>
     public TimeSpan StopGracePeriod { get; init; } = TimeSpan.FromSeconds(5);
 

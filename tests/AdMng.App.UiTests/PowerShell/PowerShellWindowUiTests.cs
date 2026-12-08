@@ -63,6 +63,27 @@ public sealed class PowerShellWindowUiTests
         context.AssertHealthy();
     });
 
+    /// <summary>
+    /// The window's session starts in the user's Documents folder (docs/dev/microsoft-store.md D28), in both editions: a relative
+    /// <c>Export-AdmList list.csv</c> means a file there - not beside the program, not in a folder of Windows (the Store package
+    /// started from Start).
+    /// </summary>
+    [Fact]
+    public Task TheSession_StartsInTheUsersDocumentsFolder() => WpfTestHost.RunAsync(async () =>
+    {
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        Assert.SkipUnless(Directory.Exists(documents), "This profile has no Documents folder.");
+        var (context, _, _, window) = await PowerShellUiSupport.OpenAsync();
+        await using var _c = context;
+
+        Assert.Equal(documents, PowerShellSessionFactory.InitialLocation());
+        await PowerShellUiSupport.RunAsync(window, "(Get-Location).ProviderPath");
+
+        Assert.Contains(documents, PowerShellUiSupport.Lines(window));
+        Assert.NotEqual(documents, Environment.CurrentDirectory);
+        context.AssertHealthy();
+    });
+
     [Fact]
     public Task TheNamesOfTheControls_AreForAScreenReader_AndTheOrderOfTheWindowIsStatusNotesOutputEditor() => WpfTestHost.RunAsync(async () =>
     {
