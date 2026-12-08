@@ -932,6 +932,32 @@ file: the transition line of each of the four files, the stored *AD Watchdog* / 
 source *AdMng Watchdog* of the Windows 0.2.0 service (`WATCHDOG.md` chapter 10), the repository URLs – G1 prints 6 +
 6 + 5 + 5. Left for the second half: the other 13 + 13 guides (262 matches of G1, `USTAWIENIA.md` / `SETTINGS.md` among
 them) and the `RESEARCH.md` sentence.
+*As built, second half (the other 13 + 13 guides and the `RESEARCH.md` sentence):* G1 found 131 + 131 matches
+(`POWERSHELL.md` 27, `KORESPONDENCJA.md` / `CORRESPONDENCE.md` 29, `ZASADY-GRUPY.md` / `GROUP-POLICY.md` 15,
+`ARCHITECTURE.md` 10, `PILOTAZ.md` / `PILOT.md` 10, `KARTY.md` / `CARDS.md` 8, `DZIENNIKI-ZDARZEN.md` / `EVENT-LOGS.md`
+7, `CELE.md` / `GOALS.md` 6, `CERTYFIKATY.md` / `CERTIFICATES.md` 6, `USTAWIENIA.md` / `SETTINGS.md` 5 – the pair the
+settings renewal added –, `KOMPUTERY.md` / `COMPUTERS.md` 4, `ZAKLADANIE-KONT.md` / `CREATING-ACCOUNTS.md` 2,
+`ROADMAP.md` 2 in each language). Polish by reading (RN-D3), G5 before: 44 *AD Managera*, 14 *AD Managerze*, 48 *AD
+Manager* (so the guides held 38 + 58 = 96 inflected forms, not the 91 of 1.10); after: none but the RN-D9 line of
+`POWERSHELL.md` chapter 8. 42 *AD Managera* → *Sternika AD*, 2 → *wbudowany w program Sternik AD* (*w Sternika AD* reads
+badly); the 14 *AD Managerze* → *w programie Sternik AD* (8 titles among them: *Komputery w programie Sternik AD (etap
+K1)*…); of the undeclined *AD Manager*, the titles *Architektura* and *Roadmapa* take *Sternika AD*, the quoted *plik
+ustawień programu Sternik AD* keeps the apposition, 44 nominatives → *Sternik AD*; "AdMng Watchdog" in an oblique case
+gets its head noun (*niezależna od usługi Sternik Watchdog*, *połączone z usługą Sternik Watchdog*); `AD_MNG` as the
+program in `ARCHITECTURE.md` → *Sternik AD*, *w programie Sternik AD*, *przez Sternika AD* and, where it meant the
+desktop projects, *Sternik AD (App, Presentation, Core)*. Quoted UI texts as they read today: *Przez usługę Sternik
+Watchdog* / *Through Sternik Watchdog*, *Usługa Sternik Watchdog, z którą łączy się ten komputer.*, *To nie jest plik
+ustawień programu Sternik AD.* (`Settings.Transfer.NotASettingsFile` with `App.ShortTitle`), *Sternik AD działa jako
+administrator, a Outlook nie…* and *Sternik AD nie kopiuje ustawień tego rodzaju…* / *Sternik AD cannot copy this kind
+of setting…*. The renamed headings – every title, `DZIENNIKI-ZDARZEN.md` 6, `ZASADY-GRUPY.md` 14, `KORESPONDENCJA.md`
+*Jak Sternik AD znajduje właściciela*, `PILOTAZ.md` 3.6, `ARCHITECTURE.md` *Sternik Watchdog – usługa monitorująca* (and
+their English twins) – get no old anchor: nothing in the repository links them (RN-D13 lists none of them; the release
+notes link tagged files), so "where linked" applies to none; the ROADMAP pair links the README's new anchor of *Sternik
+Watchdog – monitor zmian w AD* / *AD change monitor* (the old one stays in the README). The `RESEARCH.md` sentence of
+RN-D13 is a paragraph of its own under the date table. Rewrapped lines keep a name on one line; the `POWERSHELL.md` pair
+keeps its wider lines. G1 on `docs/*.md` and `docs/en/*.md` now prints 23 + 23 lines, all of them entries of RN-U10's
+allow file: the 6 + 5 of the first half, the chapter 8 line of `POWERSHELL.md` (RN-U3) and the 11 of the `RESEARCH.md`
+pair (a path entry; its new sentence included); `docs/releases/NEXT.md` (a path entry) is not a guide.
 
 **RN-U8 – Release tooling and workflows.** `notes.py` (`REQUIRED_SECTIONS` "Sternik Watchdog", the section lookup
 `:121`, download table texts – file names unchanged), `NEXT.template.md` and `NEXT.md` heading `## Sternik Watchdog
