@@ -2825,7 +2825,7 @@ what was built. In short:
 - **Not done here and left where the note leaves it:** the settings as a page in the main window (V4); one dialog style
   for the confirmations of the window (V5); the *Guide* as a link (question 12 of section 9: the guides are not shipped
   and GitHub is not decided); remembering the window size (V4's persisted layout); a look at it on a screen – pilot
-  scenario I9 (PILOT.md 3.8), the README picture `45-settings.png` once CI has rendered and committed it.
+  scenario I9 (PILOT.md 3.8); the README picture `45-settings.png` is in the README pair since RN-U9 of the rename.
 
 ### V6 – The large windows (L)
 

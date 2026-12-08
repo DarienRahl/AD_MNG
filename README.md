@@ -401,6 +401,13 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
       <br><sub><b>PowerShell window</b> – Sternik AD's read commands over the window's session, results linked to the objects</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Settings – the Lists and export category" src="docs/assets/screenshots/45-settings.png">
+      <br><sub><b>Settings</b> – eleven categories with a search, every setting on its own card with one sentence on what it does</sub>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
 </table>
 
 <sub>English UI over the sample company from the tests (Polish names and data). More pictures – properties, logon

@@ -998,6 +998,15 @@ lines; the other pictures change only if the window title shows (it does not in 
 whatever differs. The caption strings in `ScreenshotTestsPowerShell.cs:32-33` change in RN-U3. *Check:* look at the
 committed pictures; README alt texts match.
 
+*As built:* after RN-U11, CI run 47971802952 (*Run workflow* with "Also commit the README pictures", English UI, every
+job green) committed 8d792596 "README screenshots (en UI) from CI": the 13 pictures the README pair already showed,
+re-rendered (a few hundred bytes each: the times in the status lines), and the new `45-settings.png` of the settings
+renewal. Looked at: `44-powershell.png` has the welcome lines "Sternik AD's commands and the usual cmdlets work" and
+"Get-Command *-Adm* lists Sternik AD's commands", `01-main-window.png`, `10-watchdog-event-details.png` and
+`45-settings.png` show no old name (the off-screen renders have no window title). The README pair got the cell of
+`45-settings.png` as a last row of the picture table ("Settings – the Lists and export category" / "Ustawienia –
+kategoria Listy i eksport"); the other alt texts already said Sternik AD and Sternik Watchdog (RN-U6).
+
 **RN-U10 – Names guard and proof.** A fourth check `names` in `tools/docs/check_docs.py` (beside `structure`, `links`,
 `resx`), so `release.sh check` and the CI job `checks` run it:
 

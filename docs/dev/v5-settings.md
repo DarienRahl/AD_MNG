@@ -950,8 +950,9 @@ through `ScreenshotTests` and the `readme-screenshots` list.
   *Custom* marks, nothing unsaved) and its entry in the `readme-screenshots` list of ci.yml; the README cell follows
   once CI has rendered and committed the picture, as for pictures 36 and 44. Choices where the note is silent: the
   guide's chapters after the eleven categories and their order; the guide is titled with the product's current name, as
-  every guide is (the rename changes them all). Not done: the README cell of the picture (it needs the picture); the
-  check with Accessibility Insights (unit 2). Only the Windows CI confirms: the UI test of the guide line and, when the
+  every guide is (the rename changes them all). Not done: the README cell of the picture (it needed the picture; added
+  with RN-U9 of the rename, after CI run 47971802952 committed it as 8d792596); the check with Accessibility Insights
+  (unit 2). Only the Windows CI confirms: the UI test of the guide line and, when the
   screenshots are asked for, `Screenshot45_SettingsWindow`. *Review:* the guide pair, the README pair and the release
   notes draft say what the code does - a configuration value is restored by its own card too (D9), the search matches
   descriptions and keywords when every typed word is in them (`TextFolding.Contains`, D8), the numbers of *Saved data*

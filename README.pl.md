@@ -401,6 +401,13 @@ Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL, „Kopiuj użytkownika
       <br><sub><b>Okno PowerShell</b> – polecenia odczytu Sternika AD w sesji okna, wyniki z łączami do obiektów</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Ustawienia – kategoria Listy i eksport" src="docs/assets/screenshots/45-settings.png">
+      <br><sub><b>Ustawienia</b> – jedenaście kategorii z wyszukiwaniem, każde ustawienie na własnej karcie z jednym zdaniem, co robi</sub>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
 </table>
 
 <sub>Interfejs w wersji angielskiej na przykładowej firmie z testów (polskie nazwiska i dane). Więcej zrzutów – karty
