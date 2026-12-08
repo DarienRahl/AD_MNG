@@ -2,17 +2,17 @@
 
 State: **accepted by the owner** – every recommended answer of Q1–Q16 in section 10 (Q8 waits for M3's measurement;
 Q17–Q22, which the review against Microsoft's pages and its review round 1 raised, wait for the owner's answer, and Q1 –
-Partner Center reported "Sternik AD" unavailable as a Store name – and Q6 are open again); being built unit by unit (the
-*As built* paragraphs of section 7); built: M1, M2 (the package and its install test in CI) and MV (the review against
-Microsoft's pages, section 12). Written 2026-12-02 against 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open
-facts **F1–F2**, build units **M1–M8** and **MV** (the letter M is not used by any phase or track), open questions
-**Q1–Q22**; section 9 is the owner's Partner Center checklist, section 10 the open questions with a recommended answer
-each, section 12 says how the review of the draft and the review against Microsoft's pages were applied. Decisions
-D28–D31 were added by the first review and stand in the section they belong to. File:line references are to
-`4c1fd247`. The rename the note waits for is built since ([rename-sternik-ad.md](rename-sternik-ad.md), RN-U1–U11): the
-program is Sternik AD, and the identifiers the note keeps (`AdMng.exe`, `%APPDATA%\AdMng`, the `AdMng-…` file names)
-stay ([ADR-0011](../en/adr/0011-product-name-sternik-ad.md)). Where a unit found the note out of date, its *As built*
-paragraph says what was done instead.
+Partner Center reported "Sternik AD" unavailable as a Store name; section 9 step 2 first rules out the owner's own
+failed attempt – and Q6 are open again); being built unit by unit (the *As built* paragraphs of section 7); built: M1,
+M2 (the package and its install test in CI) and MV (the review against Microsoft's pages, section 12). Written
+2026-12-02 against 0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** and
+**MV** (the letter M is not used by any phase or track), open questions **Q1–Q22**; section 9 is the owner's Partner
+Center checklist, section 10 the open questions with a recommended answer each, section 12 says how the review of the
+draft and the review against Microsoft's pages were applied. Decisions D28–D31 were added by the first review and stand
+in the section they belong to. File:line references are to `4c1fd247`. The rename the note waits for is built since
+([rename-sternik-ad.md](rename-sternik-ad.md), RN-U1–U11): the program is Sternik AD, and the identifiers the note keeps
+(`AdMng.exe`, `%APPDATA%\AdMng`, the `AdMng-…` file names) stay ([ADR-0011](../en/adr/0011-product-name-sternik-ad.md)).
+Where a unit found the note out of date, its *As built* paragraph says what was done instead.
 
 **The owner's decision of 2026-12-08.** The next release is **1.0.0** – there is no 0.18.0 – and it is the **first
 Store submission**: it carries the rename, everything built since 0.17.0 and the Store package, and it waits for M3, M4
@@ -877,13 +877,15 @@ name). Microsoft's naming FAQ says "Do not use trademarked names", and 10.1.1 fo
 another product's or misleading. "Sternik AD" names no Microsoft product – this reads "AD" as the common abbreviation,
 not as a mark; Microsoft's trademark list (a PDF) was out of the session's reach, so the reading is* **[verify: the
 trademark list; the first certification]**; *a name such as "Sternik AD for Active Directory" is out (Q1). The rule
-covers the screenshots, their captions and the product features as well (D27, Q21).* The listing uses only "Sternik AD",
-never the old name. Whether the name is free is seen only when reserving; the reservation waits for the rename to be
-confirmed (section 9 step 2; *the owner confirmed it with the decision of 2026-12-08, so the name can be reserved now*),
-and alternatives are tried there (Q1). *Review round 2 of MV: it was not free – on 2026-12-08* Check availability
-*reported "Sternik AD" unavailable, so the Store name is* **Q1** *again; the program's name stays Sternik AD, and the
-rules above hold for whatever the Store name becomes.* The package identity's `Name` comes from Partner Center; the
-executable stays `AdMng.exe`, the alias `AdMng.exe` (D5).
+covers the screenshots, their captions and the product features as well (D27, Q21).* The listing names the program
+Sternik AD; its *Name* field is the reserved Store name (Q1, *review round 3 of MV*); it never names the old name.
+Whether the name is free is seen only when reserving; the reservation waits for the rename to be confirmed (section 9
+step 2; *the owner confirmed it with the decision of 2026-12-08, so the name can be reserved now*), and alternatives are
+tried there (Q1). *Review round 2 of MV: on 2026-12-08* Check availability *reported "Sternik AD" unavailable (review
+round 3: which may be the owner's own failed attempt of that day – section 9 step 2 rules it out first), so the Store
+name is* **Q1** *again; the program's name stays Sternik AD, and the rules above hold for whatever the Store name
+becomes.* The package identity's `Name` comes from Partner Center; the executable stays `AdMng.exe`, the alias
+`AdMng.exe` (D5).
 
 **D26. Listing texts live in the repository**, `packaging/msix/listing/en-us.md` and `pl-pl.md` (field by field, to paste), so
 they change with the README in the same commit. The manifest declares `en-us` and `pl-pl`, so Partner Center asks for a listing
@@ -1528,6 +1530,17 @@ pictures (`makeappx` 8.5 s, `signtool` 2.2 s); install 3.3 s, the smoke runs 50 
 49 s through the alias, uninstall 1.6 s, nothing of the package left; the certification kit PASS in 49 s (*Blocked
 executables* FAIL as before, informational). The job `msix` took 3.7 minutes.
 
+*Review round 3 (MV):* the third verification found that round 2's `#Requires -Version 7.2`, on the line directly above
+the `<# … #>` block, had hidden both scripts' comment-based help – PowerShell's help parser took the two as one comment,
+and `Get-Help` showed only the syntax: no synopsis, no description and no example, although section 9 step 5 sends the
+owner to the example of `build-msix.ps1` –, and that section 9 step 2 had quoted Microsoft's reservation page in part
+and concluded from the unavailable name that the Store name was open, without ruling out the owner's own failed attempt
+of the same day. Section 12 records each finding and where it went. In the code: one blank line after `#Requires
+-Version 7.2` in both scripts (`Get-Help` shows the synopsis again, with two and one examples, and `RequiredPSVersion`
+stays 7.2), and a module case requires each script's syntax tree to give help with a synopsis and an example
+(`Parser::ParseFile(…).GetHelpContent()`). Tests: `AdMng.Packaging.Tests.ps1` 103 cases (101 before); the two new cases
+failed first against the scripts of `4c95b32d` (101 of 103, "GetHelpContent() is null").
+
 **M3 – Packaged mode in the app, the probe and the facts F1/F2 (L).** `AppDistribution` (App) + `IAppDistribution`
 (Presentation) + DI registration (singleton; `HostTests` list); the About helper (D12) and the problem report field;
 strings `Ui.EditionArchive`, `Ui.EditionPackaged`, `ProblemReport.Distribution…` in `Strings.resx` and
@@ -1651,10 +1664,10 @@ One-time:
    personal Microsoft account"; a Microsoft Entra work account can sign up only for a Company account, and finishing
    that onboarding onboards the whole Entra tenant (*Open a developer account*). Do every later step with the same
    account: on 2026-12-08 an attempt to reserve the name signed in with a work or school account failed because that
-   account may not register applications in its organization's Entra directory (*review round 2 of MV*). Identity
-   check with a government photo ID and a selfie; no fee for either type. Many verification steps finish in minutes;
-   those sent to manual review typically take 2–5 business days, and nothing can be submitted before the account is
-   verified – so this step should start now.
+   account may not register applications in its organization's Entra directory (*review round 2 of MV*; step 2 first
+   rules out that this attempt holds the name, *review round 3*). Identity check with a government photo ID and a
+   selfie; no fee for either type. Many verification steps finish in minutes; those sent to manual review typically take
+   2–5 business days, and nothing can be submitted before the account is verified – so this step should start now.
 2. **Reserve the name – now.** *Apps and games → New product → MSIX or PWA app* → the name → *Check availability* →
    *Reserve product name*. The rename is confirmed (the decision of 2026-12-08), and the release 1.0.0 can attach the
    Store package only after this step and step 3. *Review round 2 of MV:* on 2026-12-08 *Check availability* reported
@@ -1662,10 +1675,26 @@ One-time:
    this name was reserved for another product, update it so that it doesn't use this name. Write to
    reportapp@microsoft.com for help" – it does not say whether another developer holds the name or another product of
    the same account does. Microsoft's page says a name can be unavailable with no app of that name in the Store,
-   "usually because another developer has reserved the name for their app but has not submitted it yet", and points to
-   contacting Microsoft only for a name one "hold[s] the trademark or other legal right" to. So the **Store name is open
-   again (Q1)**: reserve the name the owner chooses there, one that *Check availability* accepts; the program's own name
-   stays Sternik AD (its window title, D29). Write the date down: a reserved name that is **not used within three
+   "usually because another developer has reserved the name for their app but has not submitted it yet", and names two
+   cases for contacting Microsoft: "If you are unable to reserve a name for which you hold the trademark or other legal
+   right, or if you see another app in the Microsoft Store using that name, contact Microsoft" (*review round 3 of MV*:
+   both cases, where round 2 quoted only the first). **First rule out the owner's own attempt** (*review round 3 of
+   MV*): the same page offers *Reserve product name* only once *Check availability* has shown a name available, so if
+   the failed attempt under the work or school account (step 1) got as far as that button, "Sternik AD" was free at that
+   attempt – and the message begins with the case of a product of one's own:
+   - **(a)** Sign in to Partner Center with the account of that attempt and look in *Apps and games* for a product that
+     holds "Sternik AD", also among a product's names (*Product management → Manage app names*) **[verify: whether a
+     reservation that failed at the Entra application registration leaves a product or a name behind]**.
+   - **(b)** If there is one, delete the name there – *Delete*, confirmed with *Delete*; the name "will immediately
+     become available for someone else to reserve and use", and "your app must have at least one reserved name", so a
+     product whose only name it is gets another name first (*Manage app name reservations for MSIX app*) –, then run
+     *Check availability* again with the personal account and reserve "Sternik AD".
+   - **(c)** If there is none, or that account cannot open Partner Center at all, write to reportapp@microsoft.com, as
+     the message says, naming the failed attempt of 2026-12-08 and the account it used.
+
+   Only when this ends with the name held by someone else is the **Store name open (Q1)** – choose another Store name
+   only after it: reserve the name the owner chooses there, one that *Check availability* accepts; the program's own
+   name stays Sternik AD (its window title, D29). Write the date down: a reserved name that is **not used within three
    months** loses its reservation, and Microsoft does not say whether an uploaded package in a draft (step 5) counts as
    use **[verify: no page defines "used"]** – plan as if only the published first submission (step 7) does. If the
    reservation lapses before step 7, reserve again: a lapsed name is presumably free again, but only a *deleted* name is
@@ -1730,14 +1759,16 @@ The owner accepted every recommendation of Q1–Q16 (2026-12-02). Q8 is decided 
 build-tools package only as a build tool with a pinned version, fetched by the script and only if the runner lacks a
 tool (M2's first run finds out – it did not, M2's As built). *MV (2026-12-08):* Microsoft's pages corrected Q1, Q6, Q7,
 Q10 and Q13 – Q6's facts change the publisher name the owner had accepted, so **Q6 is open again** and must be decided
-before section 9 step 1 –, and raised **Q17–Q20**, which wait for the owner; MV's review round 1 raised **Q21** (Microsoft
-product names in the screenshots and the product features) and **Q22** (the purchases declaration). *Review round 2 of
-MV:* Partner Center reported "Sternik AD" unavailable as a Store name (2026-12-08), so **Q1 is open again**; Q21 now
-says that keeping the pictures as they are is a certification risk the compatibility exception does not cover.
+before section 9 step 1 –, and raised **Q17–Q20**, which wait for the owner; MV's review round 1 raised **Q21**
+(Microsoft product names in the screenshots and the product features) and **Q22** (the purchases declaration). *Review
+round 2 of MV:* Partner Center reported "Sternik AD" unavailable as a Store name (2026-12-08), so **Q1 is open again** –
+*review round 3 of MV:* unless the check of section 9 step 2 finds that the owner's own failed attempt of that day holds
+the name; Q21 now says that keeping the pictures as they are is a certification risk the compatibility exception does
+not cover.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | The Store name – *open again (review round 2 of MV): Partner Center reported "Sternik AD" unavailable* | **"Sternik AD"**, the program's new name (D25), was the recommendation; on 2026-12-08 *Check availability* reported it unavailable (section 9 step 2 – the message does not say whether another developer or another product of the same account holds it). So the Store name is another name the owner reserves, and the program's own name stays Sternik AD (the rename, the window title of D29). The Store name must pass *Check availability* and follows the rules MV found: never a Microsoft product name in it, not even "… for Active Directory" (Microsoft's trademark guidelines, D25 – the earlier fallback "Sternik AD for Active Directory" is gone), no "marketing or descriptive text" (10.1.1, so not "Sternik – AD console" either), never a name that starts with "Active Directory" and never "AD Manager". Candidates offered to the owner: "SternikAD", "Sternik AD Studio", "Sternik AD Admin". Recommendation, for the owner to decide: **"SternikAD"** if it is free – the program's name in the form the project already uses where a space cannot stand (`SternikAD`, the user agent `SternikAD/1.0`, CLAUDE.md), with no added word, and "AD" no longer a separate word that could read as a company suffix (Q6) –; then "Sternik AD Studio"; "Sternik AD Admin" last ("Admin" describes, which 10.1.1 counts against a name). The name reserved is `identity.json`'s `displayName` and so the name in Start and in the Store (section 9 step 3), beside "Sternik AD" in the window title and the docs: the naming rule of `CLAUDE.md` (ADR-0011) gets a line for it when it is chosen. If the owner holds a trademark or other legal right to "Sternik AD", Microsoft's reservation page points to contacting Microsoft. |
+| Q1 | The Store name – *open again (review round 2 of MV): Partner Center reported "Sternik AD" unavailable; review round 3: first rule out the owner's own failed attempt (section 9 step 2)* | **"Sternik AD"**, the program's new name (D25), was the recommendation; on 2026-12-08 *Check availability* reported it unavailable (section 9 step 2 – the message does not say whether another developer or another product of the same account holds it). **First, before any candidate** (*review round 3 of MV*): the same day an attempt to reserve the name under a work or school account failed at the Entra application registration (section 9 step 1), and Partner Center offers *Reserve product name* only after *Check availability* has shown a name available – so that attempt may hold the name itself. Section 9 step 2 (a)–(c) rules it out: look for a product with the name in that account and delete the name there, or write to reportapp@microsoft.com naming the failed attempt; if that frees the name, **"Sternik AD"** stays the recommendation and the rest of this row is moot. Only if it ends with the name held by someone else is the Store name another name the owner reserves, and the program's own name stays Sternik AD (the rename, the window title of D29). The Store name must pass *Check availability* and follows the rules MV found: never a Microsoft product name in it, not even "… for Active Directory" (Microsoft's trademark guidelines, D25 – the earlier fallback "Sternik AD for Active Directory" is gone), no "marketing or descriptive text" (10.1.1, so not "Sternik – AD console" either), never a name that starts with "Active Directory" and never "AD Manager". Candidates offered to the owner: "SternikAD", "Sternik AD Studio", "Sternik AD Admin". Recommendation, for the owner to decide: **"SternikAD"** if it is free – the program's name in the form the project already uses where a space cannot stand (`SternikAD`, the user agent `SternikAD/1.0`, CLAUDE.md), with no added word, and "AD" no longer a separate word that could read as a company suffix (Q6) –; then "Sternik AD Studio"; "Sternik AD Admin" last ("Admin" describes, which 10.1.1 counts against a name). The name reserved is `identity.json`'s `displayName` and so the name in Start and in the Store (section 9 step 3), beside "Sternik AD" in the window title and the docs: the naming rule of `CLAUDE.md` (ADR-0011) gets a line for it when it is chosen. Microsoft's reservation page points to contacting Microsoft in two cases: a name the owner "hold[s] the trademark or other legal right" to, or "another app in the Microsoft Store using that name" (*review round 3 of MV*). |
 | Q2 | Free or paid | **Free.** The zip and the source are free; a price would add tax and DSA trader duties for little gain. |
 | Q3 | Markets and visibility | **All markets; "direct link only" until the pilot of GOALS 1.0 is done**, then discoverable. Pilot users get the link. *MV: the options' names and the audience are Q18.* |
 | Q4 | Where the privacy policy lives | **A new doc pair `docs/en/PRIVACY.md` / `docs/PRYWATNOSC.md`, linked on `main`** (D24); the README's privacy section stays word for word because of SignPath. |
@@ -1882,7 +1913,8 @@ updates.
 |---|---|---|
 | A direct start of the installed `AdMng.exe` has package identity | D5 | M2's run 47983326517 observed it; nothing relies on it |
 | What a deleted draft leaves behind (a version, a full name) | D30 | Not needed for 1.0.0: Microsoft's package requirements say "you can submit these packages in any order; you are not limited to providing higher-versioned packages with each subsequent submission", so no version a draft left could hold 1.0.0 back; a full name it kept blocks only that candidate's own (the next candidate takes the next number). Section 9 step 5 is optional – an owner who wants no doubt skips it (*review round 2*) |
-| *Review round 2:* whether `uap:VisualElements/@DisplayName` (the name Start shows) may differ from the reserved name in `Properties/DisplayName` | Q1, section 9 step 3 | `identity.json` has one `displayName` for both, and the template pins both to it; only an upload with the two names different (a validation candidate, step 5) would tell – needed only if the owner wants Start to show "Sternik AD" under another Store name |
+| *Review round 2:* whether `uap:VisualElements/@DisplayName` (the name Start shows) may differ from the reserved name in `Properties/DisplayName` | Q1, section 9 step 3 | `identity.json` has one `displayName` for both, and the template pins both to it; only an upload with the two names different (a validation candidate, step 5) would tell – and such a candidate needs a change first (*review round 3*): `build-msix.ps1` fills both from the one `@DISPLAY_NAME@`, and `check_msix.py template` refuses a template whose `uap:VisualElements/@DisplayName` is not `@DISPLAY_NAME@`, so the template, the check and `identity.json` would get a second name before such an upload; needed only if the owner wants Start to show "Sternik AD" under another Store name |
+| *Review round 3:* whether the reservation that failed under a work or school account (2026-12-08, at the Entra application registration) left a product or a name that holds "Sternik AD" | Q1, section 9 step 2 | Partner Center with that account (step 2 (a)); if it shows nothing or cannot be opened, Microsoft's answer to reportapp@microsoft.com (step 2 (c)) |
 | Whether `%TEMP%` writes are redirected (F2) | D15 | P4 in M3 |
 | Whether a program outside the package (Outlook) can read `TempState` | D15 | P4b in M3/M4 |
 | Whether child processes run in the package's context | D16 | P6 (with MV's change) for our own child; the pilot for `mstsc`, `mmc`, `eventvwr` |
@@ -1960,6 +1992,16 @@ saved by the verification, and the seven pictures were looked at for the Microso
 | Nits: step 6 without Q22; Q6 without 10.14's first sentence; section 13 without the pages of review round 1 and the trademark guidelines' URL; the account team stated as a fact; PowerShell 7 for step 5; step 3's fixed display name; the D30 row of the unverified list, "every other Store version" and D30's lead sentence; the package's own description; "AD" as a company suffix under 10.14; Q18 without the visibility page's words; the ID check's time and the privacy URL in steps 1 and 6 | **all accepted** | section 9 steps 1, 3, 5 and 6, Q6, Q18, D22, Q21, D14, D21, row 36, section 7, the unverified list, D30, section 13; in the code `#Requires -Version 7.2` in both scripts and a module case (section 7, *Review round 2 (MV)*) |
 | Queued with the round: the owner's *Check availability* reported "Sternik AD" unavailable (2026-12-08); Individual accounts must sign up with a personal Microsoft account, and an attempt to reserve the name under a work or school account failed for want of the right to register applications | **applied** | Q1 (open again, the candidates and a recommendation for the owner), section 9 steps 1–3, D25, the *Name* of 5.1 and 5.2, the state line, the unverified list (the name Start shows) |
 
+**Review round 3 of MV (2026-12-08).** The third verification ran `Get-Help` on both scripts (PowerShell 7.6) and read
+the reservation page and *Manage app name reservations for MSIX app* again; this round fetched both pages again, and the
+trademark guidelines too, which answered this time:
+
+| Finding | Verdict | Where |
+|---|---|---|
+| `#Requires -Version 7.2` on the line directly above the `<# … #>` block hid both scripts' comment-based help (`Get-Help` showed only the syntax, `-Examples` nothing), and the module case of round 2 checked only `ScriptRequirements` | **accepted** | one blank line after `#Requires` in both scripts; a module case on each script's `GetHelpContent()` (section 7, *Review round 3 (MV)*) |
+| Section 9 step 2 quoted the reservation page's contact sentence in part ("only" a name one holds the trademark to; the page also names "another app in the Microsoft Store using that name") and concluded that the Store name was open again – without ruling out the owner's own failed attempt of the same day, which may hold the name itself: *Reserve product name* is offered only after *Check availability* has shown a name available, and Partner Center's message begins with the case of the account's own product | **accepted** | section 9 step 2 (the full sentence; (a) look in the account of the failed attempt, (b) delete the name there – a product keeps at least one name –, (c) else reportapp@microsoft.com; another Store name only after that), step 1, Q1 (the check before the candidates; "Sternik AD" stays the recommendation if it frees the name), D25 ("Check availability reported it unavailable"), section 10's lead, the state line, the dev index row, the unverified list (a new row: what the failed attempt left) |
+| Nits: D25's "The listing uses only 'Sternik AD'" while the listing's *Name* is the reserved Store name; section 13's trademark bullet said microsoft.com refused the fetch, and the page now answered with the three quotes word for word; the unverified row on the name Start shows did not say that a candidate with two different names needs the template, the check and `identity.json` changed first; the module case could check the scripts' help | **all accepted** | D25, section 13, the unverified list, the module case above |
+
 ## 13. Sources
 
 - Repository files: as referenced in each decision; CI logs of the Windows job of 2026-12-01 (runner image, build, publish
@@ -2010,7 +2052,7 @@ saved by the verification, and the seven pictures were looked at for the Microso
   report [Partner Center does not allow uploading
   …](https://learn.microsoft.com/en-us/answers/questions/5646390/microsoft-store-partner-center-does-not-allow-uplo)
   (Microsoft Q&A, 2025-12-04).
-- Read in MV's review rounds 1 and 2 (2026-12-08) besides: [MSIX troubleshooting
+- Read in MV's review rounds 1–3 (2026-12-08) besides: [MSIX troubleshooting
   guide](https://learn.microsoft.com/en-us/windows/msix/msix-troubleshooting-guide),
   [GetStagedPackageOrigin](https://learn.microsoft.com/en-us/windows/win32/api/appmodel/nf-appmodel-getstagedpackageorigin),
   [Open a developer
@@ -2020,7 +2062,9 @@ saved by the verification, and the seven pictures were looked at for the Microso
   name](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/reserve-your-apps-name) (MSIX),
   and the [Microsoft Trademark and Brand
   Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) (D25, D27, Q21 – microsoft.com
-  refused the session's own fetch, so the quotes are from the verification's copy of the page).
+  refused the session's own fetch in round 2, so the quotes came from the verification's copy of the page; *review
+  round 3:* the page answered on 2026-12-08, and its *App Guidelines* block has the note's three quotes word for
+  word, its typographic apostrophe aside).
 - Cross-checked by web search (summaries, not full pages):
   [Behind the scenes of packaged desktop apps](https://learn.microsoft.com/tr-tr/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)
   (*MV: now titled "Understanding how packaged desktop apps run on Windows", the same address*),
