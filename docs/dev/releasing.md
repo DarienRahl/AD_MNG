@@ -175,6 +175,10 @@ and the CI job `checks` on every push:
 - the wording of the Watchdog changelog entry when the service changed (`--watchdog-note`), and the sections
   "Sternik Watchdog" and "Aktualizacja z" of the notes in that case;
 - pre-releases with a suffix (`1.0.0-rc.1`) and the first stable release (the preview-release sentence leaves the
-  READMEs): edit the files by hand, the workflow accepts such tags as before;
+  READMEs): edit the files by hand, the workflow accepts such tags as before. For 1.0.0: delete " (0.17.0 is a preview
+  release)" from the heading of the README's paragraph *Before the service leaves preview* and " (0.17.0 jest wersją
+  zapoznawczą)" from README.pl.md's *Zanim usługa przestanie być wersją zapoznawczą*, commit that, and run
+  `release.sh prepare 1.0.0` (or `release.sh 1.0.0`) on top of it – that commit alone fails `release.sh check`, which
+  wants the sentence while `VersionPrefix` is 0.x, so push it only together with the release's commit;
 - starting the README pictures job (`readme-screenshots`, see [The two-step path](#the-two-step-path)) and publishing
   a draft the workflow could not publish.

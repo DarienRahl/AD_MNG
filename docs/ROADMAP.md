@@ -12,7 +12,7 @@ Do czego służy projekt i proponowane cele najbliższych wydań: [CELE.md](CELE
 | ✅ | [Faza 0 – Fundamenty](../README.pl.md#faza-0--fundamenty-) |
 | 🟡 | [Faza 1 – MVP: codzienna praca zamiast ADUC](../README.pl.md#faza-1--mvp-codzienna-praca-zamiast-aduc-) |
 | 🟡 | [Faza 2 – Edycja zbiorcza v1 (kluczowa)](../README.pl.md#faza-2--edycja-zbiorcza-v1-kluczowa-) |
-| ⬜ (zakładanie wielu kont, F3: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; instrukcja: [ZAKLADANIE-KONT.md](ZAKLADANIE-KONT.md); karta Adresy e-mail: ✅; przypisywanie kart RFID: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 zbudowane do następnego wydania; instrukcja: [KARTY.md](KARTY.md)) | [Faza 3 – Edycja zbiorcza v2 i zakładanie kont](../README.pl.md#faza-3--edycja-zbiorcza-v2-i-zakładanie-kont--zakładanie-wielu-kont-) |
+| ⬜ (zakładanie wielu kont, F3: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; instrukcja: [ZAKLADANIE-KONT.md](ZAKLADANIE-KONT.md); karta Adresy e-mail: ✅; przypisywanie kart RFID: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; instrukcja: [KARTY.md](KARTY.md)) | [Faza 3 – Edycja zbiorcza v2 i zakładanie kont](../README.pl.md#faza-3--edycja-zbiorcza-v2-i-zakładanie-kont--zakładanie-wielu-kont-) |
 | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) | [Faza 4 – Kosz AD, widoki i raporty](../README.pl.md#faza-4--kosz-ad-widoki-i-raporty--kosz-ad-) |
 | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) | [Faza 5 – Helpdesk+ i bezpieczeństwo](../README.pl.md#faza-5--helpdesk-i-bezpieczeństwo-) |
 | ⬜ | [Faza 6 – Delegacja i zarządzanie](../README.pl.md#faza-6--delegacja-i-zarządzanie-) |
@@ -27,7 +27,7 @@ Do czego służy projekt i proponowane cele najbliższych wydań: [CELE.md](CELE
 | 🟡 (P1 – przegląd AD CS tylko do odczytu: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; instrukcja: [CERTYFIKATY.md](CERTYFIKATY.md); P2–P5: ⬜) | [Ścieżka P – Urząd certyfikacji (AD CS) i certyfikaty](../README.pl.md#ścieżka-p--urząd-certyfikacji-ad-cs-i-certyfikaty--p1-) |
 | ⬜ | [Ścieżka N – DNS i DHCP](../README.pl.md#ścieżka-n--dns-i-dhcp-) |
 | 🟡 (R1 – okno i polecenia odczytu: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](POWERSHELL.md); R2, R3: ⬜) | [Ścieżka R – Okno PowerShell](../README.pl.md#ścieżka-r--okno-powershell--r1-) |
-| 🟡 V1 i V2; etap V5a – okno ustawień – zbudowany, w następnym wydaniu (notatki projektowe: [v-interface-renewal.md](dev/v-interface-renewal.md), [v5-settings.md](dev/v5-settings.md); instrukcja: [USTAWIENIA.md](USTAWIENIA.md)) | [Ścieżka V – Odnowa interfejsu (wygląd, animacje, ikony)](../README.pl.md#ścieżka-v--odnowa-interfejsu-wygląd-animacje-ikony--v1-v2-) |
+| 🟡 V1, V2 i etap V5a – okno ustawień, w 1.0.0 (notatki projektowe: [v-interface-renewal.md](dev/v-interface-renewal.md), [v5-settings.md](dev/v5-settings.md); instrukcja: [USTAWIENIA.md](USTAWIENIA.md)) | [Ścieżka V – Odnowa interfejsu (wygląd, animacje, ikony)](../README.pl.md#ścieżka-v--odnowa-interfejsu-wygląd-animacje-ikony--v1-v2-) |
 | 🟡 (lista kontrolna: [PILOTAZ.md](PILOTAZ.md)) | [Etap S – stabilizacja i gotowość do pilotażu](../README.pl.md#etap-s--stabilizacja-i-gotowość-do-pilotażu-) |
 
 ## Znane ograniczenia

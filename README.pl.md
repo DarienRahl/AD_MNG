@@ -28,12 +28,12 @@
 
 > [!WARNING]
 > **Wersja rozwojowa.** Fazy 1 (codzienna praca zamiast ADUC) i 2 (edycja zbiorcza) z [roadmapy](#-roadmapa) są
-> zaimplementowane, podobnie jak zakładanie wielu kont i przypisywanie kart RFID z fazy 3 (wyszukiwanie właściciela
-> karty – w następnym wydaniu), Kosz AD z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U),
-> komputery i zasady grupy (K), dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu
-> (V1–V2; nowe okno ustawień, V5a – w następnym wydaniu) – oraz usługa Sternik Watchdog. Aplikacja jest testowana
-> automatycznie (testy jednostkowe, testy UI na Windows, testy integracyjne na kontrolerze Samba AD), ale **nie przeszła
-> jeszcze pilotażu na produkcyjnym Windows AD** – zacznijcie od domeny testowej lub konta z ograniczonymi uprawnieniami.
+> zaimplementowane, podobnie jak zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty
+> z fazy 3, Kosz AD z fazy 4, pierwsze etapy ścieżek równoległych – przegląd kont i wiadomości (U), komputery i zasady
+> grupy (K), dzienniki zdarzeń (E), przegląd AD CS (P1), okno PowerShell (R1) i odnowa interfejsu (V1–V2 oraz okno
+> ustawień, V5a) – oraz usługa Sternik Watchdog. Aplikacja jest testowana automatycznie (testy jednostkowe, testy UI na
+> Windows, testy integracyjne na kontrolerze Samba AD), ale **nie przeszła jeszcze pilotażu na produkcyjnym Windows
+> AD** – zacznijcie od domeny testowej lub konta z ograniczonymi uprawnieniami.
 
 ## ✨ Funkcje
 
@@ -124,7 +124,7 @@ flowchart LR
   system kontroli dostępu (szesnastkowo albo dziesiętnie, kolejność bajtów, separatory; do znalezienia przez
   zeskanowanie karty już zapisanej). Karty już przypisane w domenie są znajdowane w dowolnym formacie, odczyt w innym
   oknie programu jest zatrzymywany, a karty zapisują się przez plan zmian z podglądem i cofnięciem. **Wyszukiwanie
-  właściciela karty** (w następnym wydaniu) – *Narzędzia → Znajdź właściciela karty…* (Ctrl+Shift+K): zeskanuj kartę
+  właściciela karty** – *Narzędzia → Znajdź właściciela karty…* (Ctrl+Shift+K): zeskanuj kartę
   albo wpisz wydrukowany na niej numer, a okno pokaże osobę, do której karta należy – zdjęcie, nazwisko, nazwę
   logowania, dział, stan konta – szukając karty w jej atrybucie i w najwyżej dwóch kolejnych (np. we własnym
   `uLLegPracCSN`) w każdym typowym zapisie; wystarczy prawo odczytu. Jeszcze nie wypróbowane z prawdziwym czytnikiem.
@@ -154,7 +154,7 @@ flowchart LR
   z postępem i poleceniem *Zatrzymaj*; przycisk, który rozpoczyna operację, staje się jej przyciskiem *Anuluj*; puste
   listy mówią, dlaczego są puste; postęp widać na przycisku okna na pasku zadań, a zamknięcie okna w trakcie zapisu
   najpierw pyta. *Ustawienia → Ogólne → Wygląd*.
-- ⚙ **Ustawienia w jednym oknie** (w następnym wydaniu) – *Narzędzia → Ustawienia* (Ctrl+,): jedenaście kategorii z
+- ⚙ **Ustawienia w jednym oknie** – *Narzędzia → Ustawienia* (Ctrl+,): jedenaście kategorii z
   wyszukiwaniem (także bez polskich znaków, a w polskim interfejsie po angielskich nazwach technicznych), każde
   ustawienie na karcie z jednym zdaniem, co robi, znacznik *Własne* przy preferencjach innych niż domyślne i *Nie
   ustawiono* przy pustej konfiguracji, liczba niezapisanych zmian, *Zapisz*, które zapisuje tylko to, co zmieniono, i
@@ -293,11 +293,10 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   profile połączeń bez haseł, definicje widoków i szablony wiadomości z dodanymi obrazkami – oraz dziennik „już wysłane”
   *Korespondencji* (skróty adresów odbiorców liczone z kluczem, czasy wysyłki i tematy; bez adresów i nazwisk). Hasła
   nigdy nie trafiają do dzienników; do pliku – tylko w eksporcie wyników resetu haseł albo zakładania kont, o który
-  operator wyraźnie poprosi. Okna z kartami – *Przypisywanie kart* i, w następnym wydaniu, *Wyszukiwanie właściciela
-  karty* – trzymają numery kart, zdjęcia, odpowiedzi i ich historię tylko w pamięci, ich ustawienia zapamiętują
-  wyłącznie wybory, a numery kart trafiają do pliku tylko wtedy, gdy sam wyeksportujesz listę (*Eksportuj listę…*).
-  Eksport ustawień (w następnym wydaniu) zawiera tylko Twoje wybory – nigdy hasła, zaufanego certyfikatu ani danych
-  katalogu.
+  operator wyraźnie poprosi. Okna z kartami – *Przypisywanie kart* i *Wyszukiwanie właściciela karty* – trzymają numery
+  kart, zdjęcia, odpowiedzi i ich historię tylko w pamięci, ich ustawienia zapamiętują wyłącznie wybory, a numery kart
+  trafiają do pliku tylko wtedy, gdy sam wyeksportujesz listę (*Eksportuj listę…*). Eksport ustawień zawiera tylko Twoje
+  wybory – nigdy hasła, zaufanego certyfikatu ani danych katalogu.
 - 🔑 **Różne poświadczenia** – logowanie bieżącym kontem Windows albo innym (helpdesk, administrator); Kerberos z
   podpisywaniem i szyfrowaniem, LDAPS lub StartTLS; cała sesja pracuje z jednym kontrolerem domeny, który można zmienić
   w trakcie pracy (**„Zmień kontroler domeny…”** – lista DC z lokacją, GC i RODC, bez ponownego wpisywania hasła, otwarte
@@ -430,7 +429,7 @@ Legenda statusu: ✅ zrobione · 🟡 pierwsza wersja gotowa, wymaga dopracowani
 flowchart TB
     subgraph A["Ścieżka główna · fazy 0–3"]
         direction LR
-        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡,<br/>właściciel karty: 🟡 – w następnym wydaniu)"]
+        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡,<br/>właściciel karty: 🟡)"]
     end
     subgraph B["Ścieżka główna · fazy 4–7"]
         direction LR
@@ -458,7 +457,7 @@ flowchart TB
 | 0 | Fundamenty | Rozwiązanie, CI, laboratorium Samba AD, rdzeń LDAP, kontrakty, prototyp wydajności | ✅ |
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
-| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 zbudowane, w następnym wydaniu (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
+| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
 | 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
@@ -472,7 +471,7 @@ flowchart TB
 | P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla Sternika AD – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2–P5: ⬜) |
 | N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | ⬜ zaplanowane |
 | R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); R2, R3: ⬜) |
-| V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); etap V5a – ustawienia jako karty, okno ustawień z wyszukiwaniem, eksportem i importem oraz nowymi ustawieniami – zbudowany, w następnym wydaniu (notatka projektowa: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); etap V5a – ustawienia jako karty, okno ustawień z wyszukiwaniem, eksportem i importem oraz nowymi ustawieniami – w 1.0.0, jeszcze nie oglądany na ekranie (notatka projektowa: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilizacja i gotowość do pilotażu (etap) | Wiarygodne testy, sprawdzenie gotowości środowiska, zgłaszanie problemów bez danych katalogu, jedna lista kontrolna pilotażu na Windows Server AD | 🟡 (lista kontrolna: [PILOTAZ.md](docs/PILOTAZ.md)) |
 
 Szczegóły każdej fazy są poniżej – kliknij, aby rozwinąć.
@@ -719,7 +718,7 @@ Wartość kopiuje się jednym kliknięciem albo skrótem – bez zaznaczania tek
 **Cel:** zakładanie kont z CSV i szablonów przypisanych do OU, przypisywanie kart RFID użytkownikom, edytor arkuszowy,
 koszyk obiektów, kreatory (nieaktywne konta, zmiana nazwiska) i pełna obsługa poczty. Pierwsza część – kreator
 **Zakładanie wielu kont** (F3) – ma pierwszą wersję; **przypisywanie kart RFID** weszło do 0.17.0, a **wyszukiwanie
-właściciela karty** jest zbudowane i wejdzie do następnego wydania.
+właściciela karty** – do 1.0.0.
 
 <details>
 <summary><b>Szczegóły fazy 3</b> – zakładanie wielu kont, karty RFID, szablony per OU, edytor arkuszowy, kreatory, poczta</summary>
@@ -759,7 +758,7 @@ właściciela karty** jest zbudowane i wejdzie do następnego wydania.
   interfejsu na Windows, które symulują klawisze czytnika; z prawdziwym czytnikiem jeszcze niczego nie wypróbowano.
   Instrukcja: [docs/KARTY.md](docs/KARTY.md), projekt:
   [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
-- 🟡 **Wyszukiwanie właściciela karty** (w następnym wydaniu; *Narzędzia → Znajdź właściciela karty…*, Ctrl+Shift+K,
+- 🟡 **Wyszukiwanie właściciela karty** (1.0.0; *Narzędzia → Znajdź właściciela karty…*, Ctrl+Shift+K,
   paleta „kart”). Zeskanowana karta albo wpisany wydrukowany numer jest szukany jednym wyszukiwaniem osób
   (użytkowników, `inetOrgPerson`, kontaktów) domeny okna: w atrybucie karty z *Przypisz karty* i w najwyżej dwóch
   atrybutach z *Szukaj także w* – np. we własnym `uLLegPracCSN`, który zapisuje inny system, przeszukiwanym bez
@@ -785,7 +784,7 @@ właściciela karty** jest zbudowane i wejdzie do następnego wydania.
   także domyślne dla kontenera (okno pojedynczego nowego obiektu ich nie używa).
 - 🟡 Przypisywanie kart RFID użytkownikom: skanowanie kart czytnikiem w trybie klawiatury do atrybutu (domyślnie
   `serialNumber`) ze sprawdzaniem duplikatów w domenie – w 0.17.0; wyszukiwanie właściciela zeskanowanej karty –
-  zbudowane, wejdzie do następnego wydania (zob. *Stan realizacji*).
+  w 1.0.0 (zob. *Stan realizacji*).
 - „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa).
 - Edytor arkuszowy (jak Excel) nad wynikami listy: wklejanie z Excela, wypełnianie w dół, zmiany trafiają do podglądu.
 - Koszyk obiektów z różnych OU, „wklej listę” (rozpoznawanie po sAMAccountName/UPN/mail/employeeID).
@@ -937,7 +936,7 @@ specyfikacje [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) i
 [dev/watchdog-linux-design.md](docs/dev/watchdog-linux-design.md)); Sternik AD ma zakładkę Watchdog.
 
 <details>
-<summary><b>Szczegóły ścieżki W</b> – wykrywanie, atrybucja, powiadomienia, usługa, plan przed wersją stabilną</summary>
+<summary><b>Szczegóły ścieżki W</b> – wykrywanie, atrybucja, powiadomienia, usługa, plan pilotażu</summary>
 
 - 🟡 **Wykrywanie:** odpytywanie `uSNChanged` jednego DC z migawką obserwowanych atrybutów (Extended DN, metadane
   replikacji, watermark per DC, uzgodnienie dobowe), nowe/usunięte/przywrócone/przeniesione obiekty, zmiany atrybutów
@@ -968,14 +967,14 @@ specyfikacje [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) i
   LDAP przez GSSAPI, API z Negotiate i rolami, OpenWEC, SYSVOL), skrypty laboratoryjne (`tools/testlab/watchdog`)
   uruchamiane także w CI, testy instalacji pakietów w kontenerach Debian 12 i 13.
 
-**Do zrobienia przed wersją stabilną (0.17.0 jest wersją zapoznawczą):** pilotaż na laboratorium Windows Server 2025
-z Debianem 13 i stacją administratora, potem w domenie testowej z kontrolerami 2025 i 2022 – wspólna lista kontrolna
-[PILOTAZ.md](docs/PILOTAZ.md) (Sternik AD, zasady grupy, dzienniki zdarzeń) i lista usługi
-[WATCHDOG-LINUX.md, rozdział 7](docs/WATCHDOG-LINUX.md#7-pilotaż--lista-kontrolna) (przekazywanie zdarzeń z prawdziwych
-DC do OpenWEC i atrybucja „kto i skąd”, zmiana hasła konta komputera przy wpisie odmowy dla SELF, pierwsza
-automatyczna zmiana po 30 dniach, podpisywanie LDAP na Windows Server 2025 z GSSAPI, `tokenGroups` po nadaniu praw,
-prawdziwa treść GPO, zmiana SACL, kopia i odtworzenie vTPM); sprawdzenie Teams Workflows na żywej dzierżawie;
-akceptacja zakresu danych i 3-letniej retencji przez IOD (RODO); po wydaniu 0.3.0 – usunięcie kodu usługi Windows.
+**Zanim usługa przestanie być wersją zapoznawczą (0.17.0 jest wersją zapoznawczą):** pilotaż na laboratorium Windows
+Server 2025 z Debianem 13 i stacją administratora, potem w domenie testowej z kontrolerami 2025 i 2022 – wspólna lista
+kontrolna [PILOTAZ.md](docs/PILOTAZ.md) (Sternik AD, zasady grupy, dzienniki zdarzeń) i lista usługi [WATCHDOG-LINUX.md,
+rozdział 7](docs/WATCHDOG-LINUX.md#7-pilotaż--lista-kontrolna) (przekazywanie zdarzeń z prawdziwych DC do OpenWEC
+i atrybucja „kto i skąd”, zmiana hasła konta komputera przy wpisie odmowy dla SELF, pierwsza automatyczna zmiana po 30
+dniach, podpisywanie LDAP na Windows Server 2025 z GSSAPI, `tokenGroups` po nadaniu praw, prawdziwa treść GPO, zmiana
+SACL, kopia i odtworzenie vTPM); sprawdzenie Teams Workflows na żywej dzierżawie; akceptacja zakresu danych i 3-letniej
+retencji przez IOD (RODO); po wydaniu 0.3.0 – usunięcie kodu usługi Windows.
 
 **Faza 2 Watchdoga:** Microsoft Graph `sendMail`, certyfikat dla Exchange Online OAuth2 na Linuksie, strumień zdarzeń
 (SSE), korelacja z planami zmian Sternika AD (mniej szumu przy edycji zbiorczej), atrybucja zmian przez ADWS, więcej
@@ -3128,7 +3127,7 @@ projektu: [CELE.md](docs/CELE.md).
 - **V4** – powłoka: pasek tytułu z wyszukiwaniem, pasek obszarów (albo panel nawigacji), strona startowa, szczuplejsze
   menu, układ dla wąskich okien.
 - **V5** – ustawienia jako karty, jeden styl okien dialogowych, podpowiedzi przy kontrolkach, „Co nowego”. **V5a** 🟡 –
-  część ustawień, przesunięta przed V3 i V4: **zbudowana**, w następnym wydaniu – jedno okno ustawień z jedenastoma
+  część ustawień, przesunięta przed V3 i V4: **zbudowana**, w 1.0.0 – jedno okno ustawień z jedenastoma
   kategoriami, kartami, wyszukiwaniem, znacznikami, przywracaniem, eksportem i importem, nowymi ustawieniami i tymi,
   które dotąd były tylko w pliku ([v5-settings.md](docs/dev/v5-settings.md), instrukcja
   [USTAWIENIA.md](docs/USTAWIENIA.md)); jeden styl okien dialogowych, podpowiedzi przy kontrolkach i „Co nowego” zostają
@@ -3252,7 +3251,7 @@ działa.
   tworzeniu i „Kopiuj użytkownika”. Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
-- **Przypisywanie kart RFID (w 0.17.0) i wyszukiwanie właściciela karty (w następnym wydaniu) – nie wypróbowane z
+- **Przypisywanie kart RFID (w 0.17.0) i wyszukiwanie właściciela karty (w 1.0.0) – nie wypróbowane z
   prawdziwym czytnikiem.** Zbudowane i sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami
   interfejsu na Windows, które symulują klawisze czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na
   prawdziwych kartach, `serialNumber` w Windows Server AD, `uLLegPracCSN` właściciela i czas wyszukiwania w dużej
@@ -3376,7 +3375,7 @@ działa.
   obiekt, który trwa, ale nie całą akcję złożoną z kilku obiektów: nowy GPO zatrzymany między częściami zostaje i trzeba
   go cofnąć planem cofnięcia. Wykonanie pozostawione w tle traci okno – a z nim wyniki, *Ponów nieudane* i *Cofnij*;
   zmiany są w dzienniku sesji.
-- **Okno ustawień (V5a, w następnym wydaniu) – sprawdzone testami, nie na oko.** Jedenastu stron, znaczników i
+- **Okno ustawień (V5a, w 1.0.0) – sprawdzone testami, nie na oko.** Jedenastu stron, znaczników i
   wyróżnienia znalezionej karty nikt jeszcze nie oglądał w motywie jasnym, ciemnym i wysokiego kontrastu ani przy
   1366 × 768 i skalowaniu 125 %, ani nie słuchał z czytnikiem ekranu
   ([PILOTAZ.md, I9](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2-v5a)). Rozdział przewodnika w nagłówku strony jest
@@ -3403,7 +3402,7 @@ działa.
 | Import CSV (aktualizacja / tworzenie) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Poczta / Exchange | F1 (karta), F3 (pełna) | – | F3 | F1, F3 | – |
 | Przypisywanie kart RFID | F3 | – | – | – | – |
-| Wyszukiwanie właściciela karty (w następnym wydaniu) | F3 | – | – | F3 | – |
+| Wyszukiwanie właściciela karty | F3 | – | – | F3 | – |
 | Kosz AD | F4 | F4 | F4 | F4 | F4 (poddrzewo) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegacja, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
@@ -3469,8 +3468,8 @@ Pełna lista pytań: [RESEARCH.md](docs/RESEARCH.md#11-pytania-otwarte-do-zespo�
   (Microsoft 365 Apps albo Office 2016+) z profilem pocztowym na tym samym komputerze, uruchomionego na tym samym
   poziomie uprawnień co Sternik AD (oba bez *Uruchom jako administrator*) – zob. [KORESPONDENCJA.md](docs/KORESPONDENCJA.md#1-wymagania).
 - Przypisywanie kart RFID wymaga czytnika kart w trybie klawiatury (emulacja klawiatury), np. Elatec TWN4 MultiTech –
-  zob. [KARTY.md](docs/KARTY.md#2-czytnik); wyszukiwanie właściciela karty (w następnym wydaniu) działa z takim
-  czytnikiem albo z numerem wpisanym ręcznie.
+  zob. [KARTY.md](docs/KARTY.md#2-czytnik); wyszukiwanie właściciela karty działa z takim czytnikiem
+  albo z numerem wpisanym ręcznie.
 - Do budowania: .NET SDK 10.0.
 
 **Gotowa wersja**
@@ -3609,20 +3608,20 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 
 | Dokument | O czym |
 |---|---|
-| 🎯 [Cele](docs/CELE.md) | do czego służy Sternik AD i dla kogo, cele produktu i ich miary, zasady, od których nie ma wyjątków, czym nie jest, gdzie jesteśmy, cele najbliższych wydań i droga do wersji 1.0 (propozycje) |
+| 🎯 [Cele](docs/CELE.md) | do czego służy Sternik AD i dla kogo, cele produktu i ich miary, zasady, od których nie ma wyjątków, czym nie jest, gdzie jesteśmy, cele najbliższych wydań i cele po wersji 1.0 (propozycje) |
 | 🏗 [Architektura](docs/ARCHITECTURE.md) | warstwy, sesja katalogu, potok zmian, interfejs, bezpieczeństwo, Sternik Watchdog, testy |
 | 📐 [Decyzje architektoniczne (ADR)](docs/adr/) | dlaczego WPF .NET 10, S.DS.P, brak lokalnych danych, jeden potok zmian, sesja przypięta do DC … |
 | 🔬 [Wyniki analizy](docs/RESEARCH.md) | `dsa.msc`, ADAC, produkty konkurencyjne, techniki LDAP |
 | 🛡 [Sternik Watchdog](docs/WATCHDOG.md) | funkcje i konfiguracja usługi monitorującej |
 | 🐧 [Sternik Watchdog na Linuksie](docs/WATCHDOG-LINUX.md) | wdrożenie krok po kroku: AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie |
 | 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż |
-| 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*; w następnym wydaniu): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
+| 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
 | 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania; wymagania (zapora, grupa, inspekcja) |
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |
 | 📨 [Korespondencja](docs/KORESPONDENCJA.md) | okno *Korespondencja (Outlook)*: odbiorcy z plików i z AD, pola, wiadomość, podgląd, wysyłka przez Outlooka, dziennik „już wysłane”, zapytania do właścicieli skrzynek, odpowiedzi, rozwiązywanie problemów, pilotaż |
-| ⚙ [Ustawienia](docs/USTAWIENIA.md) | okno ustawień (w następnym wydaniu): jedenaście kategorii i każde ustawienie z wartością domyślną, wyszukiwanie, znaczniki i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i gdzie |
+| ⚙ [Ustawienia](docs/USTAWIENIA.md) | okno ustawień: jedenaście kategorii i każde ustawienie z wartością domyślną, wyszukiwanie, znaczniki i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i gdzie |
 | ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etap R1): otwieranie, polecenia odczytu Sternika AD z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, klawiatura, rozwiązywanie problemów, pilotaż |
 | ✅ [Pilotaż](docs/PILOTAZ.md) | lista kontrolna pilotażu na Windows Server AD: środowisko, sprawdzenie gotowości, scenariusze z narzędziem Microsoftu do porównania, zgłaszanie problemów, wyniki |
 | 🧪 [Laboratorium testowe](tools/testlab/README.pl.md) | Samba AD DC z danymi „polskiej firmy”; [Watchdog w laboratorium](tools/testlab/watchdog/README.pl.md) |

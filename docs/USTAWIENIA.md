@@ -19,8 +19,8 @@ kartami. Nic nie zmienia się, dopóki nie klikniesz **Zapisz**; **Anuluj** odrz
 
 Projekt dla programistów (po angielsku): [dev/v5-settings.md](dev/v5-settings.md).
 
-> **Stan:** okno ustawień w tej postaci wchodzi do następnego wydania. Jest sprawdzone testami automatycznymi – modelu
-> na Linuksie i interfejsu na Windows – ale nikt go jeszcze nie oglądał na ekranie; potwierdzi to pilotaż (rozdział 16).
+> **Stan:** okno ustawień w tej postaci weszło do wersji 1.0.0. Jest sprawdzone testami automatycznymi – modelu na
+> Linuksie i interfejsu na Windows – ale nikt go jeszcze nie oglądał na ekranie; potwierdzi to pilotaż (rozdział 16).
 
 ---
 

@@ -28,13 +28,12 @@
 
 > [!WARNING]
 > **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap) are
-> implemented, as are creating multiple accounts and assigning RFID cards from phase 3 (finding the owner of a card
-> comes in the next release), the AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review
-> and messages (U), computers and Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1)
-> and the interface renewal (V1–V2; the new settings window, V5a, comes in the next release) – and the Sternik Watchdog
-> service. The application is tested automatically (unit tests, UI tests on Windows, integration tests against a Samba
-> AD domain controller), but **it has not yet been piloted on a production Windows AD** – start with a test domain or an
-> account with limited permissions.
+> implemented, as are creating multiple accounts, assigning RFID cards and finding the owner of a card from phase 3, the
+> AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review and messages (U), computers and
+> Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1) and the interface renewal (V1–V2
+> and the settings window, V5a) – and the Sternik Watchdog service. The application is tested automatically (unit tests,
+> UI tests on Windows, integration tests against a Samba AD domain controller), but **it has not yet been piloted on
+> a production Windows AD** – start with a test domain or an account with limited permissions.
 
 ## ✨ Features
 
@@ -123,7 +122,7 @@ flowchart LR
   serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
   (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards already assigned in
   the domain are found in any format, a scan into another window of the program is stopped, and the cards are written
-  through the change plan with preview and undo. **Finding the owner of a card** (next release) – *Tools → Find card
+  through the change plan with preview and undo. **Finding the owner of a card** – *Tools → Find card
   owner…* (Ctrl+Shift+K): scan a card or type the number printed on it, and the window shows the person it belongs to –
   photo, name, logon name, department, account state – with the card searched in its attribute and up to two more (a
   custom `uLLegPracCSN`, for example) in every usual format; read rights are enough. Not yet tried with a real reader.
@@ -154,7 +153,7 @@ flowchart LR
   what happened, with progress and *Stop*; the button that starts an operation becomes its *Cancel*; empty lists say
   why they are empty; progress shows on the taskbar button, and closing a window while it writes asks first.
   *Settings → General → Appearance*.
-- ⚙ **Settings in one window** (next release) – *Tools → Settings* (Ctrl+,): eleven categories with a search (also
+- ⚙ **Settings in one window** – *Tools → Settings* (Ctrl+,): eleven categories with a search (also
   without Polish letters, and in a Polish UI by English technical words), every setting on a card with one sentence on
   what it does, a *Custom* mark on preferences that differ from their default and *Not set* on empty configuration, the
   count of unsaved changes, *Save* that writes only what changed and *Cancel* that asks first; restoring the default of
@@ -289,15 +288,15 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
 
 ### 🔒 Security and privacy
 
-- 🔒 **Zero local data** – nothing from the directory is written to disk (no database, cache or snapshots); every
-  refresh asks the domain controller live. On disk (`%APPDATA%\AdMng`) there are only settings – such as the UI layout,
+- 🔒 **Zero local data** – nothing from the directory is written to disk (no database, cache or snapshots); every refresh
+  asks the domain controller live. On disk (`%APPDATA%\AdMng`) there are only settings – such as the UI layout,
   connection profiles without passwords, view definitions and message templates with the images you add – and the
   *Correspondence* "already sent" journal (keyed hashes of recipient addresses, send times and subjects; no address or
   name). Passwords never end up in logs; they go to a file only in an export of password reset or account creation
-  results that the operator explicitly asks for. The card windows – *Assign cards* and, in the next release, *Find card
-  owner* – keep card numbers, photos, answers and their history in memory only, their settings keep only your choices,
-  and card numbers reach a file only when you export the list yourself (*Export the list…*). An export of the settings
-  (next release) holds your choices only – never a password, a trusted certificate or directory data.
+  results that the operator explicitly asks for. The card windows – *Assign cards* and *Find card owner* – keep card
+  numbers, photos, answers and their history in memory only, their settings keep only your choices, and card numbers
+  reach a file only when you export the list yourself (*Export the list…*). An export of the settings holds your choices
+  only – never a password, a trusted certificate or directory data.
 - 🔑 **Different credentials** – sign in with the current Windows account or another one (helpdesk, administrator);
   Kerberos with signing and encryption, LDAPS or StartTLS; the whole session works with one domain controller, which
   can be changed while you work (**"Change Domain Controller..."** – a list of DCs with site, GC and RODC, without
@@ -430,7 +429,7 @@ Status legend: ✅ done · 🟡 first version ready, needs refinement/verificati
 flowchart TB
     subgraph A["Main track · Phases 0–3"]
         direction LR
-        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡,<br/>card owner: 🟡 – next release)"]
+        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡,<br/>card owner: 🟡)"]
     end
     subgraph B["Main track · Phases 4–7"]
         direction LR
@@ -458,7 +457,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 built, in the next release (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
@@ -472,7 +471,7 @@ flowchart TB
 | P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2–P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
-| V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – built, in the next release (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – in 1.0.0, not seen on a screen yet (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
 
 Details of each phase are below – click to expand.
@@ -722,7 +721,7 @@ A value is copied with one click or a shortcut – without selecting text in the
 **Goal:** account creation from CSV and from templates assigned to OUs, assigning RFID cards to users, spreadsheet
 editor, object basket, wizards (inactive accounts, surname change) and full mail support. The first part – the **Create
 multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** came in 0.17.0, and **finding the
-owner of a card** is built and comes in the next release.
+owner of a card** in 1.0.0.
 
 <details>
 <summary><b>Phase 3 details</b> – creating multiple accounts, RFID cards, per-OU templates, spreadsheet editor, wizards, mail</summary>
@@ -762,7 +761,7 @@ owner of a card** is built and comes in the next release.
   only. Verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; nothing has been tried with a real reader yet. Guide: [docs/en/CARDS.md](docs/en/CARDS.md), design:
   [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
-- 🟡 **Finding the owner of a card** (next release; *Tools → Find card owner…*, Ctrl+Shift+K, palette
+- 🟡 **Finding the owner of a card** (1.0.0; *Tools → Find card owner…*, Ctrl+Shift+K, palette
   "card"). A scanned card or a typed printed number is looked up with one search of the persons (users,
   `inetOrgPerson`, contacts) of the window's domain: in the card attribute of *Assign cards* and up to two *Also look
   in* attributes – e.g. a custom `uLLegPracCSN` that another system writes, searched without Sternik AD writing it – in
@@ -787,8 +786,8 @@ owner of a card** is built and comes in the next release.
   naming policy with transliteration of Polish characters and uniqueness counters (`jan.kowalski2`) – the F3 naming
   profiles, also as the default for a container (the window for a single new object does not use them).
 - 🟡 Assigning RFID cards to users: scanning cards with a reader in keyboard mode into an attribute (`serialNumber` by
-  default), with a duplicate check across the domain – in 0.17.0; finding the owner of a scanned card – built, comes in
-  the next release (see *Implementation status*).
+  default), with a duplicate check across the domain – in 0.17.0; finding the owner of a scanned card – in 1.0.0 (see
+  *Implementation status*).
 - "Copy user" (attributes copyable according to the schema + memberships).
 - Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
 - Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID).
@@ -942,7 +941,7 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
 [dev/watchdog-linux-design.md](docs/dev/watchdog-linux-design.md)); Sternik AD has a Watchdog tab.
 
 <details>
-<summary><b>Track W details</b> – detection, attribution, notifications, service, plan before the stable release</summary>
+<summary><b>Track W details</b> – detection, attribution, notifications, service, pilot plan</summary>
 
 - 🟡 **Detection:** polling `uSNChanged` of one DC with a snapshot of the watched attributes (Extended DN, replication
   metadata, per-DC watermark, daily reconciliation), new/deleted/restored/moved objects, attribute changes
@@ -975,15 +974,14 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
   LDAP over GSSAPI, API with Negotiate and roles, OpenWEC, SYSVOL), lab scripts (`tools/testlab/watchdog`)
   also run in CI, package installation tests in Debian 12 and 13 containers.
 
-**To do before the stable release (0.17.0 is a preview release):** a pilot in a Windows Server 2025 lab
-with Debian 13 and an admin workstation, then in a test domain with 2025 and 2022 domain controllers – the shared
-checklist [PILOT.md](docs/en/PILOT.md) (Sternik AD, Group Policy, event logs) and the service checklist
-[WATCHDOG-LINUX.md, section 7](docs/en/WATCHDOG-LINUX.md#7-pilot--checklist) (forwarding events from real
-DCs to OpenWEC and "who and from where" attribution, computer account password change with a deny entry for SELF, the
-first automatic change after 30 days, LDAP signing on Windows Server 2025 with GSSAPI, `tokenGroups` after granting
-rights, real GPO content, SACL change, vTPM backup and restore); checking Teams Workflows on a live tenant;
-approval of the data scope and the 3-year retention by the data protection officer (GDPR); after the 0.3.0 release –
-removal of the Windows service code.
+**Before the service leaves preview (0.17.0 is a preview release):** a pilot in a Windows Server 2025 lab with Debian 13
+and an admin workstation, then in a test domain with 2025 and 2022 domain controllers – the shared checklist
+[PILOT.md](docs/en/PILOT.md) (Sternik AD, Group Policy, event logs) and the service checklist [WATCHDOG-LINUX.md,
+section 7](docs/en/WATCHDOG-LINUX.md#7-pilot--checklist) (forwarding events from real DCs to OpenWEC and "who and from
+where" attribution, computer account password change with a deny entry for SELF, the first automatic change after 30
+days, LDAP signing on Windows Server 2025 with GSSAPI, `tokenGroups` after granting rights, real GPO content, SACL
+change, vTPM backup and restore); checking Teams Workflows on a live tenant; approval of the data scope and the 3-year
+retention by the data protection officer (GDPR); after the 0.3.0 release – removal of the Windows service code.
 
 **Watchdog Phase 2:** Microsoft Graph `sendMail`, a certificate for Exchange Online OAuth2 on Linux, event stream
 (SSE), correlation with Sternik AD change plans (less noise during bulk editing), change attribution via ADWS, multiple
@@ -3197,7 +3195,7 @@ track – its stages are proposed to alternate with R1, P2 and N. Design note:
 - **V4** – shell: title bar with search, area strip (or navigation pane), home page, slimmer menus, a layout for
   narrow windows.
 - **V5** – settings as cards, one dialog style, teaching tips, "What's new". **V5a** 🟡 – the settings part, pulled
-  ahead of V3 and V4: **built**, in the next release – one settings window with eleven categories, cards, search, marks,
+  ahead of V3 and V4: **built**, in 1.0.0 – one settings window with eleven categories, cards, search, marks,
   resets, export and import, new settings and the ones that were in the file only
   ([v5-settings.md](docs/dev/v5-settings.md), guide [SETTINGS.md](docs/en/SETTINGS.md)); one dialog style, teaching tips
   and "What's new" stay in V5.
@@ -3321,7 +3319,7 @@ simplifications in what already works.
   user". Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
-- **Assigning RFID cards (in 0.17.0) and finding the owner of a card (next release) – not tried with a real reader.**
+- **Assigning RFID cards (in 0.17.0) and finding the owner of a card (in 1.0.0) – not tried with a real reader.**
   Built and verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server
   AD, the owner's `uLLegPracCSN` and the lookup time in a large domain will be confirmed by the pilot
@@ -3445,7 +3443,7 @@ simplifications in what already works.
   the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays, and
   you undo it with the rollback plan. An execution left in the background loses its window, and with it its results,
   *Retry failed* and *Undo*; the changes are in the session log.
-- **Settings window (V5a, next release) – checked by tests, not by eye.** Nobody has looked at the eleven pages, the
+- **Settings window (V5a, in 1.0.0) – checked by tests, not by eye.** Nobody has looked at the eleven pages, the
   marks and the highlight of a search result in the light, dark and High Contrast themes, or at 1366 × 768 with 125 %
   scaling, or heard them with a screen reader ([PILOT.md, I9](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). The
   chapter of the guide in a page header is text, not a link (the guides are not shipped with the program); the window
@@ -3472,7 +3470,7 @@ simplifications in what already works.
 | CSV import (update / create) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Mail / Exchange | F1 (tab), F3 (full) | – | F3 | F1, F3 | – |
 | Assigning RFID cards | F3 | – | – | – | – |
-| Finding the owner of a card (next release) | F3 | – | – | F3 | – |
+| Finding the owner of a card | F3 | – | – | F3 | – |
 | AD Recycle Bin | F4 | F4 | F4 | F4 | F4 (subtree) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegation, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
@@ -3541,8 +3539,8 @@ next phases:
   (Microsoft 365 Apps or Office 2016+) with a mail profile on the same computer, running at the same privilege level as
   Sternik AD (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
 - Assigning RFID cards needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4 MultiTech – see
-  [CARDS.md](docs/en/CARDS.md#2-the-reader); finding the owner of a card (next release) works with such a reader or a
-  number typed by hand.
+  [CARDS.md](docs/en/CARDS.md#2-the-reader); finding the owner of a card works with such a reader or a number typed
+  by hand.
 - To build: .NET SDK 10.0.
 
 **Ready-made version**
@@ -3685,20 +3683,20 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 
 | Document | About |
 |---|---|
-| 🎯 [Goals](docs/en/GOALS.md) | what Sternik AD is for and for whom, product goals and their measures, the rules that never bend, what it is not, where we are, the goals of the next releases and the road to 1.0 (proposals) |
+| 🎯 [Goals](docs/en/GOALS.md) | what Sternik AD is for and for whom, product goals and their measures, the rules that never bend, what it is not, where we are, the goals of the next releases and the goals after 1.0 (proposals) |
 | 🏗 [Architecture](docs/en/ARCHITECTURE.md) | layers, directory session, change pipeline, UI, security, Sternik Watchdog, tests |
 | 📐 [Architecture decision records (ADR)](docs/en/adr/) | why WPF .NET 10, S.DS.P, no local data, one change pipeline, a session pinned to a DC … |
 | 🔬 [Research findings](docs/en/RESEARCH.md) | `dsa.msc`, ADAC, competing products, LDAP techniques |
 | 🛡 [Sternik Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
 | 🐧 [Sternik Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
-| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window (next release): what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
+| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
-| ⚙ [Settings](docs/en/SETTINGS.md) | the settings window (next release): the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
+| ⚙ [Settings](docs/en/SETTINGS.md) | the settings window: the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
 | ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, Sternik AD's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |

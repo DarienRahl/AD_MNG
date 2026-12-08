@@ -12,7 +12,7 @@ What the project is for and the proposed goals of the next releases: [GOALS.md](
 | ✅ | [Phase 0 – Foundations](../../README.md#phase-0--foundations-) |
 | 🟡 | [Phase 1 – MVP: everyday work instead of ADUC](../../README.md#phase-1--mvp-everyday-work-instead-of-aduc-) |
 | 🟡 | [Phase 2 – Bulk editing v1 (key)](../../README.md#phase-2--bulk-editing-v1-key-) |
-| ⬜ (creating multiple accounts, F3: 🟡 implemented, awaiting a pilot on Windows Server AD; guide: [CREATING-ACCOUNTS.md](CREATING-ACCOUNTS.md); E-mail Addresses tab: ✅; assigning RFID cards: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 built for the next release; guide: [CARDS.md](CARDS.md)) | [Phase 3 – Bulk editing v2 and account creation](../../README.md#phase-3--bulk-editing-v2-and-account-creation--creating-multiple-accounts-) |
+| ⬜ (creating multiple accounts, F3: 🟡 implemented, awaiting a pilot on Windows Server AD; guide: [CREATING-ACCOUNTS.md](CREATING-ACCOUNTS.md); E-mail Addresses tab: ✅; assigning RFID cards: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader; guide: [CARDS.md](CARDS.md)) | [Phase 3 – Bulk editing v2 and account creation](../../README.md#phase-3--bulk-editing-v2-and-account-creation--creating-multiple-accounts-) |
 | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and object comparison between them: ✅) | [Phase 4 – AD Recycle Bin, views and reports](../../README.md#phase-4--ad-recycle-bin-views-and-reports--ad-recycle-bin-) |
 | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) | [Phase 5 – Helpdesk+ and security](../../README.md#phase-5--helpdesk-and-security-) |
 | ⬜ | [Phase 6 – Delegation and governance](../../README.md#phase-6--delegation-and-governance-) |
@@ -27,7 +27,7 @@ What the project is for and the proposed goals of the next releases: [GOALS.md](
 | 🟡 (P1 – read-only AD CS overview: 🟡 implemented, awaiting a pilot on Windows Server AD with AD CS; guide: [CERTIFICATES.md](CERTIFICATES.md); P2–P5: ⬜) | [Track P – Certification authority (AD CS) and certificates](../../README.md#track-p--certification-authority-ad-cs-and-certificates--p1-) |
 | ⬜ | [Track N – DNS and DHCP](../../README.md#track-n--dns-and-dhcp-) |
 | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](POWERSHELL.md); R2, R3: ⬜) | [Track R – PowerShell window](../../README.md#track-r--powershell-window--r1-) |
-| 🟡 V1 and V2; stage V5a – the settings window – built, in the next release (design notes: [v-interface-renewal.md](../dev/v-interface-renewal.md), [v5-settings.md](../dev/v5-settings.md); guide: [SETTINGS.md](SETTINGS.md)) | [Track V – Interface renewal (look, motion, icons)](../../README.md#track-v--interface-renewal-look-motion-icons--v1-v2-) |
+| 🟡 V1, V2 and stage V5a – the settings window, in 1.0.0 (design notes: [v-interface-renewal.md](../dev/v-interface-renewal.md), [v5-settings.md](../dev/v5-settings.md); guide: [SETTINGS.md](SETTINGS.md)) | [Track V – Interface renewal (look, motion, icons)](../../README.md#track-v--interface-renewal-look-motion-icons--v1-v2-) |
 | 🟡 (checklist: [PILOT.md](PILOT.md)) | [Stage S – stabilization and pilot readiness](../../README.md#stage-s--stabilization-and-pilot-readiness-) |
 
 ## Known limitations

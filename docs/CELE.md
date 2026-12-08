@@ -50,21 +50,23 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 ## Gdzie jesteśmy
 
-Wersja **0.16.1**, osiemnaste wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
+Wersja **1.0.0**, dwudzieste wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
 z pakietami Debiana (0.3.0), przegląd kont i wiadomości e-mail do użytkowników (0.4.0), uprawnienia kont i kilka domen
 w osobnych oknach (0.5.0), komputery i zasady grupy w drzewie (0.6.0), Korespondencja przez Outlooka (0.7.0, 0.9.1),
 edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0), ustawienia zabezpieczeń GPO (0.10.0),
 czytelność i diagnostyka GPO (0.11.0), dzienniki zdarzeń (0.12.0), stabilizacja i gotowość do pilotażu (0.13.0),
 wyszukiwanie, kopiowanie i porządki w GPO (0.14.0), zakładanie wielu kont z Excela i przegląd AD CS tylko do odczytu
-(0.15.0), odnowa interfejsu (etapy V1 i V2) i okno PowerShell z poleceniami odczytu (0.16.0) oraz wydanie poprawkowe
-bez nowych funkcji (0.16.1) oraz przypisywanie kart RFID użytkownikom (0.17.0). Od tamtej pory powstały wyszukiwanie
-właściciela zeskanowanej karty (faza 3) i nowe okno ustawień (etap V5a odnowy interfejsu,
-[USTAWIENIA.md](USTAWIENIA.md)); jeszcze ich nie wydano – wejdą do następnej wersji.
+(0.15.0), odnowa interfejsu (etapy V1 i V2) i okno PowerShell z poleceniami odczytu (0.16.0), wydanie poprawkowe bez
+nowych funkcji (0.16.1), przypisywanie kart RFID użytkownikom (0.17.0), a w wersji 1.0.0 tytuły okien z nazwą programu
+zamiast nazwy przystawki Microsoftu, wyszukiwanie właściciela zeskanowanej karty (faza 3) i nowe okno ustawień (etap V5a
+odnowy interfejsu, [USTAWIENIA.md](USTAWIENIA.md)). Wersja 1.0.0 wychodzi przed pilotażem i przed podpisywaniem kodu –
+tak zdecydował właściciel 8 grudnia 2026; jedno i drugie to cele po wersji 1.0 (niżej). Wersja ze sklepu Microsoft Store
+pojawi się po wersji 1.0.0, w osobnym wydaniu.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
-Windows Server AD – są fazy 1 i 2, zakładanie wielu kont i przypisywanie kart RFID (a w następnym wydaniu wyszukiwanie
-właściciela karty) z fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1 i R1, etapy V1 i V2 odnowy interfejsu oraz
-etap S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
+Windows Server AD – są fazy 1 i 2, zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty
+z fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1 i R1, etapy V1, V2 i V5a odnowy interfejsu oraz etap
+S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
 
 ## Cele najbliższych wydań (propozycja)
 
@@ -83,27 +85,30 @@ trzeba było przerabiać dwa razy:
 | 6 | N – DNS i DHCP, pierwszy etap | V5 – ustawienia jako karty, jeden styl okien dialogowych |
 | 7 | – | V6 – duże okna; V7 – audyt dostępności i wydajności |
 
-Właściciel zdecydował 10 listopada 2026: aplikację WPF rozwijamy w miejscu (bez powłoki w WinUI 3 – zob.
-[decyzję technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), drzewo zostaje główną
-nawigacją z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 weszły do wersji 0.16.0, a ich
-poprawki – do 0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu.
-Następne są V3 i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie
-kart RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a po niej powstało wyszukiwanie
-właściciela zeskanowanej karty ([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)); wejdzie do
-następnej wersji. Z etapu V5 wysunięto przed V3 i V4 część ustawień – V5a, okno ustawień jako karty z nowymi
-ustawieniami ([dev/v5-settings.md](dev/v5-settings.md)); jest zbudowana i wejdzie do następnej wersji, a scenariusz I9
-pilotażu sprawdzi ją na ekranie.
+Właściciel zdecydował 10 listopada 2026: aplikację WPF rozwijamy w miejscu (bez powłoki w WinUI 3 – zob. [decyzję
+technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), drzewo zostaje główną nawigacją
+z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 weszły do wersji 0.16.0, a ich poprawki – do
+0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu. Następne są V3
+i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie kart RFID
+użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a wyszukiwanie właściciela zeskanowanej karty
+([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)) – do wersji 1.0.0. Z etapu V5 wysunięto przed V3
+i V4 część ustawień – V5a, okno ustawień jako karty z nowymi ustawieniami ([dev/v5-settings.md](dev/v5-settings.md));
+weszła do wersji 1.0.0, a scenariusz I9 pilotażu sprawdzi ją na ekranie. Również poza tą kolejnością wersja ze sklepu
+Microsoft Store – ten sam program jako pakiet MSIX, obok archiwum zip ([dev/microsoft-store.md](dev/microsoft-store.md))
+– pojawi się po wersji 1.0.0, w osobnym wydaniu.
 
-## Droga do wersji 1.0 (propozycja)
+## Cele po wersji 1.0 (propozycja)
 
-README nie definiują wersji 1.0. Wymieniają to, co jeszcze otwarte, i proponujemy nazwać wydanie 1.0 wtedy, gdy:
+Do 8 grudnia 2026 tych pięć punktów stanowiło proponowaną drogę do wersji 1.0. Właściciel zdecydował tego dnia, że
+wersja 1.0.0 na nie nie czeka, także na podpisywanie kodu; są proponowanymi celami wydań po niej:
 
 1. **Pilotaż jest zakończony** na Windows Server AD według [PILOTAZ.md](PILOTAZ.md): tabela wyników jest wypełniona,
    nie ma otwartej blokującej różnicy względem narzędzi Microsoftu, a fazy 1 i 2 zmieniają status z 🟡 na ✅.
 2. **Pakiety są podpisane.** Podpisywanie kodu przez SignPath Foundation jest w przygotowaniu
-   ([Code signing policy](../README.pl.md#-code-signing-policy)); dotychczasowe wydania nie są podpisane.
+   ([Code signing policy](../README.pl.md#-code-signing-policy)); dotychczasowe wydania, także 1.0.0, nie są podpisane.
 3. **Jest instalator** obok archiwum zip – podpisany MSI z
    [fazy 7](../README.pl.md#faza-7--wdrożenie-i-dodatki-).
 4. **Sternik Watchdog przeszedł swój pilotaż** na kontrolerach domeny Windows Server
    ([WATCHDOG-LINUX.md](WATCHDOG-LINUX.md)).
-5. **Odnowa interfejsu doszła do powłoki** (V4), żeby wersja 1.0 nie zmieniała wyglądu zaraz po wydaniu.
+5. **Odnowa interfejsu doszła do powłoki** (V4): pasek tytułu z wyszukiwaniem, obszary programu i strona startowa
+   ([ścieżka V](dev/v-interface-renewal.md#8-stages)).

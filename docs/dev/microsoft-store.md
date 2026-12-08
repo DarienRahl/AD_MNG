@@ -1778,6 +1778,14 @@ push). Docs: as listed, `NEXT.md` line. *MV:* if the owner takes Q17's recommend
 template` take that one element in `Properties`, and the CI install test shows that makeappx and Windows take it
 **[verify on the runner]**.
 
+*Owner decision 2026-12-08 (evening):* 1.0.0 ships without the Store package, so M5 is built after the release of 1.0.0,
+for the release that carries the first package – the first Store submission, whose version is 1.0.1 or higher (1.0.0 has
+no Store package and never gets one; section 9 steps 4, 5 and 7). D30's validation candidate 1.0.65535 stays valid: no
+release takes 1.0.65526–1.0.65535 (`check_msix.py version`), and the candidate is never submitted. Until M5 is built,
+`release.yml` attaches no `.msix`, `identity.json` stays `null` (D10), and the release of 1.0.0 has the six files of
+`releasing.md` (*Afterwards*); the CI job `msix` keeps building and install-testing the package with the CI test
+identity on every push, a release gate of 1.0.0 like every other job.
+
 **M6 – Store texts and the privacy policy (M, documents only).** `docs/PRYWATNOSC.md` + `docs/en/PRIVACY.md` (D24) with
 `check_docs.py` `DOC_NAMES` and the `CLAUDE.md` name list; one link from the README pair's *Privacy policy* (the section itself
 unchanged); `packaging/msix/listing/en-us.md` and `pl-pl.md` (5.1, 5.2, the justification and the certification notes).
@@ -1844,6 +1852,10 @@ M6 → the identity in `identity.json` → a later release with the Store packag
 first Store submission) and Microsoft's pages as MV read them. Steps 1–6 can be done now, beside the units; step 7
 follows the release of 1.0.0.*
 
+*Owner decision 2026-12-08 (evening):* 1.0.0 ships without the Store package. Steps 1–6 can still be done now; step 7
+waits for the first release that carries the package – a later release, 1.0.1 or higher, after M5 and M6 –, and step 5's
+validation candidate (1.0.65535) stays the only package uploaded before it.
+
 One-time:
 
 1. **Decide the account type and the publisher name (Q6) – before you register: neither can be changed later.**
@@ -1875,19 +1887,19 @@ One-time:
    selfie; no fee for either type. Many verification steps finish in minutes; those sent to manual review typically take
    2–5 business days, and nothing can be submitted before the account is verified – so this step should start now.
 2. **Reserve the name – now.** *Apps and games → New product → MSIX or PWA app* → the name → *Check availability* →
-   *Reserve product name*. The rename is confirmed (the decision of 2026-12-08), and the release 1.0.0 can attach the
-   Store package only after this step and step 3. *Review round 2 of MV:* on 2026-12-08 *Check availability* reported
-   **"Sternik AD" unavailable**, with the message (Partner Center in Polish, translated) "The name is unavailable. If
-   this name was reserved for another product, update it so that it doesn't use this name. Write to
-   reportapp@microsoft.com for help" – it does not say whether another developer holds the name or another product of
-   the same account does. Microsoft's page says a name can be unavailable with no app of that name in the Store,
-   "usually because another developer has reserved the name for their app but has not submitted it yet", and names two
-   cases for contacting Microsoft: "If you are unable to reserve a name for which you hold the trademark or other legal
-   right, or if you see another app in the Microsoft Store using that name, contact Microsoft" (*review round 3 of MV*:
-   both cases, where round 2 quoted only the first). **First rule out the owner's own attempt** (*review round 3 of
-   MV*): the same page offers *Reserve product name* only once *Check availability* has shown a name available, so if
-   the failed attempt under the work or school account (step 1) got as far as that button, "Sternik AD" was free at that
-   attempt – and the message begins with the case of a product of one's own:
+   *Reserve product name*. The rename is confirmed (the decision of 2026-12-08), and the first release with the Store
+   package (after 1.0.0 – the evening decision) can attach it only after this step and step 3. *Review round 2 of MV:*
+   on 2026-12-08 *Check availability* reported **"Sternik AD" unavailable**, with the message (Partner Center in Polish,
+   translated) "The name is unavailable. If this name was reserved for another product, update it so that it doesn't use
+   this name. Write to reportapp@microsoft.com for help" – it does not say whether another developer holds the name or
+   another product of the same account does. Microsoft's page says a name can be unavailable with no app of that name in
+   the Store, "usually because another developer has reserved the name for their app but has not submitted it yet", and
+   names two cases for contacting Microsoft: "If you are unable to reserve a name for which you hold the trademark or
+   other legal right, or if you see another app in the Microsoft Store using that name, contact Microsoft" (*review
+   round 3 of MV*: both cases, where round 2 quoted only the first). **First rule out the owner's own attempt** (*review
+   round 3 of MV*): the same page offers *Reserve product name* only once *Check availability* has shown a name
+   available, so if the failed attempt under the work or school account (step 1) got as far as that button, "Sternik AD"
+   was free at that attempt – and the message begins with the case of a product of one's own:
    - **(a)** Sign in to Partner Center with the account of that attempt and look in *Apps and games* for a product that
      holds "Sternik AD", also among a product's names (*Product management → Manage app names*) **[verify: whether a
      reservation that failed at the Entra application registration leaves a product or a name behind]**.
@@ -1916,8 +1928,10 @@ One-time:
    values; `release.sh check` verifies them (the name's form, the family name computed from the name and the
    publisher, the Store ID's form).
 4. **Wait for the CI run** of that commit: its `msix` job builds and install-tests the package with the Store identity
-   (artifact `AdMng-win-x64-msix`). That package carries `VersionPrefix` – 0.17.0.0 until the release of 1.0.0 –, which
-   the Store refuses for its first part 0, so it proves the identity on Windows, not in Partner Center.
+   (artifact `AdMng-win-x64-msix`). That package carries `VersionPrefix` – 0.17.0.0 until the release of 1.0.0, then the
+   released version (1.0.0.0 after 1.0.0) until the next release –, so it proves the identity on Windows, not in
+   Partner Center: do not upload it (the Store refuses a 0.x package for its first part 0, and from 1.0.0 on it carries
+   a released version that has no Store package); step 5's candidate is the package to upload.
 5. **Validate a candidate in Partner Center (D30) – optional, recommended.** On a Windows computer with the Windows SDK
    (makeappx and makepri), in PowerShell 7 (`pwsh` – the Windows PowerShell 5.1 that Windows ships refuses the script),
    and a checkout of that commit: download the run's artifact `AdMng-win-x64` (the program) into a folder `publish`
@@ -1930,8 +1944,8 @@ One-time:
    *Product identity*); `runFullTrust` is only detected here – the reviewers decide it in certification (step 7). **Do
    not submit.** Then **Delete submission**: it removes the draft "and all its information", the candidate with it. If
    an error needs a corrected `identity.json`, repeat steps 3–5 with `-ValidationCandidate 2` – the next number, because
-   Partner Center may keep the first candidate's full name and refuses it with other content. Never upload a 1.0.0
-   package before its release.
+   Partner Center may keep the first candidate's full name and refuses it with other content. Never upload a release's
+   package before its release, and never a 1.0.0 package: 1.0.0 has none (the evening decision).
 6. **Prepare the first submission's draft – after step 5.** **Start submission** again and fill in what does not depend
    on the package; the draft keeps it until step 7 (fill it only after step 5's draft is deleted, or it is lost with
    it): *Pricing and availability* – free, markets: all (the default), *Audience* and *Discoverability* per **Q18**
@@ -1939,17 +1953,18 @@ One-time:
    only*) –, *Properties* – the category per **Q19**, the product declarations (D23, **Q22**) and the URLs of D23 (the
    privacy policy's URL resolves only once M6's `docs/en/PRIVACY.md` is on `main`: until then leave that field for
    step 7) –, *Age ratings* – the IARC answers of section 5.
-7. **First submission – the release 1.0.0.** After the release of 1.0.0 with the Store package (M5 and step 3; the
-   window title of D29 and the rename are in it): download `AdMng-1.0.0-win-x64.msix` from the GitHub release and check
-   its line in `SHA256SUMS.txt`. In the draft of step 6: *Packages* – upload it (device family: Desktop only), and no
-   other package may stay on the page (a validation candidate would be the highest version and go to every device) –;
-   *Store listings* – English and Polish, pasted from `packaging/msix/listing/` (M6), the screenshots of D27 (Q21), the
-   logo from `packaging/msix/listing/`, *What's new* empty –; *Submission options* – under *Restricted capabilities* the
-   `runFullTrust` justification of section 5, the *Notes for certification* with today's date and the recording's link,
-   and the *Publishing hold options* of section 6 –; then **Submit for certification** on the app's overview page.
-   Certification takes up to three business days, longer with the first review of `runFullTrust` and with the
-   testability question (Q9); answer the reviewers' questions in Partner Center. All this before the reservation's
-   three months run out (step 2). If certification fails for lack of a test environment: Q9.
+7. **First submission – the first release with the Store package (1.0.1 or higher; the owner's decision of 2026-12-08 in
+   the evening).** After that release (M5, M6 and step 3; the window title of D29 and the rename are in it since 1.0.0):
+   download `AdMng-<version>-win-x64.msix` from the GitHub release and check its line in `SHA256SUMS.txt`. In the draft
+   of step 6: *Packages* – upload it (device family: Desktop only), and no other package may stay on the page (a
+   validation candidate would be the highest version and go to every device) –; *Store listings* – English and Polish,
+   pasted from `packaging/msix/listing/` (M6), the screenshots of D27 (Q21), the logo from `packaging/msix/listing/`,
+   *What's new* empty –; *Submission options* – under *Restricted capabilities* the `runFullTrust` justification of
+   section 5, the *Notes for certification* with today's date and the recording's link, and the *Publishing hold
+   options* of section 6 –; then **Submit for certification** on the app's overview page. Certification takes up to
+   three business days, longer with the first review of `runFullTrust` and with the testability question (Q9); answer
+   the reviewers' questions in Partner Center. All this before the reservation's three months run out (step 2). If
+   certification fails for lack of a test environment: Q9.
 
 Every release:
 
@@ -1983,7 +1998,7 @@ not cover. *M3:* F1 is measured (outcome O1, D14), so **Q8 waits for the owner**
 | Q7 | Category | **Utilities & tools**; *Developer tools* or *Business* if the list in Partner Center fits better. *MV: superseded by Q19 (the category's name is "Utilities + tools", and none of its subcategories fits).* |
 | Q8 | Where the Store edition keeps its settings – *measured in M3 (F1): outcome O1; the owner's call* | *Measured (D14, M3's As built):* writes into a folder that exists in the real `%APPDATA%` reach the real files, and a folder that does not exist there yet is created privately in `%LOCALAPPDATA%\Packages\<family>\LocalCache\Roaming` – so the Store edition **shares `%APPDATA%\AdMng` with the zip edition where the zip edition ran first** (the folder stays at uninstall) and **keeps a private copy where it did not** (removed at uninstall); `%TEMP%` is not redirected (F2). **Recommendation: O2's design – the Store edition's own folder, `%LOCALAPPDATA%\Packages\<family>\LocalState` by its real path, filled once from `%APPDATA%\AdMng` at its first start** (a unit of its own after this answer, size M: `AppPaths`/`AppHost` with `IAppDistribution`, the one-time copy of the settings folder with the journal and its key – P5 showed that a key the zip edition protected opens in the package –, the install test asserting the folder and the copy, `CLAUDE.md` rule 1, the guides, `NEXT.md`). Why, from the facts: (1) with O1 a computer that never ran the zip edition keeps the settings in `LocalCache\Roaming\AdMng`, while every path the program shows is `%APPDATA%\AdMng` – *Settings → Saved data → Open folder*, the journal's folder of *Check Outlook* – which File Explorer, outside the package, does not see (a write there lands in the real folder, which does not exist); (2) FSLogix deletes `LocalCache` at every sign-out and keeps `LocalState` (D14), so on an RDS/VDI jump host such a user would lose the settings at each sign-out; (3) one place for every Store user instead of one that depends on the computer's history; `LocalState` by its real path is a plain write (P3 g). Costs: after the copy the two editions diverge (a change in one is not seen in the other); `LocalState` is backed up to OneDrive unless D23's declaration is off (recommended off); neither `LocalState` nor `LocalCache` roams with a roaming profile (only the shared real folder of O1 does). Not taking it (keep O1, nothing to build): the guides describe both cases, *Open folder* and the journal's folder point to a folder File Explorer does not see on computers without the zip edition, and FSLogix hosts lose those settings at sign-out (pilot MS3). Shared settings through `unvirtualizedResources` stay out (D14). |
 | Q9 | Reviewers cannot test without a domain (policy 10.3) | **Decide before the first submission.** Recommended: submit with the certification notes and a recording, **accepting that one rejection round may follow**; if it does, build the demo connection (M8, own design note, a time limit you set) and resubmit. Not recommended: building the demo first (a large product change for a risk that may not materialize) or giving reviewers a real domain (unsafe). *Review round 1 of MV:* the first submission has a second risk of this kind – policy 10.5.3 applies its consent requirement to a product that gives a customer access to another person's personal information, which a directory console does; the certification notes and the privacy policy answer it (D21, D24), and a rejection on it is answered the same way, not by a product change. |
-| Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. *Settled in M2: Microsoft's package requirements refuse a first part 0, so the first submission waits for 1.0.0 (M2's As built). The owner's decision of 2026-12-08: the next release is 1.0.0 and it is the first submission; the early validation uses D30's candidate 1.0.65535, never 1.0.0.* |
+| Q10 | When to submit the first time, and 0.x versions | **The first release after M5 with the identity set (e.g. 0.18.0 or later), as a preview with a direct link.** The early validation (section 9 step 5) shows whether `0.x.y.0` is accepted; if not, wait for 1.0.0 rather than invent a mapping that would break later. *Settled in M2: Microsoft's package requirements refuse a first part 0, so the first submission waits for 1.0.0 (M2's As built). The owner's decision of 2026-12-08: the next release is 1.0.0 and it is the first submission; the early validation uses D30's candidate 1.0.65535, never 1.0.0. Owner decision 2026-12-08 (evening): 1.0.0 ships without the Store package; the first Store submission is a later release, whose version is 1.0.1 or higher, and the validation candidate 1.0.65535 stays valid (section 7, M5; section 9 steps 4, 5 and 7).* |
 | Q11 | Single file vs folder publish inside the package | **Single file now** (D2). After three Store updates, compare the download sizes Partner Center/Delivery Optimization report; a folder layout needs its own engine review (ADR-0010). |
 | Q12 | ARM64 | **x64 only**; Windows 11 on ARM runs it emulated. An arm64 publish + `.msixbundle` later if users ask. |
 | Q13 | Automating Store submissions | **Not now** (section 6): an Entra app and a publishing secret for a few minutes saved per release. *MV: and it cannot start before the first publication is live – the Store's action publishes updates of free products only, and needs an Entra tenant associated with the account, the application with the Manager role and four secrets (section 6).* |

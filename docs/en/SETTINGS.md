@@ -20,9 +20,8 @@ drops the changes (chapter 12).
 
 Design note for developers: [dev/v5-settings.md](../dev/v5-settings.md).
 
-> **Status:** the settings window in this form comes in the next release. It is checked by automated tests – of the
-> model on Linux and of the interface on Windows – but nobody has looked at it on a screen yet; the pilot will (chapter
-> 16).
+> **Status:** the settings window in this form came in version 1.0.0. It is checked by automated tests – of the model
+> on Linux and of the interface on Windows – but nobody has looked at it on a screen yet; the pilot will (chapter 16).
 
 ---
 
