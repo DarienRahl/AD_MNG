@@ -1,9 +1,9 @@
 [English](en/CERTIFICATES.md) · **Polski**
 
-# Usługi certyfikatów (AD CS) w AD Managerze (etap P1)
+# Usługi certyfikatów (AD CS) w programie Sternik AD (etap P1)
 
 Ten dokument opisuje etap **P1** ścieżki P: **przegląd infrastruktury kluczy publicznych lasu tylko do odczytu**,
-czytany na żywo z partycji konfiguracji przez LDAP. AD Manager pokazuje urzędy certyfikacji przedsiębiorstwa, zaufane
+czytany na żywo z partycji konfiguracji przez LDAP. Sternik AD pokazuje urzędy certyfikacji przedsiębiorstwa, zaufane
 urzędy główne i pośrednie, magazyn NTAuth, listy CRL, agentów odzyskiwania kluczy, identyfikatory OID i szablony
 certyfikatów – z odczytanymi flagami i z tym, **kto naprawdę może się na nie zarejestrować**. Ocenia zdrowie w stylu
 *PKI przedsiębiorstwa* (`pkiview.msc`), bezpieczeństwo według katalogu ESC (numeracja Certipy) i gotowość na silne
@@ -17,7 +17,7 @@ Zasady, które obowiązują wszędzie:
   bezpieczeństwa nie ma przycisku *Napraw…*: naprawy przez plan zmian przyjdą w etapie P3, wystawianie certyfikatów w
   P2, a praca z samym urzędem w P4.
 - **Tylko LDAP, jeden kontroler domeny.** Wszystko, co pokazują dokumenty i karty, pochodzi z kontrolera domeny okna
-  (partycja konfiguracji jest replikowana w całym lesie, więc jeden kontroler zna PKI całego lasu). AD Manager **nie
+  (partycja konfiguracji jest replikowana w całym lesie, więc jeden kontroler zna PKI całego lasu). Sternik AD **nie
   łączy się z urzędem certyfikacji** – ani przez DCOM, ani przez rejestr. Jedyne połączenia poza sesją LDAP to
   uzgadnianie TLS z portami LDAPS kontrolerów domeny i – tylko na przycisk – sprawdzenie adresów HTTP z certyfikatów
   (rozdział 10).
@@ -533,7 +533,7 @@ klucza* (Base64), *Identyfikator urządzenia*, *Źródło* (*Active Directory*, 
 (*Nieczytelny wpis*, *Skrót klucza się nie zgadza (wpis został zmieniony)*). Samego klucza karta nigdy nie pokazuje.
 Ostrzeżenie: *Wpis, którego nikt nie rejestrował, może oznaczać atak Shadow Credentials: ten, kto go zapisał, może
 zalogować się jako to konto.* Przyciski *Kopiuj identyfikator klucza* i *Kopiuj identyfikator urządzenia*. Historia
-kluczy z usługi AdMng Watchdog przyjdzie w etapie P5.
+kluczy z usługi Sternik Watchdog przyjdzie w etapie P5.
 
 ## 8. Materiał klucza: Edytor atrybutów i listy
 
@@ -552,8 +552,8 @@ schemat nadaje składnię binarną.
 - **Sekrety czytelne dla operatora** – hasło LAPS w postaci jawnej, hasło odzyskiwania funkcji BitLocker i atrybuty
   poufne z tekstem – działają jak dotąd: są maskowane, odsłaniane świadomie i kopiowane bezpiecznym schowkiem. Czy
   maskować je tak samo jak klucze, jest pytaniem do zespołu.
-- `userPKCS12` jest też atrybutem tajnym dla usługi AdMng Watchdog: konfiguracji, która chciałaby go obserwować, usługa
-  nie przyjmie.
+- `userPKCS12` jest też atrybutem tajnym dla usługi Sternik Watchdog: konfiguracji, która chciałaby go obserwować,
+  usługa nie przyjmie.
 
 ## 9. Ustawienia
 
@@ -596,7 +596,7 @@ certyfikatów urzędów odczytanych z AD i nie sięga do adresów AIA ani do mag
   kopię komunikatów swojego wiersza stanu – klucz komunikatu, liczby i kod wyniku, bez nazw urzędów, szablonów, kont
   i certyfikatów – a typy P1 wypisują (`ToString()`) tylko rodzaje i liczby – nigdy podmiotu, odcisku palca, DN, adresu
   URL ani numeru seryjnego.
-- P1 niczego nie wysyła do usługi AdMng Watchdog.
+- P1 niczego nie wysyła do usługi Sternik Watchdog.
 
 ## 11. Ograniczenia i pilotaż
 

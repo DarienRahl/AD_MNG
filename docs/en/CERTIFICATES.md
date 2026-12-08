@@ -1,9 +1,9 @@
 **English** · [Polski](../CERTYFIKATY.md)
 
-# Certificate Services (AD CS) in AD Manager (stage P1)
+# Certificate Services (AD CS) in Sternik AD (stage P1)
 
 This document describes stage **P1** of Track P: a **read-only overview of the forest's public key infrastructure**,
-read live from the configuration partition over LDAP. AD Manager shows the enterprise certification authorities, the
+read live from the configuration partition over LDAP. Sternik AD shows the enterprise certification authorities, the
 trusted root and intermediate CAs, the NTAuth store, the CRLs, the key recovery agents, the OIDs and the certificate
 templates – with their flags decoded and with **who can really enroll in them**. It assesses the health in the style of
 *Enterprise PKI* (`pkiview.msc`), the security against the ESC catalog (Certipy's numbering) and the readiness for
@@ -18,7 +18,7 @@ Rules that apply everywhere:
   with the CA itself in P4.
 - **LDAP only, one domain controller.** Everything the documents and tabs show comes from the window's domain controller
   (the configuration partition is replicated across the whole forest, so one controller knows the PKI of the whole
-  forest). AD Manager **does not connect to the certification authority** – neither over DCOM nor through the registry.
+  forest). Sternik AD **does not connect to the certification authority** – neither over DCOM nor through the registry.
   The only connections outside the LDAP session are the TLS handshake with the LDAPS ports of the domain controllers and
   – only on a button – the check of the HTTP URLs taken from the certificates (chapter 10).
 - **Nothing from the directory on disk.** The PKI objects read, the check results and the findings exist only in the
@@ -530,7 +530,7 @@ The key metadata of `msDS-KeyCredentialLink` (Windows Hello for Business, FIDO k
 *FIDO security key*), *Created*, *Last logon (approximate)* and *Remarks* (*Unreadable entry*, *The key hash does not
 match (the entry was changed)*). The tab never shows the key itself. The warning: *An entry nobody enrolled may be a
 Shadow Credentials attack: whoever wrote it can log on as this account.* The buttons *Copy key ID* and *Copy device ID*.
-The key history from the AdMng Watchdog service comes in stage P5.
+The key history from the Sternik Watchdog service comes in stage P5.
 
 ## 8. Key material: the Attribute Editor and lists
 
@@ -549,8 +549,8 @@ that the schema gives a binary syntax.
 - **Operator-readable secrets** – the clear-text LAPS password, the BitLocker recovery password and confidential text
   attributes – work as before: masked, revealed deliberately and copied through the secure clipboard. Whether to mask
   them like the keys is a question for the team.
-- `userPKCS12` is also a secret attribute for the AdMng Watchdog service: the service rejects a configuration that would
-  watch it.
+- `userPKCS12` is also a secret attribute for the Sternik Watchdog service: the service rejects a configuration that
+  would watch it.
 
 ## 9. Settings
 
@@ -592,7 +592,7 @@ CA certificates read from AD and reaches neither the AIA URLs nor the Windows ce
   copy of the messages of their status line – the message key, counts and the result code, without the names of CAs,
   templates, accounts and certificates – and the P1 types print (`ToString()`) only kinds and counts – never a subject,
   thumbprint, DN, URL or serial number.
-- P1 sends nothing to the AdMng Watchdog service.
+- P1 sends nothing to the Sternik Watchdog service.
 
 ## 11. Limitations and pilot
 

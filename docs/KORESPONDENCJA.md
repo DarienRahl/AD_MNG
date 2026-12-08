@@ -1,20 +1,20 @@
 [English](en/CORRESPONDENCE.md) · **Polski**
 
-# Korespondencja (Outlook) w AD Managerze (etap U5)
+# Korespondencja (Outlook) w programie Sternik AD (etap U5)
 
-Okno **Korespondencja** to program *Korespondencja WPiA* (`MailerWPiA.exe`) wbudowany w AD Managera: ta sama wiadomość
-do wielu odbiorców wysyłana przez **klasycznego Outlooka** zainstalowanego na komputerze operatora. Domyślnie każdy
-odbiorca dostaje **osobną wiadomość**, więc adresaci nie widzą się nawzajem; kopie lądują w *Elementach wysłanych*
+Okno **Korespondencja** to program *Korespondencja WPiA* (`MailerWPiA.exe`) wbudowany w program Sternik AD: ta sama
+wiadomość do wielu odbiorców wysyłana przez **klasycznego Outlooka** zainstalowanego na komputerze operatora. Domyślnie
+każdy odbiorca dostaje **osobną wiadomość**, więc adresaci nie widzą się nawzajem; kopie lądują w *Elementach wysłanych*
 Twojej skrzynki, wysyłka idzie z Twojego konta i z Twoim podpisem. Wszystkie funkcje programu zostały zachowane (pliki z
 adresami, pola `{{…}}`, edytor z wklejaniem z Worda, podpisy, załączniki, podgląd, test, wersje robocze, dziennik „już
-wysłane”), a doszły nowe: **odbiorcy prosto z AD** z polami z katalogu (także zwroty grzecznościowe z U1d), pola
-własne, szablony, grupowanie po adresie, przyciski głosowania z odczytem odpowiedzi oraz **zapytania do właścicieli
-skrzynek** – zakładka *Skrzynki* znajduje osobę, do której przypisano skrzynkę współdzieloną, i pyta ją, czy skrzynka
-jest jeszcze potrzebna. Projekt techniczny (po angielsku): [dev/u5-outlook-correspondence.md](dev/u5-outlook-correspondence.md).
+wysłane”), a doszły nowe: **odbiorcy prosto z AD** z polami z katalogu (także zwroty grzecznościowe z U1d), pola własne,
+szablony, grupowanie po adresie, przyciski głosowania z odczytem odpowiedzi oraz **zapytania do właścicieli skrzynek** –
+zakładka *Skrzynki* znajduje osobę, do której przypisano skrzynkę współdzieloną, i pyta ją, czy skrzynka jest jeszcze
+potrzebna. Projekt techniczny (po angielsku): [dev/u5-outlook-correspondence.md](dev/u5-outlook-correspondence.md).
 
 Zasady, które obowiązują wszędzie:
 
-- **Wysyła tylko Outlook i tylko po Twoim kliknięciu.** AD Manager przygotowuje każdą wiadomość i przekazuje ją
+- **Wysyła tylko Outlook i tylko po Twoim kliknięciu.** Sternik AD przygotowuje każdą wiadomość i przekazuje ją
   Outlookowi; nic nie jest wysyłane w tle ani automatycznie.
 - **Nic z katalogu nie trafia na dysk.** Lista odbiorców, wartości pól z AD, podgląd, raport wysyłki, dopasowania
   skrzynek i odpowiedzi istnieją tylko w pamięci okna. Na dysku są wyłącznie ustawienia, szablony, ostatni szkic i
@@ -22,7 +22,7 @@ Zasady, które obowiązują wszędzie:
   tylko wtedy, gdy operator sam go zapisze (*Eksport CSV…*, *Zapisz raport…*, *Zapisz jako .html…*).
 - **Katalog tylko do odczytu.** Okno niczego w AD nie zmienia (wiadomość nie jest zmianą katalogu). Odbiorców i
   skrzynki czyta przez sesję swojego okna połączenia – z jego kontrolerem domeny i kontem.
-- **Żadnych haseł.** Outlook wysyła z własnym profilem i własnym logowaniem; AD Manager nie widzi ani nie zapisuje
+- **Żadnych haseł.** Outlook wysyła z własnym profilem i własnym logowaniem; Sternik AD nie widzi ani nie zapisuje
   żadnego hasła pocztowego.
 
 ---
@@ -30,12 +30,12 @@ Zasady, które obowiązują wszędzie:
 ## 1. Wymagania
 
 - **Windows i klasyczny Outlook** (Microsoft 365 Apps albo Office 2016 lub nowszy, wersja 32- lub 64-bitowa) z
-  profilem pocztowym na tym samym komputerze co AD Manager. **„Nowy Outlook” i Outlook w przeglądarce nie mają
+  profilem pocztowym na tym samym komputerze co Sternik AD. **„Nowy Outlook” i Outlook w przeglądarce nie mają
   automatyzacji** i nie zadziałają – okno pokaże wtedy *Outlook: brak klasycznego Outlooka*.
-- **Ten sam poziom uprawnień.** AD Manager i Outlook muszą działać tak samo: oba zwyczajnie albo oba przez *Uruchom jako
+- **Ten sam poziom uprawnień.** Sternik AD i Outlook muszą działać tak samo: oba zwyczajnie albo oba przez *Uruchom jako
   administrator*. Windows nie pozwala programowi uruchomionemu jako administrator połączyć się z Outlookiem uruchomionym
-  zwyczajnie (komunikat *AD Manager działa jako administrator, a Outlook nie…*). Najprościej uruchamiać AD Managera bez
-  podnoszenia uprawnień. Jeśli musi działać jako administrator, zamknij najpierw Outlooka – AD Manager uruchomi własnego,
+  zwyczajnie (komunikat *Sternik AD działa jako administrator, a Outlook nie…*). Najprościej uruchamiać Sternika AD bez
+  podnoszenia uprawnień. Jeśli musi działać jako administrator, zamknij najpierw Outlooka – Sternik AD uruchomi własnego,
   który do zamknięcia też będzie działał jako administrator.
 - **Zabezpieczenie Outlooka przed programami** (*Centrum zaufania → Dostęp programowy*). Gdy program antywirusowy jest
   nieaktywny lub nieaktualny, Outlook przy pierwszej wysyłce pyta, czy zezwolić programowi na wysyłanie wiadomości w
@@ -78,9 +78,9 @@ które wykonują zmiany w katalogu, pytają o wykonanie zmian, a część z nich
 zamykaj* zostawia okno i wysyłkę. Wysyłki nie da się kontynuować w tle. Pytanie dotyczy także wysyłki na zakładce,
 której akurat nie widać. Przy zamknięciu zapisywany jest ostatni szkic i opcje.
 
-Outlook, którego AD Manager musiał uruchomić, działa bez okna aż do zamknięcia AD Managera, także po zamknięciu okna
+Outlook, którego Sternik AD musiał uruchomić, działa bez okna aż do zamknięcia Sternika AD, także po zamknięciu okna
 *Korespondencja* – inaczej zamknąłby się zaraz po wysyłce, a ostatnie wiadomości zostałyby w *Skrzynce nadawczej*.
-Outlooka uruchomionego przez Ciebie AD Manager nie zamyka.
+Outlooka uruchomionego przez Ciebie Sternik AD nie zamyka.
 
 ## 3. Krok 1 – Odbiorcy
 
@@ -205,7 +205,7 @@ skrzynką.
 dni; zmienia się go w *Ustawienia → Korespondencja (Outlook)*, obowiązuje od następnego wczytania dziennika) i pozwala
 usunąć wpisy starsze niż ten okres albo wyczyścić cały dziennik. Dziennik **nie zna adresów** – trzyma tylko ich skróty
 (rozdział 11), więc nie da się z niego odczytać, do kogo wysłano; służą do tego *Elementy wysłane* Outlooka i raport
-wysyłki. Dziennik jest wspólny dla wszystkich okien AD Managera tego użytkownika Windows i należy do niego: po
+wysyłki. Dziennik jest wspólny dla wszystkich okien Sternika AD tego użytkownika Windows i należy do niego: po
 przeniesieniu profilu na inny komputer albo zalogowaniu innym kontem klucza nie da się odczytać – okno zakłada nowy
 dziennik, a poprzedni zachowuje jako `journal-<data>.old` i mówi o tym. Kopia podlega temu samemu okresowi
 przechowywania (starsze wpisy są z niej usuwane, pusta kopia znika), a wyczyszczenie dziennika usuwa także kopie.
@@ -331,7 +331,7 @@ wysłanych* – przy dużych plikach lepiej wysłać łącze.
 - **Odstęp między wiadomościami (s)** – 0–300, domyślnie 3 s (rozdział 7).
 - **Poproś o potwierdzenie przeczytania.**
 - **Dostarcz dopiero o wskazanej porze** – dzień i godzina (np. `8:00`, `08:00` albo `8`); co najmniej minutę od teraz
-  i najwyżej rok naprzód. Outlook przekazuje wiadomości od razu, a doręczone zostaną o tej porze – AD Managera można
+  i najwyżej rok naprzód. Outlook przekazuje wiadomości od razu, a doręczone zostaną o tej porze – Sternika AD można
   zamknąć. Przy koncie Exchange lub Microsoft 365 wiadomość czeka na serwerze; przy kontach IMAP/POP czeka w *Skrzynce
   nadawczej*, więc Outlook musi być wtedy uruchomiony.
 - **Przyciski głosowania (Outlook)** i *Odpowiedzi do wyboru, rozdzielone średnikiem* (domyślnie „Tak, nadal
@@ -404,7 +404,7 @@ Podgląd pokazuje wiadomość dokładnie tak, jak zobaczy ją wybrany odbiorca: 
   wersję roboczą – trafia ona do *Elementów usuniętych*. To dowód „jeden do jednego”: widzisz HTML, który dostanie
   odbiorca. Outlook zmienia zwykle tylko zapis cudzysłowów i myślników na encje (`&#8222;`, `&#8212;`).
 - **Otwórz w przeglądarce** – najwierniejszy podgląd silnikiem przeglądarki (Edge, Chrome), bliski temu, co zobaczy
-  ktoś czytający pocztę w Gmailu, Interii czy WP. AD Manager podaje wiadomość **prosto z pamięci** pod adresem
+  ktoś czytający pocztę w Gmailu, Interii czy WP. Sternik AD podaje wiadomość **prosto z pamięci** pod adresem
   `http://127.0.0.1:<port>/<losowy token>/`, dostępnym tylko z tego komputera, przez 15 minut (najwyżej 20 podglądów
   naraz) – nic nie jest zapisywane na dysku.
 - **Zapisz jako .html…** – wybierasz folder; powstaje `podglad_wiadomosci.html` z obrazkami obok, np. do akceptacji przez
@@ -443,7 +443,7 @@ przewijanie i zakładki działają normalnie.
   którym kroku był błąd. Gdy błąd wystąpi przed zapisem, niedokończona wiadomość jest porzucana.
 - Adres, którego Outlook nie rozpozna, kończy wiadomość błędem zamiast wysyłki.
 - **Obrazki** (z treści, wklejone, z szablonu i z podpisu) są dołączane do wiadomości przed jej treścią, każdy ze swoim
-  identyfikatorem (`cid:`), a po zapisie AD Manager sprawdza w zapisanej wiadomości, czy każdy obrazek, który wskazuje
+  identyfikatorem (`cid:`), a po zapisie Sternik AD sprawdza w zapisanej wiadomości, czy każdy obrazek, który wskazuje
   treść, jest w niej osadzony. Gdy Outlook zgubił to powiązanie, treść jest ustawiana jeszcze raz; gdy i to nie pomoże,
   wiadomość **nie jest wysyłana bez obrazków** – zostaje w *Wersjach roboczych* z błędem „Outlook nie osadził obrazów
   wiadomości” (od 0.9.1; wcześniej obrazki mogły dojść jako czerwony X albo zwykły załącznik).
@@ -451,7 +451,7 @@ przewijanie i zakładki działają normalnie.
   połączenie; po naprawieniu użyj *Ponów nieudane*. Błędy, po których dalsza wysyłka nie ma sensu (Outlook zamknięty,
   odmowa zabezpieczenia Outlooka, różne poziomy uprawnień, konto *Wyślij jako*, którego nie ma w profilu – z niego
   szłaby każda kolejna wiadomość), zatrzymują ją od razu, z komunikatem *■ przerwano: …*.
-- Dziennik sesji AD Managera dostaje jeden wpis na wysyłkę („Korespondencja (Outlook)”, liczba udanych z wszystkich) –
+- Dziennik sesji Sternika AD dostaje jeden wpis na wysyłkę („Korespondencja (Outlook)”, liczba udanych z wszystkich) –
   bez adresów i bez tematu.
 
 ### Limity Microsoft 365 i duże wysyłki (200–500 wiadomości)
@@ -498,7 +498,7 @@ jedno słowo to samo nazwisko.
 
 - **Szukaj właścicieli w:** cała domena (domyślnie) albo wybrana jednostka (*Wybierz jednostkę…*; *Cała domena*
   przywraca domenę). Osoby to konta użytkowników z imieniem, nazwiskiem lub nazwą wyświetlaną.
-- AD Manager czyta osoby **jeden raz** (kilka atrybutów, stronami) i dopasowuje je w pamięci, bo kontroler domeny
+- Sternik AD czyta osoby **jeden raz** (kilka atrybutów, stronami) i dopasowuje je w pamięci, bo kontroler domeny
   porównuje z polskimi znakami („Lukasz” ≠ „Łukasz”), a zapytanie o każde nazwisko z osobna by tego nie obeszło. Limity:
   20 000 skrzynek i 300 000 osób – powyżej okno prosi o zawężenie zakresu.
 - **Właścicielem może być tylko włączone konto** (domyślnie): osoby z wyłączonym kontem zostają kandydatami, ale nigdy
@@ -510,7 +510,7 @@ osób 4 210…*), a ten sam przycisk – teraz *Anuluj* – i *Zatrzymaj* w wier
 niepełna, a wiersz oferuje *Ponów*). Po wyszukiwaniu wiersz pokazuje liczby dopasowań (*Dopasowane: … · do sprawdzenia:
 …*); gdy wyszukiwanie się nie udało, mówi dlaczego, dopóki nie zaczniesz następnego.
 
-### Jak AD Manager znajduje właściciela
+### Jak Sternik AD znajduje właściciela
 
 Każdy kandydat dostaje poziom dopasowania – najlepszy, jaki do niego pasuje:
 
@@ -602,7 +602,7 @@ wbudowany pasujący do tego wyboru:
 *Weryfikacja skrzynki pocztowej (wiadomość na każdą skrzynkę)* albo *Weryfikacja skrzynek pocztowych (jedna wiadomość
 na osobę)*. Ponowne dodanie z drugim wyborem zamienia jeden szablon wbudowany na drugi i zachowuje wartości pól
 własnych (datę z pola *Termin*, *System zgłoszeń*). Wiadomości, którą już napisano albo zmieniono (także samą czcionkę, element listy, głosowanie czy pola
-własne – np. zapisaną kopię szablonu z głosowaniem), AD Manager nie zastępuje.
+własne – np. zapisaną kopię szablonu z głosowaniem), Sternik AD nie zastępuje.
 
 **Szablony wbudowane** odtwarzają wiadomość, którą zespół IT wysyłał dotąd z Outlooka – ten sam tekst, odstępy, kolory
 i tabele. Czcionka Aptos 12 pt z interlinią pojedynczą, bez przycisków głosowania (odpowiedzią jest zwykła odpowiedź na
@@ -642,8 +642,9 @@ Twój własny adres z pola *Do* nie jest liczony.
 ## 10. Wiadomości do użytkowników (U1) przez Outlooka
 
 Wiadomości do użytkowników z szablonów (*Wyślij wiadomość…*, U1) mają trzeci sposób wysyłki: *Ustawienia → Wiadomości
-e-mail → Sposób wysyłki → Przez Outlooka* (obok *Bezpośrednio przez SMTP* i *Przez AdMng Watchdog*; *Automatycznie* nadal
-wybiera Watchdoga albo SMTP, nigdy Outlooka). Po wybraniu *Przez Outlooka* w tej samej rozwijanej karcie są jeszcze:
+e-mail → Sposób wysyłki → Przez Outlooka* (obok *Bezpośrednio przez SMTP* i *Przez usługę Sternik Watchdog*;
+*Automatycznie* nadal wybiera Watchdoga albo SMTP, nigdy Outlooka). Po wybraniu *Przez Outlooka* w tej samej rozwijanej
+karcie są jeszcze:
 
 - **Konto Outlooka** – adres SMTP konta z profilu Outlooka (puste – konto domyślne); *Pobierz konta z Outlooka*
   podpowiada konta profilu.
@@ -665,7 +666,7 @@ Outlooka* albo opis błędu z rozdziału 13.
 | szablony i ostatni szkic | `settings.json` i obrazki w `%APPDATA%\AdMng\message-images` (wspólne z szablonami U1) | treść operatora: temat, treść z polami, obrazki, pola własne (pola daty z datą i formatem), element listy, czcionka, rozmiar i interlinia, opcje |
 | dziennik „już wysłane” | `%APPDATA%\AdMng\correspondence\journal.txt` | jeden wiersz na wysłany adres: **skrót adresu** (HMAC-SHA-256 z kluczem, pierwsze 16 bajtów; dla wierszy z *Skrzynek* – skrót adresu właściciela razem z adresem skrzynki, a gdy skrzynka nie ma adresu, z jej DN), czas wysyłki, temat tak, jak go wpisano (bez wypełnionych pól) |
 | klucz dziennika | `…\correspondence\journal.key` | 32 losowe bajty zaszyfrowane DPAPI dla bieżącego użytkownika Windows |
-| blokada dziennika | `…\correspondence\journal.lock` | pusty plik – kilka okien i uruchomień AD Managera zapisuje dziennik po kolei |
+| blokada dziennika | `…\correspondence\journal.lock` | pusty plik – kilka okien i uruchomień Sternika AD zapisuje dziennik po kolei |
 | kopia dawnego dziennika | `…\correspondence\journal-<data>.old` | dziennik odłożony, gdy jego klucza nie dało się odczytać (rozdział 13): skróty adresów, czasy i tematy jak w dzienniku; obowiązuje ją ten sam okres przechowywania (starsze wpisy są usuwane, pusta kopia znika), a wyczyszczenie dziennika usuwa także kopie |
 | obrazki dla Outlooka | `%TEMP%\AdMng-Outlook-<proces>-<losowe>` | obrazki treści i podpisu (Outlook przyjmuje obrazki tylko z pliku); usuwane zaraz po zapisaniu wiadomości, pozostałości po awarii – przy następnym starcie |
 | eksporty na żądanie | miejsce wskazane przez operatora | lista odbiorców (CSV), raport, podgląd `.html` z obrazkami, odpowiedzi (CSV), szablony (JSON) |
@@ -677,7 +678,7 @@ w skrzynce Outlooka (*Elementy wysłane*, *Wersje robocze*, a po *Podglądzie z 
 każda poczta wysłana z Outlooka.
 
 **Dlaczego lista odbiorców nie zapisuje się sama.** Korespondencja WPiA co 25 wiadomości zapisywała `odbiorcy.csv` ze
-statusami, żeby po przerwaniu dokończyć wysyłkę. AD Manager nie zapisuje na dysku danych katalogu (zasada 1): odbiorcy z
+statusami, żeby po przerwaniu dokończyć wysyłkę. Sternik AD nie zapisuje na dysku danych katalogu (zasada 1): odbiorcy z
 AD i ich pola to dane katalogu, a pliki z adresami to dane osobowe. Dokończenie zapewnia dziennik: wczytaj plik
 ponownie, a adresy, do których już wysłano, zostaną pominięte. Sam dziennik nie zawiera adresów ani nazw skrzynek – nawet
 z kluczem da się tylko sprawdzić, czy do **znanego** adresu (w sprawie znanej skrzynki) już wysłano, a nie odczytać listę
@@ -686,8 +687,8 @@ adresów. To jedyny wyjątek etapu U5 od zasady „żadnych danych katalogu na d
 
 ## 12. Różnice względem Korespondencji WPiA
 
-- **Jedno okno w AD Managerze** zamiast osobnego programu – dla każdego okna połączenia. Ustawienia są w
-  `settings.json` AD Managera; pliki `%APPDATA%\MailerWPiA` (`ustawienia.txt`, `tresc.xamlpkg`, `wyslane.csv`) nie są
+- **Jedno okno w programie Sternik AD** zamiast osobnego programu – dla każdego okna połączenia. Ustawienia są w
+  `settings.json` Sternika AD; pliki `%APPDATA%\MailerWPiA` (`ustawienia.txt`, `tresc.xamlpkg`, `wyslane.csv`) nie są
   czytane. Dziennik `wyslane.csv` zawiera adresy jawnym tekstem i nie jest przenoszony – jeśli trzeba pominąć adresy
   wysłane starym programem, wczytaj go przez *Nie wysyłać → Z pliku…*.
 - **Nowe:** odbiorcy z AD (zaznaczenie, okno wyboru, członkowie grupy) z polami z katalogu i zwrotami grzecznościowymi,
@@ -721,7 +722,7 @@ liczbę wpisów, folder *Pobrane* i folder podpisów. *Kopiuj* przenosi raport d
 |---|---|
 | *Klasyczny Outlook działa tylko w systemie Windows.* (`outlook.notSupported`) | – (dotyczy tylko testów i kompilacji na Linuksie) |
 | *Nie znaleziono klasycznego Outlooka…* (`outlook.notInstalled`) | zainstaluj klasycznego Outlooka (Microsoft 365 Apps); „nowy Outlook” i Outlook w przeglądarce nie mają automatyzacji |
-| *AD Manager działa jako administrator, a Outlook nie…* (`outlook.elevated`) | uruchom AD Managera bez *Uruchom jako administrator* albo zamknij Outlooka przed połączeniem |
+| *Sternik AD działa jako administrator, a Outlook nie…* (`outlook.elevated`) | uruchom Sternika AD bez *Uruchom jako administrator* albo zamknij Outlooka przed połączeniem |
 | *Outlook jest zajęty (otwarte okno dialogowe?)…* (`outlook.busy`) | zamknij okna dialogowe Outlooka (np. wybór profilu, hasło, przypomnienie) i spróbuj ponownie |
 | *Outlook nie odpowiada…* (`outlook.notResponding`) | sprawdź, czy Outlook nie czeka na hasło albo wybór profilu; ustaw profil domyślny |
 | *Outlook nie zgodził się na wysłanie wiadomości przez program…* (`outlook.denied`) | zezwól w oknie Outlooka; sprawdź program antywirusowy (aktualny wyłącza pytania) albo zasady grupy *Dostęp programowy* |
@@ -761,7 +762,7 @@ Nie da się tego sprawdzić w CI (bez Outlooka i Exchange). Do potwierdzenia na 
 - [ ] Potwierdzenie przeczytania.
 - [ ] Przyciski głosowania i odczyt głosów na zakładce *Odpowiedzi* (filtr daty wysyłki w Outlooku).
 - [ ] Pytanie zabezpieczenia Outlooka na komputerze bez aktualnego antywirusa (zgoda i odmowa).
-- [ ] AD Manager uruchomiony jako administrator przy zwykłym Outlooku – komunikat `outlook.elevated`.
+- [ ] Sternik AD uruchomiony jako administrator przy zwykłym Outlooku – komunikat `outlook.elevated`.
 - [ ] Tylko „nowy Outlook” – komunikat `outlook.notInstalled`.
 - [ ] 300 wiadomości z odstępem 3 s: czas, okno odpowiada, *Zatrzymaj*, brak odrzuceń przez limity.
 - [ ] Prawdziwe wartości `msExchRecipientTypeDetails` w środowisku hybrydowym (skrzynki zdalne) i pełnomocnictwa
@@ -770,5 +771,5 @@ Nie da się tego sprawdzić w CI (bez Outlooka i Exchange). Do potwierdzenia na 
 - [ ] Edytor: wklejanie z prawdziwego schowka Worda i Outlooka, motyw ciemny, zgodność treści po zapisie szablonu.
 - [ ] Pliki z polskiego Excela (CSV w Windows-1250, XLSX), folder *Pobrane* przekierowany do OneDrive.
 - [ ] *Otwórz w przeglądarce* w Edge i Chrome; *Zapisz jako .html* otwierany na innym komputerze.
-- [ ] Dziennik przy dwóch oknach AD Managera wysyłających jednocześnie.
+- [ ] Dziennik przy dwóch oknach Sternika AD wysyłających jednocześnie.
 - [ ] Test „żadnych danych katalogu na dysku” po wysyłce i po zapytaniu właścicieli skrzynek (poza dziennikiem skrótów).

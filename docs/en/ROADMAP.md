@@ -1,6 +1,6 @@
 **English** · [Polski](../ROADMAP.md)
 
-# AD Manager Roadmap
+# Sternik AD Roadmap
 
 The roadmap is on the project's main page – in the section [Roadmap in the README](../../README.md#-roadmap): a diagram
 and overview of the phases, details of each phase and of each parallel track, known limitations, coverage by object type
@@ -17,7 +17,7 @@ What the project is for and the proposed goals of the next releases: [GOALS.md](
 | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) | [Phase 5 – Helpdesk+ and security](../../README.md#phase-5--helpdesk-and-security-) |
 | ⬜ | [Phase 6 – Delegation and governance](../../README.md#phase-6--delegation-and-governance-) |
 | ⬜ | [Phase 7 – Deployment and extras](../../README.md#phase-7--deployment-and-extras-) |
-| 🟡 | [AdMng Watchdog – AD change monitor](../../README.md#admng-watchdog--ad-change-monitor-) |
+| 🟡 | [Sternik Watchdog – AD change monitor](../../README.md#sternik-watchdog--ad-change-monitor-) |
 | 🟡 (U1 – U1a, U1b, U1c, U1d –, U2 and U4 – U4a, U4b, U4c: 🟡 implemented, awaiting a pilot on Windows Server AD; U5: 🟡; U3: ⬜) | [Track U – Account review and messages to users](../../README.md#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u1d-u2-u4-and-u5-) |
 | 🟡 (implemented, awaiting a pilot with classic Outlook and Exchange; guide: [CORRESPONDENCE.md](CORRESPONDENCE.md)) | [U5 – Correspondence (Outlook) and queries to mailbox owners](../../README.md#u5--correspondence-outlook-and-queries-to-mailbox-owners-) |
 | ⬜ | [Track C – Microsoft 365: Entra ID, Exchange Online, Teams and SharePoint](../../README.md#track-c--microsoft-365-entra-id-exchange-online-teams-and-sharepoint-) |

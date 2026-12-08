@@ -1,8 +1,8 @@
 **English** · [Polski](../KORESPONDENCJA.md)
 
-# Correspondence (Outlook) in AD Manager (stage U5)
+# Correspondence (Outlook) in Sternik AD (stage U5)
 
-The **Correspondence** window is the *Korespondencja WPiA* program (`MailerWPiA.exe`) built into AD Manager: the same
+The **Correspondence** window is the *Korespondencja WPiA* program (`MailerWPiA.exe`) built into Sternik AD: the same
 message sent to many recipients through the **classic Outlook** installed on the operator's computer. By default every
 recipient gets a **separate message**, so the addressees do not see each other; copies land in the *Sent Items* of your
 mailbox, and sending goes from your account and with your signature. All features of the program were kept (files with
@@ -15,7 +15,7 @@ whether the mailbox is still needed. Technical design (in English):
 
 Rules that apply everywhere:
 
-- **Only Outlook sends, and only after your click.** AD Manager prepares each message and hands it to Outlook; nothing is
+- **Only Outlook sends, and only after your click.** Sternik AD prepares each message and hands it to Outlook; nothing is
   sent in the background or automatically.
 - **Nothing from the directory goes to disk.** The recipient list, field values from AD, the preview, the sending
   report, the mailbox matches and the responses exist only in the memory of the window. On disk there are only the
@@ -24,7 +24,7 @@ Rules that apply everywhere:
   *Save report…*, *Save as .html…*).
 - **The directory is read-only.** The window changes nothing in AD (a message is not a directory change). It reads the
   recipients and mailboxes through the session of its connection window – with its domain controller and account.
-- **No passwords.** Outlook sends with its own profile and its own sign-in; AD Manager neither sees nor stores any mail
+- **No passwords.** Outlook sends with its own profile and its own sign-in; Sternik AD neither sees nor stores any mail
   password.
 
 ---
@@ -32,12 +32,12 @@ Rules that apply everywhere:
 ## 1. Requirements
 
 - **Windows and classic Outlook** (Microsoft 365 Apps or Office 2016 or later, 32- or 64-bit) with a mail profile on the
-  same computer as AD Manager. **The "new Outlook" and Outlook on the web have no automation** and will not work – the
+  same computer as Sternik AD. **The "new Outlook" and Outlook on the web have no automation** and will not work – the
   window then shows *Outlook: classic Outlook is not installed*.
-- **The same privilege level.** AD Manager and Outlook must run the same way: both normally or both with *Run as
+- **The same privilege level.** Sternik AD and Outlook must run the same way: both normally or both with *Run as
   administrator*. Windows does not let a program run as administrator connect to an Outlook run normally (the message
-  *AD Manager runs as administrator and Outlook does not…*). The simplest is to run AD Manager without elevation. If it
-  has to run as administrator, close Outlook first – AD Manager will start its own, which will also run as administrator
+  *Sternik AD runs as administrator and Outlook does not…*). The simplest is to run Sternik AD without elevation. If it
+  has to run as administrator, close Outlook first – Sternik AD will start its own, which will also run as administrator
   until it is closed.
 - **Outlook's protection against programs** (*Trust Center → Programmatic Access*). When the antivirus program is
   inactive or out of date, Outlook asks at the first send whether to allow the program to send messages on your behalf.
@@ -79,9 +79,9 @@ the directory ask about the execution of changes, and some of them also offer *C
 has ended; *Don't close* keeps the window and the sending. A send cannot continue in the background. The question also covers a send on a tab that is not shown at the moment. On closing,
 the last draft and the options are saved.
 
-An Outlook that AD Manager had to start runs without a window until AD Manager is closed, also after the
+An Outlook that Sternik AD had to start runs without a window until Sternik AD is closed, also after the
 *Correspondence* window is closed – otherwise it would close right after sending, and the last messages would stay in the
-*Outbox*. An Outlook you started yourself is not closed by AD Manager.
+*Outbox*. An Outlook you started yourself is not closed by Sternik AD.
 
 ## 3. Step 1 – Recipients
 
@@ -208,7 +208,7 @@ with its own mailbox.
 days by default; it is changed in *Settings → Correspondence (Outlook)* and applies from the next load of the journal)
 and lets you delete entries older than this period or clear the whole journal. The journal **does not know the
 addresses** – it keeps only their hashes (chapter 11), so it cannot be read to see whom something was sent to; for that
-use Outlook's *Sent Items* and the sending report. The journal is shared by all AD Manager windows of this Windows user
+use Outlook's *Sent Items* and the sending report. The journal is shared by all Sternik AD windows of this Windows user
 and belongs to them: after moving the profile to another computer or signing in with another account the key cannot be
 read – the window creates a new journal and keeps the previous one as `journal-<date>.old` and says so. The backup is
 subject to the same retention period (older entries are removed from it, an empty backup disappears), and clearing the
@@ -340,7 +340,7 @@ and above 20 MB per message (images + attachments) the preview warns too. Rememb
 - **Pause between messages (s)** – 0–300, default 3 s (chapter 7).
 - **Request a read receipt.**
 - **Deliver at a set time** – a day and an hour (e.g. `8:00`, `08:00` or `8`); at least a minute from now and at most a
-  year ahead. Outlook hands the messages over at once, and they will be delivered at that time – AD Manager can be
+  year ahead. Outlook hands the messages over at once, and they will be delivered at that time – Sternik AD can be
   closed. With an Exchange or Microsoft 365 account the message waits on the server; with IMAP/POP accounts it waits in
   the *Outbox*, so Outlook must then be running.
 - **Voting buttons (Outlook)** and *Answers to choose from, separated by semicolons* (default "Tak, nadal
@@ -415,7 +415,7 @@ The preview shows the message exactly as the chosen recipient will see it: a car
   and deletes the draft – it lands in *Deleted Items*. This is a "one to one" proof: you see the HTML the recipient will
   get. Outlook usually changes only the notation of quotation marks and dashes into entities (`&#8222;`, `&#8212;`).
 - **Open in the browser** – the most faithful preview with a browser engine (Edge, Chrome), close to what someone
-  reading mail in Gmail, Interia or WP will see. AD Manager serves the message **straight from memory** at the address
+  reading mail in Gmail, Interia or WP will see. Sternik AD serves the message **straight from memory** at the address
   `http://127.0.0.1:<port>/<random token>/`, available only from this computer, for 15 minutes (at most 20 previews at
   once) – nothing is written to disk.
 - **Save as .html…** – you choose a folder; `podglad_wiadomosci.html` is created with the images next to it, e.g. for
@@ -454,7 +454,7 @@ conversation with Outlook runs on a separate thread, so *Stop*, scrolling and th
   saving, the unfinished message is discarded.
 - An address that Outlook does not recognize ends the message with an error instead of sending.
 - **Images** (from the body, pasted, from the template and from the signature) are attached to the message before its
-  body, each with its own identifier (`cid:`), and after saving AD Manager checks in the saved message that every image
+  body, each with its own identifier (`cid:`), and after saving Sternik AD checks in the saved message that every image
   the body points to is embedded in it. When Outlook lost this link, the body is set once more; when that does not help
   either, the message **is not sent without the images** – it stays in *Drafts* with the error "Outlook did not embed
   the images of the message" (since 0.9.1; earlier the images could arrive as a red X or a plain attachment).
@@ -462,7 +462,7 @@ conversation with Outlook runs on a separate thread, so *Stop*, scrolling and th
   after fixing it use *Retry failed*. Errors after which further sending makes no sense (Outlook closed, refusal of
   Outlook's protection, different privilege levels, a *Send as* account that is not in the profile – every next message
   would go from it) stop it immediately, with the message *■ stopped: …*.
-- The AD Manager session log gets one entry per sending ("Correspondence (Outlook)", the number of successful ones out
+- The Sternik AD session log gets one entry per sending ("Correspondence (Outlook)", the number of successful ones out
   of all) – without addresses and without the subject.
 
 ### Microsoft 365 limits and large mailings (200–500 messages)
@@ -510,7 +510,7 @@ the earlier ones are first names; a single word is a surname only.
 
 - **Look for the owners in:** the whole domain (the default) or a chosen unit (*Choose a unit…*; *Whole domain* restores
   the domain). People are user accounts with a first name, a surname or a display name.
-- AD Manager reads the people **once** (several attributes, in pages) and matches them in memory, because the domain
+- Sternik AD reads the people **once** (several attributes, in pages) and matches them in memory, because the domain
   controller compares with Polish characters ("Lukasz" ≠ "Łukasz"), and a query for each surname separately would not
   get around that. Limits: 20,000 mailboxes and 300,000 people – above that the window asks to narrow the scope.
 - **Only an enabled account can be the owner** (the default): people with a disabled account stay candidates, but are
@@ -522,7 +522,7 @@ persons read…*), and the same button - now *Cancel* - and *Stop* in the line i
 and the line offers *Retry*). After the search the line shows the counts of the matches (*Matched: … · to review: …*); when
 the search failed, it says why until you start the next one.
 
-### How AD Manager finds the owner
+### How Sternik AD finds the owner
 
 Every candidate gets a match level – the best one that fits:
 
@@ -614,7 +614,7 @@ template matching this choice is loaded: *Weryfikacja skrzynki pocztowej (wiadom
 skrzynek pocztowych (jedna wiadomość na osobę)*. Adding again with the other choice swaps one built-in template for the
 other and keeps the values of custom fields (the date from the *Termin* field, *System zgłoszeń*). A message that has
 already been written or changed (even only the font, list item, voting or custom fields – e.g. a saved copy of a
-template with voting) is not replaced by AD Manager.
+template with voting) is not replaced by Sternik AD.
 
 **Built-in templates** reproduce the message the IT team had been sending from Outlook – the same text, spacing, colors
 and tables. The font is Aptos 12 pt with single line spacing, without voting buttons (the answer is a plain reply to the
@@ -657,8 +657,8 @@ mailbox are searched. Whoever replied with a plain message instead of clicking t
 ## 10. Messages to users (U1) through Outlook
 
 Messages to users from templates (*Send message…*, U1) have a third way of sending: *Settings → E-mail messages → How
-messages are sent → Through Outlook* (next to *Directly via SMTP* and *Through AdMng Watchdog*; *Automatic* still picks
-Watchdog or SMTP, never Outlook). With *Through Outlook* chosen, the same expandable card also holds:
+messages are sent → Through Outlook* (next to *Directly via SMTP* and *Through Sternik Watchdog*; *Automatic* still
+picks Watchdog or SMTP, never Outlook). With *Through Outlook* chosen, the same expandable card also holds:
 
 - **Outlook account** – the SMTP address of an account from the Outlook profile (empty – the default account); *Get the
   accounts from Outlook* suggests the accounts of the profile.
@@ -680,7 +680,7 @@ from chapter 1 apply (classic Outlook, the same privilege level, Outlook's prote
 | templates and the last draft | `settings.json` and images in `%APPDATA%\AdMng\message-images` (shared with the U1 templates) | operator content: subject, body with fields, images, custom fields (date fields with the date and format), list item, font, size and line spacing, options |
 | the "already sent" journal | `%APPDATA%\AdMng\correspondence\journal.txt` | one row per sent address: the **address hash** (HMAC-SHA-256 with a key, the first 16 bytes; for rows from *Mailboxes* – the hash of the owner's address together with the mailbox address, and when the mailbox has no address, with its DN), the send time, the subject as typed (without the fields filled in) |
 | the journal key | `…\correspondence\journal.key` | 32 random bytes encrypted with DPAPI for the current Windows user |
-| the journal lock | `…\correspondence\journal.lock` | an empty file – several windows and runs of AD Manager write the journal one after another |
+| the journal lock | `…\correspondence\journal.lock` | an empty file – several windows and runs of Sternik AD write the journal one after another |
 | backup of an old journal | `…\correspondence\journal-<date>.old` | a journal set aside when its key could not be read (chapter 13): address hashes, times and subjects as in the journal; the same retention period applies to it (older entries are removed, an empty backup disappears), and clearing the journal removes the backups too |
 | images for Outlook | `%TEMP%\AdMng-Outlook-<process>-<random>` | images of the body and signature (Outlook accepts images only from a file); removed right after the message is saved, leftovers after a crash – at the next start |
 | exports on demand | a place chosen by the operator | the recipient list (CSV), the report, the `.html` preview with images, responses (CSV), templates (JSON) |
@@ -692,7 +692,7 @@ messages themselves are in the Outlook mailbox (*Sent Items*, *Drafts*, and afte
 Items*), like any mail sent from Outlook.
 
 **Why the recipient list does not save itself.** Korespondencja WPiA saved `odbiorcy.csv` with statuses every 25
-messages so that an interrupted sending could be finished. AD Manager does not save directory data to disk (rule 1):
+messages so that an interrupted sending could be finished. Sternik AD does not save directory data to disk (rule 1):
 recipients from AD and their fields are directory data, and files with addresses are personal data. Finishing is
 ensured by the journal: load the file again, and the addresses to which messages were already sent will be skipped. The
 journal itself contains neither addresses nor mailbox names – even with the key one can only check whether a message
@@ -701,9 +701,9 @@ exception of stage U5 to the rule "no directory data on disk" ([ADR-0003](adr/00
 
 ## 12. Differences from Korespondencja WPiA
 
-- **One window in AD Manager** instead of a separate program – for every connection window. The settings are in AD
-  Manager's `settings.json`; the files `%APPDATA%\MailerWPiA` (`ustawienia.txt`, `tresc.xamlpkg`, `wyslane.csv`) are not
-  read. The `wyslane.csv` journal contains addresses in plain text and is not carried over – if you need to skip
+- **One window in Sternik AD** instead of a separate program – for every connection window. The settings are in
+  Sternik AD's `settings.json`; the files `%APPDATA%\MailerWPiA` (`ustawienia.txt`, `tresc.xamlpkg`, `wyslane.csv`) are
+  not read. The `wyslane.csv` journal contains addresses in plain text and is not carried over – if you need to skip
   addresses sent by the old program, load it through *Do not send → From a file…*.
 - **New:** recipients from AD (selection, picker, group members) with fields from the directory and salutations, custom
   fields, `{{Field|text}}`, templates with export and import, grouping by address (`{{lista}}`, `{{liczba}}`), voting
@@ -738,7 +738,7 @@ signatures folder. *Copy* moves the report to a ticket (it contains the addresse
 |---|---|
 | *Classic Outlook works on Windows only.* (`outlook.notSupported`) | – (applies only to tests and builds on Linux) |
 | *Classic Outlook was not found…* (`outlook.notInstalled`) | install classic Outlook (Microsoft 365 Apps); the "new Outlook" and Outlook on the web have no automation |
-| *AD Manager runs as administrator and Outlook does not…* (`outlook.elevated`) | run AD Manager without *Run as administrator* or close Outlook before connecting |
+| *Sternik AD runs as administrator and Outlook does not…* (`outlook.elevated`) | run Sternik AD without *Run as administrator* or close Outlook before connecting |
 | *Outlook is busy (an open dialog?)…* (`outlook.busy`) | close Outlook's dialogs (e.g. the profile choice, a password, a reminder) and try again |
 | *Outlook does not respond…* (`outlook.notResponding`) | check whether Outlook is waiting for a password or a profile choice; set a default profile |
 | *Outlook refused to let a program send the message…* (`outlook.denied`) | allow it in the Outlook window; check the antivirus program (an up-to-date one switches the prompts off) or the *Programmatic Access* Group Policy |
@@ -778,7 +778,7 @@ This cannot be checked in CI (no Outlook and Exchange). To be confirmed on a rea
 - [ ] Read receipt.
 - [ ] Voting buttons and reading the votes on the *Responses* tab (the sending date filter in Outlook).
 - [ ] Outlook's protection prompt on a computer without an up-to-date antivirus (consent and refusal).
-- [ ] AD Manager run as administrator with a normal Outlook – the message `outlook.elevated`.
+- [ ] Sternik AD run as administrator with a normal Outlook – the message `outlook.elevated`.
 - [ ] Only the "new Outlook" – the message `outlook.notInstalled`.
 - [ ] 300 messages with a 3 s pause: time, the window responds, *Stop*, no rejections because of limits.
 - [ ] Real `msExchRecipientTypeDetails` values in a hybrid environment (remote mailboxes) and the delegations
@@ -787,5 +787,5 @@ This cannot be checked in CI (no Outlook and Exchange). To be confirmed on a rea
 - [ ] The editor: pasting from the real Word and Outlook clipboard, the dark theme, consistency of the body after saving a template.
 - [ ] Files from Polish Excel (CSV in Windows-1250, XLSX), the *Downloads* folder redirected to OneDrive.
 - [ ] *Open in the browser* in Edge and Chrome; *Save as .html* opened on another computer.
-- [ ] The journal with two AD Manager windows sending at the same time.
+- [ ] The journal with two Sternik AD windows sending at the same time.
 - [ ] The "no directory data on disk" test after sending and after querying mailbox owners (apart from the hash journal).

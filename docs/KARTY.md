@@ -1,8 +1,8 @@
 [English](en/CARDS.md) · **Polski**
 
-# Przypisywanie kart RFID w AD Managerze
+# Przypisywanie kart RFID w programie Sternik AD
 
-AD Manager przypisuje karty zbliżeniowe – **MIFARE Classic 1K** – kontom użytkowników: zaznaczasz osoby na liście
+Sternik AD przypisuje karty zbliżeniowe – **MIFARE Classic 1K** – kontom użytkowników: zaznaczasz osoby na liście
 obiektów, otwierasz **Przypisz karty…** i skanujesz kartę po karcie czytnikiem, który działa jak klawiatura (**Elatec
 TWN4 MultiTech** w trybie emulacji klawiatury). Każdy skan wpisuje numer seryjny karty – jej **UID** – do atrybutu, który
 wybierzesz, domyślnie `serialNumber`. W trakcie skanowania nic nie jest zapisywane: karty zapisują się razem, przez ten
@@ -39,7 +39,7 @@ i [dev/phase3-card-lookup.md](dev/phase3-card-lookup.md) (wyszukiwanie właścic
 
 ## 2. Czytnik
 
-AD Manager czyta czytnik jak klawiaturę: TWN4 „wpisuje” numer karty i koniec wiersza do okna, które ma klawiaturę. Nie
+Sternik AD czyta czytnik jak klawiaturę: TWN4 „wpisuje” numer karty i koniec wiersza do okna, które ma klawiaturę. Nie
 trzeba niczego instalować. Czytników działających przez PC/SC (CCID) albo wirtualny port COM ta wersja nie czyta.
 
 ### Ustawienia TWN4
@@ -359,7 +359,7 @@ dowie się o tym dopiero wtedy, gdy ta karta zostanie zeskanowana ponownie (*Ju�
   krokach: *… Wróć, aby przypisać więcej kart*). Odczyt, który trafi do samego pola wpisywania, jest odrzucany tam: *To
   przyszło z czytnika – zamknij pole wpisywania, aby skanować*.
 - **Inne okna programu – ochrona.** Dopóki okno z kartami – *Przypisz karty* albo *Znajdź właściciela karty* – jest
-  otwarte, odczyt w dowolnym innym oknie AD Managera – w oknie głównym i jego liście, w innym oknie połączenia, w
+  otwarte, odczyt w dowolnym innym oknie Sternika AD – w oknie głównym i jego liście, w innym oknie połączenia, w
   arkuszu właściwości, w oknie dialogowym – jest zatrzymywany: gdy Enter albo Tab przychodzi po ciągu co najmniej 6
   znaków w tempie czytnika, Enter albo Tab nie dociera, więc *OK* arkusza właściwości nie zostaje naciśnięte, a lista
   niczego nie otwiera. Pole tekstowe dostaje z powrotem swój tekst, a lista rozwijana swój wybór; pole hasła nigdy nie
@@ -367,7 +367,7 @@ dowie się o tym dopiero wtedy, gdy ta karta zostanie zeskanowana ponownie (*Ju�
   dźwiękiem uwagi i notatką *Karta została odczytana do okna „<tytuł okna>” i nie została użyta. Pole zostało
   przywrócone* (albo *Sprawdź tamto okno*). Zostaje za otwartym oknem modalnym.
 - **Innych programów nie da się ochronić.** Odczyt, gdy klawiaturę ma inny program – Notatnik, przeglądarka, komunikator
-  – trafia do tego programu, a AD Manager nie może go zobaczyć ani zatrzymać. Znak: **czytnik piszczy przy każdym
+  – trafia do tego programu, a Sternik AD nie może go zobaczyć ani zatrzymać. Znak: **czytnik piszczy przy każdym
   odczycie; piknięcie bez dźwięku programu oznacza, że odczyt trafił gdzie indziej**.
 - **Dźwięki.** Przypisana karta – krótki wysoki dźwięk; odrzucony odczyt – niski; coś do sprawdzenia – dwa dźwięki.
   Każdemu towarzyszy krótki błysk pola skanowania i panelu osoby bieżącej (także przy wyłączonych dźwiękach i na pulpicie
@@ -517,7 +517,7 @@ przypisywaniu kart* zmienia ustawienie (rozdział 12).
 - **Szybkość.** Wyszukiwanie zwraca tylko właścicieli, ale przy atrybucie bez indeksu kontroler domeny i tak przechodzi
   przez wszystkie osoby domeny. W laboratorium Samba z około 20 000 osób i trzema atrybutami bez indeksu odpowiedź
   trwała około 0,7 s. W dużej domenie poproś administratora schematu o zaindeksowanie atrybutu karty (bit 0
-  `searchFlags`, rozdział 12); AD Manager nigdy nie zmienia schematu. Czas w Windows Server AD zmierzy pilotaż (A20).
+  `searchFlags`, rozdział 12); Sternik AD nigdy nie zmienia schematu. Czas w Windows Server AD zmierzy pilotaż (A20).
 
 ### Odpowiedź
 
@@ -643,7 +643,7 @@ jest niedostępne.
   domyślnie `serialNumber` albo dowolny atrybut z listy, także własny, np. `uLLegPracCSN`. *Znajdź właściciela karty*
   przeszukuje go zawsze.
 - **Szukaj także w** – najwyżej dwa kolejne atrybuty, które przeszukuje *Znajdź właściciela karty*. Program nigdy ich
-  nie zapisuje, więc atrybut systemu kontroli dostępu można przeszukiwać bez zapisywania go przez AD Managera; przy
+  nie zapisuje, więc atrybut systemu kontroli dostępu można przeszukiwać bez zapisywania go przez Sternika AD; przy
   karcie znalezionej w takim atrybucie *Przypisz nową kartę…* jest niedostępne (rozdział 11).
 - **Jedno ustawienie dla wszystkich domen.** Ustawienia kart należą do Twojego konta na tym komputerze, a nie do domeny.
   Gdy inna domena przechowuje karty w innym atrybucie, zmień ustawienie przy przejściu do niej. Zapamiętany atrybut,
@@ -655,8 +655,8 @@ jest niedostępne.
 ### Które atrybuty mogą przechowywać numery kart
 
 To, co atrybut może przechowywać, zależy od jego składni. Pokazuje ją kolumna *Składnia* na karcie *Edytor atrybutów*
-we właściwościach osoby w AD Managerze (w interfejsie angielskim *Syntax*, z nazwami w nawiasach poniżej); dla dowolnego
-atrybutu podaje ją (`attributeSyntax`) polecenie PowerShell niżej:
+we właściwościach osoby w programie Sternik AD (w interfejsie angielskim *Syntax*, z nazwami w nawiasach poniżej); dla
+dowolnego atrybutu podaje ją (`attributeSyntax`) polecenie PowerShell niżej:
 
 | Składnia | `attributeSyntax` | W tej wersji |
 |---|---|---|

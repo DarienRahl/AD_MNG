@@ -1,6 +1,6 @@
 **English** · [Polski](../ARCHITECTURE.md)
 
-# AD Manager architecture
+# Sternik AD architecture
 
 This document describes how the application is built and the principles that shape it. Decisions with their rationale: [`docs/adr`](adr/).
 
@@ -47,8 +47,8 @@ with `FakeDirectorySession` (an in-memory directory, used only in tests).
 body (`UserMessageMimeBody`: `multipart/alternative` of text and HTML, and with embedded images
 `multipart/related` with `Content-ID`) – the same class is used by the Watchdog service (`AdMng.Watchdog.Service` references
 `AdMng.Mail`), so both sending paths produce the same message structure. `AdMng.Core` uses **AngleSharp**
-(an HTML5 parser, fully managed, runs on Linux) in the message HTML sanitizer (`Messaging/Html`), shared by AD
-Manager and the service validator; CSS (the parser and writing rules into `style`) is our own small piece of code. `AdMng.App` is the only one
+(an HTML5 parser, fully managed, runs on Linux) in the message HTML sanitizer (`Messaging/Html`), shared by Sternik AD
+and the service validator; CSS (the parser and writing rules into `style`) is our own small piece of code. `AdMng.App` is the only one
 to use **WebView2** (`Microsoft.Web.WebView2`, Evergreen runtime) for the formatted message preview – without scripts,
 navigation or network, with content and images from memory, and without the WebView2 runtime it shows the HTML source
 ([docs/dev/u1c-u1d-rich-html-and-salutations.md](../dev/u1c-u1d-rich-html-and-salutations.md) chapters 4 and 10). Since U5
@@ -457,7 +457,7 @@ Design: [dev/k-computers-and-gpo.md](../dev/k-computers-and-gpo.md), chapters 3.
 
 Design: [dev/u5-outlook-correspondence.md](../dev/u5-outlook-correspondence.md); user description:
 [CORRESPONDENCE.md](CORRESPONDENCE.md). The *Correspondence* window is the *Korespondencja WPiA* program (bulk sending through
-classic Outlook) moved into AD Manager, with recipients from AD and queries to mailbox owners. It writes nothing
+classic Outlook) moved into Sternik AD, with recipients from AD and queries to mailbox owners. It writes nothing
 to the directory (rule 5 does not apply – a message is not an AD change); all reads go through the connection window's
 session (rule 4).
 
@@ -582,15 +582,16 @@ window's session (rule 4); it does not connect to the certification authority.
   by typing the number of objects for large/risky operations.
 - The application is not a security boundary – permissions are decided by ACLs in AD; the UI only reflects them.
 
-## AdMng Watchdog – the monitoring service
+## Sternik Watchdog – the monitoring service
 
-AD_MNG is a console without local data, so detecting changes in the directory (who, what, when, from where) runs in a separate
-process: the **AdMng Watchdog** service (ASP.NET Core + Worker, 24/7). Since version 0.3.0 it runs only on Linux –
-the systemd unit `admng-watchdog.service` on a Debian 12/13 server outside the domain, with the computer account `ADMNG-WD$`
-(keytab, password changed every 30 days) and the OpenWEC event collector; the Windows service with a gMSA was release 0.2.0
-([ADR-0009](adr/0009-watchdog-on-linux.md)). The **Watchdog** tab in AD_MNG is its client. Features:
-[WATCHDOG.md](WATCHDOG.md), deployment: [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md); binding implementation specifications:
-[dev/watchdog-spec.md](../dev/watchdog-spec.md) and [dev/watchdog-linux-design.md](../dev/watchdog-linux-design.md).
+Sternik AD is a console without local data, so detecting changes in the directory (who, what, when, from where) runs in
+a separate process: the **Sternik Watchdog** service (ASP.NET Core + Worker, 24/7). Since version 0.3.0 it runs only on
+Linux – the systemd unit `admng-watchdog.service` on a Debian 12/13 server outside the domain, with the computer account
+`ADMNG-WD$` (keytab, password changed every 30 days) and the OpenWEC event collector; the Windows service with a gMSA
+was release 0.2.0 ([ADR-0009](adr/0009-watchdog-on-linux.md)). The **Watchdog** tab in Sternik AD is its client.
+Features: [WATCHDOG.md](WATCHDOG.md), deployment: [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md); binding implementation
+specifications: [dev/watchdog-spec.md](../dev/watchdog-spec.md) and
+[dev/watchdog-linux-design.md](../dev/watchdog-linux-design.md).
 
 ```text
 Debian 12/13 server outside the domain (Tier 0), computer account CONTOSO\ADMNG-WD$ with a keytab
@@ -607,7 +608,7 @@ Debian 12/13 server outside the domain (Tier 0), computer account CONTOSO\ADMNG-
 ├─ openwecd.service (OpenWEC, account openwec) ◄── WEF from every DC: HTTP 5985 + Kerberos
 └─ admng-watchdog-keytab.timer (password change), admng-wec-rotate.timer (OpenWEC file rotation)
                       ▲ HTTPS 8443, Kerberos
-   AD_MNG – Watchdog tab (IWatchdogClient)
+   Sternik AD – Watchdog tab (IWatchdogClient)
 ```
 
 | Project | Role |
@@ -617,7 +618,7 @@ Debian 12/13 server outside the domain (Tier 0), computer account CONTOSO\ADMNG-
 | `AdMng.Watchdog.Service` | host: API, authorization (roles from `tokenGroups`), SQLite store, Data Protection (key in a systemd credential), transports (MailKit, `HttpClient`; the MIME body of user messages from `AdMng.Mail`), reading OpenWEC files, the SYSVOL reader (smbclient), service account self-check, job hosts; to be removed after 0.3.0 – Windows hosting, HTTP.sys, DPAPI-NG, the RPC log reader, installation scripts |
 | `AdMng.Watchdog.Keytab` | the `admng-watchdog-keytab` tool: changing the `ADMNG-WD$` account password and the keytab (MIT libkrb5) |
 | `packaging/`, `tools/packaging` | Debian packages `admng-watchdog` and `admng-openwec`: systemd units, maintainer scripts, building and install test |
-| `AdMng.Watchdog.Client` | HTTPS/Kerberos API client (`IWatchdogClient`) used by AD_MNG |
+| `AdMng.Watchdog.Client` | HTTPS/Kerberos API client (`IWatchdogClient`) used by Sternik AD |
 | `AdMng.Presentation/Watchdog`, `AdMng.App/Views/Watchdog` | view models and views of the Watchdog tab |
 
 Dependency direction: Contracts ← Core ← Service; Contracts ← Client ← Presentation/App. `AdMng.Watchdog.Core` uses
@@ -629,8 +630,8 @@ Principles that distinguish the service from the rest of the solution:
   ADR-0003; on Linux per [ADR-0009](adr/0009-watchdog-on-linux.md)): snapshots of watched attributes and GPO
   settings, events (3 years), DC log records (logons 48 h) and the send queue live in one SQLite database
   (`secure_delete`, retention, `VACUUM INTO` copies) in `/var/lib/admng-watchdog` (0700, checked at start – the service
-  does not start with broader permissions); raw events from the DCs live in OpenWEC files only until they are read. AD_MNG,
-  Presentation, Core and the client write nothing from the service.
+  does not start with broader permissions); raw events from the DCs live in OpenWEC files only until they are read.
+  Sternik AD (App, Presentation, Core) and the client write nothing from the service.
 - **Channel secrets** (SMTP password, OAuth secret, Teams/webhook addresses, signing keys) only in `ISecretStore` –
   ASP.NET Core Data Protection with keys encrypted by the key from a systemd credential (TPM2 + host key or host
   key) – and **bound to the destination**: changing the

@@ -1,12 +1,12 @@
 **English** · [Polski](../PILOTAZ.md)
 
-# AD Manager pilot – checklist
+# Sternik AD pilot – checklist
 
-Almost everything AD Manager can do has been verified with tests on a fake directory, in the Samba lab and in UI tests on
+Almost everything Sternik AD can do has been verified with tests on a fake directory, in the Samba lab and in UI tests on
 Windows. **What has not been verified yet is whatever requires a real Windows Server AD**: Windows domain controllers,
 GPMC and clients applying Group Policy, event logs read over RPC, remote actions, certification authorities (AD CS),
 classic Outlook and Exchange. This document guides you through the pilot: preparation, the readiness check, scenarios
-with expected results, and how to report problems. The detailed checklists of the AdMng Watchdog service and of
+with expected results, and how to report problems. The detailed checklists of the Sternik Watchdog service and of
 Correspondence are in their guides (links below) – we do not repeat them here.
 
 > Start with a **test domain** or an account with limited permissions. Every change in AD and SYSVOL goes through a
@@ -21,13 +21,13 @@ Correspondence are in their guides (links below) – we do not repeat them here.
 | Domain controllers | at least two: Windows Server 2025 and Windows Server 2022 (different functional levels to check), one of them the PDC emulator |
 | Administrator workstation | Windows 11 24H2/25H2, an account with permissions to the test OU (separately: a helpdesk account with limited permissions) |
 | Test computers | a Windows 11 workstation and a member server in the test OU – for remote actions, Group Policy and event logs |
-| AdMng Watchdog (optional) | Debian 13 according to [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md) |
+| Sternik Watchdog (optional) | Debian 13 according to [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md) |
 | Correspondence (optional) | classic Outlook with an Exchange profile (on-premises or Exchange Online) |
 | Certificate Services (optional, P1) | AD CS with a root CA and an issuing enterprise CA, CRLs published in AD and at an HTTP URL; deliberately vulnerable template copies only in the test domain (lab recipe: [WATCHDOG-LINUX.md, 1.7](WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional)) |
 | Card reader (optional) | an Elatec TWN4 MultiTech in keyboard emulation on the administrator workstation, a dozen MIFARE Classic 1K cards (some with a printed number) and, if there is one, the badge system's view of the numbers it stores; for *Find card owner* a few people whose cards another system has stored in the directory (in the owner's test AD: in `uLLegPracCSN`) |
 | Comparison tools | GPMC, `gpresult /h`, `secedit`, LockoutStatus and EventCombMT, Event Viewer, ADUC/ADAC, PowerShell `ActiveDirectory` and `GroupPolicy`; for the PKI: `pkiview.msc`, `certtmpl.msc`, `certlm.msc`, `certutil`, Certipy (`certipy find -vulnerable`) and Locksmith |
 
-AD Manager files are not digitally signed yet: SmartScreen, AppLocker or WDAC may block `AdMng.exe` – for the duration of
+Sternik AD files are not digitally signed yet: SmartScreen, AppLocker or WDAC may block `AdMng.exe` – for the duration of
 the pilot you need an exception for the program folder or the file hash (`SHA256SUMS.txt` from the release).
 
 ## 2. Preparation and readiness
@@ -38,7 +38,7 @@ the pilot you need an exception for the program folder or the file hash (`SHA256
      group, auditing on the DCs ([EVENT-LOGS.md, chapter 2](EVENT-LOGS.md#2-requirements)).
 2. Run **Tools → Check environment readiness…** – first *Quick check*, then *Full check* with a test computer. Every
    error and warning has a hint on what to do. Save the report (HTML) as a baseline.
-3. Note the AD Manager version (bottom right corner) and the operating system versions.
+3. Note the Sternik AD version (bottom right corner) and the operating system versions.
 
 ## 3. Scenarios
 
@@ -115,7 +115,7 @@ account and joining the domain (KB5020276), inventory consistent with `Get-ADCom
 |---|---|---|---|
 | G1 | New GPO, link to the test OU, order, enforcement, blocking inheritance | GPMC shows the same; `gpresult /h` on the test computer | GPMC, `gpresult` |
 | G2 | Security filtering and delegation | GPMC reports no inconsistent folder permissions | GPMC |
-| G3 | Backup in AD Manager → restore in GPMC and vice versa | settings and permissions restored | GPMC |
+| G3 | Backup in Sternik AD → restore in GPMC and vice versa | settings and permissions restored | GPMC |
 | G4 | Administrative Templates: several policies (Windows, Edge), save | `Registry.pol` gives the same settings in GPMC; the client applies them | GPMC, `gpresult` |
 | G5 | Central store update (Windows 11 / Edge package) | differences before saving, a copy of the previous version | – |
 | G6 | Security settings: restricted group, user right, password policy, advanced audit policy | GPMC shows them as its own; `secedit /analyze` and `gpresult` on the client | GPMC, `secedit` |
@@ -161,7 +161,7 @@ them after the pilot.
 Include the work with the PKI documents in scenario A7: apart from the exports you chose, no file is created.
 Limitations and details: [CERTIFICATES.md, chapter 11](CERTIFICATES.md#11-limitations-and-pilot).
 
-### 3.6 AdMng Watchdog and Correspondence
+### 3.6 Sternik Watchdog and Correspondence
 
 - **Watchdog:** checklist
   [WATCHDOG-LINUX.md, chapter 7](WATCHDOG-LINUX.md#7-pilot--checklist) – forwarding events from the DCs to
@@ -183,12 +183,12 @@ Run it once with a helpdesk account and once with the pilot administrator.
 | PW4 | `Search-AdmObject` with values containing `(`, `)`, `*`, `\` and Polish letters (create such objects in the test OU) | only the objects with exactly that value (or `-Match StartsWith`); no extra results | – |
 | PW5 | `Get-AdmUser … \| Out-AdmGrid`: sort, filter, **Enter** on a row, **Ctrl+C** into Excel, *Export list…*; `Export-AdmList` with a path, without a path (*Save As*), onto an existing file | the grid and the CSV hold the same values; a formula in a value (`=1+1`) is not run in Excel; an existing file is replaced only with `-Force` | the object list |
 | PW6 | Turn on transcription (then script block logging) by Group Policy for the pilot account, open the window, run a command | before the first command the window says what the policies record and where; the transcript holds the commands and the results; the window does not try to avoid it | the GPO, the transcript folder, the *PowerShellCore/Operational* log |
-| PW7 | A machine with WDAC or AppLocker enforcing ConstrainedLanguage | the window stays constrained, the *Trusted mode* switch is disabled with the reason, AD Manager's commands and the window's `ForEach-Object` work | `$ExecutionContext.SessionState.LanguageMode`; `1, 2 \| ForEach-Object { $_ * 2 }` |
+| PW7 | A machine with WDAC or AppLocker enforcing ConstrainedLanguage | the window stays constrained, the *Trusted mode* switch is disabled with the reason, Sternik AD's commands and the window's `ForEach-Object` work | `$ExecutionContext.SessionState.LanguageMode`; `1, 2 \| ForEach-Object { $_ * 2 }` |
 | PW8 | The trusted mode: turn it on, define a function with a .NET call (`function Get-Tmp { [System.IO.Path]::GetTempPath() }`) and call it, turn the mode off, call it again; then `cls` and `exit 3`; close the window, open a new one | a question that names the domain first and also says that turning the mode off starts a new session; the title and a note say *trusted mode*; while it is turned off the status line says *Turning the trusted mode off…* for a moment, the window says the session is new, and `Get-Tmp` is not recognized; `cls` clears the window, `exit 3` names the exit code and the window stays open; the new window is constrained again | – |
 | PW9 | A command that returns 100,000 objects, then **Stop**; close the window while a command runs | the window stays responsive, Stop ends the read at the DC, closing asks the question; after closing no file with directory data is left in the profile and *Temp* (the engine's AppLocker check creates and deletes two `__PSScriptPolicyTest_*` files in *Temp* when the first window opens – a comment line, no directory data) | Process Monitor |
 | PW10 | Narrator or NVDA on the window | the command line, the output and the status line are read; an error or a warning line is read with *Error:* / *Warning:* first; the completion list is not announced (known) | – |
 | PW11 | `while ($true) { 'x' }`, then click **Stop** with the mouse; again, and stop it with **Ctrl+C**; once more, press **Ctrl+L** while the lines arrive, then **Stop** | the window keeps taking clicks and keys while the lines pour in, Stop and Ctrl+C end the command within a second, Ctrl+L empties the output without an error message (only an automated test has flooded the window so far) | – |
-| PW12 | Without any script block logging policy and without a `ScriptBlockLogging` section in your own `powershell.config.json`, on a computer where the PowerShell 7 event provider is registered (PowerShell 7 installed from the MSI package with its default options, or `RegisterManifest.ps1` from PowerShell 7's folder run as an administrator): run `Write-Output 'Add-Type'`; then turn on *Turn on PowerShell Script Block Logging* (PowerShell Core) by Group Policy, restart AD Manager and run `Get-AdmUser <account>` | without the policy the first line is a warning 4104 in the log (`Add-Type` is a word of the engine's list); with the policy the window's note says that script block logging is on, and every line you run, the second one included, is in the log (event 4104) | the *PowerShellCore/Operational* log |
+| PW12 | Without any script block logging policy and without a `ScriptBlockLogging` section in your own `powershell.config.json`, on a computer where the PowerShell 7 event provider is registered (PowerShell 7 installed from the MSI package with its default options, or `RegisterManifest.ps1` from PowerShell 7's folder run as an administrator): run `Write-Output 'Add-Type'`; then turn on *Turn on PowerShell Script Block Logging* (PowerShell Core) by Group Policy, restart Sternik AD and run `Get-AdmUser <account>` | without the policy the first line is a warning 4104 in the log (`Add-Type` is a word of the engine's list); with the policy the window's note says that script block logging is on, and every line you run, the second one included, is in the log (event 4104) | the *PowerShellCore/Operational* log |
 
 Limitations and details: [POWERSHELL.md, chapter 12](POWERSHELL.md#12-limitations-and-pilot).
 

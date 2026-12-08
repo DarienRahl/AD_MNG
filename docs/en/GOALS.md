@@ -1,6 +1,6 @@
 **English** · [Polski](../CELE.md)
 
-# AD Manager – goals
+# Sternik AD – goals
 
 What the project is for, how we will know that it works, and where it goes next. Whatever is marked **proposal** waits
 for the owner's decision; the rest repeats what the [README](../../README.md), the release notes and the
@@ -8,7 +8,7 @@ for the owner's decision; the rest repeats what the [README](../../README.md), t
 
 ## What it is for and for whom
 
-AD Manager is a Windows desktop console for Active Directory: a fast, modern successor to the `dsa.msc` snap-in with
+Sternik AD is a Windows desktop console for Active Directory: a fast, modern successor to the `dsa.msc` snap-in with
 bulk editing, the AD Recycle Bin and a directory change monitor. It is for the people who look after a domain every
 day from a domain-joined workstation – administrators, the helpdesk, and whoever has to answer "who has which rights"
 and "who changed this". It reads everything live from a domain controller and needs neither an installer, nor .NET,
@@ -22,7 +22,7 @@ nor RSAT.
 | 2 | Many objects at once, without fear | every change is previewed, validated, recorded and can be rolled back; no write path exists outside the change plan |
 | 3 | Fast with a large directory, never blocked | lists of tens of thousands of objects stay fluid and every long read can be cancelled; the budgets are measured in CI ([interface renewal, section 7](../dev/v-interface-renewal.md#7-accessibility-keyboard-and-performance-budgets)) |
 | 4 | Show what the snap-in does not | account state, privileges, computers, Group Policy, AD CS and event logs answer their questions from live data; the pilot sections 3.2–3.5 agree with Microsoft's tools |
-| 5 | Know who changed what | in the pilot on Windows Server domain controllers the AdMng Watchdog names who made a change and from where, and the notification arrives |
+| 5 | Know who changed what | in the pilot on Windows Server domain controllers Sternik Watchdog names who made a change and from where, and the notification arrives |
 | 6 | Easy to use and to learn (track V) | every function is found by name, every page explains itself, the result of an action is always shown in the same place – measures G1–G7 of the [interface renewal](../dev/v-interface-renewal.md#1-goals-and-measures) |
 | 7 | Safe to deploy | nothing of the directory stays on the workstation, no password is stored, the code is open (Apache-2.0), releases are signed and come with checksums |
 
@@ -43,7 +43,7 @@ The exact wording, with the few exceptions, is in the [developer notes](../../CL
 
 - Not a copy, cache or archive of the directory, and not an offline tool.
 - Not a service or a scheduler: the program does nothing while it is closed. Continuous monitoring is the separate
-  AdMng Watchdog service.
+  Sternik Watchdog service.
 - Not a web application and not a server component in the domain.
 - Not a tool that changes AD quietly: there is no write without a preview.
 - Not a log collector: the event log analyses read on demand and store nothing.
@@ -51,14 +51,14 @@ The exact wording, with the few exceptions, is in the [developer notes](../../CL
 
 ## Where we are
 
-Version **0.16.1**, the eighteenth release. In order: the console (0.1.0), AdMng Watchdog (0.2.0) and its Linux service
-with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and several
-domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through Outlook
-(0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO security
+Version **0.16.1**, the eighteenth release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux
+service with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and
+several domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through
+Outlook (0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO security
 settings (0.10.0), GPO readability and diagnostics (0.11.0), event logs (0.12.0), stabilization and pilot readiness
 (0.13.0), GPO search, copying and cleanup (0.14.0), creating multiple accounts from Excel and the read-only AD CS
-overview (0.15.0), the interface renewal (stages V1 and V2) and the PowerShell window with read commands (0.16.0), and
-a fix release with no new features (0.16.1), and assigning RFID cards to users (0.17.0). Since then, finding the owner of
+overview (0.15.0), the interface renewal (stages V1 and V2) and the PowerShell window with read commands (0.16.0), and a
+fix release with no new features (0.16.1), and assigning RFID cards to users (0.17.0). Since then, finding the owner of
 a scanned card (phase 3) and the new settings window (stage V5a of the interface renewal, [SETTINGS.md](SETTINGS.md))
 have been built; they are not released yet and come in the next release.
 
@@ -106,6 +106,6 @@ The READMEs do not define version 1.0. They name what is still open, and the pro
    ([code signing policy](../../README.md#-code-signing-policy)); the releases published so far are not signed.
 3. **There is an installer** next to the zip archive – the signed MSI of
    [phase 7](../../README.md#phase-7--deployment-and-extras-).
-4. **AdMng Watchdog has passed its pilot** on Windows Server domain controllers
+4. **Sternik Watchdog has passed its pilot** on Windows Server domain controllers
    ([WATCHDOG-LINUX.md](WATCHDOG-LINUX.md)).
 5. **The interface renewal has reached the shell** (V4), so that 1.0 does not change its face right after release.

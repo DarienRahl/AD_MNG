@@ -1,8 +1,8 @@
 [English](en/SETTINGS.md) · **Polski**
 
-# Ustawienia AD Managera
+# Ustawienia Sternika AD
 
-Prawie wszystko, co AD Manager pamięta między uruchomieniami – język i wygląd, sposób łączenia się z domeną, listy i
+Prawie wszystko, co Sternik AD pamięta między uruchomieniami – język i wygląd, sposób łączenia się z domeną, listy i
 eksport, progi potwierdzeń, wysyłka wiadomości, karty, komputery, zasady grupy, Watchdog – jest w jednym oknie:
 **Narzędzia → Ustawienia** (Ctrl+,). Każda kategoria jest też w palecie poleceń (Ctrl+K) jako *Ustawienia: …*, np.
 *Ustawienia: Listy i eksport*, i otwiera okno od razu na niej.
@@ -138,7 +138,7 @@ wiadomości z szablonów z danymi kont – np. „Twoje hasło wygasa …”. St
 |---|---|
 | **Nadawca** | *Adres nadawcy*, *Nazwa nadawcy*, *Adres odpowiedzi*, *DW każdej wiadomości* (np. helpdesk), *Mój adres do wiadomości testowych* |
 | **Limity i bezpieczeństwo** | *Domyślny język wiadomości* (dla odbiorców bez preferowanego języka; polski), *Wiadomości na minutę* (30), *Odbiorców na dobę* (10 000), *Potwierdzenie wpisaniem liczby powyżej (wiadomości)* (10), *Dozwolone domeny łączy* (jedna w wierszu – łącza w wiadomościach mogą prowadzić tylko do nich) |
-| **Sposób wysyłki** | *Automatycznie* (Watchdog albo SMTP, nigdy Outlook), *Przez AdMng Watchdog*, *Przez Outlooka*, *Bezpośrednio przez SMTP*; przy *Przez Outlooka* także *Konto Outlooka* (z *Pobierz konta z Outlooka*; puste – konto domyślne profilu) i *W imieniu nadawcy* |
+| **Sposób wysyłki** | *Automatycznie* (Watchdog albo SMTP, nigdy Outlook), *Przez usługę Sternik Watchdog*, *Przez Outlooka*, *Bezpośrednio przez SMTP*; przy *Przez Outlooka* także *Konto Outlooka* (z *Pobierz konta z Outlooka*; puste – konto domyślne profilu) i *W imieniu nadawcy* |
 | **Bezpośrednio przez SMTP** | nagłówek pokazuje serwer; *Serwer SMTP*, *Port SMTP* (587), *Szyfrowanie (TLS)* (*STARTTLS wymagany (zalecane)*), *Certyfikat serwera* (*Zaufany przez system Windows* albo jeden przypięty certyfikat), *Uwierzytelnianie SMTP* (*Brak (przekaźnik)*, *Bieżące konto Windows (Kerberos/NTLM)*, *Nazwa użytkownika i hasło*), *Nazwa użytkownika SMTP*, *Domena EHLO*; przyciski *Testuj połączenie*, *Wyślij wiadomość testową do mnie* i *Przypnij certyfikat z testu* |
 | **Zwroty grzecznościowe** | atrybuty tytułu i płci, wartości płci, zwroty neutralne, zachowanie przy nieznanej płci; listy imion z płcią i tabela tytułów (domyślnie zwinięta) |
 | **Podgląd i daty** | *Podgląd sformatowany* (włączony: wiadomości HTML tak, jak będą wyglądać; wyłączony: tylko źródło HTML) i *Strefa czasowa dat* (`Europe/Warsaw`) |
@@ -235,7 +235,7 @@ Zapisane ustawienie drzewa od razu obowiązuje w drzewie każdego okna. Instrukc
 
 ## 10. Watchdog
 
-*Usługa AdMng Watchdog, z którą łączy się ten komputer.*
+*Usługa Sternik Watchdog, z którą łączy się ten komputer.*
 
 | Ustawienie | Co robi |
 |---|---|
@@ -366,7 +366,7 @@ decydują, co jeszcze trafi do pliku:
 
 **Importuj…** wczytuje plik ustawień do okna:
 
-- Plik innego rodzaju albo większy niż 5 MB jest odrzucany (*To nie jest plik ustawień programu AD Manager.*).
+- Plik innego rodzaju albo większy niż 5 MB jest odrzucany (*To nie jest plik ustawień programu Sternik AD.*).
 - Import zmienia tylko ustawienia z części, które plik zawiera, i tylko te, które w nim są – plik starszej wersji nie
   zmienia ustawień, których nie znał. Ustawienie z pliku równe temu w oknie nie jest zmianą, więc drugi import tego
   samego pliku niczego nie zmienia (*Wszystkie ustawienia z pliku są już takie jak tutaj – nic się nie zmieniło.*).

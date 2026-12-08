@@ -1,8 +1,8 @@
 **English** · [Polski](../USTAWIENIA.md)
 
-# AD Manager settings
+# Sternik AD settings
 
-Nearly everything AD Manager remembers between runs – the language and the look, how it connects to a domain, lists and
+Nearly everything Sternik AD remembers between runs – the language and the look, how it connects to a domain, lists and
 export, confirmation thresholds, sending messages, cards, computers, Group Policy, Watchdog – is in one window:
 **Tools → Settings** (Ctrl+,). Every category is also in the command palette (Ctrl+K) as *Settings: …*, for example
 *Settings: Lists and export*, and opens the window on it.
@@ -139,7 +139,7 @@ templates with account data – for example "your password expires on …". The 
 |---|---|
 | **Sender** | *Sender address*, *Sender name*, *Reply-to address*, *CC of every message* (for example the helpdesk), *My address for test messages* |
 | **Limits and safety** | *Default language of messages* (for recipients without a preferred language; Polish), *Messages per minute* (30), *Recipients per 24 hours* (10,000), *Typed confirmation above (messages)* (10), *Allowed link domains* (one per line – links in messages may point only to them) |
-| **How messages are sent** | *Automatic* (Watchdog or SMTP, never Outlook), *Through AdMng Watchdog*, *Through Outlook*, *Directly via SMTP*; with *Through Outlook* also *Outlook account* (with *Get the accounts from Outlook*; empty – the profile's default account) and *On behalf of the sender* |
+| **How messages are sent** | *Automatic* (Watchdog or SMTP, never Outlook), *Through Sternik Watchdog*, *Through Outlook*, *Directly via SMTP*; with *Through Outlook* also *Outlook account* (with *Get the accounts from Outlook*; empty – the profile's default account) and *On behalf of the sender* |
 | **Direct SMTP** | the header shows the server; *SMTP server*, *SMTP port* (587), *Encryption (TLS)* (*STARTTLS required (recommended)*), *Server certificate* (*Trusted by Windows* or one pinned certificate), *SMTP authentication* (*None (relay)*, *Current Windows account (Kerberos/NTLM)*, *User name and password*), *SMTP user name*, *EHLO domain*; the buttons *Test connection*, *Send a test message to me* and *Pin the certificate from the test* |
 | **Salutations** | the title and gender attributes, the gender values, the neutral greetings, what an unknown gender does; the lists of given names with a gender and the title table (collapsed by default) |
 | **Preview and dates** | *Formatted preview* (on: HTML messages as they will look; off: the HTML source only) and *Time zone of dates* (`Europe/Warsaw`) |
@@ -236,7 +236,7 @@ A saved tree setting applies at once to the tree of every window. Guides: [GROUP
 
 ## 10. Watchdog
 
-*The AdMng Watchdog service this computer talks to.*
+*The Sternik Watchdog service this computer talks to.*
 
 | Setting | What it does |
 |---|---|
@@ -369,7 +369,7 @@ cancel your changes first.* Two boxes decide what else goes into the file:
 
 **Import…** reads a settings file into the window:
 
-- A file of another kind or larger than 5 MB is refused (*This is not a settings file of AD Manager.*).
+- A file of another kind or larger than 5 MB is refused (*This is not a settings file of Sternik AD.*).
 - An import changes only the settings of the parts the file holds, and only those in it – a file of an older version
   does not change settings it did not know. A setting from the file equal to the one in the window is no change, so
   importing the same file a second time changes nothing (*Every setting in the file is already as shown here – nothing

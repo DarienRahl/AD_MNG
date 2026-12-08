@@ -1,6 +1,6 @@
 [English](en/CREATING-ACCOUNTS.md) · **Polski**
 
-# Zakładanie wielu kont w AD Managerze (faza 3)
+# Zakładanie wielu kont w programie Sternik AD (faza 3)
 
 Ten dokument opisuje kreator **Zakładanie wielu kont**: konta użytkowników – a także kontakty, grupy i komputery –
 zakładane hurtem z arkusza wklejonego z Excela, LibreOffice Calc albo Arkuszy Google, z pliku CSV lub `.xlsx`, z nazwami
@@ -659,7 +659,7 @@ Warianty:
   od razu czyszczone. Dziennik sesji zapisuje ustawienie hasła bez wartości, odpowiednik PowerShell pyta o hasło
   (`Read-Host -AsSecureString`). Kopiowanie haseł idzie przez bezpieczny schowek (czyszczony po minucie). Hasła kont
   komputerów nie są nigdzie pokazywane.
-- Wiersze i wyniki nie trafiają do usługi AdMng Watchdog (Watchdog widzi tylko zmiany w katalogu, jak każde inne).
+- Wiersze i wyniki nie trafiają do usługi Sternik Watchdog (Watchdog widzi tylko zmiany w katalogu, jak każde inne).
 
 ## 12. Ograniczenia i pilotaż
 

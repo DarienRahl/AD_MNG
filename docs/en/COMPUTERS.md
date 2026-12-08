@@ -1,6 +1,6 @@
 **English** · [Polski](../KOMPUTERY.md)
 
-# Computers in AD Manager (stage K1)
+# Computers in Sternik AD (stage K1)
 
 This document describes working with computer accounts: **Computer review** (inventory and reports), the **Status** tab in
 computer properties, the **account lifecycle** (preparing an account before joining, reset, disabling, moving, deleting)
@@ -42,7 +42,7 @@ lasts: the session of the window ended, or the check failed (with *Retry*).
 | *Disabled* | disabled computer accounts (informational) |
 | *Without operating system* | accounts without `operatingSystem` (prepared ones or non-Windows systems) |
 
-**Inactive computers are only a report.** AD Manager never disables or deletes anything by itself. The operator selects
+**Inactive computers are only a report.** Sternik AD never disables or deletes anything by itself. The operator selects
 rows and chooses *Disable…*, *Move…* or *Delete…*. Each of these actions shows a change plan and requires confirmation.
 
 **The Windows release catalog.** The release is determined by the **build number**, not by the name of the system. Early
@@ -110,7 +110,7 @@ only when:
 - the account's owner belongs to these groups,
 - the owner is designated by the policy *Domain controller: Allow computer account re-use during domain join*.
 
-The owner of a prepared account is the account of the AD Manager window. If that account is not an administrator and
+The owner of a prepared account is the account of the Sternik AD window. If that account is not an administrator and
 someone else is to do the joining, the wizard summary warns that without this policy the join will fail.
 
 ### Reset Account
@@ -174,7 +174,7 @@ Important rules:
 
 - **Ping** – inside the program itself, without credentials.
 - **Remote Desktop** – `mstsc /v:<DNS name>`. **It gets no credentials:** mstsc uses the operator's saved credentials or
-  asks for them. AD Manager stores nothing in Credential Manager.
+  asks for them. Sternik AD stores nothing in Credential Manager.
 - **Computer Management** and **Event Viewer** – `compmgmt.msc /computer:` and `eventvwr`. A window logged on with a
   different account launches them like `runas /netonly`: locally the operator's Windows account runs, and on the network –
   the window's credentials. The window asks about this before launching. The credentials then live in the memory of the

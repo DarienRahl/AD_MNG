@@ -1,6 +1,6 @@
 **English** · [Polski](../ZAKLADANIE-KONT.md)
 
-# Creating multiple accounts in AD Manager (Phase 3)
+# Creating multiple accounts in Sternik AD (Phase 3)
 
 This document describes the **Create multiple accounts** wizard: user accounts – and also contacts, groups and computers
 – created in bulk from a sheet pasted from Excel, LibreOffice Calc or Google Sheets, or from a CSV or `.xlsx` file, with
@@ -677,7 +677,7 @@ Variants:
   when the plan is built and cleared immediately. The session log records the password set without the value, the
   PowerShell equivalent prompts for the password (`Read-Host -AsSecureString`). Passwords are copied through the secure
   clipboard (cleared after a minute). The passwords of computer accounts are never shown anywhere.
-- Rows and results do not reach the AdMng Watchdog service (Watchdog sees only the changes in the directory, like any
+- Rows and results do not reach the Sternik Watchdog service (Watchdog sees only the changes in the directory, like any
   other).
 
 ## 12. Limitations and pilot

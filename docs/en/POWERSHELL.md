@@ -1,8 +1,8 @@
 **English** · [Polski](../POWERSHELL.md)
 
-# The PowerShell window in AD Manager (stage R1)
+# The PowerShell window in Sternik AD (stage R1)
 
-This document describes the **PowerShell** window: a command line next to the connection window, with AD Manager's own
+This document describes the **PowerShell** window: a command line next to the connection window, with Sternik AD's own
 **read commands** (`Get-AdmUser`, `Search-AdmObject` and the others), results that are ordinary PowerShell objects, a grid
 for them, and the rules that keep it safe. Stage R1 is **reads only**: no command changes the directory (chapter 9).
 Technical design: [docs/dev/r1-powershell-window.md](../dev/r1-powershell-window.md); the owner's decisions and their
@@ -27,7 +27,7 @@ window has one PowerShell window; it belongs to that connection, shows its domai
 title (*contoso.test – dc01.contoso.test – CONTOSO\admin – PowerShell*), and closes with it. Windows of two connections do
 not share anything: each has its own PowerShell session (a *runspace*) and its own variables.
 
-The window runs **PowerShell 7.6 built into AD Manager**. You do not need `pwsh.exe`, Windows PowerShell or the RSAT modules,
+The window runs **PowerShell 7.6 built into Sternik AD**. You do not need `pwsh.exe`, Windows PowerShell or the RSAT modules,
 and you do not sign in again. The first window of a program run takes under a second to start (the status line says
 *Starting PowerShell…*); the next ones are quick.
 
@@ -51,14 +51,14 @@ anything in the trusted mode, so the window treats a running command like any op
 ## 2. Commands
 
 The names are the same in the English and the Polish interface. `Get-Command *-Adm*` lists them, `Get-Help <command>
--Examples` shows the help with examples (in English, like the help of PowerShell itself). The errors and warnings of AD
-Manager's commands are in the language of the interface; the messages of the PowerShell engine (such as *The term '…' is not
+-Examples` shows the help with examples (in English, like the help of PowerShell itself). The errors and warnings of
+Sternik AD's commands are in the language of the interface; the messages of the PowerShell engine (such as *The term '…' is not
 recognized*) and the refusals of the window's session itself (chapter 7) are English, as in any PowerShell console. The commands
 have no `-Server` and no `-Credential` parameter: they always use the window's session.
 
 | Command | What it does | Example |
 |---|---|---|
-| `Get-AdmVersion` | The versions of AD Manager and of the engine, the language mode and the domain, controller and account of the window | `Get-AdmVersion` |
+| `Get-AdmVersion` | The versions of Sternik AD and of the engine, the language mode and the domain, controller and account of the window | `Get-AdmVersion` |
 | `Get-AdmObject` | One object by identity, or the objects a ready LDAP filter finds | `Get-AdmObject 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test' -Properties description` |
 | `Get-AdmUser` | User accounts, by identity or by filters | `Get-AdmUser -Department 'Księgowość' -Enabled $true -Properties mail,title` |
 | `Get-AdmGroup` | Groups, by identity or by filters | `Get-AdmGroup -Name 'GG_*' -GroupScope Global -GroupCategory Security` |
@@ -280,12 +280,12 @@ that says so, and redirection to a file (`>`, `>>`, `2>`) is refused before the 
   also compared before and after. The only files the
   engine writes of its own accord are on Windows: to learn whether AppLocker is in force it writes two small test files,
   `__PSScriptPolicyTest_<random>.ps1` and `.psm1` (a comment line, no directory data), into your temporary folder and deletes
-  them at once – once per run of AD Manager, when the first PowerShell window opens. The program's own diagnostic log never
+  them at once – once per run of Sternik AD, when the first PowerShell window opens. The program's own diagnostic log never
   holds a command or a value.
 
 ## 7. Language modes and the trusted mode
 
-**The window starts in *ConstrainedLanguage*.** AD Manager's commands, the usual cmdlets, variables, loops, conditions and
+**The window starts in *ConstrainedLanguage*.** Sternik AD's commands, the usual cmdlets, variables, loops, conditions and
 script blocks work; what is restricted is arbitrary .NET:
 
 - `[pscustomobject]@{ a = 1 }` is refused (*Only core types are supported in this language mode*); use `New-Object PSObject
@@ -297,7 +297,7 @@ script blocks work; what is restricted is arbitrary .NET:
 
 **The window has a fixed list of commands** – the same in both modes, on every workstation:
 
-- AD Manager's commands (chapter 2);
+- Sternik AD's commands (chapter 2);
 - objects and the pipeline: `Where-Object`, `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Compare-Object`,
   `ForEach-Object` (without `-Parallel`, `-AsJob` and the other parallel parameters), `Tee-Object` (into a variable,
   `-Variable`), `Get-Unique`, `Join-String`, `Get-Member`, `Add-Member`, `New-Object` (without `-ComObject`);
@@ -345,11 +345,11 @@ password box stops the command, as anywhere in the command line, and what you ty
 
 **The trusted mode (FullLanguage)** is a switch under the command line:
 
-- turning it **on** asks first. The question names the domain and says what the mode allows: any .NET code in the AD Manager
+- turning it **on** asks first. The question names the domain and says what the mode allows: any .NET code in the Sternik AD
   process, which can reach the window's directory session and its credentials, and changes to the directory made directly,
-  **around the change plan** – without AD Manager's preview, session log and Undo – and that turning the mode off starts a new
+  **around the change plan** – without Sternik AD's preview, session log and Undo – and that turning the mode off starts a new
   session. While the mode is on, the status line says the same. Nothing in R1 stops a script from writing in this mode (the commands of R1 only read, but .NET
-  can do more): .NET code reaches anything in the AD Manager process, the window's directory session and its credentials
+  can do more): .NET code reaches anything in the Sternik AD process, the window's directory session and its credentials
   included. Turning it on keeps the session and its variables (the functions defined before in ConstrainedLanguage the
   PowerShell engine itself drops);
 - it adds no command: the list above is the same. A job that .NET code puts into the session (the engine's own
@@ -381,37 +381,37 @@ password box stops the command, as anywhere in the command line, and what you ty
   its tool tip gives the reason, as in every other state in which the switch is disabled.
 
 In ConstrainedLanguage no command of the window runs code in another language mode, and nothing in the session – no variable, no
-parameter, nothing of `$Host` – hands a script the window's directory session or its credentials: AD Manager's commands find
+parameter, nothing of `$Host` – hands a script the window's directory session or its credentials: Sternik AD's commands find
 their window in a table of the engine that a script cannot read. Each way around this found so far – by the audit of R1 and by
 three later attempts to get around the window – is an automated test that must stay refused.
 
 The language mode and the list of commands are **a protection against mistakes, not a security boundary.** The boundary is the
 rights of the window's account in AD: the window never gives more than the account has, and a change made around the plan is not
-in the program's session log and cannot be undone with Undo (the AdMng Watchdog sees it like any other change in AD).
+in the program's session log and cannot be undone with Undo (Sternik Watchdog sees it like any other change in AD).
 
 ## 8. What Group Policy logging does to the window
 
 Group Policy, a computer or user policy, can turn on PowerShell **transcription**, **script block logging** and **module
-logging**. They apply to every program that hosts the PowerShell engine, **AD Manager included**: transcription writes the
+logging**. They apply to every program that hosts the PowerShell engine, **Sternik AD included**: transcription writes the
 commands you run here **and their results** – that is, directory data – to the directory the policy names, script block logging
 writes the text of the commands to the Windows event log (*PowerShellCore/Operational*), and module logging writes details of
-commands to the same log (event 4103), which can include **the results**. AD Manager does not change these policies and does not
+commands to the same log (event 4103), which can include **the results**. Sternik AD does not change these policies and does not
 get around them.
 
-**Script block logging is not the program's to set.** AD Manager neither turns it on nor off: Group Policy decides, and where
+**Script block logging is not the program's to set.** Sternik AD neither turns it on nor off: Group Policy decides, and where
 no Group Policy sets it, your own `powershell.config.json` (the window's note then says so). With it on, the text of every command
 you run here is written to the event log (event 4104), as in `pwsh.exe`; a policy set to *Disabled* turns it off.
 
 **Without a policy, PowerShell still logs some commands.** PowerShell 7 has a built-in check for suspicious content – a list of
 words, such as `Add-Type`, and certain constructs – and writes a command it marks to the same log anyway, as a warning (event
-4104). Which commands it marks is the engine's decision, not AD Manager's, and they can be ordinary ones: an account name, for
+4104). Which commands it marks is the engine's decision, not Sternik AD's, and they can be ordinary ones: an account name, for
 example, can contain a word of the list. So treat every line you type in the window as one that may be logged, and never type a
 secret in plain text. The window's note says what the policies and the files record; it does not mention this default of the
 engine.
 
 **Where the events go.** They reach the log only where the PowerShell 7 event provider is registered: the MSI installer of
 PowerShell 7 does it by default (its option *Register Windows Event Logging Manifest*), or the script `RegisterManifest.ps1` from
-PowerShell 7's folder run as an administrator; the zip and MSIX (Microsoft Store) packages do not, and AD Manager registers
+PowerShell 7's folder run as an administrator; the zip and MSIX (Microsoft Store) packages do not, and Sternik AD registers
 nothing. Where the provider is not registered, nothing is written.
 
 **Known differences from a plain `pwsh.exe`:**
@@ -420,7 +420,7 @@ nothing. Where the provider is not registered, nothing is written.
   `pwsh.exe` only – the window reads the file beside `AdMng.exe` instead;
 - your own `powershell.config.json` that turns on transcription or module logging works in `pwsh.exe` but not in the window,
   because the file beside `AdMng.exe` turns both off (below; a Group Policy turns them on in both);
-- module logging (event 4103) goes by module: AD Manager's commands and the window's own versions of `ForEach-Object`,
+- module logging (event 4103) goes by module: Sternik AD's commands and the window's own versions of `ForEach-Object`,
   `New-Object`, `Tee-Object` and `Start-Transcript` belong to no module, so it does not log them as it logs the commands of a
   module (in `pwsh.exe` these four are commands of PowerShell's modules);
 - an event that names its host (4103, for example) gives *Sternik AD PowerShell* as its *Host Name* (*AD Manager PowerShell* up to
@@ -445,14 +445,14 @@ nothing. Where the provider is not registered, nothing is written.
 - when the policies cannot be read, it says so and names the key or the file: *Whether commands and results are recorded is
   unknown.* Not knowing is a note too.
 
-PowerShell itself reads each of these policies once per run of AD Manager, the first time it needs it: a policy that changes
-while the program runs applies to the engine after AD Manager is restarted, while the note of a window opened meanwhile already
+PowerShell itself reads each of these policies once per run of Sternik AD, the first time it needs it: a policy that changes
+while the program runs applies to the engine after Sternik AD is restarted, while the note of a window opened meanwhile already
 says the new state.
 
 **What to do about it:** if transcription, script block logging or module logging is on, do not look at sensitive attributes in
 the window (LAPS passwords, BitLocker recovery passwords). Do not type a password into a command at all – even without a policy
 PowerShell may log the command (above). Ask the security team where the transcripts go and who can read them – they hold the same
-data the window shows. A `powershell.config.json` that AD Manager ships beside `AdMng.exe` turns off the transcription and the
+data the window shows. A `powershell.config.json` that Sternik AD ships beside `AdMng.exe` turns off the transcription and the
 module logging that **your own** `powershell.config.json` turned on; it cannot turn off a computer policy, and the note then says
 that the policy is on. Security systems (EDR) may report *a PowerShell engine in a process other than `powershell.exe`* – the
 process is `AdMng.exe` – and the two `__PSScriptPolicyTest_` files it writes into `%TEMP%` and deletes at once (chapter 6), as
@@ -461,7 +461,7 @@ every PowerShell does; tell the security team (SOC) in advance.
 ## 9. What the window does not do yet
 
 - **No writes (stage R2).** There is no `Set-`, `New-`, `Remove-`, `Move-`, `Rename-`, `Add-`, `Enable-`, `Disable-`,
-  `Unlock-` or `Reset-` command for AD Manager yet, and no `AD:` drive. A test checks that the list of commands holds
+  `Unlock-` or `Reset-` command for Sternik AD yet, and no `AD:` drive. A test checks that the list of commands holds
   nothing but reads. To change an object use the program's windows (properties, the bulk editor, the wizards): preview,
   validation, audit and rollback work there. R2 will add commands that put operations into a **pending change plan** with
   its own panel (the empty place under the output), shown in the same preview and executed only after you confirm.
@@ -505,7 +505,7 @@ The editor colours the command as you type it: commands, parameters, variables, 
 
 | What you see | What to check |
 |---|---|
-| *This installation has no PowerShell engine.* | This build of AD Manager was made without the engine. Use the standard package. |
+| *This installation has no PowerShell engine.* | This build of Sternik AD was made without the engine. Use the standard package. |
 | *PowerShell could not be started* | Close the window and open it again – also when it happened after the trusted mode was turned off (the new session did not start) or after a left command. The reason is in the message. If it repeats, report it ([PILOT.md, chapter 4](PILOT.md#4-reporting-problems)) with the program version. |
 | A command does not end | **Stop** (or Ctrl+C). One match of a regular expression (`-match`, `-replace`, `-split`, `switch -regex`, `Select-String`, `[regex]`) takes at most 2 seconds, then ends with the error *The Regex engine has timed out…*. A command stuck in .NET code that Stop cannot interrupt (the trusted mode, or a `[regex]` with a longer time limit of its own) is left by the window after 5 seconds, and the status line and the output say so: the next command runs at once, in a new session, but the variables, functions and modules of earlier commands are no longer in it. The left command may keep a processor core busy until it ends or you close the program; it does not keep the program from closing. |
 | *Cannot find a user with identity …* | The identity does not exist, is of another type (`Get-AdmUser` finds no computer) or the account cannot see it. A distinguished name with a comma in a value needs quotes. |
@@ -516,7 +516,7 @@ The editor colours the command as you type it: commands, parameters, variables, 
 | *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | The window has a fixed list of commands (chapter 7). The message says what to use instead – for a file, `Export-AdmList` or `Start-Transcript -Path` (chapter 5). |
 | The distinguished names end with `…` | Use `Format-List`, a wider window, or `Select-Object -ExpandProperty DistinguishedName`. |
 | The trusted mode switch is disabled | Its tool tip says why: a command is running, PowerShell is starting, is turning the trusted mode off or could not be started, this installation has no engine, the session of the connection ended, or the system enforces ConstrainedLanguage (WDAC, AppLocker). |
-| A note says transcription or logging is on | Chapter 8. It is a Group Policy setting of this computer or account (script block logging: or of your own `powershell.config.json`), not of AD Manager. |
+| A note says transcription or logging is on | Chapter 8. It is a Group Policy setting of this computer or account (script block logging: or of your own `powershell.config.json`), not of Sternik AD. |
 | *There are no objects to show: no grid was opened* | The pipeline of `Out-AdmGrid` was empty. |
 | *10 grid windows of Out-AdmGrid are already open …* | At most 10 grid windows are open at a time (chapter 4). Close one of them and run the command again. |
 | *The file … exists. Nothing was written; use -Force* / *No file was chosen: nothing was written.* | `Export-AdmList` replaces a file only with `-Force`, and writes nothing without a path or a file chosen in *Save As*. |
@@ -540,6 +540,6 @@ pilot on Windows has to confirm:
 
 The scenarios for the pilot are in [PILOT.md, chapter 3.7](PILOT.md#37-powershell-window-r1).
 
-Other limits: PowerShell 7.6 makes `AdMng.exe` about 38 MB larger, and every PowerShell security update means a new AD
-Manager release. A script in the trusted mode that uses `System.Data.SqlClient` does not find `sni.dll` (the package is not
+Other limits: PowerShell 7.6 makes `AdMng.exe` about 38 MB larger, and every PowerShell security update means a new
+Sternik AD release. A script in the trusted mode that uses `System.Data.SqlClient` does not find `sni.dll` (the package is not
 open source, so it is left out). The engine is not in the Watchdog package.

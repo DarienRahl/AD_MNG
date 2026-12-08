@@ -1,6 +1,6 @@
 [English](en/ROADMAP.md) · **Polski**
 
-# Roadmapa AD Manager
+# Roadmapa Sternika AD
 
 Roadmapa jest na stronie głównej projektu – w sekcji [Roadmapa w README](../README.pl.md#-roadmapa): diagram i przegląd
 faz, szczegóły każdej fazy i każdej ścieżki równoległej, znane ograniczenia, pokrycie według typów obiektów i decyzje do
@@ -17,7 +17,7 @@ Do czego służy projekt i proponowane cele najbliższych wydań: [CELE.md](CELE
 | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) | [Faza 5 – Helpdesk+ i bezpieczeństwo](../README.pl.md#faza-5--helpdesk-i-bezpieczeństwo-) |
 | ⬜ | [Faza 6 – Delegacja i zarządzanie](../README.pl.md#faza-6--delegacja-i-zarządzanie-) |
 | ⬜ | [Faza 7 – Wdrożenie i dodatki](../README.pl.md#faza-7--wdrożenie-i-dodatki-) |
-| 🟡 | [AdMng Watchdog – monitor zmian w AD](../README.pl.md#admng-watchdog--monitor-zmian-w-ad-) |
+| 🟡 | [Sternik Watchdog – monitor zmian w AD](../README.pl.md#sternik-watchdog--monitor-zmian-w-ad-) |
 | 🟡 (U1 – U1a, U1b, U1c, U1d –, U2 i U4 – U4a, U4b, U4c: 🟡 zaimplementowane, czekają na pilotaż na Windows Server AD; U5: 🟡; U3: ⬜) | [Ścieżka U – Przegląd kont i wiadomości do użytkowników](../README.pl.md#ścieżka-u--przegląd-kont-i-wiadomości-do-użytkowników--u1a-u1b-u1c-u1d-u2-u4-i-u5-) |
 | 🟡 (zaimplementowane, czekają na pilotaż z klasycznym Outlookiem i Exchange; instrukcja: [KORESPONDENCJA.md](KORESPONDENCJA.md)) | [U5 – Korespondencja (Outlook) i zapytania do właścicieli skrzynek](../README.pl.md#u5--korespondencja-outlook-i-zapytania-do-właścicieli-skrzynek-) |
 | ⬜ | [Ścieżka C – Microsoft 365: Entra ID, Exchange Online, Teams i SharePoint](../README.pl.md#ścieżka-c--microsoft-365-entra-id-exchange-online-teams-i-sharepoint-) |

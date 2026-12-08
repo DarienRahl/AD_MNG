@@ -1,12 +1,12 @@
 [English](en/PILOT.md) · **Polski**
 
-# Pilotaż AD Managera – lista kontrolna
+# Pilotaż Sternika AD – lista kontrolna
 
-Prawie wszystko, co AD Manager potrafi, sprawdzono testami na fałszywym katalogu, laboratorium Samba i w testach
+Prawie wszystko, co Sternik AD potrafi, sprawdzono testami na fałszywym katalogu, laboratorium Samba i w testach
 interfejsu na Windows. **Nie sprawdzono jeszcze tego, co wymaga prawdziwego Windows Server AD**: kontrolerów Windows,
 GPMC i klientów stosujących zasady grupy, dzienników zdarzeń czytanych przez RPC, zdalnych akcji, urzędów certyfikacji
 (AD CS), klasycznego Outlooka i Exchange. Ten dokument prowadzi przez pilotaż: przygotowanie, sprawdzenie gotowości,
-scenariusze z oczekiwanym wynikiem i sposób zgłaszania problemów. Szczegółowe listy usługi AdMng Watchdog i
+scenariusze z oczekiwanym wynikiem i sposób zgłaszania problemów. Szczegółowe listy usługi Sternik Watchdog i
 Korespondencji są w ich instrukcjach (odnośniki niżej) – tu ich nie powtarzamy.
 
 > Zacznijcie od **domeny testowej** albo konta z ograniczonymi uprawnieniami. Każda zmiana w AD i SYSVOL przechodzi przez
@@ -21,13 +21,13 @@ Korespondencji są w ich instrukcjach (odnośniki niżej) – tu ich nie powtarz
 | Kontrolery domeny | co najmniej dwa: Windows Server 2025 i Windows Server 2022 (różne poziomy funkcjonalne do sprawdzenia), jeden z nich emulator PDC |
 | Stacja administratora | Windows 11 24H2/25H2, konto z uprawnieniami do OU testowej (osobno: konto helpdesku z ograniczonymi uprawnieniami) |
 | Komputery testowe | stacja Windows 11 i serwer członkowski w OU testowej – do zdalnych akcji, zasad grupy i dzienników zdarzeń |
-| AdMng Watchdog (opcjonalnie) | Debian 13 według [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md) |
+| Sternik Watchdog (opcjonalnie) | Debian 13 według [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md) |
 | Korespondencja (opcjonalnie) | klasyczny Outlook z profilem Exchange (lokalny lub Exchange Online) |
 | Usługi certyfikatów (opcjonalnie, P1) | AD CS z urzędem głównym i urzędem przedsiębiorstwa wystawiającym, listy CRL publikowane w AD i pod adresem HTTP; celowo podatne kopie szablonów tylko w domenie testowej (przepis laboratorium: [WATCHDOG-LINUX.md, 1.7](WATCHDOG-LINUX.md#17-urząd-certyfikacji-w-laboratorium-opcjonalnie)) |
 | Czytnik kart (opcjonalnie) | Elatec TWN4 MultiTech w trybie emulacji klawiatury na stacji administratora, kilkanaście kart MIFARE Classic 1K (część z wydrukowanym numerem) i – jeśli jest – podgląd numerów, które przechowuje system kontroli dostępu; do *Znajdź właściciela karty* kilka osób, których karty inny system zapisał w katalogu (w testowym AD właściciela: w `uLLegPracCSN`) |
 | Narzędzia do porównań | GPMC, `gpresult /h`, `secedit`, LockoutStatus i EventCombMT, Podgląd zdarzeń, ADUC/ADAC, PowerShell `ActiveDirectory` i `GroupPolicy`; dla PKI: `pkiview.msc`, `certtmpl.msc`, `certlm.msc`, `certutil`, Certipy (`certipy find -vulnerable`) i Locksmith |
 
-Pliki AD Managera nie są jeszcze podpisane cyfrowo: SmartScreen, AppLocker albo WDAC mogą zablokować `AdMng.exe` –
+Pliki Sternika AD nie są jeszcze podpisane cyfrowo: SmartScreen, AppLocker albo WDAC mogą zablokować `AdMng.exe` –
 na czas pilotażu potrzebny jest wyjątek dla folderu programu albo skrótu pliku (`SHA256SUMS.txt` z wydania).
 
 ## 2. Przygotowanie i gotowość
@@ -38,7 +38,7 @@ na czas pilotażu potrzebny jest wyjątek dla folderu programu albo skrótu plik
      *Czytelnicy dziennika zdarzeń*, inspekcja na DC ([DZIENNIKI-ZDARZEN.md, rozdział 2](DZIENNIKI-ZDARZEN.md#2-wymagania)).
 2. Uruchomcie **Narzędzia → Sprawdź gotowość środowiska…** – najpierw *Szybkie*, potem *Pełne sprawdzenie* z
    komputerem testowym. Każdy błąd i ostrzeżenie ma podpowiedź, co zrobić. Zapiszcie raport (HTML) jako punkt wyjścia.
-3. Zanotujcie wersję AD Managera (prawy dolny róg) i wersje systemów.
+3. Zanotujcie wersję Sternika AD (prawy dolny róg) i wersje systemów.
 
 ## 3. Scenariusze
 
@@ -113,7 +113,7 @@ przygotowanie konta komputera i dołączenie do domeny (KB5020276), inwentarz zg
 |---|---|---|---|
 | G1 | Nowe GPO, połączenie z OU testową, kolejność, wymuszanie, blokowanie dziedziczenia | GPMC pokazuje to samo; `gpresult /h` na komputerze testowym | GPMC, `gpresult` |
 | G2 | Filtrowanie zabezpieczeń i delegowanie | GPMC nie zgłasza niespójnych uprawnień folderu | GPMC |
-| G3 | Kopia zapasowa w AD Managerze → przywrócenie w GPMC i odwrotnie | ustawienia i uprawnienia odtworzone | GPMC |
+| G3 | Kopia zapasowa w programie Sternik AD → przywrócenie w GPMC i odwrotnie | ustawienia i uprawnienia odtworzone | GPMC |
 | G4 | Szablony administracyjne: kilka zasad (Windows, Edge), zapis | `Registry.pol` daje w GPMC te same ustawienia; klient je stosuje | GPMC, `gpresult` |
 | G5 | Aktualizacja magazynu centralnego (paczka Windows 11 / Edge) | różnice przed zapisem, kopia poprzedniej wersji | – |
 | G6 | Ustawienia zabezpieczeń: grupa z ograniczeniami, prawo użytkownika, zasada haseł, zaawansowana inspekcja | GPMC pokazuje je jak swoje; `secedit /analyze` i `gpresult` na kliencie | GPMC, `secedit` |
@@ -159,7 +159,7 @@ pilotażu.
 Do scenariusza A7 dołączcie pracę z dokumentami PKI: poza wskazanymi eksportami nie powstaje żaden plik. Ograniczenia
 i szczegóły: [CERTYFIKATY.md, rozdział 11](CERTYFIKATY.md#11-ograniczenia-i-pilotaż).
 
-### 3.6 AdMng Watchdog i Korespondencja
+### 3.6 Sternik Watchdog i Korespondencja
 
 - **Watchdog:** lista kontrolna
   [WATCHDOG-LINUX.md, rozdział 7](WATCHDOG-LINUX.md#7-pilotaż--lista-kontrolna) – przekazywanie zdarzeń z DC do
@@ -181,12 +181,12 @@ patrzenia. Uruchom je raz kontem helpdesku i raz administratorem pilotażu.
 | PW4 | `Search-AdmObject` z wartościami zawierającymi `(`, `)`, `*`, `\` i polskie litery (utwórz takie obiekty w jednostce testowej) | tylko obiekty z dokładnie taką wartością (albo `-Match StartsWith`); bez dodatkowych wyników | – |
 | PW5 | `Get-AdmUser … \| Out-AdmGrid`: sortowanie, filtr, **Enter** na wierszu, **Ctrl+C** do Excela, *Eksportuj listę…*; `Export-AdmList` ze ścieżką, bez ścieżki (*Zapisz jako*), na istniejący plik | siatka i CSV mają te same wartości; formuła w wartości (`=1+1`) nie uruchamia się w Excelu; istniejący plik jest zastępowany tylko z `-Force` | lista obiektów |
 | PW6 | Włącz transkrypcję (potem rejestrowanie bloków skryptów) zasadami grupy dla konta pilotażu, otwórz okno, wykonaj polecenie | przed pierwszym poleceniem okno mówi, co i gdzie rejestrują zasady; transkrypcja zawiera polecenia i wyniki; okno nie próbuje tego omijać | GPO, folder transkrypcji, dziennik *PowerShellCore/Operational* |
-| PW7 | Komputer z WDAC albo AppLocker wymuszającym ConstrainedLanguage | okno zostaje w trybie ograniczonym, przełącznik *Tryb zaufany* jest wyłączony z podanym powodem, polecenia AD Managera i `ForEach-Object` okna działają | `$ExecutionContext.SessionState.LanguageMode`; `1, 2 \| ForEach-Object { $_ * 2 }` |
+| PW7 | Komputer z WDAC albo AppLocker wymuszającym ConstrainedLanguage | okno zostaje w trybie ograniczonym, przełącznik *Tryb zaufany* jest wyłączony z podanym powodem, polecenia Sternika AD i `ForEach-Object` okna działają | `$ExecutionContext.SessionState.LanguageMode`; `1, 2 \| ForEach-Object { $_ * 2 }` |
 | PW8 | Tryb zaufany: włącz, zdefiniuj funkcję z wywołaniem .NET (`function Get-Tmp { [System.IO.Path]::GetTempPath() }`) i ją wywołaj, wyłącz tryb, wywołaj ją znowu; potem `cls` i `exit 3`; zamknij okno, otwórz nowe | najpierw pytanie z nazwą domeny, które mówi też, że wyłączenie uruchamia nową sesję; tytuł i uwaga mówią *tryb zaufany*; przy wyłączaniu wiersz stanu przez chwilę mówi *Wyłączanie trybu zaufanego…*, okno pisze, że sesja jest nowa, a `Get-Tmp` jest nierozpoznane; `cls` czyści okno, `exit 3` mówi o kodzie wyjścia, a okno zostaje otwarte; nowe okno znów jest w trybie ograniczonym | – |
 | PW9 | Polecenie, które zwraca 100 000 obiektów, potem **Zatrzymaj**; zamknięcie okna w trakcie polecenia | okno pozostaje responsywne, Zatrzymaj kończy odczyt na DC, zamknięcie zadaje pytanie; po zamknięciu w profilu i w *Temp* nie zostaje plik z danymi katalogu (sprawdzenie AppLockera przez silnik tworzy i od razu usuwa w *Temp* dwa pliki `__PSScriptPolicyTest_*` przy otwarciu pierwszego okna – wiersz komentarza, żadnych danych z katalogu) | Process Monitor |
 | PW10 | Narrator albo NVDA w oknie | wiersz poleceń, wyniki i wiersz stanu są czytane; wiersz błędu albo ostrzeżenia jest czytany z „Błąd:” / „Ostrzeżenie:” na początku; lista uzupełnień nie jest ogłaszana (znane) | – |
 | PW11 | `while ($true) { 'x' }`, potem kliknięcie **Zatrzymaj** myszą; jeszcze raz i zatrzymanie przez **Ctrl+C**; jeszcze raz, **Ctrl+L** w trakcie napływu wierszy, potem **Zatrzymaj** | okno przyjmuje kliknięcia i klawisze, choć wiersze napływają bez przerwy, Zatrzymaj i Ctrl+C kończą polecenie w ciągu sekundy, Ctrl+L czyści wyniki bez komunikatu o błędzie (dotąd okno zalewał tylko test automatyczny) | – |
-| PW12 | Bez żadnej zasady rejestrowania bloków skryptów i bez sekcji `ScriptBlockLogging` we własnym `powershell.config.json`, na komputerze, na którym zarejestrowano dostawcę zdarzeń PowerShell 7 (PowerShell 7 zainstalowany z pakietu MSI z domyślnymi opcjami albo `RegisterManifest.ps1` z folderu PowerShell 7 uruchomiony jako administrator): wykonaj `Write-Output 'Add-Type'`; potem włącz zasadą grupy *Turn on PowerShell Script Block Logging* (PowerShell Core), uruchom AD Managera ponownie i wykonaj `Get-AdmUser <konto>` | bez zasady pierwszy wiersz jest w dzienniku ostrzeżeniem 4104 (`Add-Type` to słowo z listy silnika); przy zasadzie uwaga okna mówi, że rejestrowanie bloków skryptów jest włączone, a każdy wykonany wiersz, także drugi, jest w dzienniku (zdarzenie 4104) | dziennik *PowerShellCore/Operational* |
+| PW12 | Bez żadnej zasady rejestrowania bloków skryptów i bez sekcji `ScriptBlockLogging` we własnym `powershell.config.json`, na komputerze, na którym zarejestrowano dostawcę zdarzeń PowerShell 7 (PowerShell 7 zainstalowany z pakietu MSI z domyślnymi opcjami albo `RegisterManifest.ps1` z folderu PowerShell 7 uruchomiony jako administrator): wykonaj `Write-Output 'Add-Type'`; potem włącz zasadą grupy *Turn on PowerShell Script Block Logging* (PowerShell Core), uruchom Sternika AD ponownie i wykonaj `Get-AdmUser <konto>` | bez zasady pierwszy wiersz jest w dzienniku ostrzeżeniem 4104 (`Add-Type` to słowo z listy silnika); przy zasadzie uwaga okna mówi, że rejestrowanie bloków skryptów jest włączone, a każdy wykonany wiersz, także drugi, jest w dzienniku (zdarzenie 4104) | dziennik *PowerShellCore/Operational* |
 
 Ograniczenia i szczegóły: [POWERSHELL.md, rozdział 12](POWERSHELL.md#12-ograniczenia-i-pilotaż).
 

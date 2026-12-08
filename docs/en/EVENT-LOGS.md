@@ -1,13 +1,13 @@
 **English** · [Polski](../DZIENNIKI-ZDARZEN.md)
 
-# Event logs in AD Manager
+# Event logs in Sternik AD
 
-Starting with track **E**, AD Manager reads the event logs of domain controllers, servers and workstations, as well as
+Starting with track **E**, Sternik AD reads the event logs of domain controllers, servers and workstations, as well as
 `.evtx` files – without Event Viewer and without installing anything – and **analyzes** them right away: **the lockout
 source** (with a jump to the source computer) and **failed logons** (password guessing, password spraying, account
-enumeration, success after a series of failures). This is a **separate feature, independent of AdMng Watchdog**: the
-Watchdog continuously collects selected DC events and keeps their history, whereas the event logs in AD Manager are for ad
-hoc investigation – any channel, any computer, history reaching as far back as the log itself.
+enumeration, success after a series of failures). This is a **separate feature, independent of Sternik Watchdog**: the
+Watchdog continuously collects selected DC events and keeps their history, whereas the event logs in Sternik AD are for
+ad hoc investigation – any channel, any computer, history reaching as far back as the log itself.
 
 Developer specification (in English): [dev/e-event-logs.md](../dev/e-event-logs.md).
 
@@ -26,7 +26,7 @@ Each tab belongs to its connection window and uses its credentials.
 
 ## 2. Requirements
 
-- **AD Manager running on Windows** and the window connected with a Windows account or domain credentials (Kerberos
+- **Sternik AD running on Windows** and the window connected with a Windows account or domain credentials (Kerberos
   logon; a window connected with a distinguished name – a simple bind – cannot read logs). Computers are given by their
   **full DNS name** (`waw-pc001.contoso.test`) – Kerberos does not work with an IP address or a short name.
 - On the computers being read (DCs too):
@@ -103,7 +103,7 @@ Each tab belongs to its connection window and uses its credentials.
    this account (with tasks that have a saved password marked); *Open remote actions* opens the computer's window.
 
 A locked account can be unlocked with the ordinary command (through the change plan preview). When the window is
-connected to AdMng Watchdog, *History in Watchdog* shows a longer history of account changes and lockouts.
+connected to Sternik Watchdog, *History in Watchdog* shows a longer history of account changes and lockouts.
 
 ## 5. Failed logons
 
@@ -125,7 +125,7 @@ disabled, expired or locked-out account (4768 `0x12`) is counted but is not a pa
 logons is checked separately, without the account filter (one event per DC). Caveats: NAT, VPNs and proxy servers combine
 many users under one address, and the workstation name in 4776 is supplied by the client.
 
-## 6. What AD Manager writes to disk
+## 6. What Sternik AD writes to disk
 
 Nothing from the event logs (rule 1): events, coverage, analysis results and messages are only in the memory of the tab
 while it is open; the program's diagnostic log does not contain event content. Only saved queries are stored (chapter 3).

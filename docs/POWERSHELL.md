@@ -1,8 +1,8 @@
 [English](en/POWERSHELL.md) · **Polski**
 
-# Okno PowerShell w AD Managerze (etap R1)
+# Okno PowerShell w programie Sternik AD (etap R1)
 
-Ten dokument opisuje okno **PowerShell**: wiersz poleceń przy oknie połączenia z własnymi **poleceniami odczytu** AD Managera
+Ten dokument opisuje okno **PowerShell**: wiersz poleceń przy oknie połączenia z własnymi **poleceniami odczytu** Sternika AD
 (`Get-AdmUser`, `Search-AdmObject` i pozostałe), wynikami, które są zwykłymi obiektami PowerShell, siatką dla nich i zasadami,
 które utrzymują okno w bezpiecznych granicach. Etap R1 to **tylko odczyt**: żadne polecenie nie zmienia katalogu (rozdział 9).
 Projekt techniczny: [docs/dev/r1-powershell-window.md](dev/r1-powershell-window.md); decyzje właściciela i ich uzasadnienie:
@@ -27,8 +27,8 @@ ma jedno okno PowerShell; należy do tego połączenia, w tytule pokazuje jego d
 dc01.contoso.test – CONTOSO\admin – PowerShell*) i zamyka się razem z nim. Okna dwóch połączeń niczego nie dzielą: każde ma
 własną sesję PowerShell (*runspace*) i własne zmienne.
 
-Okno uruchamia **PowerShell 7.6 wbudowany w AD Managera**. Nie potrzebujesz `pwsh.exe`, Windows PowerShell ani modułów RSAT i
-nie logujesz się ponownie. Pierwsze okno w uruchomieniu programu startuje krócej niż sekundę (wiersz stanu mówi *Uruchamianie
+Okno uruchamia **PowerShell 7.6 wbudowany w program Sternik AD**. Nie potrzebujesz `pwsh.exe`, Windows PowerShell ani modułów RSAT
+i nie logujesz się ponownie. Pierwsze okno w uruchomieniu programu startuje krócej niż sekundę (wiersz stanu mówi *Uruchamianie
 PowerShell…*); następne są szybkie.
 
 Od góry okno ma:
@@ -52,14 +52,14 @@ wpiszesz, może zrobić wszystko, więc okno traktuje trwające polecenie jak ka
 ## 2. Polecenia
 
 Nazwy są takie same w angielskim i polskim interfejsie. `Get-Command *-Adm*` wypisuje je, `Get-Help <polecenie> -Examples`
-pokazuje pomoc z przykładami (po angielsku, jak pomoc samego PowerShella). Błędy i ostrzeżenia poleceń AD Managera są w języku
+pokazuje pomoc z przykładami (po angielsku, jak pomoc samego PowerShella). Błędy i ostrzeżenia poleceń Sternika AD są w języku
 interfejsu; komunikaty silnika PowerShell (np. *The term '…' is not recognized*) i odmowy samej sesji okna (rozdział 7) są po
 angielsku, jak w każdej konsoli PowerShell. Polecenia nie mają parametrów `-Server` ani `-Credential`: zawsze używają sesji
 okna.
 
 | Polecenie | Co robi | Przykład |
 |---|---|---|
-| `Get-AdmVersion` | Wersje AD Managera i silnika, tryb języka oraz domena, kontroler i konto okna | `Get-AdmVersion` |
+| `Get-AdmVersion` | Wersje Sternika AD i silnika, tryb języka oraz domena, kontroler i konto okna | `Get-AdmVersion` |
 | `Get-AdmObject` | Jeden obiekt według tożsamości albo obiekty znalezione gotowym filtrem LDAP | `Get-AdmObject 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test' -Properties description` |
 | `Get-AdmUser` | Konta użytkowników według tożsamości albo filtrów | `Get-AdmUser -Department 'Księgowość' -Enabled $true -Properties mail,title` |
 | `Get-AdmGroup` | Grupy według tożsamości albo filtrów | `Get-AdmGroup -Name 'GG_*' -GroupScope Global -GroupCategory Security` |
@@ -279,12 +279,12 @@ odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`
   foldery PowerShella (*AppData*, *Dokumenty*) są też porównywane przed i po. Jedyne pliki, które silnik zapisuje sam z siebie, są na Windows: żeby
   sprawdzić, czy działa AppLocker, zapisuje w Twoim folderze tymczasowym dwa małe pliki testowe,
   `__PSScriptPolicyTest_<losowo>.ps1` i `.psm1` (wiersz komentarza, żadnych danych z katalogu), i od razu je usuwa – raz na
-  jedno uruchomienie AD Managera, gdy otwiera się pierwsze okno PowerShell. Dziennik diagnostyczny programu nigdy nie zawiera
+  jedno uruchomienie Sternika AD, gdy otwiera się pierwsze okno PowerShell. Dziennik diagnostyczny programu nigdy nie zawiera
   polecenia ani wartości.
 
 ## 7. Tryby języka i tryb zaufany
 
-**Okno zaczyna w trybie *ConstrainedLanguage*.** Polecenia AD Managera, zwykłe cmdlety, zmienne, pętle, warunki i bloki
+**Okno zaczyna w trybie *ConstrainedLanguage*.** Polecenia Sternika AD, zwykłe cmdlety, zmienne, pętle, warunki i bloki
 skryptów działają; ograniczony jest dowolny kod .NET:
 
 - `[pscustomobject]@{ a = 1 }` jest odrzucane (*Only core types are supported in this language mode*); użyj `New-Object PSObject
@@ -296,7 +296,7 @@ skryptów działają; ograniczony jest dowolny kod .NET:
 
 **Okno ma zamkniętą listę poleceń** – tę samą w obu trybach, na każdym komputerze:
 
-- polecenia AD Managera (rozdział 2);
+- polecenia Sternika AD (rozdział 2);
 - obiekty i potok: `Where-Object`, `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Compare-Object`,
   `ForEach-Object` (bez `-Parallel`, `-AsJob` i pozostałych parametrów równoległych), `Tee-Object` (do zmiennej, `-Variable`),
   `Get-Unique`, `Join-String`, `Get-Member`, `Add-Member`, `New-Object` (bez `-ComObject`);
@@ -343,11 +343,11 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
 
 **Tryb zaufany (FullLanguage)** to przełącznik pod wierszem poleceń:
 
-- jego **włączenie** najpierw pyta. Pytanie wymienia domenę i mówi, na co tryb pozwala: na dowolny kod .NET w procesie AD
-  Managera, który może sięgnąć do sesji katalogu okna i jej poświadczeń, i zmiany katalogu wykonywane bezpośrednio, **z
-  pominięciem planu zmian** – bez podglądu, dziennika sesji i cofania zmian AD Managera, a także że wyłączenie trybu uruchamia
+- jego **włączenie** najpierw pyta. Pytanie wymienia domenę i mówi, na co tryb pozwala: na dowolny kod .NET w procesie
+  Sternika AD, który może sięgnąć do sesji katalogu okna i jej poświadczeń, i zmiany katalogu wykonywane bezpośrednio, **z
+  pominięciem planu zmian** – bez podglądu, dziennika sesji i cofania zmian Sternika AD, a także że wyłączenie trybu uruchamia
   nową sesję. Dopóki tryb jest włączony, mówi to samo wiersz stanu. Nic w R1 nie powstrzymuje skryptu przed zapisem w tym trybie (polecenia R1 tylko czytają, ale .NET
-  potrafi więcej): kod .NET sięga do wszystkiego w procesie AD Managera, także do sesji katalogu okna i jej poświadczeń.
+  potrafi więcej): kod .NET sięga do wszystkiego w procesie Sternika AD, także do sesji katalogu okna i jej poświadczeń.
   Włączenie zachowuje sesję i jej zmienne (funkcje zdefiniowane wcześniej w ConstrainedLanguage silnik PowerShella sam usuwa);
 - nie dodaje poleceń: lista wyżej jest ta sama. Zadanie, które kod .NET umieści w sesji (własne `ForEach-Object -Parallel
   -AsJob` silnika, osiągnięte przez .NET), jest zatrzymywane razem z poleceniem jak każde inne (gdy silnik otwiera akurat runspace
@@ -378,37 +378,37 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
   podaje powód, tak jak w każdym innym stanie, w którym przełącznik jest wyłączony.
 
 W ConstrainedLanguage żadne polecenie okna nie uruchamia kodu w innym trybie języka, a nic w sesji – żadna zmienna, parametr ani
-nic z `$Host` – nie przekazuje skryptowi sesji katalogu okna ani jej poświadczeń: polecenia AD Managera znajdują swoje okno
+nic z `$Host` – nie przekazuje skryptowi sesji katalogu okna ani jej poświadczeń: polecenia Sternika AD znajdują swoje okno
 w tablicy silnika, której skrypt nie odczyta. Każdy znaleziony dotąd sposób obejścia tego – przez audyt R1 i trzy późniejsze
 próby obejścia okna – jest testem automatycznym, który musi pozostać odrzucony.
 
 Tryb języka i lista poleceń to **zabezpieczenie przed pomyłką, a nie granica bezpieczeństwa.** Granicą są uprawnienia konta okna
 w AD: okno nigdy nie daje więcej, niż konto ma, a zmiany wykonanej z pominięciem planu nie ma w dzienniku sesji programu i nie
-można jej cofnąć (*Cofnij*) – AdMng Watchdog widzi ją jak każdą inną zmianę w AD.
+można jej cofnąć (*Cofnij*) – Sternik Watchdog widzi ją jak każdą inną zmianę w AD.
 
 ## 8. Co robi z oknem rejestrowanie z zasad grupy
 
 Zasady grupy – komputera albo użytkownika – mogą włączyć w PowerShell **transkrypcję**, **rejestrowanie bloków skryptów** i
-**rejestrowanie modułów**. Dotyczą każdego programu, który hostuje silnik PowerShell, **także AD Managera**: transkrypcja
+**rejestrowanie modułów**. Dotyczą każdego programu, który hostuje silnik PowerShell, **także Sternika AD**: transkrypcja
 zapisuje polecenia wykonywane tutaj **i ich wyniki** – czyli dane z katalogu – w katalogu wskazanym przez zasadę, rejestrowanie
 bloków skryptów zapisuje treść poleceń w dzienniku zdarzeń systemu Windows (*PowerShellCore/Operational*), a rejestrowanie modułów
-zapisuje w tym samym dzienniku szczegóły poleceń (zdarzenie 4103), wśród których mogą być **wyniki**. AD Manager nie zmienia tych
+zapisuje w tym samym dzienniku szczegóły poleceń (zdarzenie 4103), wśród których mogą być **wyniki**. Sternik AD nie zmienia tych
 zasad i ich nie omija.
 
-**Rejestrowania bloków skryptów nie ustawia program.** AD Manager ani go nie włącza, ani nie wyłącza: decydują zasady grupy, a
+**Rejestrowania bloków skryptów nie ustawia program.** Sternik AD ani go nie włącza, ani nie wyłącza: decydują zasady grupy, a
 gdy żadna zasada grupy go nie ustawia – Twój własny `powershell.config.json` (uwaga okna mówi wtedy o tym). Gdy jest włączone,
 treść każdego polecenia wykonanego tutaj trafia do dziennika zdarzeń (zdarzenie 4104), jak w `pwsh.exe`; zasada ustawiona na
 *Wyłączone* je wyłącza.
 
 **Bez zasady PowerShell i tak rejestruje niektóre polecenia.** PowerShell 7 ma wbudowane sprawdzenie podejrzanej treści – listę
 słów, np. `Add-Type`, i pewne konstrukcje – i polecenie, które oznaczy, i tak zapisuje w tym samym dzienniku jako ostrzeżenie
-(zdarzenie 4104). Które polecenia oznacza, decyduje silnik, nie AD Manager, i mogą to być zwykłe polecenia: np. nazwa konta może
+(zdarzenie 4104). Które polecenia oznacza, decyduje silnik, nie Sternik AD, i mogą to być zwykłe polecenia: np. nazwa konta może
 zawierać słowo z listy. Traktuj więc każdy wiersz wpisany w oknie jak taki, który może trafić do dziennika, i nigdy nie wpisuj
 sekretu jawnym tekstem. Uwaga okna mówi, co rejestrują zasady i pliki; o tym domyślnym zachowaniu silnika nie wspomina.
 
 **Dokąd trafiają zdarzenia.** Do dziennika trafiają tylko tam, gdzie zarejestrowano dostawcę zdarzeń PowerShell 7: robi to
 domyślnie instalator MSI PowerShell 7 (opcja *Register Windows Event Logging Manifest*) albo skrypt `RegisterManifest.ps1` z
-folderu PowerShell 7 uruchomiony jako administrator; pakiety zip i MSIX (Microsoft Store) tego nie robią, a AD Manager niczego
+folderu PowerShell 7 uruchomiony jako administrator; pakiety zip i MSIX (Microsoft Store) tego nie robią, a Sternik AD niczego
 nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 
 **Znane różnice wobec zwykłego `pwsh.exe`:**
@@ -417,7 +417,7 @@ nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
   `pwsh.exe` – okno czyta zamiast niego plik obok `AdMng.exe`;
 - Twój własny `powershell.config.json`, który włącza transkrypcję albo rejestrowanie modułów, działa w `pwsh.exe`, ale nie w oknie,
   bo plik obok `AdMng.exe` wyłącza oba (niżej; zasada grupy włącza je w obu);
-- rejestrowanie modułów (zdarzenie 4103) działa według modułów: polecenia AD Managera i własne wersje `ForEach-Object`,
+- rejestrowanie modułów (zdarzenie 4103) działa według modułów: polecenia Sternika AD i własne wersje `ForEach-Object`,
   `New-Object`, `Tee-Object` i `Start-Transcript` w oknie nie należą do żadnego modułu, więc nie rejestruje ich tak, jak rejestruje
   polecenia modułu (w `pwsh.exe` te cztery są poleceniami modułów PowerShell);
 - zdarzenie, które podaje swój host (np. 4103), podaje jako *Host Name* nazwę *Sternik AD PowerShell* (do wersji 0.17.0
@@ -442,14 +442,14 @@ nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 - gdy zasad nie da się odczytać, mówi o tym i podaje klucz albo plik: *Nie wiadomo, czy polecenia i wyniki są rejestrowane.*
   Brak wiedzy to też uwaga.
 
-Sam PowerShell odczytuje każdą z tych zasad raz na jedno uruchomienie AD Managera, wtedy, gdy pierwszy raz jej potrzebuje: zasada
-zmieniona w czasie pracy programu obowiązuje silnik dopiero po ponownym uruchomieniu AD Managera, a uwaga okna otwartego w tym
+Sam PowerShell odczytuje każdą z tych zasad raz na jedno uruchomienie Sternika AD, wtedy, gdy pierwszy raz jej potrzebuje: zasada
+zmieniona w czasie pracy programu obowiązuje silnik dopiero po ponownym uruchomieniu Sternika AD, a uwaga okna otwartego w tym
 czasie mówi już o nowym stanie.
 
 **Co z tym zrobić:** jeśli włączono transkrypcję, rejestrowanie bloków skryptów albo rejestrowanie modułów, nie oglądaj w oknie
 wrażliwych atrybutów (haseł LAPS, haseł odzyskiwania BitLockera). Nie wpisuj hasła do polecenia w ogóle – nawet bez zasady
 PowerShell może zapisać polecenie w dzienniku (powyżej). Zapytaj zespół bezpieczeństwa, dokąd trafiają transkrypcje i kto może je
-czytać – zawierają te same dane, które pokazuje okno. Plik `powershell.config.json`, który AD Manager dostarcza obok `AdMng.exe`,
+czytać – zawierają te same dane, które pokazuje okno. Plik `powershell.config.json`, który Sternik AD dostarcza obok `AdMng.exe`,
 wyłącza transkrypcję i rejestrowanie modułów włączone w **Twoim** `powershell.config.json`; nie wyłączy zasad komputera, a uwaga
 mówi wtedy, że zasada jest włączona. Systemy bezpieczeństwa (EDR) mogą zgłaszać *silnik PowerShell w procesie innym niż
 `powershell.exe`* – tym procesem jest `AdMng.exe` – oraz dwa pliki `__PSScriptPolicyTest_`, które zapisuje on w `%TEMP%` i od razu
@@ -458,7 +458,7 @@ usuwa (rozdział 6), jak każdy PowerShell; uprzedź zespół bezpieczeństwa (S
 ## 9. Czego okno jeszcze nie robi
 
 - **Brak zapisów (etap R2).** Nie ma jeszcze poleceń `Set-`, `New-`, `Remove-`, `Move-`, `Rename-`, `Add-`, `Enable-`,
-  `Disable-`, `Unlock-` ani `Reset-` AD Managera i nie ma dysku `AD:`. Test sprawdza, że lista poleceń zawiera wyłącznie
+  `Disable-`, `Unlock-` ani `Reset-` Sternika AD i nie ma dysku `AD:`. Test sprawdza, że lista poleceń zawiera wyłącznie
   odczyty. Aby zmienić obiekt, użyj okien programu (właściwości, edytor zbiorczy, kreatory): działają tam podgląd, walidacja,
   audyt i cofnięcie. R2 doda polecenia, które wkładają operacje do **oczekującego planu zmian** z własnym panelem (puste miejsce
   pod wynikami), pokazywanego w tym samym podglądzie i wykonywanego dopiero po Twoim potwierdzeniu.
@@ -502,7 +502,7 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 
 | Co widzisz | Co sprawdzić |
 |---|---|
-| *Ta instalacja nie zawiera silnika PowerShell.* | To wydanie AD Managera zbudowano bez silnika. Użyj standardowego pakietu. |
+| *Ta instalacja nie zawiera silnika PowerShell.* | To wydanie Sternika AD zbudowano bez silnika. Użyj standardowego pakietu. |
 | *Nie można uruchomić PowerShell* | Zamknij okno i otwórz je ponownie – także wtedy, gdy stało się to po wyłączeniu trybu zaufanego (nowa sesja nie wystartowała) albo po pozostawionym poleceniu. Powód jest w komunikacie. Jeśli się powtarza, zgłoś to ([PILOTAZ.md, rozdział 4](PILOTAZ.md#4-zgłaszanie-problemów)) z wersją programu. |
 | Polecenie się nie kończy | **Zatrzymaj** (albo Ctrl+C). Jedno dopasowanie wyrażenia regularnego (`-match`, `-replace`, `-split`, `switch -regex`, `Select-String`, `[regex]`) trwa najwyżej 2 sekundy, potem kończy się błędem *The Regex engine has timed out…*. Polecenie utknięte w kodzie .NET, którego zatrzymanie nie przerywa (tryb zaufany albo `[regex]` z własnym, dłuższym limitem czasu), okno zostawia po 5 sekundach i mówi o tym w wierszu stanu i w oknie wyników: następne polecenie działa od razu, w nowej sesji, ale zmiennych, funkcji i modułów z wcześniejszych poleceń już w niej nie ma. Pozostawione polecenie może zajmować rdzeń procesora, dopóki się nie skończy albo nie zamkniesz programu; zamknięciu programu nie przeszkadza. |
 | *Nie znaleziono użytkownika o tożsamości …* | Tożsamość nie istnieje, jest innego typu (`Get-AdmUser` nie znajdzie komputera) albo konto jej nie widzi. Nazwa wyróżniająca z przecinkiem w wartości wymaga cudzysłowu. |
@@ -513,7 +513,7 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 | *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | Okno ma zamkniętą listę poleceń (rozdział 7). Komunikat mówi, czego użyć zamiast – do pliku `Export-AdmList` albo `Start-Transcript -Path` (rozdział 5). |
 | Nazwy wyróżniające kończą się `…` | Użyj `Format-List`, szerszego okna albo `Select-Object -ExpandProperty DistinguishedName`. |
 | Przełącznik trybu zaufanego jest wyłączony | Podpowiedź mówi, dlaczego: trwa polecenie, PowerShell się uruchamia, właśnie wyłącza tryb zaufany albo nie dał się uruchomić, w tej instalacji nie ma silnika, sesja połączenia się skończyła albo system wymusza ConstrainedLanguage (WDAC, AppLocker). |
-| Uwaga mówi, że włączono transkrypcję lub rejestrowanie | Rozdział 8. To ustawienie zasad grupy tego komputera lub konta (rejestrowanie bloków skryptów: albo Twojego `powershell.config.json`), nie AD Managera. |
+| Uwaga mówi, że włączono transkrypcję lub rejestrowanie | Rozdział 8. To ustawienie zasad grupy tego komputera lub konta (rejestrowanie bloków skryptów: albo Twojego `powershell.config.json`), nie Sternika AD. |
 | *Nie ma obiektów do pokazania: nie otwarto siatki* | Potok `Out-AdmGrid` był pusty. |
 | *Otwartych jest już 10 okien siatki Out-AdmGrid …* | Naraz otwartych jest najwyżej 10 okien siatki (rozdział 4). Zamknij któreś z nich i uruchom polecenie ponownie. |
 | *Plik … istnieje. Nic nie zapisano; użyj -Force* / *Nie wybrano pliku: nic nie zapisano.* | `Export-AdmList` zastępuje plik tylko z `-Force` i nie zapisuje niczego bez ścieżki ani pliku wybranego w oknie *Zapisz jako*. |
@@ -538,5 +538,5 @@ musi potwierdzić:
 Scenariusze pilotażu są w [PILOTAZ.md, rozdział 3.7](PILOTAZ.md#37-okno-powershell-r1).
 
 Inne ograniczenia: PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB, a każda poprawka bezpieczeństwa PowerShella oznacza nowe
-wydanie AD Managera. Skrypt w trybie zaufanym, który używa `System.Data.SqlClient`, nie znajdzie `sni.dll` (pakiet nie jest
+wydanie Sternika AD. Skrypt w trybie zaufanym, który używa `System.Data.SqlClient`, nie znajdzie `sni.dll` (pakiet nie jest
 otwartoźródłowy, więc go pominięto). Silnika nie ma w pakiecie Watchdoga.

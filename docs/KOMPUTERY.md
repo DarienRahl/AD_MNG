@@ -1,6 +1,6 @@
 [English](en/COMPUTERS.md) · **Polski**
 
-# Komputery w AD Managerze (etap K1)
+# Komputery w programie Sternik AD (etap K1)
 
 Ten dokument opisuje pracę z kontami komputerów: **Przegląd komputerów** (inwentarz i raporty), kartę **Stan** we
 właściwościach komputera, **cykl życia kont** (przygotowanie konta przed dołączeniem, reset, wyłączanie, przenoszenie,
@@ -43,7 +43,7 @@ pominięto), oraz co trwa: sesja okna się skończyła albo sprawdzanie się nie
 | *Wyłączone* | wyłączone konta komputerów (informacyjnie) |
 | *Bez systemu operacyjnego* | konta bez `operatingSystem` (przygotowane albo systemy inne niż Windows) |
 
-**Nieaktywne komputery to tylko raport.** AD Manager niczego nie wyłącza ani nie usuwa sam. Operator zaznacza wiersze i
+**Nieaktywne komputery to tylko raport.** Sternik AD niczego nie wyłącza ani nie usuwa sam. Operator zaznacza wiersze i
 wybiera *Wyłącz…*, *Przenieś…* albo *Usuń…*. Każda z tych akcji pokazuje plan zmian i wymaga potwierdzenia.
 
 **Katalog wersji Windows.** O wersji decyduje **numer kompilacji**, a nie nazwa systemu. Wczesne kompilacje Windows 11
@@ -110,7 +110,7 @@ komputera udaje się tylko wtedy, gdy:
 - właściciel konta należy do tych grup,
 - właściciela wskazuje zasada *Kontroler domeny: Zezwalaj na ponowne użycie konta komputera podczas dołączania do domeny*.
 
-Właścicielem przygotowanego konta jest konto okna AD Managera. Jeśli to konto nie jest administratorem, a dołączać ma
+Właścicielem przygotowanego konta jest konto okna Sternika AD. Jeśli to konto nie jest administratorem, a dołączać ma
 ktoś inny, podsumowanie kreatora uprzedza, że bez tej zasady dołączenie się nie uda.
 
 ### Resetuj konto
@@ -172,7 +172,7 @@ Ważne zasady:
 
 - **Ping** – w samym programie, bez poświadczeń.
 - **Pulpit zdalny** – `mstsc /v:<nazwa DNS>`. **Nie dostaje żadnych poświadczeń:** mstsc używa zapisanych poświadczeń
-  operatora albo o nie pyta. AD Manager niczego nie zapisuje w Menedżerze poświadczeń.
+  operatora albo o nie pyta. Sternik AD niczego nie zapisuje w Menedżerze poświadczeń.
 - **Zarządzanie komputerem** i **Podgląd zdarzeń** – `compmgmt.msc /computer:` i `eventvwr`. Okno zalogowane innym kontem
   uruchamia je tak jak `runas /netonly`: lokalnie działa konto Windows operatora, a w sieci – poświadczenia okna. Przed
   uruchomieniem okno o to pyta. Poświadczenia żyją wtedy w pamięci sesji logowania narzędzia do jego zamknięcia, nigdy na

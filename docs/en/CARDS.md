@@ -1,8 +1,8 @@
 **English** · [Polski](../KARTY.md)
 
-# Assigning RFID cards in AD Manager
+# Assigning RFID cards in Sternik AD
 
-AD Manager assigns proximity cards – **MIFARE Classic 1K** – to user accounts: you select the people in the object list,
+Sternik AD assigns proximity cards – **MIFARE Classic 1K** – to user accounts: you select the people in the object list,
 open **Assign cards…** and scan one card after another with a reader that works as a keyboard (an **Elatec TWN4
 MultiTech** in keyboard emulation). Each scan puts the card's serial number – its **UID** – into the attribute you choose,
 by default `serialNumber`. Nothing is written while you scan: the cards are written together, through the same change
@@ -39,7 +39,7 @@ Developer design notes (in English): [dev/phase3-card-assignment.md](../dev/phas
 
 ## 2. The reader
 
-AD Manager reads the reader as a keyboard: the TWN4 "types" the card's number and a line end into the window that has the
+Sternik AD reads the reader as a keyboard: the TWN4 "types" the card's number and a line end into the window that has the
 keyboard. Nothing needs to be installed. Readers that talk PC/SC (CCID) or a virtual COM port are not read in this version.
 
 ### Setting up the TWN4
@@ -344,14 +344,14 @@ the wrong person – and the window finds out only when that card is scanned aga
   cards*). A read that lands in the typed entry itself is rejected there: *This came from the reader – close the entry to
   scan*.
 - **Other windows of the program – the guard.** While a card window – *Assign cards* or *Find card owner* – is open, a
-  read into any other window of AD Manager – the main window and its list, another connection window, a property sheet,
+  read into any other window of Sternik AD – the main window and its list, another connection window, a property sheet,
   a dialog – is stopped: when an Enter or a Tab follows a run of at least 6 characters at reader speed, the Enter or Tab
   is not delivered, so a property sheet's *OK* is not pressed and the list opens nothing. A text box gets its text back
   and a drop-down list its selection; a password field is never read, and the selection of a list is not restored – the
   note says so. The card window comes to the front with the attention tone and the note *A card was read into "<window
   title>" and was not used. The field was restored* (or *Check that window*). It stays behind an open modal dialog.
 - **Other programs cannot be protected.** A read while another program has the keyboard – Notepad, a browser, a chat –
-  goes into that program, and AD Manager cannot see or stop it. The sign: **the reader beeps on every read; a beep
+  goes into that program, and Sternik AD cannot see or stop it. The sign: **the reader beeps on every read; a beep
   without the program's tone means the read went somewhere else**.
 - **The tones.** A card assigned – a short high tone; a read rejected – a low tone; something to check – two tones. Each
   comes with a short flash of the scan box and the current person (also with *Sounds* off, and over a remote desktop
@@ -499,7 +499,7 @@ assigning cards* changes a setting (chapter 12).
 - **Speed.** The search returns only the owners, but on an attribute without an index the domain controller still goes
   through every person of the domain. In the Samba lab with about 20,000 people and three attributes without an index
   an answer took about 0.7 s. In a large domain ask a schema administrator to index the card attribute (`searchFlags`
-  bit 0, chapter 12); AD Manager never changes the schema. The pilot measures the time on Windows Server AD (A20).
+  bit 0, chapter 12); Sternik AD never changes the schema. The pilot measures the time on Windows Server AD (A20).
 
 ### The answer
 
@@ -613,7 +613,7 @@ while the pane was open is replaced by the pane's, and a changed format makes th
   `serialNumber` by default, or any attribute of the list, custom ones such as `uLLegPracCSN` included. *Find card
   owner* always searches it.
 - **Also look in** – up to two more attributes *Find card owner* searches. The program never writes them, so the badge
-  system's attribute can be searched without AD Manager writing it; *Assign a new card…* stays off for a card found there
+  system's attribute can be searched without Sternik AD writing it; *Assign a new card…* stays off for a card found there
   (chapter 11).
 - **One setting for every domain.** The card settings belong to your account on this computer, not to a domain. When
   another domain keeps its cards in another attribute, change the setting when you switch. A remembered attribute the
@@ -624,7 +624,7 @@ while the pane was open is replaced by the pane's, and a changed format makes th
 
 ### Which attributes can hold card numbers
 
-What an attribute can hold depends on its syntax. The *Attribute Editor* tab of a person's properties in AD Manager
+What an attribute can hold depends on its syntax. The *Attribute Editor* tab of a person's properties in Sternik AD
 shows it in the column *Syntax*; for any attribute, the PowerShell command below gives it (`attributeSyntax`):
 
 | Syntax | `attributeSyntax` | In this version |

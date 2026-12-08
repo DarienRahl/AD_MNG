@@ -1,6 +1,6 @@
 [English](en/ARCHITECTURE.md) · **Polski**
 
-# Architektura AD Manager
+# Architektura Sternika AD
 
 Dokument opisuje budowę aplikacji i zasady, które ją kształtują. Decyzje z uzasadnieniem: [`docs/adr`](adr/).
 
@@ -47,8 +47,8 @@ testowana jednostkowo z użyciem `FakeDirectorySession` (katalog w pamięci, tyl
 buduje treść MIME (`UserMessageMimeBody`: `multipart/alternative` tekstu i HTML, a z obrazami osadzonymi
 `multipart/related` z `Content-ID`) – tej samej klasy używa usługa Watchdog (`AdMng.Watchdog.Service` odwołuje się do
 `AdMng.Mail`), więc oba sposoby wysyłki dają tę samą strukturę wiadomości. `AdMng.Core` korzysta z **AngleSharp**
-(parser HTML5, czysto zarządzany, działa na Linuksie) w sanitizerze HTML wiadomości (`Messaging/Html`), wspólnym dla AD
-Managera i walidatora usługi; CSS (parser i wpisywanie reguł w `style`) to własny, mały kod. `AdMng.App` jako jedyny
+(parser HTML5, czysto zarządzany, działa na Linuksie) w sanitizerze HTML wiadomości (`Messaging/Html`), wspólnym dla
+Sternika AD i walidatora usługi; CSS (parser i wpisywanie reguł w `style`) to własny, mały kod. `AdMng.App` jako jedyny
 używa **WebView2** (`Microsoft.Web.WebView2`, środowisko Evergreen) do podglądu sformatowanej wiadomości – bez skryptów,
 nawigacji i sieci, z treścią i obrazami z pamięci, a bez środowiska WebView2 pokazuje źródło HTML
 ([docs/dev/u1c-u1d-rich-html-and-salutations.md](dev/u1c-u1d-rich-html-and-salutations.md) rozdz. 4 i 10). Od U5
@@ -453,7 +453,7 @@ Projekt: [dev/k-computers-and-gpo.md](dev/k-computers-and-gpo.md), rozdz. 3.1 i 
 
 Projekt: [dev/u5-outlook-correspondence.md](dev/u5-outlook-correspondence.md); opis dla użytkownika:
 [KORESPONDENCJA.md](KORESPONDENCJA.md). Okno *Korespondencja* to program *Korespondencja WPiA* (masowa wysyłka przez
-klasycznego Outlooka) przeniesiony do AD Managera, z odbiorcami z AD i zapytaniami do właścicieli skrzynek. Niczego nie
+klasycznego Outlooka) przeniesiony do Sternika AD, z odbiorcami z AD i zapytaniami do właścicieli skrzynek. Niczego nie
 zapisuje w katalogu (zasada 5 nie ma zastosowania – wiadomość nie jest zmianą AD); wszystkie odczyty idą przez sesję
 okna połączenia (zasada 4).
 
@@ -577,13 +577,13 @@ Projekt: [dev/p-certificate-services.md](dev/p-certificate-services.md); opis dl
   przez wpisanie liczby obiektów dla dużych/ryzykownych operacji.
 - Aplikacja nie jest granicą bezpieczeństwa – o uprawnieniach decydują ACL w AD; UI jedynie je odzwierciedla.
 
-## AdMng Watchdog – usługa monitorująca
+## Sternik Watchdog – usługa monitorująca
 
-AD_MNG jest konsolą bez lokalnych danych, więc wykrywanie zmian w katalogu (kto, co, kiedy, skąd) działa w osobnym
-procesie: usłudze **AdMng Watchdog** (ASP.NET Core + Worker, 24/7). Od wersji 0.3.0 działa ona wyłącznie na Linuksie –
+Sternik AD jest konsolą bez lokalnych danych, więc wykrywanie zmian w katalogu (kto, co, kiedy, skąd) działa w osobnym
+procesie: usłudze **Sternik Watchdog** (ASP.NET Core + Worker, 24/7). Od wersji 0.3.0 działa ona wyłącznie na Linuksie –
 jednostka systemd `admng-watchdog.service` na serwerze Debian 12/13 poza domeną, z kontem komputera `ADMNG-WD$`
 (keytab, hasło zmieniane co 30 dni) i odbiornikiem zdarzeń OpenWEC; usługa Windows z gMSA była wydaniem 0.2.0
-([ADR-0009](adr/0009-watchdog-na-linuksie.md)). Zakładka **Watchdog** w AD_MNG jest jej klientem. Funkcje:
+([ADR-0009](adr/0009-watchdog-na-linuksie.md)). Zakładka **Watchdog** w programie Sternik AD jest jej klientem. Funkcje:
 [WATCHDOG.md](WATCHDOG.md), wdrożenie: [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md); wiążące specyfikacje implementacji:
 [dev/watchdog-spec.md](dev/watchdog-spec.md) i [dev/watchdog-linux-design.md](dev/watchdog-linux-design.md).
 
@@ -602,7 +602,7 @@ serwer Debian 12/13 poza domeną (Tier 0), konto komputera CONTOSO\ADMNG-WD$ z k
 ├─ openwecd.service (OpenWEC, konto openwec) ◄── WEF z każdego DC: HTTP 5985 + Kerberos
 └─ admng-watchdog-keytab.timer (zmiana hasła), admng-wec-rotate.timer (rotacja plików OpenWEC)
                       ▲ HTTPS 8443, Kerberos
-   AD_MNG – zakładka Watchdog (IWatchdogClient)
+   Sternik AD – zakładka Watchdog (IWatchdogClient)
 ```
 
 | Projekt | Rola |
@@ -612,7 +612,7 @@ serwer Debian 12/13 poza domeną (Tier 0), konto komputera CONTOSO\ADMNG-WD$ z k
 | `AdMng.Watchdog.Service` | host: API, autoryzacja (role z `tokenGroups`), magazyn SQLite, Data Protection (klucz w poświadczeniu systemd), transporty (MailKit, `HttpClient`; treść MIME wiadomości do użytkowników z `AdMng.Mail`), odczyt plików OpenWEC, czytnik SYSVOL (smbclient), samokontrola konta usługi, hosty zadań; do usunięcia po 0.3.0 – hosting Windows, HTTP.sys, DPAPI-NG, czytnik dzienników przez RPC, skrypty instalacyjne |
 | `AdMng.Watchdog.Keytab` | narzędzie `admng-watchdog-keytab`: zmiana hasła konta `ADMNG-WD$` i keytab (MIT libkrb5) |
 | `packaging/`, `tools/packaging` | pakiety Debiana `admng-watchdog` i `admng-openwec`: jednostki systemd, skrypty instalacyjne, budowanie i test instalacji |
-| `AdMng.Watchdog.Client` | klient HTTPS/Kerberos API (`IWatchdogClient`) używany przez AD_MNG |
+| `AdMng.Watchdog.Client` | klient HTTPS/Kerberos API (`IWatchdogClient`) używany przez Sternika AD |
 | `AdMng.Presentation/Watchdog`, `AdMng.App/Views/Watchdog` | ViewModele i widoki zakładki Watchdog |
 
 Kierunek zależności: Contracts ← Core ← Service; Contracts ← Client ← Presentation/App. `AdMng.Watchdog.Core` korzysta
@@ -624,8 +624,8 @@ Zasady, które odróżniają usługę od reszty rozwiązania:
   ADR-0003; na Linuksie wg [ADR-0009](adr/0009-watchdog-na-linuksie.md)): migawki obserwowanych atrybutów i ustawień
   GPO, zdarzenia (3 lata), rekordy dzienników DC (logowania 48 h) i kolejka wysyłek leżą w jednej bazie SQLite
   (`secure_delete`, retencja, kopie `VACUUM INTO`) w `/var/lib/admng-watchdog` (0700, sprawdzane przy starcie – usługa
-  nie startuje przy szerszych uprawnieniach); surowe zdarzenia z DC leżą w plikach OpenWEC tylko do ich odczytu. AD_MNG,
-  Presentation, Core i klient niczego z usługi nie zapisują.
+  nie startuje przy szerszych uprawnieniach); surowe zdarzenia z DC leżą w plikach OpenWEC tylko do ich odczytu.
+  Sternik AD (App, Presentation, Core) i klient niczego z usługi nie zapisują.
 - **Sekrety kanałów** (hasło SMTP, sekret OAuth, adresy Teams/webhooków, klucze podpisu) tylko w `ISecretStore` –
   ASP.NET Core Data Protection z kluczami szyfrowanymi kluczem z poświadczenia systemd (TPM2 + klucz hosta albo klucz
   hosta) – i **powiązane z miejscem docelowym**: zmiana

@@ -1,8 +1,8 @@
 [English](en/GROUP-POLICY.md) · **Polski**
 
-# Zasady grupy (GPO) w AD Managerze
+# Zasady grupy (GPO) w programie Sternik AD
 
-Od etapu **K2** AD Manager zarządza obiektami zasad grupy bez konsoli GPMC: drzewo GPO w oknie głównym, karta
+Od etapu **K2** Sternik AD zarządza obiektami zasad grupy bez konsoli GPMC: drzewo GPO w oknie głównym, karta
 *Zasady grupy* przy domenie, OU i lokacji, tworzenie, kopiowanie, zmiana nazwy i usuwanie GPO, łączenie z kontenerami
 (kolejność, wymuszanie, wyłączanie połączeń, blokowanie dziedziczenia), stan GPO, filtrowanie zabezpieczeń, filtry
 WMI, delegowanie, kopie zapasowe zgodne z GPMC (przywracanie i import ustawień) oraz porównanie dwóch GPO.
@@ -11,7 +11,7 @@ WMI, delegowanie, kopie zapasowe zgodne z GPMC (przywracanie i import ustawień)
 (atrybuty, pliki z różnicami, wersje GPO, uprawnienia folderu) i odpowiednik w PowerShell, potem *Wykonaj*, wynik i
 *Cofnij*.
 
-Od etapu **K3** ustawienia **szablonów administracyjnych (ADMX)** edytuje się w AD Managerze – jak w *Edytorze
+Od etapu **K3** ustawienia **szablonów administracyjnych (ADMX)** edytuje się w programie Sternik AD – jak w *Edytorze
 zarządzania zasadami grupy* Microsoftu – a **magazyn centralny** szablonów domeny aktualizuje się z paczek producentów
 (Windows, Microsoft 365 Apps, Edge, Chrome, Firefox, własne ADMX) albo pobraniem najnowszych szablonów Edge, Chrome i
 Firefox prosto od producenta (rozdziały 7 i 8). Od etapu **K5** model *„co dostanie komputer”* pokazuje, które GPO i
@@ -165,10 +165,10 @@ GPO).
 ## 5. Kopie zapasowe, przywracanie i import
 
 **Format zgodny z GPMC**: `manifest.xml` (scalany z istniejącym), w folderze `{BackupId}` pliki `Backup.xml`,
-`bkupInfo.xml`, `DomainSysvol\GPO\…` (pliki GPO bajt w bajt) oraz `admng.json` AD Managera (sumy SHA-256 plików,
-połączenia GPO w chwili kopii, definicja filtru WMI). Dzięki temu kopię odtworzy też `Restore-GPO` lub GPMC, a AD
-Manager odtwarza kopie zrobione w GPMC (także pakiety Microsoft Security Compliance Toolkit przez *Importuj ustawienia*).
-Zgodność w obie strony potwierdzi pilotaż na kontrolerze Windows – okno kopii mówi o tym wprost.
+`bkupInfo.xml`, `DomainSysvol\GPO\…` (pliki GPO bajt w bajt) oraz `admng.json` Sternika AD (sumy SHA-256 plików,
+połączenia GPO w chwili kopii, definicja filtru WMI). Dzięki temu kopię odtworzy też `Restore-GPO` lub GPMC, a
+Sternik AD odtwarza kopie zrobione w GPMC (także pakiety Microsoft Security Compliance Toolkit przez *Importuj
+ustawienia*). Zgodność w obie strony potwierdzi pilotaż na kontrolerze Windows – okno kopii mówi o tym wprost.
 
 - **Kopia zapasowa** – zapisuje wyłącznie do folderu wskazanego przez operatora (lokalnego lub UNC; *Przeglądaj…*,
   folder jest zapamiętywany), z komentarzem (proponowany komentarz ustawia *Komentarz kopii* w *Ustawienia → Zasady
@@ -268,7 +268,7 @@ już widoczne, gdy wczytywane są szablony) mówi o nim powiadomienie.
    tworzy się magazyn centralny, gdy domena go nie ma); **Pobierz Microsoft Edge / Google Chrome / Mozilla Firefox** –
    najnowsze szablony prosto od producenta.
    Szablony Windows i Microsoft 365 Apps nie mają stałego adresu – pobierasz je ze strony Microsoftu i wskazujesz plik.
-   Paczki MSI i EXE rozpakowuje Windows (`msiexec /a`, `/extract`), a archiwum CAB – AD Manager w pamięci, biblioteką
+   Paczki MSI i EXE rozpakowuje Windows (`msiexec /a`, `/extract`), a archiwum CAB – Sternik AD w pamięci, biblioteką
    CAB systemu Windows (`cabinet.dll`), bez zapisywania jego plików na dysku. Zawsze z kopii w prywatnym folderze
    tymczasowym profilu – kopia jest otwarta tylko do odczytu, więc nikt jej nie podmieni między sprawdzeniem podpisu a
    rozpakowaniem – a folder jest usuwany zaraz po wczytaniu plików. CAB, który rozpakowałby się do ponad 512 MiB, jest
@@ -324,7 +324,7 @@ zatrzymano albo się nie udało. Że magazyn centralny jeszcze nie istnieje, mó
 
 ## 9. Co dostanie komputer (modelowanie zasad grupy)
 
-Od etapu **K5** AD Manager odpowiada na pytanie *„które GPO i jakie ustawienia dostanie ten komputer (i ten
+Od etapu **K5** Sternik AD odpowiada na pytanie *„które GPO i jakie ustawienia dostanie ten komputer (i ten
 użytkownik)?”* – bez logowania się na komputer i bez `gpresult`, jak *Modelowanie zasad grupy* w GPMC, ale liczone w
 programie z tego, co jest w AD i SYSVOL kontrolera okna (nic nie jest uruchamiane na kontrolerze ani na komputerze).
 
@@ -661,7 +661,7 @@ zatrzymują kopiowania pozostałych:
 | opcje inspekcji i globalna inspekcja dostępu do obiektów | *Opcje inspekcji i globalna inspekcja dostępu do obiektów nie są kopiowane – ustaw je w GPMC.* |
 | komentarze GPO i ustawień | *Komentarze nie są kopiowane.* |
 | ustawienie z pliku, którego nie udało się odczytać; ustawienie o zbyt długiej nazwie | *Nie udało się odczytać pliku.* / *Nazwa ustawienia jest zbyt długa, aby je jednoznacznie rozpoznać.* |
-| element preferencji, którego program nie umie jednoznacznie rozpoznać, i ustawienia innych rodzajów | *AD Manager nie kopiuje ustawień tego rodzaju – zmień je w GPMC.* |
+| element preferencji, którego program nie umie jednoznacznie rozpoznać, i ustawienia innych rodzajów | *Sternik AD nie kopiuje ustawień tego rodzaju – zmień je w GPMC.* |
 | element preferencji w kolekcji z kierowaniem na poziomie elementu albo w wyłączonej kolekcji (skopiowany poza kolekcję straciłby jej warunki) | *Element jest w kolekcji z określaniem docelowym lub w wyłączonej kolekcji – skopiuj go w GPMC.* |
 
 Odrzucane są też, z komunikatem w podglądzie planu: zasada ADMX, gdy szablony administracyjne nie są wczytane;
@@ -720,9 +720,9 @@ przesuwany); las ma inne domeny (ich połączenia z A nie są zastępowane); cz�
 elementy preferencji A z opcją *Usuń ten element, gdy nie jest już stosowany*.
 
 **Scalenie jest odmawiane**, gdy A ma ustawienia, których nie da się skopiować (lista *Tych ustawień nie można
-skopiować, więc obiektów GPO nie można scalić:* z powodami), ustawienia przechowywane w katalogu, pliki, których AD
-Manager nie odczytuje (np. przekierowanie folderów, instalacja oprogramowania), gdy A lub B odczytano częściowo, gdy A
-jest jednym z dwóch domyślnych GPO albo gdy A i B to ten sam GPO. **Cofnij** przywraca pliki B, połączenia i stan A.
+skopiować, więc obiektów GPO nie można scalić:* z powodami), ustawienia przechowywane w katalogu, pliki, których
+Sternik AD nie odczytuje (np. przekierowanie folderów, instalacja oprogramowania), gdy A lub B odczytano częściowo, gdy
+A jest jednym z dwóch domyślnych GPO albo gdy A i B to ten sam GPO. **Cofnij** przywraca pliki B, połączenia i stan A.
 
 ### Porządki w GPO
 
@@ -795,7 +795,7 @@ HTML – tam, gdzie wskaże operator (rozdział 14).
   dziedziczenia zmieniają tylko AD i działają dalej. Wyszukiwarka i porządki (rozdział 12) mają wtedy tylko dane z
   katalogu.
 
-## 14. Co AD Manager zapisuje na dysku
+## 14. Co Sternik AD zapisuje na dysku
 
 Nic z katalogu ani z SYSVOL (zasada 1): GPO, połączenia, ustawienia, szablony ADMX i różnice są tylko w pamięci, dopóki
 są widoczne. Zapamiętywane są wyłącznie: widoczność węzłów GPO w drzewie, ostatni folder kopii zapasowych, szablon
@@ -821,9 +821,9 @@ i sumy SHA-256 – nie treść plików.
   (środowisko testowe nie ma dostępu do ich serwerów). Rozpakowywanie MSI, EXE i CAB oraz sprawdzanie podpisu działa
   tylko w Windows: sprawdzanie podpisu (na bibliotece .NET podpisanej przez Microsoft) i rozpakowywanie CAB (na plikach
   testowych z `makecab`) sprawdza CI na Windows, instalatory MSI i EXE Microsoftu – pilotaż.
-- Do potwierdzenia w pilotażu (Windows Server 2025, Windows 11): GPMC odtwarza kopie AD Managera, a AD Manager kopie
-  GPMC (z `gpreport.xml` i bez); GPMC nie zgłasza niespójnych uprawnień po zmianach AD Managera; maski poziomów
-  uprawnień GPMC i format `msWMI-Parm2` filtrów WMI; GPO utworzone w AD Managerze działa jak utworzone w GPMC
+- Do potwierdzenia w pilotażu (Windows Server 2025, Windows 11): GPMC odtwarza kopie Sternika AD, a Sternik AD kopie
+  GPMC (z `gpreport.xml` i bez); GPMC nie zgłasza niespójnych uprawnień po zmianach Sternika AD; maski poziomów
+  uprawnień GPMC i format `msWMI-Parm2` filtrów WMI; GPO utworzone w programie Sternik AD działa jak utworzone w GPMC
   (`gpresult /h`); `Registry.pol` zapisany przez edytor szablonów jest identyczny z plikiem edytora Microsoftu dla tych
   samych ustawień, a klient stosuje je jak ustawione w GPMC; aktualizacja magazynu centralnego z bieżących paczek
   Windows 11 / Server 2025, Microsoft 365 Apps, Edge, Chrome i Firefox – w tym to, że instalatory MSI i EXE Microsoftu
@@ -835,7 +835,7 @@ i sumy SHA-256 – nie treść plików.
 - Ustawienia zabezpieczeń (K4) sprawdzono testami na fałszywym katalogu (zapis wierszy szablonu, `audit.csv` i
   `Groups.xml` przy zachowaniu reszty pliku, plan, konflikt); w pilotażu – że GPMC pokazuje zapisane ustawienia jak
   swoje, `secedit /analyze` i `gpresult /h` na kliencie oraz że klient stosuje zaawansowaną inspekcję i grupy
-  preferencji z nazwami rozszerzeń zapisanymi przez AD Managera.
+  preferencji z nazwami rozszerzeń zapisanymi przez Sternika AD.
 - Czytelne ustawienia, wygodę edycji i diagnostykę (K6) sprawdzono testami na fałszywym katalogu (każda reguła
   diagnostyki na przykładach z polskimi danymi, teksty wszystkich uwag w obu językach); okna – CI na Windows; w
   pilotażu – porównanie nazw ustawień z raportem GPMC (`Get-GPOReport`) i uwag diagnostyki z wiedzą o domenie.

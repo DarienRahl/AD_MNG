@@ -1,6 +1,6 @@
 [English](en/GOALS.md) · **Polski**
 
-# AD Manager – cele
+# Sternik AD – cele
 
 Do czego służy projekt, po czym poznamy, że działa, i dokąd zmierza. To, co oznaczono jako **propozycję**, czeka na
 decyzję właściciela; reszta powtarza to, co już mówią [README](../README.pl.md), opisy wydań i
@@ -8,7 +8,7 @@ decyzję właściciela; reszta powtarza to, co już mówią [README](../README.p
 
 ## Do czego służy i dla kogo
 
-AD Manager to konsola Windows do Active Directory: szybki, nowoczesny następca przystawki `dsa.msc` z edycją zbiorczą,
+Sternik AD to konsola Windows do Active Directory: szybki, nowoczesny następca przystawki `dsa.msc` z edycją zbiorczą,
 Koszem AD i monitorem zmian w katalogu. Jest dla osób, które na co dzień opiekują się domeną ze stacji roboczej
 przyłączonej do domeny – administratorów, helpdesku i wszystkich, którzy muszą odpowiedzieć na pytania „kto ma jakie
 uprawnienia” i „kto to zmienił”. Wszystko czyta na żywo z kontrolera domeny i nie wymaga instalatora, .NET ani RSAT.
@@ -21,7 +21,7 @@ uprawnienia” i „kto to zmienił”. Wszystko czyta na żywo z kontrolera dom
 | 2 | Wiele obiektów naraz, bez obaw | każda zmiana ma podgląd, walidację, zapis w audycie i cofnięcie; nie istnieje ścieżka zapisu poza planem zmian |
 | 3 | Szybko przy dużym katalogu, bez blokowania | listy dziesiątek tysięcy obiektów działają płynnie, a każdy długi odczyt da się anulować; budżety mierzymy w CI ([odnowa interfejsu, rozdział 7](dev/v-interface-renewal.md#7-accessibility-keyboard-and-performance-budgets)) |
 | 4 | Pokazać to, czego przystawka nie pokazuje | stan kont, uprawnienia, komputery, zasady grupy, AD CS i dzienniki zdarzeń odpowiadają na swoje pytania z danych na żywo; części 3.2–3.5 pilotażu zgadzają się z narzędziami Microsoftu |
-| 5 | Wiedzieć, kto co zmienił | w pilotażu na kontrolerach domeny Windows Server AdMng Watchdog wskazuje, kto i skąd wprowadził zmianę, a powiadomienie dociera |
+| 5 | Wiedzieć, kto co zmienił | w pilotażu na kontrolerach domeny Windows Server Sternik Watchdog wskazuje, kto i skąd wprowadził zmianę, a powiadomienie dociera |
 | 6 | Łatwa obsługa i nauka (ścieżka V) | każdą funkcję da się znaleźć po nazwie, każda strona sama się objaśnia, wynik działania widać zawsze w tym samym miejscu – miary G1–G7 [odnowy interfejsu](dev/v-interface-renewal.md#1-goals-and-measures) |
 | 7 | Bezpieczne wdrożenie | nic z katalogu nie zostaje na stacji roboczej, żadne hasło nie jest zapisywane, kod jest otwarty (Apache-2.0), wydania są podpisane i mają sumy kontrolne |
 
@@ -42,7 +42,7 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 - Nie jest kopią, pamięcią podręczną ani archiwum katalogu i nie działa offline.
 - Nie jest usługą ani harmonogramem: zamknięty program nic nie robi. Stałe monitorowanie to osobna usługa
-  AdMng Watchdog.
+  Sternik Watchdog.
 - Nie jest aplikacją webową ani składnikiem serwerowym w domenie.
 - Nie zmienia AD po cichu: nie ma zapisu bez podglądu.
 - Nie jest kolektorem logów: analizy dzienników zdarzeń czytają na żądanie i niczego nie przechowują.
@@ -50,7 +50,7 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 ## Gdzie jesteśmy
 
-Wersja **0.16.1**, osiemnaste wydanie. Po kolei: konsola (0.1.0), AdMng Watchdog (0.2.0) i jego usługa dla Linuksa
+Wersja **0.16.1**, osiemnaste wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
 z pakietami Debiana (0.3.0), przegląd kont i wiadomości e-mail do użytkowników (0.4.0), uprawnienia kont i kilka domen
 w osobnych oknach (0.5.0), komputery i zasady grupy w drzewie (0.6.0), Korespondencja przez Outlooka (0.7.0, 0.9.1),
 edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0), ustawienia zabezpieczeń GPO (0.10.0),
@@ -104,6 +104,6 @@ README nie definiują wersji 1.0. Wymieniają to, co jeszcze otwarte, i proponuj
    ([Code signing policy](../README.pl.md#-code-signing-policy)); dotychczasowe wydania nie są podpisane.
 3. **Jest instalator** obok archiwum zip – podpisany MSI z
    [fazy 7](../README.pl.md#faza-7--wdrożenie-i-dodatki-).
-4. **AdMng Watchdog przeszedł swój pilotaż** na kontrolerach domeny Windows Server
+4. **Sternik Watchdog przeszedł swój pilotaż** na kontrolerach domeny Windows Server
    ([WATCHDOG-LINUX.md](WATCHDOG-LINUX.md)).
 5. **Odnowa interfejsu doszła do powłoki** (V4), żeby wersja 1.0 nie zmieniała wyglądu zaraz po wydaniu.

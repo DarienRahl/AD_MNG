@@ -1,13 +1,13 @@
 [English](en/EVENT-LOGS.md) · **Polski**
 
-# Dzienniki zdarzeń w AD Managerze
+# Dzienniki zdarzeń w programie Sternik AD
 
-Od ścieżki **E** AD Manager czyta dzienniki zdarzeń kontrolerów domeny, serwerów i stacji oraz pliki `.evtx` – bez
+Od ścieżki **E** Sternik AD czyta dzienniki zdarzeń kontrolerów domeny, serwerów i stacji oraz pliki `.evtx` – bez
 Podglądu zdarzeń i bez instalowania czegokolwiek – i od razu je **analizuje**: **skąd blokada konta** (z przejściem
 do komputera źródłowego) i **nieudane logowania** (zgadywanie haseł, rozpylanie haseł, sprawdzanie istnienia kont,
-sukces po serii niepowodzeń). To **osobna funkcja, niezależna od AdMng Watchdog**: Watchdog stale zbiera wybrane
-zdarzenia DC i przechowuje ich historię, a dzienniki zdarzeń w AD Managerze służą do doraźnego dochodzenia – dowolny
-kanał, dowolny komputer, historia sięgająca tak daleko, jak sam dziennik.
+sukces po serii niepowodzeń). To **osobna funkcja, niezależna od usługi Sternik Watchdog**: Watchdog stale zbiera
+wybrane zdarzenia DC i przechowuje ich historię, a dzienniki zdarzeń w programie Sternik AD służą do doraźnego
+dochodzenia – dowolny kanał, dowolny komputer, historia sięgająca tak daleko, jak sam dziennik.
 
 Specyfikacja dla programistów (po angielsku): [dev/e-event-logs.md](dev/e-event-logs.md).
 
@@ -26,7 +26,7 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
 
 ## 2. Wymagania
 
-- **AD Manager uruchomiony w Windows** i okno połączone kontem Windows albo poświadczeniami domeny (logowanie Kerberos;
+- **Sternik AD uruchomiony w Windows** i okno połączone kontem Windows albo poświadczeniami domeny (logowanie Kerberos;
   okno połączone nazwą wyróżniającą – prostym powiązaniem – nie może czytać dzienników). Komputery podaje się **pełną
   nazwą DNS** (`waw-pc001.contoso.test`) – Kerberos nie działa z adresem IP ani krótką nazwą.
 - Na czytanych komputerach (także DC):
@@ -103,8 +103,8 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
    ([KOMPUTERY.md](KOMPUTERY.md)) pokazuje **sesje** tego konta, **usługi** i **zadania zaplanowane** działające jako to
    konto (z oznaczeniem zadań z zapisanym hasłem); *Otwórz zdalne akcje* otwiera okno komputera.
 
-Konto zablokowane można odblokować zwykłym poleceniem (przez podgląd planu zmian). Gdy okno jest połączone z AdMng
-Watchdog, *Historia w Watchdogu* pokazuje dłuższą historię zmian i blokad konta.
+Konto zablokowane można odblokować zwykłym poleceniem (przez podgląd planu zmian). Gdy okno jest połączone z usługą
+Sternik Watchdog, *Historia w Watchdogu* pokazuje dłuższą historię zmian i blokad konta.
 
 ## 5. Nieudane logowania
 
@@ -126,7 +126,7 @@ zablokowanego (4768 `0x12`) jest liczona, ale nie jest próbą hasła. Inspekcj�
 filtra konta (jedno zdarzenie na DC). Zastrzeżenia:
 NAT, VPN i serwery pośredniczące łączą wielu użytkowników pod jednym adresem, a nazwę stacji w 4776 podaje klient.
 
-## 6. Co AD Manager zapisuje na dysku
+## 6. Co Sternik AD zapisuje na dysku
 
 Nic z dzienników zdarzeń (zasada 1): zdarzenia, zasięgi, wyniki analiz i komunikaty są tylko w pamięci karty, dopóki
 jest otwarta; dziennik diagnostyczny programu nie zawiera treści zdarzeń. Zapisywane są tylko zapisane zapytania
