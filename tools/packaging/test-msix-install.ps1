@@ -30,7 +30,7 @@ param(
     [string[]]$AddFile = @(),
     # Where the reports go (msix-smoke.txt, msix-smoke-alias.txt, wack-report.xml); default: the package's folder.
     [string]$ReportFolder,
-    # Each smoke run; the smoke test stops itself after 120 s (its fail-safe), a run takes about 45 s on the CI runner.
+    # Each smoke run; the smoke test stops itself after 120 s (its fail-safe), a run takes 45-55 s on the CI runner.
     [int]$SmokeTimeoutSeconds = 180,
     [switch]$SkipCertificationKit
 )
@@ -60,7 +60,7 @@ $family = Get-PackageFamilyName $name $publisher
 $windows = [Environment]::OSVersion.Version
 $ubr = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue).UBR
 $facts['Windows'] = "$((Get-CimInstance Win32_OperatingSystem).Caption) $($windows.Major).$($windows.Minor).$($windows.Build).$ubr"
-$facts['Package'] = '{0} ({1:N1} MB), {2} {3}, family {4}' -f (Split-Path -Leaf $Package), ((Get-Item -LiteralPath $Package).Length / 1MB), $name, $version, $family
+$facts['Package'] = '{0} ({1:N1} MiB), {2} {3}, family {4}' -f (Split-Path -Leaf $Package), ((Get-Item -LiteralPath $Package).Length / 1MB), $name, $version, $family
 if ($windows.Build -gt $maxTested.Build) {
     throw "This computer runs Windows build $($windows.Build), newer than MaxVersionTested $maxTested of packaging/msix/AppxManifest.xml: raise it to 10.0.$($windows.Build).0 once this test passes (D4)."
 }
@@ -107,7 +107,7 @@ try {
         }
     }
     "Files: $($program.Count) program files with the bytes of the program folder, $($own.Count) files of the package, and $($machinery -join ', ')"
-    $facts['Files'] = '{0} program files ({1:N1} MB), {2} of the package, {3} added by makeappx and signtool' -f $program.Count, (($program | Measure-Object Length -Sum).Sum / 1MB), $own.Count, $machinery.Count
+    $facts['Files'] = '{0} program files ({1:N1} MiB), {2} of the package, {3} added by makeappx and signtool' -f $program.Count, (($program | Measure-Object Length -Sum).Sum / 1MB), $own.Count, $machinery.Count
 
     # 4a. The packaged smoke test as Start starts it: ActivateApplication with the arguments; the report file is its
     #     only channel (no standard handles).

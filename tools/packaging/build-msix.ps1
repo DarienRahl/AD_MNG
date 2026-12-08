@@ -99,7 +99,7 @@ try {
     $null = Invoke-Tool $makeappx @('pack', '/f', $mapping, '/p', $package, '/o')
 
     $programSize = ($program | Measure-Object Length -Sum).Sum
-    'Built {0} - {1:N1} MB from {2} program files ({3:N1} MB), the manifest, resources.pri and {4} pictures, in {5:N0} s' -f `
+    'Built {0} - {1:N1} MiB from {2} program files ({3:N1} MiB), the manifest, resources.pri and {4} pictures, in {5:N0} s' -f `
         $package, ((Get-Item -LiteralPath $package).Length / 1MB), $program.Count, ($programSize / 1MB), $assets.Count, $clock.Elapsed.TotalSeconds
 }
 finally {
