@@ -1071,7 +1071,11 @@ processes, as the alias run is. The install test fails when the package's data f
 uninstall (D8 step 7; it had only reported it). `Get-MsixIdentity` applies the rules of `check_msix.py identity`, and
 the two point to each other. The opening line of M2's As built and the index row now say, as the `ci.yml` comment
 does, that the job runs on the pushes whose Windows job uploads the program, and CLAUDE.md's install-test command takes
-the newest package of `artifacts/msix`.
+the newest package of `artifacts/msix`. CI run 48014718894 on `d44ddc5c` is green in every job; on the runner the
+module's tests pass 54 of 54, and the `Invoke-Tool` case shows that the pipes are inherited on Windows too (the output
+stayed incomplete and the call returned after 5.4 s), so the hold the round removed was not only theoretical; the job
+`msix` took 4 minutes (`makeappx` 9.7 s, the install test 186 s: install 3.8 s, smoke runs of 57 and 58 s, the kit
+57 s).
 
 *[verify] settled in M2, and how:* on the runner (the spike job of runs 47983326517 and 47988163471, the `msix` job of
 47988163471): the tools and their versions, the certification kit and its command line, sideloading on Windows Server
