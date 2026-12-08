@@ -37,8 +37,9 @@ jobs:
     # (docs/dev/releasing.md). Versions agree in all their places, release notes are well-formed, Polish and English
     # documents have the same headings, relative links and anchors resolve, the resx pairs have the same keys, no
     # file names the program or the service by an old name, or by a Polish form the rename rejects, that
-    # tools/docs/old-names.allow does not allow, and the pictures of the Microsoft Store package (packaging/msix) are
-    # all there in their pixel sizes (tools/packaging/check_msix.py, which tests itself first).
+    # tools/docs/old-names.allow does not allow, and the sources of the Microsoft Store package (packaging/msix) hold
+    # together: every picture in its pixel size, the manifest template, the identity and the package version
+    # (tools/packaging/check_msix.py, which tests itself first).
     name: Checks (versions, release notes, documentation)
     runs-on: ubuntu-24.04
     timeout-minutes: 5

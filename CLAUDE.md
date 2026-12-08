@@ -90,8 +90,8 @@ Code, comments, commit messages and these notes are in English.
 | `tests/AdMng.Watchdog.Core.Tests`, `tests/AdMng.Watchdog.Service.Tests` | net10.0 | Watchdog unit and in-process service tests (Linux and Windows) |
 | `tests/AdMng.Watchdog.IntegrationTests` | net10.0 | Watchdog against the Samba lab + Mailpit (skipped without `ADMNG_TEST_LDAP_*`); keytab, GSSAPI, Negotiate, OpenWEC and SYSVOL lab tests |
 | `packaging/admng-watchdog`, `packaging/admng-openwec` | – | Debian packaging: systemd units, sysusers/tmpfiles, maintainer scripts, conffiles (`appsettings.json`, `krb5.conf`, `ldap.conf`, `smb-client.conf`, `openwec.conf.toml`), the `admng-watchdog` wrapper, `wec-rotate`, nftables example |
-| `packaging/msix` | – | Microsoft Store edition (`docs/dev/microsoft-store.md`): `Assets/` (the package's logos) and `listing/` (the Store listing's app tile icon), rendered by `tools/icon/build-msix-assets.sh` and committed |
-| `tools/packaging` | – | `build-deb.sh` (admng-watchdog), `build-openwec-deb.sh` (admng-openwec from the pinned upstream commit + GPL source tarball), `test-deb-install.sh` (install test in plain Debian containers), `check_msix.py` (the Store package's sources: the pictures of `packaging/msix`, `--self-test`; run by `release.sh check`) |
+| `packaging/msix` | – | Microsoft Store edition (`docs/dev/microsoft-store.md`): `AppxManifest.xml` (the manifest template with five `@PLACEHOLDERS@`), `identity.json` (the Store identity from Partner Center, all `null` until the owner sets it – the package is then built with the CI test identity), `Assets/` (the package's logos) and `listing/` (the Store listing's app tile icon), rendered by `tools/icon/build-msix-assets.sh` and committed |
+| `tools/packaging` | – | `build-deb.sh` (admng-watchdog), `build-openwec-deb.sh` (admng-openwec from the pinned upstream commit + GPL source tarball), `test-deb-install.sh` (install test in plain Debian containers), `check_msix.py` (the Store package's sources: pictures, manifest template, identity, version; `--self-test`; run by `release.sh check`), `build-msix.ps1` and `test-msix-install.ps1` (the Store package and its install test, Windows; CI job `msix`), `AdMng.Packaging.psm1` (what they share with the release's zip step: `Select-ProgramFiles`, the package version and identity; tested by `AdMng.Packaging.Tests.ps1`) |
 
 The watchdog is specified in `docs/dev/watchdog-spec.md` (v1) and, for everything the Linux service does,
 `docs/dev/watchdog-linux-design.md` (stage B; it wins where they disagree). Product docs: `docs/WATCHDOG.md` (features)
@@ -121,9 +121,14 @@ tools/packaging/build-deb.sh --output artifacts/deb
 tools/packaging/build-openwec-deb.sh --release 13 --output artifacts/deb --source-tarball
 # install test as in CI: docker run --rm --cap-add=NET_ADMIN -v "$PWD:/src:ro" debian:13 bash \
 #   /src/tools/packaging/test-deb-install.sh /src/<admng-watchdog .deb> /src/packaging/admng-watchdog /src/<admng-openwec .deb>
-# checks of versions, release notes, Polish/English document pairs, links, resx keys and the Store package's pictures
+# checks of versions, release notes, Polish/English document pairs, links, resx keys and the Store package's sources
 # (python3 only; CI job "checks")
 tools/release/release.sh check
+# Microsoft Store package (Windows, pwsh; CI job "msix"): AdMng-<version>-win-x64.msix from a publish folder, then the
+# install test (an administrator: it trusts a throwaway certificate, installs, smoke-tests and removes the package)
+dotnet publish src/AdMng.App/AdMng.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -OutputFolder msix
+tools/packaging/test-msix-install.ps1 -Package (Get-Item msix/*.msix).FullName -ProgramFolder publish -AddFile LICENSE, NOTICE
 # release (docs/dev/releasing.md): one commit "Release X.Y.Z" from docs/releases/NEXT.md, then git push starts release.yml
 tools/release/release.sh status && tools/release/release.sh 0.16.0 --dry-run && tools/release/release.sh 0.16.0
 tools/release/release.sh prepare 0.16.0   # two-step path: "Prepare X.Y.Z", git push, wait for a green CI run, then

@@ -132,7 +132,12 @@ and the CI job `checks` on every push:
 - the pictures of the Microsoft Store package are all there – each picture of the list `ASSETS` in
   `check_msix.py` lies in `packaging/msix/Assets` or `packaging/msix/listing` as a well-formed 8-bit RGBA PNG of its
   pixel size, and no other file lies in `Assets` and no other picture in `listing` (`docs/dev/microsoft-store.md`,
-  D6). `check_msix.py --self-test` runs first: the repository has no Python test runner, so the check tests itself.
+  D6);
+- the rest of the Store package's sources hold together: the manifest template `packaging/msix/AppxManifest.xml` has
+  exactly its five placeholders, names only pictures of the list and every one of them, and declares `runFullTrust`
+  alone; `packaging/msix/identity.json` is all `null` or all set, with the package family name its identity gives;
+  `VersionPrefix` gives a package version X.Y.Z.0 (the check says whether the Store takes it – not with a first part
+  0). `check_msix.py --self-test` runs first: the repository has no Python test runner, so the check tests itself.
 
 ## Troubleshooting
 
@@ -148,7 +153,8 @@ and the CI job `checks` on every push:
   pair of documents drifted apart, a link or anchor broke, or a version was changed in one place only. A Store
   picture that is missing or has another size, or a file in `packaging/msix/Assets` that is not in the list: render
   them again with `tools/icon/build-msix-assets.sh` (Node with Playwright, Python with Pillow; it also deletes what the
-  list does not name) and commit the result.
+  list does not name) and commit the result. A problem of `identity.json`: copy the six values again from Partner
+  Center (*Product management → Product identity*); the check names the one that does not fit.
 - **`release.sh` stopped half-way** – it restores the files it touched; fix what it reported and run it again.
 
 ## What stays manual on purpose

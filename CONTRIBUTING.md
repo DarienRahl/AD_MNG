@@ -18,7 +18,7 @@ dotnet build AdMng.slnx                     # the whole solution; also works on 
 dotnet test tests/AdMng.Core.Tests
 dotnet test tests/AdMng.Presentation.Tests
 tools/release/release.sh check              # versions, release notes, Polish/English document pairs, links, resx keys,
-                                            # old names (tools/docs/old-names.allow), the Store package's pictures
+                                            # old names (tools/docs/old-names.allow), the Store package's sources
 python3 tools/icon/build-icon-set.py --check
 ```
 
