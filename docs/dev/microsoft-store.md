@@ -1111,6 +1111,10 @@ may be incomplete; it returns the exit code, the output and whether it is comple
 paragraph are those of run 47988163471, with the ranges of the five runs beside them; D9 gives 3–4 minutes; and
 `Add-AppxPackage` and `Remove-AppxPackage` are named as calls without a bound of their own (they are not started
 processes, so `Invoke-Tool` cannot bound them; the job's limit stops a hang there, and the artifact is then lost).
+CI run 48029096677 on `fd9ac0c9` is green in every job; on the runner the module's tests pass 59 of 59, and the
+`Invoke-Tool` case now prints the child's `started` line before the notice, after 5.5 s; the job `msix` took 4 minutes
+(`makeappx` 9.7 s, `signtool` 3.0 s, the install test 185 s: install 3.7 s, smoke runs of 57 and 56 s, uninstall
+1.7 s, the kit 57 s).
 
 *[verify] settled in M2, and how:* on the runner (the spike job of runs 47983326517 and 47988163471, the `msix` job of
 47988163471): the tools and their versions, the certification kit and its command line, sideloading on Windows Server
