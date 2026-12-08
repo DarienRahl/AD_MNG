@@ -30,7 +30,8 @@ param(
     [string[]]$AddFile = @(),
     # Where the reports go (msix-smoke.txt, msix-smoke-alias.txt, wack-report.xml); default: the package's folder.
     [string]$ReportFolder,
-    [int]$SmokeTimeoutSeconds = 300,
+    # Each smoke run; the smoke test stops itself after 120 s (its fail-safe), a run takes about 45 s on the CI runner.
+    [int]$SmokeTimeoutSeconds = 180,
     [switch]$SkipCertificationKit
 )
 
@@ -169,7 +170,7 @@ finally {
             $xml = Join-Path $ReportFolder 'wack-report.xml'
             $kitClock = [Diagnostics.Stopwatch]::StartNew()
             $null = Invoke-Tool $kit @('reset') -TimeoutSeconds 120
-            $null = Invoke-Tool $kit @('test', '-appxpackagepath', (Join-Path $work (Split-Path -Leaf $Package)), '-reportoutputpath', $xml) -TimeoutSeconds 900 -AllowFailure
+            $null = Invoke-Tool $kit @('test', '-appxpackagepath', (Join-Path $work (Split-Path -Leaf $Package)), '-reportoutputpath', $xml) -TimeoutSeconds 300 -AllowFailure
             [xml]$wack = Get-Content -Raw -LiteralPath $xml
             "Windows App Certification Kit: $($wack.REPORT.OVERALL_RESULT)"
             foreach ($test in $wack.SelectNodes('//TEST')) {

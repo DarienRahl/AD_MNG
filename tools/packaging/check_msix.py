@@ -614,6 +614,9 @@ def self_test() -> int:
            publisher_id(windows))
     expect("the family name of Windows Calculator", family_name("Microsoft.WindowsCalculator", microsoft)
            == "Microsoft.WindowsCalculator_8wekyb3d8bbwe", family_name("Microsoft.WindowsCalculator", microsoft))
+    expect("the family name of the CI test identity, as Windows gave it on the CI runner (M2)",
+           family_name("AdMng.CiTest", "CN=AdMng CI Test") == "AdMng.CiTest_k1agkkzm36n6t",
+           family_name("AdMng.CiTest", "CN=AdMng CI Test"))
     for name, fragment in (("12345Example.SternikAD", None), ("AdMng.CiTest", None), ("a-b", None),
                            ("ab", "3 to 50"), ("a" * 51, "3 to 50"), ("Example_SternikAD", "underscore"),
                            ("Sternik AD", "letters, digits"), ("CON", "reserved"), ("lpt1", "reserved")):

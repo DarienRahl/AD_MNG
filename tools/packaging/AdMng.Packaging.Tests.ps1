@@ -74,7 +74,7 @@ try {
     $ci = Get-MsixIdentity -RepositoryRoot $repository
     Expect 'an identity.json of nulls gives the CI test identity' ($ci.IsCiTest -and $ci.IdentityName -ceq 'AdMng.CiTest' -and $ci.Publisher -ceq 'CN=AdMng CI Test' `
             -and $ci.DisplayName -ceq 'Sternik AD (CI test)' -and $ci.PublisherDisplayName -ceq 'Example & Co') ($ci | Out-String)
-    Expect 'the CI test identity has its computed family name' ($ci.PackageFamilyName -ceq (Get-PackageFamilyName 'AdMng.CiTest' 'CN=AdMng CI Test')) $ci.PackageFamilyName
+    Expect 'the CI test identity has the family name Windows gave it on the CI runner (M2)' ($ci.PackageFamilyName -ceq 'AdMng.CiTest_k1agkkzm36n6t') $ci.PackageFamilyName
     Expect 'Get-ProjectProperty reads VersionPrefix' ((Get-ProjectProperty -RepositoryRoot $repository -Name VersionPrefix) -ceq '0.17.0')
 
     $calculator = [ordered]@{ displayName = 'Calculator'; identityName = 'Microsoft.WindowsCalculator'; publisher = $microsoft
