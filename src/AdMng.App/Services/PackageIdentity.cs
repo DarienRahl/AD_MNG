@@ -21,6 +21,9 @@ internal static class PackageIdentity
 
     private delegate int PackageString(ref uint length, char[]? buffer);
 
+    /// <summary>The identity of this process as Windows answers it, for <see cref="AppDistribution"/>.</summary>
+    public static IPackageIdentityReader Windows { get; } = new WindowsReader();
+
     /// <summary>
     /// The full name of the package this process runs from (<c>&lt;name&gt;_&lt;version&gt;_x64__&lt;publisher id&gt;</c>),
     /// or null when it has no package identity.
@@ -79,6 +82,17 @@ internal static class PackageIdentity
 
         // The length counts the terminating null character.
         return new string(buffer, 0, (int)length - 1);
+    }
+
+    private sealed class WindowsReader : IPackageIdentityReader
+    {
+        public string? FamilyName() => CurrentFamilyName();
+
+        public string? FullName() => CurrentFullName();
+
+        public string? PackagePath() => CurrentPath();
+
+        public AppPackageOrigin OriginOf(string fullName) => PackageIdentity.OriginOf(fullName);
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]

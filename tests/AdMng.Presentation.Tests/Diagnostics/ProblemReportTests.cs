@@ -168,6 +168,28 @@ public sealed class ProblemReportTests
         Assert.Contains("Klasyczny Outlook zainstalowany: Nie sprawdzono", text, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A zip <c>AdMng.exe</c> started by a program of another MSIX package can run with that package's identity, and Windows may then put
+    /// its new files under AppData into that package's private folder: the report names the zip edition and the identity it inherited
+    /// (docs/dev/microsoft-store.md D12, M3R).
+    /// </summary>
+    [Fact]
+    public void Builder_NamesThePackageIdentityAZipProgramInherited()
+    {
+        var inherited = Content() with
+        {
+            Distribution = new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown, "Microsoft.PowerShell_8wekyb3d8bbwe"),
+        };
+
+        var english = ProblemReportBuilder.Build(inherited, new ResxLocalizer(CultureInfo.GetCultureInfo("en-US")));
+        var polish = ProblemReportBuilder.Build(inherited, new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL")));
+
+        Assert.Contains("Edition: zip archive (package identity inherited from Microsoft.PowerShell_8wekyb3d8bbwe)", english, StringComparison.Ordinal);
+        Assert.DoesNotContain("MSIX package", english, StringComparison.Ordinal);
+        Assert.DoesNotContain("no package identity", english, StringComparison.Ordinal);
+        Assert.Contains("Edycja: archiwum zip (tożsamość pakietu przejęta od Microsoft.PowerShell_8wekyb3d8bbwe)", polish, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Copy_PutsTheReportOnTheClipboard_AndSave_WritesOnlyTheChosenFile()
     {
@@ -235,6 +257,12 @@ public sealed class ProblemReportTests
             new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults(), distribution: new FakeAppDistribution())))
         {
             Assert.Equal(new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown), zip.Collect().Distribution);
+        }
+
+        using (var inherited = new ProblemReportViewModel(harness.Services, new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults(),
+            distribution: new FakeAppDistribution(inheritedPackageFamilyName: "Microsoft.PowerShell_8wekyb3d8bbwe"))))
+        {
+            Assert.Equal(new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown, "Microsoft.PowerShell_8wekyb3d8bbwe"), inherited.Collect().Distribution);
         }
 
         using (var unchecked_ = new ProblemReportViewModel(harness.Services, new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults())))

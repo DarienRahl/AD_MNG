@@ -33,6 +33,10 @@ public static partial class L
         /// <summary>The edition (docs/dev/microsoft-store.md D12): the zip edition, without package identity.</summary>
         public const string DistributionArchive = "ProblemReport.DistributionArchive";
 
+        /// <summary>The zip edition running with the package identity of the packaged program that started it; {0} = that package's
+        /// family name.</summary>
+        public const string DistributionArchiveInherited = "ProblemReport.DistributionArchiveInherited";
+
         /// <summary>The edition: an MSIX package; {0} = its family name, {1} = its origin (the code of <c>AppPackageOrigin</c>).</summary>
         public const string DistributionPackaged = "ProblemReport.DistributionPackaged";
 

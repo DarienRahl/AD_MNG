@@ -156,8 +156,10 @@ PowerShell, pakiety `admng-watchdog` i `admng-openwec` z ich plikami konfiguracy
   kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają, są pomijane z podaniem powodu; atrybut
   przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
   [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
-- **Edycja w oknie O programie.** Okno *O programie* podaje, czy program działa z archiwum zip, czy z pakietu MSIX ze
-  sklepu Microsoft Store; raport problemu (*Pomoc → Zgłoś problem…*) podaje też nazwę rodziny pakietu i jego pochodzenie.
+- **Edycja w oknie O programie.** Okno *O programie* podaje pod numerem wersji edycję programu: *Edycja: archiwum zip*.
+  Raport problemu (*Pomoc → Zgłoś problem…*) też ma wiersz *Edycja*; gdy Sternika AD uruchomił program zainstalowany
+  jako pakiet MSIX i Sternik AD przejął tożsamość tego pakietu, wiersz podaje nazwę pakietu – Windows może wtedy zapisywać
+  nowe pliki Sternika AD spod `%APPDATA%` w prywatnym folderze tamtego pakietu.
 - **Okno PowerShell zaczyna w folderze Dokumenty.** Ścieżka względna, np. `Export-AdmList lista.csv`, oznacza teraz plik
   w Dokumentach, a nie w folderze, z którego uruchomiono program; nowe okno i sesja po wyłączeniu trybu zaufanego zaczynają
   znowu w Dokumentach. Instrukcja:

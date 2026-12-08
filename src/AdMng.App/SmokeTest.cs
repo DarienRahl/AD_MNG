@@ -118,6 +118,9 @@ internal static partial class SmokeTest
             exceptions.Recorder = ex => failures.Add($"Unhandled exception: {ex}");
             exceptions.Attach(app);
 
+            // The edition the About box and the problem report name (D12): the zip edition here, the package's in the package.
+            CheckEdition(options, host.Services.GetRequiredService<IAppDistribution>(), failures);
+
             // No motion in the smoke test, whatever the command line or the settings say: every window is rendered
             // with its final values (the host also forces it off for --smoke-test; this is the explicit switch).
             host.Services.GetRequiredService<MotionService>().ForceOff();

@@ -6,6 +6,7 @@ using AdMng.App.Correspondence;
 using AdMng.App.PowerShell;
 using AdMng.App.Services;
 using AdMng.PowerShell;
+using AdMng.Presentation.Services;
 
 namespace AdMng.App;
 
@@ -61,6 +62,23 @@ internal static partial class SmokeTest
         if (options.ExpectPackaged && package is null)
         {
             failures.Add("--expect-packaged: the process has no package identity - it was not started from its MSIX package");
+        }
+    }
+
+    /// <summary>
+    /// The edition the About box and the problem report name (D12) must match the process: the zip edition without package identity
+    /// (every smoke run of the Windows job), the package's with <c>--expect-packaged</c> (the install test's packaged runs, which P2 holds
+    /// to the package's folder). A process that inherited another package's identity is not checked. Internal for
+    /// <c>AppDistributionTests</c>.
+    /// </summary>
+    internal static void CheckEdition(StartupOptions options, IAppDistribution edition, List<string> failures)
+    {
+        var family = PackageIdentity.CurrentFamilyName();
+        Console.Error.WriteLine($"smoke test: edition {edition}");
+        if (family is null ? edition.IsPackaged : options.ExpectPackaged && (!edition.IsPackaged || edition.PackageFamilyName != family))
+        {
+            failures.Add($"The About box and the problem report name the edition {edition}, but the process has "
+                + (family is null ? "no package identity" : $"the identity of its package {family}") + " (D12).");
         }
     }
 

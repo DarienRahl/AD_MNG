@@ -39,6 +39,16 @@ public sealed class AboutTextTests
         Assert.DoesNotContain("zip", text, StringComparison.Ordinal);
     }
 
+    /// <summary>A zip <c>AdMng.exe</c> that a packaged program started runs with that package's identity – it is still the zip edition.</summary>
+    [Fact]
+    public void AZipProgramWithAnInheritedPackageIdentity_IsTheZipEdition()
+    {
+        var text = AboutText.Build(English, "1.0.0", new FakeAppDistribution(inheritedPackageFamilyName: "Microsoft.PowerShell_8wekyb3d8bbwe"));
+
+        Assert.Equal("Edition: zip archive", Lines(text)[1]);
+        Assert.DoesNotContain("PowerShell", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void InPolish_TheEditionIsTranslated()
     {

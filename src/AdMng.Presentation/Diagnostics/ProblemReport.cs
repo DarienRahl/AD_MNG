@@ -36,18 +36,20 @@ public sealed record ProblemReportConnection(AuthenticationMode Authentication, 
 }
 
 /// <summary>
-/// The edition of the program for the problem report (docs/dev/microsoft-store.md D12): the zip edition, or the MSIX package with
-/// its family name (public: every installed package's manifest carries it) and its origin.
+/// The edition of the program for the problem report (docs/dev/microsoft-store.md D12): the zip edition – with the package identity it
+/// inherited from a packaged program that started it, if any –, or the MSIX package with its family name (public: every installed
+/// package's manifest carries it) and its origin.
 /// </summary>
-/// <param name="IsPackaged">The process has package identity.</param>
+/// <param name="IsPackaged">The program runs from its MSIX package.</param>
 /// <param name="PackageFamilyName">The family name, or null without a package.</param>
 /// <param name="Origin">Where the package came from (Store, a test-signed package, …).</param>
-public sealed record ProblemReportDistribution(bool IsPackaged, string? PackageFamilyName, AppPackageOrigin Origin)
+/// <param name="InheritedPackageFamilyName">The zip edition runs with the identity of this package (<see cref="IAppDistribution.InheritedPackageFamilyName"/>).</param>
+public sealed record ProblemReportDistribution(bool IsPackaged, string? PackageFamilyName, AppPackageOrigin Origin, string? InheritedPackageFamilyName = null)
 {
     public static ProblemReportDistribution Of(IAppDistribution distribution)
     {
         ArgumentNullException.ThrowIfNull(distribution);
-        return new ProblemReportDistribution(distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin);
+        return new ProblemReportDistribution(distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin, distribution.InheritedPackageFamilyName);
     }
 }
 
@@ -131,6 +133,7 @@ public static class ProblemReportBuilder
         {
             null => localizer[L.ProblemReport.DistributionUnknown],
             { IsPackaged: true } package => localizer.Format(L.ProblemReport.DistributionPackaged, package.PackageFamilyName ?? "-", package.Origin),
+            { InheritedPackageFamilyName: { } inherited } => localizer.Format(L.ProblemReport.DistributionArchiveInherited, inherited),
             _ => localizer[L.ProblemReport.DistributionArchive],
         });
         Line(text, localizer.Format(L.ProblemReport.OperatingSystem, content.OperatingSystem, content.OperatingSystemArchitecture));

@@ -19894,6 +19894,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="ProblemReport.DistributionArchive" xml:space="preserve">
     <value>Edycja: archiwum zip (bez tożsamości pakietu)</value>
   </data>
+  <data name="ProblemReport.DistributionArchiveInherited" xml:space="preserve">
+    <value>Edycja: archiwum zip (tożsamość pakietu przejęta od {0})</value>
+  </data>
   <data name="ProblemReport.DistributionPackaged" xml:space="preserve">
     <value>Edycja: pakiet MSIX, rodzina {0}, pochodzenie {1}</value>
   </data>

@@ -19894,6 +19894,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="ProblemReport.DistributionArchive" xml:space="preserve">
     <value>Edition: zip archive (no package identity)</value>
   </data>
+  <data name="ProblemReport.DistributionArchiveInherited" xml:space="preserve">
+    <value>Edition: zip archive (package identity inherited from {0})</value>
+  </data>
   <data name="ProblemReport.DistributionPackaged" xml:space="preserve">
     <value>Edition: MSIX package, family {0}, origin {1}</value>
   </data>

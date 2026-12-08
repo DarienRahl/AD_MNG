@@ -508,12 +508,17 @@ internal sealed class SimpleCsvCodec : ICsvCodec
 }
 
 /// <summary>The edition of the program (docs/dev/microsoft-store.md D12): the zip edition without a family name, the Store
-/// edition with one.</summary>
-internal sealed class FakeAppDistribution(string? packageFamilyName = null, AppPackageOrigin origin = AppPackageOrigin.Unknown) : IAppDistribution
+/// edition with one; a zip edition started by a packaged program has that program's package identity.</summary>
+internal sealed class FakeAppDistribution(
+    string? packageFamilyName = null,
+    AppPackageOrigin origin = AppPackageOrigin.Unknown,
+    string? inheritedPackageFamilyName = null) : IAppDistribution
 {
     public bool IsPackaged => packageFamilyName is not null;
 
     public string? PackageFamilyName => packageFamilyName;
 
     public AppPackageOrigin PackageOrigin => origin;
+
+    public string? InheritedPackageFamilyName => inheritedPackageFamilyName;
 }

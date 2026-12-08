@@ -102,13 +102,14 @@ public enum AppPackageOrigin
 }
 
 /// <summary>
-/// The edition the program runs as (docs/dev/microsoft-store.md D12): the zip edition has no MSIX package identity, the Microsoft
-/// Store edition (and a sideloaded test package) has one. Read once at start-up; application-wide. Only the About box and the
-/// problem report show it – nothing else branches on it.
+/// The edition the program runs as (docs/dev/microsoft-store.md D12): the Microsoft Store edition (and a sideloaded test package) runs
+/// from the folder of its MSIX package, with that package's identity; the zip edition does not – it has no package identity, or the
+/// identity of a packaged program that started it. Read once, when first asked; application-wide. Only the About box and the problem
+/// report show it – nothing else branches on it.
 /// </summary>
 public interface IAppDistribution
 {
-    /// <summary>The process runs from an MSIX package (it has package identity).</summary>
+    /// <summary>The program runs from its MSIX package: the process has package identity and the program lies in that package's folder.</summary>
     bool IsPackaged { get; }
 
     /// <summary>The package family name (<c>&lt;name&gt;_&lt;publisher id&gt;</c>; public – every installed package's manifest
@@ -117,6 +118,13 @@ public interface IAppDistribution
 
     /// <summary>Where the package came from; <see cref="AppPackageOrigin.Unknown"/> without a package or when Windows does not say.</summary>
     AppPackageOrigin PackageOrigin { get; }
+
+    /// <summary>
+    /// The family name of the package identity a zip edition inherited from a program of another MSIX package that started it – Windows may
+    /// then keep the program's new files under AppData in that package's private folder –, or null (no package identity, or the program's
+    /// own package).
+    /// </summary>
+    string? InheritedPackageFamilyName { get; }
 }
 
 /// <summary>

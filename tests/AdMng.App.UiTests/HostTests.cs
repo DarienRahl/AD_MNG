@@ -89,7 +89,8 @@ public sealed class HostTests
 
         // The edition (docs/dev/microsoft-store.md D12): the test process runs without package identity, as the zip edition.
         var distribution = Assert.IsType<AppDistribution>(services.GetRequiredService<IAppDistribution>());
-        Assert.Equal((false, null, AppPackageOrigin.Unknown), (distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin));
+        Assert.Equal((false, null, AppPackageOrigin.Unknown, null),
+            (distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin, distribution.InheritedPackageFamilyName));
         Assert.Same(distribution, context.CreateConnection().GetRequiredService<Presentation.Diagnostics.ProblemReportServices>().Distribution);
         Assert.NotNull(services.GetRequiredService<IChangePlanner>());
         Assert.NotNull(services.GetRequiredService<IBatchExecutor>());
