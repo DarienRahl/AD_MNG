@@ -514,6 +514,132 @@ namespace AdMngPackaging
     [AdMngPackaging.PackagedApplication]::Run($AppUserModelId, $Arguments, $TimeoutSeconds)
 }
 
+function Read-AppDataReport {
+    <#
+    .SYNOPSIS
+    The files of the AppData probe (docs/dev/microsoft-store.md D14, probe P3): every line "appdata<TAB>operation<TAB>path
+    <TAB>SHA-256<TAB>final path" of a smoke report (SmokeTest.AppData.cs writes them) as an object with Operation, Path,
+    Sha256 and FinalPath; other lines are left out.
+    #>
+    [CmdletBinding()]
+    param([AllowEmptyString()][Parameter(Mandatory)][string]$Text)
+    foreach ($line in $Text -split '\r?\n') {
+        $fields = $line.Split("`t")
+        if ($fields.Count -eq 5 -and $fields[0] -ceq 'appdata') {
+            [pscustomobject]@{ Operation = $fields[1]; Path = $fields[2]; Sha256 = $fields[3].ToLowerInvariant(); FinalPath = $fields[4] }
+        }
+    }
+}
+
+function Get-AppDataOutcome {
+    <#
+    .SYNOPSIS
+    Where each file of the AppData probe is, seen from outside the package (D14, P3): Outcome is "real" (the real path holds
+    the probe's bytes), "private" (only a file of the same name and bytes under the package's folder does), "both", "lost"
+    (neither), "unchanged" (the probe only read it: the seed's bytes) or, for the reads of operation a, "read the seed" /
+    "read other bytes" / "not seeded". Real says what the real path holds (the probe's bytes, the seed's bytes, other
+    bytes, missing), Private the copies found, relative to PackageFolder, and Written whether the probe wrote the file.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$File, [AllowEmptyCollection()][object[]]$Seed = @(), [Parameter(Mandatory)][string]$PackageFolder)
+    $seeded = @{}
+    foreach ($entry in $Seed) { $seeded[$entry.Path.ToLowerInvariant()] = $entry.Sha256.ToLowerInvariant() }
+    # A folder the account may not read (the package's AC folder holds such) is passed over, not an error.
+    $copies = @(if (Test-Path -LiteralPath $PackageFolder) { Get-ChildItem -LiteralPath $PackageFolder -Recurse -File -Force -ErrorAction SilentlyContinue })
+    $hashOf = { param($path) try { (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant() } catch { $null } }
+    $root = (Resolve-Path -LiteralPath $PackageFolder -ErrorAction SilentlyContinue).Path
+    foreach ($entry in $File) {
+        $sha = $entry.Sha256.ToLowerInvariant()
+        $seedSha = $seeded[$entry.Path.ToLowerInvariant()]
+        $realSha = if (Test-Path -LiteralPath $entry.Path -PathType Leaf) { & $hashOf $entry.Path }
+        $real = if ($null -eq $realSha) { 'missing' } elseif ($realSha -ceq $sha) { 'the probe''s bytes' } elseif ($realSha -ceq $seedSha) { 'the seed''s bytes' } else { 'other bytes' }
+        $private = @(foreach ($copy in $copies) {
+                if ($copy.Name -ieq (Split-Path -Leaf $entry.Path) -and $copy.FullName -ine $entry.Path -and (& $hashOf $copy.FullName) -ceq $sha) {
+                    $copy.FullName.Substring($root.Length).TrimStart('\', '/')
+                }
+            })
+        $written = $entry.Operation -cne 'a' -and $sha -cne $seedSha
+        $outcome = if ($entry.Operation -ceq 'a') {
+            if ($null -eq $seedSha) { 'not seeded' } elseif ($seedSha -ceq $sha) { 'read the seed' } else { 'read other bytes' }
+        }
+        elseif (-not $written) { 'unchanged' }
+        elseif ($realSha -ceq $sha) { if ($private.Count) { 'both' } else { 'real' } }
+        elseif ($private.Count) { 'private' }
+        else { 'lost' }
+        [pscustomobject]@{
+            Operation = $entry.Operation; Path = $entry.Path; Sha256 = $sha; FinalPath = $entry.FinalPath
+            Outcome = $outcome; Real = $real; Private = $private; Written = $written
+        }
+    }
+}
+
+function Get-AppDataVerdict {
+    <#
+    .SYNOPSIS
+    The outcome of Q8's rule for the AppData probe (D14): O1 when every write of b-e into the seeded folder reached the real
+    files and every write of f into the fresh folder stayed private; O2 when the writes of b-e split between the real and
+    the private place; O3 when every write of b-e and f reached the real folders; "other" for anything else and "none"
+    without a write. The result has Verdict and Text.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Outcome)
+    $seeded = @($Outcome | Where-Object { $_.Written -and $_.Operation -cin 'b', 'c', 'd', 'e' } | ForEach-Object Outcome)
+    $fresh = @($Outcome | Where-Object { $_.Written -and $_.Operation -ceq 'f' } | ForEach-Object Outcome)
+    $count = { param($list, $value) @($list | Where-Object { $_ -ceq $value }).Count }
+    $verdict, $text = if (-not $seeded.Count -and -not $fresh.Count) { 'none', 'the probe wrote nothing' }
+    elseif ((& $count $seeded 'real') -eq $seeded.Count -and (& $count $fresh 'real') -eq $fresh.Count) {
+        'O3', 'every write reached the real folders, the seeded and the fresh one'
+    }
+    elseif ((& $count $seeded 'real') -eq $seeded.Count -and $fresh.Count -and (& $count $fresh 'private') -eq $fresh.Count) {
+        'O1', 'the writes into the seeded folder reached the real files, those into the fresh folder stayed private'
+    }
+    elseif ((& $count $seeded 'real') -and ((& $count $seeded 'private') -or (& $count $seeded 'both'))) {
+        'O2', 'the writes into the seeded folder split between the real files and private copies'
+    }
+    elseif ((& $count $seeded 'both') -and -not (& $count $seeded 'private')) {
+        'O2', 'some writes into the seeded folder are in both places'
+    }
+    else { 'other', "seeded folder: $($seeded -join ', '); fresh folder: $($fresh -join ', ')" }
+    [pscustomobject]@{ Verdict = $verdict; Text = $text }
+}
+
+function Format-AppDataMatrix {
+    <#
+    .SYNOPSIS
+    The table of the AppData probe as the install test prints it (D14, P3): a header, then one line per file - the
+    operation, the path with its root replaced by its label (Root: label -> folder, the longest that matches), the outcome,
+    what the real path holds and the private copies found.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Outcome, [Collections.IDictionary]$Root = @{})
+    $roots = @($Root.GetEnumerator() | Sort-Object { $_.Value.Length } -Descending)
+    '  {0,-4} {1,-64} {2,-16} {3,-18} {4}' -f 'op', 'file', 'outcome', 'real path holds', 'private copies (under the package''s folder)'
+    foreach ($row in $Outcome) {
+        $shown = $row.Path
+        foreach ($entry in $roots) {
+            if ($row.Path.StartsWith([string]$entry.Value, [StringComparison]::OrdinalIgnoreCase)) { $shown = $entry.Key + $row.Path.Substring(([string]$entry.Value).Length); break }
+        }
+        '  {0,-4} {1,-64} {2,-16} {3,-18} {4}' -f $row.Operation, $shown, $row.Outcome, $row.Real, $(if ($row.Private.Count) { $row.Private -join '; ' } else { '-' })
+    }
+}
+
+function Get-FolderListing {
+    <#
+    .SYNOPSIS
+    Every file under a folder as "relative path (n bytes)", by path, then a line for each folder the account may not read;
+    nothing when the folder does not exist.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Folder)
+    if (-not (Test-Path -LiteralPath $Folder)) { return }
+    $root = (Resolve-Path -LiteralPath $Folder).Path
+    $denied = @()
+    Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue -ErrorVariable denied | Sort-Object { $_.FullName } |
+        ForEach-Object { '{0} ({1} bytes)' -f $_.FullName.Substring($root.Length).TrimStart('\', '/'), $_.Length }
+    foreach ($problem in $denied) { "(not listed: $($problem.Exception.Message))" }
+}
+
 Export-ModuleMember -Function Select-ProgramFiles, ConvertTo-PackageVersion, Get-PublisherId, Get-PackageFamilyName,
     Get-ProjectProperty, Get-MsixIdentity, Get-IdentityNameProblem, Resolve-PackageBuild, Expand-ManifestTemplate, New-MakeAppxMapping, Compare-PackageFiles, Find-WindowsSdkTool, Invoke-Tool,
-    Invoke-BoundedProcess, Read-PackageManifest, Start-PackagedApplication
+    Invoke-BoundedProcess, Read-PackageManifest, Start-PackagedApplication, Read-AppDataReport, Get-AppDataOutcome, Get-AppDataVerdict,
+    Format-AppDataMatrix, Get-FolderListing

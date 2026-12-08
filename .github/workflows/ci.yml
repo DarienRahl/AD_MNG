@@ -249,15 +249,17 @@ jobs:
   msix:
     # The Microsoft Store package (docs/dev/microsoft-store.md D1, D2, D8, D9): build-msix.ps1 packs the program of the
     # Windows job's publish folder - the files the release's zip takes (Select-ProgramFiles), the same bytes - with the
-    # manifest and its pictures; test-msix-install.ps1 installs a test-signed copy, runs the packaged smoke test through
-    # ActivateApplication and through the alias, removes it and runs the Windows App Certification Kit as a diagnostic.
+    # manifest and its pictures; test-msix-install.ps1 installs a test-signed copy, seeds the AppData matrix with the
+    # unpackaged program (M3, D14), runs the packaged smoke test with the probes P1-P6 and P8 through ActivateApplication
+    # and through the alias, looks from outside the package where each file of the probes landed (an informational table
+    # until Q8 is decided), removes it and runs the Windows App Certification Kit as a diagnostic.
     # It runs when the Windows job uploaded its publish folder, also after a later step of that job failed; the Windows
     # job's budget is not touched. The package (unsigned, as Partner Center takes it) and the reports are the artifact
     # AdMng-win-x64-msix. 3-4 minutes (five CI runs: build 7-12 s, install test 138-186 s with two smoke runs of 41-58 s
     # and the kit's 39-58 s). Every tool the two scripts start has its own bound (makepri 30 s, makeappx 120 s,
-    # signtool 60 s, each smoke run 180 s, the kit's reset 120 s and its test 300 s), so a hanging tool ends its step and
-    # the package and the reports are still uploaded; the limit is above their sum (about 19 minutes with the waits after
-    # a stop) and the rest of the job. Add-AppxPackage and Remove-AppxPackage are calls to the deployment service, not
+    # signtool 60 s, the seed 120 s, each smoke run 180 s, the kit's reset 120 s and its test 300 s), so a hanging tool
+    # ends its step and the package and the reports are still uploaded; the limit is above their sum (about 21 minutes
+    # with the waits after a stop) and the rest of the job. Add-AppxPackage and Remove-AppxPackage are calls to the deployment service, not
     # started tools, and have no bound of their own (at most 3.8 s and 1.9 s measured): only this limit stops a hang
     # there, and the artifact is then lost.
     name: Microsoft Store package (MSIX, install test)

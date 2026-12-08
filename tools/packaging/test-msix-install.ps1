@@ -13,12 +13,19 @@ checked by the Windows App Certification Kit and removed again.
    runner) and signs a copy of the package; the package itself stays unsigned, as it is uploaded.
 3. Add-AppxPackage; the package family name Windows gives must be the computed one (D3), and the installed files must
    be exactly the program files (Select-ProgramFiles, the same bytes) plus the package's own files.
-4. The packaged smoke test, started through IApplicationActivationManager::ActivateApplication with --smoke-test
-   --expect-packaged --smoke-report <ReportFolder>\msix-smoke.txt (the report file is its only channel), then through
-   the alias AdMng.exe with redirected handles (msix-smoke-alias.txt). Both must exit with 0 and report a pass.
-5. Remove-AppxPackage: the package, its alias and its data folder (%LOCALAPPDATA%\Packages\<family>) must be gone.
-   The certificate leaves both stores.
-6. The Windows App Certification Kit on the signed copy (<ReportFolder>\wack-report.xml): a diagnostic that never fails
+4. The AppData matrix of probe P3 (D14, M3) is seeded: the unpackaged AdMng.exe of the program folder writes a settings
+   file, a journal with its key and a message image into %APPDATA%\AdMng-smoke-<id> (--smoke-test --smoke-appdata seed),
+   the state a computer has after using the zip edition.
+5. The packaged smoke test, started through IApplicationActivationManager::ActivateApplication with --smoke-test
+   --expect-packaged --smoke-report <ReportFolder>\msix-smoke.txt --smoke-appdata probe <seeded folder> (the report file
+   is its only channel; the probes P1-P6 and P8 run in it), then through the alias AdMng.exe with redirected handles
+   (msix-smoke-alias.txt). Both must exit with 0 and report a pass. Then, from outside the package, every file the probe
+   wrote is looked for - in the real folder, among the package's own files (%LOCALAPPDATA%\Packages\<family>), in both or
+   nowhere - and printed as one table with the outcome of Q8's rule (O1, O2, O3); informational until the owner decides
+   Q8. The package's data folder is listed before the probe, after it and after the uninstall.
+6. Remove-AppxPackage: the package, its alias and its data folder (%LOCALAPPDATA%\Packages\<family>) must be gone;
+   what the probe wrote outside the package is listed again and then deleted. The certificate leaves both stores.
+7. The Windows App Certification Kit on the signed copy (<ReportFolder>\wack-report.xml): a diagnostic that never fails
    the test (-SkipCertificationKit leaves it out).
 Windows only; changes the computer (a package installed and removed, a certificate trusted and removed).
 
@@ -31,7 +38,7 @@ param(
     # The program folder and the added files build-msix.ps1 packed: the installed files are compared with them.
     [Parameter(Mandatory)][string]$ProgramFolder,
     [string[]]$AddFile = @(),
-    # Where the reports go (msix-smoke.txt, msix-smoke-alias.txt, wack-report.xml); default: the package's folder.
+    # Where the reports go (msix-smoke.txt, msix-smoke-alias.txt, msix-appdata.txt, wack-report.xml); default: the package's folder.
     [string]$ReportFolder,
     # Each smoke run; the smoke test stops itself after 120 s (its fail-safe), a run takes 45-55 s on the CI runner.
     [int]$SmokeTimeoutSeconds = 180,
@@ -73,6 +80,16 @@ New-Item -ItemType Directory -Path $work | Out-Null
 $certificate = $null
 $installed = $null
 $failures = [Collections.Generic.List[string]]::new()
+# What the probes of the packaged run write outside the package (D14-D16, M3): the seeded and the fresh folder, the temp
+# file of P4, the child's file and the parent's files of P6 - all named AdMng-smoke-<id>, listed after the uninstall and
+# then deleted.
+$probeId = [guid]::NewGuid().ToString('N')
+$seeded = Join-Path $env:APPDATA "AdMng-smoke-$probeId"
+$temp = [IO.Path]::GetTempPath().TrimEnd('\')
+$probePaths = @($seeded, (Join-Path $env:APPDATA "AdMng-smoke-fresh-$probeId"), (Join-Path $temp "AdMng-smoke-visible-$probeId.txt"),
+    (Join-Path $temp "AdMng-smoke-child-$probeId.txt"), (Join-Path $env:LOCALAPPDATA "AdMng-smoke-child-$probeId.txt"),
+    (Join-Path $env:APPDATA "AdMng-smoke-child-$probeId.txt"))
+$packageData = Join-Path $env:LOCALAPPDATA "Packages\$family"
 try {
     # 2. A throwaway certificate whose subject is the manifest's Publisher, trusted on this computer; a signed copy.
     $certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
@@ -112,11 +129,24 @@ try {
     "Files: $($program.Count) program files with the bytes of the program folder, $($own.Count) files of the package, and $($machinery -join ', ')"
     $facts['Files'] = '{0} program files ({1:N1} MiB), {2} of the package, {3} added by makeappx and signtool' -f $program.Count, (($program | Measure-Object Length -Sum).Sum / 1MB), $own.Count, $machinery.Count
 
-    # 4a. The packaged smoke test as Start starts it: ActivateApplication with the arguments; the report file is its
-    #     only channel (no standard handles).
+    # 4. The seed of the AppData matrix (D14, P3): the unpackaged program writes, through its own classes, what the zip
+    #    edition leaves on a computer - a settings file, a journal with its key and an old entry, a message image.
+    $seedRun = Invoke-BoundedProcess -File (Join-Path $ProgramFolder 'AdMng.exe') -Arguments '--smoke-test', '--smoke-appdata', 'seed', $seeded `
+        -WorkingDirectory $work -StandardOutput (Join-Path $work 'seed-out.txt') -StandardError (Join-Path $work 'seed-err.txt') -TimeoutSeconds 120
+    "--- the seed of the AppData matrix (process $($seedRun.ProcessId), unpackaged; standard output, then standard error) ---"
+    $seedRun.Output.TrimEnd()
+    '---'
+    $seed = @(Read-AppDataReport -Text $seedRun.Output | Where-Object Operation -CEQ 'seed')
+    $probing = -not $seedRun.TimedOut -and $seedRun.ExitCode -eq 0 -and $seed.Count -gt 0
+    if (-not $probing) { $failures.Add("The seed of the AppData matrix did not pass (exit code $($seedRun.ExitCode), $($seed.Count) files): the packaged run probes no AppData (P3).") }
+    "The package's data folder $packageData before the packaged run:"
+    Get-FolderListing -Folder $packageData | ForEach-Object { "  $_" }
+
+    # 5a. The packaged smoke test as Start starts it: ActivateApplication with the arguments; the report file is its
+    #     only channel (no standard handles). With the seed, it runs the probes P3, P4 and P6 too.
     $report = Join-Path $ReportFolder 'msix-smoke.txt'
     Remove-Item -LiteralPath $report -ErrorAction SilentlyContinue
-    $arguments = "--smoke-test --expect-packaged --smoke-report `"$report`""
+    $arguments = "--smoke-test --expect-packaged --smoke-report `"$report`"" + $(if ($probing) { " --smoke-appdata probe `"$seeded`"" })
     "ActivateApplication $family!$applicationId $arguments"
     $run = Start-PackagedApplication -AppUserModelId "$family!$applicationId" -Arguments $arguments -TimeoutSeconds $SmokeTimeoutSeconds
     $text = if (Test-Path -LiteralPath $report) { Get-Content -Raw -LiteralPath $report } else { '' }
@@ -129,8 +159,46 @@ try {
     if ($run.TimedOut -or $run.ExitCode -ne 0 -or $text -notmatch '(?m)^SMOKE TEST PASSED' -or $text -notmatch $identityLine) {
         $failures.Add("The packaged smoke test through ActivateApplication did not pass ($($facts['Smoke test, ActivateApplication']); report $report).")
     }
+    foreach ($probe in 'P1', 'P2', 'P6', 'P8') {
+        if ($text -match "(?m)^smoke test: $probe (.+)$") { $facts["Probe $probe"] = $Matches[1].Trim() }
+    }
 
-    # 4b. Through the alias AdMng.exe with redirected handles, as an operator starts it from a console (D5).
+    # 5b. The AppData matrix (D14, P3) and the temp file (D15, P4), seen from outside the package: where each file the probe
+    #     wrote is - the real path, the package's own folder, both or nowhere. Informational until the owner decides Q8.
+    if ($probing) {
+        $probed = @(Read-AppDataReport -Text $text)
+        if (-not $probed.Count) {
+            $failures.Add('The packaged run reported no file of the AppData probe (P3, P4, P6).')
+        }
+        else {
+            $matrix = @(Get-AppDataOutcome -File $probed -Seed $seed -PackageFolder $packageData)
+            $verdict = Get-AppDataVerdict -Outcome $matrix
+            $table = @(
+                'AppData matrix (probes P3, P4 and P6, seen from outside the package; informational until Q8 is decided):'
+                Format-AppDataMatrix -Outcome $matrix -Root ([ordered]@{
+                        '<seeded>' = $seeded; '<fresh>' = $probePaths[1]; '<package data>' = $packageData; '%TEMP%' = $temp
+                        '%LOCALAPPDATA%' = $env:LOCALAPPDATA; '%APPDATA%' = $env:APPDATA
+                    })
+                "  Q8's rule: $($verdict.Verdict) - $($verdict.Text)"
+                foreach ($row in $matrix | Where-Object { $_.FinalPath -cne '-' -and $_.FinalPath -ine "\\?\$($_.Path)" }) {
+                    "  final path of $($row.Operation) $($row.Path): $($row.FinalPath)"
+                }
+                "The package's data folder $packageData after the packaged run:"
+                Get-FolderListing -Folder $packageData | ForEach-Object { "  $_" }
+            )
+            ''
+            $table
+            # The table goes with the reports into the artifact (msix-appdata.txt).
+            Set-Content -LiteralPath (Join-Path $ReportFolder 'msix-appdata.txt') -Value $table -Encoding utf8
+            $facts['AppData matrix (P3)'] = "$($verdict.Verdict) - $($verdict.Text)"
+            foreach ($operation in 'g', 'P4') {
+                $rows = @($matrix | Where-Object Operation -CEQ $operation)
+                if ($rows.Count) { $facts["Probe $operation (seen from outside)"] = ($rows | ForEach-Object { "$($_.Outcome) $(Split-Path -Leaf $_.Path)" }) -join ', ' }
+            }
+        }
+    }
+
+    # 5c. Through the alias AdMng.exe with redirected handles, as an operator starts it from a console (D5).
     $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\AdMng.exe'
     $aliasReport = Join-Path $ReportFolder 'msix-smoke-alias.txt'
     if (-not (Test-Path -LiteralPath $alias)) {
@@ -151,7 +219,7 @@ try {
     }
 }
 finally {
-    # 5. Remove the package and check what is left; the certificate leaves both stores.
+    # 6. Remove the package and check what is left; the certificate leaves both stores.
     if ($installed) {
         $time = Measure-Command { Remove-AppxPackage -Package $installed.PackageFullName }
         $facts['Uninstall'] = '{0:N1} s' -f $time.TotalSeconds
@@ -163,11 +231,24 @@ finally {
         if (Test-Path -LiteralPath $data) {
             $facts['Left after uninstall'] = "$data (the package's data folder)"
             $failures.Add("The package's data folder $data is left after Remove-AppxPackage (D8 step 7).")
+            Get-FolderListing -Folder $data | ForEach-Object { "  $_" }
         }
         else { $facts['Left after uninstall'] = 'nothing of the package (its data folder is gone)' }
     }
 
-    # 6. The Windows App Certification Kit on the signed copy, while its certificate is still trusted: a diagnostic.
+    # What the probes wrote outside the package, after the uninstall (D14: the real folders stay); then deleted.
+    $left = @(foreach ($path in $probePaths) {
+            if (Test-Path -LiteralPath $path -PathType Container) { '{0} ({1} files)' -f $path, @(Get-ChildItem -LiteralPath $path -Recurse -File -Force).Count }
+            elseif (Test-Path -LiteralPath $path) { $path }
+        })
+    if ($left.Count) {
+        'What the probes wrote outside the package, after the uninstall:'
+        $left | ForEach-Object { "  $_" }
+        $facts['Probe files after uninstall'] = $left -join '; '
+    }
+    foreach ($path in $probePaths) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
+
+    # 7. The Windows App Certification Kit on the signed copy, while its certificate is still trusted: a diagnostic.
     $kit = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\App Certification Kit\appcert.exe'
     if ($SkipCertificationKit) {
         $facts['Certification kit'] = 'skipped'

@@ -322,6 +322,89 @@ $stream.Flush()
     Expect 'Invoke-Tool stops a tool that runs longer than its bound' `
         ($bounded -like '*did not end within 1 s*' -and $toolSeconds -lt 10 -and -not (Test-Path -LiteralPath $marker)) `
         "$bounded after $([math]::Round($toolSeconds, 1)) s"
+
+    # The AppData matrix of probe P3 (docs/dev/microsoft-store.md D14, M3): the probe's appdata lines, where each file it
+    # wrote is found from outside the package - in the real folder, in the package's folders, in both or nowhere -, the
+    # outcome of Q8's rule (O1, O2, O3) and the listing of a folder.
+    $report = "smoke test: package x`r`nappdata`tseed`tC:\a\AdMng-smoke-1\settings.json`tabc`t\\?\C:\a\AdMng-smoke-1\settings.json`r`n" +
+        "appdata`tb`tC:\a\AdMng-smoke-1\correspondence\journal.txt`tdef`t-`nappdata`tbroken line`nSMOKE TEST PASSED"
+    $lines = @(Read-AppDataReport -Text $report)
+    Expect 'Read-AppDataReport takes the appdata lines and nothing else' `
+        ($lines.Count -eq 2 -and $lines[0].Operation -ceq 'seed' -and $lines[0].Path -ceq 'C:\a\AdMng-smoke-1\settings.json' -and $lines[0].Sha256 -ceq 'abc' `
+            -and $lines[0].FinalPath -ceq '\\?\C:\a\AdMng-smoke-1\settings.json' -and $lines[1].Operation -ceq 'b' -and $lines[1].FinalPath -ceq '-') `
+        ($lines | ForEach-Object { "$($_.Operation)|$($_.Path)|$($_.Sha256)|$($_.FinalPath)" })
+    Expect 'Read-AppDataReport of a text without appdata lines is empty' (@(Read-AppDataReport -Text "SMOKE TEST PASSED").Count -eq 0)
+
+    $roaming = New-Item -ItemType Directory -Path (Join-Path $work 'Roaming')
+    $packages = New-Item -ItemType Directory -Path (Join-Path $work 'Packages/AdMng.CiTest_k1agkkzm36n6t')
+    $seededFolder = New-Item -ItemType Directory -Path (Join-Path $roaming 'AdMng-smoke-1')
+    $private = New-Item -ItemType Directory -Path (Join-Path $packages 'LocalCache/Roaming/AdMng-smoke-1') -Force
+    function Write-Probe([string]$Path, [string]$Text) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
+        [IO.File]::WriteAllText($Path, $Text)
+        (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    function Hash-Of([string]$Text) { [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($Text))).ToLowerInvariant() }
+    $settings, $journal, $key, $image, $new = 'settings.json', 'journal.txt', 'journal.key', 'abc.png', 'new.txt' | ForEach-Object { Join-Path $seededFolder $_ }
+    $seed = @(
+        [pscustomobject]@{ Operation = 'seed'; Path = $settings; Sha256 = (Write-Probe $settings 'seed settings'); FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'seed'; Path = $journal; Sha256 = (Write-Probe $journal 'seed journal'); FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'seed'; Path = $key; Sha256 = (Write-Probe $key 'seed key'); FinalPath = '-' }
+    )
+    # c reached the real file; b went to the private copy (the real file keeps the seed); the key was only read; the image
+    # is in both places; the new file is nowhere; a read the seed, and another read found other bytes.
+    $probe = @(
+        [pscustomobject]@{ Operation = 'a'; Path = $settings; Sha256 = $seed[0].Sha256; FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'a'; Path = $journal; Sha256 = (Hash-Of 'what else'); FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'c'; Path = $settings; Sha256 = (Write-Probe $settings 'probe settings'); FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'b'; Path = $journal; Sha256 = (Write-Probe (Join-Path $private 'journal.txt') 'probe journal'); FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'b'; Path = $key; Sha256 = $seed[2].Sha256; FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'd'; Path = $image; Sha256 = (Write-Probe $image 'image'); FinalPath = '-' }
+        [pscustomobject]@{ Operation = 'e'; Path = $new; Sha256 = (Hash-Of 'lost'); FinalPath = '-' }
+    )
+    $null = Write-Probe (Join-Path $private 'abc.png') 'image'
+    $outcome = @(Get-AppDataOutcome -File $probe -Seed $seed -PackageFolder $packages)
+    $by = @{}; foreach ($row in $outcome) { $by["$($row.Operation) $(Split-Path -Leaf $row.Path)"] = $row }
+    Expect 'Get-AppDataOutcome: a read of the seed''s bytes' ($by['a settings.json'].Outcome -ceq 'read the seed') $by['a settings.json'].Outcome
+    Expect 'Get-AppDataOutcome: a read of other bytes than the seed''s' ($by['a journal.txt'].Outcome -ceq 'read other bytes') $by['a journal.txt'].Outcome
+    Expect 'Get-AppDataOutcome: a write that reached the real file' `
+        ($by['c settings.json'].Outcome -ceq 'real' -and $by['c settings.json'].Real -ceq 'the probe''s bytes' -and $by['c settings.json'].Private.Count -eq 0) `
+        "$($by['c settings.json'].Outcome) / $($by['c settings.json'].Real)"
+    Expect 'Get-AppDataOutcome: a write found only in the package''s folder, the real file still the seed''s' `
+        ($by['b journal.txt'].Outcome -ceq 'private' -and $by['b journal.txt'].Real -ceq 'the seed''s bytes' -and ($by['b journal.txt'].Private -join ',') -ceq (Join-Path 'LocalCache/Roaming/AdMng-smoke-1' 'journal.txt')) `
+        "$($by['b journal.txt'].Outcome) / $($by['b journal.txt'].Real) / $($by['b journal.txt'].Private -join ',')"
+    Expect 'Get-AppDataOutcome: a file the probe only read is unchanged and no write' `
+        ($by['b journal.key'].Outcome -ceq 'unchanged' -and -not $by['b journal.key'].Written) $by['b journal.key'].Outcome
+    Expect 'Get-AppDataOutcome: a write found in both places' ($by['d abc.png'].Outcome -ceq 'both' -and $by['d abc.png'].Written) $by['d abc.png'].Outcome
+    Expect 'Get-AppDataOutcome: a write found nowhere is lost' ($by['e new.txt'].Outcome -ceq 'lost' -and $by['e new.txt'].Real -ceq 'missing') $by['e new.txt'].Outcome
+    $inside = Join-Path $packages 'LocalState/AdMng-smoke-1/settings.json'
+    $own = @(Get-AppDataOutcome -File @([pscustomobject]@{ Operation = 'g'; Path = $inside; Sha256 = (Write-Probe $inside 'local state'); FinalPath = '-' }) -Seed @() -PackageFolder $packages)
+    Expect 'Get-AppDataOutcome: a file in the package''s own folder by its real path is real, not its own private copy' `
+        ($own[0].Outcome -ceq 'real' -and $own[0].Private.Count -eq 0) "$($own[0].Outcome) $($own[0].Private -join ',')"
+
+    function Row([string]$Operation, [string]$Outcome) { [pscustomobject]@{ Operation = $Operation; Outcome = $Outcome; Written = $Outcome -cne 'unchanged' } }
+    foreach ($case in @(
+            @('O3', @((Row b real), (Row b unchanged), (Row c real), (Row d real), (Row e real), (Row f real), (Row f real), (Row g real), (Row P4 private))),
+            @('O1', @((Row b real), (Row c real), (Row d real), (Row e real), (Row f private), (Row f private))),
+            @('O2', @((Row b real), (Row c private), (Row d private), (Row e real), (Row f private))),
+            @('O2', @((Row b both), (Row c real), (Row d real), (Row e real), (Row f real))),
+            @('other', @((Row b private), (Row c private), (Row d private), (Row e private), (Row f private))),
+            @('other', @((Row b real), (Row c real), (Row d real), (Row e real), (Row f lost))),
+            @('none', @((Row a 'read the seed'))))) {
+        $verdict = Get-AppDataVerdict -Outcome $case[1]
+        Expect "Get-AppDataVerdict: $($case[0]) for $(($case[1] | ForEach-Object { "$($_.Operation) $($_.Outcome)" }) -join ', ')" ($verdict.Verdict -ceq $case[0]) "$($verdict.Verdict): $($verdict.Text)"
+    }
+
+    $table = @(Format-AppDataMatrix -Outcome $outcome -Root ([ordered]@{ '<seeded>' = [string]$seededFolder; '<packages>' = [string]$packages }))
+    Expect 'Format-AppDataMatrix writes one line per file with its root and outcome' `
+        ($table.Count -eq $outcome.Count + 1 -and ($table -match '^\s*b\s+<seeded>[\\/]journal\.txt\s+private\b').Count -eq 1 -and ($table -match '^\s*e\s+<seeded>[\\/]new\.txt\s+lost\b').Count -eq 1) `
+        ($table -join ' | ')
+
+    $listing = @(Get-FolderListing -Folder $packages)
+    Expect 'Get-FolderListing lists every file under the folder with its size, by relative path' `
+        (($listing -join ',') -ceq ((@('LocalCache/Roaming/AdMng-smoke-1/abc.png (5 bytes)', 'LocalCache/Roaming/AdMng-smoke-1/journal.txt (13 bytes)', 'LocalState/AdMng-smoke-1/settings.json (11 bytes)') | ForEach-Object { $_.Replace('/', [IO.Path]::DirectorySeparatorChar) }) -join ',')) `
+        ($listing -join ',')
+    Expect 'Get-FolderListing of a folder that does not exist is empty' (@(Get-FolderListing -Folder (Join-Path $work 'gone')).Count -eq 0)
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
