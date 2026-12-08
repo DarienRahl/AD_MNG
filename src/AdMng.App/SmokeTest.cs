@@ -73,6 +73,12 @@ internal static partial class SmokeTest
             _ = AttachConsole(AttachParentProcess);
         }
 
+        if (!OpenReport(options))
+        {
+            app.Shutdown(Failed);
+            return;
+        }
+
         var failSafe = _failSafe = new Timer(
             static _ =>
             {
@@ -94,6 +100,9 @@ internal static partial class SmokeTest
         GlobalExceptionHandler? exceptions = null;
         try
         {
+            // Whether the run has package identity, before anything else: --expect-packaged fails a run without it (D8).
+            CheckPackage(options, failures);
+
             // Never Outlook (CI agents have none, and the smoke test must not start one): Korespondencja runs over an Outlook
             // that is not installed.
             host = AppHost.Build(options with { SettingsDirectory = settingsDirectory }, OfflineOutlook.Use);

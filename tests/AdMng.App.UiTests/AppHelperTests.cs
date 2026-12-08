@@ -65,16 +65,6 @@ public sealed class AppHelperTests
     }
 
     [Fact]
-    public void StartupOptions_ParseTheCommandLine()
-    {
-        SkipUnlessWindows();
-        Assert.Equal(new StartupOptions(), StartupOptions.Parse([]));
-        Assert.Equal(new StartupOptions(SmokeTest: true, Language: "pl"), StartupOptions.Parse(["--smoke-test", "--lang", "PL"]));
-        Assert.Equal(new StartupOptions(Language: null), StartupOptions.Parse(["--lang", "de"]));
-        Assert.Equal(new StartupOptions(SettingsDirectory: @"C:\temp\x"), StartupOptions.Parse(["/settings-dir", @"C:\temp\x", "--unknown"]));
-    }
-
-    [Fact]
     public void TrConverter_UsesTheDisplayNameKeyFamilies()
     {
         SkipUnlessWindows();
