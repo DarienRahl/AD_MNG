@@ -844,6 +844,31 @@ Wiadomość testowa" like the subject of an installation that keeps its prefix, 
 pair. Lets administrators of existing installations switch to "Sternik Watchdog" when their rules are ready. If the
 settings renewal (`v5-settings.md`) is built first, the fields go where it puts Watchdog settings. *Check:*
 Presentation tests, UI test, config round trip against the in-process service tests.
+*As built:* the settings renewal was built first, and its *Watchdog* category holds only this computer's settings (the
+service address and the pinned certificate), while the two values belong to the service's configuration, which the
+Watchdog tab edits through the API. No `general` setting had a field there before (only *End rollout mode* of the Rules
+sub-tab saves `general.rolloutEnded`), so the fields are a card of their own, *Name in notifications* / *Nazwa
+w powiadomieniach*, the first card of the *Channels and SMTP* sub-tab above the e-mail server: both values name the
+installation in the channels of that page. `WatchdogNotificationNamesViewModel` (on `WatchdogChannelsViewModel`,
+rebuilt with the other editors) writes each field alone and without surrounding spaces, so opening the card or editing
+one value never rewrites the other, and shows the service's issues of `general.instanceName` and
+`notifications.subjectPrefix` under the fields; `GeneralValidator` is unchanged (an empty instance name is `required`;
+the prefix has no rule – an empty one is allowed, and the service cleans it for the header). Strings 5 × 2 (the title, a
+hint where the instance name shows with the defaults of a new installation, the two labels, the prefix hint – mail rules
+and monitoring may recognize notifications by the prefix, and test messages use the saved values, since the test
+endpoints build their texts from the saved configuration); the prefix box carries that hint as its help text. Tests:
+`WatchdogChannelsTests` 3 new and 2 extended (4 failed against a stub view model before it was written; the Viewer case
+passed, as a read-only case must); `WatchdogViewTests.Admin_NotificationNames_AreEditedAboveTheEmailServer` and the
+Viewer test (Windows CI only);
+`ConfigApiTests.InstanceNameAndSubjectPrefix_MakeTheRoundTrip_AndAnEmptyInstanceNameIsRefused` over the in-process
+service (a stored "[AD Watchdog]" is kept, a new pair saved, read back and named by the status, an empty name refused
+with `general.instanceName` `required`) passed at once – the service needed no change; the shared
+`SampleConfiguration` pins "[AD Watchdog]" beside its stored "AD Watchdog – Contoso", as a configuration saved before
+0.18.0 has it. `WATCHDOG.md` pair: a new chapter 5.9 at the end of chapter 5 (no renumbering, so the links to 5.8 stay)
+and the *Channels and SMTP* row of chapter 6; its sentence on the stored "AD Watchdog" / "[AD Watchdog]" is the
+permanent stored-prefix line of RN-D9 and an entry of RN-U10's allow file in both languages. `NEXT.md`: a bullet under
+the Watchdog heading. The screenshot of the sub-tab (`12-watchdog-channels.png`, a picture of the CI and of the
+release assets, not of the READMEs) shows the card first from the next CI run; no README picture changes.
 
 **RN-U6 – README pair and assets.** README pair (217 lines, the 12 wrapped names and the 16 lines with `AD_MNG` as the
 program's name of 1.9; transition lines RN-D9; Mermaid labels; picture alt texts; download section keeps the asset
