@@ -965,6 +965,32 @@ pair (a path entry; its new sentence included); `docs/releases/NEXT.md` (a path 
 `--title` and the notes job (RN-D8), `ci.yml` step names, `docs/dev/releasing.md`. *Check:* `tools/release/release.sh
 check`, `tools/release/release.sh status`, `tools/release/release.sh 0.18.0 --dry-run` (renders the notes with the new
 download table and section).
+*As built:* `notes.py`: `REQUIRED_SECTIONS` and the section lookup (`:125` now) share one constant, `WATCHDOG_SECTION =
+"Sternik Watchdog"` – a lookup left on the old heading would find nothing and call an unchanged package "zmiany opisuje
+rozdział niżej"; the download table reads "Sternik AD – `AdMng.exe` …" and "usługa Sternik Watchdog – …" with every file
+name unchanged; the docstring and `--help` name Sternik AD. Where the note was silent: `check_release.py` also holds
+`NEXT.template.md` to the required sections, since `release.sh` starts the next draft from the template inside the
+release commit, where a heading renamed in the draft only would have failed first – "in the same commit" is a check now
+(it failed for both files with only `REQUIRED_SECTIONS` changed, and for the template alone with only `NEXT.md`
+renamed). `NEXT.template.md` and `NEXT.md`: the heading, the update bullets **Sternik AD:** / **Sternik Watchdog:**
+(nominatives; no inflected form of an old name in these files before or after) and the summary hint "Sternik AD
+{{VERSION}} (preview) adds …"; the English summary line of 3.2, which no unit owned, stands under the TODO of `NEXT.md`,
+which stays for the release's own paragraph. `release.sh`: the header that `--help` prints (its changelog line came with
+RN-U4). `release.yml`: `title="Sternik AD ${VERSION}"` goes only to `gh release create`; the `gh release edit` of an
+existing release and the notes job (`:515` and `:559` now – RN-U2's metadata assertion moved the lines) pass no
+`--title`; the log line and the header comments follow. `ci.yml`: the steps *Publish Sternik Watchdog
+(framework-dependent)* and *Smoke test published Sternik Watchdog* with their failure message (`:182–191` now) and the
+comment of the `linux-package` job – the comments of both workflows too, which 1.1 counts under `.github/workflows`, so
+RN-U11 finds none there; job, asset and artifact names are unchanged. `docs/dev/releasing.md`: the title, the section
+names, the template rule and the title set only at creation, without quoting an old name (so the file needs no allow
+entry). Checks: `release.sh check` passes and `release.sh status` runs; `release.sh 0.18.0 --dry-run` refuses in the
+tree while the draft has its 7 TODO comments and an empty *Co dalej*, as it must; in a scratch clone with the TODO
+comments removed it passes and renders `v0.18.0.md` with *Sternik Watchdog 0.18.0*, the new table ("zmiany opisuje
+rozdział niżej": the section describes changes) and a fresh `NEXT.md` from the template, and two `--watchdog-note` lines
+make the changelog entry. G1 on the unit's files: 43 matches before, 17 after, all for RN-U10's allow file – `NEXT.md`
+(a path entry), the repository URL of `NEXT.template.md:9` and "Release consistency checks of AD_MNG."
+(`check_release.py`, the repository, RN-Q4). Only a real release shows the title (0.18.0 is the first), and only the
+Windows CI job the renamed step names.
 
 **RN-U9 – README pictures.** CI job `readme-screenshots` (*Run workflow*, "Also commit the README pictures") on the
 branch after RN-U2 and RN-U3: `10-watchdog-event-details.png` shows the renamed button, `44-powershell.png` the welcome
