@@ -1,14 +1,14 @@
 # Microsoft Store edition – an MSIX package built in CI (design)
 
 State: **accepted by the owner** – every recommended answer of section 10 (Q8 waits for M3's measurement); being built
-unit by unit (the *As built* paragraphs of section 7); built: M1. Written 2026-12-02 against 0.17.0 (`4c1fd247`). Decisions
-have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** (the letter M is not used by any phase or track), open
-questions **Q1–Q16**; section 9 is the owner's Partner Center checklist, section 10 the open questions with a recommended
-answer each, section 12 says how the review of the draft was applied. Decisions D28–D31 were added by that review and stand
-in the section they belong to. File:line references are to `4c1fd247`. The rename the note waits for is built since
-([rename-sternik-ad.md](rename-sternik-ad.md), RN-U1–U11, for 0.18.0): the program is Sternik AD, and the identifiers
-the note keeps (`AdMng.exe`, `%APPDATA%\AdMng`, the `AdMng-…` file names) stay
-([ADR-0011](../en/adr/0011-product-name-sternik-ad.md)). Where a unit found the note out of date, its *As built*
+unit by unit (the *As built* paragraphs of section 7); built: M1 (CI pending until the push). Written 2026-12-02 against
+0.17.0 (`4c1fd247`). Decisions have ids **D1–D31**, open facts **F1–F2**, build units **M1–M8** (the letter M is not
+used by any phase or track), open questions **Q1–Q16**; section 9 is the owner's Partner Center checklist, section 10
+the open questions with a recommended answer each, section 12 says how the review of the draft was applied. Decisions
+D28–D31 were added by that review and stand in the section they belong to. File:line references are to `4c1fd247`. The
+rename the note waits for is built since ([rename-sternik-ad.md](rename-sternik-ad.md), RN-U1–U11, for 0.18.0): the
+program is Sternik AD, and the identifiers the note keeps (`AdMng.exe`, `%APPDATA%\AdMng`, the `AdMng-…` file names)
+stay ([ADR-0011](../en/adr/0011-product-name-sternik-ad.md)). Where a unit found the note out of date, its *As built*
 paragraph says what was done instead.
 
 How sure each statement is:
@@ -41,9 +41,10 @@ environment), which this note answers for our case: **not C++ and not Visual Stu
 adapted below; the Partner Center part the owner does by hand is in section 9.
 
 **The name.** The owner chose to rename the program from "AD Manager" to **Sternik AD** (2026-12-02); a scope note for the
-rename is being written and is not in the repository yet. This note uses "Sternik AD" for everything the Store shows (D25)
-and keeps every identifier (`AdMng.exe`, `%APPDATA%\AdMng`, the `AdMng-…` file names), as the rename plans to. Nothing of the
-Store submission waits for the rename except the name reservation and the listing (section 9, D29).
+rename was being written then and was not in the repository yet (written and built since, see the state line). This
+note uses "Sternik AD" for everything the Store shows (D25) and keeps every identifier (`AdMng.exe`, `%APPDATA%\AdMng`,
+the `AdMng-…` file names), as the rename plans to. Nothing of the Store submission waits for the rename except the name
+reservation and the listing (section 9, D29).
 
 ## 2. What we start from (facts in the code)
 
@@ -238,15 +239,15 @@ zip stays for them (D20).
   `packaging/msix/Assets/`, committed like `AdMng.ico` (the renderer is not byte-reproducible, so CI does not re-render; it
   checks).
 - The set is the minimum the manifest names, about 17 files (sizes are **[verify]** against "App icons and logos"; M1 adds a
-  file only when the guidance or the WACK report asks for it) – *settled in M1*, which read the guidance and built 49 files
-  (M1's *As built*):
+  file only when the guidance or the WACK report asks for it) – *settled in M1*, which read the guidance and built 52
+  files (M1's *As built*):
 
   | Manifest name | Use | Files (pixels) |
   |---|---|---|
-  | `Square44x44Logo` | Start list, taskbar, title bar | `.scale-100`, `.scale-200` (44, 88); `.targetsize-16/24/32/48/256` and each again `_altform-unplated` (no accent-colour plate on the taskbar) |
+  | `Square44x44Logo` | Start list, taskbar, title bar | `.scale-100`, `.scale-200` (44, 88); `.targetsize-16/24/32/48/256` and each again `_altform-unplated` (no accent-colour plate on the taskbar) – *settled in M1: 14 target sizes (16–256) × 3 variants (plated, `_altform-unplated`, `_altform-lightunplated`)* |
   | `Square150x150Logo` | medium tile (Windows 10 Start) | `.scale-100`, `.scale-200` (150, 300) |
-  | `StoreLogo` | package logo | `.scale-100`, `.scale-200` (50, 100) |
-  | `SplashScreen` | named by the schema of `uap:VisualElements` **[verify whether it is required]**, never shown for a desktop app – *settled in M1: optional, left out* | `.scale-100` (620×300) |
+  | `StoreLogo` | package logo | `.scale-100`, `.scale-200` (50, 100) – *settled in M1: `.scale-100/-125/-150/-200/-400` (50, 63, 75, 100, 200)* |
+  | `SplashScreen` | named by the schema of `uap:VisualElements`, never shown for a desktop app – *settled in M1: optional, left out* **[verify in M2 that `makeappx` takes the manifest without it]** | `.scale-100` (620×300) |
   | Store listing art (not in the package) | Partner Center *Store logos* | 300×300 app tile icon → `packaging/msix/listing/` |
 
   No wide, small or large tiles (optional, and Windows 11 has no tiles).
@@ -630,7 +631,8 @@ they change with the README in the same commit. The manifest declares `en-us` an
 in both **[verify]**. Drafts in 5.1 and 5.2.
 
 **D27. Store screenshots: the README pictures, no new screenshot set.** Desktop screenshots must be at least 1366×768
-**[search: forum, verify]**; seven README pictures are 1440×900 (01, 02, 10, 23, 29, 32, 36 – section 2). The English listing
+(*settled in M1*: Partner Center's *Screenshots and images* page, *"Desktop 1366 x 768 pixels or larger"*); seven README
+pictures are 1440×900 (01, 02, 10, 23, 29, 32, 36 – section 2). The English listing
 uses those seven; the Polish listing uses the same seven rendered in Polish by *Run workflow* with *screenshots* and
 `screenshots_language: pl` (an artifact, nothing committed; `ci.yml:9-17,205-226`). Both sets are rendered **after** D29 (the
 window title). A Store-specific set (more pictures, 1920×1080) waits until a listing needs it.
@@ -801,37 +803,45 @@ Sizes: S – a day or less, M – a few days, L – a week or more of an agent's
 self-test, run by the `checks` job. Docs: `docs/assets/icons/README.md` (a paragraph: the MSIX assets come from the app icon's
 SVG, how to regenerate), `CLAUDE.md` (the Icons bullet names the new script).
 
-*As built (M1):* `tools/icon/build-msix-assets.sh` renders 49 pictures, committed: 48 in `packaging/msix/Assets/`, the
-300 × 300 app tile icon in `packaging/msix/listing/app-tile-icon-300x300.png` (377 KB together, about 3 s). The renderer
+*As built (M1):* `tools/icon/build-msix-assets.sh` renders 52 pictures, committed: 51 in `packaging/msix/Assets/`, the
+300 × 300 app tile icon in `packaging/msix/listing/app-tile-icon-300x300.png` (416 KB together, about 3 s). The renderer
 is `build-icon.sh`'s: its embedded Node script moved into `tools/icon/render-svg.js`, which both scripts use (it also
 refuses an SVG without `width="256" height="256"`, which it would otherwise render clipped); `build-icon.sh` renders
 `AdMng.ico` and `admng-icon-256.png` to the same bytes through it as before (the committed `AdMng.ico` was rendered by
 another Chromium and is left as it is). Pillow places the render on a transparent canvas. The list of pictures is one
-table, `ASSETS` in `tools/packaging/check_msix.py`; the generator reads it through `check_msix.py --list-assets`, so a new
-picture is one line and a re-render, and it deletes pictures of the two folders that are not listed (the listing texts of
-M6 stay). The check `assets` (run by `release.sh check`, so by the CI job `checks`, after `--self-test`) does more than
-D6 said: each picture must be a well-formed PNG (signature, IHDR first, the CRC of every chunk, IEND last, as much pixel
+table, `ASSETS` in `tools/packaging/check_msix.py`; the generator reads it through `check_msix.py --list-assets`, so a
+new picture is one line and a re-render, and it deletes everything in `Assets/` that the list does not name – files of
+any kind and folders, as the check refuses them – and the unlisted pictures of `listing/` (the listing texts of M6
+stay). The check `assets` (run by `release.sh check`, so by the CI job `checks`, after `--self-test`) does more than D6
+said: each picture must be a well-formed PNG (signature, IHDR first, the CRC of every chunk, IEND last, as much pixel
 data as the header says), 8-bit RGBA (the transparent background), of its listed size, and nothing else may lie in
 `Assets/` (M2 packs the whole folder) and no other picture in `listing/`. Where the note was silent or out of date:
-- **The set follows Microsoft's guidance, not the remembered 17 files.** "Construct your Windows app's icon" lists the app
-  list icon in 14 target sizes (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256; 16/24/32/48/256 as the bare
+- **The set follows Microsoft's guidance, not the remembered 17 files.** "Construct your Windows app's icon" lists the
+  app list icon in 14 target sizes (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256; 16/24/32/48/256 as the bare
   minimum) under *Required*, and three files of each size "even if the icon is the same" – plated, `_altform-unplated`
   (dark theme) and `_altform-lightunplated` (light theme), without which "your icon will appear on a system icon plate".
   M1 builds all 42 (vector renders cost nothing; without them Windows scales the next larger size down, 48 → 36 px on a
-  150 % taskbar). The rest is D6's: `Square44x44Logo.scale-100/-200` (the guidance calls them optional, Windows 10 only),
-  `Square150x150Logo.scale-100/-200` (*"Windows 11 does not use the tile assets, but currently at minimum the Medium
-  tile assets at 100% are required to publish to the Microsoft Store"*), `StoreLogo.scale-100/-200` (required to
-  publish). The listing needs only the 1:1 app tile icon: Partner Center's *Screenshots and images* page *"strongly
+  150 % taskbar). The package logo is required the same way – *"These assets are required to publish to the Microsoft
+  Store"*, `StoreLogo` under *"Default / Dark theme (required)"* at 100, 125, 150, 200 and 400 % –, so M1 builds all
+  five (50, 63, 75, 100 and 200 px, the icon filling the picture; the first round built only D6's 100 and 200 %, which
+  verification round 1 found). Of the medium tile the guidance requires the 100 % file alone (*"Windows 11 does not use
+  the tile assets, but currently at minimum the Medium tile assets at 100% are required to publish to the Microsoft
+  Store"*); D6's 200 % stays beside it, and so do D6's `Square44x44Logo.scale-100/-200`, although the guidance calls the
+  app list icon by scale optional (Windows 10 only). So every file the guidance marks required is built, plus those
+  three optional ones of D6; left out are the other optional files – the app list icon and the medium tile at 125, 150
+  and 400 %, the light-theme variants (`_altform-colorful_theme-light`), the small, wide and large tiles and the badge
+  logo. The listing needs only the 1:1 app tile icon: Partner Center's *Screenshots and images* page *"strongly
   recommends"* it for apps and shows it instead of the package logo; poster and box art *"do not apply to apps"*.
 - **No splash screen.** The schema reference of `uap:VisualElements` gives `uap:SplashScreen?` – zero or one –, and a
   desktop app never shows it; M2's template leaves the element out (the note under D3's template). If `makeappx` or the
   certification kit asks for it after all, M2 adds a 620 × 300 row to `ASSETS` and re-renders.
 - **Composition** (D6 named only the tile's): the target-size icons, the app list icon and the package logo are the icon
-  over the whole picture, drawn like the frames of `AdMng.ico` (the nine sizes both have are the same pixels), so the taskbar
-  looks the same in both editions; the medium tile is the icon-based tile of Microsoft's Windows 10 tile guidance – the
-  icon on a transparent background – with the icon at 100 of 150 px, two thirds, so its margins of 16.7 % meet the
-  guidance's *"at least 16% margins on each side"*. The simplified `admng-icon-small.svg` draws 16, 20 and 24 px (D6's
-  "16–24", as in `AdMng.ico`), `admng-icon.svg` everything from 30 px.
+  over the whole picture, drawn like the frames of `AdMng.ico` (the nine sizes both have are the same pixels), so the
+  taskbar looks the same in both editions; the medium tile is the icon-based tile of Microsoft's Windows 10 tile
+  guidance – *"your app's icon against a transparent background"* – with the icon at 100 of 150 px, two thirds. The
+  icon-based tile names no margin, so its margins of 16.7 % follow the rule the same page gives for full-bleed tiles,
+  *"at least 16% margins on each side"*. The simplified `admng-icon-small.svg` draws 16, 20 and 24 px (D6's "16–24", as
+  in `AdMng.ico`), `admng-icon.svg` everything from 30 px.
 - **`.gitattributes`** – `packaging/** text eol=lf` (for the Debian tree) turned the CR LF of the PNG signature into LF
   when a picture under `packaging/msix` was staged: the staged blob was one byte shorter and the check refused it ("not a
   PNG file"). `*.png binary` after it keeps every picture as it is; the 18 PNGs already in the repository were binary
@@ -842,27 +852,40 @@ data as the header says), 8-bit RGBA (the transparent background), of its listed
   to it) and `check_msix.py` in the `tools/packaging` row; `releasing.md` (*Checks*, *Troubleshooting*), `CONTRIBUTING.md`
   and the `checks` job's comment name the new check.
 
-Tests (test-first): `check_msix.py --self-test`, 231 cases – the PNG reader on two fixtures written by Pillow and by
+Tests (test-first): `check_msix.py --self-test`, 293 cases – the PNG reader on two fixtures written by Pillow and by
 ImageMagick (not by the test's own writer), eleven broken files (no signature, the signature's CR LF turned into LF, cut
-off in and between chunks, a damaged byte, IHDR not first, no IEND, data after IEND, no pixel data, pixel data of another
-size, pixel data that does not decompress), the check on a complete temporary tree and each fault alone (a missing,
-resized, RGB-only or damaged picture, an unlisted picture, file or folder in `Assets/`, an unlisted picture in `listing/`,
-a listing text that passes, every picture missing), and the list itself (unique paths in the two folders, the icon
-centred on whole pixels, its SVG present, the simplified SVG exactly up to 24 px, the guidance's minimum listed, the
-`--list-assets` format). Seen failing first: against stubs 23 of 231 cases failed; `check_msix.py` and `release.sh
-check` failed with 49 missing pictures before the first render. The generator was run twice: the second run wrote the
-same bytes, removed a stray `Square71x71Logo.scale-100.png` (which the check had reported) and kept a listing text.
+off in and between chunks, a damaged byte, IHDR not first, no IEND, data after IEND, no pixel data, pixel data of
+another size, pixel data that does not decompress), the check on a complete temporary tree and each fault alone (a
+missing, resized, RGB-only or damaged picture, an unlisted picture, file or folder in `Assets/`, an unlisted picture in
+`listing/`, a listing text that passes, every picture missing), the list itself (unique paths in the two folders, the
+icon centred on whole pixels, its SVG present, each picture drawn from the SVG that `AdMng.ico` uses at that size – the
+sizes `build-icon.sh` renders from `admng-icon-small.svg` are read from the script, not from the function that drew the
+list –, everything the guidance marks required listed: the 42 app list files, the medium tile at 100 % and the package
+logo in its five scales and pixel sizes; the `--list-assets` format) and the command line (an unknown check is refused
+by name, the usage line). Seen failing first: against stubs 23 of 231 cases failed; `check_msix.py` and `release.sh
+check` failed with 49 missing pictures before the first render; in round 2, 8 of 281 cases failed before the three
+package logos and the command-line fix, and on a scratch copy with `app_icon`'s boundary moved to 30 px the three 30 px
+pictures and the boundary case failed (the first round's case, which compared the list with `app_icon`, passed that
+mutation), and with 30 also added to `build-icon.sh`'s small sizes the case on those sizes failed. The generator was run
+twice in the first round: the second run wrote the same bytes, removed a stray `Square71x71Logo.scale-100.png` (which
+the check had reported) and kept a listing text; in round 2 it wrote the 49 earlier pictures to the same bytes and
+removed a stray `Assets/notes.txt` and `Assets/old/`, which the version before had left for the check to report.
 
 *[verify] settled in M1, and how:* learn.microsoft.com is blocked from the session, but its pages' sources are public
 repositories that `git` reaches through the session's proxy, so they were read in a sparse clone:
-`MicrosoftDocs/windows-dev-docs` – `hub/apps/design/iconography/app-icon-construction.md` (the sizes, variants and file
-names above), `uwp/launch-resume/live-tile-icons.md` (the tile margins) and
-`hub/apps/publish/publish-your-app/msix/screenshots-and-images.md` (the listing's logos; it also says that desktop
-screenshots must be at least 1366 × 768, D27's [verify], left for M6 to record) – and `MicrosoftDocs/winrt-related` –
-`winrt-related-src/schemas/appxpackage/uapmanifestschema/element-uap-visualelements.md` and `element-uap-splashscreen.md`
-(the splash screen is optional). Still **[verify]**, for M2 on the runner: that `resources.pri` is needed to pick among
-the qualified files and `makepri`'s syntax (D6), that `makeappx` takes the manifest without a splash screen, and what the
-certification kit says about the pictures.
+`MicrosoftDocs/windows-dev-docs` – `hub/apps/design/iconography/app-icon-construction.md` (the sizes, variants and
+file-name qualifiers above, the package logo's five scales among them), `uwp/launch-resume/live-tile-icons.md` (the tile
+margins) and `hub/apps/publish/publish-your-app/msix/screenshots-and-images.md` (the listing's logos; it also says that
+desktop screenshots must be at least 1366 × 768 – D27's [verify], marked settled there; M6 builds the screenshot set on
+it) – and `MicrosoftDocs/winrt-related` –
+`winrt-related-src/schemas/appxpackage/uapmanifestschema/element-uap-visualelements.md` and
+`element-uap-splashscreen.md` (the splash screen is optional). Still **[verify]**, for M2 on the runner: that
+`resources.pri` is needed to pick among the qualified files and `makepri`'s syntax (D6), that `makeappx` takes the
+manifest without a splash screen, and what the certification kit says about the pictures.
+
+*CI (M1):* none yet – M1 is committed locally, as the unit was set, and pushed with a later one; the id of the green
+run of the `checks` job is recorded here after the push, and until then the state line and the index of design notes
+say *CI pending*.
 
 **M2 – Package and install test in CI, with the CI test identity; the spike (M–L).** First, a throwaway CI run that lists
 the SDK tools and the App Certification Kit on the image (D1; with Q16 if a tool is missing). Then
@@ -1010,7 +1033,8 @@ finds out).
 
 ## 11. Interactions and what this note does not do
 
-- **Rename to Sternik AD** (scope note in preparation): owns the program's name and the window title (D29); this note owns the
+- **Rename to Sternik AD** (scope note in preparation then; written and built since, see the state line): owns the
+  program's name and the window title (D29); this note owns the
   MSIX identity, the package file name, the Store listing text and the Store logo. The name reservation (section 9 step 2),
   the listings (M6) and the first submission wait for it; nothing of M1–M5 does. The rename keeps `AdMng.exe`,
   `%APPDATA%\AdMng` and the `AdMng-…` release file names, which this note relies on.

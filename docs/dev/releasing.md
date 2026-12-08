@@ -146,8 +146,9 @@ and the CI job `checks` on every push:
   GitHub (*Releases → vX.Y.Z → Edit → Publish release*) or start the workflow by hand.
 - **The `checks` job is red** – run `tools/release/release.sh check` locally; every line names the file and line. A
   pair of documents drifted apart, a link or anchor broke, or a version was changed in one place only. A Store
-  picture that is missing or has another size: render them again with `tools/icon/build-msix-assets.sh` (Node with
-  Playwright, Python with Pillow) and commit them.
+  picture that is missing or has another size, or a file in `packaging/msix/Assets` that is not in the list: render
+  them again with `tools/icon/build-msix-assets.sh` (Node with Playwright, Python with Pillow; it also deletes what the
+  list does not name) and commit the result.
 - **`release.sh` stopped half-way** – it restores the files it touched; fix what it reported and run it again.
 
 ## What stays manual on purpose
