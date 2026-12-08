@@ -1052,8 +1052,10 @@ the lab scripts: the name with up to three words around it on its lines (generat
 comment or string in such a file is still reported. The example sender of `SmtpSettings.cs` and
 `UserMessageRequestValidator.cs` is among them (the example rule of 1.10); the comments that state stored values are not
 (the sweep's mapping has no "AD Watchdog"). Proof: the check finds 1549 old names in 276 files, all allowed (1038 by the
-history entries, 188 by RN-U11's); G1 542 matches in 223 files (the 541 before and the check's own pattern line), all
-allow-file matches; G9 prints nothing; G10 "conffiles unchanged". The check failed on a planted wrapped name (a C# doc
+history entries, 188 by RN-U11's); G1 815 matches in 224 files – 273 of them the lines of `tools/docs/old-names.allow`
+itself (G1 reads every tracked file; the check skips its allow file), the other 542 in 223 files (the 541 before and
+the check's own pattern line), all allow-file matches; G9 prints nothing; G10 "conffiles unchanged" (the commit
+messages of the unit gave G1 as 542 in 223, without the allow file). The check failed on a planted wrapped name (a C# doc
 comment, a Markdown quote), on a planted *Sterniku AD* (also split, in a new tracked file), on four stale entries and on
 `NOTICE` without its transition, and passed on the tree (the runs are in the commit message).
 
