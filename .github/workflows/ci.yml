@@ -253,11 +253,13 @@ jobs:
     # ActivateApplication and through the alias, removes it and runs the Windows App Certification Kit as a diagnostic.
     # It runs when the Windows job uploaded its publish folder, also after a later step of that job failed; the Windows
     # job's budget is not touched. The package (unsigned, as Partner Center takes it) and the reports are the artifact
-    # AdMng-win-x64-msix. About 3 minutes (CI run 47988163471: build 8 s, install test 146 s with two smoke runs of about
-    # 45 s and the kit's 41 s). Every tool the two scripts start has its own bound (makepri 30 s, makeappx 120 s,
+    # AdMng-win-x64-msix. 3-4 minutes (five CI runs: build 7-12 s, install test 138-186 s with two smoke runs of 41-58 s
+    # and the kit's 39-58 s). Every tool the two scripts start has its own bound (makepri 30 s, makeappx 120 s,
     # signtool 60 s, each smoke run 180 s, the kit's reset 120 s and its test 300 s), so a hanging tool ends its step and
     # the package and the reports are still uploaded; the limit is above their sum (about 19 minutes with the waits after
-    # a stop) and the rest of the job.
+    # a stop) and the rest of the job. Add-AppxPackage and Remove-AppxPackage are calls to the deployment service, not
+    # started tools, and have no bound of their own (at most 3.8 s and 1.9 s measured): only this limit stops a hang
+    # there, and the artifact is then lost.
     name: Microsoft Store package (MSIX, install test)
     needs: windows
     if: ${{ !cancelled() && needs.windows.outputs.program-artifact != '' }}

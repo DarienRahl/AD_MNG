@@ -274,8 +274,10 @@ zip stays for them (D20).
   valid. It has a **self-test** (`check_msix.py --self-test`, also run by `release.sh check`): the PNG size reader on two tiny
   fixtures, the two known publisher ids of D3, a bad identity name, a suffix version, a part > 65535 – the repository has no
   Python test runner, so the check tests itself. *Built in M2 with more: the template check also pins where each
-  placeholder stands, x64, the application with its alias, the device family with `MinVersion` and the languages – what
-  D3–D5 and D26 fix –, and `identity.json` also needs a Store ID (M2's As built)*.
+  placeholder stands, x64, the application with its pictures and its alias, the device family with `MinVersion` as the
+  only dependency, the languages, and nothing beside them – no package-level extension (firewall rules, a COM server),
+  no package dependency, nothing in `Properties` but the names and the logo (D5, D14) –, and `identity.json` also needs a
+  Store ID (M2's As built)*.
 
 **D7. Upload a plain `.msix`, not an `.msixupload`.** An `.msixupload` is a zip of the package and its `.appxsym`
 symbols for Partner Center's crash stacks **[verify]**. We ship no symbols in the zip either (`release.yml:302-304`), a
@@ -326,8 +328,8 @@ checklist, M3) – said in the run's summary, not hidden.
   (`ci.yml:56-64`) stay as they are; the `msix` job runs only when the Windows job uploaded its artifact (that is, when its
   steps up to the upload succeeded). Packaging problems are found on the push that causes them, not on release day.
   Expected cost: a few minutes of a second runner (download ~80 MB, pack ~200 MB, install, one smoke run of about 60 s,
-  WACK) – *measured in M2: 3 minutes (build 8 s, the install test 146–185 s with two smoke runs and the kit); the limit
-  is 25 minutes, above the sum of the scripts' own bounds (M2's As built)*.
+  WACK) – *measured in M2: 3–4 minutes (build 7–12 s, the install test 138–186 s with two smoke runs and the kit, in five
+  runs); the limit is 25 minutes, above the sum of the scripts' own bounds (M2's As built)*.
 - **Release** (`release.yml`): the `plan` job gets an output `msix` (`true` when the version has no suffix and
   `packaging/msix/identity.json` **at the release commit** holds the Store identity – read with `git show <sha>:…`). Job `msix`,
   `needs: [plan, build]`, `if: needs.plan.outputs.msix == 'true'`, `timeout-minutes: 20`: downloads `release-files`, unpacks
@@ -937,7 +939,7 @@ holds the six keys of D3, all `null`.
 step of `release.yml` too), the package version, the identity with its computed family name, the template's filling,
 the makeappx mapping file, the comparison of the installed files, the tool lookup, `Invoke-Tool` (each tool with its
 bound), `Start-PackagedApplication` (`ActivateApplication`, bounded) and `Invoke-BoundedProcess` (the run through the
-alias, bounded) –, tested by `AdMng.Packaging.Tests.ps1` (54 cases, plain PowerShell, also on Linux).
+alias, bounded) –, tested by `AdMng.Packaging.Tests.ps1` (59 cases, plain PowerShell, also on Linux).
 `build-msix.ps1` writes `AdMng-<version>-win-x64.msix`; `test-msix-install.ps1` runs D8's steps 1–3, 5 and 7 (it
 fails when the package, its alias or its data folder is left after the uninstall) and the certification kit. The CI
 job `msix` (`needs: windows`) downloads the publish folder, runs the module's tests and both scripts and keeps the
@@ -991,7 +993,7 @@ once – `SmokeReport`), `--expect-packaged` and the identity line of every smok
   sets the caller's directory to explorer's before it activates, or reads it on the pilot.
 - **Sideloading and the runner (D8's risks).** The image has `AllowDevelopmentWithoutDevLicense = 1`; a package signed
   with a certificate in `LocalMachine\TrustedPeople` installs in seconds (signature kind *Developer*; the spike's 5.6 KB
-  stand-in in 0.9 s, the real program in 3.2–3.4 s), and
+  stand-in in 0.9 s, the real program in 2.8–3.8 s in five runs), and
   `Remove-AppxPackage` takes the package, its alias and its data folder away. The runner account is an elevated
   administrator in the interactive session 2 with explorer running, so activation works on the hosted runner.
 - **What makeappx and signtool add** beside the packed files: `AppxBlockMap.xml`, `AppxSignature.p7x` and
@@ -1012,9 +1014,13 @@ once – `SmokeReport`), `--expect-packaged` and the identity line of every smok
 
 Measured in CI run 47988163471 on `46f825ec`, with the real program: the job `msix` took 3 minutes (build 8 s, the
 install test 146 s). Every tool the two scripts start has its own bound – `makepri` 30 s per call (it took at most
-0.1 s), `makeappx` 120 s (6 s), `signtool` 60 s (3 s), each smoke run 180 s, the kit's reset 120 s and its test 300 s –,
+0.1 s), `makeappx` 120 s (7.0 s here, 6–10 s in the five runs with the real program, 47988163471 to 48014718894),
+`signtool` 60 s (2.0 s here, 2–3 s in the five runs), each smoke run 180 s, the kit's reset 120 s and its test 300 s –,
 so a hanging tool ends its step and the package and the reports are still uploaded; the job's limit is 25 minutes,
 above the sum of those bounds (about 19 minutes with the waits after a stop) and the rest of the job (under a minute).
+`Add-AppxPackage` and `Remove-AppxPackage` are not tools the scripts start but calls to the deployment service, and
+they have no bound of their own (2.8–3.8 s and 1.3–1.9 s in the five runs): a hang there is stopped only by the job's
+limit, which then loses the artifact.
 `AdMng-0.17.0-win-x64.msix` is 76.4 MiB (the 31 program files 192.3 MiB; the artifact `AdMng-win-x64-msix`, zipped with
 the reports, 76.0 MiB – 79,724,640 bytes). Install 3.4 s, uninstall 1.3 s, nothing of the package left after it. Run
 47993445040 on `9d001795` (the program of `5ece15c8`; `9d001795` changed only docs) measured install 3.2 s, smoke runs
@@ -1031,21 +1037,32 @@ test, for which the spike's stand-in got a WARNING (it declares no DPI awareness
 PerMonitorV2). The spike job was removed after this run; the job `msix` is what stays.
 
 Tests (test-first): `StartupOptionsTests` (8 cases, Windows; they did not compile before the options existed, nor the
-case of `CheckPackage` before it was internal); `check_msix.py --self-test` 374 cases (347 when written in
+case of `CheckPackage` before it was internal); `check_msix.py --self-test` 382 cases (347 when written in
 `5be5b255` – 41 of 346 failed against stubs, and a case for a template without capabilities then found an
 operator-precedence bug of the capability check –; the CI family-name case of `5ece15c8`; five cases of the names'
 places and the architecture from review round 1, which failed 5 of 353 before the check; 21 cases from review round 2
 – the fixed values of D4, D5 and D26 and the version's summary for a suffix –, of which 18 failed before the check, the
-other three, a newer `MaxVersionTested` and the summaries of 1.2.3 and 0.17.0, passing as they should);
-`AdMng.Packaging.Tests.ps1` 54 cases (42 after review round 1: run first without the module; mutations of the `.pdb`
+other three, a newer `MaxVersionTested` and the summaries of 1.2.3 and 0.17.0, passing as they should; eight cases from
+review round 3 – a package-level firewall-rules extension and COM server, a package dependency, the two virtualization
+elements in `Properties`, an element of the application beside its pictures and the alias, and a `MaxVersionTested`
+part above 65535 –, of which seven failed before the check, 375 of 382, the eighth, `10.0.65535.0`, passing as it
+should); `AdMng.Packaging.Tests.ps1` 59 cases (42 after review round 1: run first without the module; mutations of the
+`.pdb`
 rule, of the appended bit of the publisher id and of the XML escaping each failed it; the three cases of
 `Compare-PackageFiles` failed 2 of 39 with the rule that had counted `AppxManifest.xml` among the added files – a bug
 the spike's second run, 47987755671, found on the runner; the order case and the two of `Invoke-BoundedProcess` from
 review round 1 failed first on Linux, the bound's again with the `Kill` removed. Review round 2 added twelve: the eight
-identity rules shared with `check_msix.py` and the `Invoke-Tool` case failed first – 9 of 54, the latter after 21.8 s
-for a child sleeping 20 s –; the reserved device names `CON` and `com1` and the quoting of `a\"b` and `C:\x\"y z`
-fail a copy of the module with the device-name rule or the doubling of backslashes before a quote removed). Both test
-sets also hold the CI test identity's family name as Windows gave it on the runner.
+identity rules shared with `check_msix.py` (an empty or a padded value, a value that is no string, a Store ID of
+another form, the two length limits, an unknown key and one that differs in case only) and the `Invoke-Tool` case
+failed first – 9 of 54, the latter after 21.8 s for a child sleeping 20 s –; the reserved device names `CON` and
+`com1` and an identity name of two characters (`ab`) passed before the change, as they should – the module already
+refused them –, and a copy of the module with the device-name rule removed fails the first two; the quoting of `a\"b`
+and `C:\x\"y z`, added to an existing case, fails a copy with the doubling of backslashes before a quote removed.
+Review round 3 added five: the case that a tool's `started` line is printed although a child process still holds the
+pipes failed first (54 of 55, on Linux), and four cases hold the other paths of the rewritten `Invoke-Tool` – the
+exit code of a failing tool, with and without `-AllowFailure`, 80 KB of standard output before standard error, kept
+whole and in order, and the bound –, which the old reading passed too). Both test sets also hold the CI test
+identity's family name as Windows gave it on the runner.
 
 *Review round 1 (M2):* the run through the alias had no bound of its own (`Start-Process -Wait`): a program hanging
 before the smoke test's 120 s fail-safe would have held the step until the job's limit cancelled it, losing the
@@ -1060,9 +1077,10 @@ M2's closing line and section 9 steps 2, 5 and 7 say what Q10 means for the owne
 
 *Review round 2 (M2):* two sentences above did not match the CI records: the second measured run is on `9d001795`
 (the program of `5ece15c8`, which was pushed with it and never ran alone), and the certification kit gave the spike's
-stand-in a WARNING for the DPI test, not a FAIL – both are corrected. `check_msix.py template` pins the rest of what
-D4, D5 and D26 fix (an entry point `App.Main`, an executable `Other.exe`, an alias `Sternik.exe`,
-`Windows.Universal`, a `MinVersion` of `10.0.22000.0` or a template without `pl-pl` had passed); `version` says "no
+stand-in a WARNING for the DPI test, not a FAIL – both are corrected. `check_msix.py template` pins the application's
+values and extensions, the device family and the languages that D4, D5 and D26 fix (an entry point `App.Main`, an
+executable `Other.exe`, an alias `Sternik.exe`, `Windows.Universal`, a `MinVersion` of `10.0.22000.0` or a template
+without `pl-pl` had passed) – not yet what D5 rules out outside the application (review round 3); `version` says "no
 package" for a `VersionPrefix` with a suffix (it printed `None` and the 0.x reason). `signtool`, `makepri` and
 `makeappx` had `Invoke-Tool`'s default of 600 s, which the 15-minute limit did not cover: every call now names its
 bound, `Invoke-Tool` waits at most 5 s for output that a process left behind by the tool still holds, and the limit is
@@ -1072,10 +1090,27 @@ uninstall (D8 step 7; it had only reported it). `Get-MsixIdentity` applies the r
 the two point to each other. The opening line of M2's As built and the index row now say, as the `ci.yml` comment
 does, that the job runs on the pushes whose Windows job uploads the program, and CLAUDE.md's install-test command takes
 the newest package of `artifacts/msix`. CI run 48014718894 on `d44ddc5c` is green in every job; on the runner the
-module's tests pass 54 of 54, and the `Invoke-Tool` case shows that the pipes are inherited on Windows too (the output
-stayed incomplete and the call returned after 5.4 s), so the hold the round removed was not only theoretical; the job
-`msix` took 4 minutes (`makeappx` 9.7 s, the install test 186 s: install 3.8 s, smoke runs of 57 and 58 s, the kit
-57 s).
+module's tests pass 54 of 54, and the `Invoke-Tool` case shows that the pipes are inherited on Windows too (none of the
+tool's output was shown – the child's `started` line was lost – and the call returned after 5.4 s), so the hold the
+round removed was not only theoretical; the job `msix` took 4 minutes (`makeappx` 9.7 s, the install test 186 s:
+install 3.8 s, smoke runs of 57 and 58 s, the kit 57 s).
+
+*Review round 3 (M2):* round 2's claim that `check_msix.py template` pinned the rest of what D5 fixes was too broad: the
+check looked at the application only, so a package-level `Extensions` element (where firewall rules and a COM server
+registration are declared), a `PackageDependency` and a virtualization element in `Properties` (`desktop6:` or flexible
+virtualization) passed with "check_msix: OK". It now refuses any element of `Package` beside its six (a package-level
+`Extensions` with its own message), anything in `Properties` beside the names and the logo, any dependency beside the
+one `TargetDeviceFamily`, and anything in the application beside its `uap:VisualElements` and the alias's
+`Extensions`; D14's last resort, flexible virtualization, would change the pin together with its restricted
+capability `unvirtualizedResources`, which the capability pin refuses as well. `MaxVersionTested` takes no part above
+65535, as the package version. `Invoke-Tool` read each stream with `ReadToEndAsync`, which gives nothing before the
+stream ends: while a child process held the pipes, none of the tool's output was printed (run 48014718894 lost the
+child's `started` line), and a tool's error text would have been lost the same way. It now reads both streams line by
+line on its own thread – no delegate runs on another thread – and prints what arrived, with a notice that the output
+may be incomplete; it returns the exit code, the output and whether it is complete. The tool times of the measured
+paragraph are those of run 47988163471, with the ranges of the five runs beside them; D9 gives 3–4 minutes; and
+`Add-AppxPackage` and `Remove-AppxPackage` are named as calls without a bound of their own (they are not started
+processes, so `Invoke-Tool` cannot bound them; the job's limit stops a hang there, and the artifact is then lost).
 
 *[verify] settled in M2, and how:* on the runner (the spike job of runs 47983326517 and 47988163471, the `msix` job of
 47988163471): the tools and their versions, the certification kit and its command line, sideloading on Windows Server
