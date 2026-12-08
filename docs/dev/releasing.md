@@ -134,8 +134,9 @@ and the CI job `checks` on every push:
   pixel size, and no other file lies in `Assets` and no other picture in `listing` (`docs/dev/microsoft-store.md`,
   D6);
 - the rest of the Store package's sources hold together: the manifest template `packaging/msix/AppxManifest.xml` has
-  exactly its five placeholders, names only pictures of the list and every one of them, and declares `runFullTrust`
-  alone; `packaging/msix/identity.json` is all `null` or all set, with the package family name its identity gives;
+  exactly its five placeholders, each in its place (the identity in `Identity`, the names in `Properties` and
+  `VisualElements`), the architecture x64 alone, names only pictures of the list and every one of them, and declares
+  `runFullTrust` alone; `packaging/msix/identity.json` is all `null` or all set, with the package family name its identity gives;
   `VersionPrefix` gives a package version X.Y.Z.0 (the check says whether the Store takes it – not with a first part
   0). `check_msix.py --self-test` runs first: the repository has no Python test runner, so the check tests itself.
 

@@ -6,8 +6,9 @@
           that is uploaded in Partner Center –, no other file lies in Assets/ (the package takes the whole folder) and
           no other picture in listing/
   template  packaging/msix/AppxManifest.xml: well-formed XML with exactly the five placeholders that
-          tools/packaging/build-msix.ps1 fills (the identity's three of them in Identity), every picture it names has
-          its files in ASSETS and every picture of Assets/ is named, and runFullTrust is its only capability (D3, D5)
+          tools/packaging/build-msix.ps1 fills (the identity's three of them in Identity, the names in Properties and
+          VisualElements), the x64 architecture only (Q12), every picture it names has its files in ASSETS and every
+          picture of Assets/ is named, and runFullTrust is its only capability (D3, D5)
   identity  packaging/msix/identity.json: the six keys, all null (the package is built with the CI test identity)
           or all set from Partner Center - a valid identity name, a CN=... publisher, the package family name the
           two of them give (computed, D3) and a Store ID
@@ -233,6 +234,7 @@ IDENTITY_KEYS = ("displayName", "identityName", "publisher", "publisherDisplayNa
 PLACEHOLDERS = ("@IDENTITY_NAME@", "@PUBLISHER@", "@PUBLISHER_DISPLAY_NAME@", "@DISPLAY_NAME@", "@VERSION@")
 FOUNDATION = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 RESCAP = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+UAP = "http://schemas.microsoft.com/appx/manifest/uap/windows10"
 # The Identity Name of the manifest schema: 3 to 50 letters, digits, periods and dashes, none of the device names.
 RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{device}{n}" for device in ("COM", "LPT") for n in range(1, 10)}
 FAMILY_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford's base 32 in lower case
@@ -310,6 +312,24 @@ def check_template(root: Path, report: Report) -> None:
         if identity is None or identity.get(attribute) != placeholder:
             report.error(TEMPLATE, f"Identity {attribute} must be {placeholder} (the identity comes from "
                                    f"{IDENTITY} or the CI test identity, the version from VersionPrefix)")
+    if identity is None or identity.get("ProcessorArchitecture") != "x64":
+        report.error(TEMPLATE, f"Identity ProcessorArchitecture must be x64, not "
+                               f"{None if identity is None else identity.get('ProcessorArchitecture')} - the package "
+                               f"holds the win-x64 program (Q12: x64 only)")
+    # The names stand where Partner Center's identity puts them (D3): the reserved name in both display names, the
+    # publisher display name in Properties.
+    properties = manifest.find(f"{{{FOUNDATION}}}Properties")
+    visual = manifest.find(f".//{{{UAP}}}VisualElements")
+    for where, value, placeholder in (
+            ("Properties DisplayName", None if properties is None else properties.findtext(f"{{{FOUNDATION}}}DisplayName"),
+             "@DISPLAY_NAME@"),
+            ("Properties PublisherDisplayName",
+             None if properties is None else properties.findtext(f"{{{FOUNDATION}}}PublisherDisplayName"),
+             "@PUBLISHER_DISPLAY_NAME@"),
+            ("uap:VisualElements DisplayName", None if visual is None else visual.get("DisplayName"), "@DISPLAY_NAME@")):
+        if value != placeholder:
+            report.error(TEMPLATE, f"{where} must be {placeholder}, not {value!r} (the names come from {IDENTITY} or "
+                                   f"the CI test identity)")
     # The pictures: every file name the template gives has its pictures in ASSETS, and every picture of Assets/ is
     # named - makepri indexes Assets\Name.png as its qualified files (Name.scale-100.png, Name.targetsize-16.png ...).
     named = set()
@@ -665,7 +685,8 @@ def self_test() -> int:
     expect("the repository's template names exactly the five placeholders",
            sorted(set(re.findall(r"@[A-Z_]+@", template_text))) == sorted(PLACEHOLDERS))
     faults("a missing template fails", "template", 1, TEMPLATE, "missing", template=lambda text: None)
-    faults("a placeholder the template lost fails", "template", 1, "@PUBLISHER_DISPLAY_NAME@", "build-msix.ps1",
+    faults("a placeholder the template lost fails, missing and not in its place", "template", 2,
+           "@PUBLISHER_DISPLAY_NAME@ is missing", "build-msix.ps1", "Properties PublisherDisplayName",
            template=lambda text: text.replace("@PUBLISHER_DISPLAY_NAME@", "Someone"))
     faults("an unknown placeholder fails", "template", 1, "@DESCRIPTION@",
            template=lambda text: text.replace("Console for on-premises Active Directory", "@DESCRIPTION@"))
@@ -674,6 +695,23 @@ def self_test() -> int:
     faults("Identity attributes without their placeholders fail", "template", 2, "Identity Name", "Identity Publisher",
            template=lambda text: text.replace('Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@"',
                                               'Name="@PUBLISHER@" Publisher="@IDENTITY_NAME@"'))
+    faults("a display name fixed in Properties fails (the placeholder still stands in VisualElements)", "template", 1,
+           "Properties DisplayName", "@DISPLAY_NAME@",
+           template=lambda text: text.replace("<DisplayName>@DISPLAY_NAME@</DisplayName>",
+                                              "<DisplayName>Sternik AD</DisplayName>"))
+    faults("a display name fixed in VisualElements fails", "template", 1, "uap:VisualElements DisplayName",
+           template=lambda text: text.replace('VisualElements DisplayName="@DISPLAY_NAME@"',
+                                              'VisualElements DisplayName="Sternik AD"'))
+    faults("the two names of Properties swapped fail", "template", 2, "Properties DisplayName",
+           "Properties PublisherDisplayName",
+           template=lambda text: text.replace("<DisplayName>@DISPLAY_NAME@</DisplayName>", "<DisplayName>@X@</DisplayName>")
+           .replace("<PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>",
+                    "<PublisherDisplayName>@DISPLAY_NAME@</PublisherDisplayName>")
+           .replace("<DisplayName>@X@</DisplayName>", "<DisplayName>@PUBLISHER_DISPLAY_NAME@</DisplayName>"))
+    faults("an architecture other than x64 fails (Q12)", "template", 1, "ProcessorArchitecture", "Q12",
+           template=lambda text: text.replace('ProcessorArchitecture="x64"', 'ProcessorArchitecture="arm64"'))
+    faults("a template without an architecture fails (Q12)", "template", 1, "ProcessorArchitecture",
+           template=lambda text: text.replace(' ProcessorArchitecture="x64"', ""))
     faults("a picture the template names without its files in ASSETS fails", "template", 1, "Wide310x150Logo",
            "ASSETS", template=lambda text: text.replace('BackgroundColor="transparent"',
                                                         'BackgroundColor="transparent" '
