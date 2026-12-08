@@ -53,6 +53,29 @@ jobs:
       - name: Icon set (sources valid, generated files up to date)
         run: python3 tools/icon/build-icon-set.py --check
 
+  msix-spike:
+    # Temporary, removed again within M2 of docs/dev/microsoft-store.md: what the Windows runner offers for the Store
+    # package (the Windows Kits tools, the App Certification Kit, sideloading, activation) with a stand-in program, so
+    # that the job "msix" is built on facts. It reports and never fails.
+    name: Microsoft Store packaging on the runner (M2 spike, temporary)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Spike
+        shell: pwsh
+        run: tools/packaging/msix-spike.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: msix-spike
+          path: ${{ runner.temp }}/msix-spike/
+          retention-days: 7
+
   windows:
     name: Build, unit & UI smoke tests (Windows)
     runs-on: windows-latest
