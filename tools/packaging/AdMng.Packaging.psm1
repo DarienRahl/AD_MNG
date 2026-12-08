@@ -282,17 +282,18 @@ function Invoke-Tool {
     Runs a tool with its arguments, prints what it wrote, and fails on an exit code other than 0 (unless -AllowFailure)
     or when it runs longer than TimeoutSeconds (then it is stopped with its child processes). Returns ExitCode, Output
     (what it printed of the tool's standard output, then of its standard error) and Complete (false when a process the
-    tool started still held its output 5 s after the tool ended). OutputEncoding reads a tool that writes another
-    encoding than the console's: makepri writes UTF-16 ([Text.Encoding]::Unicode), read otherwise as text with NULs.
+    tool started still held its output 5 s after the tool ended). ToolEncoding reads a tool that writes another
+    encoding than the console's: makepri writes UTF-16 ([Text.Encoding]::Unicode), read otherwise as text with NULs
+    (not named OutputEncoding, which would hide PowerShell's preference variable of that name in the function).
     Every call names its bound, so that a hanging tool ends its step and not the CI job (which would lose the package
     and the reports).
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$AllowFailure, [Text.Encoding]$OutputEncoding)
+    param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @(), [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$AllowFailure, [Text.Encoding]$ToolEncoding)
     $info = [Diagnostics.ProcessStartInfo]::new($File)
-    if ($OutputEncoding) {
-        $info.StandardOutputEncoding = $OutputEncoding
-        $info.StandardErrorEncoding = $OutputEncoding
+    if ($ToolEncoding) {
+        $info.StandardOutputEncoding = $ToolEncoding
+        $info.StandardErrorEncoding = $ToolEncoding
     }
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     $info.RedirectStandardOutput = $true

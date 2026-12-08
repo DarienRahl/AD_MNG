@@ -268,7 +268,7 @@ foreach ($n in 1..80) { [Console]::Out.WriteLine(('{0:D2}' -f $n) + ('x' * 998))
         ($long.ExitCode -eq 0 -and $long.Complete -and $long.Output -ceq $expectedOutput) `
         "exit code $($long.ExitCode), complete $($long.Complete), $(@($long.Output -split '\r?\n').Count) lines"
     # A tool that writes UTF-16 (makepri does; makeappx, signtool and the kit write 8-bit text): read with the default
-    # encoding, every other character is a NUL (CI run 48029096677 showed makepri's lines so); -OutputEncoding reads it.
+    # encoding, every other character is a NUL (CI run 48029096677 showed makepri's lines so); -ToolEncoding reads it.
     Set-Content -LiteralPath $child -Value @'
 $bytes = [Text.Encoding]::Unicode.GetBytes("Index Pass Completed.`r`nResource Map Name: Zażółć gęślą`r`n")
 $stream = [Console]::OpenStandardOutput()
@@ -276,11 +276,26 @@ $stream.Write($bytes, 0, $bytes.Length)
 $stream.Flush()
 '@
     $wide = Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60
-    Expect 'Invoke-Tool reads UTF-16 output with the default encoding as text with NULs (what -OutputEncoding is for)' `
+    Expect 'Invoke-Tool reads UTF-16 output with the default encoding as text with NULs (what -ToolEncoding is for)' `
         ($wide.Output.Contains([char]0)) "output '$($wide.Output)'"
-    $wide = Refusal { (Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60 -OutputEncoding ([Text.Encoding]::Unicode)).Output }
-    Expect 'Invoke-Tool -OutputEncoding Unicode reads a tool that writes UTF-16' `
+    $wide = Refusal { (Invoke-Tool -File $shell -Arguments ($shellArguments + $child) -TimeoutSeconds 60 -ToolEncoding ([Text.Encoding]::Unicode)).Output }
+    Expect 'Invoke-Tool -ToolEncoding Unicode reads a tool that writes UTF-16' `
         ($wide -ceq "accepted as Index Pass Completed.$([Environment]::NewLine)Resource Map Name: Zażółć gęślą") "output '$wide'"
+    # build-msix.ps1 passes it to every makepri call: without it only a CI log would show the NULs again, and no other
+    # case would fail. The script's syntax tree is read, so a call written over several lines counts as well.
+    $tokens = $parseErrors = $null
+    $script = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'build-msix.ps1'), [ref]$tokens, [ref]$parseErrors)
+    $makepriCalls = @($script.FindAll({
+                param($node)
+                $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Invoke-Tool' -and
+                @($node.CommandElements | Where-Object { $_ -is [Management.Automation.Language.VariableExpressionAst] -and $_.VariablePath.UserPath -eq 'makepri' }).Count -gt 0
+            }, $true))
+    $unread = @($makepriCalls | Where-Object {
+            -not @($_.CommandElements | Where-Object { $_ -is [Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'ToolEncoding' }).Count
+        })
+    Expect 'build-msix.ps1 reads every makepri call with -ToolEncoding (makepri writes UTF-16)' `
+        (-not $parseErrors -and $makepriCalls.Count -gt 0 -and -not $unread) `
+        "$($makepriCalls.Count) makepri calls, without -ToolEncoding: $(($unread | ForEach-Object { "line $($_.Extent.StartLineNumber)" }) -join ', ')"
     Set-Content -LiteralPath $child -Value "[Console]::Out.WriteLine('waiting'); Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
     Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
     $toolClock.Restart()

@@ -91,18 +91,18 @@ try {
     $assets | Copy-Item -Destination $priRoot
     $priConfig = Join-Path $work 'priconfig.xml'
     # Each tool has its bound (makepri took at most 0.1 s and makeappx 6-10 s in CI): a hanging one ends this step, not the
-    # job. makepri writes UTF-16.
+    # job. makepri writes UTF-16 (-ToolEncoding on every call; AdMng.Packaging.Tests.ps1 holds it).
     $wide = [Text.Encoding]::Unicode
-    $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o') -TimeoutSeconds 30 -OutputEncoding $wide
+    $null = Invoke-Tool $makepri @('createconfig', '/cf', $priConfig, '/dq', 'lang-en-US', '/pv', '10.0.0', '/o') -TimeoutSeconds 30 -ToolEncoding $wide
     $config = [xml](Get-Content -Raw -LiteralPath $priConfig)
     foreach ($packaging in @($config.SelectNodes('/resources/packaging'))) { [void]$packaging.ParentNode.RemoveChild($packaging) }
     $config.Save($priConfig)
     $pri = Join-Path $work 'resources.pri'
-    $null = Invoke-Tool $makepri @('new', '/pr', (Join-Path $work 'pri'), '/cf', $priConfig, '/mn', $manifestFile, '/of', $pri, '/o') -TimeoutSeconds 30 -OutputEncoding $wide
+    $null = Invoke-Tool $makepri @('new', '/pr', (Join-Path $work 'pri'), '/cf', $priConfig, '/mn', $manifestFile, '/of', $pri, '/o') -TimeoutSeconds 30 -ToolEncoding $wide
     $split = @(Get-ChildItem -LiteralPath $work -Filter 'resources*.pri' | Where-Object Name -NE 'resources.pri')
     if ($split) { throw "makepri split the resources into $($split.Name -join ', ')." }
     $dump = Join-Path $work 'resources-dump.xml'
-    $null = Invoke-Tool $makepri @('dump', '/if', $pri, '/of', $dump, '/o') -TimeoutSeconds 30 -OutputEncoding $wide
+    $null = Invoke-Tool $makepri @('dump', '/if', $pri, '/of', $dump, '/o') -TimeoutSeconds 30 -ToolEncoding $wide
     $indexed = @(([xml](Get-Content -Raw -LiteralPath $dump)).SelectNodes('//Candidate/Value') | ForEach-Object { $_.InnerText })
     $notIndexed = @($assets | Where-Object { "Assets\$($_.Name)" -notin $indexed })
     if ($notIndexed) { throw "resources.pri has no candidate for $($notIndexed.Name -join ', ')." }
