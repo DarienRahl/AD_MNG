@@ -32,9 +32,13 @@ public sealed class InitialLocationTests : IDisposable
     public async Task The_session_starts_in_its_initial_location_and_a_relative_export_path_means_a_file_there()
     {
         var services = new RecordingWindowServices();
+        var processDirectory = Environment.CurrentDirectory;
         await using var session = await CreateAsync(_folder.FullName, services);
 
         Assert.Equal(_folder.FullName + "\n", TestSessions.Text(await TestSessions.RunAsync(session, "(Get-Location).ProviderPath")));
+
+        // The engine's location is its own: the process's current directory (the whole program's) stays where it was.
+        Assert.Equal(processDirectory, Environment.CurrentDirectory);
         var export = await TestSessions.RunAsync(session, "1 | Export-AdmList list.csv");
 
         Assert.False(TestSessions.End(export).HadErrors, TestSessions.Dump(export));

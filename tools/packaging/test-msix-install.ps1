@@ -165,36 +165,42 @@ try {
 
     # 5b. The AppData matrix (D14, P3) and the temp file (D15, P4), seen from outside the package: where each file the probe
     #     wrote is - the real path, the package's own folder, both or nowhere. Informational until the owner decides Q8.
+    # An error here (the table is informational) is one failure; the alias run below still runs.
     if ($probing) {
-        $probed = @(Read-AppDataReport -Text $text)
-        if (-not $probed.Count) {
-            $failures.Add('The packaged run reported no file of the AppData probe (P3, P4, P6).')
-        }
-        else {
-            $matrix = @(Get-AppDataOutcome -File $probed -Seed $seed -PackageFolder $packageData)
-            $verdict = Get-AppDataVerdict -Outcome $matrix
-            $table = @(
-                'AppData matrix (probes P3, P4 and P6, seen from outside the package; informational until Q8 is decided):'
-                Format-AppDataMatrix -Outcome $matrix -Root ([ordered]@{
-                        '<seeded>' = $seeded; '<fresh>' = $probePaths[1]; '<package data>' = $packageData; '%TEMP%' = $temp
-                        '%LOCALAPPDATA%' = $env:LOCALAPPDATA; '%APPDATA%' = $env:APPDATA
-                    })
-                "  Q8's rule: $($verdict.Verdict) - $($verdict.Text)"
-                foreach ($row in $matrix | Where-Object { $_.FinalPath -cne '-' -and $_.FinalPath -ine "\\?\$($_.Path)" }) {
-                    "  final path of $($row.Operation) $($row.Path): $($row.FinalPath)"
-                }
-                "The package's data folder $packageData after the packaged run:"
-                Get-FolderListing -Folder $packageData | ForEach-Object { "  $_" }
-            )
-            ''
-            $table
-            # The table goes with the reports into the artifact (msix-appdata.txt).
-            Set-Content -LiteralPath (Join-Path $ReportFolder 'msix-appdata.txt') -Value $table -Encoding utf8
-            $facts['AppData matrix (P3)'] = "$($verdict.Verdict) - $($verdict.Text)"
-            foreach ($operation in 'g', 'P4') {
-                $rows = @($matrix | Where-Object Operation -CEQ $operation)
-                if ($rows.Count) { $facts["Probe $operation (seen from outside)"] = ($rows | ForEach-Object { "$($_.Outcome) $(Split-Path -Leaf $_.Path)" }) -join ', ' }
+        try {
+            $probed = @(Read-AppDataReport -Text $text)
+            if (-not $probed.Count) {
+                $failures.Add('The packaged run reported no file of the AppData probe (P3, P4, P6).')
             }
+            else {
+                $matrix = @(Get-AppDataOutcome -File $probed -Seed $seed -PackageFolder $packageData)
+                $verdict = Get-AppDataVerdict -Outcome $matrix
+                $table = @(
+                    'AppData matrix (probes P3, P4 and P6, seen from outside the package; informational until Q8 is decided):'
+                    Format-AppDataMatrix -Outcome $matrix -Root ([ordered]@{
+                            '<seeded>' = $seeded; '<fresh>' = $probePaths[1]; '<package data>' = $packageData; '%TEMP%' = $temp
+                            '%LOCALAPPDATA%' = $env:LOCALAPPDATA; '%APPDATA%' = $env:APPDATA
+                        })
+                    "  Q8's rule: $($verdict.Verdict) - $($verdict.Text)"
+                    foreach ($row in $matrix | Where-Object { $_.FinalPath -cne '-' -and $_.FinalPath -ine "\\?\$($_.Path)" }) {
+                        "  final path of $($row.Operation) $($row.Path): $($row.FinalPath)"
+                    }
+                    "The package's data folder $packageData after the packaged run:"
+                    Get-FolderListing -Folder $packageData | ForEach-Object { "  $_" }
+                )
+                ''
+                $table
+                # The table goes with the reports into the artifact (msix-appdata.txt).
+                Set-Content -LiteralPath (Join-Path $ReportFolder 'msix-appdata.txt') -Value $table -Encoding utf8
+                $facts['AppData matrix (P3)'] = "$($verdict.Verdict) - $($verdict.Text)"
+                foreach ($operation in 'g', 'P4') {
+                    $rows = @($matrix | Where-Object Operation -CEQ $operation)
+                    if ($rows.Count) { $facts["Probe $operation (seen from outside)"] = ($rows | ForEach-Object { "$($_.Outcome) $(Split-Path -Leaf $_.Path)" }) -join ', ' }
+                }
+            }
+        }
+        catch {
+            $failures.Add("The AppData matrix could not be made: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber)).")
         }
     }
 

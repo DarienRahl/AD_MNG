@@ -554,7 +554,8 @@ function Get-AppDataOutcome {
         $sha = $entry.Sha256.ToLowerInvariant()
         $parts = $entry.Path.Split([char[]]@('\', '/'))
         $first = [Array]::FindIndex($parts, [Predicate[string]] { param($part) $part.StartsWith('AdMng-smoke-', [StringComparison]::OrdinalIgnoreCase) })
-        $tail = if ($first -ge 0) { $parts[$first..($parts.Count - 1)] } else { @($parts[-1]) }
+        # @(): the output of an if statement is unrolled, and a one-part tail would be a string.
+        $tail = @(if ($first -ge 0) { $parts[$first..($parts.Count - 1)] } else { $parts[-1] })
         $seedSha = $seeded[$entry.Path.ToLowerInvariant()]
         $realSha = if (Test-Path -LiteralPath $entry.Path -PathType Leaf) { & $hashOf $entry.Path }
         $real = if ($null -eq $realSha) { 'missing' } elseif ($realSha -ceq $sha) { 'the probe''s bytes' } elseif ($realSha -ceq $seedSha) { 'the seed''s bytes' } else { 'other bytes' }

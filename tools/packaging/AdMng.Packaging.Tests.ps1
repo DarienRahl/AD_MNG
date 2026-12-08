@@ -386,6 +386,18 @@ $stream.Flush()
     Expect 'Get-AppDataOutcome: a file in the package''s own folder by its real path is real, not its own private copy' `
         ($own[0].Outcome -ceq 'real' -and $own[0].Private.Count -eq 0) "$($own[0].Outcome) $($own[0].Private -join ',')"
 
+    # A probe file that is itself named AdMng-smoke-… (P4's temp file, P6's parent files): its path from that part on is
+    # one name (CI run 48141573388 stopped here under strict mode: a one-element tail had become a string).
+    $tempFile = Join-Path $work 'Temp/AdMng-smoke-visible-1.txt'
+    $redirected = Join-Path $packages 'LocalCache/Local/AdMng-smoke-child-1.txt'
+    $loose = @(Get-AppDataOutcome -PackageFolder $packages -Seed @() -File @(
+            [pscustomobject]@{ Operation = 'P4'; Path = $tempFile; Sha256 = (Write-Probe $tempFile 'temp'); FinalPath = '-' }
+            [pscustomobject]@{ Operation = 'P6'; Path = (Join-Path $work 'Local/AdMng-smoke-child-1.txt'); Sha256 = (Write-Probe $redirected 'parent'); FinalPath = '-' }))
+    $looseText = ($loose | ForEach-Object { "$($_.Operation) $($_.Outcome) $($_.Private -join ',')" }) -join '; '
+    Expect 'Get-AppDataOutcome: a probe file named AdMng-smoke-… itself, real and private' `
+        ($looseText -ceq "P4 real ; P6 private $(Join-Path 'LocalCache/Local' 'AdMng-smoke-child-1.txt')") $looseText
+    Remove-Item -LiteralPath $redirected
+
     function Row([string]$Operation, [string]$Outcome) { [pscustomobject]@{ Operation = $Operation; Outcome = $Outcome; Written = $Outcome -cne 'unchanged' } }
     foreach ($case in @(
             @('O3', @((Row b real), (Row b unchanged), (Row c real), (Row d real), (Row e real), (Row f real), (Row f real), (Row g real), (Row P4 private))),
