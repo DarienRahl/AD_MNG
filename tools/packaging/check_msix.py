@@ -7,8 +7,11 @@
           no other picture in listing/
   template  packaging/msix/AppxManifest.xml: well-formed XML with exactly the five placeholders that
           tools/packaging/build-msix.ps1 fills (the identity's three of them in Identity, the names in Properties and
-          VisualElements), the x64 architecture only (Q12), every picture it names has its files in ASSETS and every
-          picture of Assets/ is named, and runFullTrust is its only capability (D3, D5)
+          VisualElements), the x64 architecture only (Q12), the one application AdMng.exe started as a full-trust
+          program with the alias AdMng.exe as its only extension (D5), the device family Windows.Desktop from
+          10.0.19041.0 with a MaxVersionTested from there on (D4), the languages en-us and pl-pl (D26), every picture
+          it names has its files in ASSETS and every picture of Assets/ is named, and runFullTrust is its only
+          capability (D3, D5)
   identity  packaging/msix/identity.json: the six keys, all null (the package is built with the CI test identity)
           or all set from Partner Center - a valid identity name, a CN=... publisher, the package family name the
           two of them give (computed, D3) and a Store ID
@@ -101,6 +104,7 @@ ASSET_FOLDERS = ("Assets", "listing")  # listing/ also holds the listing texts; 
 class Report:
     def __init__(self, quiet: bool = False) -> None:
         self.problems: list[str] = []
+        self.summaries: list[str] = []
         self._quiet = quiet
         self._annotate = not quiet and os.environ.get("GITHUB_ACTIONS") == "true"
 
@@ -116,6 +120,7 @@ class Report:
             print(f"::error file={path}::{message}")
 
     def summary(self, text: str) -> None:
+        self.summaries.append(text)
         if not self._quiet:
             print(text)
 
@@ -235,6 +240,18 @@ PLACEHOLDERS = ("@IDENTITY_NAME@", "@PUBLISHER@", "@PUBLISHER_DISPLAY_NAME@", "@
 FOUNDATION = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 RESCAP = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
 UAP = "http://schemas.microsoft.com/appx/manifest/uap/windows10"
+UAP3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+DESKTOP = "http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+# What the template fixes beside its placeholders: the one program and how it starts (D5; the install test starts
+# <family>!AdMng), its one extension, the app execution alias AdMng.exe (D5), the Windows it installs on (D4: the
+# desktop from Windows 10 2004; MaxVersionTested follows the runner's build, from MinVersion on) and the languages of
+# the package, the first the default (D26: Partner Center asks for a listing in each).
+APPLICATION = {"Id": "AdMng", "Executable": "AdMng.exe", "EntryPoint": "Windows.FullTrustApplication"}
+ALIAS_EXTENSION = {"Category": "windows.appExecutionAlias", "Executable": "AdMng.exe",
+                   "EntryPoint": "Windows.FullTrustApplication"}
+ALIAS = "AdMng.exe"
+DEVICE_FAMILY = {"Name": "Windows.Desktop", "MinVersion": "10.0.19041.0"}
+LANGUAGES = ("en-us", "pl-pl")
 # The Identity Name of the manifest schema: 3 to 50 letters, digits, periods and dashes, none of the device names.
 RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{device}{n}" for device in ("COM", "LPT") for n in range(1, 10)}
 FAMILY_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford's base 32 in lower case
@@ -349,6 +366,7 @@ def check_template(root: Path, report: Report) -> None:
     for path in sorted(pictures - used):
         report.error(f"{MSIX_DIR}/{path}", "no element of the template names it - the package would carry an unused "
                                           "picture: delete it from ASSETS or name it in the template")
+    check_fixed_values(manifest, report)
     # D5: runFullTrust and nothing else - a capability is shown on the Store page and checked in certification.
     capabilities = manifest.find(f"{{{FOUNDATION}}}Capabilities")
     elements = [] if capabilities is None else list(capabilities)
@@ -357,6 +375,56 @@ def check_template(root: Path, report: Report) -> None:
         report.error(TEMPLATE, f"declares the capabilities {', '.join(map(str, declared)) or 'none'} - D5 allows "
                                f"rescap:Capability runFullTrust and nothing else")
     report.summary(f"template: {TEMPLATE} ({len(PLACEHOLDERS)} placeholders, {len(named)} pictures named)")
+
+
+def check_fixed_values(manifest: ElementTree.Element, report: Report) -> None:
+    """The values of APPLICATION, ALIAS_EXTENSION, ALIAS, DEVICE_FAMILY and LANGUAGES in the template."""
+    def fixed(where: str, element: ElementTree.Element, expected: dict[str, str], why: str) -> None:
+        for attribute, value in expected.items():
+            if element.get(attribute) != value:
+                report.error(TEMPLATE, f"{where} {attribute} must be {value}, not {element.get(attribute)!r} ({why})")
+
+    applications = manifest.findall(f"{{{FOUNDATION}}}Applications/{{{FOUNDATION}}}Application")
+    if len(applications) != 1:
+        report.error(TEMPLATE, f"has {len(applications)} Application elements - the package holds one program, "
+                               f"AdMng.exe (D5)")
+    else:
+        application = applications[0]
+        fixed("Application", application, APPLICATION, "D5: the full-trust AdMng.exe, started as <family>!AdMng")
+        holder = application.find(f"{{{FOUNDATION}}}Extensions")
+        extensions = [] if holder is None else list(holder)
+        if [element.tag for element in extensions] != [f"{{{UAP3}}}Extension"] or \
+                extensions[0].get("Category") != ALIAS_EXTENSION["Category"]:
+            described = ", ".join(f"{element.tag.rsplit('}', 1)[-1]} {element.get('Category')}" for element in extensions)
+            report.error(TEMPLATE, f"has the extensions {described or 'none'} - D5 allows the app execution alias "
+                                   f"{ALIAS} (uap3:Extension windows.appExecutionAlias) and nothing else")
+        else:
+            fixed("the alias's uap3:Extension", extensions[0], ALIAS_EXTENSION, f"D5: the alias starts {ALIAS}")
+            aliases = [element.get("Alias") for element in
+                       extensions[0].findall(f"{{{UAP3}}}AppExecutionAlias/{{{DESKTOP}}}ExecutionAlias")]
+            if aliases != [ALIAS]:
+                report.error(TEMPLATE, f"desktop:ExecutionAlias must be {ALIAS} alone, not "
+                                       f"{', '.join(map(str, aliases)) or 'none'} (D5: operators start the packaged "
+                                       f"program by the name of the zip's)")
+    families = manifest.findall(f"{{{FOUNDATION}}}Dependencies/{{{FOUNDATION}}}TargetDeviceFamily")
+    if len(families) != 1:
+        report.error(TEMPLATE, f"has {len(families)} TargetDeviceFamily elements - D4 names one, "
+                               f"{DEVICE_FAMILY['Name']}")
+    else:
+        fixed("TargetDeviceFamily", families[0], DEVICE_FAMILY, "D4: the desktop from Windows 10 2004 on")
+        tested = families[0].get("MaxVersionTested") or ""
+        minimum = tuple(int(part) for part in DEVICE_FAMILY["MinVersion"].split("."))
+        if not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,5}){3}", tested) or \
+                tuple(int(part) for part in tested.split(".")) < minimum:
+            report.error(TEMPLATE, f"TargetDeviceFamily MaxVersionTested must be a version from "
+                                   f"{DEVICE_FAMILY['MinVersion']} on, not {tested!r} (D4: the Windows build the "
+                                   f"install test ran on)")
+    languages = [element.get("Language") for element in
+                 manifest.findall(f"{{{FOUNDATION}}}Resources/{{{FOUNDATION}}}Resource")]
+    if languages != list(LANGUAGES):
+        report.error(TEMPLATE, f"Resources must declare {', '.join(LANGUAGES)} in this order, not "
+                               f"{', '.join(map(str, languages)) or 'none'} (D26: the program's languages, the first "
+                               f"the default; Partner Center asks for a listing in each)")
 
 
 def read_identity(root: Path) -> tuple[dict | None, list[str]]:
@@ -382,6 +450,8 @@ def read_identity(root: Path) -> tuple[dict | None, list[str]]:
 
 
 def check_identity(root: Path, report: Report) -> None:
+    """identity.json by the rules that Get-MsixIdentity of tools/packaging/AdMng.Packaging.psm1 applies again when
+    build-msix.ps1 reads it - keep the two alike."""
     values, problems = read_identity(root)
     for problem in problems:
         report.error(IDENTITY, problem)
@@ -431,6 +501,10 @@ def check_version(root: Path, report: Report) -> None:
         version = package_version(prefix.text.strip())
     except ValueError as error:
         report.error(name, f"VersionPrefix: {error} (the package version is X.Y.Z.0, D3)")
+        return
+    if version.package is None:
+        report.summary(f"version: {prefix.text.strip()} -> no package (a version with a suffix gets no Store package, "
+                       f"D3)")
         return
     store = ("the Store takes it" if version.store else
              "sideloading only: the Store takes no package whose first part is 0, so no Store package before 1.0.0")
@@ -650,8 +724,8 @@ def self_test() -> int:
                   "packageFamilyName": "Microsoft.WindowsCalculator_8wekyb3d8bbwe", "storeId": "9WZDNCRFHVN5"}
     template_text = (Path(__file__).resolve().parents[2] / TEMPLATE).read_text(encoding="utf-8")
 
-    def tree(check, template=None, identity=None, props=None) -> list[str]:
-        """The problems one check finds in a complete temporary tree, after the given changes: `template` maps the
+    def run(check, template=None, identity=None, props=None) -> Report:
+        """The report of one check over a complete temporary tree, after the given changes: `template` maps the
         repository's template text, `identity` is the text of identity.json (default: all null) and `props` the
         VersionPrefix of Directory.Build.props (or, starting with '<', its whole text)."""
         with tempfile.TemporaryDirectory(prefix="admng-msix-") as work:
@@ -673,7 +747,11 @@ def self_test() -> int:
                 encoding="utf-8")
             report = Report(quiet=True)
             CHECKS[check](root, report)
-            return report.problems
+            return report
+
+    def tree(check, **change) -> list[str]:
+        """The problems one check finds (see run)."""
+        return run(check, **change).problems
 
     def faults(case: str, check: str, count: int, *fragments: str, **change) -> None:
         found = tree(check, **change)
@@ -724,6 +802,63 @@ def self_test() -> int:
                                               '<Capabilities>\n    <Capability Name="internetClient" />'))
     faults("a template without capabilities fails", "template", 1, "none", "runFullTrust",
            template=lambda text: re.sub(r"\s*<Capabilities>.*</Capabilities>", "", text, flags=re.DOTALL))
+    # What D4, D5 and D26 fix beside the placeholders: the program and how it starts, the alias, the Windows the
+    # package installs on and its languages.
+    faults("an application id other than AdMng fails (the install test starts <family>!AdMng)", "template", 1,
+           "Application Id", "AdMng", template=lambda text: text.replace('Application Id="AdMng"',
+                                                                        'Application Id="SternikAD"'))
+    faults("another entry point of the application fails", "template", 1, "Application EntryPoint",
+           "Windows.FullTrustApplication",
+           template=lambda text: text.replace('Executable="AdMng.exe" EntryPoint="Windows.FullTrustApplication">\n'
+                                              '      <uap:VisualElements',
+                                              'Executable="AdMng.exe" EntryPoint="App.Main">\n'
+                                              '      <uap:VisualElements', 1))
+    faults("another executable of the application fails", "template", 1, "Application Executable", "AdMng.exe",
+           template=lambda text: text.replace('<Application Id="AdMng" Executable="AdMng.exe"',
+                                              '<Application Id="AdMng" Executable="Other.exe"'))
+    faults("a second application fails", "template", 1, "2 Application elements",
+           template=lambda text: text.replace("</Applications>",
+                                              '  <Application Id="Two" Executable="AdMng.exe" '
+                                              'EntryPoint="Windows.FullTrustApplication" />\n  </Applications>'))
+    faults("another alias fails", "template", 1, "ExecutionAlias", "AdMng.exe", "D5",
+           template=lambda text: text.replace('Alias="AdMng.exe"', 'Alias="Sternik.exe"'))
+    faults("a second alias fails", "template", 1, "ExecutionAlias", "Sternik.exe",
+           template=lambda text: text.replace('<desktop:ExecutionAlias Alias="AdMng.exe" />',
+                                              '<desktop:ExecutionAlias Alias="AdMng.exe" />'
+                                              '<desktop:ExecutionAlias Alias="Sternik.exe" />'))
+    faults("an alias that starts another executable fails", "template", 1, "Extension Executable", "AdMng.exe",
+           template=lambda text: text.replace('Category="windows.appExecutionAlias" Executable="AdMng.exe"',
+                                              'Category="windows.appExecutionAlias" Executable="Other.exe"'))
+    faults("an extension beside the alias fails", "template", 1, "windows.protocol", "D5",
+           template=lambda text: text.replace("</Extensions>",
+                                              '  <uap:Extension Category="windows.protocol">'
+                                              '<uap:Protocol Name="sternik-ad" /></uap:Extension>\n      </Extensions>'))
+    faults("an application without the alias fails", "template", 1, "none", "D5",
+           template=lambda text: re.sub(r"\s*<Extensions>.*</Extensions>", "", text, flags=re.DOTALL))
+    faults("another device family fails (D4)", "template", 1, "TargetDeviceFamily Name", "Windows.Desktop", "D4",
+           template=lambda text: text.replace('Name="Windows.Desktop"', 'Name="Windows.Universal"'))
+    faults("another minimum version fails (D4)", "template", 1, "MinVersion", "10.0.19041.0",
+           template=lambda text: text.replace('MinVersion="10.0.19041.0"', 'MinVersion="10.0.22000.0"'))
+    expect("a newer MaxVersionTested passes (D4: it follows the runner's build)",
+           tree("template", template=lambda text: text.replace('MaxVersionTested="10.0.26100.0"',
+                                                               'MaxVersionTested="10.0.26200.0"')) == [])
+    faults("a MaxVersionTested below MinVersion fails", "template", 1, "MaxVersionTested", "10.0.17763.0",
+           template=lambda text: text.replace('MaxVersionTested="10.0.26100.0"', 'MaxVersionTested="10.0.17763.0"'))
+    faults("a MaxVersionTested that is no version fails", "template", 1, "MaxVersionTested", "latest",
+           template=lambda text: text.replace('MaxVersionTested="10.0.26100.0"', 'MaxVersionTested="latest"'))
+    faults("a second device family fails", "template", 1, "2 TargetDeviceFamily",
+           template=lambda text: text.replace("</Dependencies>",
+                                              '  <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.19041.0"'
+                                              ' MaxVersionTested="10.0.26100.0" />\n  </Dependencies>'))
+    faults("a template without the Polish language fails (D26)", "template", 1, "Resources", "en-us, pl-pl", "D26",
+           template=lambda text: text.replace('    <Resource Language="pl-pl" />\n', ""))
+    faults("the languages in another order fail (the first is the default)", "template", 1, "pl-pl, en-us",
+           template=lambda text: text.replace('<Resource Language="en-us" />', "@EN@")
+           .replace('<Resource Language="pl-pl" />', '<Resource Language="en-us" />')
+           .replace("@EN@", '<Resource Language="pl-pl" />'))
+    faults("a third language fails", "template", 1, "de-de",
+           template=lambda text: text.replace('<Resource Language="pl-pl" />',
+                                              '<Resource Language="pl-pl" />\n    <Resource Language="de-de" />'))
     expect("a Store identity passes", tree("identity", identity=json.dumps(calculator)) == [],
            tree("identity", identity=json.dumps(calculator)))
     faults("identity.json that is not JSON fails", "identity", 1, IDENTITY, "JSON", identity="{displayName: null}")
@@ -747,6 +882,15 @@ def self_test() -> int:
     faults("a Store ID of another form fails", "identity", 1, "storeId", identity=json.dumps(dict(calculator,
                                                                                                 storeId="9wzdncrfhvn5")))
     expect("VersionPrefix 1.2.3 passes", tree("version", props="1.2.3") == [], tree("version", props="1.2.3"))
+    for prefix, says in (("1.2.3", "1.2.3 -> 1.2.3.0 (the Store takes it)"),
+                         ("0.17.0", "0.17.0 -> 0.17.0.0 (sideloading only: the Store takes no package whose first part "
+                                    "is 0"),
+                         ("1.0.0-rc.1", "1.0.0-rc.1 -> no package (a version with a suffix gets no Store package, D3)")):
+        version_report = run("version", props=prefix)
+        expect(f"VersionPrefix {prefix} passes and its summary says {says!r}", version_report.problems == []
+               and any(says in text for text in version_report.summaries)
+               and not any("None" in text for text in version_report.summaries),
+               (version_report.problems, version_report.summaries))
     faults("a VersionPrefix part above 65535 fails", "version", 1, "65536", props="1.65536.0")
     faults("a Directory.Build.props without VersionPrefix fails", "version", 1, "VersionPrefix",
            props="<Project><PropertyGroup /></Project>")
