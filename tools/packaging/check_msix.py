@@ -5,8 +5,16 @@
           its pixel size – in Assets/ the logos the package's manifest names, in listing/ the art of the Store listing
           that is uploaded in Partner Center –, no other file lies in Assets/ (the package takes the whole folder) and
           no other picture in listing/
+  template  packaging/msix/AppxManifest.xml: well-formed XML with exactly the five placeholders that
+          tools/packaging/build-msix.ps1 fills (the identity's three of them in Identity), every picture it names has
+          its files in ASSETS and every picture of Assets/ is named, and runFullTrust is its only capability (D3, D5)
+  identity  packaging/msix/identity.json: the six keys, all null (the package is built with the CI test identity)
+          or all set from Partner Center - a valid identity name, a CN=... publisher, the package family name the
+          two of them give (computed, D3) and a Store ID
+  version  VersionPrefix of Directory.Build.props gives a package version X.Y.Z.0 (each part at most 65535); it says
+          whether the Store takes it (not with a first part 0)
 
-Usage: check_msix.py [--root DIR] [assets]   (no check named = all of them)
+Usage: check_msix.py [--root DIR] [assets|template|identity|version ...]   (no check named = all of them)
        check_msix.py --self-test              the checks' own tests (the repository has no Python test runner)
        check_msix.py --list-assets            the pictures as tab-separated lines (path under packaging/msix, width,
                                               height, SVG under tools/icon, icon size) for
@@ -17,6 +25,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
+import json
 import os
 import re
 import struct
@@ -26,6 +36,7 @@ import tempfile
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
+from xml.etree import ElementTree
 
 MSIX_DIR = "packaging/msix"
 ICON_DIR = "tools/icon"
@@ -213,7 +224,200 @@ def check_assets(root: Path, report: Report) -> None:
     report.summary(f"assets: {len(ASSETS)} pictures of {MSIX_DIR} (Assets/, listing/)")
 
 
-CHECKS = {"assets": check_assets}
+TEMPLATE = f"{MSIX_DIR}/AppxManifest.xml"
+IDENTITY = f"{MSIX_DIR}/identity.json"
+# Partner Center, Product management -> Product identity: Package/Identity/Name, Package/Identity/Publisher,
+# Package/Properties/PublisherDisplayName, the package family name and the Store ID; displayName is the reserved name.
+IDENTITY_KEYS = ("displayName", "identityName", "publisher", "publisherDisplayName", "packageFamilyName", "storeId")
+# What tools/packaging/build-msix.ps1 fills in the template, from identity.json (or the CI test identity) and VersionPrefix.
+PLACEHOLDERS = ("@IDENTITY_NAME@", "@PUBLISHER@", "@PUBLISHER_DISPLAY_NAME@", "@DISPLAY_NAME@", "@VERSION@")
+FOUNDATION = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+RESCAP = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+# The Identity Name of the manifest schema: 3 to 50 letters, digits, periods and dashes, none of the device names.
+RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{device}{n}" for device in ("COM", "LPT") for n in range(1, 10)}
+FAMILY_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford's base 32 in lower case
+
+
+@dataclass(frozen=True)
+class PackageVersion:
+    """The manifest's Version for a release version (D3): `package` is X.Y.Z.0, or None for a version with a suffix,
+    which gets no package (its X.Y.Z.0 would be the final release's); `store` says whether the Store takes it - the
+    fourth part is the Store's and stays 0, and the first part cannot be 0 ("App package requirements for MSIX app",
+    Package version numbering)."""
+
+    package: str | None
+    store: bool
+
+
+def package_version(version: str) -> PackageVersion:
+    """X.Y.Z[-suffix] -> its package version; ValueError for anything else or a part above 65535."""
+    match = re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?", version)
+    if not match:
+        raise ValueError(f"version {version!r} is not X.Y.Z (with an optional -suffix)")
+    parts = [int(part) for part in match.groups()[:3]]
+    if any(part > 65535 for part in parts):
+        raise ValueError(f"version {version!r}: a package version part is at most 65535")
+    if match.group(4):
+        return PackageVersion(None, False)
+    return PackageVersion(".".join(map(str, parts)) + ".0", parts[0] != 0)
+
+
+def publisher_id(publisher: str) -> str:
+    """The 13 characters after the underscore of a package family name: the first 8 bytes of SHA-256 over the UTF-16LE
+    publisher, read as 65 bits (a zero bit appended) in 13 groups of 5 over FAMILY_ALPHABET (D3)."""
+    bits = int.from_bytes(hashlib.sha256(publisher.encode("utf-16-le")).digest()[:8], "big") << 1
+    return "".join(FAMILY_ALPHABET[(bits >> (60 - 5 * group)) & 31] for group in range(13))
+
+
+def family_name(identity_name: str, publisher: str) -> str:
+    return f"{identity_name}_{publisher_id(publisher)}"
+
+
+def identity_name_problem(name: str) -> str | None:
+    """Why `name` cannot be the Identity Name of a package (None when it can)."""
+    if "_" in name:
+        return "has an underscore, which separates the fields of a package name (D3)"
+    if not re.fullmatch(r"[A-Za-z0-9.-]*", name):
+        return "may hold only letters, digits, periods and dashes"
+    if not 3 <= len(name) <= 50:
+        return f"has {len(name)} characters, the schema allows 3 to 50"
+    if name.upper() in RESERVED_NAMES:
+        return "is a reserved device name"
+    return None
+
+
+def check_template(root: Path, report: Report) -> None:
+    file = root / TEMPLATE
+    if not file.is_file():
+        report.error(TEMPLATE, "missing - the manifest template of the Store package (D3)")
+        return
+    text = file.read_text(encoding="utf-8")
+    found = set(re.findall(r"@[A-Z_]+@", text))
+    for placeholder in PLACEHOLDERS:
+        if placeholder not in found:
+            report.error(TEMPLATE, f"{placeholder} is missing - tools/packaging/build-msix.ps1 fills exactly "
+                                   f"{', '.join(PLACEHOLDERS)}")
+    for placeholder in sorted(found - set(PLACEHOLDERS)):
+        report.error(TEMPLATE, f"unknown placeholder {placeholder} - tools/packaging/build-msix.ps1 fills only "
+                               f"{', '.join(PLACEHOLDERS)}")
+    try:
+        manifest = ElementTree.fromstring(text.encode("utf-8"))
+    except ElementTree.ParseError as error:
+        report.error(TEMPLATE, f"not well-formed XML ({error})")
+        return
+    identity = manifest.find(f"{{{FOUNDATION}}}Identity")
+    for attribute, placeholder in (("Name", "@IDENTITY_NAME@"), ("Publisher", "@PUBLISHER@"), ("Version", "@VERSION@")):
+        if identity is None or identity.get(attribute) != placeholder:
+            report.error(TEMPLATE, f"Identity {attribute} must be {placeholder} (the identity comes from "
+                                   f"{IDENTITY} or the CI test identity, the version from VersionPrefix)")
+    # The pictures: every file name the template gives has its pictures in ASSETS, and every picture of Assets/ is
+    # named - makepri indexes Assets\Name.png as its qualified files (Name.scale-100.png, Name.targetsize-16.png ...).
+    named = set()
+    for element in manifest.iter():
+        values = list(element.attrib.values()) + [element.text or ""]
+        named |= {value.strip() for value in values if value.strip().lower().endswith(".png")}
+    pictures = {asset.path for asset in ASSETS if asset.path.startswith("Assets/")}
+    used: set[str] = set()
+    for picture in sorted(named):
+        base = picture.replace("\\", "/")[:-len(".png")]
+        qualified = re.compile(rf"{re.escape(base)}(\.[a-z]+-[0-9a-z-]+(_[a-z]+-[0-9a-z-]+)*)?\.png", re.IGNORECASE)
+        files = {path for path in pictures if qualified.fullmatch(path)}
+        if not files:
+            report.error(TEMPLATE, f"names {picture}, which has no picture in ASSETS of tools/packaging/check_msix.py "
+                                   f"({base}.<qualifier>.png) - add it there and render it with {GENERATOR}")
+        used |= files
+    for path in sorted(pictures - used):
+        report.error(f"{MSIX_DIR}/{path}", "no element of the template names it - the package would carry an unused "
+                                          "picture: delete it from ASSETS or name it in the template")
+    # D5: runFullTrust and nothing else - a capability is shown on the Store page and checked in certification.
+    capabilities = manifest.find(f"{{{FOUNDATION}}}Capabilities")
+    elements = [] if capabilities is None else list(capabilities)
+    declared = [element.get("Name") for element in elements]
+    if [(element.tag, element.get("Name")) for element in elements] != [(f"{{{RESCAP}}}Capability", "runFullTrust")]:
+        report.error(TEMPLATE, f"declares the capabilities {', '.join(map(str, declared)) or 'none'} - D5 allows "
+                               f"rescap:Capability runFullTrust and nothing else")
+    report.summary(f"template: {TEMPLATE} ({len(PLACEHOLDERS)} placeholders, {len(named)} pictures named)")
+
+
+def read_identity(root: Path) -> tuple[dict | None, list[str]]:
+    """identity.json and what is wrong with it: (the values or None, problems)."""
+    try:
+        values = json.loads((root / IDENTITY).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None, ["missing - six keys, all null until the owner copies the Store identity from Partner Center"]
+    except ValueError as error:
+        return None, [f"not valid JSON ({error})"]
+    if not isinstance(values, dict):
+        return None, ["not a JSON object with the six keys " + ", ".join(IDENTITY_KEYS)]
+    problems = [f"the key {key} is missing" for key in IDENTITY_KEYS if key not in values]
+    problems += [f"unknown key {key} (the keys are {', '.join(IDENTITY_KEYS)})" for key in values
+                 if key not in IDENTITY_KEYS]
+    for key in IDENTITY_KEYS:
+        value = values.get(key)
+        if value is not None and not isinstance(value, str):
+            problems.append(f"{key} must be a string or null, not {json.dumps(value)}")
+        elif isinstance(value, str) and (not value.strip() or value != value.strip()):
+            problems.append(f"{key} is empty or has spaces around it")
+    return values, problems
+
+
+def check_identity(root: Path, report: Report) -> None:
+    values, problems = read_identity(root)
+    for problem in problems:
+        report.error(IDENTITY, problem)
+    if values is None or problems:
+        return
+    unset = [key for key in IDENTITY_KEYS if values[key] is None]
+    if len(unset) == len(IDENTITY_KEYS):
+        report.summary("identity: not set yet - the package is built with the CI test identity (D3)")
+        return
+    if unset:
+        report.error(IDENTITY, f"set in part: {', '.join(unset)} still null - copy all six from Partner Center "
+                               f"(Product management -> Product identity) or leave all six null")
+        return
+    name, publisher = values["identityName"], values["publisher"]
+    valid = True
+    if problem := identity_name_problem(name):
+        report.error(IDENTITY, f"identityName {name!r} {problem}")
+        valid = False
+    if not publisher.startswith("CN=") or len(publisher) > 8192:
+        report.error(IDENTITY, f"publisher {publisher!r} is not the CN=... of Partner Center (Package/Identity/"
+                               f"Publisher, at most 8192 characters)")
+        valid = False
+    for key in ("displayName", "publisherDisplayName"):
+        if len(values[key]) > 256:
+            report.error(IDENTITY, f"{key} has {len(values[key])} characters, at most 256")
+    if valid and values["packageFamilyName"] != family_name(name, publisher):
+        report.error(IDENTITY, f"packageFamilyName is {values['packageFamilyName']}, the identity gives "
+                               f"{family_name(name, publisher)} (<identityName>_<publisher id>, D3) - one of the "
+                               f"three is mistyped")
+    if not re.fullmatch(r"[0-9A-Z]{12}", values["storeId"]):
+        report.error(IDENTITY, f"storeId {values['storeId']!r} is not a Store ID (12 upper-case letters and digits)")
+    report.summary(f"identity: {values['packageFamilyName']} ({values['displayName']}, Store ID {values['storeId']})")
+
+
+def check_version(root: Path, report: Report) -> None:
+    name = "Directory.Build.props"
+    try:
+        props = ElementTree.parse(root / name).getroot()
+    except (OSError, ElementTree.ParseError) as error:
+        report.error(name, f"cannot be read as XML ({error})")
+        return
+    prefix = props.find("./PropertyGroup/VersionPrefix")
+    if prefix is None or not (prefix.text or "").strip():
+        report.error(name, "has no VersionPrefix - the package version is VersionPrefix with a fourth part 0 (D3)")
+        return
+    try:
+        version = package_version(prefix.text.strip())
+    except ValueError as error:
+        report.error(name, f"VersionPrefix: {error} (the package version is X.Y.Z.0, D3)")
+        return
+    store = ("the Store takes it" if version.store else
+             "sideloading only: the Store takes no package whose first part is 0, so no Store package before 1.0.0")
+    report.summary(f"version: {prefix.text.strip()} -> {version.package} ({store})")
+
+
+CHECKS = {"assets": check_assets, "template": check_template, "identity": check_identity, "version": check_version}
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -382,12 +586,137 @@ def self_test() -> int:
                                                                      str(ASSETS[0].height), ASSETS[0].source,
                                                                      str(ASSETS[0].icon)], lines[:1])
 
+    # The package version (D3): X.Y.Z -> X.Y.Z.0, each part at most 65535; the Store takes none whose first part is 0
+    # ("App package requirements for MSIX app", Package version numbering); a version with a suffix gets no package.
+    for version, wanted in (("1.2.3", PackageVersion("1.2.3.0", True)), ("0.17.0", PackageVersion("0.17.0.0", False)),
+                            ("65535.65535.65535", PackageVersion("65535.65535.65535.0", True)),
+                            ("1.0.0-rc.1", PackageVersion(None, False)), ("0.18.0-beta", PackageVersion(None, False))):
+        try:
+            got = package_version(version)
+        except ValueError as error:
+            got = error
+        expect(f"the package version of {version} is {wanted}", got == wanted, got)
+    for version, fragment in (("1.65536.0", "65535"), ("70000.0.0", "65535"), ("1.2", "X.Y.Z"), ("1.2.3.4", "X.Y.Z"),
+                              ("01.2.3", "X.Y.Z"), ("a.b.c", "X.Y.Z"), ("", "X.Y.Z")):
+        try:
+            got = f"accepted as {package_version(version)}"
+        except ValueError as error:
+            got = str(error)
+        expect(f"the package version of {version!r} is refused ({fragment!r})", fragment in got and version in got, got)
+
+    # The package family name (D3): computed from the identity, never trusted - checked against two families that
+    # Windows itself gives.
+    microsoft = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    windows = "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    expect("the publisher id of Microsoft Corporation is 8wekyb3d8bbwe", publisher_id(microsoft) == "8wekyb3d8bbwe",
+           publisher_id(microsoft))
+    expect("the publisher id of Microsoft Windows is cw5n1h2txyewy", publisher_id(windows) == "cw5n1h2txyewy",
+           publisher_id(windows))
+    expect("the family name of Windows Calculator", family_name("Microsoft.WindowsCalculator", microsoft)
+           == "Microsoft.WindowsCalculator_8wekyb3d8bbwe", family_name("Microsoft.WindowsCalculator", microsoft))
+    for name, fragment in (("12345Example.SternikAD", None), ("AdMng.CiTest", None), ("a-b", None),
+                           ("ab", "3 to 50"), ("a" * 51, "3 to 50"), ("Example_SternikAD", "underscore"),
+                           ("Sternik AD", "letters, digits"), ("CON", "reserved"), ("lpt1", "reserved")):
+        got = identity_name_problem(name)
+        expect(f"the identity name {name!r} is {'valid' if fragment is None else 'refused'}",
+               got is None if fragment is None else (got is not None and fragment in got), got)
+
+    # The template, the identity and the version over a complete tree, and each fault alone.
+    calculator = {"displayName": "Calculator", "identityName": "Microsoft.WindowsCalculator", "publisher": microsoft,
+                  "publisherDisplayName": "Microsoft Corporation",
+                  "packageFamilyName": "Microsoft.WindowsCalculator_8wekyb3d8bbwe", "storeId": "9WZDNCRFHVN5"}
+    template_text = (Path(__file__).resolve().parents[2] / TEMPLATE).read_text(encoding="utf-8")
+
+    def tree(check, template=None, identity=None, props=None) -> list[str]:
+        """The problems one check finds in a complete temporary tree, after the given changes: `template` maps the
+        repository's template text, `identity` is the text of identity.json (default: all null) and `props` the
+        VersionPrefix of Directory.Build.props (or, starting with '<', its whole text)."""
+        with tempfile.TemporaryDirectory(prefix="admng-msix-") as work:
+            root = Path(work)
+            for asset in ASSETS:
+                file = root / MSIX_DIR / asset.path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(make_png(asset.width, asset.height))
+            text = template(template_text) if template else template_text
+            if text is not None:
+                (root / TEMPLATE).write_text(text, encoding="utf-8")
+            if identity is None:
+                identity = json.dumps(dict.fromkeys(IDENTITY_KEYS))
+            (root / IDENTITY).write_text(identity, encoding="utf-8")
+            props = props or "0.17.0"
+            (root / "Directory.Build.props").write_text(
+                props if props.startswith("<") else
+                f"<Project><PropertyGroup><VersionPrefix>{props}</VersionPrefix></PropertyGroup></Project>",
+                encoding="utf-8")
+            report = Report(quiet=True)
+            CHECKS[check](root, report)
+            return report.problems
+
+    def faults(case: str, check: str, count: int, *fragments: str, **change) -> None:
+        found = tree(check, **change)
+        expect(case, len(found) == count and all(any(fragment in line for line in found) for fragment in fragments),
+               found)
+
+    for check in CHECKS:
+        expect(f"the check {check} passes a complete tree", tree(check) == [], tree(check))
+    expect("the repository's template names exactly the five placeholders",
+           sorted(set(re.findall(r"@[A-Z_]+@", template_text))) == sorted(PLACEHOLDERS))
+    faults("a missing template fails", "template", 1, TEMPLATE, "missing", template=lambda text: None)
+    faults("a placeholder the template lost fails", "template", 1, "@PUBLISHER_DISPLAY_NAME@", "build-msix.ps1",
+           template=lambda text: text.replace("@PUBLISHER_DISPLAY_NAME@", "Someone"))
+    faults("an unknown placeholder fails", "template", 1, "@DESCRIPTION@",
+           template=lambda text: text.replace("Console for on-premises Active Directory", "@DESCRIPTION@"))
+    faults("a template that is not well-formed XML fails", "template", 1, "well-formed",
+           template=lambda text: text.replace("</Package>", ""))
+    faults("Identity attributes without their placeholders fail", "template", 2, "Identity Name", "Identity Publisher",
+           template=lambda text: text.replace('Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@"',
+                                              'Name="@PUBLISHER@" Publisher="@IDENTITY_NAME@"'))
+    faults("a picture the template names without its files in ASSETS fails", "template", 1, "Wide310x150Logo",
+           "ASSETS", template=lambda text: text.replace('BackgroundColor="transparent"',
+                                                        'BackgroundColor="transparent" '
+                                                        'Wide310x150Logo="Assets\\Wide310x150Logo.png"'))
+    faults("pictures of ASSETS that the template does not name fail", "template", 2,
+           "Square150x150Logo.scale-100.png", "Square150x150Logo.scale-200.png",
+           template=lambda text: text.replace('Square150x150Logo="Assets\\Square150x150Logo.png" ', ""))
+    faults("a capability beside runFullTrust fails", "template", 1, "internetClient", "D5",
+           template=lambda text: text.replace("<Capabilities>",
+                                              '<Capabilities>\n    <Capability Name="internetClient" />'))
+    faults("a template without capabilities fails", "template", 1, "none", "runFullTrust",
+           template=lambda text: re.sub(r"\s*<Capabilities>.*</Capabilities>", "", text, flags=re.DOTALL))
+    expect("a Store identity passes", tree("identity", identity=json.dumps(calculator)) == [],
+           tree("identity", identity=json.dumps(calculator)))
+    faults("identity.json that is not JSON fails", "identity", 1, IDENTITY, "JSON", identity="{displayName: null}")
+    faults("identity.json that is not an object fails", "identity", 1, "object", identity="[]")
+    faults("a missing key fails", "identity", 1, "storeId",
+           identity=json.dumps({key: None for key in IDENTITY_KEYS if key != "storeId"}))
+    faults("an unknown key fails", "identity", 1, "storeID",
+           identity=json.dumps(dict(dict.fromkeys(IDENTITY_KEYS), storeID=None)))
+    faults("an identity set in part fails", "identity", 1, "packageFamilyName", "storeId", "all six",
+           identity=json.dumps(dict(calculator, packageFamilyName=None, storeId=None)))
+    faults("a value that is no string fails", "identity", 1, "storeId", "string",
+           identity=json.dumps(dict(calculator, storeId=12)))
+    faults("an empty value fails", "identity", 1, "displayName", "empty",
+           identity=json.dumps(dict(calculator, displayName=" ")))
+    faults("an identity name with an underscore fails", "identity", 1, "identityName", "underscore",
+           identity=json.dumps(dict(calculator, identityName="Microsoft_WindowsCalculator")))
+    faults("a publisher that is not CN=... fails", "identity", 1, "publisher", "CN=",
+           identity=json.dumps(dict(calculator, publisher="Microsoft Corporation")))
+    faults("a mistyped family name fails, with the computed one", "identity", 1, "8wekyb3d8bbew", "8wekyb3d8bbwe",
+           identity=json.dumps(dict(calculator, packageFamilyName="Microsoft.WindowsCalculator_8wekyb3d8bbew")))
+    faults("a Store ID of another form fails", "identity", 1, "storeId", identity=json.dumps(dict(calculator,
+                                                                                                storeId="9wzdncrfhvn5")))
+    expect("VersionPrefix 1.2.3 passes", tree("version", props="1.2.3") == [], tree("version", props="1.2.3"))
+    faults("a VersionPrefix part above 65535 fails", "version", 1, "65536", props="1.65536.0")
+    faults("a Directory.Build.props without VersionPrefix fails", "version", 1, "VersionPrefix",
+           props="<Project><PropertyGroup /></Project>")
+    faults("a Directory.Build.props that is not XML fails", "version", 1, "Directory.Build.props", props="<Project>")
+
     # The command line.
     unknown = subprocess.run([sys.executable, __file__, "assets", "pictures"], capture_output=True, text=True,
                              check=False)
     expect("an unknown check is refused by name, with the known ones", unknown.returncode == 2
-           and "unknown check 'pictures' (known: assets)" in unknown.stderr and "[]" not in unknown.stderr,
-           (unknown.returncode, unknown.stderr))
+           and "unknown check 'pictures' (known: assets, template, identity, version)" in unknown.stderr
+           and "[]" not in unknown.stderr, (unknown.returncode, unknown.stderr))
     usage = subprocess.run([sys.executable, __file__, "--help"], capture_output=True, text=True, check=False)
     expect("the usage line names the checks plainly", usage.returncode == 0 and "[]" not in usage.stdout
            and "assets" in usage.stdout, usage.stdout[:300])
