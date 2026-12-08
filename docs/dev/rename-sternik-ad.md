@@ -1027,6 +1027,35 @@ committed pictures; README alt texts match.
 
 *Proof:* G1 of 1.16 and the new check print only allow-file matches; G9 prints nothing; G10 says the conffiles are
 unchanged. The remaining list is pasted into the unit's commit message.
+*As built:* `check_docs.py names` – `release.sh check` and the CI job `checks` run it; the job's comment and the
+*Checks* list of `releasing.md` name it – reads every file `git ls-files` lists that decodes as UTF-8 (a CRLF line end
+is read as LF, so a split name is found there too) with G1's pattern and *Sterniku AD*, and reports `file:line`, the
+name and whether it is split over a line break. Where the note was silent: globs are Python's `fnmatch`, like G1's (`*`
+crosses `/`, so `docs/dev/*` is the folder), and the last path entry that matches a file decides, so
+`!docs/dev/README.md` takes the living index back out; a `!` entry is stale when it takes no listed file out; a text
+entry counts as used only for a name no path entry allows, so the list's `* | ManageEngine ADManager Plus` would be
+stale (every occurrence is in `RESEARCH.md`, an ADR or a design note) and is no entry. `tools/docs/old-names.allow`
+holds 272 entries: history (10 path entries, two of them `!`), the RN-D9 transition lines (13; `NOTICE` split into its
+transition part and `repository AD_MNG`), the permanent RN-D9 lines with the naming bullet of `CLAUDE.md` (7), what an
+installation configured before 0.18.0 keeps (14: the stored prefix and instance name in the guide, the doc comments that
+state them, the formatters' subject examples – those of the tests' stored samples –, the GECOS line of the install test,
+the lab, the tests' samples), the three conffile comments, `admng-openwec`'s texts until its rebuild (7, RN-Q9), the
+repository (12; the downloads badge carries it as `img.shields.io/github/downloads/DarienRahl/AD_MNG`, and the list's
+`AD_MNG repository` reads `of the AD_MNG repository`), lab data and identifiers (6: the two `AD_MNG` purposes, the
+Watchdog lab's `AdMng Watchdog integration tests`, the OU descriptions of `krb5-lab.sh` and `lab-scenario.sh`, and the
+`adminDescription` of `tools/testlab/card-schema.ldf`, which the card owner lookup added after the inventory – lab data,
+kept as RN-U4 kept the lab's), the Windows 0.2.0 service (5: `Deploy/*` as a path entry, its event source as texts, so
+the rest of `LoggingSetup.cs` and `appsettings.json` is checked), the migrations' SQL comments (1), the guards (6: the
+five guard test files and the pattern line of `check_docs.py`), and 188 entries for RN-U11 – one per comment that names
+the program or the service in `src` and `tests`, per label or comment of `Directory.Packages.props` and per comment of
+the lab scripts: the name with up to three words around it on its lines (generated), not the whole file, so a new
+comment or string in such a file is still reported. The example sender of `SmtpSettings.cs` and
+`UserMessageRequestValidator.cs` is among them (the example rule of 1.10); the comments that state stored values are not
+(the sweep's mapping has no "AD Watchdog"). Proof: the check finds 1549 old names in 276 files, all allowed (1038 by the
+history entries, 188 by RN-U11's); G1 542 matches in 223 files (the 541 before and the check's own pattern line), all
+allow-file matches; G9 prints nothing; G10 "conffiles unchanged". The check failed on a planted wrapped name (a C# doc
+comment, a Markdown quote), on a planted *Sterniku AD* (also split, in a new tracked file), on four stale entries and on
+`NOTICE` without its transition, and passed on the tree (the runs are in the commit message).
 
 **RN-U11 – Comment and test-name sweep (recommended).** Comments and XML docs in `src`, `tests`, csproj/props,
 workflows and scripts (~190 lines in ~135 files of `src` and `tests`, the three wrapped names in
