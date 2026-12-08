@@ -136,7 +136,8 @@ tools/release/release.sh publish          # "Release notes X.Y.Z" with the marke
 # removes the package); the module's tests run anywhere pwsh does (Linux too)
 dotnet publish src/AdMng.App/AdMng.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE
-tools/packaging/test-msix-install.ps1 -Package (Get-Item artifacts/msix/*.msix).FullName -ProgramFolder publish -AddFile LICENSE, NOTICE
+tools/packaging/test-msix-install.ps1 -Package (Get-ChildItem artifacts/msix/*.msix | Sort-Object LastWriteTime | Select-Object -Last 1).FullName `
+    -ProgramFolder publish -AddFile LICENSE, NOTICE                  # the newest package of artifacts/msix
 tools/packaging/AdMng.Packaging.Tests.ps1
 ```
 
