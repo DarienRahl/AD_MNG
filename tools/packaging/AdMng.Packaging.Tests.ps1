@@ -300,10 +300,18 @@ $stream.Flush()
     # Windows PowerShell 5.1 that Windows ships must refuse them at once, not at the first makepri call (section 9 step 5).
     foreach ($name in 'build-msix.ps1', 'test-msix-install.ps1') {
         $tokens = $parseErrors = $null
-        $requirements = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name), [ref]$tokens, [ref]$parseErrors).ScriptRequirements
+        $scriptAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name), [ref]$tokens, [ref]$parseErrors)
+        $requirements = $scriptAst.ScriptRequirements
         Expect "$name requires PowerShell 7.2 or later (#Requires -Version)" `
             (-not $parseErrors -and $requirements -and $requirements.RequiredPSVersion -ge [version]'7.2') `
             "$(if ($requirements) { $requirements.RequiredPSVersion } else { 'no #Requires' })"
+        # ... and keeps its comment-based help: a #Requires line directly above the <# #> block makes PowerShell's help
+        # parser take both as one comment, and Get-Help shows only the syntax - no synopsis and no example, although
+        # section 9 step 5 sends the owner to the example of build-msix.ps1 (MV review round 3).
+        $help = $scriptAst.GetHelpContent()
+        Expect "$name keeps its comment-based help (Get-Help shows its synopsis and its examples)" `
+            ($help -and "$($help.Synopsis)".Trim() -and $help.Examples.Count -gt 0) `
+            "$(if ($help) { "synopsis '$("$($help.Synopsis)".Trim())', $($help.Examples.Count) examples" } else { 'no help (GetHelpContent() is null)' })"
     }
     Set-Content -LiteralPath $child -Value "[Console]::Out.WriteLine('waiting'); Start-Sleep -Seconds 3; Set-Content -LiteralPath '$marker' -Value late"
     Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue

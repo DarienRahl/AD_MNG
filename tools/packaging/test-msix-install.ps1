@@ -1,4 +1,5 @@
 #Requires -Version 7.2
+
 <#
 .SYNOPSIS
 The install test of the Microsoft Store package (docs/dev/microsoft-store.md D8): a test-signed copy of exactly the

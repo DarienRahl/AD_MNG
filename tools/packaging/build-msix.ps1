@@ -1,4 +1,5 @@
 #Requires -Version 7.2
+
 <#
 .SYNOPSIS
 Builds the Microsoft Store package of Sternik AD, AdMng-<version>-win-x64.msix (docs/dev/microsoft-store.md D1-D3, D6).
