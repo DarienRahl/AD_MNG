@@ -26,13 +26,6 @@
 
 # ---- History, kept as written (RN-D4, RN-D13)
 docs/releases/v*.md
-# the draft of the next notes: the notes of 1.0.0, the release that carries the rename, quote the subject prefix and the
-# account name an installation stored (section 3.2 of the note; no earlier name of the program or the service, the
-# owner's decision of 2026-12-08). Delete this entry in the first commit after the release of 1.0.0
-# (docs/dev/releasing.md, "Afterwards"): the check cannot see that it is stale, because the new draft's repository
-# address keeps it in use. Not text entries instead: the release commit moves the text to v1.0.0.md and runs this check,
-# and text entries for NEXT.md would be stale in that very commit.
-docs/releases/NEXT.md
 docs/adr/*
 docs/en/adr/*
 docs/dev/*
