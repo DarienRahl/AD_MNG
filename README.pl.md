@@ -967,7 +967,7 @@ specyfikacje [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) i
   LDAP przez GSSAPI, API z Negotiate i rolami, OpenWEC, SYSVOL), skrypty laboratoryjne (`tools/testlab/watchdog`)
   uruchamiane także w CI, testy instalacji pakietów w kontenerach Debian 12 i 13.
 
-**Zanim usługa przestanie być wersją zapoznawczą (0.17.0 jest wersją zapoznawczą):** pilotaż na laboratorium Windows
+**Zanim usługa przestanie być wersją zapoznawczą:** pilotaż na laboratorium Windows
 Server 2025 z Debianem 13 i stacją administratora, potem w domenie testowej z kontrolerami 2025 i 2022 – wspólna lista
 kontrolna [PILOTAZ.md](docs/PILOTAZ.md) (Sternik AD, zasady grupy, dzienniki zdarzeń) i lista usługi [WATCHDOG-LINUX.md,
 rozdział 7](docs/WATCHDOG-LINUX.md#7-pilotaż--lista-kontrolna) (przekazywanie zdarzeń z prawdziwych DC do OpenWEC

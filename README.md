@@ -974,7 +974,7 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
   LDAP over GSSAPI, API with Negotiate and roles, OpenWEC, SYSVOL), lab scripts (`tools/testlab/watchdog`)
   also run in CI, package installation tests in Debian 12 and 13 containers.
 
-**Before the service leaves preview (0.17.0 is a preview release):** a pilot in a Windows Server 2025 lab with Debian 13
+**Before the service leaves preview:** a pilot in a Windows Server 2025 lab with Debian 13
 and an admin workstation, then in a test domain with 2025 and 2022 domain controllers – the shared checklist
 [PILOT.md](docs/en/PILOT.md) (Sternik AD, Group Policy, event logs) and the service checklist [WATCHDOG-LINUX.md,
 section 7](docs/en/WATCHDOG-LINUX.md#7-pilot--checklist) (forwarding events from real DCs to OpenWEC and "who and from
