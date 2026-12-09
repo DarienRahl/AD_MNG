@@ -211,14 +211,14 @@ są gotowe – release.sh odmawia wydania, dopóki on tu jest. -->
   `apt install ./admng-openwec_0.3.0.git20260908.86de07f-2-deb13_amd64.deb ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
   Pakiet OpenWEC zmienia tylko opisy, więc można go też pominąć. Usługa działa dalej z dotychczasową konfiguracją
   i bazą.
-- **Powrót do {{PREVIOUS}}:** możliwy. {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy zapisze
-  swoje ustawienia, po ponownej aktualizacji wracają one do wartości domyślnych (brak dodatkowych atrybutów, zdjęcia
-  włączone). Atrybut karty, którego {{PREVIOUS}} nie ma na swojej liście (np. atrybut z grupy *Nazwa wskazuje na kartę*,
-  który wnosi tylko klasa pomocnicza części kont), {{PREVIOUS}} po cichu zastępuje atrybutem `serialNumber` – po
-  powrocie sprawdź atrybut w *Przypisz karty…* → *Ustawienia…*, zanim przypiszesz pierwszą kartę.
-  {{PREVIOUS}} nie zna też nowych ustawień tej wersji (m.in. *Po uruchomieniu*, *Powiadomienia*, *Po połączeniu otwórz*,
-  limity czasu, *Wygasające w ciągu (dni)*, separatory i kodowanie CSV) – gdy zapisze swoje ustawienia, wracają one do
-  wartości domyślnych.
+- **Powrót do {{PREVIOUS}}:** możliwy; pakiet OpenWEC w rewizji 2 może przy tym zostać (zmienia tylko opisy).
+  {{PREVIOUS}} nie zna ustawień *Szukaj także w* i *Pokazuj zdjęcia* – gdy zapisze swoje ustawienia, po ponownej
+  aktualizacji wracają one do wartości domyślnych (brak dodatkowych atrybutów, zdjęcia włączone). Atrybut karty, którego
+  {{PREVIOUS}} nie ma na swojej liście (np. atrybut z grupy *Nazwa wskazuje na kartę*, który wnosi tylko klasa
+  pomocnicza części kont), {{PREVIOUS}} po cichu zastępuje atrybutem `serialNumber` – po powrocie sprawdź atrybut w
+  *Przypisz karty…* → *Ustawienia…*, zanim przypiszesz pierwszą kartę. {{PREVIOUS}} nie zna też nowych ustawień tej
+  wersji (m.in. *Po uruchomieniu*, *Powiadomienia*, *Po połączeniu otwórz*, limity czasu, *Wygasające w ciągu (dni)*,
+  separatory i kodowanie CSV) – gdy zapisze swoje ustawienia, wracają one do wartości domyślnych.
 
 ## Znane ograniczenia
 

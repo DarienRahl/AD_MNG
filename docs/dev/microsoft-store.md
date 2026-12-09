@@ -1933,7 +1933,8 @@ One-time:
    (artifact `AdMng-win-x64-msix`). That package carries `VersionPrefix` – 0.17.0.0 until the release of 1.0.0, then the
    released version (1.0.0.0 after 1.0.0) until the next release –, so it proves the identity on Windows, not in
    Partner Center: do not upload it (the Store refuses a 0.x package for its first part 0, and from 1.0.0 on it carries
-   a released version that has no Store package); step 5's candidate is the package to upload.
+   a released version, whose Store package, if any, is that release's own); step 5's candidate is the package to
+   upload.
 5. **Validate a candidate in Partner Center (D30) – optional, recommended.** On a Windows computer with the Windows SDK
    (makeappx and makepri), in PowerShell 7 (`pwsh` – the Windows PowerShell 5.1 that Windows ships refuses the script),
    and a checkout of that commit: download the run's artifact `AdMng-win-x64` (the program) into a folder `publish`

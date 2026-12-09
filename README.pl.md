@@ -2873,7 +2873,7 @@ etapy</summary>
   konta może zawierać słowo z listy), więc każdy wiersz wpisany w oknie traktujemy jak taki, który może trafić do dziennika, a
   sekretu nigdy nie wpisuje się jawnym tekstem. Zdarzenia trafiają do dziennika tylko tam, gdzie zarejestrowano dostawcę zdarzeń
   PowerShell 7 (domyślnie robi to instalator MSI PowerShell 7, albo `RegisterManifest.ps1` uruchomiony jako administrator;
-  pakiety zip i MSIX PowerShell 7 go nie rejestrują). Znane różnice wobec zwykłego `pwsh.exe` wymienia
+  pakiety zip i MSIX PowerShella 7 go nie rejestrują). Znane różnice wobec zwykłego `pwsh.exe` wymienia
   [POWERSHELL.md, rozdział 8](docs/POWERSHELL.md#8-co-robi-z-oknem-rejestrowanie-z-zasad-grupy).
   PowerShell 7 czyta własne zasady (*PowerShell Core*, `HKLM`/`HKCU\Software\Policies\Microsoft\PowerShellCore`), a zasady Windows
   PowerShell tylko dla zasady, w której włączono *Use Windows PowerShell Policy setting*. Okno odczytuje je przy otwarciu

@@ -576,8 +576,8 @@ entries are deleted with the lines – the guard fails on an entry that matches 
 **Owner decision 2026-12-08.** The release that carries the rename is **1.0.0** – there is no 0.18.0, so every "0.18.0"
 of this note reads 1.0.0 – and nothing a user sees in 1.0.0 names the program or the service by an earlier name: the
 README pair, the user guides `docs/*.md` and `docs/en/*.md` (not the ADRs), the strings, the packaging texts, `NOTICE`,
-the release notes `NEXT.md` and the Debian changelog lines. The transition ends before that release instead of at it and
-not before 2027-03-01: the tagline of the README pair, the About text's last line, the first paragraphs of the
+the release notes `NEXT.md` and the Debian changelog lines. The transition no longer runs until 1.0.0 and 2027-03-01;
+it ends before 1.0.0: the tagline of the README pair, the About text's last line, the first paragraphs of the
 `WATCHDOG.md` and `WATCHDOG-LINUX.md` pairs, the old host name in chapter 8 of the `POWERSHELL.md` pair, the last line
 of `debian/control` (with its assertions in `test-deb-install.sh` and `PackagingFilesTests`) and the transition part of
 `NOTICE` go, and so do two lines this table meant to keep: the README sentence at the end of "Download and run" and the

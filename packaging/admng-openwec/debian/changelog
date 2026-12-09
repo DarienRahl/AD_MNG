@@ -1,10 +1,11 @@
 admng-openwec (@VERSION@) stable; urgency=medium
 
-  * The package description, README.Debian, the copyright comment and the
-    unit openwecd.service name Sternik Watchdog, the service this collector
-    writes the events for. /etc/openwec.conf.toml is unchanged, so an upgrade
-    asks no configuration question, and OpenWEC is built from the same
-    upstream commit, @UPSTREAM_COMMIT@.
+  * The package description, README.Debian, the copyright comment, the unit
+    openwecd.service and the example subscription admng-dc-security.toml.example
+    name Sternik Watchdog, the service this collector writes the events for.
+    /etc/openwec.conf.toml is unchanged, so an upgrade asks no configuration
+    question, and OpenWEC is built from the same upstream commit,
+    @UPSTREAM_COMMIT@.
 
  -- AD_MNG contributors <admng-watchdog@contoso.com>  Tue, 08 Dec 2026 12:00:00 +0000
 
