@@ -10,6 +10,8 @@
 #
 # One entry per line; a line that starts with # is a comment. The kinds of entries:
 #   <path glob>             every old name in the matching files (history; whole files) – never a rejected form
+#                           (in a Debian changelog only its history: check_docs.py CHANGELOGS checks the entries of
+#                           1.0.0 and later)
 #   !<path glob>            takes matching files back out of the path entries above it, so they are checked
 #   <path glob> | <text>    an old name or a rejected form that lies inside an occurrence of <text> in a matching file;
 #                           the words of <text> are matched with the same gaps as the words of a name (a line break

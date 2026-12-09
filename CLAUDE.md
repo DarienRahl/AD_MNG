@@ -122,7 +122,7 @@ tools/testlab/watchdog/run-watchdog-lab.sh --reset --background && tools/testlab
 eval "$(tools/testlab/watchdog/keytab-lab.sh env)"           # Kerberos env for KeytabLabTests/KerberosNegotiateTests
 # Debian packages (Linux; version = VersionPrefix): admng-watchdog_<version>-1_amd64.deb in artifacts/deb
 tools/packaging/build-deb.sh --output artifacts/deb
-# admng-openwec_<upstream>-1~deb13_amd64.deb (+ GPL source tarball) – run inside rust:slim-trixie (12: slim-bookworm)
+# admng-openwec_<upstream>-2~deb13_amd64.deb (+ GPL source tarball) – run inside rust:slim-trixie (12: slim-bookworm)
 tools/packaging/build-openwec-deb.sh --release 13 --output artifacts/deb --source-tarball
 # install test as in CI: docker run --rm --cap-add=NET_ADMIN -v "$PWD:/src:ro" debian:13 bash \
 #   /src/tools/packaging/test-deb-install.sh /src/<admng-watchdog .deb> /src/packaging/admng-watchdog /src/<admng-openwec .deb>
@@ -192,8 +192,9 @@ that subscribes to an application-wide event must unsubscribe in `Dispose`. Add 
   **Sternik AD** and the Linux service **Sternik Watchdog**; "Watchdog" alone for the tab, the menu item and in running
   text; never "Sternik" alone and no abbreviation. `AD_MNG` is the repository, never the program. "AD Manager",
   "AdMng Watchdog" and "AD Watchdog" are the names up to 0.17.0 and stay only in history (release notes
-  `docs/releases/v*.md`, ADRs 0001–0010, design notes, old changelog entries) and in the transition lines of the scope
-  note's RN-D9. Where a name cannot have a space: `SternikAD` (user agent `SternikAD/1.0`), `sternik-ad` in URLs.
+  `docs/releases/v*.md`, ADRs 0001–0010, design notes, old changelog entries); from 1.0.0 no user-facing text names
+  them (the owner's decision of 2026-12-08). Where a name cannot have a space: `SternikAD` (user agent `SternikAD/1.0`),
+  `sternik-ad` in URLs.
   Identifiers never follow the name: namespaces and projects `AdMng.*`, resx key names, `AdMng.exe`, `%APPDATA%\AdMng`
   and its files, file names (`AdMng-<version>-win-x64.zip`, `admng-problem-report-<time>.txt`, `admng-<time>.ps1`,
   `AdMng-settings-<date>.json`; a new default name that needs a program prefix uses `AdMng-`), export and clipboard

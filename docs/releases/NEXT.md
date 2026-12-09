@@ -9,7 +9,7 @@ przypisana – program szuka numeru w każdym typowym zapisie, w atrybucie kart 
 dodatkowych (np. we własnym atrybucie systemu kontroli dostępu). Nowe jest też **okno ustawień**: jedenaście kategorii
 z wyszukiwaniem, znacznikami zmienionych wartości, przywracaniem wartości domyślnych oraz **eksportem i importem
 ustawień**, a w nim nowe ustawienia – m.in. połączenie od razu po uruchomieniu, kontener otwierany po połączeniu, limity
-czasu oraz separator i kodowanie plików CSV. Tytuły okien kończą się teraz nazwą programu, a nazwę instancji
+czasu oraz separator i kodowanie plików CSV. Tytuły głównych okien kończą się teraz nazwą programu, a nazwę instancji
 i przedrostek tematu powiadomień usługi **Sternik Watchdog** zmienia się w programie (rozdziały niżej). Wersja
 {{VERSION}} wychodzi przed pilotażem na Windows Server AD i przed podpisywaniem kodu – tak zdecydował właściciel
 projektu; jedno i drugie to cele wydań po wersji 1.0
@@ -19,10 +19,10 @@ projektu; jedno i drugie to cele wydań po wersji 1.0
 > testy interfejsu na Windows (prawdziwe okna – także wyszukiwanie właściciela karty z symulowanymi klawiszami czytnika
 > i okno ustawień), test dymny opublikowanego `AdMng.exe` (z każdą kategorią okna ustawień), testy integracyjne na
 > kontrolerze Samba AD (wyszukiwanie właściciela karty także w laboratorium z własnymi atrybutami kart), testy silnika
-> PowerShell na Linuksie i Windows, scenariusz laboratoryjny usługi Sternik Watchdog oraz instalację jej pakietów
+> PowerShell na Linuksie i Windows, scenariusz laboratoryjny usługi Sternik Watchdog oraz test instalacji jej pakietów
 > w kontenerach Debiana 12 i 13. **Na prawdziwej domenie Windows Server nie była jeszcze uruchamiana:** wyszukiwania
 > właściciela karty nikt nie sprawdził z prawdziwym czytnikiem, okna ustawień nikt nie obejrzał na ekranie ani nie
-> słuchał z czytnikiem ekranu, a usługa Sternik Watchdog nie przeszła jeszcze pilotażu na kontrolerach domeny Windows
+> sprawdził z czytnikiem ekranu, a usługa Sternik Watchdog nie przeszła jeszcze pilotażu na kontrolerach domeny Windows
 > Server. Potwierdzą to scenariusze A18–A21 i I9 oraz pilotaż usługi.
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
@@ -44,7 +44,9 @@ konfiguracyjnymi, jednostki systemd, konto `ADMNG-WD$`, nazwy obiektów GPO z in
 
 - **Dla zespołu bezpieczeństwa:** zdarzenie 4103 (rejestrowanie modułów PowerShell) podaje teraz w polu *Host Name*
   `Sternik AD PowerShell`. Reguły SIEM, które szukają w tym polu wartości z wcześniejszych wersji, trzeba poprawić;
-  pole *Host Application* (`AdMng.exe`) i transkrypcje się nie zmieniły.
+  pole *Host Application* (`AdMng.exe`) i transkrypcje się nie zmieniły. Krótkotrwałe zadanie harmonogramu, które
+  rejestruje akcja zdalna odświeżania zasad grupy zalogowanych użytkowników, ma teraz opis „Sternik AD: Group Policy
+  refresh of the logged-on users” – widać go w Harmonogramie zadań i w zdarzeniu 4698.
 - Skrypty, które szukają okna po tytule (np. AutoHotkey z „Active Directory Users and Computers”), trzeba przestawić na
   `Sternik AD` albo na nazwę procesu `AdMng.exe`. Menedżer zadań i właściwości pliku `AdMng.exe` podają teraz opis
   i nazwę produktu „Sternik AD”.
@@ -176,15 +178,16 @@ konfiguracyjnymi, jednostki systemd, konto `ADMNG-WD$`, nazwy obiektów GPO z in
   dziesiętny. Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
 - **Edycja w oknie O programie.** Okno *O programie* podaje pod numerem wersji edycję programu: *Edycja: archiwum zip*.
   Raport problemu (*Pomoc → Zgłoś problem…*) też ma wiersz *Edycja*; gdy Sternika AD uruchomił program zainstalowany
-  jako pakiet MSIX i Sternik AD przejął tożsamość tego pakietu, wiersz podaje nazwę pakietu – Windows może wtedy zapisywać
-  nowe pliki Sternika AD spod `%APPDATA%` w prywatnym folderze tamtego pakietu.
+  jako pakiet MSIX i Sternik AD przejął tożsamość tego pakietu, wiersz podaje nazwę rodziny tego pakietu – Windows może
+  wtedy zapisywać nowe pliki Sternika AD spod `%APPDATA%` w prywatnym folderze tamtego pakietu.
 - **Okno PowerShell zaczyna w folderze Dokumenty.** Ścieżka względna, np. `Export-AdmList lista.csv`, oznacza teraz plik
   w Dokumentach, a nie w folderze, z którego uruchomiono program; nowe okno i sesja po wyłączeniu trybu zaufanego zaczynają
   znowu w Dokumentach. Instrukcja:
   [POWERSHELL.md, rozdział 5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/POWERSHELL.md#5-eksport).
 - **Aktualizacja szablonów ADMX: uszkodzony plik w archiwum ZIP.** Plik archiwum ZIP, którego zawartość nie zgadza się
-  z sumą kontrolną zapisaną w archiwum, jest teraz *Pominięty: nieprawidłowy szablon*, jak każdy plik, którego nie da
-  się rozpakować – dotąd taki plik mógł zostać wczytany mimo uszkodzenia. Instrukcja:
+  z sumą kontrolną zapisaną w archiwum, jest traktowany jak plik, którego nie da się rozpakować: szablon `.admx` dostaje
+  ocenę *Pominięty: nieprawidłowy szablon*, a plik językowy `.adml` jest pomijany – dotąd taki plik mógł zostać
+  wczytany mimo uszkodzenia. Instrukcja:
   [ZASADY-GRUPY.md, rozdział 8](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ZASADY-GRUPY.md#8-aktualizacja-szablonów-admx-magazyn-centralny).
 
 ## Sternik Watchdog {{VERSION}}
@@ -278,12 +281,12 @@ the number ([CARDS.md, chapter
 and import of the settings**, and new settings – connect at start with the last connection when it uses the Windows
 account, the container to open after connecting, query and connect time limits, how long notices stay, *Expiring within
 (days)*, the quick filter row, and the separator and encoding of every CSV export
-([SETTINGS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SETTINGS.md)). Window titles now end with
-the program's name, the About box names the edition (the zip archive), the PowerShell window starts in the Documents
-folder, and the ADMX update skips a file of a ZIP package whose bytes do not match the archive's checksum. Sternik
-Watchdog: its package, units, journal lines and notifications name the service Sternik Watchdog; a new installation gets
-the instance name Sternik Watchdog and the subject prefix `[Sternik Watchdog]`, the instance name and the subject prefix
-are edited in Sternik AD (Watchdog tab → *Channels and SMTP* → *Name in notifications*, [WATCHDOG.md,
+([SETTINGS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SETTINGS.md)). The titles of the main
+windows now end with the program's name, the About box names the edition (the zip archive), the PowerShell window
+starts in the Documents folder, and the ADMX update skips a file of a ZIP package whose bytes do not match the archive's
+checksum. Sternik Watchdog: its package, units and journal lines name the service Sternik Watchdog; a new installation
+gets the instance name Sternik Watchdog and the subject prefix `[Sternik Watchdog]`, the instance name and the subject
+prefix are edited in Sternik AD (Watchdog tab → *Channels and SMTP* → *Name in notifications*, [WATCHDOG.md,
 5.9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WATCHDOG.md#59-name-in-notifications)), and the
 OpenWEC package is rebuilt as revision 2 with new descriptions only. Released before the pilot and before code signing:
 tested by unit, view-model and Windows UI tests, the smoke test, the Samba AD lab (also with custom card attributes) and
@@ -291,5 +294,6 @@ install tests on Debian 12 and 13, but not yet run on a real Windows Server doma
 has looked at the settings window on screen
 ([PILOT.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PILOT.md), scenarios A18–A21 and I9). The
 Microsoft Store edition follows in a release of its own. The program `AdMng.exe`, the settings folder `%APPDATA%\AdMng`,
-the Debian packages and their configuration files, the service's API and the e-mail subject prefix a configured
-installation saved stay as they are. Security teams: PowerShell event 4103 names the host `Sternik AD PowerShell`.
+the Debian packages and their configuration files, the service's API, and the e-mail subject prefix and instance name a
+configured installation saved stay as they are (configuration-history entries written before the update keep their
+account). Security teams: PowerShell event 4103 names the host `Sternik AD PowerShell`.
