@@ -11,7 +11,7 @@
 **Sternik AD** – szybki, nowoczesny następca przystawki `dsa.msc`, z edycją zbiorczą, Koszem AD i monitorem zmian w katalogu
 
 [![CI](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml/badge.svg)](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml)
-[![Wersja](https://img.shields.io/badge/wersja-0.17.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
+[![Wersja](https://img.shields.io/badge/wersja-1.0.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
 [![Pobrania](https://img.shields.io/github/downloads/DarienRahl/AD_MNG/total?label=pobrania&color=2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![WPF Fluent](https://img.shields.io/badge/WPF-Fluent-0078D4)

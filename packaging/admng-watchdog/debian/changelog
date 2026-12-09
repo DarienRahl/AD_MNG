@@ -1,5 +1,41 @@
 admng-watchdog (@VERSION@) unstable; urgency=medium
 
+  * The package description, README.Debian, the systemd units, the description
+    of a newly created admng-watchdog user and the journal lines of the
+    service name it Sternik Watchdog, and the messages of the admng-watchdog
+    command and of the maintainer scripts name the program Sternik AD. The
+    identifier admng-watchdog, the crit priority of the stop report and the
+    event numbers are unchanged, so monitoring that matches the text of these
+    lines should match the identifier instead; an existing admng-watchdog user
+    keeps its description.
+  * A new installation sends its notifications with the instance name Sternik
+    Watchdog and the subject prefix [Sternik Watchdog]. An installation with a
+    saved configuration keeps the instance name and the subject prefix it
+    stored, so mail rules keep working.
+  * The test message and the test card (also the message field of the test
+    webhook) name the instance, the preview text of Teams notifications starts
+    with the instance name, the button of Teams cards reads "Open in the
+    browser", and e-mails point to an event as "In Sternik AD: Tools →
+    Watchdog → event no. …".
+  * Sternik AD 1.0.0 edits the instance name and the subject prefix on the
+    Watchdog tab (Channels and SMTP, card "Name in notifications", Admin role)
+    through the configuration API the service already has; change the prefix
+    only once mail rules and monitoring also recognize the new one.
+  * Automatic configuration changes are recorded in the configuration history
+    under the account Sternik Watchdog; entries written before the update keep
+    the account they stored.
+  * The User-Agent header of Teams and webhook deliveries stays
+    AdMng-Watchdog/<version>, so proxy allow lists keep working.
+  * The configuration files in /etc/admng-watchdog and
+    /etc/default/admng-wec-rotate are unchanged, so the upgrade asks nothing
+    about them. No database migration.
+  * Rebuilt for Sternik AD 1.0.0 (finding the owner of a card and the settings
+    window – features that do not use the service).
+
+ -- AD_MNG contributors <admng-watchdog@contoso.com>  Wed, 09 Dec 2026 10:18:34 +0000
+
+admng-watchdog (0.17.0-1) unstable; urgency=medium
+
   * No change in how the service works and no database migration.
   * Rebuilt for AD Manager 0.17.0.
 

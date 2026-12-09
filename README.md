@@ -11,7 +11,7 @@
 **Sternik AD** – a fast, modern successor to the `dsa.msc` snap-in, with bulk editing, the AD Recycle Bin and a directory change monitor
 
 [![CI](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml/badge.svg)](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.17.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
+[![Version](https://img.shields.io/badge/version-1.0.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
 [![Downloads](https://img.shields.io/github/downloads/DarienRahl/AD_MNG/total?label=downloads&color=2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![WPF Fluent](https://img.shields.io/badge/WPF-Fluent-0078D4)
