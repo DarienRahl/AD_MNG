@@ -3,11 +3,27 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji); 1.0.0 jest wydaniem stabilnym
-(GitHub nie oznacza go jako wersji przedpremierowej), więc nie pisz „wersja zapoznawcza” – to, że pilotażu jeszcze nie
-było, mówi ramka niżej -->
+Wersja {{VERSION}} programu **Sternik AD** – szybkiej konsoli Active Directory, która zastępuje przystawkę `dsa.msc` –
+przynosi **wyszukiwanie właściciela karty**: zeskanowana karta albo wpisany numer pokazuje osobę, do której karta jest
+przypisana – program szuka numeru w każdym typowym zapisie, w atrybucie kart i w najwyżej dwóch wybranych atrybutach
+dodatkowych (np. we własnym atrybucie systemu kontroli dostępu). Nowe jest też **okno ustawień**: jedenaście kategorii
+z wyszukiwaniem, znacznikami zmienionych wartości, przywracaniem wartości domyślnych oraz **eksportem i importem
+ustawień**, a w nim nowe ustawienia – m.in. połączenie od razu po uruchomieniu, kontener otwierany po połączeniu, limity
+czasu oraz separator i kodowanie plików CSV. Tytuły okien kończą się teraz nazwą programu, a nazwę instancji
+i przedrostek tematu powiadomień usługi **Sternik Watchdog** zmienia się w programie (rozdziały niżej). Wersja
+{{VERSION}} wychodzi przed pilotażem na Windows Server AD i przed podpisywaniem kodu – tak zdecydował właściciel
+projektu; jedno i drugie to cele wydań po wersji 1.0
+([CELE.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CELE.md#cele-po-wersji-10-propozycja)).
 
-> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server -->
+> **Przed pilotażem ({{VERSION}}).** Ta wersja przeszła testy jednostkowe, testy modeli widoku na fałszywym katalogu,
+> testy interfejsu na Windows (prawdziwe okna – także wyszukiwanie właściciela karty z symulowanymi klawiszami czytnika
+> i okno ustawień), test dymny opublikowanego `AdMng.exe` (z każdą kategorią okna ustawień), testy integracyjne na
+> kontrolerze Samba AD (wyszukiwanie właściciela karty także w laboratorium z własnymi atrybutami kart), testy silnika
+> PowerShell na Linuksie i Windows, scenariusz laboratoryjny usługi Sternik Watchdog oraz instalację jej pakietów
+> w kontenerach Debiana 12 i 13. **Na prawdziwej domenie Windows Server nie była jeszcze uruchamiana:** wyszukiwania
+> właściciela karty nikt nie sprawdził z prawdziwym czytnikiem, okna ustawień nikt nie obejrzał na ekranie ani nie
+> słuchał z czytnikiem ekranu, a usługa Sternik Watchdog nie przeszła jeszcze pilotażu na kontrolerach domeny Windows
+> Server. Potwierdzą to scenariusze A18–A21 i I9 oraz pilotaż usługi.
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -153,12 +169,11 @@ konfiguracyjnymi, jednostki systemd, konto `ADMNG-WD$`, nazwy obiektów GPO z in
 
 ## Inne zmiany
 
-<!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
-- Lista atrybutów kart ma grupę *Nazwa wskazuje na kartę*; gdy zapamiętanego atrybutu nie można użyć, okno mówi dlaczego,
-  zamiast po cichu przejść na `serialNumber`. Atrybut, który wnosi tylko klasa pomocnicza części kont, ma dopisek *tylko na
-  kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają, są pomijane z podaniem powodu; atrybut
-  przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis dziesiętny. Instrukcja:
-  [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
+- **Atrybuty kart.** Lista atrybutów kart ma grupę *Nazwa wskazuje na kartę*; gdy zapamiętanego atrybutu nie można
+  użyć, okno mówi dlaczego, zamiast po cichu przejść na `serialNumber`. Atrybut, który wnosi tylko klasa pomocnicza
+  części kont, ma dopisek *tylko na kontach, których klasy go dopuszczają*, a osoby, których klasy go nie dopuszczają,
+  są pomijane z podaniem powodu; atrybut przyjmujący tylko cyfry jest na liście zawsze, a jego wybór ustawia zapis
+  dziesiętny. Instrukcja: [KARTY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/KARTY.md).
 - **Edycja w oknie O programie.** Okno *O programie* podaje pod numerem wersji edycję programu: *Edycja: archiwum zip*.
   Raport problemu (*Pomoc → Zgłoś problem…*) też ma wiersz *Edycja*; gdy Sternika AD uruchomił program zainstalowany
   jako pakiet MSIX i Sternik AD przejął tożsamość tego pakietu, wiersz podaje nazwę pakietu – Windows może wtedy zapisywać
@@ -167,17 +182,13 @@ konfiguracyjnymi, jednostki systemd, konto `ADMNG-WD$`, nazwy obiektów GPO z in
   w Dokumentach, a nie w folderze, z którego uruchomiono program; nowe okno i sesja po wyłączeniu trybu zaufanego zaczynają
   znowu w Dokumentach. Instrukcja:
   [POWERSHELL.md, rozdział 5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/POWERSHELL.md#5-eksport).
+- **Aktualizacja szablonów ADMX: uszkodzony plik w archiwum ZIP.** Plik archiwum ZIP, którego zawartość nie zgadza się
+  z sumą kontrolną zapisaną w archiwum, jest teraz *Pominięty: nieprawidłowy szablon*, jak każdy plik, którego nie da
+  się rozpakować – dotąd taki plik mógł zostać wczytany mimo uszkodzenia. Instrukcja:
+  [ZASADY-GRUPY.md, rozdział 8](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ZASADY-GRUPY.md#8-aktualizacja-szablonów-admx-magazyn-centralny).
 
 ## Sternik Watchdog {{VERSION}}
 
-<!-- TODO: przed wydaniem przygotuj wiersze wpisu debian/changelog pakietu admng-watchdog i podaj je release.sh jako
---watchdog-note "…" (każdy wiersz osobno; docs/dev/releasing.md; bez wcześniejszych nazw – decyzja właściciela
-z 2026-12-08): nazwa Sternik Watchdog w opisie pakietu i jednostek oraz w dzienniku; domyślny przedrostek tematu
-i nazwa instancji nowych instalacji (zapisane konfiguracje bez zmian); teksty powiadomień; konto migracji; pliki
-konfiguracyjne bez zmian, bez migracji bazy. Domyślny wpis („No change in how the service works and no database
-migration.”, „Rebuilt for Sternik AD …”) nie mówi, co się zmieniło (docs/dev/rename-sternik-ad.md, RN-U4). Wpis
-pakietu admng-openwec (rewizja 2) jest już w packaging/admng-openwec/debian/changelog. Usuń ten komentarz, gdy wiersze
-są gotowe – release.sh odmawia wydania, dopóki on tu jest. -->
 - Opis pakietu i jednostek systemd oraz dziennik podają nazwę Sternik Watchdog: wpis o zatrzymaniu usługi brzmi teraz
   „Sternik Watchdog zatrzymany – …”, a wpis o starcie „Sternik Watchdog … started …”. Identyfikator `admng-watchdog`,
   priorytet `crit` i numery zdarzeń się nie zmieniły – monitoring, który szuka tekstu tych wpisów, przestaw na
@@ -222,7 +233,6 @@ są gotowe – release.sh odmawia wydania, dopóki on tu jest. -->
 
 ## Znane ograniczenia
 
-<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 - *Znajdź właściciela karty…* szuka w jednej domenie, na jednym kontrolerze domeny (bez wykazu globalnego i bez obiektów
   usuniętych) i znajduje tylko wartości, które konto operatora może odczytać; karta zapisana przed chwilą na innym
@@ -236,17 +246,50 @@ są gotowe – release.sh odmawia wydania, dopóki on tu jest. -->
 - **Atrybuty kart tylko tekstowe i cyfrowe.** Atrybut o składni liczbowej (*Liczba całkowita*, *Duża liczba całkowita*)
   albo binarnej (*Ciąg oktetów*) nie jest na listach atrybutów ani przeszukiwany. Jeśli `uLLegPracCSN` jest takim
   atrybutem, nie da się go jeszcze wskazać – jego składnię pokazuje *Edytor atrybutów* (KARTY.md, rozdział 12).
+- **Nowych ustawień połączenia nie uruchamiano z prawdziwym kontrolerem domeny.** *Od razu połącz (ostatnie
+  połączenie)*, *Po połączeniu otwórz* i limity czasu sprawdzały testy modeli widoku na fałszywym katalogu i testy
+  interfejsu na Windows, bez domeny. Połączenia kontem Windows od razu po uruchomieniu programu, otwarcia wybranego
+  kontenera w dużej domenie i limitów czasu przy wolnym kontrolerze domeny nikt jeszcze nie sprawdził na Windows Server
+  AD, a lista kontrolna pilotażu nie ma dla nich osobnego scenariusza.
+- **Pole *Host Name* zdarzenia 4103** (`Sternik AD PowerShell`) sprawdzają testy silnika PowerShell na Linuksie
+  i Windows; w dzienniku zdarzeń komputera z rejestrowaniem modułów włączonym zasadą grupy nikt go jeszcze nie oglądał,
+  a lista kontrolna pilotażu nie ma takiego scenariusza – zanim przestawisz reguły SIEM, sprawdź jedno zdarzenie.
 
 ## Co dalej
 
-<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
+Najpierw **wersja ze sklepu Microsoft Store** – ten sam program jako pakiet MSIX, obok archiwum zip – w osobnym wydaniu
+po wersji {{VERSION}}. Równolegle pilotaż według listy kontrolnej
+[PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md), także scenariuszy A18–A21
+wyszukiwania właściciela karty z prawdziwym czytnikiem i I9 okna ustawień. Dalej, w kolejności roadmapy: **szkielet
+strony** (V3: nagłówek strony, karta paska narzędzi, pasek listy), **wystawianie certyfikatów** z szablonów urzędu (P2),
+**powłoka** (V4: pasek tytułu z wyszukiwaniem, obszary, strona startowa) i **DNS i DHCP** (ścieżka N); na roadmapie
+czeka też okno **Wyciągnij wartości…** (faza 4). Cele po wersji 1.0 – zakończony pilotaż, podpisane pakiety, instalator
+MSI obok archiwum zip i pilotaż usługi Sternik Watchdog na kontrolerach domeny Windows Server – opisuje
+[CELE.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CELE.md#cele-po-wersji-10-propozycja).
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} adds ..." (not "preview": 1.0.0 is a stable release that has
-not been piloted yet), links to docs/en with the tag v{{VERSION}}; it ends with the practical sentences below, which name no earlier name of the program or the service (the
-owner's decision of 2026-12-08; docs/dev/rename-sternik-ad.md, RN-D9) -->
-
-The program `AdMng.exe`, the settings folder `%APPDATA%\AdMng`, the Debian packages and their configuration files, the
-service's API and the e-mail subject prefix a configured installation saved stay as they are. Security teams: PowerShell
-event 4103 names the host `Sternik AD PowerShell`.
+Sternik AD {{VERSION}} adds **finding the owner of a card**: *Tools → Find card owner…* (Ctrl+Shift+K) shows the person
+a scanned or typed card belongs to – photo, name, logon name, department and account state – looking in the card
+attribute and up to two more attributes (such as an access control system's own attribute) in every common notation of
+the number ([CARDS.md, chapter
+11](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CARDS.md#11-finding-the-owner-of-a-card)). The
+**settings window** is new: eleven categories with search, marks for changed values, resets to the defaults and **export
+and import of the settings**, and new settings – connect at start with the last connection when it uses the Windows
+account, the container to open after connecting, query and connect time limits, how long notices stay, *Expiring within
+(days)*, the quick filter row, and the separator and encoding of every CSV export
+([SETTINGS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SETTINGS.md)). Window titles now end with
+the program's name, the About box names the edition (the zip archive), the PowerShell window starts in the Documents
+folder, and the ADMX update skips a file of a ZIP package whose bytes do not match the archive's checksum. Sternik
+Watchdog: its package, units, journal lines and notifications name the service Sternik Watchdog; a new installation gets
+the instance name Sternik Watchdog and the subject prefix `[Sternik Watchdog]`, the instance name and the subject prefix
+are edited in Sternik AD (Watchdog tab → *Channels and SMTP* → *Name in notifications*, [WATCHDOG.md,
+5.9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WATCHDOG.md#59-name-in-notifications)), and the
+OpenWEC package is rebuilt as revision 2 with new descriptions only. Released before the pilot and before code signing:
+tested by unit, view-model and Windows UI tests, the smoke test, the Samba AD lab (also with custom card attributes) and
+install tests on Debian 12 and 13, but not yet run on a real Windows Server domain – no real card reader yet, and nobody
+has looked at the settings window on screen
+([PILOT.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PILOT.md), scenarios A18–A21 and I9). The
+Microsoft Store edition follows in a release of its own. The program `AdMng.exe`, the settings folder `%APPDATA%\AdMng`,
+the Debian packages and their configuration files, the service's API and the e-mail subject prefix a configured
+installation saved stay as they are. Security teams: PowerShell event 4103 names the host `Sternik AD PowerShell`.
