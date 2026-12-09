@@ -132,7 +132,10 @@ and the CI job `checks` on every push:
   Polish form the rename rejects (the locative of *Sternik AD* – write *w programie Sternik AD* –, a declined *Sternik
   Watchdog*), except where an entry of `tools/docs/old-names.allow` allows it – a rejected form only a text entry,
   never a whole file; an entry that allows nothing fails too, so the list shrinks with the text it allowed
-  (`docs/dev/rename-sternik-ad.md`, RN-D3, RN-U10);
+  (`docs/dev/rename-sternik-ad.md`, RN-D3, RN-U10); in the Debian changelogs the allow file's entry covers the history
+  only – the entries of 1.0.0 and later name no earlier name (in `admng-watchdog` every entry of a version from 1.0.0
+  on, `@VERSION@` standing for `VersionPrefix`; in `admng-openwec`, whose versions are OpenWEC's, its `@VERSION@`
+  entry), so `release.sh` refuses a `--watchdog-note` that names one;
 - the pictures of the Microsoft Store package are all there – each picture of the list `ASSETS` in
   `check_msix.py` lies in `packaging/msix/Assets` or `packaging/msix/listing` as a well-formed 8-bit RGBA PNG of its
   pixel size, each one in `Assets` smaller than 204,800 bytes (the certification kit's limit), and no other file lies

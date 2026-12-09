@@ -36,6 +36,9 @@ docs/en/adr/*
 docs/dev/*
 !docs/dev/README.md
 !docs/dev/releasing.md
+# the history of the Debian changelogs only: the check holds their entries of 1.0.0 and later to the rule all the same
+# (admng-watchdog's of a version from 1.0.0 on, "@VERSION@" standing for VersionPrefix; admng-openwec's "@VERSION@"),
+# so a --watchdog-note of release.sh or a new revision's entry that names an earlier name fails
 packaging/*/debian/changelog
 # a research report of 13 October 2026 that compares "AD_MNG" with other products, with the sentence of RN-D13
 docs/RESEARCH.md

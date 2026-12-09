@@ -218,7 +218,9 @@ public sealed partial class PackagingFilesTests
     /// No text of either package names the service, or the program, by an old name (RN-D12; the owner's decision of
     /// 2026-12-08) – descriptions, units, the wrapper's messages, comments. Kept on purpose: the conffiles, byte for byte
     /// (<see cref="TheConffiles_AreTheShippedOnes"/>), the old changelog entries, and the repository named as the repository
-    /// or the copyright holder (RN-Q4; the maintainer address is the owner's to change, RN-Q11).
+    /// or the copyright holder (RN-Q4; the maintainer address is the owner's to change, RN-Q11). The changelog is not
+    /// read here: the names check of tools/docs/check_docs.py holds its entries of 1.0.0 and later to the rule, keeps
+    /// the older ones as history, and runs in release.sh before a release's entry is committed.
     /// </summary>
     [Theory]
     [InlineData(Package, 20)]

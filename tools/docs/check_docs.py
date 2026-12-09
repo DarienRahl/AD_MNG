@@ -8,7 +8,10 @@
   names      no file that git ls-files lists names the program or the service by a name they had up to 0.17.0, nor
              uses a Polish form the rename rejects – "Sterniku AD", a declined "Sternik Watchdog"
              (docs/dev/rename-sternik-ad.md, RN-D3, RN-U10) –, except where an entry of tools/docs/old-names.allow
-             allows it (a rejected form only a text entry); an entry that allows nothing is an error too
+             allows it (a rejected form only a text entry); an entry that allows nothing is an error too. In a
+             Debian changelog (packaging/*/debian/changelog) a path entry allows the history only: the entries of
+             1.0.0 and later name no earlier name (admng-watchdog: every entry of a version from 1.0.0 on, "@VERSION@"
+             standing for VersionPrefix; another package, whose versions are not the program's: its "@VERSION@" entry)
 
 Usage: check_docs.py [--root DIR] [structure] [links] [resx] [names]      (no check named = all of them)
 Exit code 0 when everything is consistent, 1 otherwise. Run by `tools/release/release.sh check` and the CI job "checks".
@@ -323,6 +326,16 @@ OLD_NAMES = re.compile(
 # these, so a path entry never allows them – only a text entry does (the places that state the rule).
 REJECTED_FORMS = re.compile(rf"\bSterniku{NAME_GAP}AD\b|\bSternik(?:a|u|owi|iem){NAME_GAP}Watchdog\b")
 ALLOW_FILE = "tools/docs/old-names.allow"
+# Debian changelogs: a path entry allows the old names of their history only, since the entries of 1.0.0 and later name
+# no earlier name (the owner's decision of 2026-12-08, under RN-D9 of the rename note) – release.sh writes the entry of
+# admng-watchdog from --watchdog-note and runs this check before it commits. In admng-watchdog, whose versions are the
+# program's, those are the entries of a version from 1.0.0 on, the entry "@VERSION@" standing for VersionPrefix (while
+# that is 0.x, it is the entry of the last 0.x release); in another package, whose versions are not the program's
+# (admng-openwec carries OpenWEC's), the entry "@VERSION@" – the package this tree builds – and not its older entries.
+CHANGELOGS = "packaging/*/debian/changelog"
+PROGRAM_CHANGELOG = "packaging/admng-watchdog/debian/changelog"
+CHANGELOG_ENTRY = re.compile(r"^\S+ \(([^()\s]+)\)", re.M)
+FIRST_VERSION_WITHOUT_OLD_NAMES = (1, 0, 0)
 
 
 class AllowEntry:
@@ -378,6 +391,39 @@ def listed_files(root: Path, report: Report) -> list[str] | None:
     return sorted({name for name in result.stdout.decode("utf-8").split("\0") if name})
 
 
+def version_prefix(root: Path) -> tuple[int, ...] | None:
+    """VersionPrefix of Directory.Build.props as numbers, or None when it cannot be read (check_release says why)."""
+    try:
+        props = (root / "Directory.Build.props").read_text(encoding="utf-8-sig")
+    except OSError:
+        return None
+    found = re.findall(r"<VersionPrefix>(\d+)\.(\d+)\.(\d+)</VersionPrefix>", props)
+    return tuple(int(part) for part in found[0]) if len(found) == 1 else None
+
+
+def current_changelog_entries(name: str, content: str, prefix: tuple[int, ...] | None) -> list[tuple[int, int, str]]:
+    """The entries of a Debian changelog that name no earlier name, as (start, end, version) – see CHANGELOGS. An
+    unreadable VersionPrefix counts the entry "@VERSION@" of admng-watchdog as current, so the check stays strict."""
+    if not fnmatch.fnmatchcase(name, CHANGELOGS):
+        return []
+    heads = list(CHANGELOG_ENTRY.finditer(content))
+    entries = []
+    for index, head in enumerate(heads):
+        version = head.group(1)
+        if name != PROGRAM_CHANGELOG:
+            current = version == "@VERSION@"
+        elif version == "@VERSION@":
+            current = prefix is None or prefix >= FIRST_VERSION_WITHOUT_OLD_NAMES
+        else:
+            released = re.match(r"(\d+)\.(\d+)\.(\d+)-", version)
+            current = released is not None \
+                and tuple(int(part) for part in released.groups()) >= FIRST_VERSION_WITHOUT_OLD_NAMES
+        if current:
+            end = heads[index + 1].start() if index + 1 < len(heads) else len(content)
+            entries.append((head.start(), end, version))
+    return entries
+
+
 def old_name_problem(found: str) -> str:
     name = re.sub(NAME_GAP, " ", found)
     split = " (split over a line break)" if "\n" in found else ""
@@ -391,6 +437,13 @@ def old_name_problem(found: str) -> str:
                 "(ADR-0011)")
     return (f'old name "{name}"{split}: write Sternik AD or Sternik Watchdog (ADR-0011), or allow the place in '
             f"{ALLOW_FILE}")
+
+
+def changelog_problem(found: str, version: str) -> str:
+    split = " (split over a line break)" if "\n" in found else ""
+    return (f'old name "{re.sub(NAME_GAP, " ", found)}"{split} in the changelog entry {version}: the entries of 1.0.0 '
+            "and later name no earlier name, only the older ones are history (the owner's decision of 2026-12-08, "
+            "RN-D9 of docs/dev/rename-sternik-ad.md) – write Sternik AD or Sternik Watchdog")
 
 
 def names_in(content: str) -> list[tuple[re.Match[str], bool]]:
@@ -407,6 +460,7 @@ def check_names(root: Path, report: Report) -> None:
         return
     path_entries = [entry for entry in entries if entry.text is None]
     text_entries = [entry for entry in entries if entry.text is not None]
+    prefix = version_prefix(root)
     read = found = allowed = 0
     for name in files:
         if name == ALLOW_FILE:
@@ -425,9 +479,11 @@ def check_names(root: Path, report: Report) -> None:
         read += 1
         content = content.replace("\r\n", "\n")
         occurrences: dict[AllowEntry, list[tuple[int, int]]] = {}
+        current = current_changelog_entries(name, content, prefix)
         for match, rejected in names_in(content):
             found += 1
-            if not rejected and deciding is not None and not deciding.negated:
+            entry_version = next((version for start, end, version in current if start <= match.start() < end), None)
+            if not rejected and entry_version is None and deciding is not None and not deciding.negated:
                 deciding.used = True
                 allowed += 1
                 continue
@@ -443,6 +499,9 @@ def check_names(root: Path, report: Report) -> None:
                 entry.used = True
             if covering:
                 allowed += 1
+            elif entry_version is not None and not rejected:
+                report.error(name, content.count("\n", 0, match.start()) + 1,
+                             changelog_problem(match.group(0), entry_version))
             else:
                 report.error(name, content.count("\n", 0, match.start()) + 1, old_name_problem(match.group(0)))
     for entry in entries:

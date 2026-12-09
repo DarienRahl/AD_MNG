@@ -1107,6 +1107,19 @@ text) and has no entry. `CONTRIBUTING.md` names the check and the allow file; th
 old names and rejected forms with this paragraph, all allowed by the 276 entries; G1 811 matches in 223 files – 272 of
 them the allow file's own lines, the other 539 in 222 files (the 542 above without the three of `card-schema.ldf`),
 all allow-file matches; G9 prints nothing; G10 "conffiles unchanged".
+*As built, unit V1 round 2 (2026-12-09):* the path entry `packaging/*/debian/changelog` allows the history of the
+changelogs only. The owner's decision under RN-D9 names the Debian changelog lines of 1.0.0, so the check holds the
+entries of 1.0.0 and later to the rule: in `admng-watchdog`, whose versions are the program's, every entry of a version
+from 1.0.0 on, the entry `@VERSION@` standing for `VersionPrefix` (while that is 0.x, it is the entry of the last 0.x
+release, "Rebuilt for AD Manager 0.17.0", history); in `admng-openwec`, whose versions are OpenWEC's, its `@VERSION@`
+entry (revision 2), not the older ones. A text entry still allows its text there (the maintainer's `AD_MNG
+contributors` of the trailer line). `release.sh` runs the check before it commits, so a `--watchdog-note` that names an
+earlier name stops the release. Proof (scratch worktrees of the tree): an old name planted in `admng-openwec`'s
+`@VERSION@` entry, in the entry that `release.sh 1.0.0` writes from a note (also split over a line break) and in a
+1.0.0-1 entry under a later version each failed, and passed before the rule; the tree, an old name in `admng-openwec`'s
+revision-1 entry and the default entry "Rebuilt for Sternik AD 1.0.0." over the 0.17.0-1 entry pass; `release.sh 1.0.0
+--dry-run --watchdog-note "Rebuilt for AD Manager users."` on a filled draft stopped with "the checks failed", and
+without the note it passed.
 
 **RN-U11 – Comment and test-name sweep (recommended).** Comments and XML docs in `src`, `tests`, csproj/props,
 workflows and scripts (~190 lines in ~135 files of `src` and `tests`, the three wrapped names in
