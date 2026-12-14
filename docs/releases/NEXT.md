@@ -33,6 +33,11 @@
 - **Okno PowerShell: aktualizacja bezpieczeństwa silnika.** Wbudowany PowerShell 7 ma teraz wersję 7.6.11 (było 7.6.10).
   Ta wersja przynosi poprawioną bibliotekę .NET `System.Net.Http.WinHttpHandler` (luka GHSA-8965-ccpx-x224, waga
   umiarkowana). Okno działa tak samo jak wcześniej.
+- **Menu *Kopiuj jako* na pasku narzędzi pokazywało prostokąty zamiast tekstu.** Menu otwierane przyciskiem *Kopiuj
+  jako* rysowało swoje pozycje czcionką ikon, więc zamiast nazw, np. *Adres e-mail*, widać było same prostokąty. Teraz
+  to menu i każde inne menu kontekstowe pokazują tekst tą samą czcionką co okno. Tak samo poprawione są menu, które
+  brały czcionkę kodu: menu linku w oknie PowerShell oraz menu wycinania, kopiowania i wklejania w polach, w które
+  wpisuje się kod, np. filtr LDAP.
 
 ## Sternik Watchdog {{VERSION}}
 

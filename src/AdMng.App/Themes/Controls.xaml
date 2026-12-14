@@ -2,7 +2,8 @@
   Application-wide resources of the WPF shell (merged into App.Resources after the Fluent theme and Themes/Tokens.xaml).
   Rules:
   * Only string keys here. Implicit (type keyed) styles that are BasedOn a Fluent style must live in window or element
-    resources: a type keyed entry in this dictionary would hide the Fluent style it is based on.
+    resources: a type keyed entry in this dictionary would hide the Fluent style it is based on. (The one implicit style of
+    the application resources, the context menus' font, is Themes/Menus.xaml: BasedOn the Fluent style by its name.)
   * Theme brushes are always DynamicResource (light/dark/high contrast switch at runtime).
   * Keys are prefixed "Ad." so they never collide with Fluent theme keys.
   * Sizes, radii and spacing come from Themes/Tokens.xaml (StaticResource). Glyph sizes of the icon font stay literal.
