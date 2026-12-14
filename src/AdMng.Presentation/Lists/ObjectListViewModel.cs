@@ -383,6 +383,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         if (selectDn is not null)
         {
             _pendingSelectionKey = DnKey.For(selectDn);
+            _locateRequest = (_pendingSelectionKey, selectDn);
         }
 
         return ShowLocationAsync(location);
@@ -411,6 +412,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         }
 
         _pendingSelectionKey = key;
+        _locateRequest = (key, distinguishedName);
         if (IsVirtual && !IsLoading)
         {
             SelectPendingVirtualAsync().Forget();

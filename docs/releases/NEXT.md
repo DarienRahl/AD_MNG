@@ -18,7 +18,16 @@
 
 ## Inne zmiany
 
-<!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
+- **Lista bardzo dużego kontenera (lista wirtualna) na kontrolerach domeny Windows Server.** W kontenerze z tysiącami
+  obiektów (np. kilka tysięcy studentów jednego wydziału) wiersze przełączały się między nazwami a „Ładowanie…”, a osoba
+  wybrana z podpowiedzi szybkiego wyszukiwania nie była zaznaczana. Kontroler domeny Active Directory podaje pozycję
+  i liczbę obiektów listy wirtualnej (VLV) w przybliżeniu, a Sternik AD brał je za dokładne i przy każdej różnicy
+  wczytywał listę od nowa. Teraz przybliżone liczby nie powodują ponownego wczytywania: wiersze zostają na miejscu, osoba
+  z podpowiedzi jest zaznaczana i pokazywana, a wyszukiwanie po wpisaniu pierwszych liter, filtr listy i odświeżanie na
+  żywo działają jak na kontrolerze Samba. Lista kończy się na ostatnim obiekcie także wtedy, gdy kontroler poda za dużą
+  albo za małą liczbę obiektów. Przejście do obiektu nie kończy się też bez wyniku, gdy kontroler domeny w międzyczasie
+  zapomniał tę listę (np. po otwarciu kilku innych dużych list). Gdy obiektu nie ma na liście, wiersz stanu mówi o tym
+  i podpowiada pole *Filtruj tę listę* albo *Odśwież*; gdy odczyt się nie powiódł, pokazuje błąd odczytu.
 
 ## Sternik Watchdog {{VERSION}}
 
@@ -35,6 +44,10 @@
 
 <!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
+- Listy wirtualnej po tej poprawce nie sprawdzono jeszcze na prawdziwym kontrolerze domeny Windows Server – tylko na
+  modelach takiego kontrolera w testach i na kontrolerze Samba. Kontroler, który ustawia porcje wierszy tylko
+  w przybliżeniu, może na styku dwóch porcji (po 200 wierszy) pokazać jeden obiekt dwa razy albo go pominąć; taki obiekt
+  znajdziesz, wpisując jego nazwę w polu *Filtruj tę listę*.
 
 ## Co dalej
 

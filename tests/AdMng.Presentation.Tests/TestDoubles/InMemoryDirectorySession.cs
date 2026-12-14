@@ -6,6 +6,7 @@ using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.Schema;
+using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.TestDoubles;
 
@@ -265,9 +266,20 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
             offset = all.Count == 0 ? 0 : Math.Min(window.Offset, all.Count - 1);
         }
 
+        if (VirtualListDc is { } dc)
+        {
+            return dc.Answer(window, all.Count, offset, start => [.. all.Skip(start).Take(window.Count).Select(o => Project(o, search.Attributes))]);
+        }
+
         var items = all.Skip(offset).Take(window.Count).Select(o => Project(o, search.Attributes)).ToList();
         return new VirtualListPage(items, offset, all.Count, [0x56, 0x4C, 0x56]);
     }
+
+    /// <summary>
+    /// A domain controller whose VLV numbers are estimates or that drops its contexts (<see cref="VirtualListDcModel"/>);
+    /// null (the default) answers exactly, like the Samba lab.
+    /// </summary>
+    public VirtualListDcModel? VirtualListDc { get; set; }
 
     /// <summary>Number of base reads (<see cref="GetAsync"/>).</summary>
     public int GetCount => _getCount;

@@ -34,7 +34,8 @@ namespace AdMng.Testing;
 /// makes DN references follow the object.</item>
 /// <item>Search supports Base/OneLevel/Subtree, attribute scoped queries and the filter grammar of RFC 4515 with
 /// &amp;, |, !, =, =*, substrings, &gt;=, &lt;=, ~=, the AD bit AND/OR and in-chain matching rules, (anr=...) and
-/// objectCategory short names. Server side sort and VLV are emulated.</item>
+/// objectCategory short names. Server side sort and VLV are emulated (exactly, like Samba; <see cref="VirtualListDc"/>
+/// models a DC whose VLV numbers are estimates or that drops its contexts, like Active Directory may).</item>
 /// </list>
 /// Test hooks: <see cref="FailNext"/> (e.g. Busy twice for a DN), <see cref="BeforeOperation"/> (simulate a concurrent
 /// change or cancel a token), <see cref="SetPermissions"/>, <see cref="Latency"/> and the <see cref="Operations"/> log.
@@ -482,10 +483,21 @@ public sealed partial class FakeDirectorySession : IDirectorySession
                 offset = Math.Clamp(window.Offset, 0, all.Count);
             }
 
+            if (VirtualListDc is { } dc)
+            {
+                return dc.Answer(window, all.Count, offset, start => [.. all.Skip(start).Take(Math.Max(0, window.Count))]);
+            }
+
             var items = all.Skip(offset).Take(Math.Max(0, window.Count)).ToList();
             return new VirtualListPage(items, offset, all.Count, [0x56, 0x4C, 0x56, 0x01]);
         });
     }
+
+    /// <summary>
+    /// Opt-in: a domain controller whose VLV numbers are estimates or that drops its contexts (see
+    /// <see cref="VirtualListDcModel"/>). Unset (the default), virtual list windows are exact, like the Samba lab.
+    /// </summary>
+    public VirtualListDcModel? VirtualListDc { get; set; }
 
     public Task<DirectoryObject?> GetAsync(string distinguishedName, IReadOnlyList<string> attributes, CancellationToken cancellationToken)
     {

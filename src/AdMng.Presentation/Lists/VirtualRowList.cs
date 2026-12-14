@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Presentation.Services;
@@ -17,11 +18,36 @@ namespace AdMng.Presentation.Lists;
 /// cached (least recently shown evicted) - memory stays bounded and nothing is written anywhere (CLAUDE.md rule 1).
 /// </summary>
 /// <remarks>
+/// <para>
 /// Members are meant for the UI thread (notifications are raised on the thread that applies a page - the UI thread
 /// through <see cref="IUiDispatcher"/>); the state is locked anyway, so tests can drive it from any thread. The server
-/// context id of the last response is sent with the next request (AD keeps the sorted result set); a content count
-/// estimate is never sent, so offsets are taken as they are (no scaling). Refreshes start without the context so that
-/// the server sorts the current content again.
+/// context id of the last response is sent with the next request (AD keeps the sorted result set); a request that fails
+/// while it carries the context is sent once more without it (the server may have dropped it: Samba keeps a few per
+/// connection, AD ignores one it does not know) - through the same fetch delegate, so the same session and DC. A content
+/// count estimate is never sent, so the server does not rescale the offsets asked. Refreshes start without the context so
+/// that the server sorts the current content again.
+/// </para>
+/// <para>
+/// The numbers of a VLV answer - where the window starts (targetPosition) and how many entries the list has
+/// (contentCount) - are the server's estimates (MS-ADTS 3.1.1.3.4.1.17; ADSI: "All of the numeric values in a VLV search
+/// are approximations"). Samba answers exactly; Active Directory need not. A list starts out taking them as exact, as
+/// before: a read whose count differs means the container changed, every cached page is dropped and the view gets a
+/// Reset. Once the DC shows that it estimates (<see cref="ServerEstimates"/>), the list stops trusting the numbers. The
+/// evidence: a window that reports another position than the offset asked, or holds another number of entries than an
+/// exact DC returns there (<see cref="WindowsShowEstimates"/> - the next list of the session starts estimating); counts
+/// that go back to one the list held, more than <see cref="MaxCountChanges"/> count changes between refreshes, or a
+/// refresh whose windows disagree on the count or whose last window, asked again, answers another count (these only for
+/// this list: objects added and removed meanwhile explain such counts too, so a DC that answers exactly may - rarely -
+/// be taken for one that estimates until the list is read again). Estimating, a window is the server's answer to the
+/// offset asked and is stored there whatever position it reports, and the count stays (no Reset) unless a read shows
+/// where the list ends: a window with fewer entries than asked ends it (one that starts on a row the list holds before
+/// the offset - AD's last entry for an offset past the end - is placed by that row), a full window that reaches the
+/// count extends it to the server's estimate or one row past the window, so the next page shows the end. Such a Reset
+/// keeps every cached row at its index (<see cref="ResetKeptPositions"/>). Content changes are then found by
+/// <see cref="RefreshAsync"/>, which compares the objects it re-reads by DN. A seek finds the entry the server positioned
+/// on by its DN around the estimated position. A DC that positions windows approximately may show a row twice, or not
+/// at all, where two full windows meet: positions in such a list are approximate, the objects are not.
+/// </para>
 /// </remarks>
 public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, INotifyCollectionChanged, INotifyPropertyChanged, IDisposable
 {
@@ -36,6 +62,12 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
 
     /// <summary>Pages <see cref="FindPrefixAsync"/> walks back from the seek target at most.</summary>
     public const int MaxSeekBackPages = 5;
+
+    /// <summary>
+    /// Count changes a list that trusts the DC's numbers takes from page reads and seeks between two refreshes; the next
+    /// one shows a DC whose counts are estimates (<see cref="ServerEstimates"/>).
+    /// </summary>
+    public const int MaxCountChanges = 3;
 
     private readonly Func<VirtualListRequest, CancellationToken, Task<VirtualListPage>> _fetch;
     private readonly Func<DirectoryObject, ObjectRowViewModel> _createRow;
@@ -64,20 +96,35 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
 
     // The index each row had when it was last stored (rows only, weak): orders a selection whose rows' pages left the cache.
     private readonly ConditionalWeakTable<ObjectRowViewModel, StrongBox<int>> _lastIndex = new();
+    // Counts the list held since it was read or refreshed (a list that trusts the DC): one that comes back is an estimate.
+    private readonly HashSet<int> _heldCounts = [];
     private byte[]? _contextId;
     private int _count;
+    private int _countChanges;
+    private bool _estimates;
+
+    // A window itself showed that the DC estimates (a position or a number of entries an exact DC never answers) - not
+    // only counts, which a content change can explain too: the next list of the session starts estimating.
+    private bool _windowEvidence;
+
+    // An estimating DC's list: the count is where a window showed that the list ends (not only the server's estimate).
+    private bool _endKnown;
+
+    // The last Reset only took a new count at the end (AdoptCount): every cached row kept its index.
+    private bool _resetKeptPositions;
     private int _generation;
     private Task _pump = Task.CompletedTask;
     private bool _pumping;
     private bool _disposed;
 
-    /// <param name="first">The first window (offset 0) the caller read to decide on the virtual mode.</param>
+    /// <param name="first">The first window (offset 0, <paramref name="pageSize"/> rows asked) the caller read to decide on the virtual mode.</param>
     /// <param name="pageSize">Rows per page (the first window should have this size).</param>
-    /// <param name="fetch">Reads one window (called off the UI thread by the caller's delegate).</param>
+    /// <param name="fetch">Reads one window (called off the UI thread by the caller's delegate) - always through one session, so one DC.</param>
     /// <param name="createRow">Row of a directory object (formatting context of the list).</param>
     /// <param name="createPlaceholder">A new "Loading…" row.</param>
     /// <param name="dispatcher">Applies loaded pages on the UI thread.</param>
     /// <param name="maxCachedPages">Pages kept in memory.</param>
+    /// <param name="serverEstimates">The DC is known to estimate its VLV numbers (an earlier list of the same session showed it).</param>
     public VirtualRowList(
         VirtualListPage first,
         int pageSize,
@@ -85,7 +132,8 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         Func<DirectoryObject, ObjectRowViewModel> createRow,
         Func<ObjectRowViewModel> createPlaceholder,
         IUiDispatcher dispatcher,
-        int maxCachedPages = DefaultMaxCachedPages)
+        int maxCachedPages = DefaultMaxCachedPages,
+        bool serverEstimates = false)
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
@@ -98,7 +146,15 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         MaxCachedPages = maxCachedPages;
         _count = Math.Max(0, first.TotalCount);
         _contextId = first.ContextId;
-        if (first.Offset == 0 && first.Items.Count > 0)
+        _estimates = _windowEvidence = serverEstimates;
+        NoteEstimates(0, first);
+        if (_estimates)
+        {
+            _count = ObservedCount([(0, first)], _count, out _endKnown);
+        }
+
+        _heldCounts.Add(_count);
+        if ((_estimates || first.Offset == 0) && first.Items.Count > 0)
         {
             StorePage(0, first.Items);
         }
@@ -139,6 +195,69 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             lock (_gate)
             {
                 return _count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// True once the DC showed that its VLV numbers are estimates (see the remarks): positions and counts it reports are
+    /// no longer taken as evidence of a content change. It stays true for the list's lifetime.
+    /// </summary>
+    public bool ServerEstimates
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _estimates;
+            }
+        }
+    }
+
+    /// <summary>
+    /// True when a window itself showed that the DC estimates - it reported another position than the offset asked, or
+    /// held another number of entries than an exact DC returns there - or the list was created knowing it. Counts that go
+    /// back and forth (<see cref="ServerEstimates"/> alone) are no such evidence: objects added and removed meanwhile
+    /// explain them too. The owner lets the next list of the session start estimating only on this evidence.
+    /// </summary>
+    public bool WindowsShowEstimates
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _windowEvidence;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Changes when a refresh starts or the list is disposed: a read of an older generation is dropped (the locate tells
+    /// a seek a refresh superseded from one that found nothing).
+    /// </summary>
+    internal int Generation
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _generation;
+            }
+        }
+    }
+
+    /// <summary>
+    /// True after a Reset that only took a new count at the end of the list (an estimating DC's window showed where it
+    /// ends), until the next Reset: every cached row kept its index, so a selection its handlers restore needs no
+    /// scrolling.
+    /// </summary>
+    internal bool ResetKeptPositions
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _resetKeptPositions;
             }
         }
     }
@@ -385,7 +504,14 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     void IList.RemoveAt(int index) => throw new NotSupportedException();
 
     /// <summary>Reads the page holding <paramref name="index"/> now (locate, type-to-find); no-op when loaded.</summary>
-    public async Task EnsureLoadedAsync(int index)
+    public Task EnsureLoadedAsync(int index) => EnsureLoadedAsync(index, throwOnFailure: false);
+
+    /// <summary>
+    /// Reads the page holding <paramref name="index"/> now; no-op when loaded. With <paramref name="throwOnFailure"/>, a
+    /// page that cannot be read throws its <see cref="DirectoryException"/> (the locate tells a read error from an object
+    /// that is not there); otherwise its rows stay placeholders silently.
+    /// </summary>
+    internal async Task EnsureLoadedAsync(int index, bool throwOnFailure)
     {
         int page, generation;
         lock (_gate)
@@ -405,13 +531,22 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             generation = _generation;
         }
 
-        await LoadPageAsync(page, generation, reportFailure: false).ConfigureAwait(true);
+        if (await LoadPageAsync(page, generation, reportFailure: false).ConfigureAwait(true) is DirectoryException failure && throwOnFailure)
+        {
+            ExceptionDispatchInfo.Throw(failure);
+        }
     }
 
     /// <summary>
     /// Positions on the first row whose sort value is at or after <paramref name="value"/> in the list order (the VLV
     /// assertion value) and loads its page. Returns its index, or null when no row follows the value.
     /// </summary>
+    /// <remarks>
+    /// The index is where the entry the server positioned on is loaded, found by its DN: on its reported position, else -
+    /// the position is the server's estimate - on the page after or before it (at most three page reads). Not found there,
+    /// the reported position is returned. Null also when a refresh started or the list was disposed meanwhile
+    /// (<see cref="Generation"/> changed); a seek or page read that fails throws its <see cref="DirectoryException"/>.
+    /// </remarks>
     public async Task<int?> SeekAsync(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -428,8 +563,9 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             generation = _generation;
         }
 
-        var result = await _fetch(new VirtualListRequest { SeekValue = value, Count = 1, ContextId = context }, _lifetime.Token).ConfigureAwait(true);
+        var result = await FetchAsync(new VirtualListRequest { SeekValue = value, Count = 1, ContextId = context }).ConfigureAwait(true);
         var changed = false;
+        int target;
         lock (_gate)
         {
             if (generation != _generation || _disposed)
@@ -438,10 +574,20 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             }
 
             _contextId = result.ContextId ?? _contextId;
-            if (result.TotalCount != _count)
+            if (!_estimates && result.TotalCount != _count && !CountIsEstimate(result.TotalCount))
             {
                 changed = true;
                 DropAll(result.TotalCount);
+            }
+
+            // An exact DC answers past the end when no entry follows; an estimating DC's position is only a hint.
+            if (result.Items.Count == 0 || _count == 0 || (!_estimates && (result.Offset < 0 || result.Offset >= _count)))
+            {
+                target = -1;
+            }
+            else
+            {
+                target = Math.Clamp(result.Offset, 0, _count - 1);
             }
         }
 
@@ -450,13 +596,42 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             await RaiseReloadedAsync().ConfigureAwait(true);
         }
 
-        if (result.Offset < 0 || result.Offset >= Count || result.Items.Count == 0)
+        if (target < 0)
         {
             return null;
         }
 
-        await EnsureLoadedAsync(result.Offset).ConfigureAwait(true);
-        return result.Offset;
+        var key = DnKey.For(result.Items[0].DistinguishedName);
+        var page = target / PageSize;
+        foreach (var candidate in new[] { page, page + 1, page - 1 })
+        {
+            if (IndexOfKey(key) is var found and >= 0)
+            {
+                return found;
+            }
+
+            var start = candidate * PageSize;
+            if (candidate < 0 || start >= Count)
+            {
+                continue;
+            }
+
+            await EnsureLoadedAsync(start, throwOnFailure: true).ConfigureAwait(true);
+            if (GetLoaded(start) is null)
+            {
+                // Nothing stored there: the list was refreshed or disposed meanwhile, or the window held nothing there.
+                break;
+            }
+        }
+
+        if (IndexOfKey(key) is var index and >= 0)
+        {
+            return index;
+        }
+
+        // Not among the pages around the estimate (a DC that positions windows approximately may skip it): the estimate.
+        var count = Count;
+        return count == 0 ? null : Math.Min(target, count - 1);
     }
 
     /// <summary>
@@ -505,7 +680,9 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     /// update), the rows are updated in place and the view gets no Reset: a Reset regenerates every row container and
     /// takes the keyboard focus out of the list; the other cached pages are forgotten and read again when shown.
     /// Otherwise rows keep their identity by DN (updated in place) and the view gets one Reset followed by
-    /// <see cref="Reloaded"/>.
+    /// <see cref="Reloaded"/>. A list that trusts the DC asks the last window once more when only the count differs (the
+    /// re-read windows hold the objects the list holds): an exact DC answers the same count again - objects were added or
+    /// removed past the shown rows -, a DC whose counts are estimates need not (<see cref="ServerEstimates"/>).
     /// </summary>
     public async Task RefreshAsync()
     {
@@ -530,15 +707,31 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
 
         var results = new List<(int Page, VirtualListPage Result)>(pages.Length);
         byte[]? context = null;
+        var countsDiffer = false;
         try
         {
             foreach (var page in pages)
             {
-                var result = await _fetch(
-                    new VirtualListRequest { Offset = page * PageSize, Count = PageSize, ContextId = context },
-                    _lifetime.Token).ConfigureAwait(true);
+                var result = await FetchAsync(new VirtualListRequest { Offset = page * PageSize, Count = PageSize, ContextId = context }).ConfigureAwait(true);
                 context = result.ContextId ?? context;
                 results.Add((page, result));
+            }
+
+            // The windows of one refresh are read one after the other in one server context: counts that differ among
+            // them are estimates. A count that differs only from the list's is asked once more (see the summary).
+            var (lastPage, last) = results[^1];
+            countsDiffer = results.Any(r => r.Result.TotalCount != last.TotalCount);
+            bool verify;
+            lock (_gate)
+            {
+                verify = !countsDiffer && !_estimates && generation == _generation && last.TotalCount != _count && SameObjects(results, last.TotalCount);
+            }
+
+            if (verify)
+            {
+                var again = await FetchAsync(new VirtualListRequest { Offset = lastPage * PageSize, Count = PageSize, ContextId = context }).ConfigureAwait(true);
+                context = again.ContextId ?? context;
+                countsDiffer = again.TotalCount != last.TotalCount;
             }
         }
         catch
@@ -567,13 +760,38 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
                 }
 
                 _contextId = context ?? _contextId;
-                var total = results[^1].Result.TotalCount;
-                if (CanUpdateInPlace(results, total))
+                foreach (var (page, result) in results)
+                {
+                    NoteEstimates(page * PageSize, result);
+                }
+
+                _estimates |= countsDiffer;
+
+                // An exact DC's count is the count. An estimating DC's is not evidence of a change: the list keeps its
+                // count unless the windows show where the list ends, or - when the objects moved - takes the new estimate.
+                var aligned = results.Select(r => (r.Page, Result: Aligned(r.Page, r.Result))).ToList();
+                var ended = false;
+                var total = _estimates ? ObservedCount(results, _count, out ended) : results[^1].Result.TotalCount;
+                if (_estimates && !SameObjects(aligned, total))
+                {
+                    _endKnown = false;
+                    total = ObservedCount(results, results[^1].Result.TotalCount, out ended);
+                }
+
+                if (_estimates)
+                {
+                    _endKnown = ended || (_endKnown && total == _count);
+                }
+
+                _heldCounts.Clear();
+                _heldCounts.Add(total);
+                _countChanges = 0;
+                if (CanUpdateInPlace(aligned, total))
                 {
                     // Cached pages that were not re-read may be stale (a rename elsewhere moved rows there): the view no
                     // longer shows them (see MaxPlaceholders), so they are read again when shown - rows reused by DN.
-                    DropPages(_pages.Keys.Except(results.Select(r => r.Page)).ToList());
-                    foreach (var (page, result) in results)
+                    DropPages(_pages.Keys.Except(aligned.Select(r => r.Page)).ToList());
+                    foreach (var (page, result) in aligned)
                     {
                         if (_pages.TryGetValue(page, out var rows))
                         {
@@ -584,7 +802,7 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
 
                             Touch(page);
                         }
-                        else if (result.Items.Count > 0)
+                        else if (result.Items.Count > 0 && page * PageSize < _count)
                         {
                             StoreAndReplacePlaceholders(page, result.Items);
                         }
@@ -595,9 +813,12 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
                 }
 
                 DropAll(total);
-                foreach (var (page, result) in results)
+                foreach (var (page, result) in aligned)
                 {
-                    if (result.Offset == page * PageSize && result.TotalCount == _count && result.Items.Count > 0)
+                    // An exact DC answers a window past the end (the list shrank) elsewhere; an estimating DC's window is
+                    // the answer to the offset asked (the count already ends the list before a window past its end).
+                    var start = page * PageSize;
+                    if (start < _count && result.Items.Count > 0 && (_estimates || (result.Offset == start && result.TotalCount == _count)))
                     {
                         StorePage(page, result.Items);
                     }
@@ -748,7 +969,8 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         }
     }
 
-    private async Task LoadPageAsync(int page, int generation, bool reportFailure)
+    /// <summary>Reads one page and applies it on the UI thread; returns the failure when it could not be read.</summary>
+    private async Task<Exception?> LoadPageAsync(int page, int generation, bool reportFailure)
     {
         byte[]? context;
         lock (_gate)
@@ -759,20 +981,11 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         VirtualListPage result;
         try
         {
-            var request = new VirtualListRequest { Offset = page * PageSize, Count = PageSize, ContextId = context };
-            try
-            {
-                result = await _fetch(request, _lifetime.Token).ConfigureAwait(true);
-            }
-            catch (DirectoryException) when (context is not null && !_lifetime.IsCancellationRequested)
-            {
-                // The server may have dropped its context (timeout, another connection): start a new one.
-                result = await _fetch(request with { ContextId = null }, _lifetime.Token).ConfigureAwait(true);
-            }
+            result = await FetchAsync(new VirtualListRequest { Offset = page * PageSize, Count = PageSize, ContextId = context }).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
-            return;
+            return null;
         }
         catch (Exception ex) when (ex is DirectoryException or ObjectDisposedException or InvalidOperationException)
         {
@@ -781,7 +994,7 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
                 await _dispatcher.RunAsync(() => FetchFailed?.Invoke(this, ex)).ConfigureAwait(true);
             }
 
-            return;
+            return ex;
         }
 
         var reloaded = false;
@@ -795,32 +1008,283 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
                 }
 
                 _contextId = result.ContextId ?? _contextId;
-                var start = page * PageSize;
-                if (result.TotalCount != _count || (result.Offset != start && start < result.TotalCount))
-                {
-                    // The container changed on the server meanwhile: every cached position may be off.
-                    DropAll(result.TotalCount);
-                    if (result.Offset == start && result.Items.Count > 0)
-                    {
-                        StorePage(page, result.Items);
-                    }
-
-                    RaiseReset();
-                    reloaded = true;
-                    return;
-                }
-
-                if (result.Offset != start || _pages.ContainsKey(page))
-                {
-                    return;
-                }
-
-                StoreAndReplacePlaceholders(page, result.Items);
+                reloaded = ApplyPage(page, result);
             }
         }).ConfigureAwait(true);
         if (reloaded)
         {
             Reloaded?.Invoke(this, EventArgs.Empty);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// One request through the list's fetch delegate (its session, so its DC). A request that fails while it carries the
+    /// server context is sent once more without it: the server may have dropped the context (Samba keeps a few per
+    /// connection and answers unavailableCriticalExtension for an older one; AD ignores a context it does not know).
+    /// </summary>
+    private async Task<VirtualListPage> FetchAsync(VirtualListRequest request)
+    {
+        try
+        {
+            return await _fetch(request, _lifetime.Token).ConfigureAwait(true);
+        }
+        catch (DirectoryException) when (request.ContextId is not null && !_lifetime.IsCancellationRequested)
+        {
+            return await _fetch(request with { ContextId = null }, _lifetime.Token).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Takes the window read for <paramref name="page"/> (UI thread, locked); true when the view got a Reset.</summary>
+    private bool ApplyPage(int page, VirtualListPage result)
+    {
+        var start = page * PageSize;
+        NoteEstimates(start, result);
+        if (!_estimates && result.TotalCount != _count && !CountIsEstimate(result.TotalCount))
+        {
+            // The container changed on the server meanwhile: every cached position may be off.
+            DropAll(result.TotalCount);
+            if (result.Offset == start && result.Items.Count > 0)
+            {
+                StorePage(page, result.Items);
+            }
+
+            RaiseReset();
+            return true;
+        }
+
+        if (!_estimates)
+        {
+            // An exact DC answers a window past the end (the list shrank meanwhile) elsewhere: nothing to store.
+            if (result.Offset == start && !_pages.ContainsKey(page))
+            {
+                StoreAndReplacePlaceholders(page, result.Items);
+            }
+
+            return false;
+        }
+
+        // The DC estimates: the window is its answer to the offset asked, whatever position it reports; the count moves
+        // only where the window shows the end of the list.
+        var aligned = Aligned(page, result);
+        var count = ObservedCount([(page, result)], _count, out var ended);
+        _endKnown = ended || (_endKnown && count == _count);
+        if (count != _count)
+        {
+            AdoptCount(count);
+            if (start < _count && aligned.Items.Count > 0 && !_pages.ContainsKey(page))
+            {
+                StorePage(page, aligned.Items);
+                ForgetPlaceholdersOf(page);
+            }
+
+            DropDuplicateTail();
+            RaiseReset(keptPositions: true);
+            return true;
+        }
+
+        if (start < _count && aligned.Items.Count > 0 && !_pages.ContainsKey(page))
+        {
+            StoreAndReplacePlaceholders(page, aligned.Items);
+            if (DropDuplicateTail())
+            {
+                RaiseReset(keptPositions: true);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Evidence in a window itself that the DC estimates (<see cref="WindowsShowEstimates"/>): an exact DC starts a window
+    /// asked at <paramref name="start"/> within its list right there and fills it up to the page size or to its count. A
+    /// window that reports another position, or holds another number of entries, comes from a DC that estimates. Past the
+    /// end of the list an exact DC answers elsewhere too, so such a window shows nothing.
+    /// </summary>
+    private void NoteEstimates(int start, VirtualListPage result)
+    {
+        if (!_windowEvidence && start < result.TotalCount
+            && (result.Offset != start || result.Items.Count != Math.Min(PageSize, result.TotalCount - start)))
+        {
+            _estimates = _windowEvidence = true;
+        }
+    }
+
+    /// <summary>
+    /// A list that trusts the DC: is a count that differs from the list's an estimate rather than a content change? Yes
+    /// when it is one the list held since it was read or refreshed (counts that go back and forth), or after
+    /// <see cref="MaxCountChanges"/> changes - the list then takes the DC as estimating (<see cref="ServerEstimates"/>,
+    /// not <see cref="WindowsShowEstimates"/>: objects added and removed meanwhile explain such counts too).
+    /// </summary>
+    private bool CountIsEstimate(int count)
+    {
+        if (_heldCounts.Contains(count) || _countChanges >= MaxCountChanges)
+        {
+            _estimates = true;
+            return true;
+        }
+
+        _countChanges++;
+        _heldCounts.Add(count);
+        return false;
+    }
+
+    /// <summary>
+    /// The count of an estimating DC's list after reading <paramref name="windows"/> (pages, ascending; their entries as
+    /// the server answered). A window with fewer entries than asked ends the list (<paramref name="ended"/>): after its
+    /// entries - counted from the row the list already holds when the window starts on one before the offset asked (see
+    /// <see cref="CachedStartOf"/>) -, or, when it reports a position before the offset asked and the list holds none of
+    /// its entries, where its reported entries end; never before the rows cached before it. A full window past
+    /// <paramref name="current"/> extends the list to the server's estimate when that is larger. A full window that
+    /// reaches or passes <paramref name="current"/> while the server's estimate ends before it - the estimate is too low -
+    /// extends the list one row past the window, whose page is read when shown and shows where the list ends (an estimate
+    /// lower than the real count does not hide the rest); not when a window already showed that the list ends at
+    /// <paramref name="current"/>. Otherwise the count stays.
+    /// </summary>
+    private int ObservedCount(IEnumerable<(int Page, VirtualListPage Result)> windows, int current, out bool ended)
+    {
+        int? end = null;
+        var atLeast = 0;
+        var estimate = 0;
+        foreach (var (page, result) in windows)
+        {
+            var start = page * PageSize;
+            var items = result.Items.Count;
+            if (items >= PageSize)
+            {
+                atLeast = Math.Max(atLeast, start + items);
+                estimate = Math.Max(estimate, result.TotalCount);
+            }
+            else if (end is null)
+            {
+                end = CachedStartOf(start, result) is >= 0 and var from
+                    ? Math.Max(LoadedEndBefore(page), from + items)
+                    : items > 0 && result.Offset + items > start
+                        ? start + items
+                        : Math.Max(LoadedEndBefore(page), Math.Min(start, items == 0 ? start : result.Offset + items));
+            }
+        }
+
+        ended = end is not null;
+        if (end is { } last)
+        {
+            return Math.Max(last, atLeast);
+        }
+
+        if (atLeast == 0 || atLeast < current || (atLeast == current && (_endKnown || estimate >= atLeast)))
+        {
+            return current;
+        }
+
+        // The windows reach the count: the server's estimate when it promises more, else one row past them when even the
+        // server's estimate ends before rows it returned (it is too low: the next page shows where the list ends).
+        return estimate > atLeast ? estimate : estimate == atLeast ? atLeast : atLeast + 1;
+    }
+
+    /// <summary>
+    /// Where a short window of an estimating DC really starts when its first entry is a row the list holds before
+    /// <paramref name="start"/>, the offset asked: AD answers its last entry for an offset past the end, and a DC that
+    /// positions approximately may start the window early. -1 otherwise (a full window is not placed by DN: see the
+    /// remarks of the class).
+    /// </summary>
+    private int CachedStartOf(int start, VirtualListPage result) =>
+        _estimates && result.Items.Count is > 0 and var items && items < PageSize
+        && _indexByKey.TryGetValue(DnKey.For(result.Items[0].DistinguishedName), out var index) && index < start && GetLoaded(index) is not null
+            ? index
+            : -1;
+
+    /// <summary>
+    /// The window as the rows from the offset asked: without the entries of a short window that the list holds before
+    /// the offset (see <see cref="CachedStartOf"/>); otherwise as answered.
+    /// </summary>
+    private VirtualListPage Aligned(int page, VirtualListPage result)
+    {
+        var start = page * PageSize;
+        return CachedStartOf(start, result) is >= 0 and var from ? result with { Items = [.. result.Items.Skip(start - from)] } : result;
+    }
+
+    /// <summary>
+    /// An estimating DC's list whose last row stands alone on the page past the others - AD's last entry for an offset
+    /// past the end, read before the page that holds it: once that page is stored with the same row, the list ends
+    /// before the lone one (it would be shown twice). True when the count changed (the caller raises the Reset).
+    /// </summary>
+    private bool DropDuplicateTail()
+    {
+        var last = _count - 1;
+        if (last <= 0 || last % PageSize != 0 || !_pages.TryGetValue(last / PageSize, out var tail) || tail.Length != 1
+            || !_indexByKey.TryGetValue(tail[0].Key, out var index) || index >= last || GetLoaded(index) is not { } held
+            || !string.Equals(held.Key, tail[0].Key, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        AdoptCount(last);
+        _endKnown = true;
+        return true;
+    }
+
+    /// <summary>The index after the last cached row of the pages before <paramref name="page"/> (0 when none is cached).</summary>
+    private int LoadedEndBefore(int page) =>
+        _pages.Where(p => p.Key < page).Select(p => (p.Key * PageSize) + p.Value.Length).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// Takes a count an estimating DC's windows showed: cached rows, placeholders and wishes past it are forgotten (a
+    /// page that reaches past it is cut), the others stay - the view reads them from the cache after the Reset.
+    /// </summary>
+    private void AdoptCount(int count)
+    {
+        _count = Math.Max(0, count);
+        foreach (var (page, rows) in _pages.Where(p => (p.Key * PageSize) + p.Value.Length > _count).ToList())
+        {
+            var keep = Math.Max(0, _count - (page * PageSize));
+            if (keep == 0)
+            {
+                DropPages([page]);
+                continue;
+            }
+
+            _pages[page] = rows[..keep];
+            var start = page * PageSize;
+            for (var i = keep; i < rows.Length; i++)
+            {
+                if (_indexByKey.TryGetValue(rows[i].Key, out var index) && index == start + i)
+                {
+                    _indexByKey.Remove(rows[i].Key);
+                }
+            }
+
+            Release(rows[keep..]);
+        }
+
+        foreach (var index in _placeholders.Keys.Where(i => i >= _count).ToList())
+        {
+            _placeholderIndexes.Remove(_placeholders[index]);
+            _placeholders.Remove(index);
+        }
+
+        _wanted.RemoveAll(p => p * PageSize >= _count);
+        _shown.RemoveAll(p => p * PageSize >= _count);
+    }
+
+    /// <summary>Forgets the placeholders of a page that was stored without Replace notifications (a Reset follows).</summary>
+    private void ForgetPlaceholdersOf(int page)
+    {
+        var start = page * PageSize;
+        foreach (var index in _placeholders.Keys.Where(i => i >= start && i < start + PageSize).ToList())
+        {
+            _placeholderIndexes.Remove(_placeholders[index]);
+            _placeholders.Remove(index);
+        }
+    }
+
+    /// <summary>Index of a loaded row by its DN key, or -1.</summary>
+    private int IndexOfKey(string key)
+    {
+        lock (_gate)
+        {
+            return _indexByKey.TryGetValue(key, out var index) && GetLoaded(index) is not null ? index : -1;
         }
     }
 
@@ -847,8 +1311,9 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     }
 
     /// <summary>
-    /// True when a refresh changed no position: the same count, every re-read window where it was asked for, and every
-    /// cached page among them holding the same objects in the same order (only attribute values may differ).
+    /// True when a refresh changed no position: the same count, every cached page among the re-read ones holding the same
+    /// objects in the same order (only attribute values may differ) and - for a DC that answers exactly - every re-read
+    /// window where it was asked for with the same count (an estimating DC's numbers are no evidence of a change).
     /// </summary>
     private bool CanUpdateInPlace(List<(int Page, VirtualListPage Result)> results, int total)
     {
@@ -857,19 +1322,25 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             return false;
         }
 
+        if (!_estimates && results.Any(r => r.Result.TotalCount != total || r.Result.Offset != r.Page * PageSize))
+        {
+            return false;
+        }
+
+        return SameObjects(results, total);
+    }
+
+    /// <summary>True when every cached page among the re-read ones holds the objects of its window, in order.</summary>
+    private bool SameObjects(List<(int Page, VirtualListPage Result)> results, int total)
+    {
         foreach (var (page, result) in results)
         {
-            var start = page * PageSize;
-            if (result.TotalCount != total || result.Offset != start)
-            {
-                return false;
-            }
-
             if (!_pages.TryGetValue(page, out var rows))
             {
                 continue;
             }
 
+            var start = page * PageSize;
             if (rows.Length != Math.Min(result.Items.Count, Math.Max(0, total - start)))
             {
                 return false;
@@ -1042,8 +1513,10 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         _count = Math.Max(0, count);
     }
 
-    private void RaiseReset()
+    /// <param name="keptPositions">Only the count at the end changed: every cached row kept its index (<see cref="ResetKeptPositions"/>).</param>
+    private void RaiseReset(bool keptPositions = false)
     {
+        _resetKeptPositions = keptPositions;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
         CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));

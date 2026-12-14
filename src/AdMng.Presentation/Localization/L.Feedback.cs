@@ -98,6 +98,11 @@ public static partial class L
 
         /// <summary>What to do when the shown container was deleted.</summary>
         public const string GoneNext = "List.Status.GoneNext";
+
+        /// <summary>
+        /// A located object the virtual list could not find: {0} = the object's name, {1} = the title of the location.
+        /// </summary>
+        public const string NotFoundInList = "List.Status.NotFoundInList";
     }
 
     /// <summary>What the Find window says in its status line.</summary>

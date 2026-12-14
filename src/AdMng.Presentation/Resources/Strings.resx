@@ -24328,6 +24328,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="List.Status.GoneNext" xml:space="preserve">
     <value>Choose another container in the tree.</value>
   </data>
+  <data name="List.Status.NotFoundInList" xml:space="preserve">
+    <value>“{0}” was not found in “{1}”. Type the name into “Filter this list”, or press Refresh to read the list again.</value>
+  </data>
   <data name="Find.Status.Hint" xml:space="preserve">
     <value>Say what to find and press Find Now.</value>
   </data>

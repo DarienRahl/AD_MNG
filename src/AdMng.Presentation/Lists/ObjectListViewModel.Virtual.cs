@@ -33,6 +33,14 @@ public sealed partial class ObjectListViewModel
 
     // The session the virtual list reads its pages through (one DC per session).
     private IDirectorySession? _virtualSession;
+
+    // A session whose DC showed in a window that its VLV numbers are estimates: the next virtual list of it knows from the
+    // start (VirtualRowList.WindowsShowEstimates; counts alone do not mark the session).
+    private IDirectorySession? _estimatingSession;
+
+    // The locate the operator asked for (SelectAfterLoad, NavigateAsync with a DN): its key (the very string of
+    // _pendingSelectionKey) and DN. When the virtual list cannot find it, the status line says so.
+    private (string Key, string Dn)? _locateRequest;
     private Debouncer? _serverFilter;
     private List<string>? _virtualSelection;
 
@@ -228,7 +236,8 @@ public sealed partial class ObjectListViewModel
             obj => new ObjectRowViewModel(obj, _rowContext ?? context),
             () => ObjectRowViewModel.CreatePlaceholder(_rowContext ?? context),
             _services.Dispatcher,
-            VirtualMaxCachedPages);
+            VirtualMaxCachedPages,
+            serverEstimates: ReferenceEquals(_estimatingSession, session));
         rows.PropertyChanged += OnVirtualRowsPropertyChanged;
         rows.CollectionChanged += OnVirtualRowsCollectionChanged;
         rows.FetchFailed += OnVirtualFetchFailed;
@@ -250,6 +259,11 @@ public sealed partial class ObjectListViewModel
             return;
         }
 
+        if (rows.WindowsShowEstimates)
+        {
+            _estimatingSession = _virtualSession;
+        }
+
         rows.PropertyChanged -= OnVirtualRowsPropertyChanged;
         rows.CollectionChanged -= OnVirtualRowsCollectionChanged;
         rows.FetchFailed -= OnVirtualFetchFailed;
@@ -263,7 +277,10 @@ public sealed partial class ObjectListViewModel
         IsVirtual = false;
     }
 
-    /// <summary>Re-reads the shown pages and the count of the virtual list (live updates, own changes).</summary>
+    /// <summary>
+    /// Re-reads the shown pages and the count of the virtual list (live updates, own changes), then selects the pending
+    /// object - also one whose locate this refresh superseded, and also when the refresh failed.
+    /// </summary>
     private async Task RefreshVirtualAsync()
     {
         if (_virtualRows is not { } rows)
@@ -271,6 +288,7 @@ public sealed partial class ObjectListViewModel
             return;
         }
 
+        var refreshed = true;
         try
         {
             await rows.RefreshAsync().ConfigureAwait(true);
@@ -278,7 +296,7 @@ public sealed partial class ObjectListViewModel
         catch (Exception ex) when (ex is DirectoryException or OperationCanceledException or ObjectDisposedException)
         {
             // The rows stay as they were; F5 shows the current state.
-            return;
+            refreshed = false;
         }
 
         if (!ReferenceEquals(rows, _virtualRows))
@@ -286,7 +304,11 @@ public sealed partial class ObjectListViewModel
             return;
         }
 
-        LoadedAt = _services.Time.GetLocalNow();
+        if (refreshed)
+        {
+            LoadedAt = _services.Time.GetLocalNow();
+        }
+
         await SelectPendingVirtualAsync().ConfigureAwait(true);
     }
 
@@ -316,77 +338,158 @@ public sealed partial class ObjectListViewModel
     /// <summary>
     /// Selects the pending object (locate, new object, renamed selection) in the virtual list. One attempt: an object that
     /// cannot be found (deleted, moved out) is not sought again on every later refresh - each attempt costs a seek and a
-    /// page read.
+    /// few page reads. When the operator asked for the object (<see cref="SelectAfterLoad"/>, a navigation to an object)
+    /// and it is not found, the status line says so; a read that failed shows the read error instead (as a page that
+    /// cannot be read does). A locate a refresh superseded (it started while the seek or a page read was on its way) stays
+    /// pending: the refresh selects it when it ends (<see cref="RefreshVirtualAsync"/>).
     /// </summary>
-    private async Task SelectPendingVirtualAsync()
+    /// <param name="scroll">Scroll the object into view (false: a selection restored after a Reset that kept every position).</param>
+    private async Task SelectPendingVirtualAsync(bool scroll = true)
     {
         if (_pendingSelectionKey is not { } key || _virtualRows is not { } rows)
         {
             return;
         }
 
-        await LocateVirtualAsync(rows, key).ConfigureAwait(true);
-        if (ReferenceEquals(_pendingSelectionKey, key) && ReferenceEquals(rows, _virtualRows))
+        var asked = _locateRequest is { } request && ReferenceEquals(request.Key, key) ? request.Dn : null;
+        var (outcome, failure) = await LocateVirtualAsync(rows, key, scroll).ConfigureAwait(true);
+        if (!ReferenceEquals(rows, _virtualRows) || outcome == VirtualLocate.Superseded)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(_pendingSelectionKey, key))
         {
             _pendingSelectionKey = null;
+        }
+
+        var found = outcome == VirtualLocate.Found;
+        if (found && Status.Current.Log.Key == L.ListStatus.NotFoundInList)
+        {
+            // Another attempt for the same object (the selection restored after a Reset) found it after all.
+            Status.Clear();
+        }
+
+        if (failure is not null)
+        {
+            OnVirtualFetchFailed(rows, failure);
+        }
+
+        if (asked is null || _locateRequest is not { } current || !ReferenceEquals(current.Key, key))
+        {
+            return;
+        }
+
+        _locateRequest = null;
+        if (outcome == VirtualLocate.NotFound && SelectedItem?.Key != key && ReferenceEquals(_virtualSession, _session()))
+        {
+            ShowNotFoundInList(asked);
         }
     }
 
     /// <summary>
     /// Finds an object in the virtual list by DN: loaded rows first, else a seek on its sort value (the RDN value for
-    /// <c>name</c>, otherwise read from the DC) and a scan of the rows with that value.
+    /// <c>name</c>, otherwise read from the DC). The seek loads the row it positioned on and looks for it around the
+    /// DC's estimate of its position; the object is that row, one of the rows after it (equal sort values) or just before
+    /// it (a server whose comparison differs from the seek's case), so the seek's page and its neighbours are searched by
+    /// DN. At most the seek and a few page reads, never one request per row; a page that cannot be read ends the search
+    /// (<see cref="VirtualLocate.Failed"/> with its error), and so does a refresh that starts meanwhile
+    /// (<see cref="VirtualLocate.Superseded"/>: it drops the reads of the older generation).
     /// </summary>
-    private async Task<bool> LocateVirtualAsync(VirtualRowList rows, string key)
+    private async Task<(VirtualLocate Outcome, DirectoryException? Failure)> LocateVirtualAsync(VirtualRowList rows, string key, bool scroll)
     {
-        if (rows.IndexOfDn(key) is >= 0 and var loaded && rows.GetLoaded(loaded) is { } known)
+        if (LoadedRow(rows, key) is { } known)
         {
-            SelectVirtual(known);
-            return true;
+            SelectVirtual(known, scroll);
+            return (VirtualLocate.Found, null);
         }
 
         if (_lastSearch?.Sort is not { } sort || _session() is not { } session || !DistinguishedName.TryParse(key, out var dn) || dn.IsRoot)
         {
-            return false;
+            return (VirtualLocate.NotFound, null);
         }
 
+        var generation = rows.Generation;
         try
         {
             var value = string.Equals(sort.Attribute, Attr.Name, StringComparison.OrdinalIgnoreCase)
                 ? dn.Name
                 : (await Task.Run(() => session.GetAsync(key, [sort.Attribute], CancellationToken.None)).ConfigureAwait(true))?.GetString(sort.Attribute);
-            if (value is null || await rows.SeekAsync(value).ConfigureAwait(true) is not { } target)
+            if (value is not null && await rows.SeekAsync(value).ConfigureAwait(true) is { } target)
             {
-                return false;
-            }
-
-            // Equal sort values: the object is among the next rows.
-            for (var i = target; i < Math.Min(rows.Count, target + rows.PageSize); i++)
-            {
-                await rows.EnsureLoadedAsync(i).ConfigureAwait(true);
-                if (!ReferenceEquals(rows, _virtualRows))
+                var page = target / rows.PageSize;
+                foreach (var next in new[] { page, page + 1, page - 1 })
                 {
-                    return false;
+                    if (!ReferenceEquals(rows, _virtualRows))
+                    {
+                        return (VirtualLocate.NotFound, null);
+                    }
+
+                    if (LoadedRow(rows, key) is { } row)
+                    {
+                        SelectVirtual(row, scroll);
+                        return (VirtualLocate.Found, null);
+                    }
+
+                    var start = next * rows.PageSize;
+                    if (next < 0 || start >= rows.Count)
+                    {
+                        continue;
+                    }
+
+                    await rows.EnsureLoadedAsync(start, throwOnFailure: true).ConfigureAwait(true);
+                    if (rows.GetLoaded(start) is null)
+                    {
+                        break;
+                    }
                 }
 
-                if (rows.GetLoaded(i) is { } row && row.Key == key)
+                if (ReferenceEquals(rows, _virtualRows) && LoadedRow(rows, key) is { } match)
                 {
-                    SelectVirtual(row);
-                    return true;
+                    SelectVirtual(match, scroll);
+                    return (VirtualLocate.Found, null);
                 }
             }
         }
-        catch (Exception ex) when (ex is DirectoryException or OperationCanceledException or ObjectDisposedException)
+        catch (DirectoryException ex)
         {
-            // Not found now; the operator still sees the list.
+            return (VirtualLocate.Failed, ex);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // The list or its session went away meanwhile: nothing to report.
+            return (VirtualLocate.Failed, null);
         }
 
-        return false;
+        return (rows.Generation != generation ? VirtualLocate.Superseded : VirtualLocate.NotFound, null);
     }
 
-    private void SelectVirtual(ObjectRowViewModel row)
+    private static ObjectRowViewModel? LoadedRow(VirtualRowList rows, string key) =>
+        rows.IndexOfDn(key) is >= 0 and var index ? rows.GetLoaded(index) : null;
+
+    /// <summary>The object the operator asked for is not in the virtual list (as far as the DC's windows show).</summary>
+    private void ShowNotFoundInList(string distinguishedName)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var l = _services.Localizer;
+        var name = DistinguishedName.TryParse(distinguishedName, out var dn) ? dn.Name : distinguishedName;
+        Status.Show(PageStatus.Attention(
+            l.Format(L.ListStatus.NotFoundInList, name, Title),
+            new PageStatusLog(L.ListStatus.NotFoundInList),
+            new PageStatusAction(l[L.Commands.Refresh], RefreshCommand)));
+    }
+
+    private void SelectVirtual(ObjectRowViewModel row, bool scroll = true)
     {
         SelectedItem = row;
-        ScrollIntoViewRequested?.Invoke(this, row);
+        if (scroll)
+        {
+            ScrollIntoViewRequested?.Invoke(this, row);
+        }
     }
 
     private string VirtualStatusText()
@@ -516,10 +619,12 @@ public sealed partial class ObjectListViewModel
         if (restored.Count == 0)
         {
             // The selected object is not among the re-read rows (renamed away, scrolled far): find it by its sort value.
+            // A Reset that only ended the list elsewhere kept every row where it was: the view is not scrolled back to it.
+            var restoring = _pendingSelectionKey is null;
             _pendingSelectionKey ??= keys[0];
             if (!IsLoading)
             {
-                SelectPendingVirtualAsync().Forget();
+                SelectPendingVirtualAsync(scroll: !(restoring && rows.ResetKeptPositions)).Forget();
             }
 
             return;
@@ -537,5 +642,21 @@ public sealed partial class ObjectListViewModel
                 items.Add(row);
             }
         }
+    }
+
+    /// <summary>How a locate in the virtual list ended.</summary>
+    private enum VirtualLocate
+    {
+        /// <summary>Selected.</summary>
+        Found,
+
+        /// <summary>Not in the list as far as the DC's windows show (or the list went away).</summary>
+        NotFound,
+
+        /// <summary>A refresh started meanwhile and dropped the reads: the refresh locates it again when it ends.</summary>
+        Superseded,
+
+        /// <summary>A read failed - its error is reported like a page that cannot be read - or the list's session went away.</summary>
+        Failed,
     }
 }

@@ -116,6 +116,13 @@ public sealed class LargeContainerVlvTests(LabFixture lab)
         Assert.Equal(2000, await rows.FindPrefixAsync("kontakt 2", r => r.Name));
         Assert.Null(await rows.FindPrefixAsync("Zenon", r => r.Name));
 
+        // Samba answers exactly: every window starts where it was asked and holds the rows up to its count, the last one
+        // too - the list never takes it for a DC whose numbers are estimates.
+        await rows.EnsureLoadedAsync(Count - 1);
+        Assert.Equal(Name(Count - 1), rows.GetLoaded(Count - 1)?.Name);
+        Assert.Equal(Count, rows.Count);
+        Assert.False(rows.WindowsShowEstimates);
+
         var descendingSearch = search with { Sort = new SortKey(Attr.Name, Descending: true) };
         using (var descending = new VirtualRowList(
             await lab.Admin.GetVirtualListPageAsync(descendingSearch, new VirtualListRequest { Count = 100 }, ct),
@@ -138,11 +145,83 @@ public sealed class LargeContainerVlvTests(LabFixture lab)
             Assert.Equal(Count + 1, rows.Count);
             Assert.Equal("Kontakt 0000a Żółw", rows.GetLoaded(1)?.Name);
             Assert.True(rows.CachedPageCount <= 4);
+            Assert.False(rows.ServerEstimates);
         }
         finally
         {
             await lab.Admin.DeleteAsync(added, subtree: false, CancellationToken.None);
         }
+    }
+
+    /// <summary>
+    /// The list's server context is evicted by other virtual lists on the same session (another tab, a refresh, the
+    /// probe of another container): Samba keeps a few contexts per connection and refuses an older one
+    /// (unavailableCriticalExtension, LDAP 12). The list's seek - the locate of the quick search, type-to-find - is sent
+    /// once more without the context, through the list's own session (one DC), and finds the row.
+    /// </summary>
+    [Fact]
+    public async Task VirtualRowList_Seek_AfterOtherListsEvictedItsContext_SeeksAgainWithoutIt()
+    {
+        LabSettings.RequireLab();
+        var ct = TestContext.Current.CancellationToken;
+        var search = Search(await LargeOuAsync());
+        await using var session = await LabFixture.ConnectAsync(LabSettings.Plain(LabSettings.AdminUser), LabSettings.AdminPassword, cancellationToken: ct);
+        var context = new RowContext(
+            new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL")),
+            new AttributeFormatter(session.Schema),
+            DomainPolicy.Unknown,
+            DateTimeOffset.UtcNow);
+        var requests = new List<(VirtualListRequest Request, DirectoryException? Error)>();
+        using var rows = new VirtualRowList(
+            await session.GetVirtualListPageAsync(search, new VirtualListRequest { Count = 100 }, ct),
+            100,
+            async (request, token) =>
+            {
+                try
+                {
+                    var page = await session.GetVirtualListPageAsync(search, request, token);
+                    lock (requests)
+                    {
+                        requests.Add((request, null));
+                    }
+
+                    return page;
+                }
+                catch (DirectoryException ex)
+                {
+                    lock (requests)
+                    {
+                        requests.Add((request, ex));
+                    }
+
+                    throw;
+                }
+            },
+            obj => new ObjectRowViewModel(obj, context),
+            () => ObjectRowViewModel.CreatePlaceholder(context),
+            new InlineDispatcher(),
+            maxCachedPages: 4);
+        await rows.EnsureLoadedAsync(1500);
+        Assert.Equal(Name(1500), rows.GetLoaded(1500)?.Name);
+
+        // Other virtual lists of the same session, each a new server list (no context).
+        for (var i = 0; i < 8; i++)
+        {
+            var other = search with { Sort = new SortKey(Attr.Name, Descending: i % 2 == 0) };
+            await session.GetVirtualListPageAsync(other, new VirtualListRequest { Offset = i, Count = 5 }, ct);
+        }
+
+        requests.Clear();
+        Assert.Equal(2345, await rows.SeekAsync(Name(2345)));
+
+        Assert.Equal(Name(2345), rows.GetLoaded(2345)?.Name);
+        var seeks = requests.Where(r => r.Request.SeekValue is not null).ToList();
+        Assert.Equal(2, seeks.Count);
+        Assert.NotNull(seeks[0].Request.ContextId);
+        Assert.Equal(12, seeks[0].Error?.LdapResultCode);
+        Assert.Null(seeks[1].Request.ContextId);
+        Assert.Null(seeks[1].Error);
+        Assert.False(rows.ServerEstimates);
     }
 
     private static DirectorySearch Search(string ou) => new()

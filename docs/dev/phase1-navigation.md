@@ -72,7 +72,38 @@ lab's `wellKnownObjects` and `otherWellKnownObjects` parse into all 13 roles wit
   of copies, `PositionOf`). Placeholders are bounded as well: beyond 12 × 200 handed out
   (a fast drag of the scroll thumb over a slow DC), those of pages that are neither recently shown nor pending are
   forgotten (the view no longer shows them; asked again, the index gets a new placeholder). The server context id of the last response is sent with the next
-  request (AD keeps the sorted result set); the content count estimate is not sent, so offsets are never rescaled.
+  request (AD keeps the sorted result set); a request that fails while it carries the context (Samba keeps a few
+  contexts per connection and refuses an older one with unavailableCriticalExtension; AD ignores an unknown one) is
+  sent once more without it, through the list's own session (one DC). The content count estimate is not sent, so the
+  server does not rescale the offsets asked.
+- **The DC's numbers are estimates.** MS-ADTS 3.1.1.3.4.1.17 and ADSI ("All of the numeric values in a VLV search are
+  approximations") make the reported position (targetPosition) and the content count (contentCount) the server's
+  estimates. Samba answers exactly; Active Directory need not (1.0.0 took them as exact: on the owner's Windows Server
+  domain the rows flipped between names and "Ładowanie…" and the person picked from the quick search was never
+  selected). A list starts out taking the numbers as exact, as on Samba: a read whose count differs means the container
+  changed, every cached page is dropped and the view gets a Reset. Once the DC shows that it estimates
+  (`VirtualRowList.ServerEstimates`), the list stops taking them as evidence. The evidence, strongest first: a window
+  itself (`WindowsShowEstimates`) - it reports another position than the offset asked, or holds another number of
+  entries than an exact DC returns there (min(page, count - offset)); an exact DC does neither while the offset lies
+  within its count. Weaker, for that list only: a count that goes back to one the list held since its last read, more
+  than three count changes between two refreshes, a refresh whose windows disagree on the count, or - when only the
+  count differs from the list's while the re-read objects are the same - whose last window, asked once more, answers
+  another count (an exact DC answers the same count twice). Objects added and removed meanwhile explain the weaker
+  evidence too (an object added and deleted while no live update reported it, both found by page reads), so an exact
+  DC may - rarely - be taken for one that estimates; only window evidence makes the next virtual list of the same
+  session start estimating, so F5 trusts an exact DC again. Estimating, a window is the answer to the offset asked and
+  is stored there, and the count stays (no Reset) unless a read shows where the list ends: a window with fewer entries
+  than asked ends it after its entries; one that starts on a row the list holds before the offset asked (AD answers
+  its last entry for an offset past the end) is placed by that row's DN, and a lone last row that a page read
+  afterwards holds too is dropped (it would be shown twice). A full window past the count extends it to the server's
+  estimate when that is larger; one that reaches or passes the count while even the server's estimate ends before it
+  (the estimate is too low) extends it one row past the window, so the next page shows where the list ends - an
+  estimate lower than the real count hides nothing. Such a Reset keeps every cached row at its index
+  (`ResetKeptPositions`): a selection restored after it is not scrolled into view. Content changes are then found by
+  the refresh, which compares the re-read objects by DN. A DC that positions windows approximately may show a row
+  twice, or skip one, where two full windows meet; stitching full windows by DN was left out (the positions themselves
+  are unknown, and the locate, type-to-find and the quick filter find objects by value or DN): the locate of an object
+  in such a gap says that it was not found and points to *Filter this list*.
 - Sorting is always on the server: the current server sort, or the clicked column; without one, `name` ascending.
   Columns the server cannot sort on (Type, Location) are ignored in the virtual mode. A sort the DC refuses falls back
   to the streaming load (which itself falls back to unsorted + local sort).
@@ -84,9 +115,16 @@ lab's `wellKnownObjects` and `otherWellKnownObjects` parse into all 13 roles wit
   "Kontakt 2222"), so its seek lands one block late (verified in the lab). Only the newest typed prefix selects: the
   answer for an older, shorter prefix that arrives later is ignored. WPF's own text search stays on for loaded
   lists (now by `Name`) and is switched off in the virtual mode (it would walk every item).
-- Locate / select after load (new object, "show in container"): the object's sort value (its RDN for `name`) is
-  sought, the page is scanned for the DN. One attempt per request: an object that is not found (deleted, moved out)
-  is not sought again on every later refresh.
+- Locate / select after load (new object, "show in container", the quick search's suggestion): the object's sort
+  value (its RDN for `name`) is sought; the seek finds the entry the server positioned on by its DN on the page of the
+  reported position, else on the page after or before it (the position is an estimate), and the object is that entry
+  or - for equal sort values - one of the rows after it, up to the next page: at most the seek and a few page reads,
+  never one request per row. One attempt per request: an object that is not found (deleted, moved out) is not sought
+  again on every later refresh; when the operator asked for it, the status line says that it was not found and points
+  to *Filter this list* and Refresh. A seek or page read that fails ends the locate with the read error in the status
+  line (as a page that cannot be read), not with "not found". A refresh (live update) that starts while the locate's
+  reads are on their way drops them (a newer generation): the object stays pending and the refresh selects it when it
+  ends, also when it failed.
 - Live updates and the application's own changes in a virtual list re-read the most recently shown pages and the
   count (one request per page). When the count and the objects at those positions are unchanged (an attribute
   changed - the common live update), the rows are updated in place and the view gets no Reset (a Reset regenerates
@@ -107,7 +145,12 @@ lab's `wellKnownObjects` and `otherWellKnownObjects` parse into all 13 roles wit
 DC without VLV (Samba without the module, a GC), sort refused for the column, count changes (objects added/removed
 while scrolling), page response with a different offset (list shrank), a new load while a fetch runs (generation
 check), disposal, language switch (rows reformatted, placeholders relocalized), switching back to a small container
-(normal mode), chips toggled on a large location (VLV with the combined filter).
+(normal mode), chips toggled on a large location (VLV with the combined filter), a DC whose positions and counts are
+estimates or that drops its server context (see "The DC's numbers are estimates"), the end of the list when the count
+estimate is higher or lower than the real number (a short or empty last window ends the list, AD's last entry for an
+offset past the end is placed by DN, a full window past a count that is too low extends it a row), a refresh that
+supersedes a locate, a locate whose reads fail, a Reset while a row is selected (WPF's selector reads the items from 0
+until it finds the selected row - through the whole list when its page was dropped, queuing the last pages).
 
 ### Files
 
@@ -125,8 +168,15 @@ Presentation (InMemoryDirectorySession with VLV, seek - optionally with Samba's 
 request log): switch at the threshold, no
 switch below it or for views, fallback when VLV/sort is refused, pages on demand, bounded cache and pending queue,
 placeholders and Replace notifications, server sort on header click, type-to-find (ascending and descending), locate,
-live update (count change → Reset, selection by DN), quick filter on the server, status text. UI tests: the tree
+live update (count change → Reset, selection by DN), quick filter on the server, status text. `EstimatingDcVirtualListTests`
+run the locate (the quick search's suggestion with the container shown, and from another container), type-to-find, the
+quick filter, live updates and the end of the list against modelled DCs (`VirtualListDcModel` in `AdMng.Testing`: reported
+positions that differ, approximate positioning, count estimates, dropped contexts, and combinations) with a WPF-like view
+(`ListViewEmulator`: after every Reset item 0 and the shown rows are read again, and the selection is looked up by reading
+the items from 0 as `Selector.LocateSelectedItems` does), and on an exact DC; a UI test does the locate on the real
+ListView over the estimating fake, with and without a row selected before. UI tests: the tree
 badge and the virtual list binding without binding errors. Lab (`AdMng.Directory.IntegrationTests`): an OU with
 3000 contacts created once per run in the run OU (removed with it by `LabCleanup`), VLV windows across the whole
 list, descending order, seek in both directions, and `VirtualRowList` (pages, seek, type-to-find in both directions,
-refresh after a new object) over the real session - the integration test project references Presentation for that.
+refresh after a new object, a seek after other lists evicted its server context - Samba's LDAP 12, sent again without
+it) over the real session - the integration test project references Presentation for that.
