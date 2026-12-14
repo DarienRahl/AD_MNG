@@ -28,6 +28,9 @@
   albo za małą liczbę obiektów. Przejście do obiektu nie kończy się też bez wyniku, gdy kontroler domeny w międzyczasie
   zapomniał tę listę (np. po otwarciu kilku innych dużych list). Gdy obiektu nie ma na liście, wiersz stanu mówi o tym
   i podpowiada pole *Filtruj tę listę* albo *Odśwież*; gdy odczyt się nie powiódł, pokazuje błąd odczytu.
+- **Okno PowerShell: aktualizacja bezpieczeństwa silnika.** Wbudowany PowerShell 7 ma teraz wersję 7.6.11 (było 7.6.10).
+  Ta wersja przynosi poprawioną bibliotekę .NET `System.Net.Http.WinHttpHandler` (luka GHSA-8965-ccpx-x224, waga
+  umiarkowana). Okno działa tak samo jak wcześniej.
 
 ## Sternik Watchdog {{VERSION}}
 

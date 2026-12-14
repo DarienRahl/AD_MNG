@@ -43,7 +43,7 @@
   <ItemGroup Label="Sternik AD – PowerShell window (R)">
     <!-- The embedded PowerShell 7 engine (LTS line 7.6.x, MIT) for AdMng.PowerShell; AdMng.App only, never in the Watchdog
          package. Every PowerShell security update is a new version here and a new Sternik AD release (ADR-0010). -->
-    <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.6.10" />
+    <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.6.11" />
     <!-- Excluded from every output by PowerShellEngineConsumer.props (not OSI licensed); the versions are the SDK's. -->
     <PackageVersion Include="runtime.native.System.Data.SqlClient.sni" Version="4.4.0" />
     <PackageVersion Include="runtime.win-arm64.runtime.native.System.Data.SqlClient.sni" Version="4.4.0" />

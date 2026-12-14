@@ -123,7 +123,7 @@ Prawdziwa sesja (przykładowa firma z testowego katalogu):
 PS> Get-AdmVersion
 
 ApplicationVersion : 1.2.3-test
-EngineVersion      : 7.6.10
+EngineVersion      : 7.6.11
 LanguageMode       : Constrained
 Domain             : contoso.test
 DomainController   : dc01.contoso.test
