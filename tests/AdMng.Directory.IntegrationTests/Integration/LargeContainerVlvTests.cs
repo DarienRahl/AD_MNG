@@ -74,6 +74,41 @@ public sealed class LargeContainerVlvTests(LabFixture lab)
         Assert.True(beyond.Items.Count == 0 || beyond.Offset == Count, $"{beyond.Items.Count} items at {beyond.Offset}");
     }
 
+    /// <summary>
+    /// A seek with entries before its target - the anchored window of a locate on a DC that positions offset windows only
+    /// approximately (<see cref="VirtualRowList.ServerEstimates"/>): the server returns the entries before the target
+    /// (fewer at the start of the list), the target and the entries after it, and reports the target's position, not the
+    /// first entry's; in both directions and by offset too. A negative count of entries before is refused.
+    /// </summary>
+    [Fact]
+    public async Task Seek_WithEntriesBeforeTheTarget_ReturnsThem_AndTheTargetsPosition()
+    {
+        LabSettings.RequireLab();
+        var ct = TestContext.Current.CancellationToken;
+        var search = Search(await LargeOuAsync());
+        var descendingSearch = search with { Sort = new SortKey(Attr.Name, Descending: true) };
+
+        var middle = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(1500), BeforeCount = 99, Count = 100 }, ct);
+        var start = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(5), BeforeCount = 99, Count = 10, ContextId = middle.ContextId }, ct);
+        var end = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(Count - 3), BeforeCount = 4, Count = 10 }, ct);
+        var descending = await lab.Admin.GetVirtualListPageAsync(descendingSearch, new VirtualListRequest { SeekValue = Name(1500), BeforeCount = 3, Count = 2 }, ct);
+        var byOffset = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { Offset = 100, BeforeCount = 3, Count = 2 }, ct);
+
+        Assert.Equal(1500, middle.Offset);
+        Assert.Equal(Count, middle.TotalCount);
+        Assert.Equal(Enumerable.Range(1401, 199).Select(Name), middle.Items.Select(i => i.Name));
+        Assert.Equal(5, start.Offset);
+        Assert.Equal(Enumerable.Range(0, 15).Select(Name), start.Items.Select(i => i.Name));
+        Assert.Equal(Count - 3, end.Offset);
+        Assert.Equal(Enumerable.Range(Count - 7, 7).Select(Name), end.Items.Select(i => i.Name));
+        Assert.Equal(Count - 1 - 1500, descending.Offset);
+        Assert.Equal([Name(1503), Name(1502), Name(1501), Name(1500), Name(1499)], descending.Items.Select(i => i.Name));
+        Assert.Equal(100, byOffset.Offset);
+        Assert.Equal(Enumerable.Range(97, 5).Select(Name), byOffset.Items.Select(i => i.Name));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(1), BeforeCount = -1 }, ct));
+    }
+
     [Fact]
     public async Task VirtualRowList_ReadsPagesOnDemand_SeeksAndRefreshes()
     {

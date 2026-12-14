@@ -51,6 +51,13 @@ public sealed class VirtualListDcModel
     /// </summary>
     public bool IgnoresUnknownContext { get; init; }
 
+    /// <summary>
+    /// Samba's answer to an offset window asked at or past the end of the list - no entry, its position the count - instead
+    /// of Active Directory's, the list's last entry (the default: the model is an AD domain controller). Both fakes leave
+    /// the answer past the end to the model, so they answer it alike.
+    /// </summary>
+    public bool EmptyPastTheEnd { get; init; }
+
     /// <summary>Requests that carried a context the DC no longer knew.</summary>
     public int RejectedContexts => Volatile.Read(ref _rejected);
 
@@ -71,14 +78,19 @@ public sealed class VirtualListDcModel
         (window, start, _) => window.Offset >= from ? start + shift : start;
 
     /// <summary>
-    /// The answer of the modelled DC. The fake computes the exact answer (where the window starts and the real count) and
-    /// hands over how to read entries; the model moves the window, the reported numbers and the context.
+    /// The answer of the modelled DC. The fake computes the exact answer (where the window's target is and the real count)
+    /// and hands over how to read entries; the model moves the window, the reported numbers and the context. An offset at
+    /// or past the end of the list targets the last entry, as on AD (<see cref="EmptyPastTheEnd"/>: no entry, as on Samba),
+    /// whatever <see cref="Positioning"/> does elsewhere. Entries before the target
+    /// (<see cref="VirtualListRequest.BeforeCount"/>) are read from before the target where the model put it - fewer at
+    /// the start of the list -, and the reported position is the target's.
     /// </summary>
     /// <param name="window">The request.</param>
     /// <param name="total">The real number of entries of the list.</param>
-    /// <param name="exactStart">Where an exact DC starts the window: the seek target, or the offset as the fake clamps it.</param>
-    /// <param name="take">The entries from a start (at most the window's count).</param>
-    public VirtualListPage Answer(VirtualListRequest window, int total, int exactStart, Func<int, IReadOnlyList<DirectoryObject>> take)
+    /// <param name="exactStart">Where an exact DC puts the window's target: the seek target (the count when no entry follows
+    /// the value), or the offset - clamped to the count or to the last entry, the model answers past the end alike.</param>
+    /// <param name="take">The entries from a start (first argument), at most as many as the second argument.</param>
+    public VirtualListPage Answer(VirtualListRequest window, int total, int exactStart, Func<int, int, IReadOnlyList<DirectoryObject>> take)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(take);
@@ -93,12 +105,18 @@ public sealed class VirtualListDcModel
             }
 
             var start = exactStart;
-            if (window.SeekValue is null && Positioning is { } positioning && exactStart < total)
+            if (window.SeekValue is null && window.Offset >= total)
+            {
+                // Past the end: AD's last entry (Samba: none, its position the count).
+                start = EmptyPastTheEnd || total == 0 ? total : total - 1;
+            }
+            else if (window.SeekValue is null && Positioning is { } positioning && exactStart < total)
             {
                 start = Math.Clamp(positioning(window, exactStart, total), 0, Math.Max(0, total - 1));
             }
 
-            var items = take(start);
+            var first = Math.Max(0, start - Math.Max(0, window.BeforeCount));
+            var items = take(first, start - first + Math.Max(0, window.Count));
             var reported = ReportedPosition?.Invoke(window, start, total) ?? start;
             var count = ContentCount?.Invoke(window, start, total) ?? total;
             _contexts.Insert(0, ++_next);

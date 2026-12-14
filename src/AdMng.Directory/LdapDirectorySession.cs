@@ -109,12 +109,15 @@ internal sealed class LdapDirectorySession : IDirectorySession
 
         ArgumentOutOfRangeException.ThrowIfNegative(window.Offset, nameof(window));
         ArgumentOutOfRangeException.ThrowIfLessThan(window.Count, 1, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.BeforeCount, nameof(window));
         ArgumentOutOfRangeException.ThrowIfNegative(window.EstimatedCount, nameof(window));
 
+        // beforeCount entries before the target, the target and Count - 1 entries after it; targetPosition stays the
+        // target's (the page's Offset).
         var request = BuildSearchRequest(search, sortIsCritical: true);
         var vlv = window.SeekValue is { } seek
-            ? new VlvRequestControl(0, window.Count - 1, seek)
-            : new VlvRequestControl(0, window.Count - 1, window.Offset + 1);
+            ? new VlvRequestControl(window.BeforeCount, window.Count - 1, seek)
+            : new VlvRequestControl(window.BeforeCount, window.Count - 1, window.Offset + 1);
         vlv.EstimateCount = window.EstimatedCount;
         request.Controls.Add(vlv);
 

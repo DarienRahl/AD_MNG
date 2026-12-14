@@ -58,11 +58,20 @@ public sealed record DirectorySearch
 /// <summary>Request for one window of a virtual list view (VLV) - server sorted, random access scrolling.</summary>
 public sealed record VirtualListRequest
 {
-    /// <summary>Zero based index of the first item wanted.</summary>
+    /// <summary>Zero based index of the window's target - its first item unless <see cref="BeforeCount"/> asks for items before it.</summary>
     public int Offset { get; init; }
 
-    /// <summary>Number of items wanted starting at <see cref="Offset"/>.</summary>
+    /// <summary>Number of items wanted from the target on (the target included).</summary>
     public int Count { get; init; } = 100;
+
+    /// <summary>
+    /// Items wanted before the target (the item at <see cref="Offset"/>, or the one <see cref="SeekValue"/> positions on):
+    /// the window then starts that many items earlier - fewer at the start of the list, where the server returns every
+    /// item before the target. 0 (the default): the window starts at the target. <see cref="VirtualListPage.Offset"/> is
+    /// still the target's position, not the first item's. The target itself is always in the answer, so a seek with
+    /// items before it finds the entry even on a server that positions offset windows only approximately.
+    /// </summary>
+    public int BeforeCount { get; init; }
 
     /// <summary>When set, positions the window at the first entry whose sort key is &gt;= this value ("type to jump").</summary>
     public string? SeekValue { get; init; }
@@ -75,6 +84,13 @@ public sealed record VirtualListRequest
 }
 
 /// <summary>One window of a virtual list view.</summary>
+/// <param name="Items">The entries of the window, in the list order.</param>
+/// <param name="Offset">
+/// Zero based position of the window's target (the server's targetPosition): its first item unless the request asked for
+/// items before the target (<see cref="VirtualListRequest.BeforeCount"/>). Active Directory documents it as an estimate.
+/// </param>
+/// <param name="TotalCount">The number of entries of the list (contentCount) - an estimate on Active Directory, too.</param>
+/// <param name="ContextId">The server context to send with the next window of the same list.</param>
 public sealed record VirtualListPage(
     IReadOnlyList<DirectoryObject> Items,
     int Offset,

@@ -225,10 +225,16 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
 
     /// <summary>
     /// A server sorted virtual list like AD: offset windows, or a seek (<see cref="VirtualListRequest.SeekValue"/>) to
-    /// the first entry at or after the value in the list order (descending lists: at or below it).
+    /// the first entry at or after the value in the list order (descending lists: at or below it); with entries before
+    /// the target (<see cref="VirtualListRequest.BeforeCount"/>) as AD returns them.
     /// </summary>
     public async Task<VirtualListPage> GetVirtualListPageAsync(DirectorySearch search, VirtualListRequest window, CancellationToken cancellationToken)
     {
+        // The window is checked as LdapDirectorySession checks it: a request it refuses never passes here either.
+        ArgumentOutOfRangeException.ThrowIfNegative(window.Offset, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfLessThan(window.Count, 1, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.BeforeCount, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.EstimatedCount, nameof(window));
         VirtualListRequests.Enqueue((search, window));
         if (search.Sort is null)
         {
@@ -268,10 +274,12 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
 
         if (VirtualListDc is { } dc)
         {
-            return dc.Answer(window, all.Count, offset, start => [.. all.Skip(start).Take(window.Count).Select(o => Project(o, search.Attributes))]);
+            return dc.Answer(window, all.Count, offset, (start, count) => [.. all.Skip(start).Take(count).Select(o => Project(o, search.Attributes))]);
         }
 
-        var items = all.Skip(offset).Take(window.Count).Select(o => Project(o, search.Attributes)).ToList();
+        // Entries before the target (fewer at the start of the list); the offset stays the target's.
+        var first = Math.Max(0, offset - window.BeforeCount);
+        var items = all.Skip(first).Take(offset - first + window.Count).Select(o => Project(o, search.Attributes)).ToList();
         return new VirtualListPage(items, offset, all.Count, [0x56, 0x4C, 0x56]);
     }
 

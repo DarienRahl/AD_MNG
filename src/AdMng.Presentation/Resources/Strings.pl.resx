@@ -24331,6 +24331,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="List.Status.NotFoundInList" xml:space="preserve">
     <value>Nie znaleziono „{0}” w „{1}”. Wpisz nazwę w polu „Filtruj tę listę” albo wybierz Odśwież, aby wczytać listę ponownie.</value>
   </data>
+  <data name="List.Status.NotLocatedInList" xml:space="preserve">
+    <value>Nie udało się pokazać „{0}” w „{1}”: lista jest posortowana według kolumny {2}, a obiekt nie ma w niej wartości albo ma ją wspólną z wieloma innymi. Wpisz nazwę w polu „Filtruj tę listę” albo posortuj listę według nazwy.</value>
+  </data>
   <data name="Find.Status.Hint" xml:space="preserve">
     <value>Określ, czego szukasz, i wybierz Znajdź teraz.</value>
   </data>

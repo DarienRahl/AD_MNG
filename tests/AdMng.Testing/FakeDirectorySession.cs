@@ -459,7 +459,13 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             throw new ArgumentException("A virtual list view requires a sort key.", nameof(search));
         }
 
-        var operation = new FakeOperation { Kind = FakeOperationKind.VirtualListPage, DistinguishedName = search.BaseDn, Search = search, Attributes = search.Attributes };
+        // The window is checked as LdapDirectorySession checks it: a request it refuses never passes here either.
+        ArgumentOutOfRangeException.ThrowIfNegative(window.Offset, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfLessThan(window.Count, 1, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.BeforeCount, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.EstimatedCount, nameof(window));
+
+        var operation = new FakeOperation { Kind = FakeOperationKind.VirtualListPage, DistinguishedName = search.BaseDn, Search = search, Attributes = search.Attributes, VirtualListWindow = window };
         return RunAsync(operation, cancellationToken, () =>
         {
             var all = ExecuteSearch(search with { SizeLimit = 0 });
@@ -485,10 +491,12 @@ public sealed partial class FakeDirectorySession : IDirectorySession
 
             if (VirtualListDc is { } dc)
             {
-                return dc.Answer(window, all.Count, offset, start => [.. all.Skip(start).Take(Math.Max(0, window.Count))]);
+                return dc.Answer(window, all.Count, offset, (start, count) => [.. all.Skip(start).Take(count)]);
             }
 
-            var items = all.Skip(offset).Take(Math.Max(0, window.Count)).ToList();
+            // Entries before the target (fewer at the start of the list); the offset stays the target's.
+            var first = Math.Max(0, offset - window.BeforeCount);
+            var items = all.Skip(first).Take(offset - first + window.Count).ToList();
             return new VirtualListPage(items, offset, all.Count, [0x56, 0x4C, 0x56, 0x01]);
         });
     }

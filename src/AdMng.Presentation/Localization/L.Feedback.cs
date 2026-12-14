@@ -103,6 +103,13 @@ public static partial class L
         /// A located object the virtual list could not find: {0} = the object's name, {1} = the title of the location.
         /// </summary>
         public const string NotFoundInList = "List.Status.NotFoundInList";
+
+        /// <summary>
+        /// A located object the virtual list's search could not cover (no value in the sort column, or one shared with
+        /// more rows than the search reads): {0} = the object's name, {1} = the title of the location, {2} = the header of
+        /// the sort column.
+        /// </summary>
+        public const string NotLocatedInList = "List.Status.NotLocatedInList";
     }
 
     /// <summary>What the Find window says in its status line.</summary>
