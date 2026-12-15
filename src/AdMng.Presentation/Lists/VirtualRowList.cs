@@ -962,8 +962,14 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
                 var total = _estimates ? ObservedCount(results, _count, out ended) : results[^1].Result.TotalCount;
                 if (_estimates && !SameObjects(aligned, total))
                 {
+                    // The objects moved: the rows cached before the refresh no longer show where a short window starts
+                    // (an object added before it moves the last row of the page before it to the offset asked - placed
+                    // at its old index, it would be on no page and the count would not grow). The refresh's own windows
+                    // do: AD's answer past an end that removed objects moved back is a row of the window before it.
                     _endKnown = false;
-                    total = ObservedCount(results, results[^1].Result.TotalCount, out ended);
+                    int Reread(int start, VirtualListPage result) => StartAmong(results, start, result);
+                    aligned = results.Select(r => (r.Page, Result: Aligned(r.Page, r.Result, Reread))).ToList();
+                    total = ObservedCount(results, results[^1].Result.TotalCount, out ended, Reread);
                 }
 
                 if (_estimates)
@@ -1383,10 +1389,13 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     /// full - fewer entries than a page end the list there; a full window is followed by the answer of the page after it.
     /// When that answer is not the full window's last entry - a DC whose windows start earlier the further down the list
     /// ends its full windows before its last entries, which no window asked by offset holds -, the entries from the full
-    /// window's last one up to the answer's are read by value (a seek on the answer's sort value with a page before it)
-    /// and stand in for the answer: the list ends with them, and their page is anchored on its last entry (a refresh reads
-    /// it the same way; a page read by offset there leads here again and finds them again). Not when the entries in
-    /// between do not fit on a page, or the sort value is not known. At most two reads more than the halving takes.
+    /// window's last one up to the answer's are read by value (a seek on the answer's sort value with a page before
+    /// it). When entries lie between the two, they and the answer stand in for the answer: the list ends with them, and
+    /// their page is anchored on its last entry (a refresh reads it the same way; a page read by offset there leads
+    /// here again and finds them again). Not when the entries in between do not fit on a page, or the sort value is not
+    /// known. When the answer directly follows the full window's last entry (a last page of one row), it is taken at
+    /// the offset asked, without an anchor: a refresh reads the page by offset, so an object added after it is shown.
+    /// At most two reads more than the halving takes.
     /// </summary>
     /// <returns>The windows to take, in order (null when a refresh started or the list was disposed meanwhile).</returns>
     private async Task<EndWindows?> FindEndAsync(int page, VirtualListPage answer, int generation)
@@ -1458,7 +1467,14 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
 
             var after = IndexOfEntry(around.Items, lastKey);
             var at = IndexOfEntry(around.Items, key);
-            if (after >= 0 && at > after && at - after < PageSize)
+            if (after >= 0 && at - after == 1)
+            {
+                // The answer directly follows the full window (a last page of one row): nothing is missing - it is a
+                // page read by offset, at the offset asked. An anchor would keep the page at one row on a refresh, and
+                // an object added after it would be on no row.
+                high = high with { Offset = hi * PageSize };
+            }
+            else if (after >= 0 && at > after && at - after < PageSize)
             {
                 high = high with { Items = [.. around.Items.Skip(after + 1).Take(at - after)], Offset = hi * PageSize };
                 tail = (value, key);
@@ -1735,7 +1751,19 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     /// <paramref name="current"/>. Otherwise the count stays. (A page read past a list's known end is not taken at all:
     /// see <see cref="ApplyPage"/>.)
     /// </summary>
-    private int ObservedCount(IEnumerable<(int Page, VirtualListPage Result)> windows, int current, out bool ended)
+    /// <param name="windows">The windows read, by page.</param>
+    /// <param name="current">The count the list holds.</param>
+    /// <param name="ended">True when a window showed where the list ends.</param>
+    /// <param name="startOf">
+    /// Where a short window starts when that is before the offset asked, else -1: by the rows cached (the default, see
+    /// <see cref="CachedStartOf"/>), or - for a refresh whose objects moved - by its own windows (see
+    /// <see cref="StartAmong"/>).
+    /// </param>
+    private int ObservedCount(
+        IEnumerable<(int Page, VirtualListPage Result)> windows,
+        int current,
+        out bool ended,
+        Func<int, VirtualListPage, int>? startOf = null)
     {
         int? end = null;
         var atLeast = 0;
@@ -1751,7 +1779,7 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             }
             else if (end is null)
             {
-                end = CachedStartOf(start, result) is >= 0 and var from
+                end = (startOf ?? CachedStartOf)(start, result) is >= 0 and var from
                     ? Math.Max(LoadedEndBefore(page), from + items)
                     : items > 0 && result.Offset + items > start
                         ? start + items
@@ -1793,13 +1821,42 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             : -1;
 
     /// <summary>
-    /// The window as the rows from the offset asked: without the entries of a short window that the list holds before
-    /// the offset (see <see cref="CachedStartOf"/>); otherwise as answered.
+    /// The window as the rows from the offset asked: without the entries of a short window that start before the offset
+    /// (<paramref name="startOf"/>; by default the rows the list holds, see <see cref="CachedStartOf"/>); otherwise as
+    /// answered.
     /// </summary>
-    private VirtualListPage Aligned(int page, VirtualListPage result)
+    private VirtualListPage Aligned(int page, VirtualListPage result, Func<int, VirtualListPage, int>? startOf = null)
     {
         var start = page * PageSize;
-        return CachedStartOf(start, result) is >= 0 and var from ? result with { Items = [.. result.Items.Skip(start - from)] } : result;
+        return (startOf ?? CachedStartOf)(start, result) is >= 0 and var from
+            ? result with { Items = [.. result.Items.Skip(start - from)] }
+            : result;
+    }
+
+    /// <summary>
+    /// Where a short window of an estimating DC's refresh really starts when its first entry is in a window of the same
+    /// refresh before <paramref name="start"/>, the offset asked - AD's last entry for an offset past an end that
+    /// objects removed moved back -, else -1: for a refresh whose objects moved, where the rows cached before it are no
+    /// evidence (see <see cref="CachedStartOf"/>).
+    /// </summary>
+    private int StartAmong(List<(int Page, VirtualListPage Result)> windows, int start, VirtualListPage result)
+    {
+        if (!_estimates || result.Items.Count is 0 || result.Items.Count >= PageSize)
+        {
+            return -1;
+        }
+
+        var key = DnKey.For(result.Items[0].DistinguishedName);
+        foreach (var (page, window) in windows)
+        {
+            var at = IndexOfEntry(window.Items, key);
+            if (at >= 0 && (page * PageSize) + at < start)
+            {
+                return (page * PageSize) + at;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>

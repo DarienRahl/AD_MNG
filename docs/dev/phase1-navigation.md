@@ -115,19 +115,28 @@ lab's `wellKnownObjects` and `otherWellKnownObjects` parse into all 13 roles wit
   before its last objects, which no window asked by offset holds -, the entries after its last one up to the last entry
   are read by value (a seek on the last entry's sort value with a page before it; the list gets the sort value from its
   owner) and end the list, as a page anchored on the last entry: a refresh reads it the same way, and read again by
-  offset after it left the cache, the same search finds it again (no Reset). Not when those entries do not fit on a
-  page, when the sort value is not known, or when the list never reads past a full window that ends exactly at the count
-  (a count estimate that is a multiple of the page size): then the objects between the last full window and the last
-  entry are on no page - the locate's anchored window, type-to-find and the quick filter find them. A window read for a
-  page at or past a known end (the view or its selection walk asked for it while the count was higher) is not taken: its
+  offset after it left the cache, the same search finds it again (no Reset). Only when entries lie between the two: when
+  the last entry directly follows the full window (a last page of one row), it is taken at the offset asked, without an
+  anchor - anchored, its refresh kept the page at one row, and an object added after it was on no row until the page
+  left the cache or F5 (the final review; one seek more than a page read). Not when those entries do not fit on a page,
+  when the sort value is not known, or when the list never reads past a full window that ends exactly at the count (a
+  count estimate that is a multiple of the page size): then the objects between the last full window and the last entry
+  are on no page - the locate's anchored window, type-to-find and the quick filter find them. A window read for a page
+  at or past a known end (the view or its selection walk asked for it while the count was higher) is not taken: its
   answer - AD's last entry, Samba's none - shows nothing new, and an empty one would move the end back out (a Reset each
   way, two "Loading…" rows at the end; the first Windows CI run of the UI test showed it, the fakes now answer a window
   past the end alike). A Reset that only moves the end keeps every cached row at its index (`ResetKeptPositions`): a
   selection restored after it is not scrolled into view. Content changes are then found by the refresh, which compares
-  the re-read objects by DN. A DC that positions windows approximately may show a row twice, or skip one, where two full
-  windows meet; stitching full windows by DN was left out (the positions themselves are unknown, and the locate,
-  type-to-find and the quick filter find objects by value or DN). An object shown twice has a row on each page, and
-  `IndexOf` finds each where it was stored. An object in such a gap is found by the anchored window (below).
+  the re-read objects by DN; when they moved, a short window is placed by the refresh's own windows, not by the rows
+  cached before it: it starts at its first entry's index when an earlier window of the same refresh holds that entry
+  (AD's last entry for an offset past an end that removed objects moved back), else it is taken as answered. Placed by
+  the rows cached before the refresh, an object added before the end moved the last row of the page before into the last
+  window, and placed at its old index that row was on no page and the count did not grow (the final review); taken as
+  answered, the last object left after the last ones were removed - also by the operator's own delete - was shown twice
+  with the count one too high (its follow-up). A DC that positions windows approximately may show a row twice, or skip
+  one, where two full windows meet; stitching full windows by DN was left out (the positions themselves are unknown, and
+  the locate, type-to-find and the quick filter find objects by value or DN). An object shown twice has a row on each
+  page, and `IndexOf` finds each where it was stored. An object in such a gap is found by the anchored window (below).
 - **Anchored window.** When the seek's entry or the located object is not on the page of the estimate or its neighbours
   and the list estimates, one window anchored on it is read: a seek with `BeforeCount` = page size - 1
   (`VirtualListRequest.BeforeCount`, VLV beforeCount; the page's `Offset` stays the target's position) and page size
@@ -256,21 +265,26 @@ Samba's) - the count never moves back out of a known end; a run of equal sort va
 value (the status line never claims that an object the list holds is missing); the end of a list behind a count twice or
 a quarter too high (End and a drag of the thumb, also with a row selected whose page left the cache: one Reset, a
 bounded number of reads) and the tail of a DC whose windows start earlier the further down the list (every object shown,
-the tail kept when its page is read again, a live update at the end in place). Its nested classes `Stress` (randomized
-operator sessions against six modelled DCs: every step settles, reads a bounded number of pages and selects what was
-sought) and `EndOfTheList` (reported positions and count estimates that are off, with type-to-find of the last object;
-locates at the end with a row selected, each followed by a live update, under four DCs whose offset reads end the list
-elsewhere than the seek's positions) are a bounded subset of the review's adversarial suite (about 45 s together, next
-to the other scenarios). The review's model that answers every request differently stays out of it: with the tests'
-three cached pages and answers that come back before the view's next layout pass, the pages the selection walk queues
-evict the shown last page, and each read of it ends the list elsewhere (a few more Resets in a row; WPF lays out before
-the network answers, and the app caches twelve pages). The fakes refuse the windows the real session refuses (a negative
-offset, count before the target or count estimate, no entry from the target on) and record the window asked. A UI test
-does the locate on the real ListView over the estimating fake, with and without a row selected before (exactly two
-Resets; a failure prints the counts at the Resets and the requests). UI tests: the tree badge and the virtual list
-binding without binding errors. Lab (`AdMng.Directory.IntegrationTests`): an OU with 3000 contacts created once per run
-in the run OU (removed with it by `LabCleanup`), VLV windows across the whole list, descending order, seek in both
-directions, and `VirtualRowList` (pages, seek, type-to-find in both directions, refresh after a new object, a seek after
-other lists evicted its server context - Samba's LDAP 12, sent again without it) over the real session - the integration
-test project references Presentation for that -, and a seek with entries before its target (the target and the entries
-before it, fewer at the start, the target's position; both directions, by offset too).
+the tail kept when its page is read again, a live update at the end in place); a live update that adds an object while
+the end is shown - after the last object or before the shown rows, with a last page of one or two rows, under A and a
+count twice too high (right after the refresh the list is one longer and its end shows the last objects; every object
+near the end is on a row), and one that removes the last object, the last two or the first, also the operator's own
+delete of the last objects at the program's page size (right after the refresh the list is that much shorter and every
+row at the end shows the object of its index). Its nested classes `Stress` (randomized operator sessions against six
+modelled DCs: every step settles, reads a bounded number of pages and selects what was sought) and `EndOfTheList`
+(reported positions and count estimates that are off, with type-to-find of the last object; locates at the end with a
+row selected, each followed by a live update, under four DCs whose offset reads end the list elsewhere than the seek's
+positions) are a bounded subset of the review's adversarial suite (about 45 s together, next to the other scenarios).
+The review's model that answers every request differently stays out of it: with the tests' three cached pages and
+answers that come back before the view's next layout pass, the pages the selection walk queues evict the shown last
+page, and each read of it ends the list elsewhere (a few more Resets in a row; WPF lays out before the network answers,
+and the app caches twelve pages). The fakes refuse the windows the real session refuses (a negative offset, count before
+the target or count estimate, no entry from the target on) and record the window asked. A UI test does the locate on the
+real ListView over the estimating fake, with and without a row selected before (exactly two Resets; a failure prints the
+counts at the Resets and the requests). UI tests: the tree badge and the virtual list binding without binding errors.
+Lab (`AdMng.Directory.IntegrationTests`): an OU with 3000 contacts created once per run in the run OU (removed with it
+by `LabCleanup`), VLV windows across the whole list, descending order, seek in both directions, and `VirtualRowList`
+(pages, seek, type-to-find in both directions, refresh after a new object, a seek after other lists evicted its server
+context - Samba's LDAP 12, sent again without it) over the real session - the integration test project references
+Presentation for that -, and a seek with entries before its target (the target and the entries before it, fewer at the
+start, the target's position; both directions, by offset too).

@@ -1312,6 +1312,202 @@ public class EstimatingDcVirtualListTests
         await AssertSettledAsync(harness, view);
     }
 
+    /// <summary>
+    /// A live update that adds an object while the view shows the end of the list - after the last object ("after") or
+    /// before every shown row ("before") - on a DC that reports positions one higher ("A") or a count twice too high with
+    /// the offsets as asked ("x2"), with a last page of one row (121 objects) or two (122): right after the refresh, while
+    /// the last page is still cached, the list is one longer and its end shows the last objects, the added one too; and
+    /// every object near the end is on a row. Before (final review of the fix), a last page of one row was read by value
+    /// and anchored on that row - the tail read of a DC whose windows end before the last objects, although none were
+    /// missing - and its refresh kept it at one row: the object added after it was on no row until the page left the
+    /// cache or F5. An object added before shifted the refreshed last window by a row: its first entry, the last row of
+    /// the page before it in the cache from before the refresh, was taken for AD's answer past the end and placed there -
+    /// the count did not grow and that object was on no row.
+    /// </summary>
+    [Theory]
+    [InlineData("A", 121, "after")]
+    [InlineData("A", 122, "after")]
+    [InlineData("x2", 121, "after")]
+    [InlineData("x2", 122, "after")]
+    [InlineData("exact", 121, "after")]
+    [InlineData("A", 121, "before")]
+    [InlineData("A", 122, "before")]
+    [InlineData("x2", 121, "before")]
+    [InlineData("x2", 122, "before")]
+    [InlineData("exact", 121, "before")]
+    public async Task LiveUpdate_ThatAddsAnObject_WhileTheEndIsShown_ShowsEveryObject(string model, int users, string where)
+    {
+        var (harness, _, list, view) = await OpenAsync(EndDc(model), watch: true, users: users);
+        var rows = list.VirtualRows!;
+        view.ScrollTo(int.MaxValue);
+        await UntilAsync(view, () => rows.Count == users && view.Shows(UserDn(users - 1)) && view.ShownPlaceholders == 0);
+        await AssertSettledAsync(harness, view);
+        var requests = harness.Directory.VirtualListRequests.Count;
+
+        var added = where == "after" ? $"CN=Użytkownik 9999,{Masowe}" : $"CN=Użytkownik 0000ą,{Masowe}";
+        harness.Directory.Put(User(added, where == "after" ? "user9999" : "user0000a"));
+        harness.Directory.RaiseChange(added);
+        harness.Time.Advance(TimeSpan.FromMilliseconds(500));
+        await UntilAsync(view, () => harness.Directory.VirtualListRequests.Count > requests);
+        await AssertSettledAsync(harness, view);
+
+        // Right after the refresh: the end's page was re-read and is still cached - no page read shows the object.
+        requests = harness.Directory.VirtualListRequests.Count;
+        view.ScrollTo(int.MaxValue);
+        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        var last = Enumerable.Range(users - 5, 5).Select(UserDn).Concat(where == "after" ? [added] : []).ToList();
+        var trace = $"count {rows.Count} (expected {users + 1}), the end shows rows {view.Shown.Keys.Min()}-{view.Shown.Keys.Max()}, "
+            + $"not shown: {string.Join(", ", last.Where(dn => !view.Shows(dn)))}";
+        Assert.True(rows.Count == users + 1 && last.All(view.Shows), trace);
+        Assert.Equal(requests, harness.Directory.VirtualListRequests.Count);
+        Assert.Equal(where == "after" ? added : UserDn(users - 1), rows[rows.Count - 1].Dn);
+
+        // Every object near the end is on a row (pages read again by offset as the view scrolls).
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var top = rows.Count - 40; top < rows.Count; top += view.Visible / 2)
+        {
+            view.ScrollTo(top);
+            await UntilAsync(view, () => view.ShownPlaceholders == 0 && view.Shown.Count > 0);
+            seen.UnionWith(view.Shown.Values.Select(r => r.Dn));
+        }
+
+        var missing = Enumerable.Range(users - 35, 35).Select(UserDn).Concat(where == "after" ? [added] : []).Where(dn => !seen.Contains(dn)).ToList();
+        Assert.True(missing.Count == 0, $"Never shown: {string.Join(", ", missing)}.");
+        Assert.Equal(users + 1, rows.Count);
+        await AssertSettledAsync(harness, view);
+    }
+
+    /// <summary>
+    /// A live update that removes objects while the view shows the end of the list - the last object ("last", a last page
+    /// of one row: 121 objects), the last two ("last2", the whole last page of 122) or the first ("first", 121: every row
+    /// moves up by one and the last page lies past the new end) - under A, a count twice too high with the offsets as
+    /// asked (x2) and an exact DC: right after the refresh, while the last page is still cached, the list is shorter by
+    /// as many objects, every row at the end shows the object of its index (none twice) and the last row is the last
+    /// object. The re-read page past the new end gets AD's last entry, a row of the page before it, and is placed by the
+    /// refresh's own windows. Before (review of the fix), "first" showed the last object twice with the count one too
+    /// high - the rows cached before the refresh held that entry at the offset asked -, and a fix of the add-before case
+    /// that took such a window as answered did the same for "last" and "last2" (the operator's own delete too: see
+    /// <see cref="OwnDelete_OfTheLastObjects_WhileTheEndIsShown_EndsTheListBeforeThem"/>).
+    /// </summary>
+    [Theory]
+    [InlineData("A", 121, "last")]
+    [InlineData("A", 122, "last2")]
+    [InlineData("A", 121, "first")]
+    [InlineData("x2", 121, "last")]
+    [InlineData("x2", 122, "last2")]
+    [InlineData("x2", 121, "first")]
+    [InlineData("exact", 121, "last")]
+    [InlineData("exact", 121, "first")]
+    public async Task LiveUpdate_ThatRemovesObjects_WhileTheEndIsShown_ShowsEachObjectOnce(string model, int users, string which)
+    {
+        var (harness, _, list, view) = await OpenAsync(EndDc(model), watch: true, users: users);
+        var rows = list.VirtualRows!;
+        view.ScrollTo(int.MaxValue);
+        await UntilAsync(view, () => rows.Count == users && view.Shows(UserDn(users - 1)) && view.ShownPlaceholders == 0);
+        await AssertSettledAsync(harness, view);
+        var requests = harness.Directory.VirtualListRequests.Count;
+
+        int[] removed = which switch
+        {
+            "last" => [users - 1],
+            "last2" => [users - 2, users - 1],
+            _ => [0],
+        };
+        foreach (var i in removed)
+        {
+            harness.Directory.Remove(UserDn(i));
+            harness.Directory.RaiseChange(UserDn(i));
+        }
+
+        harness.Time.Advance(TimeSpan.FromMilliseconds(500));
+        await UntilAsync(view, () => harness.Directory.VirtualListRequests.Count > requests);
+        await AssertSettledAsync(harness, view);
+
+        // Right after the refresh: the end's page was re-read and is still cached.
+        view.ScrollTo(int.MaxValue);
+        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        var expected = Enumerable.Range(0, users).Except(removed).Select(UserDn).ToList();
+        AssertEndShows(rows, view, expected);
+
+        // Every object near the end is on a row (pages read again by offset as the view scrolls), each on one.
+        var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var top = rows.Count - 40; top < rows.Count; top += view.Visible / 2)
+        {
+            view.ScrollTo(top);
+            await UntilAsync(view, () => view.ShownPlaceholders == 0 && view.Shown.Count > 0);
+            foreach (var (index, row) in view.Shown)
+            {
+                Assert.True(seen.TryAdd(row.Dn, index) || seen[row.Dn] == index, $"{row.Name} on rows {seen[row.Dn]} and {index}.");
+            }
+        }
+
+        var missing = expected.TakeLast(35).Where(dn => !seen.ContainsKey(dn)).ToList();
+        Assert.True(missing.Count == 0, $"Never shown: {string.Join(", ", missing)}.");
+        Assert.Equal(expected.Count, rows.Count);
+        await AssertSettledAsync(harness, view);
+    }
+
+    /// <summary>
+    /// The operator's own delete of the last objects - the last one of 401, the last two of 402 (a last page of one row,
+    /// or of two at the end of a full page) - while the view shows the end of the list, at the program's page size and
+    /// cache: the list re-reads its shown pages (<see cref="ObjectListViewModel.RefreshObjectsAsync"/>), and under A, a
+    /// count twice too high (x2) and an exact DC it ends before them, with every row at the end showing the object of its
+    /// index. The re-read last page gets AD's last entry, the last row of the page before it. Before (review of the fix),
+    /// a fix of the add-before case took that window as answered: the new last object was on two rows and the count one
+    /// too high until the page left the cache or F5.
+    /// </summary>
+    [Theory]
+    [InlineData("A", 401, 1)]
+    [InlineData("A", 402, 2)]
+    [InlineData("x2", 401, 1)]
+    [InlineData("exact", 401, 1)]
+    public async Task OwnDelete_OfTheLastObjects_WhileTheEndIsShown_EndsTheListBeforeThem(string model, int users, int removed)
+    {
+        var harness = await TestHarness.ConnectedAsync(bulkUsers: users);
+        harness.Directory.VirtualListDc = EndDc(model);
+        var shell = harness.CreateShell();
+        await shell.InitializeAsync();
+        var list = shell.SelectedDocument!;
+        list.VirtualThreshold = 50;
+        var view = new ListViewEmulator(list);
+        await shell.NavigateAsync(ListLocation.ForContainer(Masowe));
+        Assert.True(list.IsVirtual);
+        var rows = list.VirtualRows!;
+        Assert.Equal(VirtualRowList.DefaultPageSize, rows.PageSize);
+        view.ScrollTo(int.MaxValue);
+        await UntilAsync(view, () => rows.Count == users && view.Shows(UserDn(users - 1)) && view.ShownPlaceholders == 0);
+        await AssertSettledAsync(harness, view);
+
+        var gone = Enumerable.Range(users - removed, removed).Select(UserDn).ToList();
+        foreach (var dn in gone)
+        {
+            harness.Directory.Remove(dn);
+        }
+
+        await list.RefreshObjectsAsync(gone, TestContext.Current.CancellationToken);
+        view.ScrollTo(int.MaxValue);
+        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        AssertEndShows(rows, view, [.. Enumerable.Range(0, users - removed).Select(UserDn)]);
+        await AssertSettledAsync(harness, view);
+        Assert.Equal(users - removed, rows.Count);
+    }
+
+    /// <summary>A DC whose count estimate is twice the count and whose windows report the offset asked ("x2"), else <see cref="Dc"/>.</summary>
+    private static VirtualListDcModel? EndDc(string model) => model == "x2"
+        ? new VirtualListDcModel { ContentCount = (_, _, total) => total * 2, ReportedPosition = (w, start, _) => w.SeekValue is null ? w.Offset : start }
+        : Dc(model);
+
+    /// <summary>The list holds <paramref name="expected"/>'s objects: its count, its last row, and each shown row at its index.</summary>
+    private static void AssertEndShows(VirtualRowList rows, ListViewEmulator view, IReadOnlyList<string> expected)
+    {
+        var shown = view.Shown.OrderBy(p => p.Key).ToList();
+        var trace = $"count {rows.Count} (expected {expected.Count}), the end shows "
+            + string.Join(" | ", shown.Select(p => $"{p.Key}:{p.Value.Name}"));
+        Assert.True(rows.Count == expected.Count, trace);
+        Assert.True(shown.Count > 0 && shown.All(p => string.Equals(p.Value.Dn, expected[p.Key], StringComparison.OrdinalIgnoreCase)), trace);
+        Assert.True(string.Equals(rows[rows.Count - 1].Dn, expected[^1], StringComparison.OrdinalIgnoreCase), trace);
+    }
+
     private static bool Estimates(string model, char kind) => model.Contains(kind, StringComparison.Ordinal) && model != "exact";
 
     private static bool DropsContexts(string model) => model.Contains('C', StringComparison.Ordinal);
