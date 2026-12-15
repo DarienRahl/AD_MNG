@@ -295,6 +295,27 @@ jobs:
           path: msix/
           retention-days: 14
 
+  key-files:
+    # The key files of certificates issued on behalf of others (docs/dev/p-certificate-services.md 3.2, 3.9): the .sig writer
+    # and reader, the .pfx parameters, the file names and the ownership rule, and the openssl interop of 3.2 – a .sig the
+    # program wrote opens with openssl, a .sig the owner's openssl commands build from the program's .pfx is read by the
+    # program, a golden vector against openssl enc -S, the .pfx in both encryptions through openssl pkcs12 -info. The tests
+    # skip without openssl; here it must be present. Throwaway passwords reach openssl only as -pass file:.
+    name: Key files and the openssl interop (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: OpenSSL version
+        run: openssl version
+      - name: AdMng.Pki tests (with the openssl interop)
+        run: dotnet test tests/AdMng.Pki.Tests -c Release
+      - name: Core key-file and PKI tests
+        run: dotnet test tests/AdMng.Core.Tests -c Release --filter "FullyQualifiedName~AdMng.Core.Tests.Pki"
+
   integration:
     name: Integration tests (Samba AD DC lab)
     runs-on: ubuntu-24.04

@@ -1,5 +1,10 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
+using AdMng.Core.Ldap;
+using AdMng.Core.Model;
+using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
 
 namespace AdMng.Core.Pki.Inventory;
@@ -115,14 +120,292 @@ public sealed record KeyFolderScanOptions(DateTimeOffset Now, int WarningDays)
 /// </summary>
 public static class KeyFolderScanner
 {
+    /// <summary>The deepest folder level below the root the scan descends to (the scripts write one).</summary>
+    public const int MaxDepth = 8;
+
+    /// <summary>The <c>sAMAccountName</c> values looked up per search of the owner pass.</summary>
+    private const int LookupBatchSize = 50;
+
     /// <summary>The rows of <paramref name="root"/>, in batches as the files are read.</summary>
-    public static IAsyncEnumerable<IReadOnlyList<FolderKeyFileRow>> ScanAsync(IKeyFileStore store, string root, KeyFolderScanOptions options, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("P2a A: KeyFolderScanner.ScanAsync (3.6).");
+    /// <remarks>
+    /// The folders are walked depth first in name order (<see cref="IKeyFileStore.ListAsync"/>; at most <see cref="MaxDepth"/>
+    /// levels; the scripts' <see cref="KeyFileNames.LegacyLogsFolder"/> skipped; a linked folder – <see cref="KeyFileEntry.IsLink"/>,
+    /// a symbolic link or a junction – never descended into, so a link back to the root repeats no folder). Hidden and system
+    /// files count like any other. Per folder: every <c>.sig</c> is read without a
+    /// password (capped at <see cref="SigContainer.MaxFileSize"/>; one that cannot be read is <see cref="SigReadStatus.Unreadable"/>)
+    /// – <see cref="KeyFileRowKind.Current"/>, a scripts' alternative <c>&lt;base&gt;_&lt;time&gt;.sig</c>
+    /// (<see cref="KeyFileNames.IsBackup"/>) <see cref="KeyFileRowKind.OlderCopy"/>, a <c>.bak_&lt;time&gt;</c> copy
+    /// <see cref="KeyFileRowKind.Backup"/> (only with <see cref="KeyFolderScanOptions.IncludeBackups"/>); its <c>.pfx</c> is the
+    /// <c>.pfx</c> of the same name. A <c>.pfx</c> without such a <c>.sig</c> is <see cref="KeyFileRowKind.PfxWithoutSig"/> in the
+    /// state <see cref="CertificateState.Unknown"/> (never a password to scan). The state comes from
+    /// <see cref="CertificateStates.Evaluate"/> with the CRL index's answer when <see cref="KeyFolderScanOptions.Revocation"/> is
+    /// set. Every row of a folder carries the folder's <c>.bak</c> copies (<see cref="FolderKeyFileRow.BackupCount"/>: the
+    /// distinct <c>&lt;base&gt;.bak_&lt;time&gt;</c> names of its <c>.pfx</c> and <c>.sig</c> files, and the oldest time).
+    /// A sub-folder that cannot be listed is one row of the state <see cref="CertificateState.Unknown"/> with an unreadable
+    /// <see cref="FolderKeyFileRow.Sig"/> and no file; a root that cannot be listed throws the store's
+    /// <see cref="KeyFileException"/>. Nothing is written.
+    /// </remarks>
+    public static async IAsyncEnumerable<IReadOnlyList<FolderKeyFileRow>> ScanAsync(
+        IKeyFileStore store,
+        string root,
+        KeyFolderScanOptions options,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        ArgumentNullException.ThrowIfNull(options);
+        var batchSize = Math.Max(1, options.BatchSize);
+        var batch = new List<FolderKeyFileRow>(batchSize);
+        var rootEntries = await ListAsync(store, root, cancellationToken).ConfigureAwait(false);
+        var folders = new Stack<(string Path, int Depth, IReadOnlyList<KeyFileEntry>? Entries)>();
+        folders.Push((root, 0, rootEntries));
+        while (folders.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (folder, depth, known) = folders.Pop();
+            var entries = known ?? await TryListAsync(store, folder, cancellationToken).ConfigureAwait(false);
+            if (entries is null)
+            {
+                batch.Add(new FolderKeyFileRow(FolderName(folder), KeyFileRowKind.Current, CertificateState.Unknown)
+                {
+                    FolderPath = folder,
+                    Sig = new SigFile(SigReadStatus.Unreadable),
+                });
+            }
+            else
+            {
+                await foreach (var row in FolderRowsAsync(store, folder, entries, options, cancellationToken).ConfigureAwait(false))
+                {
+                    batch.Add(row);
+                    if (batch.Count >= batchSize)
+                    {
+                        yield return batch;
+                        batch = new List<FolderKeyFileRow>(batchSize);
+                    }
+                }
+
+                if (depth < MaxDepth)
+                {
+                    foreach (var sub in entries
+                        .Where(e => e.IsFolder && !e.IsLink && !string.Equals(e.Name, KeyFileNames.LegacyLogsFolder, StringComparison.OrdinalIgnoreCase))
+                        .OrderByDescending(e => e.Name, StringComparer.OrdinalIgnoreCase))
+                    {
+                        folders.Push((sub.Path, depth + 1, null));
+                    }
+                }
+            }
+
+            if (batch.Count >= batchSize)
+            {
+                yield return batch;
+                batch = new List<FolderKeyFileRow>(batchSize);
+            }
+        }
+
+        if (batch.Count > 0)
+        {
+            yield return batch;
+        }
+    }
 
     /// <summary>
     /// The owner check of scanned rows: the folder's <c>sAMAccountName</c> looked up in the window's domain (through
     /// <c>LdapFilter</c>), then 3.3's ownership rule against the row's certificate.
     /// </summary>
-    public static Task<IReadOnlyList<FolderKeyFileRow>> CheckOwnersAsync(IDirectoryReader reader, string domainDn, IReadOnlyList<FolderKeyFileRow> rows, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("P2a A: KeyFolderScanner.CheckOwnersAsync (3.6).");
+    /// <remarks>
+    /// The distinct folder names are looked up in batches under <paramref name="domainDn"/> (subtree,
+    /// <see cref="IssuancePeopleReader.PersonFilter"/>, <c>sAMAccountName</c> through <see cref="LdapFilter.Equal(string, string)"/>).
+    /// Per row: no account – <see cref="KeyFolderOwnerState.NoAccount"/>; a certificate whose identity names another account
+    /// (<see cref="KeyFileOwner.CheckCertificate"/>: the SID, else the UPN, else the e-mail) – <see cref="KeyFolderOwnerState.OtherPerson"/>;
+    /// else a disabled account – <see cref="KeyFolderOwnerState.AccountDisabled"/>; a certificate of the account –
+    /// <see cref="KeyFolderOwnerState.Matches"/>; no readable certificate or none with an identity the account has –
+    /// <see cref="KeyFolderOwnerState.NotChecked"/>. <see cref="FolderKeyFileRow.AccountDn"/> is the folder's account when it
+    /// resolved. The rows come back in their order, as new instances.
+    /// </remarks>
+    public static async Task<IReadOnlyList<FolderKeyFileRow>> CheckOwnersAsync(IDirectoryReader reader, string domainDn, IReadOnlyList<FolderKeyFileRow> rows, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentException.ThrowIfNullOrWhiteSpace(domainDn);
+        ArgumentNullException.ThrowIfNull(rows);
+        var names = rows.Select(r => r.FolderName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var accounts = new Dictionary<string, KeyFilePerson>(StringComparer.OrdinalIgnoreCase);
+        foreach (var chunk in names.Chunk(LookupBatchSize))
+        {
+            var search = new DirectorySearch
+            {
+                BaseDn = domainDn,
+                Scope = SearchScope.Subtree,
+                Filter = LdapFilter.And(IssuancePeopleReader.PersonFilter, LdapFilter.Or(chunk.Select(n => LdapFilter.Equal(Attr.SamAccountName, n)))),
+                Attributes = IssuancePeopleReader.PersonAttributes,
+                PageSize = LookupBatchSize * 2,
+            };
+            await foreach (var account in reader.SearchAsync(search, cancellationToken).ConfigureAwait(false))
+            {
+                if (account.Kind == ObjectKind.User && account.GetString(Attr.SamAccountName) is { Length: > 0 } sam)
+                {
+                    accounts.TryAdd(sam, IssuancePeopleReader.ToPerson(account));
+                }
+            }
+        }
+
+        var result = new List<FolderKeyFileRow>(rows.Count);
+        foreach (var row in rows)
+        {
+            if (!accounts.TryGetValue(row.FolderName, out var person))
+            {
+                result.Add(row with { Owner = KeyFolderOwnerState.NoAccount, AccountDn = null });
+                continue;
+            }
+
+            var verdict = row.Sig is { } sig ? KeyFileOwner.CheckCertificate(sig, person) : null;
+            var owner = verdict?.Verdict == KeyFileOwnerVerdict.Mismatch ? KeyFolderOwnerState.OtherPerson
+                : person.IsDisabled ? KeyFolderOwnerState.AccountDisabled
+                : verdict?.Verdict == KeyFileOwnerVerdict.Matches ? KeyFolderOwnerState.Matches
+                : KeyFolderOwnerState.NotChecked;
+            result.Add(row with { Owner = owner, AccountDn = person.DistinguishedName });
+        }
+
+        return result;
+    }
+
+    /// <summary>The rows of one folder's files, in name order (a <c>.sig</c> with its <c>.pfx</c>, then the lone <c>.pfx</c> files).</summary>
+    private static async IAsyncEnumerable<FolderKeyFileRow> FolderRowsAsync(
+        IKeyFileStore store,
+        string folder,
+        IReadOnlyList<KeyFileEntry> entries,
+        KeyFolderScanOptions options,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var files = entries
+            .Where(e => !e.IsFolder && !KeyFileNames.IsTemporary(e.Name))
+            .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var sigs = files.Where(f => HasExtension(f.Name, KeyFileNames.SigExtension)).ToList();
+        var pfxs = files.Where(f => HasExtension(f.Name, KeyFileNames.PfxExtension)).ToList();
+        if (sigs.Count == 0 && pfxs.Count == 0)
+        {
+            yield break;
+        }
+
+        var (backupCount, oldestBackup) = Backups([.. sigs, .. pfxs]);
+        var folderName = FolderName(folder);
+        foreach (var file in sigs)
+        {
+            var kind = IsRenamedEarlierFile(file.Name) ? KeyFileRowKind.Backup
+                : KeyFileNames.IsBackup(file.Name) ? KeyFileRowKind.OlderCopy
+                : KeyFileRowKind.Current;
+            if (kind == KeyFileRowKind.Backup && !options.IncludeBackups)
+            {
+                continue;
+            }
+
+            var sig = await ReadSigAsync(store, file.Path, cancellationToken).ConfigureAwait(false);
+            var revocation = sig.Certificate is not null && sig.CertificateDer is { } der && options.Revocation is { } index ? index.Check(der) : null;
+            var pfx = pfxs.FirstOrDefault(p => SameStem(p.Name, file.Name));
+            yield return new FolderKeyFileRow(folderName, kind, CertificateStates.Evaluate(sig.Certificate, revocation, options.Now, options.WarningDays))
+            {
+                FolderPath = folder,
+                SigPath = file.Path,
+                PfxPath = pfx?.Path,
+                Sig = sig,
+                Certificate = sig.Certificate,
+                Revocation = revocation,
+                BackupCount = backupCount,
+                OldestBackup = oldestBackup,
+                LastWriteTime = file.LastWriteTime,
+                DaysLeft = CertificateStates.DaysLeft(sig.Certificate, options.Now),
+            };
+        }
+
+        foreach (var file in pfxs.Where(p => !sigs.Any(s => SameStem(s.Name, p.Name))))
+        {
+            if (IsRenamedEarlierFile(file.Name) && !options.IncludeBackups)
+            {
+                continue;
+            }
+
+            yield return new FolderKeyFileRow(folderName, KeyFileRowKind.PfxWithoutSig, CertificateState.Unknown)
+            {
+                FolderPath = folder,
+                PfxPath = file.Path,
+                BackupCount = backupCount,
+                OldestBackup = oldestBackup,
+                LastWriteTime = file.LastWriteTime,
+            };
+        }
+    }
+
+    /// <summary>The distinct <c>&lt;base&gt;.bak_&lt;time&gt;</c> copies and the oldest one's time (the stamp, else the file's write time).</summary>
+    private static (int Count, DateTimeOffset? Oldest) Backups(IReadOnlyList<KeyFileEntry> files)
+    {
+        var copies = files
+            .Where(f => IsRenamedEarlierFile(f.Name))
+            .GroupBy(f => Path.GetFileNameWithoutExtension(f.Name), StringComparer.OrdinalIgnoreCase)
+            .Select(g => KeyFileNames.BackupTime(g.Key + KeyFileNames.SigExtension) is { } stamp
+                ? new DateTimeOffset(stamp, TimeZoneInfo.Local.GetUtcOffset(stamp))
+                : g.Min(f => f.LastWriteTime))
+            .ToList();
+        return (copies.Count, copies.Count == 0 ? null : copies.Min());
+    }
+
+    private static async Task<SigFile> ReadSigAsync(IKeyFileStore store, string path, CancellationToken cancellationToken)
+    {
+        byte[] content;
+        try
+        {
+            content = await store.ReadAsync(path, SigContainer.MaxFileSize, cancellationToken).ConfigureAwait(false);
+        }
+        catch (KeyFileException e) when (e.Kind == KeyFileErrorKind.Cancelled)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+        catch (KeyFileException)
+        {
+            return new SigFile(SigReadStatus.Unreadable);
+        }
+
+        return SigContainer.Read(content);
+    }
+
+    /// <summary>The root's listing; its failures are the caller's (the page shows them).</summary>
+    private static async Task<IReadOnlyList<KeyFileEntry>> ListAsync(IKeyFileStore store, string folder, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await store.ListAsync(folder, cancellationToken).ConfigureAwait(false);
+        }
+        catch (KeyFileException e) when (e.Kind == KeyFileErrorKind.Cancelled)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+    }
+
+    /// <summary>A sub-folder's listing, or null when it cannot be listed (denied, locked, gone, an I/O error).</summary>
+    private static async Task<IReadOnlyList<KeyFileEntry>?> TryListAsync(IKeyFileStore store, string folder, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ListAsync(store, folder, cancellationToken).ConfigureAwait(false);
+        }
+        catch (KeyFileException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The last component of a folder path (separators at the end ignored; both separators count).</summary>
+    private static string FolderName(string folder)
+    {
+        var trimmed = folder.TrimEnd('\\', '/');
+        var separator = trimmed.LastIndexOfAny(['\\', '/']);
+        return separator < 0 ? trimmed : trimmed[(separator + 1)..];
+    }
+
+    private static bool HasExtension(string name, string extension) =>
+        string.Equals(Path.GetExtension(name), extension, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameStem(string a, string b) =>
+        string.Equals(Path.GetFileNameWithoutExtension(a), Path.GetFileNameWithoutExtension(b), StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsRenamedEarlierFile(string name) => name.Contains(KeyFileNames.BackupInfix, StringComparison.OrdinalIgnoreCase);
 }

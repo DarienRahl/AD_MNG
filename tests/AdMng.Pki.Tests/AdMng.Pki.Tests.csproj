@@ -21,4 +21,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The interop script of 3.2 (restating the owner's openssl commands), run by OpenSslInteropTests with bash. -->
+    <None Update="Interop\make-sig.sh" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

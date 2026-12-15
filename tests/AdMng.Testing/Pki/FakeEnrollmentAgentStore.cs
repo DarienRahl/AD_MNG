@@ -7,7 +7,7 @@ namespace AdMng.Testing.Pki;
 /// <summary>
 /// An in-memory <see cref="IEnrollmentAgentStore"/> (docs/dev/p-certificate-services.md 3.3): the candidates a test adds with
 /// their certificates (default: <see cref="KeyFileSamples.AgentCertificate"/>). <see cref="Open"/> returns a copy with the key
-/// (the caller disposes it). Never touches a real store.
+/// (the caller disposes it) – without one when the added certificate has none. Never touches a real store.
 /// </summary>
 public sealed class FakeEnrollmentAgentStore : IEnrollmentAgentStore
 {
@@ -57,6 +57,12 @@ public sealed class FakeEnrollmentAgentStore : IEnrollmentAgentStore
             if (match.Certificate is not { } certificate)
             {
                 return null;
+            }
+
+            if (!certificate.HasPrivateKey)
+            {
+                // A certificate whose key is gone (a smart card removed): the copy has none either.
+                return X509CertificateLoader.LoadCertificate(certificate.RawData);
             }
 
             using var key = certificate.GetRSAPrivateKey() ?? throw new InvalidOperationException("The sample agent certificate has no RSA key.");

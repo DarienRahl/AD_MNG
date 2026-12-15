@@ -50,4 +50,10 @@
     <PackageVersion Include="runtime.win-x64.runtime.native.System.Data.SqlClient.sni" Version="4.4.0" />
     <PackageVersion Include="runtime.win-x86.runtime.native.System.Data.SqlClient.sni" Version="4.4.0" />
   </ItemGroup>
+  <ItemGroup Label="Sternik AD – certificates (P2a + P4a)">
+    <!-- SignedCms (the EOBO request), Pkcs12Builder and Pkcs12Info (the .pfx key files) for AdMng.Pki (MIT, .NET); AdMng.App
+         only, never in the Watchdog package. The version the App already gets through the PowerShell SDK, so nothing is
+         downgraded (docs/dev/p-certificate-services.md 3.8). -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
 </Project>

@@ -106,6 +106,28 @@ public enum IssuanceStatus
 }
 
 /// <summary>
+/// Why an issuance failed on the program's side, without a CA error (<see cref="IssuanceOutcome.Failure"/>; the window shows a
+/// text per value – the executor reports such a step with the generic CA message).
+/// </summary>
+public enum IssuanceFailure
+{
+    /// <summary>The NetBIOS name of the person's domain is not resolved: there is no <c>RequesterName</c> to send.</summary>
+    RequesterUnknown,
+
+    /// <summary>The agent certificate is no longer in the operator's store (<see cref="IEnrollmentAgentStore.Open"/> found none).</summary>
+    AgentNotFound,
+
+    /// <summary>The agent certificate's key could not sign the request (no key, a smart card missing, the PIN refused or cancelled).</summary>
+    AgentKeyUnusable,
+
+    /// <summary>The key or the request could not be built (e.g. a key size the platform refuses).</summary>
+    RequestNotBuilt,
+
+    /// <summary>The CA answered with a certificate that cannot be read or is not of the generated key: nothing could be sealed.</summary>
+    CertificateUnusable,
+}
+
+/// <summary>
 /// The stage an issuance is in (progress of a direct <see cref="ICertificateIssuer.IssueAsync"/> call). A plan run passes no
 /// progress: during the run its activity shows the counts and the last person finished (<c>BatchProgress</c>), and the result
 /// rows – with their passwords – arrive when the run ends (<c>IIssuanceService.ExecuteAsync</c> hands them to the
@@ -179,12 +201,22 @@ public sealed record IssuanceOutcome(IssuanceStatus Status)
     /// </summary>
     public bool MayHaveIssued { get; init; }
 
+    /// <summary>Why a <see cref="IssuanceStatus.Failed"/> issuance failed on the program's side (then <see cref="Error"/> is null).</summary>
+    public IssuanceFailure? Failure { get; init; }
+
+    /// <summary>
+    /// When the request was handed to the CA client (UTC; null when nothing was submitted): the <c>SubmittedAt</c> of a
+    /// <see cref="PendingIssuance"/> and, for a submit without an answer and without a request ID, the start of
+    /// <i>Sprawdź w bazie urzędu</i> by requester and time.
+    /// </summary>
+    public DateTimeOffset? SubmittedAt { get; init; }
+
     /// <summary>The specification it ran (for <i>Odbierz</i>, <i>Zapisz ponownie…</i>, <i>Wystaw kolejne</i>, the deferred revocation).</summary>
     public KeyFileIssuance? Issuance { get; init; }
 
     /// <summary>The status and kinds only.</summary>
     public override string ToString() =>
-        $"{nameof(IssuanceOutcome)}({Status}{(Error is { } error ? ", " + error : string.Empty)}, password shown {Password is { IsCleared: false }}, sealing copy {SealingPassword is { IsCleared: false }}, key held {HeldKey is { IsDisposed: false }})";
+        $"{nameof(IssuanceOutcome)}({Status}{(Error is { } error ? ", " + error : string.Empty)}{(Failure is { } failure ? ", " + failure : string.Empty)}, password shown {Password is { IsCleared: false }}, sealing copy {SealingPassword is { IsCleared: false }}, key held {HeldKey is { IsDisposed: false }})";
 }
 
 /// <summary>
@@ -258,7 +290,10 @@ public interface ICertificateIssuer
     /// The caller decides: <see cref="IssuanceStatus.Issued"/> – the pending is disposed (<c>IIssuanceSession.Complete</c>);
     /// <see cref="IssuanceStatus.Pending"/> – nothing changes; <see cref="IssuanceStatus.FilesNotWritten"/> – the key and the
     /// sealing password move to the row for <i>Zapisz ponownie…</i>; <see cref="IssuanceStatus.Denied"/> or
-    /// <see cref="IssuanceStatus.Failed"/> – the pending is dropped.
+    /// <see cref="IssuanceStatus.Failed"/> – the pending is dropped. A retrieve that got no answer (the CA unreachable, a time-out,
+    /// access denied, the token cancelled) changes nothing either: it is <see cref="IssuanceStatus.Pending"/> with
+    /// <see cref="IssuanceOutcome.Error"/> saying why – a transport error never drops a held key. <see cref="IssuanceStatus.Failed"/>
+    /// is the CA's own answer (the request failed, or <see cref="CaErrorKind.NotFound"/>: the CA does not know the request ID).
     /// </summary>
     Task<IssuanceOutcome> RetrieveAsync(ICertificateAuthoritySession ca, PendingIssuance pending, CancellationToken cancellationToken);
 

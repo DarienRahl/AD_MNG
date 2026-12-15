@@ -77,6 +77,12 @@ public sealed class KeyFileException : IOException
 /// <param name="IsFolder">A folder.</param>
 public sealed record KeyFileEntry(string Path, string Name, long Length, DateTimeOffset LastWriteTime, bool IsFolder)
 {
+    /// <summary>
+    /// A symbolic link or a junction (a reparse point with a link target – not, for example, a cloud-file placeholder). The scan
+    /// of <i>W folderze</i> never descends into a linked folder, so a link back to the root cannot repeat its folders.
+    /// </summary>
+    public bool IsLink { get; init; }
+
     /// <summary>The kind and size only.</summary>
     public override string ToString() =>
         string.Create(CultureInfo.InvariantCulture, $"{nameof(KeyFileEntry)}({(IsFolder ? "folder" : "file")}, {Length} B)");
@@ -94,10 +100,16 @@ public interface IKeyFileStore
     /// <summary>Whether the folder exists.</summary>
     Task<bool> FolderExistsAsync(string folder, CancellationToken cancellationToken);
 
-    /// <summary>The direct children of a folder (files and folders); <see cref="KeyFileErrorKind.NotFound"/> when it does not exist.</summary>
+    /// <summary>
+    /// The direct children of a folder (files and folders – hidden and system ones too, links marked
+    /// <see cref="KeyFileEntry.IsLink"/>); <see cref="KeyFileErrorKind.NotFound"/> when it does not exist.
+    /// </summary>
     Task<IReadOnlyList<KeyFileEntry>> ListAsync(string folder, CancellationToken cancellationToken);
 
-    /// <summary>The files below <paramref name="root"/> (recursively when asked), streamed as they are found.</summary>
+    /// <summary>
+    /// The files below <paramref name="root"/> (recursively when asked – never into a linked folder), hidden and system ones
+    /// too, streamed as they are found.
+    /// </summary>
     IAsyncEnumerable<KeyFileEntry> EnumerateFilesAsync(string root, bool recursive, CancellationToken cancellationToken);
 
     /// <summary>A file's content; <see cref="KeyFileErrorKind.TooLarge"/> above <paramref name="maxBytes"/>.</summary>

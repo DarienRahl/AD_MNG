@@ -87,10 +87,96 @@ public static class KeyFileSamples
         IsDisabled = true,
     };
 
+    /// <summary>The first day of the sample signing certificates (before <see cref="PkiSamples.Now"/>).</summary>
+    public static DateTimeOffset SigningNotBefore { get; } = new(2026, 9, 1, 8, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The last day of the sample signing certificates (within the issuing CA's validity).</summary>
+    public static DateTimeOffset SigningNotAfter { get; } = new(2027, 2, 1, 8, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// A document-signing certificate of <paramref name="person"/> issued by <see cref="PkiSamples.IssuingCa"/> (RSA 2048,
+    /// <i>digitalSignature</i> + <i>nonRepudiation</i>, <i>Document Signing</i> and <i>Secure Email</i>; subject
+    /// <c>CN=&lt;displayName&gt;</c>) with the identities <paramref name="identity"/> asks for, and its private key. The caller
+    /// disposes the key.
+    /// </summary>
+    public static (byte[] CertificateDer, HeldPrivateKey Key) IssueSigningCertificate(
+        KeyFilePerson person, long serialNumber = 0x6A01, SampleCertificateIdentity identity = SampleCertificateIdentity.All)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        using var rsa = RSA.Create(2048);
+        var name = new X500DistinguishedNameBuilder();
+        if (identity.HasFlag(SampleCertificateIdentity.SubjectMail) && person.Mail is { } subjectMail)
+        {
+            name.AddEmailAddress(subjectMail);
+        }
+
+        name.AddCommonName(person.DisplayName ?? person.SamAccountName);
+        var request = new CertificateRequest(name.Build(), rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, critical: true));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation, critical: true));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(EoboRequestBuilder.DocumentSigningOid), new Oid(EoboRequestBuilder.SecureEmailOid)], critical: false));
+        var san = new SubjectAlternativeNameBuilder();
+        var hasSan = false;
+        if (identity.HasFlag(SampleCertificateIdentity.Upn) && person.UserPrincipalName is { } upn)
+        {
+            san.AddUserPrincipalName(upn);
+            hasSan = true;
+        }
+
+        if (identity.HasFlag(SampleCertificateIdentity.SanMail) && person.Mail is { } mail)
+        {
+            san.AddEmailAddress(mail);
+            hasSan = true;
+        }
+
+        if (identity.HasFlag(SampleCertificateIdentity.Sid) && person.ObjectSid is { } sid)
+        {
+            san.AddUri(new Uri("tag:microsoft.com,2022-09-14:sid:" + sid));
+            hasSan = true;
+            request.CertificateExtensions.Add(new X509Extension("1.3.6.1.4.1.311.25.2", PkiSamples.SidExtension(sid), critical: false));
+        }
+
+        if (hasSan)
+        {
+            request.CertificateExtensions.Add(san.Build());
+        }
+
+        var issuer = PkiSamples.IssuingCa;
+        request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(issuer, includeKeyIdentifier: true, includeIssuerAndSerial: false));
+        using var issuerKey = issuer.GetRSAPrivateKey()!;
+        using var certificate = request.Create(issuer.SubjectName, X509SignatureGenerator.CreateForRSA(issuerKey, RSASignaturePadding.Pkcs1),
+            SigningNotBefore, SigningNotAfter, PkiSamples.Serial(serialNumber));
+        return (certificate.RawData, new HeldPrivateKey(new SensitiveBuffer(rsa.ExportPkcs8PrivateKey()), "RSA", 2048));
+    }
+
+    /// <summary>The chain of the sample signing certificates for a <c>.pfx</c>: the issuing CA, then the root (DER).</summary>
+    public static IReadOnlyList<byte[]> SigningChain => [PkiSamples.IssuingCaDer, PkiSamples.RootCaDer];
+
     /// <summary>A fresh RSA key's PKCS#8 for tests that need a key without a request (2048 bits).</summary>
     public static HeldPrivateKey NewKey()
     {
         using var rsa = RSA.Create(2048);
         return new HeldPrivateKey(new SensitiveBuffer(rsa.ExportPkcs8PrivateKey()), "RSA", 2048);
     }
+}
+
+/// <summary>Which identities <see cref="KeyFileSamples.IssueSigningCertificate"/> writes into a sample certificate.</summary>
+[Flags]
+public enum SampleCertificateIdentity
+{
+    None = 0,
+
+    /// <summary>The SID in the security extension and the SAN SID URL.</summary>
+    Sid = 1,
+
+    /// <summary>The UPN other name of the SAN.</summary>
+    Upn = 2,
+
+    /// <summary>The rfc822 name of the SAN.</summary>
+    SanMail = 4,
+
+    /// <summary><c>E=</c> in the subject.</summary>
+    SubjectMail = 8,
+
+    All = Sid | Upn | SanMail | SubjectMail,
 }

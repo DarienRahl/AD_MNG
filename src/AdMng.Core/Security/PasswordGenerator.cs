@@ -85,8 +85,29 @@ public sealed class PasswordGenerator
     /// <c>char[]</c> the caller zeroes (<c>KeyFilePassword</c>), never a <c>string</c>.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Length outside <see cref="KeyFileMinimumLength"/>..<see cref="KeyFileMaximumLength"/>.</exception>
-    public char[] GenerateKeyFile(int length = KeyFileDefaultLength) =>
-        throw new NotImplementedException("P2a A: PasswordGenerator.GenerateKeyFile (3.3).");
+    public char[] GenerateKeyFile(int length = KeyFileDefaultLength)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(length, KeyFileMinimumLength);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, KeyFileMaximumLength);
+        var chars = new char[length];
+        chars[0] = Pick(KeyFileUpperCase);
+        chars[1] = Pick(KeyFileLowerCase);
+        chars[2] = Pick(KeyFileDigits);
+        chars[3] = Pick(KeyFileSymbols);
+        for (var i = 4; i < length; i++)
+        {
+            chars[i] = Pick(KeyFileCharacters);
+        }
+
+        // Fisher-Yates shuffle so the guaranteed characters are not at predictable positions.
+        for (var i = length - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (chars[i], chars[j]) = (chars[j], chars[i]);
+        }
+
+        return chars;
+    }
 
     private static string GenerateCore(int length)
     {
@@ -117,5 +138,6 @@ public sealed class PasswordGenerator
         }
     }
 
+    /// <summary>A uniform pick: <see cref="RandomNumberGenerator.GetInt32(int)"/> samples by rejection (no modulo bias).</summary>
     private static char Pick(string alphabet) => alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
 }
