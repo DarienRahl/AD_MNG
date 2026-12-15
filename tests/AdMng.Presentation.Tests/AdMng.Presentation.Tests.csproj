@@ -8,6 +8,9 @@
     <ProjectReference Include="..\..\src\AdMng.Presentation\AdMng.Presentation.csproj" />
     <ProjectReference Include="..\AdMng.Testing\AdMng.Testing.csproj" />
     <ProjectReference Include="..\AdMng.Watchdog.Testing\AdMng.Watchdog.Testing.csproj" />
+    <!-- P2a + P4a (docs/dev/p-certificate-services.md 3.13, item C): the real issuer and key-file writer against the fakes; never
+         AdMng.CertificateAuthority (Windows COM). -->
+    <ProjectReference Include="..\..\src\AdMng.Pki\AdMng.Pki.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

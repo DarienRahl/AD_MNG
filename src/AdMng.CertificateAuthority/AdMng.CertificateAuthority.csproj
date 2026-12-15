@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P4a CA client (docs/dev/p-certificate-services.md 3.3, 3.5, 3.8): MS-WCCE submission and retrieval, the MS-CSRA database
+       views, roles, enrollment-agent restrictions and actions (approve, deny, revoke, unrevoke, publish a CRL) over DCOM/RPC
+       with packet privacy and the connection window's credentials (the transport the lab picks, 3.3) - certcli / certadm
+       through late binding (no COMReference, so it builds on Linux) on an STA worker with a COM message filter, like
+       AdMng.Outlook. Windows only at run time (every Windows call is guarded); compiles everywhere. App only - never in the
+       Watchdog package. Persists nothing; never logs a CA, host, template, person, serial or request content (CLAUDE.md
+       rules 1, 2 and 4). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AdMng.CertificateAuthority</RootNamespace>
+    <!-- LibraryImport (CoCreateInstanceEx, CoSetProxyBlanket, CoRegisterMessageFilter, LogonUser) generates unsafe marshalling code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AdMng.Core\AdMng.Core.csproj" />
+    <!-- SessionLogons: the Windows logon of the connection window (K1), as AdMng.Remote. -->
+    <ProjectReference Include="..\AdMng.Directory\AdMng.Directory.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AdMng.CertificateAuthority.Tests" />
+  </ItemGroup>
+</Project>

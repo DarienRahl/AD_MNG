@@ -23038,6 +23038,28 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Jeszcze nieważny</value>
   </data>
   <!-- P1 certificates on accounts (2.6): end -->
+  <!-- P2a + P4a contract – change actions (docs/dev/p-certificate-services.md 3.12): begin -->
+  <data name="ChangeAction.IssueCertificate" xml:space="preserve">
+    <value>Wystaw certyfikat w imieniu osoby</value>
+  </data>
+  <data name="ChangeAction.ApproveCertificateRequest" xml:space="preserve">
+    <value>Zatwierdź oczekujące żądanie</value>
+  </data>
+  <data name="ChangeAction.DenyCertificateRequest" xml:space="preserve">
+    <value>Odrzuć oczekujące żądanie</value>
+  </data>
+  <data name="ChangeAction.RevokeCertificate" xml:space="preserve">
+    <value>Odwołaj certyfikat</value>
+  </data>
+  <data name="ChangeAction.UnrevokeCertificate" xml:space="preserve">
+    <value>Cofnij odwołanie certyfikatu</value>
+  </data>
+  <data name="ChangeAction.PublishCrl" xml:space="preserve">
+    <value>Opublikuj listę CRL</value>
+  </data>
+  <!-- P2a + P4a contract – change actions (3.12): end -->
+  <!-- P2a + P4a Certificates window, issuance, CA database, inventory and checks (3.4–3.6, item C): begin -->
+  <!-- P2a + P4a Certificates window, issuance, CA database, inventory and checks (3.4–3.6, item C): end -->
   <!-- F3 contract – bulk creation shared names (2.9): begin -->
   <data name="BulkCreate.Command" xml:space="preserve">
     <value>Wiele kont…</value>

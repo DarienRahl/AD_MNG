@@ -47,6 +47,8 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
             CreatedAt = result.FinishedAt,
             Server = result.Server,
             Sequential = result.Plan.Sequential,
+            // The undo of a CA plan (revocations, denials) runs one object at a time like the plan.
+            OneAtATime = result.Plan.OneAtATime,
         };
     }
 
@@ -147,6 +149,11 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
                 case ChangeAction.ModifySecurity when change.Acl is { IsEmpty: false } acl:
                     // The inverse of what changed the DACL at execution (Executed).
                     steps.Add(new PlannedChange { Action = ChangeAction.ModifySecurity, Acl = acl.Inverse() });
+                    break;
+                case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
+                    // What the CA answered (the serial of the issued certificate, the request ID) is on the step's result.
+                    InvertCertificateAuthority(change, objectResult.Changes.FirstOrDefault(c => ReferenceEquals(c.Change, change))?.CertificateAuthority, steps, issues);
                     break;
             }
         }

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P2a key files (AdMng.Pki, docs/dev/p-certificate-services.md 3.9): the CMS read back with SignedCms, the PKCS#12 parameters
+       read back with Pkcs12Info, the issuance flow against FakeCertificateAuthority, the file writes against FakeKeyFileStore and
+       a temporary folder, and the openssl interop of 3.2 (skipped where openssl is missing; throwaway passwords passed as
+       -pass file:, never on a command line). Runs on Linux and Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AdMng.Pki\AdMng.Pki.csproj" />
+    <ProjectReference Include="..\AdMng.Testing\AdMng.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

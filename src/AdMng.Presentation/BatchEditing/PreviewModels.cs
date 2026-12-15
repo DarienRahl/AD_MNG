@@ -176,8 +176,11 @@ public sealed class ResultRowViewModel
 
     public bool IsFailure => Status is ObjectResultStatus.Failed or ObjectResultStatus.PartiallySucceeded or ObjectResultStatus.Cancelled;
 
-    /// <summary>A new password was set (the export can include it after a confirmation).</summary>
-    public bool HasPassword => Result.Changes.Any(c => c.Succeeded && c.Change.Password is not null);
+    /// <summary>
+    /// A new password was set (the export can include it after a confirmation). The typed key-file password of an issuance does
+    /// not count (<see cref="ChangePlan.ContainsPasswords"/>: never exported).
+    /// </summary>
+    public bool HasPassword => Result.Changes.Any(c => c.Succeeded && c.Change.Password is not null && c.Change.Action != ChangeAction.IssueCertificate);
 }
 
 /// <summary>

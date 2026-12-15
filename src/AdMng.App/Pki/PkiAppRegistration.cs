@@ -1,21 +1,37 @@
+using AdMng.CertificateAuthority;
+using AdMng.Core.Pki.Ca;
+using AdMng.Core.Pki.Issuance;
+using AdMng.Core.Pki.KeyFiles;
 using AdMng.Core.Pki.Tls;
 using AdMng.Directory.Pki;
+using AdMng.Pki;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AdMng.App.Pki;
 
-/// <summary>DI registration of AD CS (P1, docs/dev/p-certificate-services.md 2.6) in the WPF application.</summary>
+/// <summary>DI registration of AD CS (P1, docs/dev/p-certificate-services.md 2.6; P2a + P4a, 3.8) in the WPF application.</summary>
 public static class PkiAppRegistration
 {
     /// <summary>
     /// The DC LDAPS / GC-LDAPS handshake probe of <c>AdMng.Directory</c> (<see cref="SslStreamTlsProbe"/>: stateless, one for
     /// the application) – a plain <c>AddSingleton</c>: Presentation registers no fallback and consumes the probe through
-    /// <c>GetService</c>. Called from <c>AppHost</c> after <c>AddAdMngPresentation()</c>.
+    /// <c>GetService</c>. P2a + P4a: the CA client (<c>AdMng.CertificateAuthority</c>), the key-file store and writer, the
+    /// enrollment-agent store and the issuer (<c>AdMng.Pki</c>) – stateless singletons; the executor of every connection window
+    /// takes the client and the issuer through its optional constructor parameters, and the per-connection services of the
+    /// <i>Certyfikaty</i> window (scoped, Presentation) consume them. Called from <c>AppHost</c> after <c>AddAdMngPresentation()</c>.
     /// </summary>
     public static IServiceCollection AddAdMngPkiApp(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IDomainControllerTlsProbe, SslStreamTlsProbe>();
+        services.AddSingleton<ICertificateAuthorityClient, CertificateAuthorityClient>();
+        services.AddSingleton<IKeyFileStore, LocalKeyFileStore>();
+        services.AddSingleton<IKeyFileWriter>(sp => new KeyFileWriter(sp.GetRequiredService<IKeyFileStore>()));
+        services.AddSingleton<IEnrollmentAgentStore, EnrollmentAgentStore>();
+        services.AddSingleton<ICertificateIssuer>(sp => new CertificateIssuer(
+            sp.GetRequiredService<IEnrollmentAgentStore>(),
+            sp.GetRequiredService<IKeyFileWriter>(),
+            sp.GetRequiredService<TimeProvider>()));
         return services;
     }
 }

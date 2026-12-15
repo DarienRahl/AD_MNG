@@ -31,6 +31,23 @@ public sealed class PasswordGenerator
     internal const string Symbols = "!#$%&*?^_~";
     internal const string AllCharacters = UpperCase + LowerCase + Digits + Symbols;
 
+    /// <summary>Shortest key-file password (docs/dev/p-certificate-services.md 3.2: the weak <c>.sig</c> key derivation).</summary>
+    public const int KeyFileMinimumLength = 12;
+
+    /// <summary>Longest key-file password (the <c>KeyFilePasswordLength</c> setting is clamped to 12–64).</summary>
+    public const int KeyFileMaximumLength = 64;
+
+    /// <summary>Default key-file password length (the owner's scripts: 12).</summary>
+    public const int KeyFileDefaultLength = 12;
+
+    // The KeyFile profile (3.3, decision 10): the owner's scripts' alphabet – no confusable i I l L 1 o O 0, symbols only
+    // ! @ # $ % – 59 characters, every one GSM 7-bit (the SMS of the QR code).
+    internal const string KeyFileUpperCase = "ABCDEFGHJKMNPQRSTUVWXYZ";
+    internal const string KeyFileLowerCase = "abcdefghjkmnpqrstuvwxyz";
+    internal const string KeyFileDigits = "23456789";
+    internal const string KeyFileSymbols = "!@#$%";
+    internal const string KeyFileCharacters = KeyFileUpperCase + KeyFileLowerCase + KeyFileDigits + KeyFileSymbols;
+
     /// <summary>Generates a password of <paramref name="length"/> characters.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Length outside <see cref="MinimumLength"/>..<see cref="MaximumLength"/>.</exception>
     public string Generate(int length = DefaultLength) => Generate(length, []);
@@ -61,6 +78,15 @@ public sealed class PasswordGenerator
 
         throw new InvalidOperationException("Could not generate a password that avoids the forbidden tokens.");
     }
+
+    /// <summary>
+    /// A key-file password (the <c>KeyFile</c> profile of docs/dev/p-certificate-services.md 3.3): one character of each class
+    /// of <c>KeyFileCharacters</c>, the rest from all 59, a CSPRNG with rejection sampling and a Fisher-Yates shuffle – into a
+    /// <c>char[]</c> the caller zeroes (<c>KeyFilePassword</c>), never a <c>string</c>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Length outside <see cref="KeyFileMinimumLength"/>..<see cref="KeyFileMaximumLength"/>.</exception>
+    public char[] GenerateKeyFile(int length = KeyFileDefaultLength) =>
+        throw new NotImplementedException("P2a A: PasswordGenerator.GenerateKeyFile (3.3).");
 
     private static string GenerateCore(int length)
     {

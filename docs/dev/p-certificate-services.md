@@ -1888,19 +1888,24 @@ login reused after someone left – the SID catches what the scripts' marker mis
 **Re-issue** (decision 7). A person whose folder has a valid certificate (from its `.sig`) gets, in the same
 `ObjectPlan`, a `RevokeCertificate` step after the `IssueCertificate` step – reason *superseded* (4), the serial and the
 issuer from the old certificate, sent to the CA of the snapshot that issued it (another CA of the forest is fine; one
-the snapshot does not know makes the step *nie można odwołać*). The step is ticked by default, can be unticked per row,
-and runs only when the issuance and the files succeeded. Not reversible (only *certificateHold* is, 3.5).
+the snapshot does not know makes the step *nie można odwołać*; one where the operator is no officer gets no step and a
+warning – the previous certificate stays valid and *Kontrole* lists it). The step is ticked by default, can be unticked
+per row, and runs only when the issuance and the files succeeded; when the issuance pends or its files are not written,
+the window offers the same revocation after *Odbierz* or *Zapisz ponownie…* (the issuance carries the previous
+certificate – 3.12). Not reversible (only *certificateHold* is, 3.5).
 
 **Passwords** (decision 10):
 * **generated** by `PasswordGenerator` with a new alphabet profile `KeyFile` – upper `ABCDEFGHJKMNPQRSTUVWXYZ`, lower
   `abcdefghjkmnpqrstuvwxyz`, digits `23456789`, symbols `!@#$%` (59 characters; one of each class, CSPRNG, rejection
   sampling and a shuffle – what the generator already does with today's 66-character alphabet); length from the setting
-  (12–64, default 12). A generated password is made at execution, right before sealing, and lives only in the result row
-  (`KeyFilePassword`: `char[]` zeroed on clear, masked `ToString()`), so `ChangePlan.ContainsPasswords` does not apply
-  to it;
+  (12–64, default 12). A generated password is made at execution, before the submit (a pending request is sealed at
+  *Odbierz* with the password its row already showed), and lives only in the result row (`KeyFilePassword`: `char[]`
+  zeroed on clear, masked `ToString()`) – plus, while a key is held (pending, files not written), the issuer's sealing
+  copy, never shown and not cleared by *Wyczyść hasła* (3.12) – so `ChangePlan.ContainsPasswords` does not apply to it;
 * **typed** – only for a run with one person: two `PasswordBox`es, at least 12 printable ASCII characters without
-  spaces, confirmed; stored in `PlannedChange.Password` (masked in the preview, in exports and in the PowerShell
-  equivalent; `ContainsPasswords` true – as bulk create); never shown back, never copied, never in a QR code;
+  spaces, confirmed; stored in `PlannedChange.Password` (masked in the preview; never in a report, an export or the
+  PowerShell equivalent – `certreq` asks for none – so `ChangePlan.ContainsPasswords` does not count it: no export
+  question, no prompt line, 3.12); never shown back, never copied, never in a QR code;
 * **the results grid**: a fixed-width mask (it does not reveal the length), *Pokaż* per row, *Kopiuj* through
   `IClipboardService.SetSecret` (kept out of the clipboard history and the cloud clipboard, cleared after 60 s),
   *Wyczyść hasła*; the close guard of 3.4. No e-mail (U1 already blocks passwords), no file, no report column, no
@@ -1923,17 +1928,22 @@ The key exists only in memory between reading and writing.
 * *Pending* (manager approval on the template): the row shows *oczekuje* with the request ID; the generated key stays in
   memory (`IssuanceSession`, scoped per connection) while the connection is open; an officer approves it on *W bazie
   urzędu* (3.5) or in `certsrv.msc`; *Odbierz* (MS-WCCE retrieve by request ID; automatic after the window's own
-  approval) seals and writes the files. Closing the window or the connection with held keys asks first and offers
-  *Odrzuć te żądania* – a certificate issued later for a lost key is useless and should be denied or revoked.
-* *Cancelled*: a DCOM call is cancelled only on the client side, so the row says *urząd mógł wystawić certyfikat* and
-  offers *Sprawdź w bazie urzędu* (by request ID when known, else by requester and time).
+  approval) seals and writes the files. Closing the window or the connection, and *Rozłącz*, with held keys asks first
+  and offers *Odrzuć te żądania* – a certificate issued later for a lost key is useless and should be denied or revoked.
+* *Cancelled* or *no answer*: a DCOM call is cancelled only on the client side, and a submit that timed out may also
+  have reached the CA, so the row says *urząd mógł wystawić certyfikat* and offers *Sprawdź w bazie urzędu* (by request
+  ID when known, else by requester and time – `PkiPageRequest.SubmittedFrom`). A plan run never cancels a CA call
+  (*Zatrzymaj* below), so in a run this is the time-out case; a call that timed out while it still waited in the
+  client's queue never reached the CA (`CertificateAuthorityException.NotSent`) and is an ordinary failure.
 * *Denied* or failed: the CA's disposition message; `CERTSRV_E_RESTRICTEDOFFICER` (`0x80094009`) as *ograniczenia
   agentów rejestracji na urzędzie nie pozwalają temu agentowi wystawić tego szablonu dla tej osoby*; template and DCOM
   access errors classified (`CaErrorKind`, 3.8).
 * *Files not written* after the CA issued: the key stays in memory, the row offers *Zapisz ponownie…* (another folder)
   and the revocation of the new certificate.
 
-People are processed one at a time; *Zatrzymaj* ends the run after the current person.
+People are processed one at a time; *Zatrzymaj* ends the run after the current person – the CA calls of that person are
+not cancelled (a cancelled submit could leave an issued certificate without its key); a CA that does not answer ends the
+call after the client's time-out.
 
 ### 3.4 The window
 
@@ -1986,9 +1996,12 @@ window and the property tabs), `IPkiNavigator`, `IssuanceSession` (the keys of p
 their passwords), `CaSessionCache` (one CA session per CA and connection, closed with the scope), the `*PageViewModel`s'
 services; each goes into `tests/AdMng.Presentation.Tests/Connections/ConnectionLifetimes.cs` (or the App list of
 `HostTests`), and a scoped service that subscribes to the settings or the culture unsubscribes in `Dispose`. **Close
-guard:** while generated passwords have not been shown or copied, or keys of pending requests are held, the window and
-the connection window ask before closing, and a disconnect asks too – the `ToolWindows.HasUnsavedGeneratedPasswords`
-pattern.
+guard:** while generated passwords have not been shown or copied, or keys are held (of pending requests, or of issued
+certificates whose files were not written), the window and the connection window ask before closing, and a disconnect
+asks too – the `ToolWindows.HasUnsavedGeneratedPasswords` pattern. The window's question is a reminder (closing it keeps
+the rows, passwords and keys of the connection – the window opened again shows them); after the connection window's
+question or the disconnect's the `IssuanceSession` is cleared, and it clears itself whenever the window is disconnected
+or connected as another identity (a change of DC keeps it), so no key or password of one session reaches the next.
 
 **Settings** (`PkiSettings`, the *Zasady grupy i certyfikaty → Certyfikaty* section of the settings window, each in the
 settings catalog; `Normalize` clamps):
@@ -2031,7 +2044,8 @@ and on *W katalogu* / *W folderze* rows) is the issued and pending rows whose `R
 **Roles.** `GetMyRoles` (MS-CSRA) per CA: *Administrator*, *Officer*, *Auditor*, *Operator*, *Read*, *Enroll*. Reading
 the views needs *Read*, which *Enroll*, *Officer* and *Administrator* imply (MS-CSRA, permissions); whether a
 non-officer sees every row or only their own is a lab item. Approve, deny, revoke and unrevoke need *Officer*;
-publishing a CRL needs *Administrator*. Actions the operator may not run are disabled with the reason.
+publishing a CRL needs *Administrator*; issuing needs *Enroll* (*Request Certificates*), which neither *Officer* nor
+*Administrator* implies. Actions the operator may not run are disabled with the reason.
 
 **Actions are change-plan actions** (rule 5; new `ChangeAction` values with a `PlannedChange.CertificateAuthority`
 payload – CA, kind, request ID or serial, reason, effective time – the way `PlannedChange.Sysvol` carries SYSVOL steps;
@@ -2250,3 +2264,348 @@ A contract commit (the public types of 3.8, the resx blocks, the stubs wired int
 6. **Key algorithms other than RSA** – decision 5 says RSA by default; the first version makes only RSA templates
    selectable (3.3) and shows the others as *nieobsługiwany w tej wersji*. Whether ECDSA keys are wanted depends on the
    signing application (item 1); the owner confirms the restriction.
+
+### 3.12 Contracts (in the code since the P2a + P4a contract commit)
+
+The public types that cross item boundaries are committed by the lead **before wave 1** as compilable stubs with XML doc
+comments (bodies `throw new NotImplementedException("P2a A: …")`, `"P4a B: …"` or `"P2a B: …"` – the letter is the item
+of 3.13 that fills it), except the items marked *done*; **the code is authoritative**, this table is the map. An
+implementer may add members and records, never rename or remove these without writing the change into 3.14 (*as built*,
+written by the lead after the waves). The value-free `ToString` of every record of `AdMng.Core.Pki` and
+`AdMng.Presentation.Pki` (and their sub-namespaces) is pinned by the two `PkiContractTests`; their sample builder
+(`PkiRecordSamples`) knows `KeyFilePassword`, `SensitiveBuffer`, `HeldPrivateKey` and `CrlRevocationIndex`, and
+`PkiSamples.SamplePassword` is one of the sample texts, so a record that prints a password it carries fails. Records in
+those namespaces must stay constructible by that builder (no validating constructors, no members of a type it cannot
+fill – add a case to `PkiRecordSamples.Value` instead).
+
+**Refinements of 3.8 the contract makes (binding):**
+* Two Core folders more: `Pki/Issuance/` (the issuer contract, the agent store, the issuance planner, the people reader,
+  the issuance issue codes – `ICertificateIssuer` lives here, not in `Pki/Ca/`) and `Pki/Inventory/` (the rows, readers
+  and rules of *W katalogu*, *W folderze* and *Kontrole*). `SigningTemplateFit`, `EnrollmentAgentRestrictionCheck` and
+  `CrlRevocationIndex` are in `Pki/` as 3.8 says.
+* `ChangePlan.OneAtATime` (new): the CA plans run one object at a time without the all-or-nothing of `Sequential` – an
+  object with errors is skipped, a failed one does not stop the run, *Zatrzymaj* ends it after the current person. A
+  rollback plan keeps it (`RollbackPlanner`, done).
+* `ChangeResult.CertificateAuthority` (`CaStepOutcome`) carries what the CA answered; for an issuance its
+  `IssuanceOutcome`, whose secrets the `IssuanceSession` then owns.
+* **The secrets of an issuance** (`IssuanceOutcome`, binding for A and C): the generated password is made before the
+  submit and fixed from then on. `Password` is the **display copy** of a generated password (issued, pending, files not
+  written; null for a typed one and when nothing was or can be issued) – shown, copied, cleared by *Wyczyść hasła*.
+  `SealingPassword` and `HeldKey` exist only for a pending outcome and for *files not written*: the issuer's own copy of
+  the password (typed or generated) and the key, never shown, never cleared by *Wyczyść hasła*, zeroed together.
+  `IssueAsync` returns fresh instances the caller owns; `RetrieveAsync` and `WriteAgainAsync` **borrow** their input's
+  key and sealing password, dispose nothing and return outcomes without secrets – the `IssuanceSession` then disposes,
+  keeps or moves them (`Complete`, `Replace`, `Drop`, `Release`; a pending outcome's key and sealing password move into
+  its `PendingIssuance`, the same instances). `HoldsKeys` covers both kinds of held keys for the close guard. Outcomes
+  and pending requests are identified by reference (`ReferenceEqualityComparer.Instance`), never by value equality.
+* **The hand-over** (binding for C and E): the scoped `IssuanceService` – never a window – runs the issuance plan
+  (`IIssuanceService.ExecuteAsync`: `IChangeCoordinator.ExecutePlanAsync` in the session the plan was made in) and
+  passes every outcome of the `BatchResult` to `IIssuanceSession.Add`, also after a Stop; `RetrieveAsync` and
+  `WriteAgainAsync` call `Complete` and `Replace` themselves. So a *Certyfikaty* window that closed – also with *Zamknij
+  i kontynuuj w tle*, which its close question may offer for a running issuance – loses no password and no key, and the
+  connection window's close guard sees them. During the run the activity shows the counts and the last person finished;
+  the result rows arrive when the run ends (`IssuanceStage` is for direct calls only).
+* **A session change** (binding for C): the shell's *Rozłącz* asks while `IIssuanceSession.NeedsCloseConfirmation` (the
+  window's question, with *Odrzuć te żądania* – a deny plan run before the session closes) and then calls `Clear()`; the
+  `IssuanceSession` also clears itself on `ISessionManager.SessionChanged` when the window is disconnected or its new
+  session has another bound identity (a change of DC keeps everything), and an outcome added after that is zeroed at
+  once. The shell gets `IPkiNavigator` and `IIssuanceSession` as two optional constructor parameters (item C's anchors).
+* **The previous certificate of a re-issue** (decision 7): `KeyFileIssuance.Previous` (`SupersededCertificate`: CA and
+  serial) is set by A's planner exactly when it adds the `AfterIssuance` revocation step. When that step could not run –
+  the issuance pended (`Deferred`) or its files were not written – the window plans the revocation after a successful
+  *Odbierz* or *Zapisz ponownie…* through `IIssuanceService.PlanPreviousRevocationAsync` (the row read by its serial on
+  that CA, the CA planner, `IChangeCoordinator` with its preview).
+* **The operator's roles in the issuance plan:** `IssuancePlanContext.Roles` (per CA; C passes the roles of **every
+  enterprise CA of the snapshot**, since the CAs of the previous certificates are known only once the planner has read
+  the folders; a CA missing from the map – its roles could not be read – is not checked): no *Enroll* on the issuing CA
+  is the error `CaIssueCodes.RoleMissing` on every issuance step; no *Officer* on the CA of a previous certificate
+  leaves the revocation step (and `Previous`) out with a `RoleMissing` warning. `CaPermissions.Allows(IssueCertificate)`
+  needs the *Enroll* bit itself (*Officer* and *Administrator* do not imply it).
+* **A CA that cannot be reached** is the planners' code: `CaPlanContext.Availability` and
+  `IssuancePlanContext.Availability` (default available; C passes `ICaDatabaseService.Availability`) – anything but
+  `Available` puts the error `CaIssueCodes.Unavailable` on every CA step, so the preview says why and nothing is sent.
+* The CA steps of the executor are **done** in the contract (`BatchExecutor.CertificateAuthority.cs`): one CA session
+  per CA and run through the optional `ICertificateAuthorityClient` (a failed connect remembered, a cancelled one not –
+  reported as `OperationCanceledException`, as the client contract asks, or as a `Cancelled` failure), closed when the
+  run ends, also after an unexpected failure; no retries; **no stop token** – the CA calls get `CancellationToken.None`
+  like the directory requests, so *Zatrzymaj* takes effect between people and never drops the key of a certificate the
+  CA may have issued, and a CA that does not answer ends the call through the client's own time-out
+  (`CaErrorKind.Timeout`; the queue rules of `ICertificateAuthoritySession`: the time-out counts from the moment a call
+  is queued, a call that timed out or was cancelled before the worker started it never runs – also not while the session
+  closes – and its time-out says `NotSent`, so its submit is no `MayHaveIssued`; `DisposeAsync` returns within a fixed
+  bound and abandons a worker stuck in a call, so the executor's `finally` never holds the run's results); **never
+  throws** – an exception the client or the issuer did not translate is a failed step
+  (`CaError`, logged value-free), so the outcomes of the people already issued are always returned; the issuance through
+  the optional `ICertificateIssuer` (a typed password copied from `PlannedChange.Password` into a `KeyFilePassword` for
+  the call and cleared after it; no progress – the run reports `BatchProgress`; a step whose `Ca` and `Issuance.Ca`
+  differ is refused); issued and pending are successes, *files not written* and a submit without an answer (cancelled,
+  or a time-out with `MayHaveIssued`) are failures with `KeyFilesNotWrittenMessage` /
+  `CertificateMayHaveBeenIssuedMessage`; an `AfterIssuance` revocation after a pending issuance is a success with
+  `Deferred` and sends nothing, without an issuance it fails with `NotAfterIssuanceMessage`; the five actions are one
+  call each (a resubmission the policy module refuses is a failure); the audit of 3.5 with the CA's configuration string
+  as `Server`, the template (from `TemplateCn`, else the issuance's template) as `Attribute` and `Name=value; …` old and
+  new values (a deferred step is not recorded). The App registers the client and the issuer (`AddAdMngPkiApp`, done), so
+  every connection's executor gets them through its constructor.
+* The planners put the semantic PowerShell on each object (`ObjectPlan.PowerShell`, `PowerShellCommand.Module` empty for
+  `certutil` / `certreq`); native-tool arguments without a name are `PowerShellParameter.Positional` (written as a
+  quoted literal without `-Name`: `certutil -config '…' -revoke '<serial>' '4'`); the exporter writes no `#Requires` for
+  an empty module, and no `#Requires -Modules ActiveDirectory` when every object that runs is native-tool commands only
+  (done).
+* `CaViewQuery.View` is nullable: null reads every disposition (a row read again by its ID, *Sprawdź w bazie urzędu* by
+  requester and time, a certificate by its serial). `CertificateAuthorityPlanner` has no CA session: its caller
+  (`ICaDatabaseService.PlanAsync`) re-reads the rows by ID and the roles right before planning.
+* *Kontrole* get the requesters resolved to accounts (`PkiCheckInput.Requesters`, `RequesterAccount`; null leaves the
+  requester checks out). **One resolver** for both users: `CaRequesterResolver.ResolveAsync` (Core, B's in wave 1:
+  `crossRef` `nETBIOSName` → domain → `sAMAccountName` through `LdapFilter`; another domain only through a GC reader,
+  else not resolved) – the CA planner calls it for the step's object and `RequesterUnresolved`, C's
+  `CertificateInventoryService` for `Requesters`.
+* `ChangePlan.ContainsPasswords` and the batch editor's `ResultRowViewModel.HasPassword` do not count the typed
+  key-file password of an `IssueCertificate` (done): no report or script writes it, so neither the export question nor
+  the script's prompt line appears for it.
+* `PkiPageRequest.SubmittedFrom` (done): *Sprawdź w bazie urzędu* after a submit without an answer and without a request
+  ID lists the requester's requests from the run's start (the page subtracts its clock margin).
+* Two rules are **done** in the contract because A and B both need them in wave 1: `CertificateStates.Evaluate` (the
+  state of 3.6) and `CrlRevocationIndex.Check` of an index without CRLs (`UnknownNoCrl`, so `CrlRevocationIndex.Empty`
+  works); `Build` and the lookup over indexed CRLs stay B's.
+* The lab variables are fixed: `ADMNG_TEST_CA_CONFIG` (`<host>\<CA name>`), `ADMNG_TEST_CA_STANDALONE` (`1`: a
+  standalone CA without templates – the CI runner), `ADMNG_TEST_CA_TEMPLATE`, `ADMNG_TEST_CA_AGENT_THUMBPRINT`
+  (`CaLabVariables` in the CA client's tests).
+* **The shell is not wired in the contract** (unlike 3.10's plan): the contract fixes `IPkiNavigator` and the page
+  requests; item C points the shell's entry points at the navigator **with the P1 tab path as the fallback** while
+  `CanOpen` is false (C's `UnavailablePkiNavigator`), so the App and its P1 UI tests keep working and compiling after
+  wave 2; item E registers `PkiNavigator`, moves the P1 documents into the window and removes the tab path with its
+  callers in wave 3 (3.13). The resx blocks of the contract are the six change-action names (the localization tests need
+  them for every `ChangeAction`) and item C's empty marker pair.
+* **Test seams:** `AdMng.Core` exposes its internals to `AdMng.Pki.Tests` as well (the fixed-salt `SigContainer.Write`
+  of 3.2 test 3); `AdMng.Presentation.Tests` references `AdMng.Pki` (the real issuer against the fakes);
+  `FakeCertificateAuthority` lets a held submit go on (`ReleaseHeldSubmit` – Stop during a submit through the executor)
+  and answers view-less queries.
+* **The settings of 3.4 are item C's**, not the contract's (they need the settings catalog, its texts and the settings
+  view model at once): `PkiSettings.KeyFileRoot` (`string?`), `SigningTemplate` (`string?`), `EnrollmentAgentThumbprint`
+  (`string?`), `KeyFilePasswordLength` (12, clamped to `KeyFilePassword.MinimumLength`–`MaximumLength` by `Normalize`),
+  `SigForcePasswordChange` (`false`). The two computer- and operator-specific ones (`KeyFileRoot`,
+  `EnrollmentAgentThumbprint`) are never exported (the catalog's kind and export group as the catalog test demands).
+
+| File | Types and members | Implemented by |
+|---|---|---|
+| `src/AdMng.Core/Pki/KeyFiles/SensitiveBuffer.cs` | `SensitiveBuffer` (zeroed on `Dispose`, `Copy`, `Span`, `IsDisposed`) | done |
+| `src/AdMng.Core/Pki/KeyFiles/KeyFilePassword.cs` | `KeyFilePassword` (`MinimumLength` 12, `MaximumLength` 64, `DefaultLength` 12, `Mask`, `Generate`, `FromTyped`, `Check`, `Reveal`, `ToUtf8`, `Clone`, `Clear`, `IsGenerated`, `IsCleared`), `enum KeyFilePasswordProblem` | done (`Generate` calls A's `PasswordGenerator.GenerateKeyFile`) |
+| `src/AdMng.Core/Pki/KeyFiles/KeyFilePerson.cs` | `KeyFilePerson` (DN, `sAMAccountName`, NetBIOS and DNS domain, SID, names, mail, UPN, disabled, Tier 0, `RequesterName`), `HeldPrivateKey` (PKCS#8 in a `SensitiveBuffer`) | done |
+| `src/AdMng.Core/Pki/KeyFiles/SigContainer.cs` | `enum SigReadStatus`, `SigFile`; `SigContainer` (`FlagNoForcedChange`, `FlagForcePasswordChange`, `MaxFileSize`, `TolerantScanLength`, `Write`, internal `Write` with a salt, `Read`, `Decrypt`); `OpenSslEnc` (`DeriveKeyAndIv`, `Encrypt`, `Decrypt`) | A |
+| `src/AdMng.Core/Pki/KeyFiles/KeyFileNames.cs` | `enum KeyFilePathProblem`, `KeyFileLayout` (done); `KeyFileNames` (`Fold`, `BaseName`, `Layout`, `BackupFileName`, `IsBackup`, `TemporaryFileName`, `IsTemporary`, `CheckName`, `CheckPath`) | A |
+| `src/AdMng.Core/Pki/KeyFiles/KeyFileOwner.cs` | `enum KeyFileOwnerVerdict`, `enum KeyFileOwnerEvidence`, `KeyFileOwnerResult`, `LegacyOwnerMarker`, `KeyFolderState` (done); `KeyFileOwner` (`Check`, `ParseLegacyMarker`, `ReadFolderAsync`) | A |
+| `src/AdMng.Core/Pki/KeyFiles/IKeyFileStore.cs` | `enum KeyFileErrorKind`, `KeyFileException` (value-free messages), `KeyFileEntry`, `IKeyFileStore` | done (implementation A: `LocalKeyFileStore`) |
+| `src/AdMng.Core/Pki/KeyFiles/IKeyFileWriter.cs` | `enum KeyFilePfxEncryption`, `KeyFileWriteRequest`, `KeyFileWriteOutcome`, `enum PfxReadStatus`, `PfxContent`, `IKeyFileWriter` (`WriteAsync`, `ReadPfxAsync`) | done (implementation A: `KeyFileWriter`) |
+| `src/AdMng.Core/Pki/KeyFiles/EoboRequestBuilder.cs` | `EoboTemplateRef` (+ `Of`, done); `EoboRequestBuilder` (the OIDs and names of 3.3, `KeySize`, `BuildSubject`, `BuildPkcs10`); `SmsQrPayload` (`NormalizeNumber`, `IsGsm7`, `Build`) | A |
+| `src/AdMng.Core/Security/PasswordGenerator.cs` | `KeyFileMinimumLength`, `KeyFileMaximumLength`, `KeyFileDefaultLength`, the internal `KeyFile*` alphabet (done); `GenerateKeyFile(int)` → `char[]` | A |
+| `src/AdMng.Core/Pki/Ca/CaTarget.cs` | `CaTarget` (`ConfigString`, `Of(PkiEnrollmentService)`, equality by the configuration string) | done |
+| `src/AdMng.Core/Pki/Ca/CaRoles.cs` | `[Flags] enum CaRoles` (the `CA_ACCESS_*` bits), `CaPermissions` (`ReadRoles`, `CanReadDatabase`, `Required`, `Allows` – issuance needs the *Enroll* bit) | done |
+| `src/AdMng.Core/Pki/Ca/CaDisposition.cs` | `enum CaSubmitDisposition` (`CR_DISP_*`), `enum CaRowDisposition` (`DB_DISP_*`), `enum CaView`, `enum CaRevocationReason`, `[Flags] enum CaCrlPublish`, `CaViews` (`OfferedReasons`, `Dispositions`) | done |
+| `src/AdMng.Core/Pki/Ca/CaSubmit.cs` | `enum CaRequestFormat`, `CaRequestAttribute`, `CaSubmitRequest`, `CaSubmitResult` | done |
+| `src/AdMng.Core/Pki/Ca/CaViewQuery.cs` | `CaColumns` (the names of 3.5, `ViewColumns`), `CaViewQuery` (`View` null: every disposition), `CaRow`, `CaDatabaseRow` | done |
+| `src/AdMng.Core/Pki/Ca/CaAgentRestrictions.cs` | `enum CaAgentRestrictionState`, `CaAgentRestriction`, `CaAgentRestrictions` (`None`, `NotReadable`) | done |
+| `src/AdMng.Core/Pki/Ca/CertificateAuthorityException.cs` | `enum CaErrorKind`, `CertificateAuthorityException` (`Kind`, `StatusCode`, `NotSent`, `DefaultMessage`), `CaStatusCodes` (the named HRESULTs, `ToDirectoryErrorKind`) | done |
+| `src/AdMng.Core/Pki/Ca/ICertificateAuthorityClient.cs` | `enum CaClientState`, `CaClientAvailability`, `ICertificateAuthorityClient` (`GetAvailability`, `ConnectAsync`), `ICertificateAuthoritySession` (`Target`, `GetMyRolesAsync`, `SubmitAsync`, `RetrieveAsync`, `ReadViewAsync`, `GetEnrollmentAgentRestrictionsAsync`, `ApproveAsync`, `DenyAsync`, `RevokeAsync`, `UnrevokeAsync`, `PublishCrlAsync`); cancellation always as `OperationCanceledException`, the client's call time-out as `Timeout`; the queue rules (time-out from queuing, never-run calls with `NotSent`, a bounded `DisposeAsync`) | done (implementation B) |
+| `src/AdMng.Core/Pki/Ca/CertificateAuthorityPlanner.cs` | `CaActionRequest` (rows re-read by the caller), `CaPlanContext` (+ `Availability`; done); `CertificateAuthorityPlanner.PlanAsync`; `CaIssueCodes` (+ `All`, done) | B |
+| `src/AdMng.Core/Pki/Ca/CaRequesterResolver.cs` | `CaRequesterResolver.ResolveAsync` (reader, configuration DN, requester names → `RequesterAccount` by name) | B (in wave 1; C reuses it) |
+| `src/AdMng.Core/Pki/Issuance/EnrollmentAgents.cs` | `enum EnrollmentAgentLocation`, `enum EnrollmentAgentChain`, `EnrollmentAgentRef`, `EnrollmentAgentCandidate`, `IEnrollmentAgentStore` (done); `EnrollmentAgentSelection.Choose` | A |
+| `src/AdMng.Core/Pki/Issuance/ICertificateIssuer.cs` | `KeyFileIssuance` (+ `Previous`), `SupersededCertificate`, `enum IssuanceStatus`, `enum IssuanceStage`, `IssuanceOutcome` (`Password` display copy, `SealingPassword`, `HeldKey`, `MayHaveIssued` – the ownership rules above), `PendingIssuance`, `ICertificateIssuer` (`IssueAsync`, `RetrieveAsync`, `WriteAgainAsync`) | done (implementation A: `CertificateIssuer`) |
+| `src/AdMng.Core/Pki/Issuance/KeyFileIssuancePlanner.cs` | `IssuancePlanRequest`, `IssuancePlanContext` (+ `Roles` of every enterprise CA, + `Availability`; done); `KeyFileIssuancePlanner.PlanAsync`; `KeyFileIssueCodes` (+ `All`, done) | A |
+| `src/AdMng.Core/Pki/Issuance/IssuancePeopleReader.cs` | `enum PersonLookupStatus`, `PersonLookup` (done); `IssuancePeopleReader` (`PersonAttributes`, `ReadAsync`, `ExpandAsync`, `FindByAddressAsync`, `ReadNetBiosNameAsync`) | A |
+| `src/AdMng.Core/Pki/SigningTemplateFit.cs` | `enum SigningTemplateBlocker`, `[Flags] enum SigningTemplateWarnings`, `SigningTemplateFitResult`, `enum AgentRestrictionVerdict` (done); `SigningTemplateFit.Evaluate` (snapshot, template), `EnrollmentAgentRestrictionCheck.Decide` | A |
+| `src/AdMng.Core/Pki/CrlRevocationIndex.cs` | `enum RevocationState`, `enum RevocationUnknownReason`, `RevocationStatus` (done); `CrlRevocationIndex` (`Empty` and `Check` without CRLs done; `Build`, `Check` over indexed CRLs) | B |
+| `src/AdMng.Core/Pki/Inventory/CertificateInventory.cs` | `enum CertificateState`, `CertificateStates` (`DaysLeft`, `Evaluate`), `enum DirectoryCertificateSource`, `DirectoryCertificateRow`, `DirectoryInventoryScope` (done); `DirectoryCertificateReader` (`Attributes` done; `ReadAsync`) | B |
+| `src/AdMng.Core/Pki/Inventory/KeyFolderInventory.cs` | `enum KeyFileRowKind`, `enum KeyFolderOwnerState`, `FolderKeyFileRow`, `KeyFolderScanOptions` (done); `KeyFolderScanner` (`ScanAsync`, `CheckOwnersAsync`) | A |
+| `src/AdMng.Core/Pki/Inventory/PkiChecks.cs` | `enum PkiCheckKind`, `enum PkiCheckTarget`, `PkiCheckRow`, `PkiCheckInput` (+ `Requesters`, through `CaRequesterResolver`), `RequesterAccount` (done); `PkiChecks.Evaluate` | B |
+| `src/AdMng.Core/Batch/ChangePlan.cs`, `Execution.cs`, `CertificateAuthorityChange.cs` | the six `ChangeAction` values (appended), `PlannedChange.CertificateAuthority` (+ its `ToString` part), `ChangePlan.OneAtATime`, `ChangePlan.ContainsPasswords` without the typed key-file password, `ChangeResult.CertificateAuthority`, `CertificateAuthorityChange`, `CaStepOutcome` | done |
+| `src/AdMng.Presentation/BatchEditing/PreviewModels.cs` | `ResultRowViewModel.HasPassword` without the typed key-file password (the rows of the six CA steps stay C's) | done |
+| `src/AdMng.Core/Batch/BatchExecutor.cs`, `BatchExecutor.CertificateAuthority.cs` | the optional constructor parameters `caClient`, `issuer`; the one-at-a-time parallelism; the dispatch, sessions (closed in a `finally`), issuance mapping, actions and audit above; no stop token for CA steps; the catch-all; `CertificateMayHaveBeenIssuedMessage`, `KeyFilesNotWrittenMessage`, `NotAfterIssuanceMessage` | done (the partial file is B's from then on) |
+| `src/AdMng.Core/Batch/RollbackPlanner.cs`, `RollbackPlanner.CertificateAuthority.cs` | the dispatch (done; the step's `CaStepOutcome` passed along), `OneAtATime` kept (done); `InvertCertificateAuthority` (the rules in its doc comment) | B |
+| `src/AdMng.Core/Batch/PowerShellEquivalent.cs`, `PowerShellExporter.cs` | `PowerShellValueKind.Positional` and `PowerShellParameter.Positional`; no `#Requires` for an empty module; no `#Requires -Modules ActiveDirectory` for a native-tools-only plan | done |
+| `src/AdMng.Core/AdMng.Core.csproj`, `tests/AdMng.Presentation.Tests/AdMng.Presentation.Tests.csproj` | `InternalsVisibleTo` `AdMng.Pki.Tests`; the reference to `src/AdMng.Pki` | done |
+| `src/AdMng.Pki/*` (new project, `AdMng.Pki.csproj` → Core) | `EoboCmsWrapper.Wrap`; `KeyFilePkcs12` (`Build`, `Read`); `Pkcs12Parameters` (`Aes256`, `TripleDes`, `For` – done); `CertificateIssuer(IEnrollmentAgentStore, IKeyFileWriter, TimeProvider)`; `KeyFileWriter(IKeyFileStore)`; `LocalKeyFileStore`; `EnrollmentAgentStore` | A |
+| `src/AdMng.CertificateAuthority/*` (new project → Core, Directory) | `CertificateAuthorityClient` (`GetAvailability`, `ConnectAsync`); internal `CaErrors` (`Classify`, `Translate`) | B |
+| `src/AdMng.App/AdMng.App.csproj`, `src/AdMng.App/Pki/PkiAppRegistration.cs` | the references of both projects (App only); `AddAdMngPkiApp` registers `ICertificateAuthorityClient`, `IKeyFileStore`, `IKeyFileWriter`, `IEnrollmentAgentStore`, `ICertificateIssuer` as singletons | done |
+| `src/AdMng.Presentation/Pki/Certificates/IPkiNavigator.cs` | `enum PkiPageKind`, `PkiPageRequest` (`From`, `ToDocumentRequest`, `SubmittedFrom`), `PkiPageIds` (+ `Of`), `IPkiNavigator` (`CanOpen`, `Open`) | done (fallback C: `UnavailablePkiNavigator`; implementation E: `PkiNavigator`) |
+| `src/AdMng.Presentation/Pki/Certificates/ICertificateDialogs.cs` | `ICertificateDialogs` (`PickFolderAsync`, `PickPfxAsync`, `ShowInFolder`, `ShowPlanPreviewAsync`) | done (implementation E; the fallback C) |
+| `src/AdMng.Presentation/Pki/Certificates/IIssuanceSession.cs` | `IIssuanceSession` (`HoldsKeys`, `Complete`, `Replace`, `Drop`, `Release`, `ClearPasswords` – display copies only; identity by reference; who calls what; the clear on a session change) | done (implementation C: `IssuanceSession`) |
+| `src/AdMng.Presentation/Pki/Certificates/ICertificateServices.cs` | `IIssuanceService` (+ `ExecuteAsync` – the hand-over, `PlanPreviousRevocationAsync`; `RetrieveAsync` / `WriteAgainAsync` call `Complete` / `Replace`), `SigFromPfxRequest`, `ICertificateInventoryService`, `ICaDatabaseService` | done (implementations C) |
+| `src/AdMng.Presentation/Resources/Strings.resx`, `Strings.pl.resx` | the block `P2a + P4a contract – change actions` (`ChangeAction.*` of the six, both languages) and the empty marker pair of item C after it | done |
+| `tests/AdMng.Testing/Pki/FakeCertificateAuthority.cs` | `FakeCertificateAuthority` (CAs by target, availability, connect failures, calls, `ParseCms`), `FakeCaState` (issuer, roles, restrictions, dispositions per template, restricted requesters, requester SIDs, `AddIssued`, `AddPending`, `FailNext`, `HoldNextSubmit`, `ProcessHeldSubmit`, `ReleaseHeldSubmit`, `FailNextNotSent`, records, CRLs, view-less queries), `FakeCaRecord`, `FakeCaCall`, `FakeCmsContent` | done (B's from then on) |
+| `tests/AdMng.Testing/Pki/FakeKeyFileStore.cs`, `FakeEnrollmentAgentStore.cs`, `KeyFileSamples.cs` | the in-memory store (Windows path semantics, locks, failures, the operations in order), the agent store, the sample agent certificate, CA target and people | done (A's from then on) |
+| `tests/AdMng.Testing/Pki/PkiSamples.cs`, `PkiRecordSamples.cs` | `SamplePassword` among the sample texts, `SidExtension` internal; the four builder cases | done |
+| `tests/AdMng.Core.Tests/Pki/CertificateContractTests.cs`, `tests/AdMng.Presentation.Tests/Pki/CertificatesContractTests.cs`, `tests/AdMng.Pki.Tests/PkiProjectContractTests.cs`, `tests/AdMng.CertificateAuthority.Tests/{ClientContractTests,CaLabVariables}.cs` | the contract tests of the done parts (the CA steps of the executor against the fake CA included) | done |
+
+### 3.13 Work split and file ownership
+
+**Waves** (each item in its own git worktree from the branch as merged so far; at most two at a time):
+* **Wave 1** (from the contract commit, in parallel): **A** keys, files and issuance – Core and `AdMng.Pki`, all
+  Linux-testable; **B** the CA – `AdMng.CertificateAuthority`, the CA parts of Core and the Windows CI job with a CA.
+* **Wave 2** (from wave 1 merged, in parallel): **C** Presentation – the window's view models, services, settings, resx,
+  DI and tests; **D** documents – the user guides, `NEXT.md`, `CLAUDE.md`, the ADR pair (files disjoint from C).
+* **Wave 3** (from wave 2 merged): **E** App – views, window registration, entry points, the P1 documents moving into
+  the window, `SmokeTest`, UI tests and pictures.
+
+**Merge order:** contract → A → B → C → D → E → the lead's integration (3.14 *as built*, the README pictures through the
+CI job `readme-screenshots`, `tools/release/release.sh check`). A merge conflict outside the anchors below means a rule
+of this section was broken.
+
+**Item A – keys, files and issuance.** Files (exclusive; a contract stub becomes A's with its signatures kept):
+`src/AdMng.Core/Pki/KeyFiles/**`, `src/AdMng.Core/Pki/Issuance/**`, `src/AdMng.Core/Pki/SigningTemplateFit.cs`,
+`src/AdMng.Core/Pki/Inventory/KeyFolderInventory.cs`, the `KeyFile` part of
+`src/AdMng.Core/Security/PasswordGenerator.cs`, `src/AdMng.Pki/**`, `tests/AdMng.Pki.Tests/**` (with the interop script
+of 3.2, restating the owner's `openssl` commands until the owner decides 3.11 item 5),
+`tests/AdMng.Core.Tests/Pki/KeyFiles/**`, `tests/AdMng.Core.Tests/Pki/Issuance/**`,
+`tests/AdMng.Core.Tests/Pki/{SigningTemplateFitTests,EnrollmentAgentRestrictionCheckTests,KeyFolderScannerTests}.cs`,
+the `KeyFile` tests in `tests/AdMng.Core.Tests/Security/PasswordGeneratorTests.cs` (the executor with the real issuer is
+tested in `tests/AdMng.Pki.Tests/IssuanceExecutionTests.cs` – Core.Tests references no issuer),
+`tests/AdMng.Testing/Pki/{FakeKeyFileStore,FakeEnrollmentAgentStore,KeyFileSamples}.cs`, and a new
+`tests/AdMng.Testing/FakeDirectoryBuilder.KeyFiles.cs` – `AddKeyFileSample()`, called after `AddPublicKeySample` (which
+stays unchanged): a fitting signing template published by the sample's enterprise CA, one without the RA requirement,
+one with a non-exportable key, a schema-4 ECC one, one with the subject supplied in the request, an agent template
+without approval; users with the names of `KeyFileSamples`, a nested group and an OU of them, `crossRef` objects with
+`nETBIOSName` (schema additions, if any, in a new `FakeSchema.KeyFiles.cs` with one hook line in
+`FakeSchema.CreateCore`). **Shared, at these anchors:** `Directory.Packages.props` – a new `<ItemGroup Label="Sternik AD
+– certificates (P2a + P4a)">` after the PowerShell group with `System.Security.Cryptography.Pkcs` **10.0.16** (MIT; the
+version the App already gets through the PowerShell SDK, so nothing is downgraded) and a comment naming the licence, as
+the other groups; `.github/workflows/ci.yml` – a new job `key-files` (ubuntu-24.04, about 5 minutes: checkout,
+setup-dotnet, `openssl version`, `dotnet test tests/AdMng.Pki.Tests -c Release`, `dotnet test tests/AdMng.Core.Tests -c
+Release --filter "FullyQualifiedName~AdMng.Core.Tests.Pki"`) inserted right before the job `integration:` (B's job goes
+elsewhere, so the two never touch). **Delivers and tests:** everything 3.2 and 3.3 say of these types; the four
+`openssl` tests of 3.2 (skipped where `openssl` is missing, passwords through `-pass file:`); the CMS read back with
+`SignedCms` and with `FakeCertificateAuthority.ParseCms` (`eContentType` *id-data*, `Pkcs9SigningTime`, the BMPString
+pair, the agent certificate); the PKCS#12 parameters read back with `Pkcs12Info` in both encryptions; the issuer against
+`FakeCertificateAuthority` + `FakeKeyFileStore` + `FakeEnrollmentAgentStore` (issued; pending, held key and *Odbierz*
+sealed with the password fixed at the submit; denied; `0x80094009`; cancelled with `MayHaveIssued` – `HoldNextSubmit` +
+`ProcessHeldSubmit`, called directly with a token, a time-out with `MayHaveIssued`, and a time-out reported `NotSent`
+without it – `FailNextNotSent`; files not written and *Zapisz ponownie…*; the ownership of the secrets of 3.12 – fresh
+instances from `IssueAsync`, nothing disposed or returned by `RetrieveAsync` and `WriteAgainAsync`, the display copy
+cleared for denied and failed; re-issue with `.bak` names and the `AfterIssuance` revocation through the executor,
+`Previous` set with it; Stop during a held submit through the executor finishes that person and starts no other –
+`ReleaseHeldSubmit`); the ownership rule and its re-check; the planner's validation codes (with
+`IssuancePlanContext.Roles` of every enterprise CA, and `IssuancePlanContext.Availability` – `CaIssueCodes.Unavailable`
+on every CA step) and its PowerShell equivalent (`Positional` arguments); `KeyFolderScanner` (states through
+`CertificateStates.Evaluate`); the golden vector of 3.2 test 3 through the internal seam (`AdMng.Core` exposes its
+internals to `AdMng.Pki.Tests`); a source test that `src/AdMng.Pki` never loads PKCS#12 into a key store (no
+`X509Certificate2` PKCS#12 constructor, no `LoadPkcs12` without `EphemeralKeySet`); `LocalKeyFileStore` against a
+temporary folder (a locked file on Windows).
+
+**Item B – the CA.** Files (exclusive): `src/AdMng.CertificateAuthority/**`, `tests/AdMng.CertificateAuthority.Tests/**`
+(the lab tests in `Lab/`), `src/AdMng.Core/Pki/Ca/CertificateAuthorityPlanner.cs` (body; the done types of `Pki/Ca/` may
+get members), `src/AdMng.Core/Pki/Ca/CaRequesterResolver.cs` (body), `src/AdMng.Core/Pki/CrlRevocationIndex.cs`,
+`src/AdMng.Core/Pki/Inventory/{CertificateInventory,PkiChecks}.cs`,
+`src/AdMng.Core/Batch/BatchExecutor.CertificateAuthority.cs` (from then on; a change A needs in the issuance mapping
+goes through B and a line in 3.14), `src/AdMng.Core/Batch/RollbackPlanner.CertificateAuthority.cs`,
+`tests/AdMng.Core.Tests/Pki/{Ca,Inventory}/**`, `tests/AdMng.Core.Tests/Pki/CrlRevocationIndexTests.cs`,
+`tests/AdMng.Core.Tests/Batch/{CertificateAuthorityExecutionTests,RollbackPlannerCertificateAuthorityTests}.cs`,
+`tests/AdMng.Testing/Pki/FakeCertificateAuthority.cs` (from then on; A uses it as committed), and a new
+`tests/AdMng.Testing/FakeDirectoryBuilder.CertificateInventory.cs` – `AddCertificateInventorySample()`: base, delta and
+partitioned CRLs (IssuingDistributionPoint) in `CN=CDP` signed by the sample CAs, a stale one and one with a bad
+signature, accounts with `userCertificate` / `userSMIMECertificate` in every state, a disabled account with a valid
+certificate. **Shared, at this anchor:** `.github/workflows/ci.yml` – a new job `ca-lab` (windows-latest, inserted right
+before the job `readme-screenshots:`, i.e. after `card-lookup-lab:` – not next to A's `key-files`):
+`Install-WindowsFeature ADCS-Cert-Authority`, `Install-AdcsCertificationAuthority -CAType StandaloneRootCA` with a
+throwaway name and a short validity, then `dotnet test tests/AdMng.CertificateAuthority.Tests -c Release` with
+`ADMNG_TEST_CA_CONFIG=<computer>\<CA name>` and `ADMNG_TEST_CA_STANDALONE=1` (a standalone CA pends requests by default:
+approve and deny; then revoke, unrevoke, publish CRLs, the views, the roles – the EOBO and template tests skip), the
+CA's event log printed after a failure; nothing is removed (the runner is discarded). **Delivers and tests:** the
+transport of 3.3 – until the lab (3.9 item 1) decides, the fallback (`certcli` / `certadm` under the Windows account,
+only when the window's account is the Windows account) and the structure for the credential transport, with
+`CaClientState.NeedsWindowsAccount` otherwise; the STA worker and COM message filter of `AdMng.Outlook` with the queue
+rules of `ICertificateAuthoritySession` (a call in flight completes and its result is dropped; the time-out counts from
+queuing; a call that timed out or was cancelled before it started never runs – also not in `DisposeAsync`, unlike the
+Outlook worker's, which lets queued items run – and its time-out says `NotSent`; `DisposeAsync` returns within a fixed
+bound and abandons a worker stuck in a call – tested with a hung call of the CLR fake: the next call times out `NotSent`
+and never reaches the fake, and closing returns in time), late binding without `COMReference`, packet privacy,
+cancellation always as `OperationCanceledException` and a fixed, documented call time-out as `Timeout` (the executor's
+CA steps pass no token), HRESULT classification (`0x80094009` → `RestrictedOfficer`), the column, disposition and time
+mapping, `ICertView` streaming in batches (a query without a view: every disposition), the restrictions read or
+`NotReadable`, `GetMyRoles`; the CA planner (validation with `CaPlanContext.Availability`, `CaPermissions` and the
+disposition of the rows its caller re-read, `CaIssueCodes`, the `certutil` equivalents with `Positional` arguments,
+`NotReversible`); `CaRequesterResolver` (the `crossRef` of each NetBIOS name, the account through `LdapFilter`, another
+domain only through a GC reader, a deleted or renamed account as a null DN) – merged in wave 1, so that C reuses it; the
+rollback rules, the CRL index with partitions and deltas, the states, *W katalogu*'s reader, *Kontrole*'s rules –
+against a CLR fake of the COM objects on Linux and against the CI runner's CA.
+
+**Item C – Presentation** (wave 2). Files (exclusive): `src/AdMng.Presentation/Pki/Certificates/**` (the contract files
+stay as they are; new: `CertificatesViewModel` and the page view models – *Start*, the four P1 documents hosted as pages
+unchanged, *W katalogu*, *W folderze*, *W bazie urzędu*, the wizard with *Osoby*, *Urząd i szablon*, *Agent*, *Pliki i
+hasła*, the preview and *Wyniki* (masked passwords, *Pokaż*, *Kopiuj* through `SetSecret`, *Wyczyść hasła*, the QR
+payload of 3.3 kept in the view model only), *Utwórz .sig z pliku .pfx…*, *Kontrole* – `IssuanceSession`,
+`IssuanceService`, `CertificateInventoryService`, `CaDatabaseService`, `UnavailableCertificateDialogs`), new
+localization classes `src/AdMng.Presentation/Localization/L.Certificates{Window,Issue,Ca,Inventory}.cs` (the P1
+`L.Certificates.cs` unchanged), `tests/AdMng.Presentation.Tests/Pki/Certificates/**`. **Shared, at these anchors:** both
+resx files only between C's marker pair (with `Issue.<code>` of `KeyFileIssueCodes.All` and `CaIssueCodes.All`, the
+`CaErrorKind` and state texts, and the P1 strings that name *etap P4* / *stage P4*, which become P4b – 3.7);
+`PkiServiceCollectionExtensions.AddAdMngPki()` (the new scoped registrations, `TryAdd`); `PkiSettings.cs` and its
+settings catalog cards in the *Certyfikaty* section, `PkiSettingsViewModel.cs` and the `Pki` block of
+`SettingsViewModel`; `ShellViewModel.Pki.cs` (the commands, `TryActivatePkiNode`, `OnPkiDocumentRequested` and the
+palette descriptors of `PkiPageIds` call `IPkiNavigator.Open` when `CanOpen`, **otherwise the unchanged P1 tab path** –
+`OpenPkiDocument`, `PkiDocuments` and the `ActivePki()` arm stay in wave 2, because App code and App UI tests that only
+E may change call them and the solution must build after every merge; C writes `UnavailablePkiNavigator` – `CanOpen`
+false, `Open` throws `InvalidOperationException` – and registers it with `TryAddScoped`; *Wystaw certyfikaty…* as
+`object.issueCertificates` for users, groups, OUs and a multi-selection, enabled only when `CanOpen`);
+`ShellViewModel.cs` (the constructor only: two optional parameters at the end, `IPkiNavigator? pkiNavigator = null` and
+`IIssuanceSession? issuance = null` – the shell has no other way to reach them); `ShellViewModel.Commands.cs`
+(`DisconnectAsync` only: while `IIssuanceSession.NeedsCloseConfirmation`, the window's question with *Odrzuć te
+żądania* – its deny plan runs before the session closes – then `Clear()`, before `Sessions.DisconnectAsync`);
+`BatchEditing/PreviewModels.cs` (the rows of the six CA steps); `Errors/ErrorTranslator.cs` (the CA and key-file
+messages); `tests/AdMng.Presentation.Tests/Connections/ConnectionLifetimes.cs` (every new scoped type);
+`LocalizationTests.DynamicKeyFamilies_AreComplete` (the new families); the P1 shell tests for the navigator branch
+(`PkiTreeAndShellTests`; the tab-path tests stay until E). `tests/AdMng.Presentation.Tests` references `src/AdMng.Pki`
+(the real issuer against the fakes; in the contract), never `AdMng.CertificateAuthority`. **Delivers and tests:**
+3.3–3.7 on the view-model side against `FakeDirectorySession`, `FakeCertificateAuthority`, `FakeKeyFileStore` and
+`FakeEnrollmentAgentStore` – the close guard (passwords neither shown nor copied, held keys of both kinds), the secrets'
+ownership of 3.12 in `IssuanceSession` (`Add`, `Complete`, `Replace`, `Drop`, `Release`; *Wyczyść hasła* never clears a
+sealing copy; outcomes by reference – two equal pending outcomes stay two rows), the hand-over of 3.12 (a run whose
+window closed with *Zamknij i kontynuuj w tle* still adds its outcomes; *Odbierz* and *Zapisz ponownie…* complete
+without the window), *Rozłącz* asking and clearing, the clear on a new identity and none on a change of DC, an outcome
+added after the clear zeroed, the pending keys across the window's close, `PlanPreviousRevocationAsync` after
+*Odbierz* and *Zapisz ponownie…*, `ICaDatabaseService.PlanAsync` re-reading the rows and roles, the requesters resolved
+for *Kontrole* through `CaRequesterResolver` (`PkiCheckInput.Requesters`), the roles of every enterprise CA and the
+availability passed to the issuance planner (`IssuancePlanContext.Roles`, `Availability`) and the CA planner
+(`CaPlanContext.Availability`), *Sprawdź w bazie urzędu* with `SubmittedFrom`, the clipboard, the
+preview with every warning, the validation before any CA call, the audit without passwords, the `ToString`s, the
+language switch.
+
+**Item D – documents** (wave 2, beside C). Files (exclusive): `docs/CERTYFIKATY.md`, `docs/en/CERTIFICATES.md` (the
+window, issuance, the files and passwords, the QR code, the CA database and actions, *Kontrole*, the CA preparation of
+3.3, the lab of 3.9 – or WATCHDOG-LINUX 1.7 in both languages), `docs/USTAWIENIA.md` / `docs/en/SETTINGS.md` (the five
+settings), `docs/PILOTAZ.md` / `docs/en/PILOT.md` (the scenarios), the ADR pair 0012 (`docs/adr/`, `docs/en/adr/`,
+amending 0003 and 0005), the README pair's privacy section and the sentence on where the P1 documents are,
+`docs/releases/NEXT.md` (the paragraphs of the stage as one release, 3.10), `CLAUDE.md` (the amendments of 3.7 to rules
+1, 2, 4 and 5; the layout rows of `AdMng.Pki`, `AdMng.CertificateAuthority` and their tests and the Core folders
+`Pki/KeyFiles`, `Pki/Ca`, `Pki/Issuance`, `Pki/Inventory`; the commands: the job `key-files` and `ADMNG_TEST_CA_*`).
+Every Polish/English pair with the same headings and order; `tools/release/release.sh check` passes. No screenshots (E's
+pictures come through the CI job).
+
+**Item E – App** (wave 3). Files (exclusive): `src/AdMng.App/Views/Pki/**` (`CertificatesWindow` and the page views),
+`src/AdMng.App/Pki/**` (new: `PkiNavigator`, the QR image – QRCoder through `QRCodeGenerator` / `QRCodeData` only, drawn
+into a frozen WPF image in memory, no PNG, no temporary file; `PkiAppRegistration` gets their registrations), new
+partials `src/AdMng.App/Services/{ToolWindows,DialogService}.Certificates.cs` (the `tools:certificates` key,
+`ICertificateDialogs`), `src/AdMng.App/SmokeTest.Certificates.cs`,
+`tests/AdMng.App.UiTests/Pki/CertificatesWindowUiTests.cs`. **Shared:** `AppHost.cs` (`AddWindow<CertificatesViewModel,
+CertificatesWindow>()`), `MainWindow.xaml(.cs)` (the P1 document templates go; the close guard asks `IIssuanceSession`
+with C's question and calls `Clear()` after it),
+`TreeMenu.cs` and the context menus, `SmokeTest.Pki.cs` / `SmokeTest.PkiSecurity.cs`, the P1 UI tests
+(`PkiOverviewUiTests`, `PkiSecurityUiTests`, `PkiStatusUiTests`), `XamlSourceTests`, `HostTests` (the App's scoped
+types), `ScreenshotTestsPki*.cs` (36–39 shot in the window), `Directory.Packages.props` (**QRCoder 1.9.0**, MIT, in A's
+certificates group; its `net6.0` dependency `System.Drawing.Common` resolves to the Windows Desktop framework's assembly
+– NuGetAudit must stay green). **The end of the P1 tab path** (E, in wave 3, after C merged): `PkiNavigator` registered
+in `AddAdMngPkiApp` with `services.Replace(ServiceDescriptor.Scoped<IPkiNavigator, PkiNavigator>())` (it runs after
+`AddAdMngPresentation`, whose `TryAddScoped` fallback it replaces); then `OpenPkiDocument`, `PkiDocuments`, the
+`ActivePki()` arm and C's fallback branches go from `ShellViewModel.Pki.cs`, with every caller – `TreeMenu.cs`,
+`SmokeTest.Pki*.cs`, the P1 UI tests, `ScreenshotTestsPki*.cs` – and the Presentation tests that use them
+(`PkiTreeAndShellTests`, `PkiOverviewStatusTests`, the shell lines of `PkiContractTests`), which E may change for this.
+
+**Files nobody changes in P2a + P4a:** `L.cs`, the P1 Core readers and analyzers, `AddSampleCompany`,
+`AddPublicKeySample`, the Watchdog projects (`AdMng.Watchdog.Core` references `AdMng.Core` and must not get the PKCS
+package – `AdMng.Pki` exists for that), `src/AdMng.Core/Batch/{ChangePlan,Execution,CertificateAuthorityChange,
+BatchExecutor,RollbackPlanner,PowerShellExporter}.cs` beyond the contract (B's partial files excepted), and `CLAUDE.md`
+outside item D. Any other change to a file another item holds needs the lead's agreement and a line in 3.14.
+
+**New packages:** `System.Security.Cryptography.Pkcs` 10.0.16 (A) and QRCoder 1.9.0 (E), both MIT – OSI licences
+compatible with Apache-2.0 and with signing through SignPath Foundation; the repository lists no third-party licences in
+`NOTICE` (each package carries its own), so the item adds the central `PackageVersion` with a comment naming the
+licence, the `PackageReference` in its project only, and checks that NuGetAudit (mode `all`) stays green. Nothing else
+is new; no OpenSSL or Cygwin is shipped.

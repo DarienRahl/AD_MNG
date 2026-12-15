@@ -47,6 +47,15 @@ public enum PowerShellValueKind
     /// (2.2, <c>-OtherAttributes</c>).
     /// </summary>
     AttributeTable,
+
+    /// <summary>
+    /// A positional argument of a native tool: the value as a single-quoted literal <b>without</b> <c>-Name</c>
+    /// (<see cref="PowerShellParameter.Name"/> is only a label for <c>ToString</c>) – e.g. the serial and the reason of
+    /// <c>certutil -config '…' -revoke '&lt;serial&gt;' '4'</c> (docs/dev/p-certificate-services.md 3.5). A native tool's options
+    /// are <see cref="Switch"/> (<c>-revoke</c>) and <see cref="Literal"/> (<c>-config '…'</c>) parameters; its command has an
+    /// empty <see cref="PowerShellCommand.Module"/>.
+    /// </summary>
+    Positional,
 }
 
 /// <summary>One parameter of a <see cref="PowerShellCommand"/>.</summary>
@@ -64,6 +73,10 @@ public sealed record PowerShellParameter(string Name, string? Value, PowerShellV
     /// <summary><c>-Name @('a', 'b')</c>.</summary>
     public static PowerShellParameter Literals(string name, IReadOnlyList<string> values) =>
         new(name, null, PowerShellValueKind.LiteralList) { Values = values ?? throw new ArgumentNullException(nameof(values)) };
+
+    /// <summary>A positional argument <c>'value'</c> of a native tool (<see cref="PowerShellValueKind.Positional"/>); <paramref name="label"/> names it in <c>ToString</c> only.</summary>
+    public static PowerShellParameter Positional(string label, string value) =>
+        new(label, value ?? throw new ArgumentNullException(nameof(value)), PowerShellValueKind.Positional);
 
     /// <summary><c>-Name (Read-Host -AsSecureString -Prompt '<paramref name="prompt"/>')</c> – the value is typed when the script runs.</summary>
     public static PowerShellParameter SecurePrompt(string name, string prompt) =>
@@ -94,7 +107,11 @@ public sealed record PowerShellParameter(string Name, string? Value, PowerShellV
 /// <param name="Parameters">Parameters in order.</param>
 public sealed record PowerShellCommand(string Cmdlet, IReadOnlyList<PowerShellParameter> Parameters)
 {
-    /// <summary>Module the cmdlet comes from (the script header adds <c>#Requires -Modules</c> for it).</summary>
+    /// <summary>
+    /// Module the cmdlet comes from (the script header adds <c>#Requires -Modules</c> for it); empty for a native tool
+    /// (<c>certutil</c>, <c>certreq</c>), which needs none – a script whose every command is a native tool's has no
+    /// <c>#Requires -Modules ActiveDirectory</c> either.
+    /// </summary>
     public string Module { get; init; } = "GroupPolicy";
 
     /// <summary>Property assigned on the command's output.</summary>

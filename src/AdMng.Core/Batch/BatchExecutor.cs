@@ -67,13 +67,24 @@ public sealed partial class BatchExecutor : IBatchExecutor
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<BatchExecutor>? _logger;
     private readonly ISysvolFileWriter? _sysvolWriter;
+    private readonly Pki.Ca.ICertificateAuthorityClient? _caClient;
+    private readonly Pki.Issuance.ICertificateIssuer? _issuer;
 
     /// <param name="auditLog">Audit log of the connection window.</param>
     /// <param name="timeProvider">Clock.</param>
     /// <param name="logger">Diagnostics (value-free).</param>
     /// <param name="sysvolWriter">SYSVOL writer for the GPO steps (design note docs/dev/k-computers-and-gpo.md 3.3); without
     /// it SYSVOL steps fail.</param>
-    public BatchExecutor(IAuditLog auditLog, TimeProvider timeProvider, ILogger<BatchExecutor>? logger = null, ISysvolFileWriter? sysvolWriter = null)
+    /// <param name="caClient">The CA client of the CA steps (docs/dev/p-certificate-services.md 3.5); without it CA steps fail
+    /// with <see cref="Pki.Ca.CaErrorKind.NotSupported"/>.</param>
+    /// <param name="issuer">The issuer of <see cref="ChangeAction.IssueCertificate"/> (3.3); without it issuance steps fail.</param>
+    public BatchExecutor(
+        IAuditLog auditLog,
+        TimeProvider timeProvider,
+        ILogger<BatchExecutor>? logger = null,
+        ISysvolFileWriter? sysvolWriter = null,
+        Pki.Ca.ICertificateAuthorityClient? caClient = null,
+        Pki.Issuance.ICertificateIssuer? issuer = null)
     {
         ArgumentNullException.ThrowIfNull(auditLog);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -81,6 +92,8 @@ public sealed partial class BatchExecutor : IBatchExecutor
         _timeProvider = timeProvider;
         _logger = logger;
         _sysvolWriter = sysvolWriter;
+        _caClient = caClient;
+        _issuer = issuer;
     }
 
     /// <inheritdoc />
@@ -170,8 +183,9 @@ public sealed partial class BatchExecutor : IBatchExecutor
             _options = options;
             _progress = progress;
             _cancellationToken = cancellationToken;
-            // A sequential plan (every GPO plan) runs its objects one by one in plan order.
-            _parallelism = plan.Sequential ? 1 : Math.Clamp(options.MaxDegreeOfParallelism, 1, MaxParallelism);
+            // A sequential plan (every GPO plan) runs its objects one by one in plan order; so does a one-at-a-time plan (the
+            // CA plans), without the all-or-nothing.
+            _parallelism = plan.Sequential || plan.OneAtATime ? 1 : Math.Clamp(options.MaxDegreeOfParallelism, 1, MaxParallelism);
             _dependencies = RestoreDependencies(plan.Objects);
             if (_dependencies is not null)
             {
@@ -248,8 +262,17 @@ public sealed partial class BatchExecutor : IBatchExecutor
                     CancellationToken.None));
             }
 
-            await Task.WhenAll(running).ConfigureAwait(false);
-            await CloseSysvolAsync().ConfigureAwait(false);
+            try
+            {
+                await Task.WhenAll(running).ConfigureAwait(false);
+                await CloseSysvolAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                // The CA sessions hold COM objects and a logon: closed even when an object failed unexpectedly (never throws).
+                await CloseCertificateAuthoritiesAsync().ConfigureAwait(false);
+            }
+
             var finishedAt = Now;
             var wasCancelled = _cancellationToken.IsCancellationRequested
                 || results.Any(r => r.Status == ObjectResultStatus.Cancelled);
@@ -439,7 +462,9 @@ public sealed partial class BatchExecutor : IBatchExecutor
         /// The token a Stop reaches the step through: the run's token for the first change of an object, and
         /// <see cref="CancellationToken.None"/> for every later one (Stop finishes the object in progress). Only the SYSVOL
         /// steps look at it - opening SYSVOL and the stage and verify phases of the transactions; the directory requests are
-        /// never cancelled and their retries are not interrupted.
+        /// never cancelled and their retries are not interrupted, and neither are the CA steps (a cancelled submit could leave an
+        /// issued certificate without its key - BatchExecutor.CertificateAuthority.cs), so for a CA plan Stop takes effect
+        /// between objects.
         /// </param>
         private async Task<StepOutcome> ExecuteStepAsync(ObjectPlan objectPlan, PlannedChange change, string dn, CancellationToken stopToken)
         {
@@ -449,6 +474,9 @@ public sealed partial class BatchExecutor : IBatchExecutor
                     or ChangeAction.SetGpoFolderSecurity or ChangeAction.SetGpoVersion or ChangeAction.DeleteGpoFolder
                     or ChangeAction.WritePolicyDefinitionsFile or ChangeAction.DeletePolicyDefinitionsFile:
                     return await SysvolStepAsync(objectPlan, change, dn, stopToken).ConfigureAwait(false);
+                case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
+                    return await CertificateAuthorityStepAsync(objectPlan, change).ConfigureAwait(false);
                 case ChangeAction.Modify:
                     return await ModifyAsync(change, dn).ConfigureAwait(false);
                 case ChangeAction.AddMember or ChangeAction.RemoveMember:
@@ -939,6 +967,10 @@ public sealed partial class BatchExecutor : IBatchExecutor
                         Record(change.Action, Entry(change.Action.ToString(), attribute, oldValue, newValue));
                     }
 
+                    break;
+                case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
+                    AuditCertificateAuthority(change, dn, outcome);
                     break;
                 case ChangeAction.Modify or ChangeAction.Create:
                     if (change.Attributes.Count == 0)

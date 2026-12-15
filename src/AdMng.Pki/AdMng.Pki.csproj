@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P2a key files (docs/dev/p-certificate-services.md 3.3, 3.8): the EOBO CMS (SignedCms), the PKCS#12 of the key files
+       (Pkcs12Builder / Pkcs12Info), the issuer (key -> request -> CMS -> submit -> seal -> files), the file store of the root
+       folder and the reader of the operator's enrollment-agent certificates. Pure .NET, Linux-testable; a project of its own
+       because the Watchdog references AdMng.Core and must not get System.Security.Cryptography.Pkcs. Referenced by the App
+       only (and its tests). Keys live in memory only and are never imported into a Windows key store; nothing here logs a
+       name, path, serial, thumbprint, password or key (CLAUDE.md rules 1 and 2). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AdMng.Pki</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AdMng.Core\AdMng.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AdMng.Pki.Tests" />
+  </ItemGroup>
+</Project>

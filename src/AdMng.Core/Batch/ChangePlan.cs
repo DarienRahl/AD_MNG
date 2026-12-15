@@ -88,6 +88,29 @@ public enum ChangeAction
 
     /// <summary>SYSVOL (K3): delete one file of the central store (<see cref="PlannedChange.Sysvol"/> carries its old content).</summary>
     DeletePolicyDefinitionsFile,
+
+    /// <summary>
+    /// CA (P2a, docs/dev/p-certificate-services.md 3.3, 3.5): issue a certificate on behalf of the object (a user) through an
+    /// enrollment agent and write its key files – <see cref="PlannedChange.CertificateAuthority"/> with
+    /// <see cref="CertificateAuthorityChange.Issuance"/>; a typed password in <see cref="PlannedChange.Password"/>. Not reversible
+    /// (the undo is a revocation); a pending request is a success of the step.
+    /// </summary>
+    IssueCertificate,
+
+    /// <summary>CA (P4a): approve a pending request (<c>ResubmitRequest</c>, <i>Officer</i>; not reversible).</summary>
+    ApproveCertificateRequest,
+
+    /// <summary>CA (P4a): deny a pending request (<c>DenyRequest</c>, <i>Officer</i>; not reversible).</summary>
+    DenyCertificateRequest,
+
+    /// <summary>CA (P4a): revoke a certificate with a reason and a time (<i>Officer</i>; reversible only with <i>certificateHold</i>).</summary>
+    RevokeCertificate,
+
+    /// <summary>CA (P4a): take a <i>certificateHold</i> revocation back (<i>Officer</i>; reversible – hold again).</summary>
+    UnrevokeCertificate,
+
+    /// <summary>CA (P4a): publish the base and/or delta CRL (<c>PublishCRLs</c>, <i>Administrator</i>; not reversible).</summary>
+    PublishCrl,
 }
 
 /// <summary>How <see cref="AttributeChange.NewValues"/> relate to the current values.</summary>
@@ -403,7 +426,11 @@ public sealed record PlannedChange
     /// <summary>Group DN (membership), new parent DN (move), new RDN (rename) or the full new DN (restore).</summary>
     public string? TargetDn { get; init; }
 
-    /// <summary>New password for <see cref="ChangeAction.ResetPassword"/>. Sensitive: never log, never persist.</summary>
+    /// <summary>
+    /// New password for <see cref="ChangeAction.ResetPassword"/>, or the typed key-file password of a
+    /// <see cref="ChangeAction.IssueCertificate"/> (docs/dev/p-certificate-services.md 3.3 – never exported, never in a script,
+    /// never shown back). Sensitive: never log, never persist.
+    /// </summary>
     public string? Password { get; init; }
 
     /// <summary>SYSVOL step data (<see cref="ChangeAction.CreateGpoFolder"/> … <see cref="ChangeAction.DeleteGpoFolder"/>).</summary>
@@ -417,15 +444,19 @@ public sealed record PlannedChange
     /// <summary>ACEs added and removed by <see cref="ChangeAction.ModifySecurity"/> (a delta on the DACL read at execution).</summary>
     public Security.AclChange? Acl { get; init; }
 
+    /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>).</summary>
+    public CertificateAuthorityChange? CertificateAuthority { get; init; }
+
     public IReadOnlyList<ValidationIssue> Issues { get; init; } = [];
 
     public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
 
-    /// <summary>Never print the password, nor SYSVOL content (paths and byte counts only).</summary>
+    /// <summary>Never print the password, nor SYSVOL content (paths and byte counts only), nor CA values (kinds only).</summary>
     public override string ToString() =>
         $"{Action} target={TargetDn} attributes=[{string.Join(", ", Attributes.Select(a => a.Attribute))}]"
         + (Sysvol is null ? string.Empty : $" sysvol=[{Sysvol}]")
-        + (GpoVersion is null ? string.Empty : $" version=[{GpoVersion}]");
+        + (GpoVersion is null ? string.Empty : $" version=[{GpoVersion}]")
+        + (CertificateAuthority is null ? string.Empty : $" ca=[{CertificateAuthority}]");
 }
 
 /// <summary>All planned steps for one directory object.</summary>
@@ -505,10 +536,23 @@ public sealed record ChangePlan
     /// <summary>A sequential plan with an error on any object: nothing of it runs.</summary>
     public bool IsBlocked => Sequential && Objects.Any(o => o.HasErrors);
 
+    /// <summary>
+    /// Execute the objects one at a time in plan order (parallelism 1, whatever the batch options say) – without the
+    /// all-or-nothing of <see cref="Sequential"/>: an object with errors is skipped and a failed object does not stop the run
+    /// (the CA plans of docs/dev/p-certificate-services.md 3.3 and 3.5: people are processed one at a time, Stop ends the run
+    /// after the current person).
+    /// </summary>
+    public bool OneAtATime { get; init; }
+
     public int ErrorCount => Objects.Count(o => o.HasErrors);
 
     public int NoOpCount => Objects.Count(o => !o.HasErrors && o.IsNoOp);
 
-    /// <summary>True when the plan contains a password (results export must warn / mask).</summary>
-    public bool ContainsPasswords => Objects.Any(o => o.Changes.Any(c => c.Password is not null));
+    /// <summary>
+    /// True when the plan contains a password that an export could include or a script must prompt for (results export must warn /
+    /// mask). The typed key-file password of a <see cref="ChangeAction.IssueCertificate"/> does not count: no report, export or
+    /// script ever writes it or asks for it (<c>certreq</c> needs none), so it must not raise the export's question or the
+    /// script's prompt line.
+    /// </summary>
+    public bool ContainsPasswords => Objects.Any(o => o.Changes.Any(c => c.Password is not null && c.Action != ChangeAction.IssueCertificate));
 }

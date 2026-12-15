@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using AdMng.Core.Pki;
+using AdMng.Core.Pki.KeyFiles;
 using AdMng.Core.PrivilegedAccess;
 
 namespace AdMng.Testing.Pki;
@@ -187,6 +188,27 @@ public static class PkiRecordSamples
         if (type == typeof(AclObjectTypes))
         {
             return new AclObjectTypes(null, null);
+        }
+
+        // P2a (3.12): the secret holders are classes without a public constructor or with one that takes ownership.
+        if (type == typeof(KeyFilePassword))
+        {
+            return KeyFilePassword.FromTyped(PkiSamples.SamplePassword);
+        }
+
+        if (type == typeof(SensitiveBuffer))
+        {
+            return SensitiveBuffer.Copy(Encoding.UTF8.GetBytes(PkiSamples.SamplePassword));
+        }
+
+        if (type == typeof(HeldPrivateKey))
+        {
+            return new HeldPrivateKey(SensitiveBuffer.Copy(Encoding.UTF8.GetBytes(PkiSamples.SamplePassword)), "RSA", 2048);
+        }
+
+        if (type == typeof(CrlRevocationIndex))
+        {
+            return CrlRevocationIndex.Empty(PkiSamples.Now);
         }
 
         if (type == typeof(PrincipalClassifier))

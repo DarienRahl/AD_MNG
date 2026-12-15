@@ -12,5 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="AdMng.Core.Tests" />
+    <!-- P2a: the openssl interop tests call the fixed-salt seam of SigContainer.Write (docs/dev/p-certificate-services.md 3.2). -->
+    <InternalsVisibleTo Include="AdMng.Pki.Tests" />
   </ItemGroup>
 </Project>

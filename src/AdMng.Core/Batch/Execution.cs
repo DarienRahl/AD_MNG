@@ -100,6 +100,13 @@ public sealed record ChangeResult(
     /// administrator added meanwhile is neither claimed nor removed. Null for other steps.
     /// </summary>
     public Security.AclChange? AppliedAcl { get; init; }
+
+    /// <summary>
+    /// A CA step (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>): what the CA answered –
+    /// the request ID, the disposition, the serial, the CA error kind and, for an issuance, the <see cref="CaStepOutcome.Issuance"/>
+    /// with the generated password and a held key (the caller owns them). Null for other steps.
+    /// </summary>
+    public CaStepOutcome? CertificateAuthority { get; init; }
 }
 
 /// <summary>Outcome of one object.</summary>

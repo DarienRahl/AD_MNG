@@ -117,11 +117,16 @@ public sealed class PowerShellExporter : IPowerShellExporter
             Line(sb, "# Values of secret attributes are not included; the script prompts for each of them.");
         }
 
-        Line(sb, "#Requires -Modules ActiveDirectory");
+        if (!NativeToolsOnly(plan))
+        {
+            Line(sb, "#Requires -Modules ActiveDirectory");
+        }
+
         foreach (var module in plan.Objects
                      .Where(o => !o.HasErrors && o.PowerShell is not null)
                      .SelectMany(o => o.PowerShell!.Commands.Select(c => c.Module))
-                     .Where(m => !string.Equals(m, "ActiveDirectory", StringComparison.OrdinalIgnoreCase) && m.All(c => char.IsAsciiLetterOrDigit(c) || c == '.'))
+                     // An empty module: a native tool (certutil, certreq – docs/dev/p-certificate-services.md 3.5), nothing to require.
+                     .Where(m => m.Length > 0 && !string.Equals(m, "ActiveDirectory", StringComparison.OrdinalIgnoreCase) && m.All(c => char.IsAsciiLetterOrDigit(c) || c == '.'))
                      .Distinct(StringComparer.OrdinalIgnoreCase))
         {
             Line(sb, $"#Requires -Modules {module}");
@@ -132,6 +137,18 @@ public sealed class PowerShellExporter : IPowerShellExporter
         {
             Line(sb, $"$server = {Quote(server)}");
         }
+    }
+
+    /// <summary>
+    /// Every object that runs is written as native-tool commands only (an empty <see cref="PowerShellCommand.Module"/>: the CA
+    /// plans of docs/dev/p-certificate-services.md 3.5) – the script needs no ActiveDirectory module. A plan with nothing to run
+    /// keeps the header as before.
+    /// </summary>
+    private static bool NativeToolsOnly(ChangePlan plan)
+    {
+        var running = plan.Objects.Where(o => !o.HasErrors && !o.IsNoOp).ToList();
+        return running.Count > 0
+            && running.All(o => o.PowerShell is { } equivalent && equivalent.Commands.All(c => c.Module.Length == 0));
     }
 
     private static void WriteIssues(StringBuilder sb, IEnumerable<ValidationIssue> issues)
@@ -247,6 +264,9 @@ public sealed class PowerShellExporter : IPowerShellExporter
                         break;
                     case PowerShellValueKind.LiteralList:
                         text.Append(" -").Append(parameter.Name).Append(" @(").Append(string.Join(", ", parameter.Values.Select(Quote))).Append(')');
+                        break;
+                    case PowerShellValueKind.Positional:
+                        text.Append(' ').Append(Quote(parameter.Value ?? string.Empty));
                         break;
                     default:
                         text.Append(" -").Append(parameter.Name).Append(' ').Append(Quote(parameter.Value ?? string.Empty));
