@@ -113,8 +113,8 @@ public sealed record KeyFolderScanOptions(DateTimeOffset Now, int WarningDays)
 
 /// <summary>
 /// <i>W folderze</i> (3.6): the root folder scanned <b>live, asynchronously and streamed</b> every time (no inventory file) –
-/// each <c>*.sig</c> recursively (skipping <c>.bak_</c> files unless asked, the <c>_logs</c> folder the scripts left and the
-/// temporary files of an interrupted write) read by <see cref="SigContainer.Read"/>; a <c>.pfx</c> without a sibling
+/// each <c>*.sig</c> recursively (skipping <c>.bak_</c> files unless asked, the <c>_logs</c> folder the scripts left, the
+/// temporary files of an interrupted write and the operating system's files, <see cref="KeyFileNames.IsSystemMetadata"/>) read by <see cref="SigContainer.Read"/>; a <c>.pfx</c> without a sibling
 /// <c>.sig</c> is <see cref="KeyFileRowKind.PfxWithoutSig"/>. Then the owner pass against AD on the session DC
 /// (<see cref="CheckOwnersAsync"/>).
 /// </summary>
@@ -277,7 +277,7 @@ public static class KeyFolderScanner
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var files = entries
-            .Where(e => !e.IsFolder && !KeyFileNames.IsTemporary(e.Name))
+            .Where(e => !e.IsFolder && !KeyFileNames.IsTemporary(e.Name) && !KeyFileNames.IsSystemMetadata(e.Name))
             .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         var sigs = files.Where(f => HasExtension(f.Name, KeyFileNames.SigExtension)).ToList();

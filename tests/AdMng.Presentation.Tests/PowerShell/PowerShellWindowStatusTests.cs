@@ -548,6 +548,10 @@ public sealed class PowerShellWindowStatusTests
             _ = window.RunCommand.ExecuteAsync(null);
             fake = await started;
             await fake.Reached;
+
+            // The command's first step is in the window before the switch goes on, as on the program's one UI thread: the pump of the
+            // test hands it over on its own thread, which raced the refusal line and the reading of the scrollback below.
+            await UntilShownAsync(harness.Directory.Dispatcher, window.Output, lines => lines.Any(line => line.Text == "partial"));
         };
         harness.Directory.Dialogs.ConfirmAnswers.Enqueue(true);
 

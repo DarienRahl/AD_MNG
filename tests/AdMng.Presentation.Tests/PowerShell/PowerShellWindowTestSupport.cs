@@ -1,6 +1,8 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using AdMng.Core.PowerShell;
+using AdMng.Presentation.PowerShell;
+using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AdMng.Presentation.Tests.PowerShell;
@@ -35,27 +37,36 @@ internal static class PowerShellWindowTestSupport
         }
     }
 
-    /// <summary>Completes when <paramref name="condition"/> is true, checked at every change of <paramref name="source"/> (also at once).</summary>
-    public static async Task UntilAsync(INotifyCollectionChanged source, Func<bool> condition)
+    /// <summary>
+    /// Completes when <paramref name="condition"/> holds for the scrollback of <paramref name="output"/>, and the step of the stream that
+    /// made it hold has ended. The window's pump hands the engine's output over through <paramref name="dispatcher"/> – the UI thread
+    /// in the program; in the tests (<see cref="TestDoubles.SynchronousUiDispatcher"/>) the pump's own pool thread, under the
+    /// dispatcher's lock. So the condition is checked only where no step can add lines meanwhile: at once through the dispatcher, then
+    /// in the scrollback's change events (raised inside a step); and before it completes the dispatcher is passed once more, which
+    /// waits until that step has ended. Reading <c>Output.Lines</c> on the test thread while a step was being handed over failed with
+    /// "Collection was modified".
+    /// </summary>
+    public static async Task UntilShownAsync(IUiDispatcher dispatcher, PowerShellOutputDocument output, Func<IReadOnlyList<PowerShellOutputLine>, bool> condition)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void Check(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (condition())
+            if (condition(output.Lines))
             {
                 done.TrySetResult();
             }
         }
 
-        source.CollectionChanged += Check;
+        output.Lines.CollectionChanged += Check;
         try
         {
-            Check(null, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+            await dispatcher.InvokeAsync(() => Check(null, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset)));
             await done.Task.WaitAsync(Limit);
+            await dispatcher.InvokeAsync(() => { });
         }
         finally
         {
-            source.CollectionChanged -= Check;
+            output.Lines.CollectionChanged -= Check;
         }
     }
 

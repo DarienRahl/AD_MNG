@@ -232,6 +232,7 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         SourceRow = objectResult.Plan.SourceRow,
         Changes = steps,
         Issues = issues,
+        PowerShell = CertificateAuthorityEquivalent(steps),
     };
 
     private static string DnAfter(string dn, PlannedChange change)

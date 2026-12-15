@@ -11,7 +11,8 @@ namespace AdMng.CertificateAuthority.Tests.Lab;
 /// The CA client against a real CA (docs/dev/p-certificate-services.md 3.9; the CI job <c>ca-lab</c> installs a throwaway
 /// standalone root CA on its Windows runner). Skipped without <c>ADMNG_TEST_CA_CONFIG</c>. With
 /// <c>ADMNG_TEST_CA_STANDALONE=1</c> requests pend by default: a plain PKCS#10 (not EOBO) is submitted, approved or denied,
-/// retrieved, revoked, unrevoked, and the CRLs published; the views and the roles are read. The template and EOBO tests need an
+/// retrieved, revoked, unrevoked, revoked with an effective time, and the CRLs published; the views and the roles are read. The
+/// CA's dates are compared as UTC – the job runs the runner in a zone off UTC, so a local-time mapping would fail. The template and EOBO tests need an
 /// enterprise lab CA (<c>ADMNG_TEST_CA_TEMPLATE</c>, <c>ADMNG_TEST_CA_AGENT_THUMBPRINT</c>) and skip otherwise. Keys are made
 /// in memory and dropped; nothing is written to a certificate store.
 /// </summary>
@@ -60,6 +61,9 @@ public sealed class CaLabTests
         Assert.Equal(approved.CertificateDer, retrieved.CertificateDer);
         using var certificate = X509CertificateLoader.LoadCertificate(retrieved.CertificateDer!);
 
+        // The CA's dates are UTC both ways (CaMapping); the ca-lab job runs the runner in a zone off UTC, so that a mapping to local
+        // time would show here as the zone's offset.
+        TestContext.Current.SendDiagnosticMessage($"Local time zone: {TimeZoneInfo.Local.Id}, {TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)} from UTC");
         var issuedRow = await SingleRowAsync(session, new CaViewQuery(CaView.Issued) { RequestId = submitted.RequestId, IncludeCertificate = true });
         Assert.Equal(CaRowDisposition.Issued, issuedRow.Disposition);
         Assert.Equal(certificate.SerialNumber.TrimStart('0'), issuedRow.SerialNumber!.TrimStart('0'));
@@ -79,9 +83,15 @@ public sealed class CaLabTests
         await session.UnrevokeAsync(certificate.SerialNumber, Ct);
         Assert.Equal(CaRowDisposition.Issued, (await SingleRowAsync(session, new CaViewQuery(null) { SerialNumber = certificate.SerialNumber })).Disposition);
 
-        await session.RevokeAsync(certificate.SerialNumber, CaRevocationReason.Superseded, null, Ct);
+        // A revocation that takes effect in an hour: the effective time goes to the CA as UTC and comes back as UTC.
+        var now = DateTimeOffset.UtcNow;
+        var effective = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero).AddHours(1);
+        await session.RevokeAsync(certificate.SerialNumber, CaRevocationReason.Superseded, effective, Ct);
         var revoked = await SingleRowAsync(session, new CaViewQuery(CaView.Revoked) { RequestId = submitted.RequestId });
         Assert.Equal(CaRevocationReason.Superseded, revoked.RevokedReason);
+        TestContext.Current.SendDiagnosticMessage($"Effective time sent {effective:O}, read back {revoked.RevokedEffectiveWhen:O}");
+        Assert.NotNull(revoked.RevokedEffectiveWhen);
+        Assert.True(Math.Abs((revoked.RevokedEffectiveWhen!.Value - effective).TotalMinutes) < 1, "The effective time is sent and read as UTC.");
         // What the CA answers an unrevoke of a certificate that is not on hold (the planner refuses it before: NotOnHold).
         try
         {

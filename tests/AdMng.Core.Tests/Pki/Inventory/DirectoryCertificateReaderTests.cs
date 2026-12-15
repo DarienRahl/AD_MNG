@@ -152,6 +152,32 @@ public sealed class DirectoryCertificateReaderTests
     }
 
     [Fact]
+    public async Task ACertificateInBothAttributes_IsOneRow()
+    {
+        // Outlook's "Publish to GAL" writes the certificate into userCertificate and into the userSMIMECertificate bundle.
+        var builder = new FakeDirectoryBuilder(timeProvider: _time);
+        var company = builder.AddSampleCompany();
+        var now = PkiSamples.Now;
+        var signing = CertificateInventorySamples.Certificate(0x7001, "Jan Kowalski", now.AddDays(-30), now.AddDays(335));
+        var older = CertificateInventorySamples.Certificate(0x7002, "Jan Kowalski", now.AddDays(-400), now.AddDays(-35));
+        builder.Session.SetValues(company.JanKowalski, PkiAttributes.UserCertificate, signing);
+        builder.Session.SetValues(company.JanKowalski, PkiAttributes.UserSmimeCertificate,
+            CertificateInventorySamples.SmimeBundle(signing, PkiSamples.IssuingCaDer), CertificateInventorySamples.SmimeBundle(older, signing));
+        var scope = new DirectoryInventoryScope(company.JanKowalski, PkiSnapshot.Empty(PkiSamples.ConfigurationDn, now), CrlRevocationIndex.Empty(now), now, 30);
+
+        var rows = new List<DirectoryCertificateRow>();
+        await foreach (var batch in DirectoryCertificateReader.ReadAsync(builder.Session, scope, Ct))
+        {
+            rows.AddRange(batch);
+        }
+
+        Assert.Equal([Serial(0x7001), Serial(0x7002)], rows.Select(r => r.Certificate!.SerialNumber));
+        Assert.Equal((DirectoryCertificateSource.UserCertificate, true), (rows[0].Source, rows[0].AlsoInUserSmimeCertificate));
+        Assert.Equal((DirectoryCertificateSource.UserSmimeCertificate, false), (rows[1].Source, rows[1].AlsoInUserSmimeCertificate));
+        Assert.Equal(signing, rows[0].CertificateDer);
+    }
+
+    [Fact]
     public void RowsAndScopes_PrintNoValue()
     {
         var row = new DirectoryCertificateRow("CN=Agnieszka Łęcka,OU=Inwentarz certyfikatów,DC=contoso,DC=test", DirectoryCertificateSource.UserCertificate, CertificateState.Valid)

@@ -1,3 +1,4 @@
+using AdMng.Core.Directory;
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
@@ -113,6 +114,21 @@ internal sealed class RecordingCaSession(ICertificateAuthoritySession inner) : I
     public ValueTask DisposeAsync() => inner.DisposeAsync();
 
     public override string ToString() => nameof(RecordingCaSession);
+}
+
+/// <summary>A client whose sessions are <see cref="RecordingCaSession"/>s around the sessions of another client, each set up by <paramref name="configure"/>.</summary>
+internal sealed class RecordingCaClient(ICertificateAuthorityClient inner, Action<RecordingCaSession> configure) : ICertificateAuthorityClient
+{
+    public CaClientAvailability GetAvailability(IDirectorySession session) => inner.GetAvailability(session);
+
+    public async Task<ICertificateAuthoritySession> ConnectAsync(CaTarget target, IDirectorySession session, CancellationToken cancellationToken)
+    {
+        var recording = new RecordingCaSession(await inner.ConnectAsync(target, session, cancellationToken));
+        configure(recording);
+        return recording;
+    }
+
+    public override string ToString() => nameof(RecordingCaClient);
 }
 
 /// <summary>A progress that records the stages synchronously, in order.</summary>

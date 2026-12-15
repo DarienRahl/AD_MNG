@@ -40,6 +40,24 @@ public sealed partial class BatchExecutor
     [LoggerMessage(Level = LogLevel.Information, Message = "CA step {Action} failed: {ErrorKind}")]
     private static partial void LogCaStepFailed(ILogger logger, ChangeAction action, CaErrorKind errorKind);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Issuance step failed on the program's side: {Failure}")]
+    private static partial void LogIssuanceFailed(ILogger logger, IssuanceFailure failure);
+
+    /// <summary>
+    /// The value-free message of an issuance that failed on the program's side (<see cref="IssuanceOutcome.Failure"/>, with no CA
+    /// error): the step's error message and the audit's error. Every failure but <see cref="IssuanceFailure.CertificateUnusable"/>
+    /// stops before the submit, so the message says the request was not sent – never that the CA reported an error.
+    /// </summary>
+    public static string IssuanceFailureMessage(IssuanceFailure failure) => failure switch
+    {
+        IssuanceFailure.RequesterUnknown => "The request was not sent: the NetBIOS name of the person's domain is not known.",
+        IssuanceFailure.AgentNotFound => "The request was not sent: the enrollment-agent certificate is no longer in the certificate store.",
+        IssuanceFailure.AgentKeyUnusable => "The request was not sent: the enrollment-agent certificate's key could not sign it.",
+        IssuanceFailure.RequestNotBuilt => "The request was not sent: the key or the request could not be built.",
+        IssuanceFailure.CertificateUnusable => "The certification authority returned a certificate that is not of the generated key; no key files were written.",
+        _ => "The issuance failed.",
+    };
+
     private sealed partial class Run
     {
         private readonly Lock _caGate = new();
@@ -210,7 +228,10 @@ public sealed partial class BatchExecutor
             return await _owner._issuer!.IssueAsync(session, issuance, typed, null, CancellationToken.None).ConfigureAwait(false);
         }
 
-        /// <summary>The step's result of an issuance: issued (files written) and pending are successes.</summary>
+        /// <summary>
+        /// The step's result of an issuance: issued (files written) and pending are successes; a failure on the program's side
+        /// (<see cref="IssuanceOutcome.Failure"/>) is reported with <see cref="IssuanceFailureMessage"/> and no CA error kind.
+        /// </summary>
         private StepOutcome FromIssuance(PlannedChange change, IssuanceOutcome outcome)
         {
             var step = new CaStepOutcome
@@ -238,6 +259,18 @@ public sealed partial class BatchExecutor
                         },
                         null,
                         true);
+                case IssuanceStatus.Failed when outcome is { Error: null, Failure: { } failure }:
+                    // The program's own failure (no agent certificate, a key that cannot sign, …): the CA was not asked, or answered
+                    // with a certificate that could not be sealed – the step, the log and the audit do not report a CA error.
+                    if (_owner._logger is { } logger)
+                    {
+                        LogIssuanceFailed(logger, failure);
+                    }
+
+                    return new StepOutcome(
+                        new ChangeResult(change, false, DirectoryErrorKind.Unknown, IssuanceFailureMessage(failure)) { CertificateAuthority = step },
+                        null,
+                        false);
                 default:
                     var kind = outcome.Error ?? CaErrorKind.CaError;
                     LogFailure(change.Action, kind);

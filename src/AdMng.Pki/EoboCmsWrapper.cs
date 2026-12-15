@@ -12,7 +12,9 @@ namespace AdMng.Pki;
 /// DER; one <c>SignerInfo</c> by the agent certificate (issuer and serial number, SHA-256), the agent certificate in
 /// <c>certificates</c>; signed attributes <i>contentType</i> and <i>messageDigest</i> (added by <c>CmsSigner</c>),
 /// <c>Pkcs9SigningTime</c> added explicitly, and <c>szOID_ENROLLMENT_NAME_VALUE_PAIR</c> with the pair <c>RequesterName</c> =
-/// <c>NETBIOS\sAMAccountName</c>, both BMPString. Submitted as <c>CR_IN_BINARY | CR_IN_PKCS7</c>.
+/// <c>NETBIOS\sAMAccountName</c>, both BMPString. Submitted with <see cref="AdMng.Core.Pki.Ca.CaRequestFormat.Pkcs7"/>; the CA
+/// client sends the DER as base64 text, <c>CR_IN_BASE64 | CR_IN_PKCS7</c> (a late-bound <c>BSTR</c> cannot carry a DER of odd
+/// length as <c>CR_IN_BINARY</c>).
 /// </summary>
 public static class EoboCmsWrapper
 {

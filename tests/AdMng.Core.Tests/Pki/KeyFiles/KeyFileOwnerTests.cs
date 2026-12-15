@@ -26,6 +26,32 @@ public sealed class KeyFileOwnerTests : IDisposable
     }
 
     [Fact]
+    public void Check_AFolderWithOnlyTheOperatingSystemsFiles_IsEmpty()
+    {
+        // desktop.ini and Thumbs.db (hidden and system on Windows), .DS_Store and AppleDouble files (macOS on a share): the store
+        // lists them, but they are no content of a person folder – the operator need not tick such a folder.
+        var metadata = Folder(("desktop.ini", null), ("THUMBS.DB", null), (".DS_Store", null), ("._lzolc-nowak.sig", null));
+
+        Assert.Equal(KeyFileOwnerVerdict.EmptyFolder, KeyFileOwner.Check(metadata, LucjaLayout, Lucja).Verdict);
+        Assert.Equal(KeyFileOwnerVerdict.EmptyFolder, KeyFileOwner.Check(Folder((".DS_Store", null), ("lzolc-nowak.pfx.admng-tmp", null)), LucjaLayout, Lucja).Verdict);
+        Assert.Equal(KeyFileOwnerVerdict.NoProof, KeyFileOwner.Check(Folder((".DS_Store", null), ("lzolc-nowak.pfx", null)), LucjaLayout, Lucja).Verdict);
+        Assert.Equal(KeyFileOwnerVerdict.Matches, KeyFileOwner.Check(Folder(("desktop.ini", null), ("lzolc-nowak.sig", Sig(Lucja))), LucjaLayout, Lucja).Verdict);
+    }
+
+    [Theory]
+    [InlineData("desktop.ini", true)]
+    [InlineData("Desktop.INI", true)]
+    [InlineData("Thumbs.db", true)]
+    [InlineData(".DS_Store", true)]
+    [InlineData("._lzolc-nowak.sig", true)]
+    [InlineData("lzolc-nowak.sig", false)]
+    [InlineData("_owner.txt", false)]
+    [InlineData(".sig", false)]
+    [InlineData("desktop.ini.sig", false)]
+    public void IsSystemMetadata_NamesTheOperatingSystemsFiles(string name, bool expected) =>
+        Assert.Equal(expected, KeyFileNames.IsSystemMetadata(name));
+
+    [Fact]
     public void Check_TheSidOfTheCertificate_Decides()
     {
         var own = Folder(("lzolc-nowak.sig", Sig(Lucja)));
@@ -214,6 +240,22 @@ public sealed class KeyFileOwnerTests : IDisposable
         Assert.Equal(SigReadStatus.Valid, state.SigFiles["LZOLC-NOWAK.SIG"].Status);
         Assert.Equal("SamAccountName=lucja.zolc", state.LegacyMarkerText?.Trim('\uFEFF', '\n'));
         Assert.Equal(KeyFileOwnerVerdict.Matches, KeyFileOwner.Check(state, LucjaLayout, Lucja).Verdict);
+    }
+
+    [Fact]
+    public async Task ReadFolderAsync_AnAppleDoubleSig_IsNoSig_AndTheOperatingSystemsFilesLeaveTheFolderEmpty()
+    {
+        var store = new FakeKeyFileStore();
+        var folder = Path.Combine(KeyFileSamples.Root, "lucja.zolc");
+        store.AddFile(Path.Combine(folder, "._lzolc-nowak.sig"), [0x00, 0x05, 0x16, 0x07]);
+        store.AddFile(Path.Combine(folder, ".DS_Store"), [0x00, 0x00, 0x00, 0x01]);
+        store.AddFile(Path.Combine(folder, "Thumbs.db"), [0xD0, 0xCF]);
+
+        var state = await KeyFileOwner.ReadFolderAsync(store, folder, TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, state.FileNames.Count);
+        Assert.Empty(state.SigFiles);
+        Assert.Equal(KeyFileOwnerVerdict.EmptyFolder, KeyFileOwner.Check(state, LucjaLayout, Lucja).Verdict);
     }
 
     [Fact]

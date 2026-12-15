@@ -144,9 +144,6 @@ public static class KeyFileIssuancePlanner
     /// <summary>The native tool of the request in the PowerShell equivalent.</summary>
     internal const string Certreq = "certreq";
 
-    /// <summary>The native tool of the revocation in the PowerShell equivalent.</summary>
-    internal const string Certutil = "certutil";
-
     /// <summary>The page size of the group graph (the restriction check).</summary>
     private const int GroupGraphPageSize = 1000;
 
@@ -172,7 +169,8 @@ public static class KeyFileIssuancePlanner
     /// <see cref="GroupGraph"/> of the session's domain, read once when the CA has entries), a typed password (one person,
     /// <see cref="KeyFilePassword.Check"/>), 3DES, the files the step renames, and that an issuance cannot be undone.</para>
     /// <para><b>Re-issue</b> (decision 7): the folder's own <c>&lt;base&gt;.sig</c> – else the <c>.sig</c> that proved the owner – whose
-    /// certificate names the person and is valid now, not revoked by <see cref="IssuancePlanContext.Revocation"/>. A run that writes
+    /// certificate names the person and is valid now, not revoked by <see cref="IssuancePlanContext.Revocation"/> (a certificate on
+    /// hold counts as valid: a hold can be released, so it is superseded too and the hold becomes final). A run that writes
     /// no <c>.sig</c> (<see cref="IssuancePlanRequest.WriteSig"/> off) leaves that <c>.sig</c> in place and so revokes nothing – a
     /// <see cref="KeyFileIssueCodes.SigKeepsPrevious"/> warning says so. Otherwise, unless the request unticks it, the
     /// step revokes it as <see cref="CaRevocationReason.Superseded"/> on the enterprise CA of the snapshot that issued it (its
@@ -308,9 +306,10 @@ public static class KeyFileIssuancePlanner
         };
 
         var commands = IssuanceEquivalent(request, person, layout, run.TemplateRef);
-        if (revoke is not null)
+        if (revoke is { Change: var superseded })
         {
-            commands.Add(RevocationEquivalent(revoke.Value.Change));
+            // The same certutil -revoke the CA actions export (one builder): '<serial>' '4', no comment (it takes effect now).
+            commands.Add(CertificateAuthorityPlanner.Equivalent(superseded.Ca, ChangeAction.RevokeCertificate, superseded));
         }
 
         return new ObjectPlan
@@ -489,6 +488,13 @@ public static class KeyFileIssuancePlanner
         }
 
         var revocation = context.Revocation?.Check(der);
+        if (revocation is { State: RevocationState.Revoked, Reason: CaRevocationReason.CertificateHold })
+        {
+            // A hold is not final (3.5): an officer may release it, and the old key would be valid again next to the new one. The
+            // previous certificate is superseded like a valid one – the CA turns the hold into the final reason.
+            revocation = null;
+        }
+
         if (CertificateStates.Evaluate(certificate, revocation, context.Now, 0) is not (CertificateState.Valid or CertificateState.Expiring))
         {
             return null;
@@ -781,16 +787,6 @@ public static class KeyFileIssuancePlanner
             ]) { Module = string.Empty },
         ];
     }
-
-    /// <summary><c>certutil -config '…' -revoke '&lt;serial&gt;' '4'</c> (no module).</summary>
-    private static PowerShellCommand RevocationEquivalent(CertificateAuthorityChange change) =>
-        new(Certutil,
-        [
-            PowerShellParameter.Literal("config", change.Ca.ConfigString),
-            PowerShellParameter.Switch("revoke"),
-            PowerShellParameter.Positional("serial", change.SerialNumber ?? string.Empty),
-            PowerShellParameter.Positional("reason", ((int)(change.Reason ?? CaRevocationReason.Superseded)).ToString(CultureInfo.InvariantCulture)),
-        ]) { Module = string.Empty };
 
     /// <summary>An INF string value: quoted, an inner quote doubled.</summary>
     private static string InfString(string value) => "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";

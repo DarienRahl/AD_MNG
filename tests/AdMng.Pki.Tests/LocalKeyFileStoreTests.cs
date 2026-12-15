@@ -170,6 +170,38 @@ public sealed class LocalKeyFileStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AFolderWithOnlyTheOperatingSystemsFiles_IsEmpty_AndTheScanListsNothing()
+    {
+        // The store lists hidden and system files (a hidden .sig must prove the owner), and so the files Windows and macOS leave
+        // in a folder: desktop.ini and Thumbs.db (hidden and system on Windows), .DS_Store and an AppleDouble ._ file (dot files).
+        var folder = Path.Combine(Root, "lucja.zolc");
+        Directory.CreateDirectory(folder);
+        string[] names = ["desktop.ini", "Thumbs.db", ".DS_Store", "._lzolc-nowak.sig"];
+        foreach (var name in names)
+        {
+            var path = Path.Combine(folder, name);
+            await File.WriteAllBytesAsync(path, [0x00, 0x05, 0x16, 0x07], _cancellation);
+            if (OperatingSystem.IsWindows())
+            {
+                File.SetAttributes(path, FileAttributes.Hidden | FileAttributes.System);
+            }
+        }
+
+        var state = await KeyFileOwner.ReadFolderAsync(_store, folder, _cancellation);
+        var verdict = KeyFileOwner.Check(state, KeyFileNames.Layout(KeyFileSamples.Lucja), KeyFileSamples.Lucja);
+        var rows = new List<Core.Pki.Inventory.FolderKeyFileRow>();
+        await foreach (var batch in Core.Pki.Inventory.KeyFolderScanner.ScanAsync(_store, Root, new(PkiSamples.Now, 30), _cancellation))
+        {
+            rows.AddRange(batch);
+        }
+
+        Assert.Equal(names.Order(StringComparer.OrdinalIgnoreCase), state.FileNames.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Empty(state.SigFiles);
+        Assert.Equal(KeyFileOwnerVerdict.EmptyFolder, verdict.Verdict);
+        Assert.Empty(rows);
+    }
+
+    [Fact]
     public async Task TheWriter_RenamesAHiddenSystemSig_ToItsBak()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows hides a file of any name; Unix hides dot files, and no base name starts with a dot.");

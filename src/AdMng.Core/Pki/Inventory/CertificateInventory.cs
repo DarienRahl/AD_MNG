@@ -1,6 +1,7 @@
 using System.Formats.Asn1;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
@@ -115,6 +116,12 @@ public sealed record DirectoryCertificateRow(string AccountDn, DirectoryCertific
     /// <summary>Days to expiry (negative after).</summary>
     public int? DaysLeft { get; init; }
 
+    /// <summary>
+    /// The certificate of this <see cref="DirectoryCertificateSource.UserCertificate"/> row is also in a <c>userSMIMECertificate</c>
+    /// bundle of the account (Outlook's <i>Publish to GAL</i> writes both): one row for both values.
+    /// </summary>
+    public bool AlsoInUserSmimeCertificate { get; init; }
+
     /// <summary>The state only.</summary>
     public override string ToString() => $"{nameof(DirectoryCertificateRow)}({Source}, {State})";
 }
@@ -137,7 +144,8 @@ public sealed record DirectoryInventoryScope(string BaseDn, PkiSnapshot Snapshot
 /// <summary>
 /// <i>W katalogu</i> (3.6): accounts with <c>userCertificate</c> or <c>userSMIMECertificate</c>, paged and streamed from the
 /// session DC (the presence filter through <c>LdapFilter</c>; unindexed – its cost on a large domain is a lab item), one row per
-/// certificate; stale values of superseded templates are shown as they are (KB 2884551).
+/// certificate of an account (also when it is in both attributes); stale values of superseded templates are shown as they are
+/// (KB 2884551).
 /// </summary>
 public static class DirectoryCertificateReader
 {
@@ -151,7 +159,8 @@ public static class DirectoryCertificateReader
     /// The rows of <paramref name="scope"/>, in batches as the pages arrive (one batch per <see cref="DirectoryInventoryScope.PageSize"/>
     /// accounts, the rest at the end): every value of <c>userCertificate</c> and <c>userSMIMECertificate</c> of every object below
     /// the base that has one (users, computers, contacts) – a PKCS #7 bundle as Outlook publishes it unwrapped to its end-entity
-    /// certificates, an unreadable value as a row with <see cref="CertificateState.Unknown"/>, the one-byte placeholder of an
+    /// certificates, a certificate in both attributes one row (<see cref="DirectoryCertificateRow.AlsoInUserSmimeCertificate"/>),
+    /// an unreadable value as a row with <see cref="CertificateState.Unknown"/>, the one-byte placeholder of an
     /// emptied attribute skipped; the state through <see cref="CertificateStates.Evaluate"/> with the CRL index's answer, the
     /// template's name from the snapshot. Directory errors propagate; the token ends the search (rule 6).
     /// </summary>
@@ -191,12 +200,18 @@ public static class DirectoryCertificateReader
         }
     }
 
-    /// <summary>The rows of one account.</summary>
+    /// <summary>
+    /// The rows of one account, one per certificate (3.6): a certificate found again – the same DER in <c>userCertificate</c> and in
+    /// a <c>userSMIMECertificate</c> bundle, or in two bundles – keeps its first row (<c>userCertificate</c> first), marked
+    /// <see cref="DirectoryCertificateRow.AlsoInUserSmimeCertificate"/> when the other copy is in the bundle.
+    /// </summary>
     internal static IEnumerable<DirectoryCertificateRow> Rows(DirectoryObject account, DirectoryInventoryScope scope, TemplateNames templates)
     {
         var name = account.GetString(Attr.DisplayName) is { Length: > 0 } display ? display : account.GetString(Attr.Cn) ?? account.Name;
         var sam = account.GetString(Attr.SamAccountName);
         var disabled = account.IsDisabled;
+        var rows = new List<DirectoryCertificateRow>();
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var (attribute, source) in new[]
         {
             (PkiAttributes.UserCertificate, DirectoryCertificateSource.UserCertificate),
@@ -213,8 +228,20 @@ public static class DirectoryCertificateReader
                 var bytes = value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? string.Empty);
                 foreach (var (der, summary) in Certificates(bytes))
                 {
+                    var key = summary is { Sha256.Length: > 0 } ? summary.Sha256 : Convert.ToHexString(SHA256.HashData(der));
+                    if (seen.TryGetValue(key, out var first))
+                    {
+                        if (source == DirectoryCertificateSource.UserSmimeCertificate && rows[first].Source == DirectoryCertificateSource.UserCertificate)
+                        {
+                            rows[first] = rows[first] with { AlsoInUserSmimeCertificate = true };
+                        }
+
+                        continue;
+                    }
+
+                    seen[key] = rows.Count;
                     var revocation = summary is null ? null : scope.Revocation.Check(summary);
-                    yield return new DirectoryCertificateRow(account.DistinguishedName, source, CertificateStates.Evaluate(summary, revocation, scope.Now, scope.WarningDays))
+                    rows.Add(new DirectoryCertificateRow(account.DistinguishedName, source, CertificateStates.Evaluate(summary, revocation, scope.Now, scope.WarningDays))
                     {
                         AccountName = name,
                         SamAccountName = sam,
@@ -224,10 +251,12 @@ public static class DirectoryCertificateReader
                         TemplateName = summary is null ? null : templates.Of(summary),
                         Revocation = revocation,
                         DaysLeft = CertificateStates.DaysLeft(summary, scope.Now),
-                    };
+                    });
                 }
             }
         }
+
+        return rows;
     }
 
     /// <summary>

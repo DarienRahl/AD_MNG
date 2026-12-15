@@ -78,6 +78,9 @@ public static class KeyFileNames
     /// <summary>The suffix of a temporary file of a write in progress (<see cref="TemporaryFileName"/>).</summary>
     public const string TemporarySuffix = ".admng-tmp";
 
+    /// <summary>The whole names of <see cref="IsSystemMetadata"/> (the AppleDouble <c>._</c> prefix is checked apart).</summary>
+    private static readonly string[] SystemMetadataNames = ["desktop.ini", "Thumbs.db", ".DS_Store"];
+
     private static readonly string[] ReservedNames =
     [
         "CON", "PRN", "AUX", "NUL",
@@ -277,6 +280,19 @@ public static class KeyFileNames
     {
         ArgumentNullException.ThrowIfNull(fileName);
         return fileName.EndsWith(TemporarySuffix, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A file the operating system or a file browser leaves in any folder – <c>desktop.ini</c> and <c>Thumbs.db</c> (Windows,
+    /// hidden and system), <c>.DS_Store</c> and the AppleDouble <c>._&lt;name&gt;</c> companions macOS writes to a share
+    /// (case-insensitive): never a key file and no content of a person folder – the ownership check counts a folder that holds
+    /// only such files as empty, and the folder scan reads none of them (the store lists hidden and system files, 3.6).
+    /// </summary>
+    public static bool IsSystemMetadata(string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        return fileName.StartsWith("._", StringComparison.Ordinal)
+            || SystemMetadataNames.Contains(fileName, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

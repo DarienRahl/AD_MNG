@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using AdMng.Core.Audit;
 using AdMng.Core.Batch;
 using AdMng.Core.Pki.Ca;
@@ -129,6 +130,73 @@ public sealed class IssuanceExecutionTests : IDisposable
         Assert.Equal(CaRowDisposition.Issued, previous.Record.Disposition);
         Assert.DoesNotContain(_ca.Calls, c => c.Operation == "Revoke");
         Assert.Equal(previous.Sig, _store.Content(Sig(KeyFileSamples.Lucja)));
+    }
+
+    [Fact]
+    public async Task AnIssuedCertificateThatDidNotComeBack_IsHeld_AndItsRollbackDeniesNothing()
+    {
+        // The CA issues, its answer carries no certificate and the one retrieve after it fails: the key is held for Odbierz.
+        var previous = Earlier(KeyFileSamples.Lucja, 0x6A01);
+        var issuance = Issuance(KeyFileSamples.Lucja) with { Previous = new SupersededCertificate(Ca, previous.Serial) };
+        var client = new RecordingCaClient(_ca, session =>
+        {
+            session.WithholdCertificate = true;
+            session.FailNextRetrieve = CaErrorKind.Unreachable;
+        });
+        var executor = new BatchExecutor(_audit, _time, caClient: client, issuer: new CertificateIssuer(new FakeEnrollmentAgentStore(), _writer, _time));
+
+        var result = await executor.ExecuteAsync(_builder.Session, Plan(Reissue(issuance)), null, null, Ct);
+
+        var obj = Assert.Single(result.Objects);
+        Assert.Equal(ObjectResultStatus.Succeeded, obj.Status);
+        var outcome = Outcome(obj);
+        Assert.Equal(IssuanceStatus.Pending, outcome.Status);
+        Assert.True(outcome.IssuedNotRetrieved);
+        Assert.NotNull(outcome.HeldKey);
+        Assert.Equal(CaSubmitDisposition.IssuedOutOfBand, obj.Changes[0].CertificateAuthority!.Disposition);
+        Assert.True(obj.Changes[1].CertificateAuthority!.Deferred);
+        var issued = CaState.Records[^1];
+        Assert.Equal(CaRowDisposition.Issued, issued.Disposition);
+
+        // The CA would refuse a denial of the issued request: the rollback plans none and says how the certificate is taken back.
+        var rollback = new RollbackPlanner().CreateRollbackPlan(result);
+        var undo = Assert.Single(rollback.Objects);
+        Assert.Empty(undo.Changes);
+        Assert.Contains(undo.Issues, i => i.Code == IssueCodes.NotReversible && i.Message.Contains("not fetched", StringComparison.Ordinal));
+        var undone = await _executor.ExecuteAsync(_builder.Session, rollback, null, null, Ct);
+        Assert.Equal(0, undone.FailedCount);
+        Assert.DoesNotContain(_ca.Calls, c => c.Operation == "Deny");
+        Assert.Equal(CaRowDisposition.Issued, issued.Disposition);
+        Assert.Equal(CaRowDisposition.Issued, previous.Record.Disposition);
+    }
+
+    [Fact]
+    public async Task AFailureBeforeTheSubmit_IsNotReportedAsACaError()
+    {
+        var withoutAgent = new FakeEnrollmentAgentStore(withSampleAgent: false);
+        var withoutKey = new FakeEnrollmentAgentStore(withSampleAgent: false);
+        withoutKey.Add(KeyFileSamples.AgentCandidate, X509CertificateLoader.LoadCertificate(KeyFileSamples.AgentCertificate.RawData));
+
+        foreach (var (agents, failure) in new[] { (withoutAgent, IssuanceFailure.AgentNotFound), (withoutKey, IssuanceFailure.AgentKeyUnusable) })
+        {
+            var audit = new InMemoryAuditLog();
+            var executor = new BatchExecutor(audit, _time, caClient: _ca, issuer: new CertificateIssuer(agents, _writer, _time));
+
+            var result = await executor.ExecuteAsync(_builder.Session, Plan(Reissue(Issuance(KeyFileSamples.Lucja))), null, null, Ct);
+
+            var step = Assert.Single(Assert.Single(result.Objects).Changes);
+            Assert.False(step.Succeeded);
+            Assert.Equal(BatchExecutor.IssuanceFailureMessage(failure), step.ErrorMessage);
+            Assert.StartsWith("The request was not sent", step.ErrorMessage, StringComparison.Ordinal);
+            Assert.Null(step.CertificateAuthority!.Error);
+            Assert.Null(step.CertificateAuthority.Disposition);
+            Assert.Equal((IssuanceStatus.Failed, failure), (step.CertificateAuthority.Issuance!.Status, step.CertificateAuthority.Issuance.Failure));
+            var entry = Assert.Single(audit.Entries);
+            Assert.Equal((false, BatchExecutor.IssuanceFailureMessage(failure), Ca.ConfigString), (entry.Succeeded, entry.Error, entry.Server));
+        }
+
+        Assert.DoesNotContain(_ca.Calls, c => c.Operation == "Submit");
+        Assert.All(Enum.GetValues<IssuanceFailure>(), f => Assert.NotEqual(CertificateAuthorityException.DefaultMessage(CaErrorKind.CaError), BatchExecutor.IssuanceFailureMessage(f)));
     }
 
     [Fact]

@@ -7,10 +7,13 @@ namespace AdMng.Core.Batch;
 /// The rollback of CA steps (docs/dev/p-certificate-services.md 3.5, rule 5; P4a item B): an issued certificate
 /// (<see cref="ChangeAction.IssueCertificate"/>) → <see cref="ChangeAction.RevokeCertificate"/> of its serial with the reason
 /// <i>nieokreślony</i> and a <see cref="IssueCodes.NotReversible"/> warning (the key files stay; the earlier files are in
-/// <c>.bak</c>); a pending issuance → <see cref="ChangeAction.DenyCertificateRequest"/> of its request; a revocation with
-/// <i>certificateHold</i> → <see cref="ChangeAction.UnrevokeCertificate"/>; an unrevocation → <see cref="ChangeAction.RevokeCertificate"/>
-/// with <i>certificateHold</i>; approve, deny, other revocations and CRL publication → <see cref="IssueCodes.NotReversible"/>
-/// only; a deferred step → nothing.
+/// <c>.bak</c>); a pending issuance → <see cref="ChangeAction.DenyCertificateRequest"/> of its request, only while the CA's
+/// answer pends (a request the CA issued whose certificate did not come back, <see cref="IssuanceOutcome.IssuedNotRetrieved"/>,
+/// cannot be denied: <see cref="IssueCodes.NotReversible"/>); a revocation with <i>certificateHold</i> →
+/// <see cref="ChangeAction.UnrevokeCertificate"/>, unless the certificate was on hold before the step; an unrevocation →
+/// <see cref="ChangeAction.RevokeCertificate"/> with <i>certificateHold</i>; approve, deny, other revocations and CRL
+/// publication → <see cref="IssueCodes.NotReversible"/> only; a deferred step → nothing. Like a forward CA plan, the rollback
+/// object carries the <c>certutil</c> equivalent of its steps in <see cref="ObjectPlan.PowerShell"/>.
 /// </summary>
 public sealed partial class RollbackPlanner
 {
@@ -27,6 +30,11 @@ public sealed partial class RollbackPlanner
         {
             case ChangeAction.IssueCertificate:
                 InvertIssuance(ca, outcome, steps, issues);
+                break;
+            case ChangeAction.RevokeCertificate when ca.Reason == CaRevocationReason.CertificateHold && ca.PlannedDisposition == CaRowDisposition.Revoked:
+                // The certificate was on hold before the step (the CA planner refuses such a step): an unrevocation would not restore
+                // the earlier state, it would release the hold.
+                issues.Add(NotReversible("The certificate was on hold before; it stays on hold."));
                 break;
             case ChangeAction.RevokeCertificate when ca.Reason == CaRevocationReason.CertificateHold && !string.IsNullOrEmpty(ca.SerialNumber):
                 steps.Add(Step(ChangeAction.UnrevokeCertificate, ca with
@@ -66,11 +74,17 @@ public sealed partial class RollbackPlanner
     /// <summary>
     /// The undo of an issuance: the new certificate revoked (<i>nieokreślony</i>) – the person's key files stay and their earlier
     /// files keep the <c>.bak</c> names – or the pending request denied; without the serial or the request ID nothing can be
-    /// planned.
+    /// planned. A denial only while the CA's answer pends (<see cref="CaSubmitDisposition.UnderSubmission"/>; a pending outcome
+    /// without an answer counts as pending): a request the CA <b>issued</b> whose certificate did not come back
+    /// (<see cref="IssuanceOutcome.IssuedNotRetrieved"/>) is refused by the CA as a denial, and its certificate – serial unknown –
+    /// can only be revoked once fetched.
     /// </summary>
     private static void InvertIssuance(CertificateAuthorityChange ca, CaStepOutcome? outcome, List<PlannedChange> steps, List<ValidationIssue> issues)
     {
-        var pending = outcome?.Issuance?.Status == IssuanceStatus.Pending || outcome?.Disposition == CaSubmitDisposition.UnderSubmission;
+        var disposition = outcome?.Disposition ?? outcome?.Issuance?.Submit?.Disposition;
+        var issued = disposition is CaSubmitDisposition.Issued or CaSubmitDisposition.IssuedOutOfBand;
+        var pending = disposition == CaSubmitDisposition.UnderSubmission
+            || (disposition is null && outcome?.Issuance?.Status == IssuanceStatus.Pending);
         var requestId = outcome?.RequestId ?? outcome?.Issuance?.Submit?.RequestId;
         var serial = outcome?.SerialNumber ?? outcome?.Issuance?.Certificate?.SerialNumber;
         var undo = new CertificateAuthorityChange
@@ -95,7 +109,9 @@ public sealed partial class RollbackPlanner
 
         if (string.IsNullOrEmpty(serial))
         {
-            issues.Add(NotReversible("The issued certificate is not known; revoke it on the certification authority."));
+            issues.Add(NotReversible(issued && outcome?.Issuance?.Status == IssuanceStatus.Pending
+                ? "The certificate was issued but not fetched; fetch it from the certification authority, then revoke it."
+                : "The issued certificate is not known; revoke it on the certification authority."));
             return;
         }
 
@@ -107,6 +123,18 @@ public sealed partial class RollbackPlanner
         }));
         issues.Add(NotReversible("An issuance is undone by revoking the new certificate; its key files stay and the earlier files keep their .bak names."));
     }
+
+    /// <summary>
+    /// The semantic PowerShell of a rollback object whose every step is a CA step – the same <c>certutil -config … -revoke / -deny
+    /// / …</c> commands (<see cref="CertificateAuthorityPlanner.Equivalent"/>, no module) the forward CA plans carry, so the
+    /// exported undo script has the <c>certutil</c> lines and needs no ActiveDirectory module; null for any other object (its
+    /// steps are written one by one).
+    /// </summary>
+    private static PowerShellEquivalent? CertificateAuthorityEquivalent(IReadOnlyList<PlannedChange> steps) =>
+        steps.Count > 0 && steps.All(s => s.CertificateAuthority is not null && s.Action is ChangeAction.ApproveCertificateRequest
+            or ChangeAction.DenyCertificateRequest or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl)
+            ? new PowerShellEquivalent([.. steps.Select(s => CertificateAuthorityPlanner.Equivalent(s.CertificateAuthority!.Ca, s.Action, s.CertificateAuthority))])
+            : null;
 
     private static PlannedChange Step(ChangeAction action, CertificateAuthorityChange ca) => new() { Action = action, CertificateAuthority = ca };
 

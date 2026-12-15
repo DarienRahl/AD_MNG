@@ -164,7 +164,9 @@ public static class PkiChecks
     /// <summary>
     /// The rows of every check whose source is present, sorted: severity (errors first), then the checks in the page's order
     /// (<see cref="PkiCheckKind"/>), then the days – the fewest days left first, the oldest first for
-    /// <see cref="PkiCheckKind.PendingRequests"/> and <see cref="PkiCheckKind.BackupCopies"/>. The rules:
+    /// <see cref="PkiCheckKind.PendingRequests"/> and <see cref="PkiCheckKind.BackupCopies"/>. A certificate the directory rows
+    /// list twice for one account (issuer and serial – <c>userCertificate</c> and a <c>userSMIMECertificate</c> bundle) counts once.
+    /// The rules:
     /// <list type="bullet">
     /// <item>expiring (≤ the threshold, not expired) – in AD and the CA database without a later valid certificate of the same
     /// account (requester) and template, a person's current file in the folder;</item>
@@ -173,7 +175,7 @@ public static class PkiChecks
     /// <item>valid certificates whose requester resolves to no account (<see cref="RequesterAccount.DistinguishedName"/> null; a
     /// requester missing from <see cref="PkiCheckInput.Requesters"/> is not judged);</item>
     /// <item>several valid certificates of a signing template (<see cref="IsSigningTemplate"/>) for one requester or account: a
-    /// row for every one but the newest;</item>
+    /// row for every one but the newest, one row per serial (the CA's row first);</item>
     /// <item>the folder checks (another person's folder, an unreadable <c>.sig</c>, a <c>.pfx</c> without <c>.sig</c>, the
     /// <c>.bak</c> copies per person);</item>
     /// <item>a published signing template with the subject supplied in the request; the P1 finding
@@ -214,7 +216,7 @@ public static class PkiChecks
     private static void Expiring(Context context, List<PkiCheckRow> rows)
     {
         var input = context.Input;
-        if (input.Directory is { } directory)
+        if (context.Directory is { } directory)
         {
             foreach (var row in directory.Where(r => r.State == CertificateState.Expiring && r.Certificate is not null))
             {
@@ -278,7 +280,7 @@ public static class PkiChecks
             }
         }
 
-        if (input.Directory is { } directory)
+        if (context.Directory is { } directory)
         {
             foreach (var row in directory.Where(r => r.AccountDisabled && IsValidState(r.State) && r.Certificate is not null))
             {
@@ -325,10 +327,16 @@ public static class PkiChecks
         }
     }
 
+    /// <summary>
+    /// Several valid signing certificates per requester (the CA rows) and per account (the directory, one row per certificate –
+    /// <see cref="Context.Directory"/>): a row for every one but the newest. A serial gets one row: the directory leaves out an
+    /// older certificate the CA part already named, but not one the CA part only saw – a CA row alone (the newer certificate
+    /// from a CA the window did not read) names no duplicate, so the directory's pair still does.
+    /// </summary>
     private static void SeveralValidSigningCertificates(Context context, List<PkiCheckRow> rows)
     {
         var input = context.Input;
-        var serials = new HashSet<string>(StringComparer.Ordinal);
+        var named = new HashSet<string>(StringComparer.Ordinal);
         if (input.CaRows is { } caRows)
         {
             var groups = caRows
@@ -337,19 +345,15 @@ public static class PkiChecks
             foreach (var group in groups)
             {
                 var ordered = group.OrderByDescending(r => r.Row.NotBefore ?? r.Row.SubmittedWhen).ThenByDescending(r => r.Row.NotAfter).ToList();
-                foreach (var row in ordered)
-                {
-                    Remember(serials, row.Row.SerialNumber);
-                }
-
                 foreach (var older in ordered.Skip(1))
                 {
+                    Remember(named, older.Row.SerialNumber);
                     rows.Add(context.FromCaRow(PkiCheckKind.SeveralValidSigningCertificates, IssueSeverity.Warning, older) with { Count = ordered.Count });
                 }
             }
         }
 
-        if (input.Directory is { } directory)
+        if (context.Directory is { } directory)
         {
             var groups = directory
                 .Where(r => IsValidState(r.State) && r.Certificate is { } certificate && context.Template(certificate) is { } template && IsSigningTemplate(template))
@@ -357,12 +361,7 @@ public static class PkiChecks
             foreach (var group in groups)
             {
                 var ordered = group.OrderByDescending(r => r.Certificate!.NotBefore).ThenByDescending(r => r.Certificate!.NotAfter).ToList();
-                if (ordered.Count < 2 || ordered.All(r => serials.Contains(CrlRevocationIndex.Serial(r.Certificate!.SerialNumber))))
-                {
-                    continue;
-                }
-
-                foreach (var older in ordered.Skip(1).Where(r => !serials.Contains(CrlRevocationIndex.Serial(r.Certificate!.SerialNumber))))
+                foreach (var older in ordered.Skip(1).Where(r => Remember(named, r.Certificate!.SerialNumber)))
                 {
                     rows.Add(context.FromCertificate(PkiCheckKind.SeveralValidSigningCertificates, IssueSeverity.Warning, PkiCheckTarget.InDirectory, older.Certificate!) with
                     {
@@ -555,6 +554,13 @@ public static class PkiChecks
                 _byCn.TryAdd(template.Cn, template);
             }
 
+            if (input.Directory is { } directory)
+            {
+                var seen = new HashSet<(string Account, string Issuer, string Serial)>();
+                Directory = [.. directory.Where(r => r.Certificate is not { } certificate
+                    || seen.Add((DistinguishedName.KeyOf(r.AccountDn), certificate.Issuer.ToUpperInvariant(), CrlRevocationIndex.Serial(certificate.SerialNumber))))];
+            }
+
             if (input.Requesters is { } requesters)
             {
                 Requesters = new Dictionary<string, RequesterAccount>(StringComparer.OrdinalIgnoreCase);
@@ -566,6 +572,13 @@ public static class PkiChecks
         }
 
         public PkiCheckInput Input { get; }
+
+        /// <summary>
+        /// The rows of <i>W katalogu</i> with each certificate once per account (account, issuer and serial; the first row kept) –
+        /// the same certificate in <c>userCertificate</c> and in a <c>userSMIMECertificate</c> bundle is one certificate, never
+        /// "several valid" or two expiring ones; null when not read.
+        /// </summary>
+        public IReadOnlyList<DirectoryCertificateRow>? Directory { get; }
 
         public Dictionary<string, RequesterAccount>? Requesters { get; }
 

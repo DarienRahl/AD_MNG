@@ -1742,13 +1742,14 @@ not a detached signature. Three parts, no BOM, no CR anywhere in the text parts:
 
 ### 3.3 Issuance (EOBO)
 
-**The people** (wizard step *Osoby*). Sources: the main window's selection (users only), the members of a group (nested
-through `GroupGraph`, as U4 expands them), the users of an OU subtree, or addresses typed (Enter adds one) or pasted
-(one per line). An address is looked up with `LdapFilter.Or(Equal(mail), Equal(userPrincipalName), Equal(proxyAddresses,
-"smtp:" + address))` under `objectCategory=person`, `objectClass=user` – across the forest through the global-catalog
-session of the **same DC** (`IDirectoryConnector.ConnectGlobalCatalogAsync`, as bulk create does; read-only), in the
-window's domain when that DC is no GC (the step says so). No match is a row error; several open the object picker. Every
-row is pre-checked: **disabled** (warning; the row starts unticked), no `mail` and no UPN (warning), a Tier 0 account
+**The people** (wizard step *Osoby*). Sources: the main window's selection (users only), the members of a group (nested:
+`LDAP_MATCHING_RULE_IN_CHAIN` on `memberOf` plus the primary group, in the session's domain – 3.14.1), the users of an
+OU subtree, or addresses typed (Enter adds one) or pasted (one per line). An address is looked up with
+`LdapFilter.Or(Equal(mail), Equal(userPrincipalName), Equal(proxyAddresses, "smtp:" + address))` under
+`objectCategory=person`, `objectClass=user` – across the forest through the global-catalog session of the **same DC**
+(`IDirectoryConnector.ConnectGlobalCatalogAsync`, as bulk create does; read-only), in the window's domain when that DC
+is no GC (the step says so). No match is a row error; several open the object picker. Every row is pre-checked:
+**disabled** (warning; the row starts unticked), no `mail` and no UPN (warning), a Tier 0 account
 (`PrivilegedGroupCatalog`; warning – an AdminSDHolder-protected account also does not get the certificate published to
 AD, KB 281271), an account of another domain (its NetBIOS name below), the folder state (ownership and existing files,
 below). The NetBIOS name of each person's domain comes from its `crossRef` (`CN=Partitions`, `nCName` equal to the
@@ -1774,39 +1775,45 @@ self-enrolled or autoenrolled; the guide says so. The last template is remembere
 
 **The agent certificate** (step *Agent*). Candidates from `CurrentUser\My` and `LocalMachine\My` (smart-card
 certificates appear in `CurrentUser\My`; Windows asks for the PIN when the key is used; a `LocalMachine` key may need an
-elevated program – the row says so): EKU *Certificate Request Agent*, a private key, valid now (`NotBefore` and
-`NotAfter`), a chain to a CA in AD built like P1 (`CustomRootTrust` with the roots from the snapshot,
-`DisableCertificateDownloads`, no revocation download), not revoked according to the CRL index of 3.6 when it knows. The
-automatic choice is the scripts': the one candidate whose subject `E=` or SAN e-mail equals the `mail` of the window's
-account (read on the session DC), else its UPN; otherwise a picker. The choice is remembered by thumbprint (a setting);
-the step shows the agent certificate's expiry.
+elevated program – the row says so): EKU *Certificate Request Agent* and a private key, each with its validity
+(`NotBefore` and `NotAfter`), its chain to a CA in AD built like P1 (`CustomRootTrust` with the roots from the snapshot,
+`DisableCertificateDownloads`, no revocation download) and its revocation according to the CRL index of 3.6 when it
+knows. These are states, not filters: an expired or not yet valid agent certificate stays listed with its state (so the
+plan says *expired*, not *gone*), and only one that is valid now, chains to AD, is not known as revoked and needs no
+elevation is chosen or signs. The automatic choice is the scripts': the one candidate whose subject `E=` or SAN e-mail
+equals the `mail` of the window's account (read on the session DC), else its UPN; otherwise a picker (the order in
+3.14.1). The choice is remembered by thumbprint (a setting); the step shows the agent certificate's expiry.
 
 **The enrollment-agent restrictions** (checked in the plan's validation, before any submit, and shown in the preview).
 `GetEnrollmentAgentRestrictionsAsync` (3.5) reads the chosen CA's restrictions once per run;
 `EnrollmentAgentRestrictionCheck` (pure Core) decides per person whether an entry for the agent allows the template for
 that person (the person's groups expanded like U4; restrictions name templates and groups, never OUs). A person the
-restrictions exclude is a row error; a CA with no restrictions adds the P1 ESC3 note to the preview; restrictions the
-operator may not read make the preview say *ograniczeń agentów rejestracji nie sprawdzono*. The CA's answer `0x80094009`
-(below) stays the final word. Which MS-CSRA call reads them and which account the CA matches as the agent (the caller,
-i.e. the window's account, or the agent certificate's) are lab item 4 (3.9).
+restrictions exclude is a row error, and restrictions without any entry (a present but empty DACL) exclude everyone; a
+CA with no restrictions adds the P1 ESC3 note to the preview; restrictions the operator may not read – or cannot, on a
+computer without `certadm` (RSAT) – make the preview say *ograniczeń agentów rejestracji nie sprawdzono*. The CA's
+answer `0x80094009` (below) stays the final word. Which MS-CSRA call reads them and which account the CA matches as the
+agent (the caller, i.e. the window's account, or the agent certificate's) are lab item 4 (3.9).
 
 **The request** (`EoboRequestBuilder`, Core; `EoboCmsWrapper`, `AdMng.Pki`, 3.8):
-* the key: `RSA.Create(size)` in memory, size = max(`MinimalKeySize`, 2048); exported once as PKCS#8 into a buffer that
-  is zeroed after sealing (3.7);
+* the key: `RSA.Create(size)` in memory, size = max(`MinimalKeySize`, 2048) rounded up to a multiple of 64 bits (the
+  step Windows' RSA provider accepts); exported once as PKCS#8 into a buffer that is zeroed after sealing (3.7);
 * the PKCS#10 (`CertificateRequest`, SHA-256, PKCS#1 v1.5): subject built with `X500DistinguishedNameBuilder` – `CN` =
-  `displayName` (else the `sAMAccountName`), `E` = `mail` when set (the scripts' subject, with real escaping); SAN with
-  the UPN (other name `1.3.6.1.4.1.311.20.2.3`) and the e-mail (rfc822); the template extension `1.3.6.1.4.1.311.21.7`
-  (the template's OID, major and minor version); key usage *digitalSignature* + *nonRepudiation* (the CA applies the
-  template's anyway). The preview says which fields the CA replaces from AD (subject built from AD, the SID extension);
+  `displayName` (else the `sAMAccountName`), then `E` = `mail` when set and ASCII (the scripts' subject, with real
+  escaping); SAN with the UPN (other name `1.3.6.1.4.1.311.20.2.3`) and the e-mail (rfc822); the template extension
+  `1.3.6.1.4.1.311.21.7` (the template's OID, major and minor version); key usage *digitalSignature* +
+  *nonRepudiation* (the CA applies the template's anyway). The preview says which fields the CA replaces from AD
+  (subject built from AD, the SID extension);
 * the CMS (`SignedCms`, not detached): `eContentType` *id-data* (`1.2.840.113549.1.7.1`) over the PKCS#10 DER; one
   `SignerInfo` by the agent certificate (issuer and serial number, SHA-256), the agent certificate in `certificates`;
   signed attributes *contentType* and *messageDigest* (added by `CmsSigner`), **`Pkcs9SigningTime` added explicitly**
   (`CmsSigner` does not), and **`szOID_ENROLLMENT_NAME_VALUE_PAIR`** (`1.3.6.1.4.1.311.13.2.1`) holding the pair name
   `RequesterName`, value `NETBIOS\sAMAccountName`, **both BMPString** (MS-WCCE 05726113, the EOBO CMS + PKCS#10
   section); it cannot be passed as a submit attribute;
-* submitted as `CR_IN_BINARY | CR_IN_PKCS7` with the attribute string `CertificateTemplate:<cn>` (the lab confirms
-  whether the extension alone suffices). The CA records the person in `Request.RequesterName` and the agent in
-  `Request.CallerName` (MS-WCCE 3.2.1.4.2.1.4.4), which is what the history of decision 13 reads (3.5).
+* submitted as `CR_IN_PKCS7` with the attribute string `CertificateTemplate:<cn>` (the lab confirms whether the
+  extension alone suffices); the client sends the DER as base64 text, `CR_IN_BASE64 | CR_IN_PKCS7`, because a late-bound
+  `BSTR` is counted in UTF-16 characters and cannot carry a DER of odd length as `CR_IN_BINARY`. The CA records the
+  person in `Request.RequesterName` and the agent in `Request.CallerName` (MS-WCCE 3.2.1.4.2.1.4.4), which is what the
+  history of decision 13 reads (3.5).
 
 **The CA preparation** (decision 19; the owner's team does it once; the user guide gets it as a chapter at
 implementation). Generic steps, checked in the lab (3.9):
@@ -1878,21 +1885,24 @@ again right before the files are written:
    without a SID, the SAN UPN against `userPrincipalName`, then the e-mail against `mail`;
 2. no readable `.sig`, but an `_owner.txt` of the old scripts: its `SamAccountName=`, `UserPrincipalName=` and `Mail=`
    lines against the account (read only – never written or refreshed);
-3. a missing or empty folder: fine;
+3. a missing or empty folder: fine – the operating system's own files (`desktop.ini`, `Thumbs.db`, `.DS_Store`,
+   AppleDouble `._*`) do not count (3.14.1);
 4. a folder with files but neither proof (e.g. a lone `.pfx`): the preview marks the row *nie można potwierdzić
    właściciela folderu* and the operator must tick it explicitly.
 
 A mismatch stops that person's row (two people with the same `sAMAccountName` in different domains of the forest, or a
 login reused after someone left – the SID catches what the scripts' marker missed).
 
-**Re-issue** (decision 7). A person whose folder has a valid certificate (from its `.sig`) gets, in the same
-`ObjectPlan`, a `RevokeCertificate` step after the `IssueCertificate` step – reason *superseded* (4), the serial and the
-issuer from the old certificate, sent to the CA of the snapshot that issued it (another CA of the forest is fine; one
-the snapshot does not know makes the step *nie można odwołać*; one where the operator is no officer gets no step and a
-warning – the previous certificate stays valid and *Kontrole* lists it). The step is ticked by default, can be unticked
-per row, and runs only when the issuance and the files succeeded; when the issuance pends or its files are not written,
-the window offers the same revocation after *Odbierz* or *Zapisz ponownie…* (the issuance carries the previous
-certificate – 3.12). Not reversible (only *certificateHold* is, 3.5).
+**Re-issue** (decision 7). A person whose folder has a valid certificate (from its `.sig`; one on *certificateHold*
+counts as valid – a hold can be released – 3.14.1) gets, in the same `ObjectPlan`, a `RevokeCertificate` step after the
+`IssueCertificate` step – reason *superseded* (4), the serial and the issuer from the old certificate, sent to the CA of
+the snapshot that issued it (another CA of the forest is fine; one the snapshot does not know makes the step *nie można
+odwołać*; one where the operator is no officer gets no step and a warning – the previous certificate stays valid and
+*Kontrole* lists it). The step is ticked by default, can be unticked per row, and runs only when the issuance and the
+files succeeded; when the issuance pends or its files are not written, the window offers the same revocation after
+*Odbierz* or *Zapisz ponownie…* (the issuance carries the previous certificate – 3.12). A run that writes no `.sig`
+leaves the folder's `.sig` as it is and so revokes nothing – the preview warns (3.14.1). Not reversible (only
+*certificateHold* is, 3.5).
 
 **Passwords** (decision 10):
 * **generated** by `PasswordGenerator` with a new alphabet profile `KeyFile` – upper `ABCDEFGHJKMNPQRSTUVWXYZ`, lower
@@ -1930,14 +1940,18 @@ The key exists only in memory between reading and writing.
   urzędu* (3.5) or in `certsrv.msc`; *Odbierz* (MS-WCCE retrieve by request ID; automatic after the window's own
   approval) seals and writes the files. Closing the window or the connection, and *Rozłącz*, with held keys asks first
   and offers *Odrzuć te żądania* – a certificate issued later for a lost key is useless and should be denied or revoked.
+  A request the CA issued whose certificate did not come back (the one retrieve after the submit failed) is held the
+  same way, but the CA refuses to deny it: neither *Odrzuć te żądania* nor the rollback plans a denial for it – its
+  certificate is revoked once fetched (3.14.1).
 * *Cancelled* or *no answer*: a DCOM call is cancelled only on the client side, and a submit that timed out may also
   have reached the CA, so the row says *urząd mógł wystawić certyfikat* and offers *Sprawdź w bazie urzędu* (by request
   ID when known, else by requester and time – `PkiPageRequest.SubmittedFrom`). A plan run never cancels a CA call
   (*Zatrzymaj* below), so in a run this is the time-out case; a call that timed out while it still waited in the
   client's queue never reached the CA (`CertificateAuthorityException.NotSent`) and is an ordinary failure.
 * *Denied* or failed: the CA's disposition message; `CERTSRV_E_RESTRICTEDOFFICER` (`0x80094009`) as *ograniczenia
-  agentów rejestracji na urzędzie nie pozwalają temu agentowi wystawić tego szablonu dla tej osoby*; template and DCOM
-  access errors classified (`CaErrorKind`, 3.8).
+  agentów rejestracji na urzędzie nie pozwalają temu agentowi wystawić tego szablonu dla tej osoby* (the answer to a
+  submit; to approve, deny, revoke or unrevoke the same code means the CA's certificate manager restrictions and is
+  *not an officer*, 3.5); template and DCOM access errors classified (`CaErrorKind`, 3.8).
 * *Files not written* after the CA issued: the key stays in memory, the row offers *Zapisz ponownie…* (another folder)
   and the revocation of the new certificate.
 
@@ -2022,11 +2036,13 @@ The expiry threshold of *W folderze*, *W katalogu*, *W bazie urzędu* and *Kontr
 **The client contract** (`AdMng.Core/Pki/Ca/`, no Windows types): `ICertificateAuthorityClient.ConnectAsync(CaTarget
 target, IDirectorySession session, CancellationToken)` → `ICertificateAuthoritySession` (async, every call cancellable
 on the client side) with `GetMyRolesAsync`, `SubmitAsync` / `RetrieveAsync` (MS-WCCE), `ReadViewAsync` (streams rows),
-`GetEnrollmentAgentRestrictionsAsync` (MS-CSRA; returns `CaAgentRestrictions` – none, a list of entries, or *not
-readable* when the operator's role does not allow it, which is a result, not a failure; 3.3), `ApproveAsync`,
-`DenyAsync`, `RevokeAsync`, `UnrevokeAsync`, `PublishCrlAsync` (MS-CSRA). Failures are `CertificateAuthorityException`
-with a `CaErrorKind` (unreachable, access denied, not an officer, restricted officer, denied by policy, CA error,
-cancelled) and value-free messages.
+`GetEnrollmentAgentRestrictionsAsync` (MS-CSRA; returns `CaAgentRestrictions` – none, a list of entries (an empty list,
+from a present but empty DACL, excludes everyone), or *not readable* when the operator's role does not allow it or
+`certadm` is missing, which is a result, not a failure; 3.3), `ApproveAsync`, `DenyAsync`, `RevokeAsync`,
+`UnrevokeAsync`, `PublishCrlAsync` (MS-CSRA). Failures are `CertificateAuthorityException` with a `CaErrorKind`
+(unreachable, access denied, not an officer, restricted officer, denied by policy, CA error, cancelled) and value-free
+messages; `0x80094009` is *restricted officer* on a submit and *not an officer* on approve, deny, revoke and unrevoke
+(the certificate manager restrictions).
 
 **Views.** *Wystawione* (disposition 20), *Odwołane* (21), *Oczekujące* (9), *Nieudane* (30 error, 31 denied) – the
 values `certutil -view` and `certsrv.msc` use. Columns (CA database names): `Request.RequestID`, `Request.Disposition`,
@@ -2056,7 +2072,7 @@ payload – CA, kind, request ID or serial, reason, effective time – the way `
 | `IssueCertificate` | MS-WCCE submit (3.3) | *Enroll* on the template, an agent certificate | no – the undo is a revocation | an INF with `[NewRequest] RequesterName = DOMAIN\name`, `RequestType = PKCS7`, `Exportable = TRUE`, then `certreq -new -cert <agent thumbprint>` and `certreq -submit -config "<host>\<CA>"` – with the note that it leaves the key in the operator's store and writes no `.sig` |
 | `ApproveCertificateRequest` | `ResubmitRequest` | Officer | no – the certificate is issued | `certutil -config … -resubmit <ID>` |
 | `DenyCertificateRequest` | `DenyRequest` | Officer | no | `certutil -config … -deny <ID>` |
-| `RevokeCertificate` | `RevokeCertificate` with a reason and a time | Officer | only with *certificateHold* (6) | `certutil -config … -revoke <serial> <reason>` |
+| `RevokeCertificate` | `RevokeCertificate` with a reason and a time | Officer | only with *certificateHold* (6); a held certificate takes only a final reason (3.14.1) | `certutil -config … -revoke <serial> <reason>` |
 | `UnrevokeCertificate` | `RevokeCertificate` with the *unrevoke* reason | Officer | yes (hold again) | `certutil -config … -revoke <serial> unrevoke` |
 | `PublishCrl` | `PublishCRLs` (base or delta) | Administrator | no | `certutil -config … -crl` |
 
@@ -2075,28 +2091,33 @@ session log's CSV export is the operator's explicit export as today.
 
 **W katalogu.** Accounts with `userCertificate` (and `userSMIMECertificate`, which *Opublikowane certyfikaty* already
 reads), paged and streamed from the session DC, scoped to the domain or an OU; the presence filter is unindexed (both
-attributes have `searchFlags` 0 and are in the GC), so its cost on a large domain is a lab item. One row per
-certificate: account, subject, template (resolved from the snapshot), issuer, serial, validity, purpose, thumbprint and
-the **state** – *jeszcze nieważny*, *ważny*, *wygasa* (within the threshold), *wygasł*, *odwołany* (with the reason and
-date) or *nie wiadomo, czy odwołany* – plus the account's state (disabled). Superseded templates can leave stale values
-in `userCertificate` (KB 2884551); the page shows them as they are.
+attributes have `searchFlags` 0 and are in the GC), so its cost on a large domain is a lab item. One row per certificate
+of an account, also when it is in both attributes (Outlook's *Publish to GAL* – 3.14.1): account, subject, template
+(resolved from the snapshot), issuer, serial, validity, purpose, thumbprint and the **state** – *jeszcze nieważny*,
+*ważny*, *wygasa* (within the threshold), *wygasł*, *odwołany* (with the reason and date) or *nie wiadomo, czy odwołany*
+– plus the account's state (disabled). Superseded templates can leave stale values in `userCertificate` (KB 2884551);
+the page shows them as they are.
 
 **The CRL index** (`CrlRevocationIndex`, pure Core): built from the CRLs P1 already reads from `CN=CDP` (base and
 delta), each signature checked against the issuing CA certificate from AD; keyed by the issuer (name and key identifier)
 **and the CRL's IssuingDistributionPoint**, so the partitioned CRLs of Windows Server 2025 (`CRLPartitionIndex`) are
 told apart; a certificate is mapped to its CRL through its CDP. The answer is *odwołany*, *nieodwołany* or **unknown** –
 no CRL in AD for that issuer and partition (the CDP may not publish to LDAP), a CRL past its `nextUpdate`, a signature
-that does not verify, a missing delta. Nothing is downloaded (rule 4).
+that does not verify, a missing delta. A revocation for any reason but *certificateHold* is final, also from a CRL past
+its `nextUpdate`; a hold counts only from current lists – a stale base or delta, or a missing delta, which may take the
+hold back (*removeFromCRL*), makes the answer unknown. Nothing is downloaded (rule 4).
 
 **W folderze.** The root folder (the setting, or one chosen for the page) scanned **live, asynchronously and streamed**
-every time (no inventory file): each `*.sig` (recursively, skipping `.bak_` files unless *Pokaż kopie .bak* is ticked,
-and a `_logs` folder the scripts left) read by `SigContainer.Read` (3.2) – the certificate in clear; a `.pfx` without a
-sibling `.sig` is *nieznany – brak .sig* (the program never asks for a password to scan); a script's alternative
-`<base>_<time>.sig` is grouped with the person as an older copy. States as the scripts' overview: *nieaktywny* (not yet
-valid), *wygasł*, *wygasa* (≤ the threshold), *ważny*, *nieznany*; added: *odwołany* (CRL index or the CA database) and
-the owner check against AD (the folder's `sAMAccountName`, then 3.3's ownership rule): *inna osoba*, *konto wyłączone*,
-*brak konta*. Problems first (state, then the days left), totals per state, a literal text filter over person, file and
-e-mail, *Tylko problemy*; Enter or a double-click runs *Otwórz folder* (Explorer with the file selected).
+every time (no inventory file): each `*.sig` (recursively, at most 8 levels, hidden and system files included – the
+operating system's own, such as an AppleDouble `._*.sig`, are not read –, never into a symbolic link or junction;
+skipping `.bak_` files unless *Pokaż kopie .bak* is ticked, and a `_logs` folder the scripts left) read by
+`SigContainer.Read` (3.2) – the certificate in clear; a `.pfx` without a sibling `.sig` is *nieznany – brak .sig* (the
+program never asks for a password to scan); a script's alternative `<base>_<time>.sig` is grouped with the person as an
+older copy. States as the scripts' overview: *nieaktywny* (not yet valid), *wygasł*, *wygasa* (≤ the threshold),
+*ważny*, *nieznany*; added: *odwołany* (CRL index or the CA database) and the owner check against AD (the folder's
+`sAMAccountName`, then 3.3's ownership rule): *inna osoba*, *konto wyłączone*, *brak konta*. Problems first (state, then
+the days left), totals per state, a literal text filter over person, file and e-mail, *Tylko problemy*; Enter or a
+double-click runs *Otwórz folder* (Explorer with the file selected).
 
 **Kontrole** (pure rules over the three sources; each row navigates to its page, many offer an action):
 * certificates that expire within the threshold – in AD, in the folder, in the CA database;
@@ -2271,7 +2292,7 @@ The public types that cross item boundaries are committed by the lead **before w
 comments (bodies `throw new NotImplementedException("P2a A: …")`, `"P4a B: …"` or `"P2a B: …"` – the letter is the item
 of 3.13 that fills it), except the items marked *done*; **the code is authoritative**, this table is the map. An
 implementer may add members and records, never rename or remove these without writing the change into 3.14 (*as built*,
-written by the lead after the waves). The value-free `ToString` of every record of `AdMng.Core.Pki` and
+written by the lead after each wave). The value-free `ToString` of every record of `AdMng.Core.Pki` and
 `AdMng.Presentation.Pki` (and their sub-namespaces) is pinned by the two `PkiContractTests`; their sample builder
 (`PkiRecordSamples`) knows `KeyFilePassword`, `SensitiveBuffer`, `HeldPrivateKey` and `CrlRevocationIndex`, and
 `PkiSamples.SamplePassword` is one of the sample texts, so a record that prints a password it carries fails. Records in
@@ -2609,3 +2630,330 @@ compatible with Apache-2.0 and with signing through SignPath Foundation; the rep
 `NOTICE` (each package carries its own), so the item adds the central `PackageVersion` with a comment naming the
 licence, the `PackageReference` in its project only, and checks that NuGetAudit (mode `all`) stays green. Nothing else
 is new; no OpenSSL or Cygwin is shipped.
+
+### 3.14 As built
+
+What the code does where it differs from 3.1–3.13 or adds to them, written by the lead after each wave from the
+implementers' reports, the reviews and the code (the code stays authoritative, 3.12). Where a difference is a decision
+for good reasons, the design text of 3.1–3.13 is corrected too and points here; nothing is renumbered. Each later wave
+adds its own subsection.
+
+#### 3.14.1 Wave 1 – items A and B
+
+Item A (keys, files and issuance: `Pki/KeyFiles`, `Pki/Issuance`, `AdMng.Pki`) and item B (the CA client and the CA
+parts of Core) are merged; no member of 3.12 was renamed or removed. The design text was corrected with this subsection:
+in 3.3 the group expansion, the agent certificate's validity, restrictions without entries or without `certadm`, the
+key size, the subject's `E`, the submit format, a run without `.sig` files, `0x80094009` of the officer actions, the
+operating system's files in a person folder, a previous certificate on hold and an issued request whose certificate did
+not come back; in 3.5 the restrictions, `0x80094009` and a held certificate; in 3.6 the holds of the CRL index, one row
+per certificate in *W katalogu* and what the folder scan lists and follows.
+
+**The CA client** (`AdMng.CertificateAuthority`).
+* *Fixed limits.* `CertificateAuthorityClient.CallTimeout` is 2 minutes for every call, `ConnectAsync` included,
+  counted from the moment the call is queued on the session's worker – above the 20–45 s an RPC needs to report an
+  unreachable host (so that case stays `Unreachable`) and above a CRL publication or a view batch on a busy CA. A call
+  that timed out or was cancelled before the worker started it never runs, also not while the session closes, and its
+  time-out says `NotSent`; a call in flight is reported at once and its late result dropped. `DisposeBound` is
+  5 seconds: `DisposeAsync` fails the queued calls (`ObjectDisposedException`, never run), waits at most that long and
+  abandons a worker stuck in a DCOM call, which releases its COM objects on its own thread when the call returns. The
+  COM message filter (the `AdMng.Outlook` pattern) retries a call the server rejects as busy every 150 ms and gives up
+  after 30 s.
+* *Transport.* Until lab item 1 decides, the fallback of 3.3 ships: `certcli` / `certadm` by late binding (the ProgIDs
+  `CertificateAuthority.Request`, `.Admin` and `.View`; the admin and view objects created on first use) under the
+  Windows account. `GetAvailability` decides from `session.Info.Authentication`, so it never copies the window's
+  password: the Windows account is `Available`; a window opened with other credentials is `NeedsWindowsAccount`, whose
+  `AccountName` is the Windows account the fallback would use, not the window's; a simple bind is `NoWindowsLogon`; off
+  Windows `NotSupported`. The credential transport plugs in through the internal `ICaTransport`. Packet privacy:
+  `certcli` and `certadm` set it themselves (lab item 1 confirms).
+* *Connect.* `ConnectAsync` asks the CA for its type (`ICertRequest2::GetCAProperty`, `CR_PROP_CATYPE`), so an
+  unreachable CA fails at connect, which the executor remembers for the run.
+* *Submit.* The DER goes as base64 text with `CR_IN_BASE64` added to the format (`0x301` for the EOBO CMS): late binding
+  passes a `BSTR` counted in UTF-16 characters, so `CR_IN_BINARY` would lose the last byte of a DER of odd length.
+  Certificates (`CR_OUT_BASE64`) and the raw certificate column (`CV_OUT_BASE64`) are read as base64 for the same
+  reason. The attribute string is `Name:Value` lines; an attribute with a line break, or with a colon in its name, is
+  refused (it would inject another attribute). A refusal the CA throws itself (`0x80091000`–`0x80094FFF`) is a result –
+  *Denied* for the restricted-officer, policy, template and access codes, else *Error*, request ID 0 – and only
+  transport errors throw. *Issued* without the certificate in the answer is `IssuedOutOfBand` (the issuer then
+  retrieves it).
+* *Officer actions.* `ApproveAsync` is `ResubmitRequest` and then `RetrievePending`, so that the executor can record the
+  serial (a failed retrieve keeps the resubmission's disposition, without a certificate). `RevokeAsync` sends the serial
+  in lower case as the CA stores it, the reason and the time in UTC (OLE zero: now); `UnrevokeAsync` is
+  `RevokeCertificate` with the reason `MAXDWORD`; `PublishCrlAsync` passes date zero, the CA's own period. CA dates are
+  UTC both ways.
+* *Errors.* `0x80094009` is `RestrictedOfficer` on a submit (the enrollment-agent restrictions) and `NotOfficer` on
+  approve, deny, revoke and unrevoke, where the CA answers it when its certificate manager restrictions do not let the
+  operator manage this requester; an `E_ACCESSDENIED` of those four calls is `NotOfficer` too, and
+  `DefaultMessage(NotOfficer)` now ends with "for this requester". The template codes are `TemplateNotAvailable`, the
+  policy module's refusals `DeniedByPolicy`, a missing COM class (`certadm` without RSAT) `NotSupported`. A translated
+  exception keeps no inner exception.
+* *Restrictions.* Read through `ICertAdmin2::GetConfigEntry` of the entry `EnrollmentAgentRights` (lab item 4 confirms
+  the call and the layout). No entry is `None`; an access denial or an answer the client does not know is
+  `NotReadable`; so is a computer without the admin object (no RSAT) – requests keep working through `certcli`, while
+  the roles, the views and the officer actions fail with `NotSupported`; only an unreachable CA and a time-out fail the
+  call. `CaAgentRightsParser` reads the security descriptor (callback ACEs with the target SIDs and a template string):
+  anything it does not understand is `NotReadable`; no value, an empty value or no DACL is `None`; a present but empty
+  DACL is `Entries` with no entry, which `EnrollmentAgentRestrictionCheck` reads as excluding everyone.
+* *Views.* Each read gets its own view object, released on the worker when the read ends (also after a cancellation
+  between batches); *Nieudane* is the range 30–31; a query without a view sets no disposition restriction; serials and
+  hashes are upper-case hex without spaces; the revocation columns are filled on revoked rows only.
+
+**The CA parts of Core** (B).
+* *CRL index.* `CrlRevocationIndex.Build` reads every base, delta and authority CRL of `CN=CDP` once and checks each
+  signature against the CA certificates of the snapshot (`RejectedCount`: the CRLs that failed, never used for an
+  answer). `Check(CertificateSummary)` maps a certificate to its base CRL – the object its LDAP CDP names, else the
+  partition whose IssuingDistributionPoint names one of its CDP URLs, else the complete CRL of an issuer without
+  partitions – and adds the delta of the same issuer and scope. **Holds:** a reason other than *certificateHold* is the
+  answer at once, also from a stale base or delta; a hold, in the base or the delta, is `Revoked` only when the base is
+  current and an expected delta is present, verified and current – else `Unknown` (`Stale`, `MissingDelta`,
+  `BadSignature`). `removeFromCRL` in the delta takes a hold back, and a hold in the delta replaces the base's entry.
+  The unknown reasons are the contract's (`NoCrl`, `Stale`, `BadSignature`, `MissingDelta`, `UnknownIssuer`).
+* *W katalogu.* `DirectoryCertificateReader.ReadAsync` is one paged search for either attribute's presence, a batch per
+  page; PKCS #7 bundles are unwrapped to their end-entity certificates, an unreadable value is an `Unknown` row, the
+  one-byte placeholder is skipped. **One row per certificate of an account:** the same DER in `userCertificate` and in a
+  `userSMIMECertificate` bundle (Outlook's *Publish to GAL*), or in two bundles, keeps its first row – `userCertificate`
+  first – with `DirectoryCertificateRow.AlsoInUserSmimeCertificate` set when the other copy is in a bundle.
+* *Kontrole.* `PkiChecks.Evaluate` leaves out an expiring certificate that a later one renewed, lists valid certificates
+  of disabled accounts once per serial, checks requesters only when `Requesters` is given, and sorts errors first, then
+  in the page's order, then by the days left. Directory rows count each certificate once per account (issuer and
+  serial), whatever the reader gave. *Several valid signing certificates* gives a serial one row: the directory part
+  leaves out an older certificate the CA part already named, but not one the CA part only saw (the CA rows that know
+  only the older certificate – the newer from a CA the window did not read – name no duplicate, so the directory's pair
+  still does).
+* *CA planner.* A step goes under the requester's account when `CaRequesterResolver` finds it, else under the CA's
+  enrollment-service object with `RequesterUnresolved`; `PublishCrl` is one object, the CA's. A revocation reason the
+  window does not offer is `IssueCodes.InvalidValue`, a request ID listed twice `DuplicateInBatch`; a certificate on
+  hold may only move to a final reason – holding it again is `CaIssueCodes.NotIssued` (its rollback, an unrevocation,
+  would release the earlier hold); `NotReversible` sits on approve, deny, CRL publication and every revocation but
+  *certificateHold*. The `certutil` equivalents carry a comment where the command does not do exactly what the step
+  does: a revocation with an effective time (`certutil -revoke` revokes now) and a base-only CRL publication (`certutil
+  -crl` also publishes a delta when the CA has one).
+* *Requester resolver.* The `crossRef` objects are read once per call (one `LdapFilter` OR of the NetBIOS names), the
+  accounts by `sAMAccountName`, 100 per search.
+* *Rollback* (`RollbackPlanner.CertificateAuthority`): an issued certificate → its revocation (*nieokreślony*) with a
+  `NotReversible` warning (the key files stay, the earlier files keep their `.bak` names); a pending issuance → the
+  denial of its request, **only while the CA's answer pends** (`UnderSubmission`) – a request the CA issued whose
+  certificate did not come back (`IssuanceOutcome.IssuedNotRetrieved`) is refused by the CA as a denial, so it gets a
+  `NotReversible` warning (fetch it, then revoke it) and no step; a hold ↔ an unrevocation, except a hold of a
+  certificate that was on hold before the step (`PlannedDisposition` *Revoked*: `NotReversible`, it stays on hold);
+  approve, deny, any other revocation and a CRL publication → `NotReversible` only; a deferred step → nothing; an
+  issuance without its serial or request ID → `NotReversible`. A
+  rollback object whose steps are all CA steps now carries their `certutil` equivalent (the CA planner's `Equivalent`,
+  the builder the issuance plan's revocation step uses as well), so its preview and exported script show the commands
+  and need no `ActiveDirectory` module.
+* *Executor.* A client whose `ConnectAsync` throws instead of returning a faulted task is wrapped, so its failed connect
+  is remembered for the run like any other (a cancelled one is tried again). An issuance that failed on the program's
+  side (`IssuanceOutcome.Failure` with no CA error: no agent certificate, a key that cannot sign – the smart-card PIN
+  cancelled, a `LocalMachine` key without elevation –, a request not built, no NetBIOS name, a certificate not of the
+  key) is reported with `BatchExecutor.IssuanceFailureMessage` ("The request was not sent: …"), `CaStepOutcome.Error`
+  null and the value-free log line *Issuance step failed on the program's side: {Failure}* – the step, the log and the
+  audit never blame the CA for it.
+
+**Keys, files and issuance** (A).
+* *Request.* `EoboRequestBuilder.KeySize` rounds up to a multiple of 64 bits (3000 → 3008). The subject is `CN`, then
+  `E` (the scripts' order), and a `mail` that is not ASCII is left out; the template extension is not critical, the key
+  usage is. The CMS signature is not silent, so Windows may ask for a smart card's PIN.
+* *Agent certificates.* Validity is a state (`EnrollmentAgentCandidate.Validity`): `ListAsync` keeps expired and not yet
+  valid certificates, `EnrollmentAgentSelection.IsUsable` refuses them, an untrusted chain, a known revocation and a
+  `LocalMachine` key that needs elevation, and the planner reports `AgentNotUsable` with the reason instead of
+  `AgentNotFound`. **The order of `Choose`:** only usable candidates; the remembered thumbprint first (its `CurrentUser`
+  copy when both stores hold it); else the operator's `mail` against the subject `E=` and the SAN e-mail; only when the
+  mail matches nothing, the UPN against those and the SAN UPN. Exactly one certificate is the choice – one thumbprint in
+  both stores counts once, as its `CurrentUser` copy – else the picker; never a choice by elimination (the scripts took
+  the only agent certificate there was). `EnrollmentAgentCandidates.Evaluate` (Core, pure, so it can use the internal
+  P1 chain builder) takes the EKU or the application policies and gives `NotChecked` without roots.
+  `EnrollmentAgentStore` opens both stores `ReadOnly | OpenExistingOnly` (one that does not open gives no candidates),
+  reads `IsHardwareKey` from `CERT_KEY_PROV_INFO` through `CertGetCertificateContextProperty` without opening the key
+  (`LibraryImport`, hence `AllowUnsafeBlocks` in `AdMng.Pki.csproj`), sets `NeedsElevation` for a `LocalMachine` key in
+  a process that is not elevated, never exports a key and disposes every certificate it does not return.
+* *Issuer.* An issued answer without the certificate gets one retrieve; when that fails the outcome is *Pending* with
+  the key held and its `Submit` disposition *Issued* or *IssuedOutOfBand* – `IssuanceOutcome.IssuedNotRetrieved`: the
+  request cannot be denied, *Odbierz* fetches the certificate. The certificate must be of the generated key before
+  anything is sealed (`CertificateUnusable`). `RetrieveAsync` answers *Pending* with `Error` set when the CA gives no
+  answer (unreachable, time-out, access denied, cancelled), and *Failed* only for the CA's own answer or `NotFound`.
+  `WriteAgainAsync` keeps the operator's tick of a folder without proof only for the run's own root folder, and a write
+  to another root updates `Issuance.RootFolder`. The `.bak` names use the run's time, else the local time.
+* *Writer and store.* `KeyFileWriter` checks the paths, re-checks the ownership, deletes stale temporary files
+  (`*.admng-tmp`), writes both temporary files and reads them back (the `.sig` must decrypt to the key), then renames to
+  `.bak` and moves into place, undone in reverse order on a failure; it never throws for a file error.
+  `LocalKeyFileStore` lists and enumerates **hidden and system files** (`AttributesToSkip = 0`; the scripts' engine
+  expects them – it clears those attributes on a `.sig` before writing it – and a hidden `.sig` must still prove the
+  owner and get its `.bak` name) and marks symbolic links and junctions `KeyFileEntry.IsLink` (a reparse point with a
+  link target, so a cloud-file placeholder is none); its recursive enumeration **never enters a link**. Its errors are
+  kinds without a path (a sharing violation `Locked`, an existing destination `AlreadyExists`), and new files are
+  flushed to disk. `KeyFileNames.CheckPath` limits the full path to 259 characters and handles drive, UNC and `\\?\`
+  roots. Since the listing also shows the operating system's files, `KeyFileNames.IsSystemMetadata` names them
+  (`desktop.ini`, `Thumbs.db`, `.DS_Store` and AppleDouble `._*`, case-insensitive): `KeyFileOwner.Check` counts a
+  folder holding only such files (and temporary ones) as `EmptyFolder`, not `NoProof`, `ReadFolderAsync` reads no
+  `._*.sig`, and the folder scan skips them.
+* *The `.pfx`.* `KeyFilePkcs12.Read` reports `WrongPassword`, `NoKey`, `NoCertificate`, `KeyMismatch`, `UnsupportedKey`
+  or `Unreadable` and the encryption the file used; the password reaches the PKCS#12 APIs as a `char[]` zeroed after
+  use, and plain key bags are zeroed after reading.
+* *Ownership.* The old `_owner.txt` is read as UTF-8 with a byte order mark stripped, at most 64 KiB; the e-mail check
+  also takes the subject `E=`; the person's own `<base>.sig` decides first, and another person's certificate in any
+  other `.sig` of the folder is a mismatch.
+* *Planner.* The account and folder checks are object issues; the template's warnings and findings, the CA's issues
+  (`Unavailable`, `RoleMissing`), the agent check and the restriction verdict sit on **every** `IssueCertificate` step,
+  which always carries an `IssueCodes.NotReversible` warning (an issued certificate can only be revoked).
+  `NoAgentRestrictions`, `ReplacesFiles` and `OtherDomain` are information. A DN or a folder listed twice is
+  `DuplicateInBatch` (the same `sAMAccountName` in two domains would share a folder); `InvalidName` checks the folder
+  name, then every final, temporary and `.bak` path. The restriction check reads the session domain's `GroupGraph` once
+  when the CA has entries; an entry applies when its agent, its template (cn, OID or every template) and its targets
+  (none, or *Everyone* / *Authenticated Users*) match; a deny wins, no allow entry excludes, and without the agent's or
+  the person's SIDs the verdict is `NotChecked`. The previous certificate is the folder's own `<base>.sig`, else the
+  `.sig` that proved the owner, only one whose certificate names the person, valid now and not revoked – **a
+  certificate on hold counts as valid** (an officer may release the hold, and the old key would be valid again next to
+  the new one), so it is superseded and the CA turns the hold into the final reason; its CA comes
+  from the snapshot by subject and key identifier, else by signature. **A run without `.sig` files** (`WriteSig` off)
+  plans no revocation and no `Previous` and warns with `SigKeepsPrevious`: the writer never touches a file the run does
+  not write, and the person may keep using that `.sig` – revoking its certificate would break it.
+* *The PowerShell equivalent of an issuance:* the INF step is a `Set-Content` command (`Subject`, `RequesterName`,
+  `RequestType = PKCS7`, `Exportable = TRUE`, `KeyLength`, `CertificateTemplate`; Unicode) with the note that `certreq`
+  creates the key in the operator's store and writes no `.pfx` or `.sig`, then `certreq -new -cert <thumbprint>` and
+  `certreq -submit -config …`, and for a re-issue `certutil -config … -revoke '<serial>' '4'` – every module empty, so
+  the exporter writes no `#Requires`.
+* *People.* `ExpandAsync` uses `LDAP_MATCHING_RULE_IN_CHAIN` on `memberOf` plus the group's primary-group members, not
+  `GroupGraph`: `GroupGraph` reads security groups only and gives the groups an account reaches, not a group's members;
+  the one DC-side search covers distribution groups too; neither finds members from other domains. An OU or a container
+  gives its subtree. `FindByAddressAsync`: a text that is no `local@domain` is `Invalid` and nothing is searched; a GC
+  reader searches the empty base (the forest root's naming context when the server refuses it), and Tier 0 there comes
+  from `adminCount` only. `ReadAsync`: Tier 0 is `adminCount` = 1 or a Tier 0 group of `PrivilegedGroupCatalog` reached
+  in the session domain's `GroupGraph` (nested or as the primary group). `ReadNetBiosNameAsync`: one one-level
+  `crossRef` search, the answer's `nCName` compared again as a DN.
+* *W folderze.* `KeyFolderScanner.ScanAsync` walks depth first in name order, at most `MaxDepth` (8) levels, skips
+  `_logs` and temporary files, lists hidden and system files and never enters a linked folder (a junction back to the
+  root would repeat every folder); a sub-folder that cannot be listed is one `Unknown` row, a root that cannot be listed
+  throws; each row carries `BackupCount` and `OldestBackup`. `CheckOwnersAsync` looks the folder names up in batches
+  through `LdapFilter`.
+* *SMS.* `SmsQrPayload.NormalizeNumber` keeps 3–15 digits and a leading `+`; `Gsm7Length` counts the GSM extension
+  table.
+
+**Contract additions** (new members only):
+* *`AdMng.Core.Pki.Issuance`:* the enum `IssuanceFailure` (`RequesterUnknown`, `AgentNotFound`, `AgentKeyUnusable`,
+  `RequestNotBuilt`, `CertificateUnusable`); `IssuanceOutcome.Failure` (in its `ToString`), `SubmittedAt` and
+  `IssuedNotRetrieved` (computed); `PendingIssuance.IssuedNotRetrieved` (init); the enum
+  `EnrollmentAgentValidity` (`Valid`, `NotYetValid`, `Expired`) and `EnrollmentAgentCandidate.Validity` (default
+  `Valid`); `EnrollmentAgentSelection.IsUsable`; the class `EnrollmentAgentCandidates` (`Evaluate`, `SubjectEmail`);
+  `IssuancePlanContext.AgentCandidates`; `KeyFileIssueCodes.AgentNotFound`, `AgentNotUsable`, `TypedPasswordRefused`,
+  `FolderUnreadable` and `SigKeepsPrevious` (all in `All`); `IssuancePeopleReader.PersonFilter`, `NetBiosNameAttribute`,
+  `NamingContextAttribute`. Changed docs: `ICertificateIssuer.RetrieveAsync`, `IEnrollmentAgentStore.ListAsync`,
+  `IssuancePlanRequest.WriteSig`.
+* *`AdMng.Core.Pki.KeyFiles`:* `KeyFileEntry.IsLink` (init) and the `IKeyFileStore` docs (hidden and system files
+  listed, links marked and never entered); `KeyFileOwner.CheckCertificate`, `MaxLegacyMarkerSize`;
+  `KeyFileNames.BackupTime`, `TemporarySuffix`, `IsSystemMetadata`; `SigContainer.MaxDeclaredLength`;
+  `OpenSslEnc.BlockLength`, `HeaderLength`; `EoboRequestBuilder.EmailAddressOid`, `TemplateExtension`,
+  `SubmitAttributes`; `SmsQrPayload.MinimumDigits`, `MaximumDigits`, `Gsm7Length`.
+* *`AdMng.Core.Pki`:* `SigningTemplateFit.IsRsa`, `PublishingCas`, `ExportableKeyFlag`, `AsymmetricAlgorithmSetting`;
+  `CrlRevocationIndex.RejectedCount`, `Check(CertificateSummary)`.
+* *`AdMng.Core.Pki.Inventory`:* `KeyFolderScanner.MaxDepth`; `PkiChecks.DocumentSigning`, `IsSigningTemplate`;
+  `DirectoryCertificateRow.AlsoInUserSmimeCertificate` (init).
+* *`AdMng.Core.Batch`:* `BatchExecutor.IssuanceFailureMessage(IssuanceFailure)`.
+* *`AdMng.Core.Pki.Ca`:* `CaRequesterResolver.NetBiosNameAttribute`, `NamingContextAttribute`; changed docs of
+  `CaRequestFormat` and `CaSubmitRequest` (base64), of `CaErrorKind.NotOfficer` and `RestrictedOfficer`, and the text
+  of `DefaultMessage(NotOfficer)`. No new `CaIssueCodes`, `CaErrorKind` or `RevocationUnknownReason` value.
+* *`AdMng.Pki`:* `EoboCmsWrapper.NameValuePair`, `DataContentTypeOid`, `Sha256Oid`; `KeyFilePkcs12.MaxFileSize`
+  (1 MiB).
+* *`AdMng.CertificateAuthority`:* `CertificateAuthorityClient.CallTimeout`, `DisposeBound`.
+* *Test library:* `FakeKeyFileStore.FailChange`, `UnreadableFolders`, `LinkedFolders`, `ListedFolders`;
+  `FakeEnrollmentAgentStore` hands out a keyless copy of a certificate added without its key;
+  `KeyFileSamples.IssueSigningCertificate`, `SigningChain` and the enum `SampleCertificateIdentity`;
+  `FakeDirectoryBuilder.AddKeyFileSample` (two overloads) with `KeyFileTemplates`; `AddCertificateInventorySample` with
+  `CertificateInventorySamples` (a CRL encoder with an IssuingDistributionPoint, entry reasons and a chosen signer, and
+  an S/MIME bundle encoder); `CaLabVariables.RequireCa`, `RequireEnterprise` (the CA tests also reference `AdMng.Pki`
+  and `Microsoft.Extensions.TimeProvider.Testing`).
+
+**Samples and the fake schema.** `AddKeyFileSample` adds six templates published by the issuing CA (fitting, without
+the RA requirement, key not exportable, schema-4 ECC, subject in the request, an agent template without approval), the
+three people of `KeyFileSamples` and the operator, a staff group with a nested group, an agents' group, and `crossRef`
+objects for the domain (an existing one gets its NetBIOS name), a child domain and the configuration partition. There is
+**no `FakeSchema.KeyFiles.cs`** and no hook line in `FakeSchema.CreateCore`: the `crossRef` objects seed without schema
+definitions, so the fake compares `nCName` as text (ignoring case), not with DN syntax. `AddCertificateInventorySample`
+adds, beside the issuing CA's base and delta CRL, four partitions (a hold the delta takes back, a stale CRL, one signed
+with the wrong key, one whose delta is missing; a fifth partition has no CRL) and, in its own OU, accounts with
+certificates in every state and a disabled account with a valid certificate.
+
+**CI.** The job `key-files` (ubuntu-24.04, 5 minutes) sits right before `integration:` as 3.13 says. The job `ca-lab`
+(windows-latest, 45 minutes, every step its own limit) sets the runner's time zone to *Central European Standard Time*
+(UTC+1, +2 in summer – the image runs in UTC, where a local-time mapping of the CA's dates would go unnoticed), then
+installs `ADCS-Cert-Authority`, sets up a standalone root CA named *Sternik AD CI \<run id\>* (RSA 2048, SHA-256, valid
+7 days), runs `certutil -ping` until it answers (at most 2 minutes), runs the CA tests with `ADMNG_TEST_CA_CONFIG` and
+`ADMNG_TEST_CA_STANDALONE=1`, and prints the CA's events after a failure.
+
+**Hand-offs to item C (wave 2).**
+* *resx* (between C's markers): `Issue.<code>` for every code of `KeyFileIssueCodes.All` (26, the five new ones
+  included) and `CaIssueCodes.All`. Their argument `{0}`: `TemplateNotUsable` – a `SigningTemplateBlocker` name
+  (`SchemaVersion`, `AuthorizedSignatures`, `NoRequestAgentPolicy`, `KeyNotExportable`, `NotRsa`, `NotPublished`);
+  `TemplateFinding` – the P1 finding code; `InvalidName` – a `KeyFilePathProblem`; `OtherDomain` – the domain's DNS
+  name; `AgentNotUsable` – `NotYetValid`, `Expired`, `Untrusted`, `Revoked` or `NeedsElevation`;
+  `TypedPasswordRefused` – `SeveralPeople` or a `KeyFilePasswordProblem`; `FolderUnreadable` – a `KeyFileErrorKind`;
+  `RoleMissing` – the role the action needs (`Enroll`, `Officer`, `Administrator`); `Unavailable` – the `CaClientState`;
+  the others have none.
+* *A text per `IssuanceFailure`:* a *Failed* outcome with `Failure` set has a null `Error`; the executor reports its
+  step with `BatchExecutor.IssuanceFailureMessage` (English, value-free) and a null `CaStepOutcome.Error`, never as a CA
+  error; the result row shows the failure's own localized text (the outcome is
+  `ChangeResult.CertificateAuthority.Issuance`).
+* *Issued, not fetched:* a *Pending* outcome with `IssuedNotRetrieved` is held like a pending request and *Odbierz*
+  fetches it; `IIssuanceSession.Add` copies the flag into `PendingIssuance.IssuedNotRetrieved`, and *Odrzuć te żądania*
+  plans no denial for such a request (the CA refuses it) – it says that the certificate is issued and is revoked once
+  fetched or found in *W bazie urzędu*. The row may say *wystawiony – nie odebrano* rather than *oczekuje*.
+* *The `NotOfficer` text:* the role is missing, or the CA's certificate manager restrictions exclude this requester.
+* *The agent picker* shows `Validity` (expired, not yet valid) beside the chain, the revocation and the elevation.
+* *`PendingIssuance.SubmittedAt`* comes from `IssuanceOutcome.SubmittedAt` (which also starts *Sprawdź w bazie urzędu*
+  for a submit without an answer and without a request ID).
+* *`IssuanceSession`:* `RetrieveAsync` returning *Pending* with `Error` set means "nothing changes" – the error is shown
+  and the held key kept; only *Denied* and *Failed* drop the pending request.
+* *`NeedsWindowsAccount`:* the page names `CaClientAvailability.AccountName`, the Windows account the CA calls would
+  use, not the window's account.
+* *What the issuance service passes to the planner* (`IssuancePlanContext`): `Snapshot` (the scoped
+  `PkiSnapshotService`); `Restrictions` (`GetEnrollmentAgentRestrictionsAsync` of the chosen CA, once per run); `Now`
+  and `LocalNow` (the `.bak` names); `Roles` of every enterprise CA of the snapshot; `Availability`
+  (`ICaDatabaseService.Availability`); `AgentCandidates` (`IEnrollmentAgentStore.ListAsync` right before planning);
+  `AgentSids` (the SIDs of the account the CA matches as the agent – lab item 4; an empty set leaves the restriction
+  check `NotChecked`); `Findings` (the P1 ESC result, for `TemplateFinding`); `Revocation` (the CRL index of 3.6, for
+  the previous certificate; `ListAsync` takes it too, for the agent).
+* *Where the planner's inputs come from:* the people from `IssuancePeopleReader` – `ReadAsync` for the main window's
+  selection, `ExpandAsync` for a group or an OU, `FindByAddressAsync` per address with the GC reader of the same DC
+  (`ConnectGlobalCatalogAsync`); *W folderze* calls `KeyFolderScanner.ScanAsync`, then `CheckOwnersAsync` on the
+  session for the domain DN.
+
+**Hand-off to item D (wave 2).** The guide states the CA client's fixed limits (2 minutes per call, 5 seconds to close)
+and, once lab item 1 confirms that `certadm` needs RSAT, what a computer without it can do (issue; no roles, views or
+officer actions).
+
+**Hand-offs to item E (wave 3).** None beyond 3.13. The one App-visible behaviour of wave 1 is the PIN prompt Windows
+may show while a run signs with a smart-card agent certificate (lab item 2).
+
+**Open lab items of 3.9 that wave 1 touched.**
+* *Transport* (item 1): the Windows-account fallback ships (other windows are `NeedsWindowsAccount`); whether
+  `certadm` is present without RSAT; packet privacy against `IF_ENFORCEENCRYPTICERTREQUEST` and
+  `IF_ENFORCEENCRYPTICERTADMIN`.
+* *The CMS* (item 2): the CA accepting it as `CR_IN_BASE64 | CR_IN_PKCS7`; the smart-card PIN prompt. The EOBO lab test
+  (`AnEoboRequest_SignedByTheAgent_NamesThePersonAsRequester_AndTheAgentAsCaller`) and the template test need an
+  enterprise CA with `ADMNG_TEST_CA_TEMPLATE` (and `ADMNG_TEST_CA_AGENT_THUMBPRINT`).
+* *Restrictions* (item 4): the `GetConfigEntry` call and the descriptor layout, a present but empty DACL against a
+  descriptor without `SE_DACL_PRESENT`, and whose SIDs go into `AgentSids`.
+* *Roles and views* (item 5): what a non-officer sees; whether a resubmission by the runner's administrator issues at
+  once; whether date zero means *now* for `RevokeCertificate` and `PublishCRLs`; CA dates as UTC – `ca-lab` now runs
+  the runner off UTC and revokes with an effective time an hour ahead, so a local-time mapping of either direction
+  fails there.
+* *The `.pfx` imports* (item 6) and *the signing application* (item 8); 3.11 item 5 is still open –
+  `tests/AdMng.Pki.Tests/Interop/make-sig.sh` restates the owner's `openssl` commands.
+* *Nothing left behind* (item 7): `KeyStoreFootprintTests` checks the key containers and certificate stores under the
+  profile in the Windows CI; a real run in the lab still checks *Certificate Enrollment Requests* and `CurrentUser\My`.
+* *CRLs and size* (item 10): partitioned CRLs of a Windows Server 2025 CA (the index reads IssuingDistributionPoint
+  partitions of the fake); the cost of the unindexed presence search of *W katalogu*.
+
+**Windows-only tests that have not run yet** (they run in the CI jobs `windows` and `ca-lab`):
+* `windows` (`dotnet test AdMng.slnx`): `KeyStoreFootprintTests` (a new file fails only if it is still there after a
+  60-second grace period, since other test processes create and delete key files; if it proves flaky, it moves to a CI
+  step of its own); `LocalKeyFileStoreTests.AFileOpenInAnotherProgram_IsLocked` (Win32 32/33 → `Locked`, 80/183 →
+  `AlreadyExists`), `TheWriter_RenamesAHiddenSystemSig_ToItsBak`, the Windows branches of
+  `HiddenAndSystemFiles_AreListedAndEnumerated`, `AHiddenSigOfAnotherPerson_StillDecidesTheFoldersOwner` and
+  `AFolderWithOnlyTheOperatingSystemsFiles_IsEmpty_AndTheScanListsNothing` (hidden and system `desktop.ini` and
+  `Thumbs.db`), and `ALinkBackToTheRoot_IsMarked_AndNeitherTheEnumerationNorTheScanFollowsIt` (skipped where the account
+  may not create symbolic links). The real stores of `EnrollmentAgentStore` have been read on Linux only:
+  `IsHardwareKey` (always false there), `ListAsync` of a populated store, `NeedsElevation` and `Open` still need a
+  Windows check, and so do UNC roots and path lengths on a real share.
+* `ca-lab`: `CaLabTests` (seven tests; on the standalone CA the template and EOBO tests skip) – connect and roles; a
+  pending request approved, retrieved, held and taken back, revoked with an effective time read back as UTC, the CRLs
+  published; a denial and the failed view; batching and the requester filter; the restrictions as a result. The job has
+  never run; its risks are a runner image without the AD CS payload (`0x800f081f`) and the CA's start-up.

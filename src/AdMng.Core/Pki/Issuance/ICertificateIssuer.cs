@@ -86,7 +86,10 @@ public enum IssuanceStatus
     /// <summary>Issued, and the key files are in place.</summary>
     Issued,
 
-    /// <summary>The CA holds the request (manager approval): the key stays in memory until <i>Odbierz</i>.</summary>
+    /// <summary>
+    /// The CA holds the request (manager approval), or it issued the request but the certificate did not come back
+    /// (<see cref="IssuanceOutcome.IssuedNotRetrieved"/>): the key stays in memory until <i>Odbierz</i>.
+    /// </summary>
     Pending,
 
     /// <summary>The CA denied the request (or <c>0x80094009</c>, the template, the policy – <see cref="IssuanceOutcome.Error"/>).</summary>
@@ -107,7 +110,7 @@ public enum IssuanceStatus
 
 /// <summary>
 /// Why an issuance failed on the program's side, without a CA error (<see cref="IssuanceOutcome.Failure"/>; the window shows a
-/// text per value – the executor reports such a step with the generic CA message).
+/// text per value – the executor reports such a step with <c>BatchExecutor.IssuanceFailureMessage</c>, never as a CA error).
 /// </summary>
 public enum IssuanceFailure
 {
@@ -214,6 +217,16 @@ public sealed record IssuanceOutcome(IssuanceStatus Status)
     /// <summary>The specification it ran (for <i>Odbierz</i>, <i>Zapisz ponownie…</i>, <i>Wystaw kolejne</i>, the deferred revocation).</summary>
     public KeyFileIssuance? Issuance { get; init; }
 
+    /// <summary>
+    /// A <see cref="IssuanceStatus.Pending"/> outcome whose request the CA has <b>already issued</b> (<see cref="Submit"/> says
+    /// <see cref="CaSubmitDisposition.Issued"/> or <see cref="CaSubmitDisposition.IssuedOutOfBand"/>), but whose certificate did not
+    /// come back – the one retrieve after the submit failed. The key is held as for a pending request and <i>Odbierz</i> fetches
+    /// the certificate; the request <b>cannot be denied</b> (the CA refuses a denial of an issued request), so neither the rollback
+    /// nor <i>Odrzuć te żądania</i> plans one – a certificate whose key is dropped is revoked once it is fetched or found in the
+    /// CA database.
+    /// </summary>
+    public bool IssuedNotRetrieved => Status == IssuanceStatus.Pending && Submit is { IsIssued: true };
+
     /// <summary>The status and kinds only.</summary>
     public override string ToString() =>
         $"{nameof(IssuanceOutcome)}({Status}{(Error is { } error ? ", " + error : string.Empty)}{(Failure is { } failure ? ", " + failure : string.Empty)}, password shown {Password is { IsCleared: false }}, sealing copy {SealingPassword is { IsCleared: false }}, key held {HeldKey is { IsDisposed: false }})";
@@ -251,6 +264,14 @@ public sealed class PendingIssuance : IDisposable
     public KeyFilePassword Password { get; }
 
     public DateTimeOffset SubmittedAt { get; }
+
+    /// <summary>
+    /// The CA already issued the request, only its certificate did not come back (the outcome's
+    /// <see cref="IssuanceOutcome.IssuedNotRetrieved"/>, which <c>IIssuanceSession.Add</c> copies): <i>Odbierz</i> fetches it, and
+    /// <i>Odrzuć te żądania</i> must not plan a denial of it (the CA refuses one) – the certificate of a dropped key is revoked
+    /// once fetched.
+    /// </summary>
+    public bool IssuedNotRetrieved { get; init; }
 
     /// <summary>Zeroes the key and clears the password.</summary>
     public void Dispose()

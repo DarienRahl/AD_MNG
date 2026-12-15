@@ -237,6 +237,54 @@ public sealed class PkiChecksTests
     }
 
     [Fact]
+    public void OneCertificateListedTwiceForAnAccount_IsOneCertificate_WithoutTheCaRows()
+    {
+        // The same certificate in userCertificate and in the userSMIMECertificate bundle (rows of an older reader, or of two pages):
+        // never "several valid" – its own serial would be offered for Odwołaj… – nor two expiring rows.
+        var signing = Certificate("7001", 300);
+        var expiring = Certificate("7002", 10, UserOid);
+        var input = Input() with
+        {
+            Directory =
+            [
+                DirectoryRow(JanDn, signing),
+                DirectoryRow(JanDn, signing) with { Source = DirectoryCertificateSource.UserSmimeCertificate },
+                DirectoryRow(ZbigniewDn, expiring),
+                DirectoryRow(ZbigniewDn.ToUpperInvariant(), expiring with { SerialNumber = "007002" }) with { Source = DirectoryCertificateSource.UserSmimeCertificate },
+            ],
+        };
+
+        var rows = PkiChecks.Evaluate(input);
+
+        Assert.DoesNotContain(rows, r => r.Kind == PkiCheckKind.SeveralValidSigningCertificates);
+        Assert.Equal("7002", Assert.Single(rows, r => r.Kind == PkiCheckKind.ExpiringInDirectory).SerialNumber);
+    }
+
+    [Fact]
+    public void SeveralValidSigningCertificates_InTheDirectory_StayNamed_WhenTheCaRowsKnowOnlyTheOlderOne()
+    {
+        // The newer certificate is from a CA the window did not read: the CA rows alone name no duplicate, the directory's pair does.
+        var input = Input() with
+        {
+            CaRows = [Issued(1, Jan, SigningOid, 100, daysAgo: 200, serial: "5A01")],
+            Directory =
+            [
+                DirectoryRow(JanDn, Certificate("6B02", 300, daysAgo: 10)),
+                DirectoryRow(JanDn, Certificate("5A01", 100, daysAgo: 200)),
+            ],
+        };
+
+        var withCaRows = PkiChecks.Evaluate(input).Where(r => r.Kind == PkiCheckKind.SeveralValidSigningCertificates).ToList();
+        var withoutCaRows = PkiChecks.Evaluate(input with { CaRows = null }).Where(r => r.Kind == PkiCheckKind.SeveralValidSigningCertificates).ToList();
+
+        foreach (var rows in new[] { withCaRows, withoutCaRows })
+        {
+            var row = Assert.Single(rows);
+            Assert.Equal(("5A01", 2, PkiCheckTarget.InDirectory, JanDn), (row.SerialNumber, row.Count, row.Target, row.AccountDn));
+        }
+    }
+
+    [Fact]
     public void TheFolderChecks_NameAnotherPersonsFolder_UnreadableFiles_LonePfxFiles_AndCopies()
     {
         var input = Input() with

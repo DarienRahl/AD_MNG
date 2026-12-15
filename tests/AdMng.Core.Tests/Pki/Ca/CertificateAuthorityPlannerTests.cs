@@ -188,6 +188,30 @@ public sealed class CertificateAuthorityPlannerTests
     }
 
     [Fact]
+    public async Task AHeldCertificate_MayOnlyMoveToAFinalReason_AndItsRollbackNeverReleasesTheEarlierHold()
+    {
+        var context = await ContextAsync();
+        var held = new CaRow(14, CaRowDisposition.Revoked) { SerialNumber = "5A14", RevokedReason = CaRevocationReason.CertificateHold };
+
+        var again = await CertificateAuthorityPlanner.PlanAsync(_builder.Session, new CaActionRequest(Ca, ChangeAction.RevokeCertificate, [held]) { Reason = CaRevocationReason.CertificateHold }, context, Ct);
+        var final = await CertificateAuthorityPlanner.PlanAsync(_builder.Session, new CaActionRequest(Ca, ChangeAction.RevokeCertificate, [held]) { Reason = CaRevocationReason.Superseded }, context, Ct);
+
+        var refused = Assert.Single(again.Objects[0].Changes[0].Issues, i => i.Severity == IssueSeverity.Error);
+        Assert.Equal(CaIssueCodes.NotIssued, refused.Code);
+        Assert.False(final.Objects[0].HasErrors);
+        Assert.Contains(final.Objects[0].Changes[0].Issues, i => i.Code == IssueCodes.NotReversible);
+
+        // Had such a step run (an older plan), its undo would not take the certificate off a hold it had before.
+        var step = again.Objects[0].Changes[0];
+        var result = new BatchResult(again,
+            [new ObjectResult(again.Objects[0], ObjectResultStatus.Succeeded, [new ChangeResult(step, true) { CertificateAuthority = new CaStepOutcome() }], again.Objects[0].DistinguishedName, PkiSamples.Now, PkiSamples.Now)],
+            PkiSamples.DcHost, "operator", PkiSamples.Now, PkiSamples.Now, false);
+        var rollback = Assert.Single(new RollbackPlanner().CreateRollbackPlan(result).Objects);
+        Assert.Empty(rollback.Changes);
+        Assert.Single(rollback.Issues, i => i.Code == IssueCodes.NotReversible);
+    }
+
+    [Fact]
     public async Task ARoleTheOperatorLacks_AndACaThatCannotBeReached_AreErrorsOfEveryStep()
     {
         var readOnly = await ContextAsync(CaRoles.Read | CaRoles.Enroll);

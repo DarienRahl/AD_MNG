@@ -103,7 +103,8 @@ public static class KeyFileOwner
 
     /// <summary>
     /// The verdict of a folder for a person. A missing folder or one without files (the temporary files of an interrupted
-    /// write do not count – the program wrote them) is <see cref="KeyFileOwnerVerdict.EmptyFolder"/>.
+    /// write do not count – the program wrote them – nor do <see cref="KeyFileNames.IsSystemMetadata"/> files such as
+    /// <c>desktop.ini</c>, <c>Thumbs.db</c> or <c>.DS_Store</c>) is <see cref="KeyFileOwnerVerdict.EmptyFolder"/>.
     /// Then (1) the readable <c>&lt;base&gt;.sig</c> decides when its certificate carries an identity the account has: the SID
     /// (security extension, else the SAN SID URL) against <c>objectSid</c>, else the SAN UPNs against <c>userPrincipalName</c>,
     /// else the SAN and subject e-mail against <c>mail</c> (case-insensitive); else every other readable non-<c>.bak</c> <c>.sig</c>
@@ -117,7 +118,7 @@ public static class KeyFileOwner
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(person);
-        if (!folder.Exists || folder.FileNames.All(KeyFileNames.IsTemporary))
+        if (!folder.Exists || folder.FileNames.All(n => KeyFileNames.IsTemporary(n) || KeyFileNames.IsSystemMetadata(n)))
         {
             return new KeyFileOwnerResult(KeyFileOwnerVerdict.EmptyFolder, KeyFileOwnerEvidence.None);
         }
@@ -244,7 +245,8 @@ public static class KeyFileOwner
 
     /// <summary>
     /// Reads a person folder live (names, the non-<c>.bak</c> <c>.sig</c> files – the scripts' alternative
-    /// <c>&lt;base&gt;_&lt;time&gt;.sig</c> included – capped at <see cref="SigContainer.MaxFileSize"/>, the marker). A missing folder is <see cref="KeyFolderState.Missing"/>; a <c>.sig</c> or marker that cannot be read (locked,
+    /// <c>&lt;base&gt;_&lt;time&gt;.sig</c> included, an AppleDouble <c>._&lt;name&gt;.sig</c> not – capped at
+    /// <see cref="SigContainer.MaxFileSize"/>, the marker). A missing folder is <see cref="KeyFolderState.Missing"/>; a <c>.sig</c> or marker that cannot be read (locked,
     /// denied, too large) is <see cref="SigReadStatus.Unreadable"/> or no marker; listing the folder itself throws the
     /// store's <see cref="KeyFileException"/>.
     /// </summary>
@@ -273,7 +275,7 @@ public static class KeyFileOwner
         foreach (var file in files)
         {
             if (string.Equals(Path.GetExtension(file.Name), KeyFileNames.SigExtension, StringComparison.OrdinalIgnoreCase)
-                && !IsRenamedEarlierFile(file.Name) && !KeyFileNames.IsTemporary(file.Name))
+                && !IsRenamedEarlierFile(file.Name) && !KeyFileNames.IsTemporary(file.Name) && !KeyFileNames.IsSystemMetadata(file.Name))
             {
                 var content = await TryReadAsync(store, file.Path, SigContainer.MaxFileSize, cancellationToken).ConfigureAwait(false);
                 sigFiles[file.Name] = content is null ? new SigFile(SigReadStatus.Unreadable) : SigContainer.Read(content);

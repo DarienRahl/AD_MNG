@@ -210,7 +210,7 @@ public static class CertificateAuthorityPlanner
         };
 
         var stepIssues = new List<ValidationIssue>();
-        Validate(request.Action, row, context, stepIssues);
+        Validate(request.Action, row, context, stepIssues, change.Reason);
         if (request.Action == ChangeAction.RevokeCertificate)
         {
             if (!CaViews.OfferedReasons.Contains(request.Reason))
@@ -261,9 +261,10 @@ public static class CertificateAuthorityPlanner
 
     /// <summary>
     /// The validation of one step before any CA call: the CA can be reached, the operator holds the role, the row's disposition
-    /// allows the action; and what cannot be undone.
+    /// allows the action (with <paramref name="reason"/>, a revocation's: a held certificate may only move to a final reason);
+    /// and what cannot be undone.
     /// </summary>
-    private static void Validate(ChangeAction action, CaRow? row, CaPlanContext context, List<ValidationIssue> issues)
+    private static void Validate(ChangeAction action, CaRow? row, CaPlanContext context, List<ValidationIssue> issues, CaRevocationReason? reason = null)
     {
         if (context.Availability.State != CaClientState.Available)
         {
@@ -290,6 +291,11 @@ public static class CertificateAuthorityPlanner
             case ChangeAction.RevokeCertificate when !IsRevocable(row):
                 issues.Add(new ValidationIssue(IssueSeverity.Error, CaIssueCodes.NotIssued, "The certificate is not issued (it may be revoked already)."));
                 break;
+            case ChangeAction.RevokeCertificate when reason == CaRevocationReason.CertificateHold && row is { Disposition: CaRowDisposition.Revoked }:
+                // On hold already: holding it again changes nothing, and the rollback of the step (an unrevocation) would release a
+                // hold that was there before the plan.
+                issues.Add(new ValidationIssue(IssueSeverity.Error, CaIssueCodes.NotIssued, "The certificate is on hold already; only a final reason can follow a hold."));
+                break;
             case ChangeAction.UnrevokeCertificate when row is not { Disposition: CaRowDisposition.Revoked, RevokedReason: CaRevocationReason.CertificateHold } || string.IsNullOrEmpty(row.SerialNumber):
                 issues.Add(new ValidationIssue(IssueSeverity.Error, CaIssueCodes.NotOnHold, "The certificate is not on hold (certificateHold)."));
                 break;
@@ -309,8 +315,9 @@ public static class CertificateAuthorityPlanner
     }
 
     /// <summary>
-    /// An issued certificate, or one on hold (a hold can be turned into a final revocation); never one revoked for good. The
-    /// reversibility warning of a revocation depends on its reason and is added by the caller.
+    /// An issued certificate, or one on hold (a hold can be turned into a final revocation – not held again, which
+    /// <see cref="Validate"/> refuses); never one revoked for good. The reversibility warning of a revocation depends on its reason
+    /// and is added by the caller.
     /// </summary>
     private static bool IsRevocable(CaRow? row) =>
         row is not null

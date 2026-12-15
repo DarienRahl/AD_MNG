@@ -243,7 +243,7 @@ public sealed class PowerShellWindowRunTests
         await fake.Reached.WaitAsync(Limit, Ct);
 
         // The engine has more to say later; what it said is already in the window (the pump hands it over without waiting for the end).
-        await UntilAsync(window.Output.Lines, () => window.Output.Lines.Any(line => line.Text == "first")).WaitAsync(Limit, Ct);
+        await UntilShownAsync(harness.Directory.Dispatcher, window.Output, lines => lines.Any(line => line.Text == "first")).WaitAsync(Limit, Ct);
         Assert.DoesNotContain("second", window.Output.Lines.Select(line => line.Text));
         Assert.True(window.IsRunning);
         Assert.True(window.Status.IsWorking);

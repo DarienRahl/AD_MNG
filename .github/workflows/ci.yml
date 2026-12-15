@@ -491,8 +491,9 @@ jobs:
     # certification authority: AD CS installed on the runner as a throwaway standalone root CA (no domain needed; its name
     # carries the run id, its CA certificate is valid for 7 days). A standalone CA pends every request, so the lab tests of
     # tests/AdMng.CertificateAuthority.Tests submit a plain PKCS#10, approve and deny, retrieve, revoke, put on hold and take
-    # back, publish a CRL and read the views and the roles; the template and EOBO tests skip (they need an enterprise lab CA,
-    # 3.9). The runner's account is a local administrator, so it is the CA's administrator and officer. Nothing is removed:
+    # back, revoke with an effective time, publish a CRL and read the views and the roles; the template and EOBO tests skip
+    # (they need an enterprise lab CA, 3.9). The runner runs in a time zone off UTC, so that the tests can tell UTC from local
+    # time. The runner's account is a local administrator, so it is the CA's administrator and officer. Nothing is removed:
     # the runner, the CA and its key are discarded with it. After a failure the CA's events are printed. The feature takes
     # 2-5 minutes, the CA about one, restore, build and tests about 4; every step has its own limit, the job's is above their sum.
     name: CA lab tests (standalone CA on Windows)
@@ -507,6 +508,20 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      # The CA client reads and writes every CA date as UTC (CaMapping.FromCaTime/ToCaTime, 3.9 item 5). The runner image runs
+      # in UTC, where local time and UTC agree and the lab could not tell them apart: a zone with an offset (UTC+1, UTC+2 in
+      # summer) makes the UTC assertions of CaLabTests able to fail. Set before the CA is installed, so CertSvc starts in it.
+      - name: Run the runner in a time zone off UTC
+        shell: powershell
+        timeout-minutes: 2
+        run: |
+          Set-TimeZone -Id 'Central European Standard Time' -ErrorAction Stop
+          [TimeZoneInfo]::ClearCachedData()
+          $offset = [TimeZoneInfo]::Local.GetUtcOffset([DateTime]::UtcNow)
+          "Time zone: $([TimeZoneInfo]::Local.Id), $offset from UTC"
+          if ($offset -eq [TimeSpan]::Zero) {
+            throw 'The runner still runs at UTC+0.'
+          }
       # Windows PowerShell for the two set-up steps: ServerManager and ADCSDeployment are its modules (pwsh would load them
       # through its compatibility session).
       - name: Install the certification authority role

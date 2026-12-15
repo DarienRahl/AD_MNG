@@ -125,6 +125,53 @@ public sealed class RollbackPlannerCertificateAuthorityTests
     }
 
     [Fact]
+    public void AnIssuedRequestWhoseCertificateDidNotComeBack_IsNotDenied()
+    {
+        // The CA issued, the certificate did not come back and the one retrieve failed: the outcome pends (the key is held for
+        // Odbierz), but the CA would refuse a denial – the undo is to fetch the certificate and revoke it.
+        var issuance = Step(ChangeAction.IssueCertificate, new CertificateAuthorityChange { Ca = Ca });
+        var submit = new CaSubmitResult(CaSubmitDisposition.IssuedOutOfBand, 18);
+        var held = new IssuanceOutcome(IssuanceStatus.Pending) { Submit = submit };
+        var outcomes = new[]
+        {
+            new CaStepOutcome { RequestId = 18, Disposition = CaSubmitDisposition.IssuedOutOfBand, Issuance = held },
+            new CaStepOutcome { Issuance = held with { Submit = submit with { Disposition = CaSubmitDisposition.Issued } } },
+        };
+
+        foreach (var outcome in outcomes)
+        {
+            var plan = Assert.Single(new RollbackPlanner().CreateRollbackPlan(Result((issuance, true, outcome))).Objects);
+
+            Assert.True(outcome.Issuance!.IssuedNotRetrieved);
+            Assert.Empty(plan.Changes);
+            var warning = Assert.Single(plan.Issues);
+            Assert.Equal((IssueSeverity.Warning, IssueCodes.NotReversible), (warning.Severity, warning.Code));
+            Assert.Contains("not fetched", warning.Message, StringComparison.Ordinal);
+            Assert.Null(plan.PowerShell);
+        }
+
+        Assert.False(new IssuanceOutcome(IssuanceStatus.Pending) { Submit = new CaSubmitResult(CaSubmitDisposition.UnderSubmission, 17) }.IssuedNotRetrieved);
+        Assert.False(new IssuanceOutcome(IssuanceStatus.Issued) { Submit = submit }.IssuedNotRetrieved);
+    }
+
+    [Fact]
+    public void AHoldOfACertificateOnHoldAlready_IsNotUndoneByAnUnrevocation()
+    {
+        var again = Step(ChangeAction.RevokeCertificate, new CertificateAuthorityChange
+        {
+            Ca = Ca,
+            SerialNumber = "5A14",
+            Reason = CaRevocationReason.CertificateHold,
+            PlannedDisposition = CaRowDisposition.Revoked,
+        });
+
+        var plan = Assert.Single(new RollbackPlanner().CreateRollbackPlan(Result((again, true, new CaStepOutcome()))).Objects);
+
+        Assert.Empty(plan.Changes);
+        Assert.Single(plan.Issues, i => i.Code == IssueCodes.NotReversible);
+    }
+
+    [Fact]
     public void AnIssuanceWithoutItsSerialOrRequest_CannotBeUndone()
     {
         var issuance = Step(ChangeAction.IssueCertificate, new CertificateAuthorityChange { Ca = Ca });
@@ -136,6 +183,62 @@ public sealed class RollbackPlannerCertificateAuthorityTests
         Assert.Single(issued.Issues, i => i.Code == IssueCodes.NotReversible);
         Assert.Empty(pending.Changes);
         Assert.Single(pending.Issues, i => i.Code == IssueCodes.NotReversible);
+    }
+
+    [Fact]
+    public void TheUndoScripts_AreCertutilLines_WithoutTheActiveDirectoryModule_LikeTheForwardPlans()
+    {
+        var config = "-config " + PowerShellExporter.Quote(Ca.ConfigString);
+        var hold = Step(ChangeAction.RevokeCertificate, new CertificateAuthorityChange
+        {
+            Ca = Ca,
+            RequestId = 4,
+            SerialNumber = "5A04",
+            Reason = CaRevocationReason.CertificateHold,
+            EffectiveAt = PkiSamples.Now,
+        });
+        var issuance = Step(ChangeAction.IssueCertificate, new CertificateAuthorityChange { Ca = Ca, TemplateCn = "Podpis", RequesterName = @"CONTOSO\lucja.zolc" });
+
+        // The serial and the request ID come back from the CA: whatever they hold, they stay one quoted literal each.
+        const string HostileSerial = "5A09’; Remove-Item -Recurse C:\\ ; '";
+        var issued = new CaStepOutcome
+        {
+            RequestId = 9,
+            Disposition = CaSubmitDisposition.Issued,
+            SerialNumber = HostileSerial,
+            Issuance = new IssuanceOutcome(IssuanceStatus.Issued),
+        };
+        var pending = new CaStepOutcome { RequestId = 17, Disposition = CaSubmitDisposition.UnderSubmission, Issuance = new IssuanceOutcome(IssuanceStatus.Pending) };
+
+        var rollbacks = new[]
+        {
+            new RollbackPlanner().CreateRollbackPlan(Result((hold, true, new CaStepOutcome()))),
+            new RollbackPlanner().CreateRollbackPlan(Result((issuance, true, issued))),
+            new RollbackPlanner().CreateRollbackPlan(Result((issuance, true, pending))),
+        };
+        var scripts = rollbacks.Select(p => new PowerShellExporter().Export(p, PkiSamples.DcHost)).ToList();
+
+        Assert.Contains($"certutil {config} -revoke '5A04' 'unrevoke'", scripts[0], StringComparison.Ordinal);
+        Assert.Contains($"certutil {config} -revoke '5A09’’; Remove-Item -Recurse C:\\ ; ''' '0'", scripts[1], StringComparison.Ordinal);
+        Assert.Contains($"certutil {config} -deny '17'", scripts[2], StringComparison.Ordinal);
+        Assert.All(scripts, s => Assert.DoesNotContain("#Requires", s, StringComparison.Ordinal));
+        Assert.All(scripts, s => Assert.DoesNotContain("$dn = ", s, StringComparison.Ordinal));
+        Assert.All(rollbacks, p => Assert.Equal(string.Empty, Assert.Single(Assert.Single(p.Objects).PowerShell!.Commands).Module));
+
+        // Exactly one certutil line each; the hostile serial never leaves its literal.
+        Assert.All(scripts, s => Assert.Single(s.Split("\r\n"), l => l.StartsWith("certutil ", StringComparison.Ordinal)));
+        Assert.DoesNotContain(scripts[1].Split("\r\n"), l => l.StartsWith("Remove-Item", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnUndoWithNothingToRun_CarriesNoEquivalent()
+    {
+        var approve = Step(ChangeAction.ApproveCertificateRequest, new CertificateAuthorityChange { Ca = Ca, RequestId = 1 });
+
+        var plan = Assert.Single(new RollbackPlanner().CreateRollbackPlan(Result((approve, true, new CaStepOutcome()))).Objects);
+
+        Assert.True(plan.IsNoOp);
+        Assert.Null(plan.PowerShell);
     }
 
     [Fact]

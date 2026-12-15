@@ -487,6 +487,33 @@ public sealed class KeyFileIssuancePlannerTests
     }
 
     [Fact]
+    public async Task Plan_APreviousCertificateOnHold_IsSuperseded_AndAFinallyRevokedOneIsNot()
+    {
+        var previous = SeedPreviousCertificate(KeyFileSamples.Lucja, 0x6A21);
+        var request = await RequestAsync(dns: [_sample.Lucja]);
+        var context = await ContextAsync() with { Roles = Roles((Issuing, CaRoles.Enroll | CaRoles.Officer)) };
+        var heldSnapshot = await SnapshotRevokingAsync(0x6A21, CaRevocationReason.CertificateHold);
+        var held = CrlRevocationIndex.Build(heldSnapshot, PkiSamples.Now);
+        var finalSnapshot = await SnapshotRevokingAsync(0x6A21, CaRevocationReason.KeyCompromise);
+        var final = CrlRevocationIndex.Build(finalSnapshot, PkiSamples.Now);
+        Assert.Equal((RevocationState.Revoked, CaRevocationReason.CertificateHold), (held.Check(previous).State, held.Check(previous).Reason));
+        Assert.Equal(RevocationState.Revoked, final.Check(previous).State);
+
+        var onHold = await PlanAsync(request, context with { Snapshot = heldSnapshot, Revocation = held });
+        var revoked = await PlanAsync(request, context with { Snapshot = finalSnapshot, Revocation = final });
+
+        // A hold can be released, and the old key would be valid again next to the new one: the hold becomes final as superseded.
+        Assert.Equal(0, onHold.ErrorCount);
+        var lucja = onHold.Objects[0];
+        Assert.Equal([ChangeAction.IssueCertificate, ChangeAction.RevokeCertificate], lucja.Changes.Select(c => c.Action));
+        Assert.Equal(("6A21", CaRevocationReason.Superseded, true), (lucja.Changes[1].CertificateAuthority!.SerialNumber, lucja.Changes[1].CertificateAuthority!.Reason!.Value, lucja.Changes[1].CertificateAuthority!.AfterIssuance));
+        Assert.Equal(new SupersededCertificate(Issuing, "6A21"), Issuance(lucja).Previous);
+
+        Assert.Equal([ChangeAction.IssueCertificate], revoked.Objects[0].Changes.Select(c => c.Action));
+        Assert.Null(Issuance(revoked.Objects[0]).Previous);
+    }
+
+    [Fact]
     public async Task Plan_ARunWithoutSig_KeepsTheFoldersSig_AndRevokesNothing()
     {
         SeedPreviousCertificate(KeyFileSamples.Lucja, 0x6A21);
@@ -638,13 +665,30 @@ public sealed class KeyFileIssuancePlannerTests
         return issue.Arguments;
     }
 
-    /// <summary>The person's current <c>.sig</c> with a valid signing certificate of the issuing CA.</summary>
-    private void SeedPreviousCertificate(KeyFilePerson person, long serial)
+    /// <summary>The person's current <c>.sig</c> with a valid signing certificate of the issuing CA (its DER).</summary>
+    private byte[] SeedPreviousCertificate(KeyFilePerson person, long serial)
     {
         var layout = KeyFileNames.Layout(person);
         var folder = Path.Combine(Root, layout.FolderName);
-        _files.AddFile(Path.Combine(folder, layout.SigFileName), Sig(KeyFileSamples.IssueSigningCertificate(person, serial)));
+        var issued = KeyFileSamples.IssueSigningCertificate(person, serial);
+        _files.AddFile(Path.Combine(folder, layout.SigFileName), Sig(issued));
         _files.AddFile(Path.Combine(folder, layout.PfxFileName), [0x30, 0x03, 0x02, 0x01, 0x03]);
+        return issued.CertificateDer;
+    }
+
+    /// <summary>The snapshot with the issuing CA's base CRL replaced by a current one that lists <paramref name="serial"/> for <paramref name="reason"/> (no delta).</summary>
+    private async Task<PkiSnapshot> SnapshotRevokingAsync(long serial, CaRevocationReason reason)
+    {
+        var snapshot = await SnapshotAsync();
+        var crl = CertificateInventorySamples.EncodeCrl(PkiSamples.IssuingCa, 77, PkiSamples.Now.AddDays(-1), PkiSamples.Now.AddDays(6),
+            [(serial, PkiSamples.Now.AddDays(-2), reason)]);
+        var issuer = PkiSamples.IssuingCa.Subject;
+        return snapshot with
+        {
+            CrlLists = [.. snapshot.CrlLists.Select(l => l.Base?.Summary is { } summary && summary.Issuer == issuer
+                ? l with { Base = new PkiCrl(crl, CrlSummary.Of(crl)), Delta = null }
+                : l)],
+        };
     }
 
     private static byte[] Sig((byte[] CertificateDer, HeldPrivateKey Key) issued)
