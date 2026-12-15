@@ -71,26 +71,32 @@ interface renewal and stage S (stabilization and pilot readiness). The releases 
 
 ## Goals of the next releases (proposal)
 
-The agreed feature order is **R1** (PowerShell window, reads – released in 0.16.0) → **P2** (issuing certificates) →
-**N** (DNS and DHCP). The proposal is to weave the stages of the interface renewal
-([track V](../dev/v-interface-renewal.md#8-stages)) between them, so that every new window is built in the new style and
-nothing is restyled twice:
+The agreed feature order is **R1** (PowerShell window, reads – released in 0.16.0) → **P2a + P4a** (the Certificates
+window: signing certificates for many people and working with the certification authority) → **N** (DNS and DHCP). The
+proposal is to weave the stages of the interface renewal ([track V](../dev/v-interface-renewal.md#8-stages)) between
+them, so that every new window is built in the new style and nothing is restyled twice; the exception is the
+Certificates window, which the owner decided to build before V3 (below):
 
 | Order | Feature | Interface renewal |
 |---|---|---|
 | 1 (released in 0.16.0) | – | V1 – look: tokens, new icons, first motion |
 | 2 (released in 0.16.0) | R1 – PowerShell window | V2 – status line, cancellable action button |
-| 3 | – | V3 – page skeleton: header, toolbar card, list toolbar |
-| 4 | P2 – issuing certificates | – |
+| 3 | P2a + P4a – the Certificates window, signing certificates for many people (.pfx and .sig files) and working with the CA | – |
+| 4 | – | V3 – page skeleton: header, toolbar card, list toolbar |
 | 5 | – | V4 – shell: title bar with search, areas, home page |
 | 6 | N – DNS and DHCP, first stage | V5 – settings as cards, one dialog style |
-| 7 | – | V6 – the large windows; V7 – accessibility and performance audit |
+| 7 | – | V6 – the large windows (the Certificates window too); V7 – accessibility and performance audit |
 
 The owner decided on 10 November 2026: the WPF app is evolved in place (no WinUI 3 shell – see the
 [technology decision](../dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), the tree stays the
 main navigation with a narrow area strip next to it, and stage V1 comes before R1. Stages V1, V2 and R1 shipped in
 0.16.0, with fixes in 0.16.1. Nobody has looked at them on a screen yet; pilot scenarios I1–I8 and PW1–PW12 cover that.
-V3 and P2 are next, then V4 and N; the rest of the order in the table stays a proposal. Outside this order, assigning
+On 15 December 2026 the owner decided that a separate *Certificates* window with signing certificates for many people
+(.pfx and .sig files) and full support for the certification authority comes first – stage P2a + P4a, in the next bigger
+release, before V3
+([design](../dev/p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design));
+the window is built in today's style and gets the new look in stage V6 with the other large windows. So stage P2a + P4a
+is next, then V3, V4 and N; the rest of the order in the table stays a proposal. Outside this order, assigning
 RFID cards to users (phase 3, [CARDS.md](CARDS.md)) came in 0.17.0, and finding the owner of a scanned card ([CARDS.md,
 chapter 11](CARDS.md#11-finding-the-owner-of-a-card)) came in 1.0.0. The settings part of V5 was pulled ahead of V3 and
 V4 – V5a, the settings window as cards with new settings ([dev/v5-settings.md](../dev/v5-settings.md)); it came in

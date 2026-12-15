@@ -556,6 +556,12 @@ together:
 **Recommendation: N2**, with N1 reconsidered when tracks C or N add areas of their own. Under 1000 px the tree becomes
 a flyout opened from a button; the strip stays.
 
+**Owner's decision of 2026-12-15:** the *Certificates* area gets a window of its own before V3 and V4 – the
+*Certificates* window of P2a + P4a
+([p-certificate-services.md, section 3](p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design)),
+built in today's style and restyled in V6 – so choosing the area opens that window, as the *Public Key Services* tree
+node does from P2a + P4a on.
+
 ### 6.3 What moves out of today's menus
 
 The five menus hold 131 items. Proposal (what stays reachable where):
@@ -2767,7 +2773,9 @@ Windows UI test with the real `DialogService` and the real Recycle Bin window
   (filter, Total/Displayed, columns, export, selection menu, selected count) on the document lists; the fixed part
   names of 6.1; compact density tokens everywhere; tooltip and access-key sweep on the pages touched; copy audit.
 - **Files:** the document templates of `MainWindow.xaml` and their views (`EventLogs/`, `GroupPolicy/`, `Pki/`,
-  `Readiness/`, `Views/Watchdog/`, `ObjectListView.xaml`); `Presentation` document view models; `Strings*.resx`.
+  `Readiness/`, `Views/Watchdog/`, `ObjectListView.xaml`); `Presentation` document view models; `Strings*.resx`. From
+  P2a + P4a on, the `Pki/` documents are pages of the *Certificates* window and already carry the 6.1 part names; the
+  window itself is restyled in V6.
 - **Tests:** skeleton source test; description and guide link per document in both languages with link check; list
   toolbar tests on one list of each kind.
 - **Screenshots and docs:** every document picture; guides get the same page names as the program.
@@ -2831,8 +2839,8 @@ what was built. In short:
 
 - **Scope:** skeleton, cards, tokens and density in `PropertiesWindow` (2,340 lines), `CorrespondenceWindow`
   (1,742), `BatchEditorWindow` (1,505), `AccountReviewWindow` (1,116), `UserMessagesWindow` (905),
-  `CompareObjectsWindow`, `RecycleBinWindow`, `ComputerReviewWindow` and the bulk-create wizard; property sheet
-  header card.
+  `CompareObjectsWindow`, `RecycleBinWindow`, `ComputerReviewWindow`, the bulk-create wizard and the *Certificates*
+  window of P2a + P4a (built before V3, the owner's decision of 2026-12-15); property sheet header card.
 - **Tests and screenshots:** the window tests and pictures of each.
 - **Exit criteria:** no window of the program is left in the old look; G6 holds for the whole app.
 - **Risks:** sheer volume (about 11,000 lines of XAML); the rich message editor.
@@ -2849,22 +2857,30 @@ what was built. In short:
 
 **Decided by the owner on 2026-11-10:** V1 comes first, before R1. The rest of the table stays a proposal.
 
-The agreed feature order is R1 (PowerShell window), then P2 (certificate issuance), then N (DNS and DHCP). A renewal
-stage never blocks a feature, and a new feature window is written against the newest renewed parts, so nothing is
-restyled twice:
+**Decided by the owner on 2026-12-15:** the certificates stage P2a + P4a – the *Certificates* window, signing
+certificates for many people (.pfx and .sig files) and working with the CA
+([p-certificate-services.md, section 3](p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design))
+– comes before V3, in the next bigger release, so its row sits above V3; the window is built in today's style (the
+V1/V2 parts and the fixed part names of 6.1) and restyled in V6 with the other large windows, the one window restyled
+twice.
+
+The agreed feature order is R1 (PowerShell window), then P2a + P4a (the *Certificates* window), then N (DNS and DHCP).
+A renewal stage never blocks a feature, and a new feature window is written against the newest renewed parts, so
+nothing is restyled twice except the *Certificates* window (restyled in V6):
 
 | Release (in order) | Feature | Renewal | Why together |
 |---|---|---|---|
 | next | – | V1 | small, visible, sets tokens and icons before new windows appear |
 | then | R1 | V2 | the PowerShell window is the first user of the status line and of "cancel where you started" |
+| then | P2a + P4a | – | the owner's decision of 2026-12-15: before V3, built with the V1/V2 parts and the 6.1 part names, restyled in V6 |
 | then | – | V3 | page skeleton before the next large feature |
-| then | P2 | – | P2 pages are born with the skeleton |
 | then | – | V4 | the shell change gets a release of its own |
 | then | N (first stage) | V5 | new area in the strip; settings as cards |
 | then | – | V6, V7 | the large windows, then the audit |
 
-**As built:** V1 and V2 are built; R1 and V3 are next in the table. The PowerShell window is the first window written against the status
-line, the action button and the close question of V2 (the recipe is `docs/dev/v2-status-controls.md`).
+**As built:** V1, V2, R1 and V5a are built; P2a + P4a is next, then V3. The PowerShell window is the first window
+written against the status line, the action button and the close question of V2 (the recipe is
+`docs/dev/v2-status-controls.md`).
 
 ## 9. Open questions for the owner
 

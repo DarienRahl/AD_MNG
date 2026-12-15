@@ -46,7 +46,7 @@ the identifiers that keep the old form (`AdMng.exe`, `admng-watchdog`, …), are
 | [u5-outlook-correspondence.md](u5-outlook-correspondence.md) | U5 – correspondence through Outlook |
 | [k-computers-and-gpo.md](k-computers-and-gpo.md) | K – computers and Group Policy (K1–K7) |
 | [e-event-logs.md](e-event-logs.md) | E – event log reader and analyses |
-| [p-certificate-services.md](p-certificate-services.md) | P – AD Certificate Services (P1 built, P2–P5 planned) |
+| [p-certificate-services.md](p-certificate-services.md) | P – AD Certificate Services (P1 built; P2a + P4a – the Certificates window, signing certificates for many people (.pfx and .sig files) and working with the CA – designed in section 3, next, before V3 (the owner's decision of 2026-12-15); P2b, P3, P4b, P5 planned) |
 | [r1-powershell-window.md](r1-powershell-window.md) | R – the PowerShell window, stage R1 (built, nothing seen on a screen yet; 12.0 is the whole as built and says what is open for R2 and R3; [ADR-0010](../en/adr/0010-powershell-window-embedded-engine.md), [guide](../en/POWERSHELL.md)) |
 | [v5-settings.md](v5-settings.md) | V – interface renewal, stage V5a: settings as cards, more settings – one modal window with eleven categories, search, marks, resets, export and import, the new settings N1–N13 (the owner accepted every recommended answer of section 10): built in five units, nothing seen on a screen yet; section 9 says what each unit built and what only the Windows CI confirms ([guide](../en/SETTINGS.md)) |
 | [watchdog-spec.md](watchdog-spec.md) | W – Sternik Watchdog, specification v1 |

@@ -70,29 +70,34 @@ S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
 
 ## Cele najbliższych wydań (propozycja)
 
-Uzgodniona kolejność funkcji to **R1** (okno PowerShell, odczyty – wydane w 0.16.0) → **P2** (wystawianie
-certyfikatów) → **N** (DNS i DHCP). Propozycja: wpleść między nie etapy odnowy interfejsu
-([ścieżka V](dev/v-interface-renewal.md#8-stages)), tak żeby każde nowe okno powstawało już w nowym stylu i niczego nie
-trzeba było przerabiać dwa razy:
+Uzgodniona kolejność funkcji to **R1** (okno PowerShell, odczyty – wydane w 0.16.0) → **P2a + P4a** (okno Certyfikaty:
+certyfikaty do podpisu dla wielu osób i praca z urzędem certyfikacji) → **N** (DNS i DHCP). Propozycja: wpleść między
+nie etapy odnowy interfejsu ([ścieżka V](dev/v-interface-renewal.md#8-stages)), tak żeby każde nowe okno powstawało już
+w nowym stylu i niczego nie trzeba było przerabiać dwa razy; wyjątkiem jest okno Certyfikaty, które decyzją właściciela
+powstaje przed V3 (niżej):
 
 | Kolejność | Funkcja | Odnowa interfejsu |
 |---|---|---|
 | 1 (wydane w 0.16.0) | – | V1 – wygląd: tokeny, nowe ikony, pierwsze animacje |
 | 2 (wydane w 0.16.0) | R1 – okno PowerShell | V2 – wiersz stanu, przycisk akcji z anulowaniem |
-| 3 | – | V3 – szkielet strony: nagłówek, karta paska narzędzi, pasek listy |
-| 4 | P2 – wystawianie certyfikatów | – |
+| 3 | P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx i .sig) i praca z urzędem | – |
+| 4 | – | V3 – szkielet strony: nagłówek, karta paska narzędzi, pasek listy |
 | 5 | – | V4 – powłoka: pasek tytułu z wyszukiwaniem, obszary, strona startowa |
 | 6 | N – DNS i DHCP, pierwszy etap | V5 – ustawienia jako karty, jeden styl okien dialogowych |
-| 7 | – | V6 – duże okna; V7 – audyt dostępności i wydajności |
+| 7 | – | V6 – duże okna (także okno Certyfikaty); V7 – audyt dostępności i wydajności |
 
 Właściciel zdecydował 10 listopada 2026: aplikację WPF rozwijamy w miejscu (bez powłoki w WinUI 3 – zob. [decyzję
 technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-decision)), drzewo zostaje główną nawigacją
 z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 weszły do wersji 0.16.0, a ich poprawki – do
-0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu. Następne są V3
-i P2, potem V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie kart RFID
-użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a wyszukiwanie właściciela zeskanowanej karty
-([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)) – do wersji 1.0.0. Z etapu V5 wysunięto przed V3
-i V4 część ustawień – V5a, okno ustawień jako karty z nowymi ustawieniami ([dev/v5-settings.md](dev/v5-settings.md));
+0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu. Właściciel
+zdecydował 15 grudnia 2026, że najpierw powstanie osobne okno *Certyfikaty* z certyfikatami do podpisu dla wielu osób
+(pliki .pfx i .sig) i pełną obsługą urzędu certyfikacji – etap P2a + P4a, w następnym większym wydaniu, przed V3
+([projekt](dev/p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design));
+okno powstanie w dzisiejszym stylu, a nowy wygląd dostanie w etapie V6 razem z innymi dużymi oknami. Następny jest więc
+etap P2a + P4a, potem V3, V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie kart
+RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a wyszukiwanie właściciela zeskanowanej karty
+([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)) – do wersji 1.0.0. Z etapu V5 wysunięto przed V3 i
+V4 część ustawień – V5a, okno ustawień jako karty z nowymi ustawieniami ([dev/v5-settings.md](dev/v5-settings.md));
 weszła do wersji 1.0.0, a scenariusz I9 pilotażu sprawdzi ją na ekranie. Również poza tą kolejnością wersja ze sklepu
 Microsoft Store – ten sam program jako pakiet MSIX, obok archiwum zip ([dev/microsoft-store.md](dev/microsoft-store.md))
 – pojawi się po wersji 1.0.0, w osobnym wydaniu.

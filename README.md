@@ -468,7 +468,7 @@ flowchart TB
 | T | Team collaboration (parallel track) | Several administrators on different computers work together through the Sternik Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
 | K | Computers and Group Policy (GPO) (parallel track) | Computer inventory and reports, computer account lifecycle, remote actions over WinRM; GPOs in the tree (creating, linking to OUs, order, filtering), Administrative Templates editor based on the latest ADMX files (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox and others) with central store updates, security settings, "What will the computer get" report, readable settings and Group Policy diagnostics, searching for settings across all GPOs, copying settings and cleaning up GPOs | 🟡 (K1 – computers, K2 – GPOs in the tree, K3 – ADMX editor with central store updates, K4 – security settings, K5 – "What will the computer get" report, K6 – readability, editing convenience and diagnostics and K7 – searching, copying settings and cleaning up GPOs: implemented, awaiting a pilot on Windows Server AD) |
 | E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – reader and, from E2, the account lockout source and failed logons: implemented, awaiting a pilot on Windows Server AD) |
-| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2–P5: ⬜) |
+| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` and `.sig` files and a password for each person – instead of scripts; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx and .sig files) and working with the CA: ⬜ the next bigger release, before V3 (the owner's decision of 15 December 2026); P2b, P3, P4b, P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
 | V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – in 1.0.0, not seen on a screen yet (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
@@ -924,7 +924,7 @@ ADUC tabs.
 <summary><b>Phase 7 details</b> – MSI installer, WDAC/AppLocker, "four-eyes", PAM</summary>
 
 - Signed MSI installer (Sternik AD itself issues the code signing certificate from the company AD CS – see [Track P,
-  stage P2](#track-p--certification-authority-ad-cs-and-certificates--p1-)), WDAC/AppLocker rules, distribution via
+  stage P2b](#track-p--certification-authority-ad-cs-and-certificates--p1-)), WDAC/AppLocker rules, distribution via
   Intune/ConfigMgr/GPO.
 - "Four-eyes" approval: operator A exports a signed change plan, operator B verifies it live and executes it.
 - Time-bound membership (PAM/TTL), authentication policies and silos (view only), smart card logon.
@@ -2066,15 +2066,19 @@ and LDAPS certificates). It **issues certificates** from the CA's templates – 
 Enrollment* wizard (*Request New Certificate…*) in the *Certificates* snap-in – for users, computers, servers and DCs,
 from requests made on any system and on behalf of other people, also for Sternik AD (code signing) and the Watchdog
 service (an HTTPS certificate from the host's request). It also works with the CA itself: issued, pending and revoked
-certificates, approval and revocation over DCOM with the window's account. A parallel track; it takes over the *Name
-Mappings* and *Published Certificates* tabs from phase 6 and lifts the part of the U4b limitation about the PKI
-containers in the configuration partition (sites are still skipped). It uses the U4 permission engine, permission writes
-through the `ModifySecurity` action (K1/K2), remote actions (K1) and the log reader (E). Stage P1 – the read-only
-overview from LDAP – has its first version; P2–P5 are planned.
+certificates, approval and revocation over DCOM with the window's account. A separate, large **Certificates** window
+gathers all of this in one place and issues **signing certificates for many people at once** – on behalf of each of
+them, with the key in memory only, in `.pfx` and `.sig` files protected by each person's password – instead of the
+scripts the IT team uses for this today. A parallel track; it takes over the *Name Mappings* and *Published
+Certificates* tabs from phase 6 and lifts the part of the U4b limitation about the PKI containers in the configuration
+partition (sites are still skipped). It uses the U4 permission engine, permission writes through the `ModifySecurity`
+action (K1/K2), remote actions (K1) and the log reader (E). Stage P1 – the read-only overview from LDAP – has its first
+version; the next one is stage P2a + P4a (the Certificates window, signing certificates and working with the CA, before
+V3), the others are planned.
 
 <details>
-<summary><b>Track P details</b> – implementation status, PKI overview, templates, ESC, account and DC certificates,
-issuance, CA, stages</summary>
+<summary><b>Track P details</b> – implementation status, PKI overview, templates, ESC, account and DC certificates, the
+Certificates window and signing certificates, issuance, CA, stages</summary>
 
 #### Implementation status
 
@@ -2093,7 +2097,7 @@ issuance, CA, stages</summary>
     classes, account counts from one pass), a comparison of two templates, CSV and HTML export;
   - **AD CS security review** – ESC1–5, 9, 13, 14, 15 and 17 (11 finding codes with their Certipy and Locksmith
     equivalents), severities, filters, condition, attack path, accounts and groups with counts, notes (among them the
-    assumed *Enroll* right on the CA until P4), CSV and HTML export; no *Fix…* (P3);
+    assumed *Enroll* right on the CA until P4b), CSV and HTML export; no *Fix…* (P3);
   - **Strong mapping and NTAuth readiness** – weak `altSecurityIdentities`, authentication templates without the SID
     extension, CAs outside NTAuth, the LDAPS and KDC certificates of the domain controllers, CSV export;
   - the *Published Certificates*, *Name Mappings* (strength under KB5014754) and *Key Credentials* (metadata only) tabs
@@ -2106,8 +2110,14 @@ issuance, CA, stages</summary>
     consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith – the pilot. User guide:
     [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md), design:
     [docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md).
-- ⬜ **P2–P5** – issuing certificates, repairs through the change plan, working with the CA and the links with other
-  tracks (scope below).
+- ⬜ **P2a + P4a – the Certificates window, signing certificates for many people (.pfx and .sig files) and working
+  with the CA**: a separate *Certificates* window with the P1 documents and the certificates in the directory, in the
+  folder and in the CA database, issuing signing certificates on behalf of many people at once with `.pfx` and `.sig`
+  files instead of scripts, and the CA database with its actions (scope:
+  [the Certificates window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a)). The next
+  bigger release, before V3 – the owner's decision of 15 December 2026.
+- ⬜ **P2b, P3, P4b, P5** – the rest of certificate issuance, repairs through the change plan, the CA configuration and
+  the anomaly view, the links with other tracks (scope below).
 
 #### PKI overview and health
 
@@ -2156,10 +2166,10 @@ issuance, CA, stages</summary>
   containers, NTAuth, OIDs, enrollment services and the CA's computer object), ESC9 (`CT_FLAG_NO_SECURITY_EXTENSION`),
   ESC13 (an issuance policy linked to a privileged group), ESC14 (weak `altSecurityIdentities` and the right to write
   them), ESC15 (a version 1 template with the subject from the request – CVE-2024-49019; in P1 marked as depending on
-  the CA's November 2024 update, confirmed in P4 from the updates of the CA host), ESC17 (subject from the request with
-  a server authentication EKU). Until the CA's security is read (P4), the result assumes the default right of
+  the CA's November 2024 update, confirmed in P4b from the updates of the CA host), ESC17 (subject from the request with
+  a server authentication EKU). Until the CA's security is read (P4b), the result assumes the default right of
   *Authenticated Users* to enroll on the CA and says so.
-- **Need the CA or a DC** (from P4, until then marked "to be checked on the CA"): ESC6 (`EditFlags` with
+- **Need the CA or a DC** (from P4b, until then marked "to be checked on the CA"): ESC6 (`EditFlags` with
   `EDITF_ATTRIBUTESUBJECTALTNAME2`), ESC7 (*Manage CA* and *Issue and Manage Certificates* for accounts outside Tier 0),
   ESC11 (`InterfaceFlags` without `IF_ENFORCEENCRYPTICERTREQUEST`), ESC16 (the SID extension in
   `DisableExtensionList`), ESC8 (enrollment over HTTP without HTTPS and Extended Protection for Authentication – the
@@ -2174,8 +2184,9 @@ issuance, CA, stages</summary>
   template from a CA, removing `msDS-OIDToGroupLink`, removing a foreign certificate from NTAuth, replacing a weak
   mapping with a strong one. Every fix has a diff preview, a warning about its effects (who stops getting a
   certificate) and rollback.
-- Fixes on the CA side (ESC6, ESC7, ESC11, ESC16): in P4 the program only detects them and describes the fix; whether it
-  will make them itself or generate a `certutil` script is to be decided (see "Later" and "To be agreed with the team").
+- Fixes on the CA side (ESC6, ESC7, ESC11, ESC16): in P4b the program only detects them and describes the fix; whether
+  it will make them itself or generate a `certutil` script is to be decided (see "Later" and "To be agreed with the
+  team").
 
 #### Certificates on accounts and DCs
 
@@ -2201,13 +2212,143 @@ issuance, CA, stages</summary>
   (KB5014754) and 45 and 21 (KB5057784, NTAuth) from the DCs. It answers the question of who will not be able to sign
   in with a certificate.
 
+#### The Certificates window and signing certificates for many people (P2a + P4a)
+
+The first stage after P1 and the next bigger release – before V3 (the owner's decisions of 14 and 15 December 2026).
+Today the IT team issues the certificates for signing internal documents with PowerShell scripts: a request on behalf
+of the person through an enrollment agent, a `.pfx` file and a `.sig` file built through Cygwin and OpenSSL. Sternik AD
+does the same for many people at once, without Cygwin and OpenSSL, leaves no keys on the operator's computer and keeps
+no logs with personal data in the folder. The CA and its preparation (templates, agent certificates, restrictions,
+roles) are in the hands of the team that administers AD CS (below).
+
+- **The *Certificates* window** – a separate, large window next to the connection window, built in the current style
+  (the V1 and V2 parts); it gets the new look in V6 together with the other large windows:
+  - the four P1 documents move into this window – the *Public Key Services* node in the tree, the *Tools → Certificate
+    Services (AD CS)* menu and the `pki.*` palette commands open it on the matching page;
+  - pages: *Start* (an overview and what needs attention), the P1 documents, *In the directory*, *In the folder*, *In
+    the CA database*, *Issue for many people…*, *Create .sig from a .pfx file…* and *Checks* (certificates expiring
+    within N days, valid certificates on disabled accounts and the like);
+  - the *Issue certificates…* command on the users, groups and OUs selected in the main window opens the wizard with
+    those people.
+- **The *Issue for many people…* wizard** – every run is a change plan with a preview; the program checks the
+  passwords, the folder and the existing files before it sends the first request to the CA:
+  - **people:** the selection from the main window, the members of a group, the accounts of an OU or e-mail addresses
+    typed or pasted – the program looks them up by `mail`, UPN and `proxyAddresses` across the forest (in the global
+    catalog of the window's DC), offers a choice when several match and warns about a disabled account;
+  - **CA and template:** the templates issued by the domain's enterprise CAs; the last choice is kept in the settings.
+    The wizard shows the template's requirements and its ESC findings, explains why a template does not fit (e.g. it
+    does not require the agent's signature or does not allow the key to be exported) and warns separately about a
+    signing template with the subject supplied in the request – not ESC1, but anyone with *Enroll* can then sign as
+    someone else;
+  - **agent certificate:** the operator's enrollment agent certificate (the *Certificate Request Agent* EKU) from the
+    *Current User* or *Local Computer* store or from a smart card; the program picks it by the operator's e-mail
+    address, like the scripts, and shows a list when that does not work;
+  - **data and key:** the subject and the names come from the person's AD account (a request on behalf of the person –
+    *enroll on behalf of*, EOBO). The program creates the key in memory only (RSA, its size from the template; RSA
+    templates only in the first version), seals it into the files and clears the buffers; the key never goes to the
+    operator's Windows certificate store (the scripts leave every person's key there);
+  - **folder and file names** as in the scripts: one root folder the operator chooses (kept in the settings, e.g. a
+    share of the IT department); in it a sub-folder per person named after the login (`sAMAccountName`), and in that
+    the `.pfx` and `.sig` files named with the first letter of the given name and the surname without Polish letters
+    (e.g. `jkowalski.pfx`; the login when that is not possible);
+  - **folder owner:** an existing sub-folder has to belong to the same person – the program checks it by the
+    certificate in the `.sig` file already there or by the `_owner.txt` marker written by the old scripts; on a
+    mismatch (e.g. the same login in another domain or a login reused after someone left) it skips the person with a
+    message. It does not write the marker itself – it recognizes the folder by the certificate in the `.sig`;
+  - **re-issue:** the old files get the `.bak_<yyyyMMdd_HHmmss>` suffix, as today, and the program offers in the same
+    run to revoke the previous certificate on the CA (reason: *superseded*);
+  - **passwords:** one per person, random as in the scripts – no confusable characters (i, I, l, L, 1, o, O, 0),
+    symbols `! @ # $ %` only, from a cryptographic random number generator, 12 characters by default (a setting). The
+    operator may type their own password only for a single person, and it has to have at least 12 characters. The same
+    password protects the `.pfx` and the `.sig`. The results grid shows the passwords masked, with *Show* and *Copy*
+    buttons (the clipboard is cleared after a minute, as when creating multiple accounts); the window asks before
+    closing while any password has been neither shown nor copied. No e-mail, no password file and no printout;
+  - **QR code with an SMS:** after *Show*, for a random password, the program can show a QR code with a ready SMS
+    (`SMSTO:<number>:<text with the password>`), which the operator scans with a phone and sends; the number is typed
+    each time (the program does not read it from AD). The code is rendered in memory; neither the number nor the code
+    is saved anywhere;
+  - **forced password change:** a per-run switch sets a flag in the `.sig` file that makes the signing application ask
+    for a new password at first use (off by default, as today);
+  - **the `.pfx` file:** PKCS#12 with the certificate, the chain and the key, encrypted with AES-256-CBC and
+    PBKDF2-SHA256; 3DES only as an explicit, warned option for old software (Windows Server 2016, old Java or macOS);
+  - **pending request** (a template with CA certificate manager approval): a "pending" row with the request ID; the
+    key waits in memory while the connection (the connection window) is open – after approval on the *In the CA
+    database* page the program retrieves the certificate and writes the files, and closing the *Certificates* window or
+    the connection warns and offers to deny the request.
+- **The `.sig` file** is not a document signature but a key container for the signing application the organization
+  uses (its name is not known yet). Sternik AD writes it byte for byte like today's script: the first line
+  `<N>__<F>__` (N – the size in bytes of the certificate that follows, F – `01` without a forced password change or
+  `00` with one), then the person's certificate in clear PEM (64-character lines, LF line endings), and at the end the
+  PKCS#8 private key as PEM, encrypted like `openssl enc -aes-256-cbc -salt -md sha256` – `Salted__`, an 8-byte random
+  salt and the AES-256-CBC ciphertext, with the key and the IV derived from the password by `EVP_BytesToKey` with
+  SHA-256 and one iteration (a 32-byte key and a 16-byte IV). This derivation is weak – checking one password costs
+  one SHA-256, so a stolen file can be attacked very fast – and it cannot change without the signing application. The
+  file is therefore protected by the length and randomness of the password, which is why the program accepts no
+  password shorter than 12 characters.
+- ***Create .sig from a .pfx file…*** builds a `.sig` from an existing `.pfx` after its password (optionally with a
+  new password for both files), without a new certificate – for older certificates or a lost `.sig` file. It changes
+  nothing in the directory or on the CA.
+- **Certificate pages** – everything read live and kept in memory only:
+  - *In the directory* – the certificates published on accounts in AD (`userCertificate`) with the state valid,
+    expiring, expired or revoked according to the CRLs published in AD;
+  - *In the folder* – the sub-folders of the root folder, read afresh every time, like the overview tab of the
+    scripts: `.sig` – the certificate read from the clear part of the file, `.pfx` without `.sig` – state unknown,
+    `.bak_…` copies skipped; the "expiring" threshold (30 days) from the existing *Certificate expiry warning (days)*
+    setting;
+  - *In the CA database* – issued certificates, pending requests, failed requests and revoked certificates with filters
+    on the CA side (template, requester, expiration date, request date), streamed and virtualized. Actions: approving
+    and denying a request, revocation with a reason, releasing a hold (`certificateHold`), publishing a CRL – each as a
+    change plan action with preview and audit. The program asks the CA about the operator's roles and enables only the
+    actions the operator has the right to (approving, denying and revoking need the *Issue and Manage Certificates*
+    role, publishing a CRL – *Manage CA*).
+- **History from the CA database**, live: who issued the certificate (the agent), for whom, when and until when it is
+  valid – also the certificates issued earlier by the scripts; the wizard shows it for every person before issuing.
+  The scripts kept the `_logs\eobo_audit.log` log and the `cert_inventory.json` inventory with personal data in the
+  folder – the program keeps neither (rule 1). Every issuance goes to the session audit, without the key and the
+  password; a report of the run (without passwords) is created only when the operator saves it.
+- **Never on disk:** keys (in memory only until they are written into their file), passwords, phone numbers and QR
+  codes, the history, a file inventory and a folder owner marker. Only the `.pfx` and `.sig` files (with their
+  `.bak_…` copies) reach the disk, in the folder the operator chose – this is the operator's export – and the
+  settings: the root folder, the last template, the thumbprint of the chosen agent certificate, the password length
+  and the default of the forced-password-change switch.
+- **Out of scope:** an instruction sheet for the person (the owner's decision) and signing documents or checking
+  signatures in Sternik AD – staff sign in their own signing application; *Sign file* and *Verify signature* remain an
+  option for later.
+- **One-time CA preparation** – done by the team that administers AD CS; the stage's documentation guides through it
+  step by step:
+  - **signing template:** a copy (schema version 2 or later) with a signature-only key (*Digital signature* and
+    *Non-repudiation*, no key encipherment), the subject built from AD, an **exportable private key** and the
+    requirement of **one authorized signature with the *Certificate Request Agent* application policy**; the *Enroll*
+    right for the agents (whether the people need it too, the test domain will confirm); the template issued by the
+    CA. No one gets a certificate from such a template without an agent any more – neither on their own request nor
+    through autoenrollment;
+  - **enrollment agent template** (the *Certificate Request Agent* EKU) with the *Enroll* right for the operators
+    only; CA certificate manager approval is recommended (a few people get the certificate once) – the security review
+    then shows no permanent ESC3 finding;
+  - **agent certificates** for the operators – in the user store or on a smart card;
+  - **enrollment agent restrictions** on the CA: which agents, with which template and for which groups (not OUs) –
+    by default the CA has no restrictions at all;
+  - **roles and access:** *Issue and Manage Certificates* for the people who approve, deny and revoke, *Manage CA* for
+    publishing CRLs; DCOM access to the CA host (port 135 and dynamic RPC ports, the *Certificate Service DCOM Access*
+    group).
+- **Test domain:** a separate Windows test domain following the recipe in
+  [WATCHDOG-LINUX.md, chapter 1](docs/en/WATCHDOG-LINUX.md#1-test-domain--recipe), with the enterprise CA from
+  [section 1.7](docs/en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional), extended with the signing
+  template with the requirements above, an enrollment agent template and certificate, enrollment agent restrictions on
+  the CA and a Windows 10/11 client; the signing application will be checked there too, once its name is known. Samba
+  has no AD CS.
+
 #### Issuing certificates
+
+The scope of P2b: the general wizard and the other kinds of certificates. Signing certificates for many people are
+described in the section above (P2a).
 
 - **The *Issue certificate…* wizard**, available from the CA node, a template, a user or computer account, a DC and the
   command palette: choosing a CA, then a template among those that this CA issues and for which the operator has the
-  *Enroll* right (the engine from "Who can enroll"; the right to enroll on the CA itself assumed until P4 as in P1); the
-  other templates are visible with an explanation of why they are not available (no right, a template no CA issues, a
-  kind of request the program does not support).
+  *Enroll* right (the engine from "Who can enroll"; the operator's *Enroll* right on the CA itself from the roles read
+  from P4a on, the rights of other accounts on the CA from P4b on); the other templates are visible with an
+  explanation of why they are not available (no right, a template no CA issues, a kind of request the program does not
+  support).
 - **The template's requirements explained before sending:**
   - where the subject comes from: *Supply in the request* – the operator types the subject and the SAN names; subject
     built from AD – the CA builds it from the account that sends the request and ignores the subject from the request
@@ -2230,14 +2371,15 @@ issuance, CA, stages</summary>
     clipboard): the program shows what is in the request (subject, SAN, key algorithm and length, EKUs, other extensions
     and attributes), checks its signature and says which fields of the request the CA will drop or replace according to
     the template; the key stays where it was created;
-  - **on behalf of another person** through an enrollment agent (a CMC request with `RequesterName`, signed with a
-    certificate with the *Certificate Request Agent* EKU), e.g. smart cards for users – from P4 (reading the CA
-    configuration) with information on whether the enrollment agent restrictions on the CA (by templates and groups,
-    not OUs) allow this agent to submit a request with this template for this person, and with an ESC3 warning when the
-    CA has no restrictions at all; in P2 the preview says that the restrictions were not checked;
+  - **on behalf of another person** through an enrollment agent (a request with `RequesterName`, signed with a
+    certificate with the *Certificate Request Agent* EKU): signing certificates with `.pfx` and `.sig` files for many
+    people already in P2a (see above), in P2b also e.g. smart cards for users (a CMC request). The program reads from
+    the CA (from P2a + P4a) whether the enrollment agent restrictions (by templates and groups, not OUs) allow this
+    agent to submit a request with this template for this person – when the CA does not provide them, the preview says
+    that they were not checked – and warns (ESC3) when the CA has no restrictions at all;
   - **renewal** of an existing certificate with the same or a new key (according to the template's flag), also from the
-    list of certificates in the Windows store that are close to expiration (from P4 – from the *Issued Certificates* view
-    with an expiration filter);
+    list of certificates in the Windows store that are close to expiration (from P4a – from the *Issued Certificates*
+    view with an expiration filter);
   - **a self-signed certificate** for the lab and tests (no CA; the preview says that workstations do not trust it).
 - **Certificates for Sternik AD and the Watchdog service:**
   - **HTTPS of the Sternik Watchdog service on Debian:** the key and the request are created on the host by a new
@@ -2262,34 +2404,40 @@ issuance, CA, stages</summary>
   or the SAN `tag:microsoft.com,2022-09-14:sid:<SID>`; whether the CA adds the SID extension itself with *Supply in the
   request* templates or copies it from the request is to be confirmed on Windows Server.
 - **Pending requests:** the request ID and status (*pending*, *issued*, *denied*) in the window's activity center; after
-  approval (in `certsrv.msc`, from P4 also in the program) the program retrieves the certificate (like `certreq -retrieve`)
-  and finishes the installation or the save. The key of a pending request stays in the Windows *Certificate Enrollment
-  Requests* store (as with `certreq`); the program keeps no list of requests of its own – after a restart it finds them
-  in that store or by the request ID.
+  approval (in `certsrv.msc`, from P4a also in the program) the program retrieves the certificate (like
+  `certreq -retrieve`) and finishes the installation or the save. The key of a pending request stays in the Windows
+  *Certificate Enrollment Requests* store (as with `certreq`; in P2a the key waits in memory only – see above); the
+  program keeps no list of requests of its own – after a restart it finds them in that store or by the request ID.
 - **Receiving the certificate:** installation in the Windows store (*Current User* or *Local Computer*) with the chain,
   or saving to a file the operator chooses: `.cer` (DER or Base64), `.p7b` with the chain; `.pfx` with the key only when
-  the key is exportable and the operator asks for it – the file password exists only in memory (never in the audit, the
-  log or `ToString()`), and the program warns that a file with a private key has to be protected like credentials.
+  the key is exportable and the operator asks for it (AES-256 as in P2a, 3DES only as an explicit, warned option) – the
+  file password exists only in memory (never in the audit, the log or `ToString()`), and the program warns that a file
+  with a private key has to be protected like credentials.
 - **Every issuance is a change plan action:** the preview says exactly to which CA and with what the program will send
   the request – template, subject, SAN, key (algorithm, length, provider, exportability), EKUs and application policies
   – and what the CA will add or replace according to the template (subject built from AD, SID extension, validity
   period), whether the request will wait for approval and where the certificate and the key will be stored. After
   confirmation, an audit entry (without the key and the password). **An issuance cannot be undone** – the only way back
-  is revoking the certificate on the CA (P4) – and the preview says so explicitly.
+  is revoking the certificate on the CA (P4a) – and the preview says so explicitly.
 
 #### Working with the CA
 
-- **Views of the CA database** as in `certsrv.msc`, but for multiple CAs and with filters on the CA side: *Issued
-  Certificates*, *Pending Requests*, *Failed Requests*, *Revoked Certificates*. Filters: template, requester, subject,
-  expiration period, request date. Rows are streamed and virtualized (rule 6).
-- **An anomaly view** (like PSPKIAudit): a requester different from the subject or the SAN, a SAN with a privileged
+The database views, the actions and the operator's roles are part of stage P2a + P4a (the *In the CA database* page of
+the *Certificates* window); the anomaly view and reading the CA configuration remain in P4b.
+
+- **Views of the CA database** (P4a) as in `certsrv.msc`, but for multiple CAs and with filters on the CA side:
+  *Issued Certificates*, *Pending Requests*, *Failed Requests*, *Revoked Certificates*. Filters: template, requester,
+  subject, expiration period, request date. Rows are streamed and virtualized (rule 6). The person's history in the
+  *Issue for many people…* wizard also comes from these views.
+- **An anomaly view** (P4b; like PSPKIAudit): a requester different from the subject or the SAN, a SAN with a privileged
   account or a DC name, certificates from templates with ESC findings, certificates issued for the Watchdog service
   account `ADMNG-WD$` (today a manual `certutil -view` from
   [WATCHDOG-LINUX.md, 2.5](docs/en/WATCHDOG-LINUX.md#25-the-admng-wd-service-account)).
-- **Actions:** approving and denying a pending request, revocation with a reason, releasing a hold
+- **Actions** (P4a): approving and denying a pending request, revocation with a reason, releasing a hold
   (`certificateHold`), publishing a CRL (base or delta). The program asks the CA about the operator's roles and enables
   only the actions the operator has the right to.
-- **The CA configuration, read-only:** `EditFlags`, `InterfaceFlags`, `DisableExtensionList`, the audit filter
+- **The CA configuration, read-only** (P4b; the enrollment agent restrictions are already read in P4a – for the
+  wizard): `EditFlags`, `InterfaceFlags`, `DisableExtensionList`, the audit filter
   (`AuditFilter`), certificate manager and enrollment agent restrictions, the validity limit, the CRL schedule, the CDP
   and AIA addresses, the CA roles with their accounts (ESC6, ESC7, ESC11, ESC16), the OS version and the installed
   updates of the CA host (through K1).
@@ -2304,7 +2452,7 @@ issuance, CA, stages</summary>
   4885, 4899, 4900) from the CA hosts through OpenWEC as a Tier 0 source – this needs an amendment of
   ADR-0008/ADR-0009 (a new source: the Security log of the CAs, the range of fields, retention, the WEF subscription) and
   of WATCHDOG-LINUX.md. The HTTPS certificate of the service itself is issued by Sternik AD from the host's request
-  (P2, see "Issuing certificates").
+  (P2b, see "Issuing certificates").
 - **E – Event logs:** an *AD CS* analysis on the CAs (requests with a SAN in the attributes, changes of templates, of
   permissions and of the audit filter, deleted database rows) with a check of whether CA auditing is turned on; a
   *certificate logon* analysis on the DCs (the KDC events 39/40/41 and 45/21 and the certificate fields in 4768) – who
@@ -2317,10 +2465,10 @@ issuance, CA, stages</summary>
   through U1 templates (a "certificate expires on …" field), automatically in U3; CA hosts and accounts with CA roles as
   Tier 0 in the account privileges (U4).
 - **Stage S – readiness check:** a warning about an expiring CA certificate, CRL or DC LDAPS certificate.
-- **Phase 7 – deployment:** the code signing certificate from P2 for `AdMng.exe` and the MSI installer.
+- **Phase 7 – deployment:** the code signing certificate from P2b for `AdMng.exe` and the MSI installer.
 - **R – PowerShell window:** PKI objects, templates with decoded flags and ESC findings available also through the read
-  commands of the PowerShell window (R1 is built; P2 comes after the page skeleton V3; R1 has no PKI-specific commands,
-  `Get-AdmObject` reads PKI objects as plain objects).
+  commands of the PowerShell window (R1 is built; stage P2a + P4a comes before the page skeleton V3; R1 has no
+  PKI-specific commands, `Get-AdmObject` reads PKI objects as plain objects).
 
 #### How it works technically
 
@@ -2341,8 +2489,9 @@ issuance, CA, stages</summary>
   credentials (`msPKIAccountCredentials`, `msPKIDPAPIMasterKeys`) or keys archived on the CA (`userPKCS12` goes into
   `SecretAttributes` next to the `msPKIAccountCredentials` and `msPKIDPAPIMasterKeys` already there, so it is masked
   everywhere, also in the Attribute Editor, the audit and exports); key recovery through a key recovery agent (KRA) is
-  not in scope. The keys of new certificates (P2) are created only in the Windows key store, on a token or on the host
-  that created the request.
+  not in scope. The keys of new certificates from the *Issue certificate…* wizard (P2b) are created only in the Windows
+  key store, on a token or on the host that created the request; the keys of signing certificates issued for other
+  people (P2a) – only in the program's memory, from where they go only into the files in the operator's folder.
 - **Changes in AD through the change plan (rule 5):** template flags and properties, targeted ACL changes with the
   `ModifySecurity` action, issuing a template on a CA (`certificateTemplates`), NTAuth, `msDS-OIDToGroupLink`,
   `userCertificate`, `altSecurityIdentities`, `msDS-KeyCredentialLink` – with preview, audit and rollback (the old
@@ -2350,15 +2499,41 @@ issuance, CA, stages</summary>
   identifier under the forest's OID root – as `certtmpl.msc` does it. DNs through `DistinguishedName.Child`, filters
   through `LdapFilter` (rule 3). The CA sees a template change only after replication and a refresh of its cache
   (minutes) – the preview says so.
-- **Issuance (P2)** goes outside the window's LDAP session, straight to the CA host:
+- **Signing certificates for many people (P2a + P4a)** – without Cygwin, OpenSSL and CertEnroll; only the connection to
+  the CA host goes outside the window's LDAP session:
+  - **.NET builds the request on behalf of the person (EOBO):** an RSA key in memory, a PKCS#10 request
+    (`CertificateRequest`) with the template name (the template extension or the `CertificateTemplate:<cn>`
+    attribute), wrapped in a CMS (`SignedCms`, content type id-data) signed with the agent certificate – with that
+    certificate in the structure, an explicit signing time and the `RequesterName` attribute =
+    `DOMAIN\sAMAccountName` (BMPString) – and sent as a PKCS#7 request (MS-WCCE). Nothing goes to the *Certificate
+    Enrollment Requests* store or to the Windows key store;
+  - **`.pfx`** is assembled by `Pkcs12Builder` (PBES2: AES-256-CBC, PBKDF2-HMAC-SHA256 with an explicit iteration
+    count, a SHA-256 MAC; the chain from the CA certificates in AD). The program reads PKCS#12 files only through
+    `Pkcs12Info` or with `EphemeralKeySet`, so that no key lands in the Windows user profile;
+  - **`.sig`** is written and read by the program's own .NET code (the format above: AES-256-CBC, the key and the IV
+    from the password like `EVP_BytesToKey` with SHA-256) – no child process and no password on a command line;
+  - **the CA over DCOM** on its host: MS-WCCE (submitting the request, retrieving the certificate) and MS-CSRA
+    (`ICertAdminD2`, `ICertView`: the database views, the actions, the operator's roles), Kerberos and packet
+    encryption. How the window's credentials are passed will be settled in the lab – the candidates: a custom
+    `ICertRequestD2` client, a custom MS-ICPR client (`ICertPassage`, plain RPC) or `certcli` on a thread with a
+    `LOGON32_LOGON_NEW_CREDENTIALS` token; as a fallback the Windows account when it is the window's account (the CA
+    pages say which account they work with). The COM calls go through late binding on a separate STA thread (like
+    `AdMng.Outlook`); cancellation works only on the client side, so the row then says that the CA may have issued the
+    certificate;
+  - **the program's rules** get amendments with the implementation: the `.pfx` and `.sig` files in the operator's
+    folder are the operator's export, without logs, inventories or markers (rule 1); generated keys and passwords in
+    memory only (rule 2); DCOM to the CA host (MS-WCCE, MS-CSRA) as a listed path outside the session (rule 4);
+    issuance and the CA actions are change plan actions – an issuance cannot be undone (the way back is revocation), a
+    revocation with the *Certificate Hold* reason can be (rule 5).
+- **Other issuance (P2b)** goes outside the window's LDAP session, straight to the CA host:
   - **DCOM:** MS-WCCE (the `ICertRequestD2` interface, Kerberos with the window's credentials, packet encryption; port
     135 and dynamic RPC ports) through the Windows `certcli` client and CertEnroll. `certcli` (`ICertRequest`) and
     CertEnroll do not accept credentials for DCOM – they send the identity of the process or the thread. When the
     window's account differs from the account signed in to Windows, a custom `ICertRequestD2` client is needed
-    (`CoCreateInstanceEx` with `COAUTHIDENTITY`, `CoSetProxyBlanket`) or a thread with a `LOGON32_LOGON_NEW_CREDENTIALS`
-    token (like `runas /netonly`) and COM cloaking – to be confirmed on Windows Server; CertEnroll then only builds the
-    request, and the preview says that the key goes to the store of the Windows account and the subject built from AD
-    comes from the window's account.
+    (`CoCreateInstanceEx` with `COAUTHIDENTITY`, `CoSetProxyBlanket`), a custom MS-ICPR client or a thread with a
+    `LOGON32_LOGON_NEW_CREDENTIALS` token (like `runas /netonly`) and COM cloaking – chosen after the lab of stage
+    P2a + P4a; CertEnroll then only builds the request, and the preview says that the key goes to the store of the
+    Windows account and the subject built from AD comes from the window's account.
   - **CEP/CES:** when DCOM is blocked, the program can use the *Certificate Enrollment Policy Web Service* and the
     *Certificate Enrollment Web Service* (MS-XCEP, MS-WSTEP over HTTPS) if they are deployed (see "To be agreed with the
     team"), but never *Certification Authority Web Enrollment* (`/certsrv`, HTTP, ESC8). CertEnroll authenticates to
@@ -2369,11 +2544,11 @@ issuance, CA, stages</summary>
     itself from that data (`InitializeFromPrivateKey` without a template name, or .NET, with the template extension
     added by the program); it does not use `InitializeFromTemplateName` or the CertEnroll enrollment policy (`LDAP:`),
     which read the templates over their own connection to AD, outside the window's session (rule 4) – to be confirmed.
-    Requests with a key on this workstation (for yourself, for the computer, renewal, the enrollment agent's CMC, TPM
-    attestation) are built and installed by CertEnroll: `IX509Enrollment::CreateRequest` writes a dummy certificate to
-    the *Certificate Enrollment Requests* store, and `InstallResponse` joins the issued certificate to it. .NET
-    (`CertificateRequest`, `LoadSigningRequest`) reads and checks requests from other systems and builds the preview and
-    self-signed certificates. The template name: the template extension in the request or the
+    Requests with a key on this workstation (for yourself, for the computer, renewal, the enrollment agent's CMC for
+    smart cards, TPM attestation) are built and installed by CertEnroll: `IX509Enrollment::CreateRequest` writes a dummy
+    certificate to the *Certificate Enrollment Requests* store, and `InstallResponse` joins the issued certificate to
+    it. .NET (`CertificateRequest`, `LoadSigningRequest`) reads and checks requests from other systems and builds the
+    preview and self-signed certificates. The template name: the template extension in the request or the
     `CertificateTemplate:<name>` attribute when sending (like `certreq -attrib`) – only the latter works for requests
     from other systems, because changing the request would invalidate its signature.
   - **COM and cancellation:** the program calls the COM objects through late binding on a separate thread (like
@@ -2385,18 +2560,20 @@ issuance, CA, stages</summary>
     confirmation, an audit entry, no rollback. Certificates and keys are the operator's content (rule 1): the private
     key stays in the Windows key store, on a token or in a file the operator chooses; the `.pfx` password is only in
     memory (rule 2).
-- **Changes on the CA side** (approval, denial, revocation, CRL publication; configuration flags – if the team decides
-  so) are a new kind of change plan action, like the SYSVOL write in K2: preview, confirmation and an audit entry. **A
-  revocation cannot be undone** – except with the *Certificate Hold* reason – and the preview says so explicitly; nor
-  can a CRL publication. A change of a CA flag remembers the old value for rollback and needs a restart of the
-  certificate service – the preview shows this as a separate step.
+- **Changes on the CA side** (approval, denial, revocation, releasing a hold, CRL publication – from P4a; configuration
+  flags – if the team decides so) are a new kind of change plan action, like the SYSVOL write in K2: preview,
+  confirmation and an audit entry. **A revocation cannot be undone** – except with the *Certificate Hold* reason – and
+  the preview says so explicitly; nor can a CRL publication. A change of a CA flag remembers the old value for rollback
+  and needs a restart of the certificate service – the preview shows this as a separate step.
 - **Tests:** Samba does not support AD CS, so the LDAP features are tested against PKI objects in `FakeDirectoryBuilder`
   (CAs and templates with Polish names, deliberately vulnerable templates for every ESC on the LDAP list); operations on
-  the CA – a Windows CA in Windows CI or in the lab ([WATCHDOG-LINUX.md,
-  1.7](docs/en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional)), tests skipped without the
-  `ADMNG_TEST_CA_*` variables; that is also where the issuance tests run (test templates with certificate manager
-  approval, with an enrollment agent and for code signing). Reading PKCS#10 requests (.NET) and the issuance preview are
-  checked by unit tests, also on Linux; building requests through CertEnroll – tests on Windows.
+  the CA – a separate Windows test domain with a CA ([WATCHDOG-LINUX.md,
+  1.7](docs/en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional); the extensions for P2a + P4a – see
+  "Test domain" above), tests skipped without the `ADMNG_TEST_CA_*` variables; that is also where the issuance tests
+  run (test templates with certificate manager approval, with an enrollment agent and for code signing). Reading
+  PKCS#10 requests (.NET), the request on behalf of a person (EOBO), the `.pfx` and `.sig` files and the issuance
+  preview are checked by unit tests, also on Linux; the byte-for-byte compatibility of `.sig` with the script – a test
+  on Linux in CI with bash and openssl; building requests through CertEnroll – tests on Windows.
 
 #### Stages
 
@@ -2406,54 +2583,77 @@ issuance, CA, stages</summary>
   and *Key Credentials* tabs; the readiness report for strong mapping and NTAuth. The U4b ACL engine reads the PKI
   containers in the configuration partition (sites are still skipped). First version done (see *Implementation
   status*), awaiting a pilot on Windows Server AD with AD CS; user guide: [CERTIFICATES.md](docs/en/CERTIFICATES.md).
-- **P2** – issuing certificates (the next feature after R1, after the page skeleton V3 of
-  [Track V](#track-v--interface-renewal-look-motion-icons--v1-v2-); order:
-  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)): a wizard with the choice of the CA and the template
-  and an explanation of the template's requirements; certificates for yourself and for the computer with the key in the
-  Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the Watchdog service from the
-  host's request), on behalf of others through an enrollment agent, renewal, a code signing certificate for Sternik AD,
-  web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests and retrieving issued
-  certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx` only with an exportable key). Every issuance
-  as a change plan action with preview and audit.
+- ⬜ **P2a + P4a – the Certificates window, signing certificates for many people (.pfx and .sig files) and working
+  with the CA** – the next bigger release, before the page skeleton V3 of
+  [Track V](#track-v--interface-renewal-look-motion-icons--v1-v2-) (the owner's decision of 15 December 2026; order:
+  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)): a separate *Certificates* window with the P1
+  documents and the *Start*, *In the directory*, *In the folder*, *In the CA database* and *Checks* pages; the *Issue
+  for many people…* wizard (requests on behalf of the people through an enrollment agent, the key in memory only,
+  `.pfx` and `.sig` files with a password for each person, the folder owner check, `.bak` copies and revocation of the
+  previous certificate, a QR code with an SMS); *Create .sig from a .pfx file…*; the CA database with filters and
+  actions (approval, denial, revocation, releasing a hold, CRL publication) according to the operator's roles; the
+  person's history from the CA database. Every issuance and every CA action is a change plan action with preview and
+  audit. Details:
+  [the Certificates window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a).
+- **P2b** – the rest of certificate issuance (after P2a + P4a): the *Issue certificate…* wizard with the choice of the
+  CA and the template and an explanation of the template's requirements; certificates for yourself and for the
+  computer with the key in the Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the
+  Watchdog service from the host's request), on behalf of others for smart cards, renewal, a code signing certificate
+  for Sternik AD, web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests with the key in
+  the Windows store and retrieving issued certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx`
+  only with an exportable key). Every issuance as a change plan action with preview and audit.
 - **P3** – safe changes in AD through the change plan: *Fix…* for the findings from P1, editing template properties and
   targeted ACL changes (the *Enroll* and *Autoenroll* entries, write rights, owner) with the `ModifySecurity` action
   (the full ACL editor belongs to phase 6), a copy of a template (e.g. from version 1 to a newer one for ESC15), issuing
   and removing templates on CAs, NTAuth, `msDS-OIDToGroupLink`, editing *Published Certificates*, *Name Mappings* (strong
   forms only) and removing keys from `msDS-KeyCredentialLink`; bulk operations (expired certificates, weak mappings).
-- **P4** – working with the CA: reading the configuration, the roles and the host version (ESC6, ESC7, ESC11, ESC16,
-  ESC8 with the operator's consent, ESC10 from the DCs), database views with filters and the anomaly view, then the
-  actions – approval, denial, revocation, releasing a hold, CRL publication.
+- **P4b** – the rest of the work with the CA: reading the configuration, the roles with their accounts and the host
+  version (ESC6, ESC7, ESC11, ESC16, ESC8 with the operator's consent, ESC10 from the DCs, a second check of ESC15) and
+  the anomaly view; the database views and the actions are already in P2a + P4a.
 - **P5** – links: Watchdog rules and reminders, analyses in the log reader (E), autoenrollment and *Public Key Policies*
   in GPOs (K3, K5, K6), notifications about expiring certificates (U1, U3), warnings in the readiness check (S).
 - **Later (to be decided):** changes to the CA configuration from the program (flags, roles, enrollment agent
   restrictions), readiness for post-quantum cryptography (the signature algorithm of CAs and templates, mixed chains;
   issuing with ML-DSA keys – Windows Server 2025 CAs from the KB5087539 update, .NET support to be confirmed), a review
-  of SHA-1 signatures and RSA-1024 keys.
+  of SHA-1 signatures and RSA-1024 keys, *Sign file* and *Verify signature* in Sternik AD (a CAdES signature with a
+  timestamp).
 
 #### To be agreed with the team
 
-- Reading the CA configuration and roles: the registry over WinRM/CIM (like K1) or MS-CSRA over DCOM – or both with an
-  automatic choice; the database views and the actions need MS-CSRA (DCOM, dynamic RPC ports) regardless of this choice.
+- **Decided by the owner (14 and 15 December 2026):** signing certificates for many people in a separate
+  *Certificates* window, with full CA support from the first version, as stage P2a + P4a before V3; the key created in
+  memory, `.pfx` and `.sig` files as in the scripts, random passwords or the operator's own of at least 12 characters,
+  the history from the CA database, a QR code with a manually typed number, no instruction sheet for the person and,
+  for now, no document signing in the program; tests in a separate Windows test domain (until now the open question of
+  a Windows CA for tests).
+- Reading the CA configuration and roles (P4b): the registry over WinRM/CIM (like K1) or MS-CSRA over DCOM – or both
+  with an automatic choice; the database views, the actions and the operator's roles (P4a) go through MS-CSRA (DCOM,
+  dynamic RPC ports) regardless of this choice.
 - Whether to make changes to the CA configuration (ESC6, ESC7, ESC11, ESC16) in the program, or only to generate a
   verified `certutil` script for the CA administrator to run.
-- Who may browse the CA database, and whether searching for the certificates of a specific person should require a
-  reason (as in Track E).
+- Whether searching for the certificates of a specific person in the CA database should require a reason (as in Track
+  E); who may browse the database is decided by the CA – the program shows what the operator has the right to see.
 - The default "expiring" threshold for CA certificates, CRLs and LDAPS certificates (P1: 180 days for CAs, 30 days for
   the other certificates, a CRL – less than 20 % of its validity; both thresholds can be changed in the settings).
 - Whether the program may send HTTP requests to the AIA, CDP, OCSP and web enrollment (ESC8) addresses by itself, or
   only at the operator's request (P1: only on request – *Check HTTP URLs*).
-- A Windows CA for tests in Windows CI and in the pilot (the Samba lab cannot provide one).
-- Issuance: only MS-WCCE over DCOM (port 135 and dynamic RPC ports to the CA, membership in the *Certificate Service DCOM
-  Access* group on the CA host – the Polish name of the group is to be confirmed) or also CEP/CES over HTTPS – for
-  workstations outside the domain and networks in which DCOM is blocked, as long as the services are deployed (outside
-  the domain only with client certificate authentication, see "How it works technically"); for a window account other
-  than the Windows account – a custom `ICertRequestD2` client or a thread with a `LOGON32_LOGON_NEW_CREDENTIALS` token.
-- Whether the `.pfx` export (exportable key only, at the operator's explicit request) is available to every operator,
-  or only after it is turned on in the settings; whether the key of the code signing certificate has to be only on a
-  token or in a TPM (with attestation), and on which computer we sign the releases.
-- Who may submit requests on behalf of others (enrollment agents, their restrictions on the CA) and whether the wizard
-  should allow templates with the subject from the request and an authentication EKU (ESC1) at all, even with a
-  warning.
+- The name and version of the application that reads the `.sig` files – needed for the check in the test domain (the
+  required EKUs, reading a `.pfx` with AES-256, the forced password change flag).
+- The transport to the CA (MS-WCCE and MS-CSRA over DCOM: port 135 and dynamic RPC ports to the CA, membership in the
+  *Certificate Service DCOM Access* group on the CA host – the Polish name of the group is to be confirmed): for a
+  window account other than the Windows account – a custom `ICertRequestD2` client, a custom MS-ICPR client or a
+  thread with a `LOGON32_LOGON_NEW_CREDENTIALS` token; chosen after the lab of stage P2a + P4a. For P2b also: whether to
+  support CEP/CES over HTTPS next to DCOM – for workstations outside the domain and networks in which DCOM is blocked,
+  as long as the services are deployed (outside the domain only with client certificate authentication, see "How it
+  works technically").
+- A timestamping server (TSA) – later: for code signing (P2b) and a possible *Sign file*.
+- Whether the `.pfx` export in the *Issue certificate…* wizard (P2b; exportable key only, at the operator's explicit
+  request) is available to every operator, or only after it is turned on in the settings; whether the key of the code
+  signing certificate has to be only on a token or in a TPM (with attestation), and on which computer we sign the
+  releases.
+- Whether the *Issue certificate…* wizard (P2b) should allow templates with the subject from the request and an
+  authentication EKU (ESC1) at all, even with a warning. In P2a the agents are the operators with an agent
+  certificate, and the enrollment agent restrictions on the CA are set by the team that administers AD CS.
 - How the request and the certificate of the Watchdog service travel between the host and Sternik AD: as a file
   (`scp`, as today) or through the Watchdog API (HTTPS with Kerberos) – and who may order a replacement of the service
   certificate.
@@ -2478,12 +2678,26 @@ issuance, CA, stages</summary>
   certificate with several SAN names has exactly those names.
 - A certificate request from a template that requires CA certificate manager approval goes to *Pending Requests*, and
   after approval the program retrieves the certificate and finishes the installation – also after a restart.
+- In the test domain one run of the *Issue for many people…* wizard issues signing certificates from a template that
+  requires the agent's signature to people from a selection, a group and a list of addresses: every `.pfx` file opens
+  with the password shown (with AES-256 on Windows 10/11, with 3DES also on Windows Server 2016), no new key or
+  request stays in the operator's Windows stores, a re-issue leaves `.bak_…` copies and revokes the previous
+  certificate, and the program does not touch another person's folder.
+- The `.sig` file is byte-for-byte compatible with the script – a test on Linux in CI (bash and openssl): the
+  program's `.sig` decrypts with `openssl enc -d -aes-256-cbc -md sha256` to the same key, the program reads a `.sig`
+  that the script built from the same `.pfx`, and N in the header matches; in the test domain the `.sig` opens in the
+  signing application, once its name is known.
+- Approval, denial, revocation, releasing a hold and CRL publication from the program give the same result on the CA
+  as in `certsrv.msc`, and the actions for which the operator has no role are turned off.
 - The issuance preview says exactly what the program will ask for (CA, template, subject, SAN, key, EKUs); the issued
-  certificate matches it, and every difference comes from the template and was announced by the preview. The `.pfx`
-  password does not reach the audit, the log or the disk.
-- No certificates, CRLs or CA database rows on the workstation's disk apart from an explicit export (and the Windows
-  stores: *Certificate Enrollment Requests* for pending requests with a key on this workstation, as with `certreq`, and
-  the certificate store when the operator chooses installation); private keys from AD and from the CA are never read.
+  certificate matches it, and every difference comes from the template and was announced by the preview. The passwords
+  of the `.pfx` and `.sig` files do not reach the audit, the log or the disk; neither do the phone numbers and QR
+  codes.
+- No certificates, CRLs or CA database rows on the workstation's disk apart from an explicit export (the `.pfx` and
+  `.sig` files in the operator's folder are such an export – without a log, an inventory or an owner marker) and the
+  Windows stores (*Certificate Enrollment Requests* for pending requests with a key on this workstation, as with
+  `certreq`, and the certificate store when the operator chooses installation); private keys from AD and from the CA
+  are never read.
 
 </details>
 
@@ -2950,7 +3164,7 @@ stages</summary>
 - **Other:** PowerShell telemetry turned off; also turned off is the diagnostics channel through which another process
   of the same user or an administrator could attach to the Sternik AD process with the `Enter-PSHostProcess` command.
   EDR systems may report "a PowerShell engine in a process other than `powershell.exe`" (e.g. a Sigma rule for
-  `System.Management.Automation.dll`) – hence the signed `AdMng.exe` (phase 7, certificate from P2) and information for
+  `System.Management.Automation.dll`) – hence the signed `AdMng.exe` (phase 7, certificate from P2b) and information for
   the security team (SOC).
 
 #### Links with other tracks
@@ -3123,7 +3337,7 @@ the same way, every function found by name, the result of every action shown in 
 what changed, and a set of colourful icons of our own. The model the owner named is *Harden System Security* and
 *AppControl Manager* (WinUI 3): the ease of use is to match strongly, the look partly. The track adds no function and
 changes none of the six rules; lists with thousands of rows, keyboard work and the tests must not get worse. A parallel
-track – its stages are proposed to alternate with R1, P2 and N. Design note:
+track – its stages are proposed to alternate with R1, P2a + P4a and N. Design note:
 [docs/dev/v-interface-renewal.md](docs/dev/v-interface-renewal.md); the project's goals:
 [GOALS.md](docs/en/GOALS.md).
 
@@ -3199,7 +3413,8 @@ track – its stages are proposed to alternate with R1, P2 and N. Design note:
   resets, export and import, new settings and the ones that were in the file only
   ([v5-settings.md](docs/dev/v5-settings.md), guide [SETTINGS.md](docs/en/SETTINGS.md)); one dialog style, teaching tips
   and "What's new" stay in V5.
-- **V6** – the large windows: property sheet, bulk editor, Correspondence, account review and the others.
+- **V6** – the large windows: property sheet, bulk editor, Correspondence, account review and the others (the
+  Certificates window too).
 - **V7** – audit: High Contrast, screen reader, a keyboard shortcuts page, reduced motion in remote sessions,
   performance budgets, the guides.
 
@@ -3422,7 +3637,7 @@ simplifications in what already works.
 - **Certificate Services (P1) – not verified on Windows Server AD with AD CS.** The overview is read-only and reads
   LDAP only: the *Enroll* right on the CA itself is assumed (*Authenticated Users*), while the CA configuration (ESC6,
   ESC7, ESC8, ESC11, ESC16), its updates (ESC15), the enforcement of strong mapping on the DCs (ESC10) and the KDC's
-  certificate store stay unknown until P4; OCSP – reachability only; KDC events – P5. From a child domain window the CA
+  certificate store stay unknown until P4b; OCSP – reachability only; KDC events – P5. From a child domain window the CA
   computers of the root domain and the trustees of other domains of the forest are not resolved (account count
   unknown). Samba has no AD CS, so everything but the LDAPS probe was verified on a fake directory; the windows and the
   screenshots 36–39 – only Windows CI; consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith will be
@@ -3482,6 +3697,7 @@ simplifications in what already works.
 | Inventory, reports, remote actions | – | K1 | – | – | – |
 | Group Policy: what it will get, links, inheritance | K5 (*What will the user get…*) | K5 (*What will the computer get…*) | – | – | K2 (links, blocking inheritance), K5 (new accounts in the container) |
 | Certificates on accounts (*Published Certificates*, *Name Mappings*, *Key Credentials*) | P1 (read), P3 (changes) | P1 (read), P3 (changes) | – | P1 (*Published Certificates*) | – |
+| Signing certificates for many people (*Issue certificates…*) | P2a + P4a | – | P2a + P4a (members) | – | P2a + P4a (accounts in the OU) |
 
 </details>
 

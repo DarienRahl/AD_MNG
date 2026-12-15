@@ -1,13 +1,18 @@
 # Track P – AD Certificate Services and certificates (design)
 
 Product description (Polish): README, *Ścieżka P – Urząd certyfikacji (AD CS) i certyfikaty*. This note is the
-implementation design of stage **P1** (read-only overview of the forest PKI, LDAP only) and is **binding** for the P1
-implementers: the public types of 2.11 are the contract, each heading of 2.1–2.6 names its owner, and 2.12 fixes which
-files each agent may touch. Later stages (README track P, *Etapy*, operator decision 2026-11-09): P2 certificate
-issuance (requests, CSR, enrollment from templates, renewal), P3 safe changes through the change plan (*Napraw…*), P4
-work with the CA host, P5 links (Watchdog, E, K, U, S); each gets its own top-level section later, the way the K note
-grew from §14 to §21; do not renumber 2.x after the P1 contract commit (XML docs and `PkiFindingCodes` will quote these
-section numbers). Revised after the P1 design review (2.13).
+implementation design of stage **P1** (section 2: read-only overview of the forest PKI, LDAP only) and is **binding**
+for the P1 implementers: the public types of 2.11 are the contract, each heading of 2.1–2.6 names its owner, and 2.12
+fixes which files each agent may touch. Section 3 is the design of stage **P2a + P4a** – the *Certyfikaty* window,
+signing certificates for many people (`.pfx` and `.sig` files) and working with the CA – which the owner decided on
+2026-12-14/15 and put before V3; it is binding for its implementers in the same way. Later stages (README track P,
+*Etapy*, operator decision 2026-11-09, split by the owner's decision of 2026-12-15): P2b the rest of certificate
+issuance (for oneself and the computer, CSR, renewal, code signing, web servers, DCs, self-signed, CEP/CES), P3 safe
+changes through the change plan (*Napraw…*), P4b the rest of the work with the CA host (the configuration read,
+ESC6/7/11/16, ESC8/10, the anomaly view), P5 links (Watchdog, E, K, U, S); each gets its own top-level section later,
+the way the K note grew from §14 to §21; do not renumber 2.x after the P1 contract commit (XML docs and
+`PkiFindingCodes` will quote these section numbers), nor 3.x after the P2a + P4a contract commit. Revised after the P1
+design review (2.13).
 
 ## 1. Decisions (operator, 2026-11)
 
@@ -1587,3 +1592,661 @@ removed, every addition is new W7 code.
   rule-1/4 notes on the probe and the HTTP check that 2.12 planned for CLAUDE.md were not added (the integration brief
   limited CLAUDE.md to file names and layout rows) – open for the lead. The README property-sheet and tree screenshots
   change with the new tabs and node; regenerating them is a CI run.
+
+## 3. P2a + P4a – the Certificates window, signing certificates for many people and work with the CA (design)
+
+**Status:** ⬜ planned – the next bigger release, before V3 (the owner's decision of 2026-12-15;
+[GOALS.md](../en/GOALS.md#goals-of-the-next-releases-proposal)). The stage brings a separate, large *Certyfikaty* window
+(EN *Certificates*) that takes over the four P1 documents, adds the inventory of certificates in AD, in a folder and in
+the CA database, issues document-signing certificates **for many people at once** as key files (`.pfx` and the owner's
+`.sig` container) through an enrollment agent, and works with the CA itself (P4 pulled forward: database views, approve,
+deny, revoke, unrevoke, publish a CRL). It replaces the owner's team's scripts – a PowerShell engine that enrolls on
+behalf of one person, its WPF launcher and a bash script that builds the `.sig` file with OpenSSL under Cygwin; they are
+not in the repository and the program needs neither Cygwin nor OpenSSL. This section is **binding** for the P2a + P4a
+implementers the way sections 1 and 2 are for P1; a contract commit fixes the public types of 3.8 before the first unit
+(3.10), and 3.x is not renumbered after it. The rest of P2 (issuance for oneself and the computer, CSR, renewal, code
+signing, web servers, DCs, self-signed, CEP/CES) is **P2b**, the rest of P4 (the CA configuration read, ESC6/7/11/16,
+ESC8/10, the anomaly view) is **P4b**; P3 and P5 are unchanged. This note names no organisation: the owner's template,
+folders and people are described generically, and so are tests and samples (Polish test names as everywhere, section
+1, decision 11).
+
+### 3.1 Decisions (owner, 2026-12-14/15)
+
+1. **Feasible, without the scripts.** .NET builds the key, the request, the PKCS#12 and the `.sig`; the CA is reached
+   over DCOM/RPC (MS-WCCE for requests, MS-CSRA for the database and the actions) with the transport candidates of 3.3.
+2. **Who.** IT issues for other people, **many at once**: the main window's selection, a group, an OU, or a list of
+   e-mail addresses (looked up like the scripts by `mail`, `userPrincipalName` and `proxyAddresses` across the forest);
+   disabled accounts get a warning.
+3. **Subject data from the AD account – enroll on behalf of (EOBO)** with the operator's Enrollment Agent certificate
+   (EKU *Certificate Request Agent*; `CurrentUser\My`, `LocalMachine\My` or a smart card; picked automatically by the
+   operator's e-mail like the scripts, else a picker). The request is a PKCS#10 wrapped in a CMS signed by the agent
+   with `RequesterName = DOMAIN\sAMAccountName`. The template must require one authorized signature with the
+   *Certificate Request Agent* application policy and allow key export; the wizard explains a template that does not
+   fit.
+4. **Template** chosen from those the domain's enterprise CAs publish (the owner's original wish); the last one is
+   remembered (a setting). The wizard shows the template's requirements and its ESC findings, and a dedicated warning
+   for a signing template with the subject supplied in the request (not ESC1, but it allows impersonation).
+5. **Keys** are generated by the program **in memory only** – never in the operator's Windows store (the scripts leave
+   every person's exportable key in the operator's `CurrentUser\My`; the program does not) – sealed into the files, and
+   the buffers cleared. RSA by default, the size from the template (`msPKI-Minimal-Key-Size`); the first version
+   accepts only RSA templates (3.3, 3.11).
+6. **Files as in the scripts.** One root folder the operator chooses (remembered as a setting); per person a sub-folder
+   named after the `sAMAccountName`; in it `<first letter of the given name><surname>.pfx` and `.sig`, folded to ASCII
+   (Polish letters mapped, like the scripts; fallback to the `sAMAccountName`). The program checks that an existing
+   folder belongs to that person – by the certificate in an existing `.sig` (its clear PEM) or an `_owner.txt` marker
+   written by the old scripts – and refuses on a mismatch (the same login in another domain, or a login reused after
+   someone left – 3.3). It never writes `_owner.txt` itself (rule 1: directory values; the certificate in the `.sig`
+   identifies the folder).
+7. **Re-issue.** Old files get the suffix `.bak_<yyyyMMdd_HHmmss>` as today, and the program offers to revoke the
+   previous certificate on the CA at once (reason *superseded*) – part of the same run, through the change plan.
+8. **`.pfx`:** PKCS#12 with the certificate, the chain and the key; AES-256-CBC with PBKDF2-HMAC-SHA256. 3DES only as an
+   explicit, warned option for old software (Windows Server 2016, old Java and macOS).
+9. **`.sig`:** the owner's key container for their document-signing application, byte for byte what the owner's bash
+   script produces (3.2); the same password protects the `.pfx` and the `.sig`. The flag of its first line is a per-run
+   switch, default `01` (as today). Compatibility is tested against the owner's script with `openssl` in the Linux CI.
+10. **Passwords** random as in the scripts: no confusable characters (`i I l L 1 o O 0`), symbols only `! @ # $ %`, a
+    cryptographic RNG, default length 12 (a setting), one per person. The operator may type their own password for a
+    run with one person – at least 12 characters. Passwords live only in memory (rule 2): masked in the results with
+    *Pokaż* and *Kopiuj* (clipboard cleared after a minute, like bulk create), a close guard while any password has
+    been neither shown nor copied (3.4); no e-mail, no password file, no printout.
+11. **QR code with a ready SMS** (kept from the scripts): after *Pokaż*, for a random password, a QR code
+    `SMSTO:<number>:<text with the password>` that the operator scans with a phone and sends. The number is typed by the
+    operator each time (not read from AD); neither the number nor the QR code is stored; the QR code is rendered in
+    memory (QRCoder, MIT, or another OSI-licensed library).
+12. **"Utwórz .sig z pliku .pfx…"** builds the `.sig` from an existing `.pfx` after its password (optionally with a new
+    password for the `.sig` and the `.pfx`), without a new certificate – for older certificates or a lost `.sig`.
+13. **History from the CA database, live:** who (the agent), for whom, when, valid until – also for certificates the
+    scripts made. The folder is read live every time; no log or inventory file in the folder (the scripts' audit log and
+    inventory JSON are dropped – rule 1). The program's own audit (`IAuditLog`, value-free as today) records each
+    issuance without the key or the password; a report of a run (without passwords) exists only when the operator saves
+    it.
+14. **No per-person instruction sheet.**
+15. **No document signing or signature verification in Sternik AD for now** – the `.sig` is a key container, people sign
+    in their own application. *Podpisz plik* / *Sprawdź podpis* stay a later option (README, track P, *Stages*,
+    *Later*).
+16. **A separate, large window *Certyfikaty*** with everything (3.4): the four P1 documents move into it (the tree node,
+    the *Narzędzia* menu and the palette open the window on the matching page); pages *Start*, the P1 documents, *W
+    katalogu*, *W folderze*, *W bazie urzędu*, *Wystaw dla wielu osób…*, *Utwórz .sig z pliku .pfx…* and *Kontrole*;
+    entry points also from users, groups and OUs (*Wystaw certyfikaty…*).
+17. **Full CA support in the first version** (P4 pulled forward as P4a): the database views (issued, pending, failed,
+    revoked) with filters on the CA side (template, requester, expiry, request date), streamed and virtualized; approve
+    and deny a pending request, revoke with a reason, unrevoke (*certificateHold*), publish a CRL; the program asks the
+    CA for the operator's roles and enables only the allowed actions. Over DCOM (MS-CSRA) with the window's credentials
+    – lab work.
+18. **Priority: before V3**, as soon as possible – the next bigger release. The window is built in today's style and
+    restyled in V6 (the large windows); the order table of CELE.md / GOALS.md puts the stage before V3.
+19. **The organisation runs and administers its own AD CS** (templates, agent certificates, enrollment-agent
+    restrictions, the CA officer role are in the owner's team's hands); the plan gives a preparation guide (3.3).
+20. **Tests in a separate Windows test domain** – the recipe of WATCHDOG-LINUX.md 1 and 1.7 (an Enterprise Root CA),
+    extended for this stage (3.9); the owner's signing application is checked there once its name is known. Samba has no
+    AD CS.
+21. **Rule impacts** (3.7) – CLAUDE.md is amended in the implementation commit, not now: rule 1 (the key files are
+    operator exports; no logs or inventories), rule 2 (generated passwords and keys join the in-memory list), rule 4
+    (DCOM/RPC to the CA host as a listed path outside the session), rule 5 (issuance and the CA actions are change-plan
+    actions; issuance is not reversible – its undo is revocation; a revocation with *certificateHold* is).
+
+### 3.2 The `.sig` format
+
+The `.sig` file is the owner's key container for their document-signing application (its name is not known yet, 3.11) –
+not a detached signature. Three parts, no BOM, no CR anywhere in the text parts:
+
+```
+"<N>__<F>__\n"                        part 1, ASCII: N = decimal byte count of part 2, F = "01" or "00"
+"-----BEGIN CERTIFICATE-----\n"       part 2, exactly N bytes: the person's certificate as PEM –
+<base64 of the DER, 64 per line>\n    lines of 64 characters (the last one shorter), each ended by LF
+"-----END CERTIFICATE-----\n"
+"Salted__" <salt, 8 bytes>            part 3, binary, to the end of the file: the output of
+<AES-256-CBC ciphertext>              openssl enc -aes-256-cbc -salt -md sha256 over the key PEM
+```
+
+* **Part 1.** `N` in decimal ASCII digits, no sign, no leading zeros, no spaces; it counts every byte of part 2,
+  including the LF after `-----END CERTIFICATE-----`. `F` is `01` (no forced password change) or `00` (the signing
+  application forces a password change at first use) – the per-run switch *Wymuś zmianę hasła przy pierwszym użyciu*,
+  off by default (`01`, the setting of 3.4).
+* **Part 2.** Only the person's end-entity certificate, never the chain; the DER exactly as the CA issued it.
+* **Part 3.** The plaintext is the private key as **unencrypted PKCS#8 PEM** (`-----BEGIN PRIVATE KEY-----\n`, base64 in
+  64-character lines, `-----END PRIVATE KEY-----\n`, LF) – what `openssl pkey` prints; it is built in a byte buffer,
+  never in a `string`, and zeroed after encryption. The key and IV come from **EVP_BytesToKey with SHA-256, one
+  iteration**, over the password's UTF-8 bytes and the 8-byte salt (`RandomNumberGenerator`): `D1 = SHA-256(password ‖
+  salt)`, `D2 = SHA-256(D1 ‖ password ‖ salt)`, key = `D1` (32 bytes), IV = the first 16 bytes of `D2`. AES-256-CBC with
+  PKCS#7 padding; the file ends with `"Salted__" ‖ salt ‖ ciphertext`. This is what `openssl enc -aes-256-cbc -salt -md
+  sha256` writes without `-pbkdf2` (OpenSSL 3 warns about the deprecated key derivation; the format does not change).
+* **The password** is the one of the `.pfx` of the same person (decision 9). Typed passwords are limited to printable
+  ASCII without spaces (`0x21`–`0x7E`), as the scripts' engine checks them at its interactive prompt (the launcher does
+  not) – how the signing application treats other characters is unknown, so the UTF-8 rule never has to matter.
+* **The reader** (`SigContainer.Read`, for *W folderze*, the ownership check and the re-issue) needs no password: it
+  parses part 1 strictly (`^[1-9][0-9]{0,5}__([0-9]{2})__\n`, the file capped at 1 MiB), takes `N` bytes as the PEM
+  (exactly one `CERTIFICATE` block, decoded through `CertificateSummary`), keeps `F` as text, and checks that part 3
+  starts with `Salted__` and is 16 + 16·k bytes (k ≥ 1). A file whose first line does not match but which has a PEM
+  certificate in its first 64 KiB (hand-made files, which the scripts' overview also read) is shown with the note
+  *nieznany nagłówek*; anything else is *nieczytelny*. `Decrypt(password)` (used by the interop tests and by the check
+  that a written file opens) returns the PKCS#8 bytes in a buffer zeroed on dispose; a wrong password is a padding error
+  **or** a plaintext that does not start with `-----BEGIN PRIVATE KEY-----` (a random padding check passes about once in
+  256 tries).
+* **The weak key derivation is a fact of the format.** One SHA-256 per password guess, and the same password opens the
+  `.pfx`: an offline attack on a stolen file costs only the password's entropy. A generated 12-character password from
+  the 59-character alphabet (3.3) has about 70 bits, so **12 characters is the minimum** for generated and typed
+  passwords alike, and the length setting cannot go lower. A higher PBKDF2 count on the `.pfx` adds nothing while the
+  `.sig` with the same password lies next to it (3.3 keeps a compatible count). The format cannot change without the
+  signing application; the root folder's permissions are the other protection (the preparation guide in 3.3).
+* **Compatibility tests** (Linux CI, bash + `openssl`; skipped where `openssl` is missing; throwaway passwords passed as
+  `-pass file:` / `-passin file:`, never on a command line):
+  1. a `.sig` the program wrote: part 1 parses, `N` equals the byte count of the PEM that `openssl x509` reads, the
+     certificate is the one issued; part 3 decrypts with `openssl enc -d -aes-256-cbc -md sha256` to a key that `openssl
+     pkey` reads and whose public key equals the certificate's (`openssl pkey -pubout` against `openssl x509 -pubkey`);
+  2. a `.sig` the owner's script (3.11, item 5) builds from a `.pfx` the program wrote is read by the program's reader
+     (certificate, `F`, `N`), and `Decrypt` returns the key of that `.pfx`;
+  3. a golden vector: a fixed key, password and salt (an internal seam) give the same bytes from the program and from
+     `openssl enc -S <salt hex>`;
+  4. the program's `.pfx` opens with `openssl pkcs12 -info -noout` in both encryptions (3.3).
+
+### 3.3 Issuance (EOBO)
+
+**The people** (wizard step *Osoby*). Sources: the main window's selection (users only), the members of a group (nested
+through `GroupGraph`, as U4 expands them), the users of an OU subtree, or addresses typed (Enter adds one) or pasted
+(one per line). An address is looked up with `LdapFilter.Or(Equal(mail), Equal(userPrincipalName), Equal(proxyAddresses,
+"smtp:" + address))` under `objectCategory=person`, `objectClass=user` – across the forest through the global-catalog
+session of the **same DC** (`IDirectoryConnector.ConnectGlobalCatalogAsync`, as bulk create does; read-only), in the
+window's domain when that DC is no GC (the step says so). No match is a row error; several open the object picker. Every
+row is pre-checked: **disabled** (warning; the row starts unticked), no `mail` and no UPN (warning), a Tier 0 account
+(`PrivilegedGroupCatalog`; warning – an AdminSDHolder-protected account also does not get the certificate published to
+AD, KB 281271), an account of another domain (its NetBIOS name below), the folder state (ownership and existing files,
+below). The NetBIOS name of each person's domain comes from its `crossRef` (`CN=Partitions`, `nCName` equal to the
+domain DN through `LdapFilter`, attribute `nETBIOSName`) on the session DC.
+
+**The CA and the template** (step *Urząd i szablon*). Templates from the P1 snapshot that an enterprise CA publishes;
+the CA is chosen explicitly (`<dNSHostName>\<CN of the enrollment service>`), automatically when only one publishes the
+template; the CA's P1 health is shown with it. A template is **selectable** only when (`SigningTemplateFit`, pure Core
+over `CertificateTemplate`):
+* schema version ≥ 2, `RaSignatures` = 1 and `RaApplicationPolicies` contains *Certificate Request Agent*
+  (`1.3.6.1.4.1.311.20.2.1`; MS-CERSOD example 6 – the condition the P1 ESC3 analyzer models);
+* the private key is exportable (`CT_FLAG_EXPORTABLE_KEY` in `msPKI-Private-Key-Flag`);
+* the key algorithm is RSA (a schema-4 template that asks for another algorithm is shown as *nieobsługiwany w tej
+  wersji*).
+
+Templates that fail stay visible, disabled, with the reason. **Warnings** (selectable, repeated in the preview): the
+subject is supplied in the request (`EnrolleeSuppliesSubject`; the dedicated non-ESC text *każdy, kto ma prawo Rejestruj
+do tego szablonu, może dostać certyfikat do podpisu na dowolne nazwisko*); the template's P1 ESC findings; CA
+certificate manager approval (requests pend – below); a key usage with `keyEncipherment` (a certificate published to
+`userCertificate` lets Outlook encrypt mail to a key the person may lose – a signature-only key is recommended); no
+*Document Signing* (`1.3.6.1.4.1.311.10.3.12`) or *Secure Email* EKU. The RA requirement means the template can never be
+self-enrolled or autoenrolled; the guide says so. The last template is remembered (`PkiSettings`, 3.4).
+
+**The agent certificate** (step *Agent*). Candidates from `CurrentUser\My` and `LocalMachine\My` (smart-card
+certificates appear in `CurrentUser\My`; Windows asks for the PIN when the key is used; a `LocalMachine` key may need an
+elevated program – the row says so): EKU *Certificate Request Agent*, a private key, valid now (`NotBefore` and
+`NotAfter`), a chain to a CA in AD built like P1 (`CustomRootTrust` with the roots from the snapshot,
+`DisableCertificateDownloads`, no revocation download), not revoked according to the CRL index of 3.6 when it knows. The
+automatic choice is the scripts': the one candidate whose subject `E=` or SAN e-mail equals the `mail` of the window's
+account (read on the session DC), else its UPN; otherwise a picker. The choice is remembered by thumbprint (a setting);
+the step shows the agent certificate's expiry.
+
+**The enrollment-agent restrictions** (checked in the plan's validation, before any submit, and shown in the preview).
+`GetEnrollmentAgentRestrictionsAsync` (3.5) reads the chosen CA's restrictions once per run;
+`EnrollmentAgentRestrictionCheck` (pure Core) decides per person whether an entry for the agent allows the template for
+that person (the person's groups expanded like U4; restrictions name templates and groups, never OUs). A person the
+restrictions exclude is a row error; a CA with no restrictions adds the P1 ESC3 note to the preview; restrictions the
+operator may not read make the preview say *ograniczeń agentów rejestracji nie sprawdzono*. The CA's answer `0x80094009`
+(below) stays the final word. Which MS-CSRA call reads them and which account the CA matches as the agent (the caller,
+i.e. the window's account, or the agent certificate's) are lab item 4 (3.9).
+
+**The request** (`EoboRequestBuilder`, Core; `EoboCmsWrapper`, `AdMng.Pki`, 3.8):
+* the key: `RSA.Create(size)` in memory, size = max(`MinimalKeySize`, 2048); exported once as PKCS#8 into a buffer that
+  is zeroed after sealing (3.7);
+* the PKCS#10 (`CertificateRequest`, SHA-256, PKCS#1 v1.5): subject built with `X500DistinguishedNameBuilder` – `CN` =
+  `displayName` (else the `sAMAccountName`), `E` = `mail` when set (the scripts' subject, with real escaping); SAN with
+  the UPN (other name `1.3.6.1.4.1.311.20.2.3`) and the e-mail (rfc822); the template extension `1.3.6.1.4.1.311.21.7`
+  (the template's OID, major and minor version); key usage *digitalSignature* + *nonRepudiation* (the CA applies the
+  template's anyway). The preview says which fields the CA replaces from AD (subject built from AD, the SID extension);
+* the CMS (`SignedCms`, not detached): `eContentType` *id-data* (`1.2.840.113549.1.7.1`) over the PKCS#10 DER; one
+  `SignerInfo` by the agent certificate (issuer and serial number, SHA-256), the agent certificate in `certificates`;
+  signed attributes *contentType* and *messageDigest* (added by `CmsSigner`), **`Pkcs9SigningTime` added explicitly**
+  (`CmsSigner` does not), and **`szOID_ENROLLMENT_NAME_VALUE_PAIR`** (`1.3.6.1.4.1.311.13.2.1`) holding the pair name
+  `RequesterName`, value `NETBIOS\sAMAccountName`, **both BMPString** (MS-WCCE 05726113, the EOBO CMS + PKCS#10
+  section); it cannot be passed as a submit attribute;
+* submitted as `CR_IN_BINARY | CR_IN_PKCS7` with the attribute string `CertificateTemplate:<cn>` (the lab confirms
+  whether the extension alone suffices). The CA records the person in `Request.RequesterName` and the agent in
+  `Request.CallerName` (MS-WCCE 3.2.1.4.2.1.4.4), which is what the history of decision 13 reads (3.5).
+
+**The CA preparation** (decision 19; the owner's team does it once; the user guide gets it as a chapter at
+implementation). Generic steps, checked in the lab (3.9):
+1. a duplicate of a user signature template (schema 2 or later): *Document Signing* (and *Secure Email* if mail is to be
+   signed), no *Client Authentication*; a signature-only key (*digitalSignature*, *nonRepudiation*; purpose
+   *Signature*); RSA 2048 or more; *Allow private key to be exported*; subject built from AD with the e-mail and the UPN
+   in the SAN (recommended – *Supply in the request* raises the impersonation warning); no key archival; *Issuance
+   Requirements*: 1 authorized signature with the application policy *Certificate Request Agent*; *Enroll* for the
+   agents' group (whose right the CA checks – the agent's or the person's – is a lab item); published by the CA;
+2. an *Enrollment Agent* template (a duplicate): *Enroll* only for the IT group, **CA certificate manager approval**
+   (one-off issuance to a few people – it also removes the lasting Medium ESC3 finding P1 reports for an agent template
+   without approval), a short validity;
+3. an Enrollment Agent certificate for each operator (`CurrentUser\My` or a smart card);
+4. the CA's enrollment-agent restrictions: the agents' group may enroll the signing template only for the staff groups
+   (restrictions are per template and per group, not per OU; the default is none – the P1 ESC3 note);
+5. the CA roles: *Issue and Manage Certificates* (officer) for those who approve, deny and revoke, *Manage CA* for
+   publishing CRLs; *Certificate Service DCOM Access* on the CA host and the network path (TCP 135 and the dynamic RPC
+   ports) from the operators' computers;
+6. the root folder: a share of the IT department readable and writable only by the people who issue (the program sets no
+   permissions; the `.bak` copies accumulate there – 3.6 lists them).
+
+**The transport** (`ICertificateAuthorityClient`, 3.5, 3.8). `certcli` (`ICertRequest`) and `certadm` take no DCOM
+credentials (`ICertRequest3::SetCredential` is for CES only), so three candidates for **the window's credentials** are
+tried in the lab (unit C1): our own `ICertRequestD2` / `ICertAdminD2` client (`CoCreateInstanceEx` with
+`COAUTHIDENTITY`, `CoSetProxyBlanket`, packet privacy), our own MS-ICPR client (`ICertPassage` over plain RPC, which
+Certipy binds with explicit credentials – requests only; the database needs MS-CSRA), or `certcli` / `certadm` on a
+thread with a `LOGON32_LOGON_NEW_CREDENTIALS` token and COM cloaking (like `runas /netonly`; K1's local tools use the
+same logon type). **Fallback:** `certcli` / `certadm` under the Windows account, used only when the window's account is
+the Windows account (`SessionLogon.IsWindowsAccount`, as K1); otherwise the CA pages and the issuance say which account
+they would use and do not run. Every candidate uses packet privacy, so a CA that enforces encrypted requests
+(`IF_ENFORCEENCRYPTICERTREQUEST`, the ESC11 fix) accepts it. Never CertEnroll's enrollment policy (`LDAP:` outside the
+session, rule 4) and never `/certsrv` web enrollment.
+
+**The `.pfx`** (`KeyFilePkcs12`, `AdMng.Pki`): `Pkcs12Builder` with one SafeContents holding the person's certificate
+and the chain (the issuing CA and its parents from the snapshot – no downloads) and one holding a *ShroudedKeyBag*; both
+encrypted with **PBES2: AES-256-CBC, PBKDF2-HMAC-SHA256**; MAC HMAC-SHA256; **2048 iterations** for PBKDF2 and the MAC
+(OpenSSL's default; more adds nothing next to the `.sig`, 3.2); bag attributes *localKeyId* (on the key and the person's
+certificate) and *friendlyName* (`EOBO - <displayName>` as the scripts set it; the prefix from the resources). **The
+3DES option** (a per-run check box with a warning, never the default): `pbeWithSHAAnd3-KeyTripleDES-CBC`, SHA-1 MAC,
+2000 iterations – what Windows Server 2016 (build 14393; .NET itself gates AES PFX export on build 16299) and old Java /
+macOS readers need.
+
+**Reading `.pfx` files – a rule.** Never `new X509Certificate2(bytes, password)` or `X509CertificateLoader.LoadPkcs12`
+without `X509KeyStorageFlags.EphemeralKeySet`: on Windows that persists a key container under the user's profile. The
+program reads PKCS#12 through `Pkcs12Info` (decrypt the SafeContents, take the *ShroudedKeyBag*'s PKCS#8 and import it
+into an in-memory `RSA`), or with `EphemeralKeySet` where a loaded certificate with its key is needed; a test pins it
+(3.9).
+
+**Files** (`KeyFileNames`, Core, a 1:1 port of the scripts' rules so existing folders keep working):
+* the folder `<root>\<sAMAccountName>` (raw, not folded); the base name `<first letter of the folded givenName><folded
+  sn>`, fallbacks in order: folded `sn`, folded `sAMAccountName`, folded `displayName`, folded local part of `mail`, the
+  raw `sAMAccountName`; files `<base>.pfx` and `<base>.sig`;
+* folding: lower case (invariant), the explicit map `ą→a ć→c ę→e ł→l ń→n ó→o ś→s ź→z ż→z` (`ł` does not decompose), NFD
+  and drop the non-spacing marks, NFC, whitespace runs → `.`, remove everything outside `[a-z0-9._-]`, collapse dot
+  runs, trim dots at both ends (so *Łucja Żółć-Nowak* gives `lzolc-nowak` and *Jan de la Cruz* `jde.la.cruz`);
+* path checks before anything is written: no reserved device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`,
+  `LPT1`–`LPT9`), no trailing dot or space, the full path within the Windows limit; a `sAMAccountName` that fails the
+  check is a row error;
+* the run's files are written **after** the CA issued (the same plan step): both new files to temporary names in the
+  person's folder (encrypted content only), then the old files renamed to `<base>.bak_<yyyyMMdd_HHmmss>.pfx` / `.sig`
+  (the operator's local time, as the scripts), then the temporary files moved into place; a failure before the last move
+  deletes the temporary files and leaves the old ones as they were. A locked file is a row error with *Ponów* and
+  *Zapisz w innym folderze…*; nothing is deleted at reboot, nothing needs elevation.
+
+**Ownership of an existing folder** (`KeyFileOwner`, Core), checked in the plan's validation – before any CA call – and
+again right before the files are written:
+1. an existing `<base>.sig` (else any non-`.bak` `*.sig` of the folder): its certificate's SID (the security extension
+   `1.3.6.1.4.1.311.25.2` – `CertificateSummary.SidExtension` – or the SAN SID URL) against the account's `objectSid`;
+   without a SID, the SAN UPN against `userPrincipalName`, then the e-mail against `mail`;
+2. no readable `.sig`, but an `_owner.txt` of the old scripts: its `SamAccountName=`, `UserPrincipalName=` and `Mail=`
+   lines against the account (read only – never written or refreshed);
+3. a missing or empty folder: fine;
+4. a folder with files but neither proof (e.g. a lone `.pfx`): the preview marks the row *nie można potwierdzić
+   właściciela folderu* and the operator must tick it explicitly.
+
+A mismatch stops that person's row (two people with the same `sAMAccountName` in different domains of the forest, or a
+login reused after someone left – the SID catches what the scripts' marker missed).
+
+**Re-issue** (decision 7). A person whose folder has a valid certificate (from its `.sig`) gets, in the same
+`ObjectPlan`, a `RevokeCertificate` step after the `IssueCertificate` step – reason *superseded* (4), the serial and the
+issuer from the old certificate, sent to the CA of the snapshot that issued it (another CA of the forest is fine; one
+the snapshot does not know makes the step *nie można odwołać*). The step is ticked by default, can be unticked per row,
+and runs only when the issuance and the files succeeded. Not reversible (only *certificateHold* is, 3.5).
+
+**Passwords** (decision 10):
+* **generated** by `PasswordGenerator` with a new alphabet profile `KeyFile` – upper `ABCDEFGHJKMNPQRSTUVWXYZ`, lower
+  `abcdefghjkmnpqrstuvwxyz`, digits `23456789`, symbols `!@#$%` (59 characters; one of each class, CSPRNG, rejection
+  sampling and a shuffle – what the generator already does with today's 66-character alphabet); length from the setting
+  (12–64, default 12). A generated password is made at execution, right before sealing, and lives only in the result row
+  (`KeyFilePassword`: `char[]` zeroed on clear, masked `ToString()`), so `ChangePlan.ContainsPasswords` does not apply
+  to it;
+* **typed** – only for a run with one person: two `PasswordBox`es, at least 12 printable ASCII characters without
+  spaces, confirmed; stored in `PlannedChange.Password` (masked in the preview, in exports and in the PowerShell
+  equivalent; `ContainsPasswords` true – as bulk create); never shown back, never copied, never in a QR code;
+* **the results grid**: a fixed-width mask (it does not reveal the length), *Pokaż* per row, *Kopiuj* through
+  `IClipboardService.SetSecret` (kept out of the clipboard history and the cloud clipboard, cleared after 60 s),
+  *Wyczyść hasła*; the close guard of 3.4. No e-mail (U1 already blocks passwords), no file, no report column, no
+  printout;
+* **the QR code** (decision 11): after *Pokaż* of a generated password, a number box (typed each time, never filled from
+  AD or remembered; spaces, dashes, dots and brackets removed, a leading `+` kept) and the text from the resources in
+  the window's language, written without diacritics so that the SMS stays one GSM 7-bit segment (every character of the
+  password alphabet is GSM 7-bit); the payload `SMSTO:<number>:<text>` lives only in the view model, is encoded in
+  memory with QRCoder into a frozen image (no PNG, no temporary file) and is dropped with *Ukryj*, with the next row and
+  with the window.
+
+**"Utwórz .sig z pliku .pfx…"** (decision 12; page of 3.4; **not** a plan action – it writes nothing to the directory or
+the CA, like a U5 send): the operator picks a `.pfx` and types its password; the page shows the certificate (subject,
+template, validity, the account it belongs to) and checks that the key matches it; options: a new password (generated or
+typed, as above) for the new `.sig` and, if ticked, a new `.pfx` written with it (AES-256 or 3DES), and the flag `F`.
+The `.sig` is written next to the `.pfx` under the same base name; existing files are renamed to `.bak_<time>` first.
+The key exists only in memory between reading and writing.
+
+**Pending, cancelled and failed requests.**
+* *Pending* (manager approval on the template): the row shows *oczekuje* with the request ID; the generated key stays in
+  memory (`IssuanceSession`, scoped per connection) while the connection is open; an officer approves it on *W bazie
+  urzędu* (3.5) or in `certsrv.msc`; *Odbierz* (MS-WCCE retrieve by request ID; automatic after the window's own
+  approval) seals and writes the files. Closing the window or the connection with held keys asks first and offers
+  *Odrzuć te żądania* – a certificate issued later for a lost key is useless and should be denied or revoked.
+* *Cancelled*: a DCOM call is cancelled only on the client side, so the row says *urząd mógł wystawić certyfikat* and
+  offers *Sprawdź w bazie urzędu* (by request ID when known, else by requester and time).
+* *Denied* or failed: the CA's disposition message; `CERTSRV_E_RESTRICTEDOFFICER` (`0x80094009`) as *ograniczenia
+  agentów rejestracji na urzędzie nie pozwalają temu agentowi wystawić tego szablonu dla tej osoby*; template and DCOM
+  access errors classified (`CaErrorKind`, 3.8).
+* *Files not written* after the CA issued: the key stays in memory, the row offers *Zapisz ponownie…* (another folder)
+  and the revocation of the new certificate.
+
+People are processed one at a time; *Zatrzymaj* ends the run after the current person.
+
+### 3.4 The window
+
+**Shape.** `CertificatesWindow` (`src/AdMng.App/Views/Pki/`) with `CertificatesViewModel`
+(`src/AdMng.Presentation/Pki/Certificates/`): **one per connection window** (a second open activates it), created from
+the connection's scope through `IWindowService`, owned by the connection window and closed with it; large and resizable
+(about 1280 × 800 DIP, down to 960 × 600). A page list on the left (the settings window's pattern: a list selected by
+id, the pages in a pane without a tab strip), the page on the right with the fixed part names of
+[6.1](v-interface-renewal.md#61-page-skeleton) (`PageHeader`, `PageStatus`, `PageToolbar`, `PageContent`), the V2 status
+line and action buttons ([v2-status-controls.md](v2-status-controls.md)), today's tokens and icons. It is built in
+today's style and restyled in V6; with the fixed part names in place, the restyling moves nothing.
+
+**Pages** (decision 16):
+
+| Page (PL / EN) | What it shows | Unit |
+|---|---|---|
+| *Start* / *Start* | the enterprise CAs with their P1 health and the operator's roles per CA, pending requests, certificates that expire within the threshold (AD, folder, CA database), the checks' summary, the agent certificate's expiry, the buttons *Wystaw dla wielu osób…* and *Utwórz .sig z pliku .pfx…* | C0 (CA parts C1) |
+| *Usługi kluczy publicznych*, *Szablony certyfikatów*, *Przegląd bezpieczeństwa AD CS*, *Gotowość na silne mapowanie i NTAuth* | the four P1 documents, unchanged, as pages | C0 |
+| *W katalogu* / *In the directory* | certificates published on accounts (3.6) | C0 |
+| *W folderze* / *In the folder* | the key files of the root folder (3.6) | C0 |
+| *W bazie urzędu* / *In the CA database* | *Wystawione*, *Oczekujące*, *Nieudane*, *Odwołane* and the actions (3.5) | C1 |
+| *Wystaw dla wielu osób…* / *Issue for many people…* | the wizard of 3.3: *Osoby*, *Urząd i szablon*, *Agent*, *Pliki i hasła*, the plan preview, *Wyniki* (with *Wystaw kolejne*, which keeps the options, and *Zapisz raport…*) | C2 (`.sig` C3) |
+| *Utwórz .sig z pliku .pfx…* / *Create .sig from a .pfx file…* | 3.3 | C3 |
+| *Kontrole* / *Checks* | 3.6 | C0 (CA checks C1) |
+
+**Entry points.** The tree node *Usługi kluczy publicznych* (its *Widok* toggle stays), the *Narzędzia → Usługi
+certyfikatów (AD CS)* items and the palette open the window on the matching page: `pki.overview`, `pki.templates`,
+`pki.security`, `pki.readiness` keep their ids; new `pki.window`, `pki.directory`, `pki.folder`, `pki.caDatabase`,
+`pki.issue`, `pki.sigFromPfx`, `pki.checks`. The context menus of users, groups and OUs and of a multi-selection get
+*Wystaw certyfikaty…* (`object.issueCertificates`), which opens the wizard with those people.
+
+**The P1 documents move in.** A scoped `IPkiNavigator` (Presentation contract, App implementation) replaces
+`ShellViewModel.OnPkiDocumentRequested` / `OpenPkiDocument`: `Open(PkiPageRequest request)` opens or activates the
+connection's window and navigates it. `PkiPageRequest` widens `PkiDocumentRequest` with the new pages (`Start`,
+`InDirectory`, `InFolder`, `CaDatabase`, `Issue`, `SigFromPfx`, `Checks`) and keeps `TemplateCn`, `CaDn`, `FindingCode`
+(`IPkiRequestTarget` unchanged) plus the people of `Issue` and the view of `CaDatabase`. Inside the window
+`PkiServices.DocumentRequested` (*Otwórz szablon/urząd*) navigates between pages. `ShellViewModel.Pki.cs` keeps its
+commands and their `CanExecute` but calls the navigator; `PkiDocuments`, the `ActivePki()` arm and the shell's PKI tabs
+go, and `TryActivatePkiNode` calls the navigator. The P1 view models (`PkiDocumentBase` and its four documents) stay as
+they are and are hosted as pages. Tests and pictures that follow: the P1 UI tests (`PkiOverviewUiTests`,
+`PkiSecurityUiTests`, `PkiStatusUiTests`) open the window; the shell tests of the PKI node and the command ids
+(`XamlSourceTests`); a new `CertificatesWindowUiTests` (both languages, the binding-error listener, page navigation, the
+close guard); `SmokeTest.Pki.cs` and `SmokeTest.PkiSecurity.cs` render the window's pages; the screenshots 36–39
+(`ScreenshotTestsPki`) are shot in the window – 36 is in both READMEs, so the CI job `readme-screenshots` commits it
+again and the README text that says where the documents are changes with it. `AppHost` gets
+`services.AddWindow<CertificatesViewModel, CertificatesWindow>()`, `DialogService` opens it.
+
+**Per-connection scope** ([multi-window.md](multi-window.md)). Scoped: `PkiSnapshotService` (exists; shared by the
+window and the property tabs), `IPkiNavigator`, `IssuanceSession` (the keys of pending requests and the result rows with
+their passwords), `CaSessionCache` (one CA session per CA and connection, closed with the scope), the `*PageViewModel`s'
+services; each goes into `tests/AdMng.Presentation.Tests/Connections/ConnectionLifetimes.cs` (or the App list of
+`HostTests`), and a scoped service that subscribes to the settings or the culture unsubscribes in `Dispose`. **Close
+guard:** while generated passwords have not been shown or copied, or keys of pending requests are held, the window and
+the connection window ask before closing, and a disconnect asks too – the `ToolWindows.HasUnsavedGeneratedPasswords`
+pattern.
+
+**Settings** (`PkiSettings`, the *Zasady grupy i certyfikaty → Certyfikaty* section of the settings window, each in the
+settings catalog; `Normalize` clamps):
+
+| Setting | Default | Note |
+|---|---|---|
+| `KeyFileRoot` | none (asked at the first run) | the root folder of 3.3; a path the operator chose |
+| `SigningTemplate` | none | the `cn` of the last template used (decision 4) |
+| `EnrollmentAgentThumbprint` | none | the agent certificate last chosen |
+| `KeyFilePasswordLength` | 12 | 12–64 |
+| `SigForcePasswordChange` | off (`F` = `01`) | the default of the per-run switch of 3.2 |
+
+The expiry threshold of *W folderze*, *W katalogu*, *W bazie urzędu* and *Kontrole* is the existing
+`CertificateExpiryWarningDays` (30). The `.pfx` encryption is a per-run choice, not a setting.
+
+### 3.5 The CA database and actions (P4a)
+
+**The client contract** (`AdMng.Core/Pki/Ca/`, no Windows types): `ICertificateAuthorityClient.ConnectAsync(CaTarget
+target, IDirectorySession session, CancellationToken)` → `ICertificateAuthoritySession` (async, every call cancellable
+on the client side) with `GetMyRolesAsync`, `SubmitAsync` / `RetrieveAsync` (MS-WCCE), `ReadViewAsync` (streams rows),
+`GetEnrollmentAgentRestrictionsAsync` (MS-CSRA; returns `CaAgentRestrictions` – none, a list of entries, or *not
+readable* when the operator's role does not allow it, which is a result, not a failure; 3.3), `ApproveAsync`,
+`DenyAsync`, `RevokeAsync`, `UnrevokeAsync`, `PublishCrlAsync` (MS-CSRA). Failures are `CertificateAuthorityException`
+with a `CaErrorKind` (unreachable, access denied, not an officer, restricted officer, denied by policy, CA error,
+cancelled) and value-free messages.
+
+**Views.** *Wystawione* (disposition 20), *Odwołane* (21), *Oczekujące* (9), *Nieudane* (30 error, 31 denied) – the
+values `certutil -view` and `certsrv.msc` use. Columns (CA database names): `Request.RequestID`, `Request.Disposition`,
+`Request.SubmittedWhen`, `Request.ResolvedWhen`, `Request.RequesterName` (the person on EOBO), `Request.CallerName` (the
+agent), `Request.StatusCode` and `Request.DispositionMessage`, `Request.RevokedWhen`, `Request.RevokedEffectiveWhen`,
+`Request.RevokedReason`, `SerialNumber`, `CertificateTemplate` (the OID of a v2+ template, shown by its name from the
+snapshot), `NotBefore`, `NotAfter`, `CommonName`, `EMail`, `CertificateHash`; the raw certificate only for a row's
+details. **Filters on the CA side** (`SetRestriction`): template, requester (exact `DOMAIN\name`), `NotAfter` range
+(*wygasa w ciągu N dni*), `SubmittedWhen` range, request ID. **Streaming:** rows are enumerated in batches on the CA
+client's worker and appended to a virtualized list; *Zatrzymaj* ends the enumeration between batches; a database of
+100,000 rows does not block the window (README completion criterion). The person's history (decision 13: before issuing,
+and on *W katalogu* / *W folderze* rows) is the issued and pending rows whose `Request.RequesterName` is the person's
+`DOMAIN\sAMAccountName` – also certificates the scripts or others made.
+
+**Roles.** `GetMyRoles` (MS-CSRA) per CA: *Administrator*, *Officer*, *Auditor*, *Operator*, *Read*, *Enroll*. Reading
+the views needs *Read*, which *Enroll*, *Officer* and *Administrator* imply (MS-CSRA, permissions); whether a
+non-officer sees every row or only their own is a lab item. Approve, deny, revoke and unrevoke need *Officer*;
+publishing a CRL needs *Administrator*. Actions the operator may not run are disabled with the reason.
+
+**Actions are change-plan actions** (rule 5; new `ChangeAction` values with a `PlannedChange.CertificateAuthority`
+payload – CA, kind, request ID or serial, reason, effective time – the way `PlannedChange.Sysvol` carries SYSVOL steps;
+`BatchExecutor` gets an optional `ICertificateAuthorityClient` and `ICertificateIssuer` like `ISysvolFileWriter`):
+
+| Action | Call | Role | Reversible | PowerShell equivalent in the preview |
+|---|---|---|---|---|
+| `IssueCertificate` | MS-WCCE submit (3.3) | *Enroll* on the template, an agent certificate | no – the undo is a revocation | an INF with `[NewRequest] RequesterName = DOMAIN\name`, `RequestType = PKCS7`, `Exportable = TRUE`, then `certreq -new -cert <agent thumbprint>` and `certreq -submit -config "<host>\<CA>"` – with the note that it leaves the key in the operator's store and writes no `.sig` |
+| `ApproveCertificateRequest` | `ResubmitRequest` | Officer | no – the certificate is issued | `certutil -config … -resubmit <ID>` |
+| `DenyCertificateRequest` | `DenyRequest` | Officer | no | `certutil -config … -deny <ID>` |
+| `RevokeCertificate` | `RevokeCertificate` with a reason and a time | Officer | only with *certificateHold* (6) | `certutil -config … -revoke <serial> <reason>` |
+| `UnrevokeCertificate` | `RevokeCertificate` with the *unrevoke* reason | Officer | yes (hold again) | `certutil -config … -revoke <serial> unrevoke` |
+| `PublishCrl` | `PublishCRLs` (base or delta) | Administrator | no | `certutil -config … -crl` |
+
+The preview names the CA, the request or serial, the person (by the requester or the certificate), the template and says
+plainly what cannot be undone; the revocation reasons offered are *nieokreślony* (0), *naruszenie klucza* (1), *zmiana
+przynależności* (3), *zastąpiony* (4), *zaprzestanie działalności* (5) and *wstrzymanie* (6), effective now or at a
+chosen time. After an action the affected row is read again by its ID.
+
+**Audit.** One `AuditEntry` per step: `Server` = the CA's configuration string, `DistinguishedName` = the person's DN
+(issuance; for the other actions the account when the requester resolves to one, else the CA's enrollment-service DN),
+`Action` = the `ChangeAction` name, `Attribute` = the template, `OldValue` / `NewValue` = the request ID, serial,
+disposition or reason as they change, `Succeeded`, `Error` (value-free). Never a key, a password or file content; the
+session log's CSV export is the operator's explicit export as today.
+
+### 3.6 Inventory pages
+
+**W katalogu.** Accounts with `userCertificate` (and `userSMIMECertificate`, which *Opublikowane certyfikaty* already
+reads), paged and streamed from the session DC, scoped to the domain or an OU; the presence filter is unindexed (both
+attributes have `searchFlags` 0 and are in the GC), so its cost on a large domain is a lab item. One row per
+certificate: account, subject, template (resolved from the snapshot), issuer, serial, validity, purpose, thumbprint and
+the **state** – *jeszcze nieważny*, *ważny*, *wygasa* (within the threshold), *wygasł*, *odwołany* (with the reason and
+date) or *nie wiadomo, czy odwołany* – plus the account's state (disabled). Superseded templates can leave stale values
+in `userCertificate` (KB 2884551); the page shows them as they are.
+
+**The CRL index** (`CrlRevocationIndex`, pure Core): built from the CRLs P1 already reads from `CN=CDP` (base and
+delta), each signature checked against the issuing CA certificate from AD; keyed by the issuer (name and key identifier)
+**and the CRL's IssuingDistributionPoint**, so the partitioned CRLs of Windows Server 2025 (`CRLPartitionIndex`) are
+told apart; a certificate is mapped to its CRL through its CDP. The answer is *odwołany*, *nieodwołany* or **unknown** –
+no CRL in AD for that issuer and partition (the CDP may not publish to LDAP), a CRL past its `nextUpdate`, a signature
+that does not verify, a missing delta. Nothing is downloaded (rule 4).
+
+**W folderze.** The root folder (the setting, or one chosen for the page) scanned **live, asynchronously and streamed**
+every time (no inventory file): each `*.sig` (recursively, skipping `.bak_` files unless *Pokaż kopie .bak* is ticked,
+and a `_logs` folder the scripts left) read by `SigContainer.Read` (3.2) – the certificate in clear; a `.pfx` without a
+sibling `.sig` is *nieznany – brak .sig* (the program never asks for a password to scan); a script's alternative
+`<base>_<time>.sig` is grouped with the person as an older copy. States as the scripts' overview: *nieaktywny* (not yet
+valid), *wygasł*, *wygasa* (≤ the threshold), *ważny*, *nieznany*; added: *odwołany* (CRL index or the CA database) and
+the owner check against AD (the folder's `sAMAccountName`, then 3.3's ownership rule): *inna osoba*, *konto wyłączone*,
+*brak konta*. Problems first (state, then the days left), totals per state, a literal text filter over person, file and
+e-mail, *Tylko problemy*; Enter or a double-click runs *Otwórz folder* (Explorer with the file selected).
+
+**Kontrole** (pure rules over the three sources; each row navigates to its page, many offer an action):
+* certificates that expire within the threshold – in AD, in the folder, in the CA database;
+* valid certificates of **disabled accounts** (*Odwołaj…*);
+* valid certificates whose requester no longer resolves to an account;
+* several valid signing certificates for one person (a superseded one not revoked – *Odwołaj…*);
+* folders that belong to another person, unreadable `.sig` files, a `.pfx` without a `.sig` (*Utwórz .sig…*), the `.bak`
+  copies per person (count and age);
+* a published signing template with the subject supplied in the request (the impersonation warning of 3.3) and an agent
+  template without manager approval (the P1 ESC3 finding);
+* the operator's agent certificate close to expiry; pending requests, oldest first; a CRL in AD close to its
+  `nextUpdate` (the P1 health rule).
+
+### 3.7 Data handling (rules 1–6)
+
+* **Rule 1.** The key files are **operator exports**: `.pfx`, `.sig` and the `.bak_<time>` renames in the root folder
+  the operator chose for the run, with folder and file names derived from the account. Nothing else: no ownership marker
+  (an old `_owner.txt` is read, never written), no issuance log, no inventory or cache (the history is read live from
+  the CA database, the folder is scanned live), no QR picture, no password or result file. CA database rows, the CRL
+  index, the scan results and the issuance results live in the scoped services and the window only. The run report (CSV
+  or HTML: person, request ID, serial, validity, file names, outcome – never a password) is written only when the
+  operator saves it. Settings hold only 3.4's list. Diagnostic logs carry counts and durations, never a name, serial,
+  thumbprint, path or template.
+* **Rule 2.** New in-memory items: the generated and typed passwords of the key files (`KeyFilePassword`, masked
+  `ToString()`, `char[]` zeroed on clear) and the private keys the program generates (a PKCS#8 buffer zeroed after
+  sealing; a pending request's key held by `IssuanceSession` and dropped with the scope). Neither reaches a file other
+  than the encrypted key files, a child process, the clipboard history, the audit, the plan's PowerShell equivalent, an
+  exception or a log; a key is never imported into a Windows key store (the PKCS#12 reading rule of 3.3). The QR payload
+  lives in the view model only. The `ToString()` of every new record that can carry a password, a key or a QR payload
+  prints kinds and counts only.
+* **Rule 3.** Every lookup through `LdapFilter` (addresses, `crossRef`, accounts by SID), DNs through
+  `DistinguishedName`, the request subject through `X500DistinguishedNameBuilder` (the scripts escaped only `,`), file
+  and folder names derived from AD through the folding and path checks of 3.3.
+* **Rule 4.** All LDAP reads go to the window's DC (the forest-wide address lookup to its GC port, as bulk create). The
+  new path outside the session is **DCOM/RPC to the host of the CA the operator chose** – MS-WCCE (submit, retrieve) and
+  MS-CSRA (views, roles, approve, deny, revoke, unrevoke, CRL publication) – with packet privacy. Never CertEnroll's
+  enrollment policy, never AIA/CDP/OCSP downloads (agent-certificate chains and CRLs come from AD). The root folder may
+  be a UNC share – the operator's own path, not one derived from AD.
+* **Rule 5.** Issuance and every CA action are change-plan actions (3.5) with preview, validation (before any CA call),
+  audit and – where possible – rollback; the key files of a person are written in that person's issuance step. *Utwórz
+  .sig z pliku .pfx…* and the folder scan are not plan actions: they write nothing to the directory or the CA.
+* **Rule 6.** COM runs on the CA client's STA worker; every call is async and cancellable on the client side (a
+  cancelled submit says *urząd mógł wystawić certyfikat*); the database views, *W katalogu* and *W folderze* stream into
+  virtualized lists; key generation and PKCS#12 work run on `Task.Run`.
+
+**CLAUDE.md amendments for the implementation commit** (not now – decision 21):
+* rule 1, after "files the operator explicitly exports": "…, and the key files of certificates issued on behalf of
+  others (P2a: one `.pfx` and one `.sig` per person in the folder the operator chose, folder and file names derived from
+  the account; renaming an earlier file to `*.bak_<time>.*` is part of that export) – nothing else about them: no
+  ownership marker, issuance journal or inventory (the history is read live from the CA database, the folder is scanned
+  live). Settings may hold the default key-file folder, the last template's name and the thumbprint of the operator's
+  enrollment-agent certificate.";
+* rule 2: "…the generated or typed passwords of `.pfx` / `.sig` files and the private keys the program generates for
+  certificates it issues on behalf of others stay in memory: a key only until it is sealed into its files (buffers
+  zeroed, never imported into a Windows key store – PKCS#12 is read through `Pkcs12Info` or with `EphemeralKeySet`); a
+  password is shown masked with Show and Copy (`SetSecret`) and as an on-screen QR code rendered in memory, and never
+  reaches a file, a child process, the audit, the plan's PowerShell equivalent or a log.";
+* rule 4 rewritten as a list of the paths outside the session: the P1 TLS probe and the operator-triggered AIA/CDP HTTP
+  check, K1 CIM/WinRM and ping, E MS-EVEN6, U1 SMTP, U5 Outlook COM, the ADMX downloads, the Watchdog API, and DCOM/RPC
+  to the host of the CA the operator chose (MS-WCCE, MS-CSRA) with packet privacy – never the CertEnroll enrollment
+  policy and never AIA/CDP/OCSP downloads;
+* rule 5: "Certification-authority operations are plan actions too (`IssueCertificate`, approve, deny, revoke, unrevoke,
+  CRL publication); file operations on key files without a directory or CA write are not.";
+* the layout table: `src/AdMng.Pki` and `src/AdMng.CertificateAuthority` with their tests, the Core `Pki/KeyFiles/` and
+  `Pki/Ca/` folders; the commands: the `ADMNG_TEST_CA_*` variables; the window in the list of windows.
+
+With it: a new ADR pair 0012 (`docs/adr/` + `docs/en/adr/`) – keys generated in memory for other people and written to
+operator files, and the CA path – amending ADR-0003 and ADR-0005; the README pair's privacy section (the CA host path,
+the key files, the on-screen QR code; no new internet path), the user guides (CERTYFIKATY.md / CERTIFICATES.md: the
+window, issuance, the files, the CA database, the CA preparation; USTAWIENIA.md / SETTINGS.md; PILOTAZ.md / PILOT.md
+scenarios; the P1 guides' stage names change with them – issuance P2 becomes P2a + P4a or P2b, the CA reads of P4
+become P4b, also in the P1 strings that name *etap P4* / *stage P4*) and the `docs/releases/NEXT.md` paragraphs, each
+when its code lands.
+
+### 3.8 Projects and components
+
+| Where | What | Tests |
+|---|---|---|
+| `AdMng.Core/Pki/KeyFiles/` (pure; in-box crypto only) | `SigContainer` (writer and reader, 3.2), `OpenSslEnc` (EVP_BytesToKey SHA-256 × 1, AES-256-CBC), `KeyFileNames` (folding, base and folder names, `.bak` names, path checks), `KeyFileOwner` (certificate or old marker against the account), `KeyFilePassword`, `EoboRequestBuilder` (the PKCS#10 – `CertificateRequest` is in the box), `SmsQrPayload` | `AdMng.Core.Tests/Pki/KeyFiles/` + the `openssl` interop |
+| `AdMng.Core/Security/PasswordGenerator` | the alphabet profile `KeyFile` (3.3) next to today's | existing tests extended |
+| `AdMng.Core/Pki/` | `CrlRevocationIndex`, `SigningTemplateFit`, `EnrollmentAgentRestrictionCheck`, the rules of *Kontrole* | `AdMng.Core.Tests/Pki/` |
+| `AdMng.Core/Pki/Ca/` | the contracts of 3.5: `ICertificateAuthorityClient`, `ICertificateAuthoritySession`, `CaTarget`, `CaRoles`, `CaSubmitResult`, `CaViewQuery`, `CaRow`, `CaRevocationReason`, `CaAgentRestrictions`, `CaErrorKind`; `ICertificateIssuer` | contract tests (value-free `ToString`) |
+| `AdMng.Core/Batch/` | the six `ChangeAction` values, the `PlannedChange.CertificateAuthority` payload, the executor hooks, the PowerShell equivalents | `BatchExecutor` tests with the fakes |
+| `src/AdMng.Pki` (new; net10.0, pure, Linux-testable) | what needs `System.Security.Cryptography.Pkcs`: `EoboCmsWrapper` (`SignedCms`), `KeyFilePkcs12` (`Pkcs12Builder`, `Pkcs12Info`), `CertificateIssuer : ICertificateIssuer` (key → request → CMS → submit → seal → files); a separate project because the Watchdog references `AdMng.Core` and must not get the package; referenced by the App only | `tests/AdMng.Pki.Tests` (CMS structure read back with `SignedCms`, PKCS#12 parameters read back with `Pkcs12Info`, the issuance flow against the fake CA, the `openssl` interop) |
+| `src/AdMng.CertificateAuthority` (new; net10.0, Windows at run time, App only, never in the Watchdog package) | the CA client: an STA worker with a COM message filter like `AdMng.Outlook`, `certcli` / `certadm` through late binding (no `COMReference`, so it builds on Linux), the own DCOM/RPC client the lab picks (3.3), HRESULT → `CaErrorKind` | `tests/AdMng.CertificateAuthority.Tests` (classification, disposition and column mapping against a CLR fake, as the Outlook tests; lab tests skipped without `ADMNG_TEST_CA_*`) |
+| `AdMng.Presentation/Pki/Certificates/` and siblings | `CertificatesViewModel`, the page view models, the wizard, `IPkiNavigator`, `PkiPageRequest`, `IssuanceSession`, the settings view model additions; resx families in both languages (`L.Certificates*`, 2.8's rules: `AllKeys()` and completeness tests) | `AdMng.Presentation.Tests/Pki/` against `FakeDirectorySession` and the fake CA |
+| `AdMng.App/Views/Pki/` | `CertificatesWindow` and the page views, `PkiNavigator`, the QR image (QRCoder), the registrations in `AddAdMngPkiApp()` | `AdMng.App.UiTests/Pki/`, `SmokeTest.Pki*.cs`, `ScreenshotTestsPki` |
+| `tests/AdMng.Testing` | `FakeCertificateAuthority` (dispositions issued / pending / denied / error, retrieve, roles, database rows, enrollment-agent restrictions – none, entries, not readable –, `0x80094009`, revocation and CRL publication); `AddPublicKeySample` gets a fitting signing template, one without the RA requirement, an agent template, base, delta and partitioned CRLs, users with `userCertificate` | – |
+
+**Packages and licences.** `System.Security.Cryptography.Pkcs` (MIT, .NET; a central `PackageVersion` – the App has it
+already in the Windows Desktop framework and through the PowerShell SDK) and **QRCoder** (MIT) – both OSI licences
+compatible with Apache-2.0 and with signing through SignPath Foundation. Nothing else is new; no OpenSSL or Cygwin is
+shipped.
+
+### 3.9 Lab and tests
+
+**Linux (CI job of the unit tests):** the `.sig` writer and reader (layout, `N`, `F`, strict and tolerant parsing, caps,
+wrong password), EVP_BytesToKey vectors, file names (ą ć ę ł ń ó ś ź ż and upper case, *Weiß*, *O'Brien*, *de la*, an
+empty given name, every fallback, reserved names), ownership (SID, UPN, e-mail, the old marker, mismatch, no proof), the
+password profile (alphabet, classes, lengths, no confusables), the PKCS#10 (subject, SAN, template extension, key size)
+and the CMS read back (`eContentType`, the signed attributes with `Pkcs9SigningTime` and the BMPString pair, the agent
+certificate included), the PKCS#12 parameters (PBES2 AES-256 / SHA-256, 2048 iterations, MAC; the 3DES variant), the CRL
+index (partitions, delta, stale, bad signature, unknown), `SigningTemplateFit`, `EnrollmentAgentRestrictionCheck`
+(allowed, excluded, no restrictions, not readable), the view models and the plan (preview, validation before any CA
+call, audit without passwords, `ToString`s, the close guard, pending keys) against `FakeDirectorySession` and
+`FakeCertificateAuthority`; the **`openssl` interop** of 3.2. **Windows CI:** the UI tests and pictures of 3.4,
+`SmokeTest`, and a test that reading and writing key files leaves no new file under `%APPDATA%\Microsoft\Crypto\Keys`,
+`…\Crypto\RSA` or `…\SystemCertificates`.
+
+**The Windows test domain** – the recipe of
+[WATCHDOG-LINUX.md, chapter 1](../en/WATCHDOG-LINUX.md#1-test-domain--recipe) and
+[1.7](../en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional) (DC01 with an Enterprise Root CA),
+extended (in WATCHDOG-LINUX.md 1.7 or a lab chapter of the certificates guide, both languages, at implementation) with:
+the signing template and the agent template of 3.3's preparation, an agent certificate for a test operator, the CA's
+enrollment-agent restrictions, one test operator who is a CA officer and one who is not, a Windows 10/11 client (the
+program, RSAT or not), a Windows Server 2016 machine for the 3DES `.pfx`, and – when its name is known – the owner's
+signing application. Lab tests read `ADMNG_TEST_CA_*` (the CA configuration string, the template, the agent
+certificate's thumbprint; names fixed in C1) and are skipped without them.
+
+**What only the lab can confirm:**
+1. which transport candidate works with the window's credentials and packet privacy (3.3); whether `certadm` is present
+   without RSAT, and whether DCOM works from the Microsoft Store edition (MSIX);
+2. that the CA accepts the program's CMS (`CR_IN_PKCS7`, the name-value pair compared with the one `certreq -new` writes
+   from an INF with `RequesterName`), whether the template extension alone names the template, and that `certsrv.msc`
+   shows the person as *Requester Name* and the agent as *Caller Name*;
+3. whose *Enroll* right the CA checks on an EOBO request – the agent's or the person's;
+4. the enrollment-agent restrictions answering `0x80094009`, and which MS-CSRA call reads them (when the operator may
+   not read them, the preview says *nie sprawdzono*);
+5. a pending request approved in the window and retrieved; what a non-officer sees in the views; revoke, unrevoke and
+   CRL publication with each role, and the new CRL in `CN=CDP`;
+6. the AES-256 `.pfx` imported on Windows 10/11 and Server 2019 or later and refused on Server 2016, where the 3DES one
+   works; old Java and the macOS Keychain if the owner needs them;
+7. nothing left behind: no key container under the profile, nothing in *Certificate Enrollment Requests* or
+   `CurrentUser\My` after a run;
+8. the owner's signing application opens the program's `.sig` with both flags (when it is named);
+9. Office and Acrobat accept a *Document Signing* certificate;
+10. partitioned CRLs of a Windows Server 2025 CA in the index; the cost of *W katalogu* on a large domain.
+
+### 3.10 Build order
+
+A contract commit (the public types of 3.8, the resx blocks, the stubs wired into the shell) comes first; then:
+1. **C0 – the window, the P1 move, *W katalogu*, *W folderze*** and the checks that need no CA (with the `.sig` reader
+   and the CRL index): testable on Linux and in the Windows CI, no lab.
+2. **C1 – the CA client, *W bazie urzędu* and the CA actions** (approve, deny, revoke, unrevoke, CRL publication,
+   roles): needs the lab; the transport is decided here.
+3. **C2 – EOBO issuance with `.pfx`**: the wizard, the plan action, passwords and the QR code, re-issue with revocation,
+   pending requests – needs the lab and a copy of the owner's template in it.
+4. **C3 – the `.sig` writer and *Utwórz .sig z pliku .pfx…***: testable on Linux with `openssl`; it needs no CA and can
+   be built alongside C1 and C2 – the issuance writes `.sig` files once it is merged.
+5. **The release** carries C0–C3 together (decision 17: full CA support in the first version), with the documents and
+   CLAUDE.md amendments of 3.7, `docs/releases/NEXT.md` and `tools/release/release.sh`.
+
+### 3.11 Open questions
+
+1. **The application that reads `.sig` files** – its name and version (for the lab, the guide, the meaning of `F` and
+   whether it would accept the chain, other key types or a stronger key derivation). Until then compatibility means
+   byte-compatible with the owner's script (3.2).
+2. **The transport after the lab** (3.3): which candidate ships, and whether the first release must fall back to the
+   Windows account.
+3. **Timestamps** (RFC 3161) – later, with signing in the program.
+4. **Signing and verification in Sternik AD** (*Podpisz plik* / *Sprawdź podpis*, CAdES) – a later option (README,
+   track P, *Stages*, *Later*; decision 15).
+5. **The owner's bash script in the CI** – committed (with nothing that names the organisation) for the interop test of
+   3.2, or only its `openssl` commands restated in a test script; the owner decides.
+6. **Key algorithms other than RSA** – decision 5 says RSA by default; the first version makes only RSA templates
+   selectable (3.3) and shows the others as *nieobsługiwany w tej wersji*. Whether ECDSA keys are wanted depends on the
+   signing application (item 1); the owner confirms the restriction.
