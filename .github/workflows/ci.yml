@@ -486,6 +486,85 @@ jobs:
           --filter "FullyQualifiedName~CardOwnerLookupLabTests"
           -- xUnit.DiagnosticMessages=true
 
+  ca-lab:
+    # The CA client of P4a (src/AdMng.CertificateAuthority, docs/dev/p-certificate-services.md 3.5, 3.9) against a real
+    # certification authority: AD CS installed on the runner as a throwaway standalone root CA (no domain needed; its name
+    # carries the run id, its CA certificate is valid for 7 days). A standalone CA pends every request, so the lab tests of
+    # tests/AdMng.CertificateAuthority.Tests submit a plain PKCS#10, approve and deny, retrieve, revoke, put on hold and take
+    # back, publish a CRL and read the views and the roles; the template and EOBO tests skip (they need an enterprise lab CA,
+    # 3.9). The runner's account is a local administrator, so it is the CA's administrator and officer. Nothing is removed:
+    # the runner, the CA and its key are discarded with it. After a failure the CA's events are printed. The feature takes
+    # 2-5 minutes, the CA about one, restore, build and tests about 4; every step has its own limit, the job's is above their sum.
+    name: CA lab tests (standalone CA on Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      # Windows PowerShell for the two set-up steps: ServerManager and ADCSDeployment are its modules (pwsh would load them
+      # through its compatibility session).
+      - name: Install the certification authority role
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $result = Install-WindowsFeature ADCS-Cert-Authority -IncludeManagementTools
+          $result | Format-List Success, RestartNeeded, ExitCode, FeatureResult
+          if (-not $result.Success) {
+            throw "Install-WindowsFeature ADCS-Cert-Authority failed ($($result.ExitCode))."
+          }
+      - name: Set up a throwaway standalone root CA
+        id: ca
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          $name = "Sternik AD CI $env:GITHUB_RUN_ID"
+          $result = Install-AdcsCertificationAuthority -CAType StandaloneRootCA -CACommonName $name `
+            -CryptoProviderName 'RSA#Microsoft Software Key Storage Provider' -KeyLength 2048 -HashAlgorithmName SHA256 `
+            -ValidityPeriod Days -ValidityPeriodUnits 7 -Force
+          $result | Format-List
+          if ($result.ErrorId -ne 0) {
+            throw "Install-AdcsCertificationAuthority failed ($($result.ErrorId)): $($result.ErrorString)"
+          }
+          Start-Service CertSvc
+          $config = "${env:COMPUTERNAME}\$name"
+          # The CA answers once the service has opened its database: certutil -ping until it does, at most 2 minutes.
+          $deadline = (Get-Date).AddMinutes(2)
+          do {
+            & certutil -config $config -ping | Out-Host
+            $answered = $LASTEXITCODE -eq 0
+            if (-not $answered) { Start-Sleep -Seconds 5 }
+          } until ($answered -or (Get-Date) -gt $deadline)
+          if (-not $answered) {
+            throw "The CA does not answer certutil -ping."
+          }
+          # UTF-8 without a byte order mark (Windows PowerShell's >> would write UTF-16).
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "config=$config`n")
+      - name: CA client tests
+        timeout-minutes: 15
+        run: >-
+          dotnet test tests/AdMng.CertificateAuthority.Tests -c Release --logger "console;verbosity=normal"
+          -- xUnit.DiagnosticMessages=true
+        env:
+          ADMNG_TEST_CA_CONFIG: ${{ steps.ca.outputs.config }}
+          ADMNG_TEST_CA_STANDALONE: "1"
+      - name: The CA's events
+        if: ${{ failure() }}
+        shell: pwsh
+        # A diagnostic: the service's state and the CA's recent events (the Application log), never a reason for another failure.
+        continue-on-error: true
+        run: |
+          Get-Service CertSvc -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
+          Get-WinEvent -LogName Application -MaxEvents 500 -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -like '*CertificationAuthority*' -or $_.ProviderName -like '*CertSvc*' } |
+            Select-Object -First 50 |
+            Format-List TimeCreated, Id, LevelDisplayName, ProviderName, Message
+
   readme-screenshots:
     name: Update the README screenshots
     needs: windows

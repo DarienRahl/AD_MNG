@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- P4a CA client (AdMng.CertificateAuthority, docs/dev/p-certificate-services.md 3.9): error classification, disposition and
-       column mapping, the STA worker and cancellation against a CLR fake of the COM objects (as the Outlook tests), on Linux and
-       Windows; the lab tests (Lab/) against a real CA read ADMNG_TEST_CA_* and are skipped without them (the CI job "ca-lab" runs
-       them against a standalone CA on the Windows runner). Nothing here starts a CA or touches a certificate store. -->
+       column mapping, the STA worker, its queue rules and cancellation against a CLR fake of the COM objects (as the Outlook
+       tests), on Linux and Windows; the lab tests (Lab/) against a real CA read ADMNG_TEST_CA_* and are skipped without them (the
+       CI job "ca-lab" runs them against a standalone CA on the Windows runner). Nothing here starts a CA or writes to a
+       certificate store; only the EOBO lab test reads the operator's agent certificate from CurrentUser\My. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -10,9 +11,12 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\AdMng.CertificateAuthority\AdMng.CertificateAuthority.csproj" />
+    <!-- The EOBO lab test wraps its request with the program's own CMS (EoboCmsWrapper). -->
+    <ProjectReference Include="..\..\src\AdMng.Pki\AdMng.Pki.csproj" />
     <ProjectReference Include="..\AdMng.Testing\AdMng.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />

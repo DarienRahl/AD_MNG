@@ -1,3 +1,5 @@
+using AdMng.Core.Pki.Ca;
+
 namespace AdMng.CertificateAuthority.Tests;
 
 /// <summary>
@@ -23,4 +25,31 @@ internal static class CaLabVariables
 
     /// <summary>The CA is standalone.</summary>
     public static bool IsStandalone => Environment.GetEnvironmentVariable(Standalone) == "1";
+
+    /// <summary>The signing template's <c>cn</c>, or null.</summary>
+    public static string? ConfiguredTemplate => Environment.GetEnvironmentVariable(Template) is { Length: > 0 } value ? value : null;
+
+    /// <summary>The agent certificate's thumbprint, or null.</summary>
+    public static string? ConfiguredAgent => Environment.GetEnvironmentVariable(AgentThumbprint) is { Length: > 0 } value ? value : null;
+
+    /// <summary>Skips the test without a configured CA (or off Windows, where there is no CA client); the target otherwise.</summary>
+    public static CaTarget RequireCa()
+    {
+        Assert.SkipUnless(ConfiguredCa is not null, $"{Config} is not set: no CA to test against.");
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The CA client runs on Windows only.");
+        var config = ConfiguredCa!;
+        var separator = config.IndexOf('\\', StringComparison.Ordinal);
+        Assert.True(separator > 0 && separator < config.Length - 1, $"{Config} must be <host>\\<CA name>.");
+        return new CaTarget(config[..separator], config[(separator + 1)..]);
+    }
+
+    /// <summary>Skips the test on a standalone CA or without the template (and the agent certificate, when asked).</summary>
+    public static (CaTarget Target, string Template) RequireEnterprise(bool agent = false)
+    {
+        var target = RequireCa();
+        Assert.SkipWhen(IsStandalone, "A standalone CA has no templates and no enrollment agents.");
+        Assert.SkipUnless(ConfiguredTemplate is not null, $"{Template} is not set.");
+        Assert.SkipUnless(!agent || ConfiguredAgent is not null, $"{AgentThumbprint} is not set.");
+        return (target, ConfiguredTemplate!);
+    }
 }

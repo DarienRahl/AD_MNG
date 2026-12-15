@@ -11,10 +11,17 @@ public enum CaErrorKind
     /// <summary>The CA refused the caller (no <i>Certificate Service DCOM Access</i>, no <i>Read</i> or <i>Enroll</i> on the CA).</summary>
     AccessDenied,
 
-    /// <summary>The action needs <i>Officer</i> (or <i>Administrator</i> for a CRL) and the operator is not one.</summary>
+    /// <summary>
+    /// The action needs <i>Officer</i> (or <i>Administrator</i> for a CRL) and the operator is not one – or, for approve, deny,
+    /// revoke and unrevoke, the CA's certificate manager restrictions do not let the operator manage this requester
+    /// (<c>0x80094009</c> on an officer action).
+    /// </summary>
     NotOfficer,
 
-    /// <summary><c>CERTSRV_E_RESTRICTEDOFFICER</c> (<c>0x80094009</c>): the enrollment-agent restrictions refuse this agent, template and person.</summary>
+    /// <summary>
+    /// <c>CERTSRV_E_RESTRICTEDOFFICER</c> (<c>0x80094009</c>) of a submit: the enrollment-agent restrictions refuse this agent,
+    /// template and person (the same code of an officer action is <see cref="NotOfficer"/>).
+    /// </summary>
     RestrictedOfficer,
 
     /// <summary>The policy module denied the request (the disposition message says why).</summary>
@@ -91,7 +98,7 @@ public sealed class CertificateAuthorityException : Exception
     {
         CaErrorKind.Unreachable => "The certification authority does not answer.",
         CaErrorKind.AccessDenied => "The certification authority denied access.",
-        CaErrorKind.NotOfficer => "The operation needs the certificate manager role on the certification authority.",
+        CaErrorKind.NotOfficer => "The operation needs the certificate manager role on the certification authority for this requester.",
         CaErrorKind.RestrictedOfficer => "The enrollment agent restrictions of the certification authority do not allow this request.",
         CaErrorKind.DeniedByPolicy => "The certification authority denied the request.",
         CaErrorKind.TemplateNotAvailable => "The certification authority does not issue this template.",

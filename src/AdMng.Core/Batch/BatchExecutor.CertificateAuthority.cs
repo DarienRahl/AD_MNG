@@ -146,11 +146,33 @@ public sealed partial class BatchExecutor
                 if (!_caSessions.TryGetValue(target, out var task) || task.IsCanceled
                     || (task.IsFaulted && task.Exception?.InnerException is CertificateAuthorityException { Kind: CaErrorKind.Cancelled }))
                 {
-                    task = _owner._caClient!.ConnectAsync(target, _session, CancellationToken.None);
+                    task = Connect(target);
                     _caSessions[target] = task;
                 }
 
                 return task;
+            }
+        }
+
+        /// <summary>
+        /// The client's connect as a task, also when the client throws instead of returning a faulted task: a failure is then a
+        /// faulted task (remembered for the run like any failed connect), a cancellation a cancelled one (tried again).
+        /// </summary>
+        private Task<ICertificateAuthoritySession> Connect(CaTarget target)
+        {
+            try
+            {
+                return _owner._caClient!.ConnectAsync(target, _session, CancellationToken.None);
+            }
+            catch (OperationCanceledException)
+            {
+                var cancelled = new TaskCompletionSource<ICertificateAuthoritySession>();
+                cancelled.SetCanceled();
+                return cancelled.Task;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return Task.FromException<ICertificateAuthoritySession>(ex);
             }
         }
 

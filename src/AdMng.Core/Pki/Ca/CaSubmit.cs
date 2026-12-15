@@ -2,7 +2,10 @@ using System.Globalization;
 
 namespace AdMng.Core.Pki.Ca;
 
-/// <summary>The format of a submitted request (<c>CR_IN_*</c>; the client adds <c>CR_IN_BINARY</c>).</summary>
+/// <summary>
+/// The format of a submitted request (<c>CR_IN_*</c>). The client sends the DER as base64 text with <c>CR_IN_BASE64</c> added: late
+/// binding passes a <c>BSTR</c> counted in UTF-16 characters, which cannot carry a DER of odd length as <c>CR_IN_BINARY</c>.
+/// </summary>
 public enum CaRequestFormat
 {
     /// <summary><c>CR_IN_PKCS10</c>.</summary>
@@ -24,7 +27,10 @@ public sealed record CaRequestAttribute(string Name, string Value)
     public override string ToString() => nameof(CaRequestAttribute);
 }
 
-/// <summary>A request for MS-WCCE submission (3.3: <c>CR_IN_BINARY | CR_IN_PKCS7</c> with <c>CertificateTemplate:&lt;cn&gt;</c>).</summary>
+/// <summary>
+/// A request for MS-WCCE submission (3.3: the CMS as <c>CR_IN_PKCS7</c> with <c>CertificateTemplate:&lt;cn&gt;</c>; the client
+/// sends it as <c>CR_IN_BASE64 | CR_IN_PKCS7</c>, see <see cref="CaRequestFormat"/>).
+/// </summary>
 /// <param name="Request">The DER of the PKCS#10, CMS or CMC.</param>
 /// <param name="Format">Its format.</param>
 public sealed record CaSubmitRequest(byte[] Request, CaRequestFormat Format)

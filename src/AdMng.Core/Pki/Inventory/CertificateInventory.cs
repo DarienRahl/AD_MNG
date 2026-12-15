@@ -1,5 +1,11 @@
+using System.Formats.Asn1;
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
+using AdMng.Core.Ldap;
+using AdMng.Core.Model;
 
 namespace AdMng.Core.Pki.Inventory;
 
@@ -139,7 +145,185 @@ public static class DirectoryCertificateReader
     public static IReadOnlyList<string> Attributes { get; } =
         ["userCertificate", "userSMIMECertificate", "displayName", "cn", "sAMAccountName", "userAccountControl", "objectClass"];
 
-    /// <summary>The rows of <paramref name="scope"/>, in batches as the pages arrive.</summary>
-    public static IAsyncEnumerable<IReadOnlyList<DirectoryCertificateRow>> ReadAsync(IDirectoryReader reader, DirectoryInventoryScope scope, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("P2a B: DirectoryCertificateReader.ReadAsync (3.6).");
+    private const string SignedDataOid = "1.2.840.113549.1.7.2";
+
+    /// <summary>
+    /// The rows of <paramref name="scope"/>, in batches as the pages arrive (one batch per <see cref="DirectoryInventoryScope.PageSize"/>
+    /// accounts, the rest at the end): every value of <c>userCertificate</c> and <c>userSMIMECertificate</c> of every object below
+    /// the base that has one (users, computers, contacts) – a PKCS #7 bundle as Outlook publishes it unwrapped to its end-entity
+    /// certificates, an unreadable value as a row with <see cref="CertificateState.Unknown"/>, the one-byte placeholder of an
+    /// emptied attribute skipped; the state through <see cref="CertificateStates.Evaluate"/> with the CRL index's answer, the
+    /// template's name from the snapshot. Directory errors propagate; the token ends the search (rule 6).
+    /// </summary>
+    public static async IAsyncEnumerable<IReadOnlyList<DirectoryCertificateRow>> ReadAsync(
+        IDirectoryReader reader,
+        DirectoryInventoryScope scope,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(scope);
+        var templates = new TemplateNames(scope.Snapshot);
+        var pageSize = Math.Max(1, scope.PageSize);
+        var search = new DirectorySearch
+        {
+            BaseDn = scope.BaseDn,
+            Scope = SearchScope.Subtree,
+            Filter = LdapFilter.Or(LdapFilter.Present(PkiAttributes.UserCertificate), LdapFilter.Present(PkiAttributes.UserSmimeCertificate)),
+            Attributes = Attributes,
+            PageSize = pageSize,
+        };
+
+        var batch = new List<DirectoryCertificateRow>();
+        var accounts = 0;
+        await foreach (var account in reader.SearchAsync(search, cancellationToken).ConfigureAwait(false))
+        {
+            batch.AddRange(Rows(account, scope, templates));
+            if (++accounts % pageSize == 0 && batch.Count > 0)
+            {
+                yield return batch;
+                batch = [];
+            }
+        }
+
+        if (batch.Count > 0)
+        {
+            yield return batch;
+        }
+    }
+
+    /// <summary>The rows of one account.</summary>
+    internal static IEnumerable<DirectoryCertificateRow> Rows(DirectoryObject account, DirectoryInventoryScope scope, TemplateNames templates)
+    {
+        var name = account.GetString(Attr.DisplayName) is { Length: > 0 } display ? display : account.GetString(Attr.Cn) ?? account.Name;
+        var sam = account.GetString(Attr.SamAccountName);
+        var disabled = account.IsDisabled;
+        foreach (var (attribute, source) in new[]
+        {
+            (PkiAttributes.UserCertificate, DirectoryCertificateSource.UserCertificate),
+            (PkiAttributes.UserSmimeCertificate, DirectoryCertificateSource.UserSmimeCertificate),
+        })
+        {
+            if (!account.TryGet(attribute, out var values))
+            {
+                continue;
+            }
+
+            foreach (var value in values)
+            {
+                var bytes = value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? string.Empty);
+                foreach (var (der, summary) in Certificates(bytes))
+                {
+                    var revocation = summary is null ? null : scope.Revocation.Check(summary);
+                    yield return new DirectoryCertificateRow(account.DistinguishedName, source, CertificateStates.Evaluate(summary, revocation, scope.Now, scope.WarningDays))
+                    {
+                        AccountName = name,
+                        SamAccountName = sam,
+                        AccountDisabled = disabled,
+                        CertificateDer = der,
+                        Certificate = summary,
+                        TemplateName = summary is null ? null : templates.Of(summary),
+                        Revocation = revocation,
+                        DaysLeft = CertificateStates.DaysLeft(summary, scope.Now),
+                    };
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The certificates of one value: a DER certificate; a PKCS #7 <c>SignedData</c> bundle unwrapped (its CA certificates left
+    /// out when it holds an end-entity certificate); otherwise the value itself without a summary (unreadable). The placeholder
+    /// AD keeps in an emptied binary attribute (empty or one <c>0x00</c> byte) is nothing.
+    /// </summary>
+    internal static IEnumerable<(byte[] Der, CertificateSummary? Summary)> Certificates(byte[] value)
+    {
+        if (PkiDer.IsPlaceholder(value))
+        {
+            return [];
+        }
+
+        if (CertificateSummary.Of(value) is { } single)
+        {
+            return [(value, single)];
+        }
+
+        if (Bundle(value) is { Count: > 0 } bundle)
+        {
+            var parsed = bundle.Select(der => (Der: der, Summary: CertificateSummary.Of(der))).Where(c => c.Summary is not null).ToList();
+            if (parsed.Count > 0)
+            {
+                var endEntities = parsed.Where(c => c.Summary is { IsCa: false }).ToList();
+                return (endEntities.Count > 0 ? endEntities : parsed).Select(c => (c.Der, c.Summary));
+            }
+        }
+
+        return [(value, null)];
+    }
+
+    /// <summary>The certificates of a PKCS #7 <c>ContentInfo</c> holding <c>SignedData</c> (RFC 5652 5.1), else null.</summary>
+    private static List<byte[]>? Bundle(byte[] value)
+    {
+        try
+        {
+            var contentInfo = new AsnReader(value, AsnEncodingRules.BER).ReadSequence();
+            if (contentInfo.ReadObjectIdentifier() != SignedDataOid)
+            {
+                return null;
+            }
+
+            var signedData = contentInfo.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0)).ReadSequence();
+            _ = signedData.ReadIntegerBytes();
+            _ = signedData.ReadSetOf(skipSortOrderValidation: true);
+            _ = signedData.ReadSequence();
+            var certificates = new List<byte[]>();
+            var tag = new Asn1Tag(TagClass.ContextSpecific, 0, isConstructed: true);
+            if (signedData.HasData && signedData.PeekTag().HasSameClassAndValue(tag))
+            {
+                var set = signedData.ReadSetOf(skipSortOrderValidation: true, tag);
+                while (set.HasData)
+                {
+                    // CertificateChoices: only the plain Certificate (a SEQUENCE); the tagged alternatives are skipped.
+                    var isCertificate = set.PeekTag().HasSameClassAndValue(Asn1Tag.Sequence);
+                    var encoded = set.ReadEncodedValue();
+                    if (isCertificate)
+                    {
+                        certificates.Add(encoded.ToArray());
+                    }
+                }
+            }
+
+            return certificates;
+        }
+        catch (AsnContentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The display names of the snapshot's templates by OID (v2+) and by <c>cn</c> (the v1 name extension).</summary>
+    internal sealed class TemplateNames
+    {
+        private readonly Dictionary<string, string> _byOid = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _byCn = new(StringComparer.OrdinalIgnoreCase);
+
+        public TemplateNames(PkiSnapshot snapshot)
+        {
+            foreach (var template in snapshot.Templates)
+            {
+                var display = string.IsNullOrWhiteSpace(template.DisplayName) ? template.Cn : template.DisplayName;
+                if (!string.IsNullOrEmpty(template.Oid))
+                {
+                    _byOid.TryAdd(template.Oid, display);
+                }
+
+                _byCn.TryAdd(template.Cn, display);
+            }
+        }
+
+        /// <summary>The template's display name, null when the snapshot does not know it.</summary>
+        public string? Of(CertificateSummary certificate) =>
+            certificate.TemplateOid is { } oid && _byOid.TryGetValue(oid, out var byOid) ? byOid
+            : certificate.TemplateName is { } name && _byCn.TryGetValue(name, out var byName) ? byName
+            : null;
+    }
 }
