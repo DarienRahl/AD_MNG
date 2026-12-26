@@ -89,10 +89,12 @@ Three options of ADUC that are not attributes but entries in the permissions of 
 | *User cannot change password* | *Account* tab, among the account options | users and `inetOrgPerson` |
 | *Manager can update membership list* | *Managed By* tab of a group, under the manager | groups with a manager |
 
-- Each box is read from the permissions when the properties open. An option that is only partly set shows an empty box
-  with three states and the reason under it (for example only one of the two rights is denied, or the parent container
-  has no entry); clicking goes through off and on back to what was read. Where an option does not apply, or your account
-  may not change the permissions, the box is locked and says why.
+- Each box is read from the permissions when the properties open. An option that is only partly set has a box with
+  three states that shows the mixed (indeterminate) mark – it is not an unticked box – and the reason under it (for
+  example only one of the two rights is denied, or the parent container has no entry); clicking goes through off and on
+  back to what was read. Where an option does not apply, or your account may not change the permissions, the box is
+  locked and says why. A locked box with the mixed mark is an option whose state could not be read (or is still being
+  read).
 - *Apply* goes through the change plan: it is checked first, and the session log records it with its PowerShell
   equivalent.
 - Protecting an object changes its parent container too: an entry there denies deleting child objects. Turning

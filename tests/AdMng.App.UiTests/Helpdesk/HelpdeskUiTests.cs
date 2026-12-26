@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Input;
 using AdMng.App.Behaviors;
 using AdMng.App.Helpdesk;
 using AdMng.App.Infrastructure;
@@ -17,6 +18,7 @@ using AdMng.Presentation.Services;
 using AdMng.Presentation.Views;
 using AdMng.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AdMng.App.UiTests.Helpdesk;
 
@@ -38,9 +40,9 @@ public sealed class HelpdeskUiTests
     private static readonly Guid Invocation = new("11111111-2222-3333-4444-555555555555");
 
     /// <summary>The sample company with the helpdesk schema, LAPS passwords and a recovery key on the first computer.</summary>
-    private static async Task<UiTestContext> CreateContextAsync(string language = "en")
+    private static async Task<UiTestContext> CreateContextAsync(string language = "en", Action<IServiceCollection>? configure = null)
     {
-        var context = await UiTestContext.CreateAsync(language, schema: FakeSchema.Create(helpdesk: true));
+        var context = await UiTestContext.CreateAsync(language, configure, FakeSchema.Create(helpdesk: true));
         var directory = context.Directory.AddWatchdogInfrastructure();
         var session = directory.Session;
         var computer = context.Company.Computer1;
@@ -102,6 +104,65 @@ public sealed class HelpdeskUiTests
         await UiWait.UntilAsync(() => !history.IsLoading && history.Attributes.Count > 0, "the history of the computer");
         await UiTestSupport.WaitForIdleAsync();
         Assert.Equal(history.Attributes.Count, Named<ListView>(window, "HistoryAttributeList").Items.Count);
+        context.AssertHealthy();
+    });
+
+    // A button that disables itself loses the keyboard focus, and Enter then presses the default button of the sheet (OK).
+    [Fact]
+    public Task ShowAndCopy_KeepTheKeyboard_WhileThePasswordIsRead() => WpfTestHost.RunAsync(async () =>
+    {
+        var clipboard = new RecordingClipboard();
+        await using var context = await CreateContextAsync(
+            configure: services => services.Replace(ServiceDescriptor.Singleton<IClipboardService>(clipboard)));
+        var window = await OpenSheetAsync(context, context.Company.Computer1);
+        var laps = window.ViewModel.Pages.OfType<LapsPageViewModel>().Single();
+        window.ViewModel.SelectedPage = laps;
+        await UiWait.UntilAsync(() => !laps.IsLoading && laps.Entries.Count == 2, "both LAPS of the computer");
+        await UiTestSupport.WaitForIdleAsync();
+        var secret = UiWait.Descendants<SecretValueView>(window).First();
+        window.Activate();
+        await UiWait.UntilAsync(() => window.IsActive, "the sheet to be active");
+
+        // Each read waits for the test.
+        var session = context.Directory.Session;
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.BeforeOperationAsync = _ => gate.Task;
+        try
+        {
+            Keyboard.Focus(secret.ShowButton);
+            await UiWait.UntilAsync(() => secret.ShowButton.IsKeyboardFocused, "the keyboard focus on Show");
+            Press(secret.ShowButton);
+            await UiWait.UntilAsync(() => laps.Status.IsWorking, "the password being read");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.Equal(Mask, secret.SecretText.Text);
+            Assert.True(secret.ShowButton.IsEnabled);
+            Assert.True(secret.ShowButton.IsKeyboardFocused);
+            gate.SetResult();
+            await UiWait.UntilAsync(() => secret.SecretText.Text == LapsPassword, "the password shown");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(secret.ShowButton.IsKeyboardFocused);
+
+            Press(secret.ShowButton);
+            await UiWait.UntilAsync(() => secret.SecretText.Text == Mask, "the password masked again");
+            gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Keyboard.Focus(secret.CopyButton);
+            await UiWait.UntilAsync(() => secret.CopyButton.IsKeyboardFocused, "the keyboard focus on Copy");
+            Press(secret.CopyButton);
+            await UiWait.UntilAsync(() => laps.Status.IsWorking, "the password being read for the copy");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.Null(clipboard.Secret);
+            Assert.True(secret.CopyButton.IsEnabled);
+            Assert.True(secret.CopyButton.IsKeyboardFocused);
+            gate.SetResult();
+            await UiWait.UntilAsync(() => clipboard.Secret == LapsPassword, "the password copied");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(secret.CopyButton.IsKeyboardFocused);
+        }
+        finally
+        {
+            gate.TrySetResult();
+        }
+
         context.AssertHealthy();
     });
 
@@ -243,4 +304,17 @@ public sealed class HelpdeskUiTests
     /// <summary>Presses the button as the operator does (its click and command).</summary>
     private static void Press(Button button) =>
         ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
+
+    private sealed class RecordingClipboard : IClipboardService
+    {
+        public string? Secret { get; private set; }
+
+        public bool SetText(string text) => true;
+
+        public bool SetSecret(string secret)
+        {
+            Secret = secret;
+            return true;
+        }
+    }
 }

@@ -203,7 +203,7 @@ i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnie�
 
 - **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
   nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
-  6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#7-ograniczenia-i-pilotaż)).
+  7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#7-ograniczenia-i-pilotaż)).
 
 ## Co dalej
 

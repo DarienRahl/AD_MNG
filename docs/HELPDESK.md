@@ -92,10 +92,12 @@ Trzy opcje z ADUC, które nie są atrybutami, tylko wpisami w uprawnieniach obie
 | *Użytkownik nie może zmienić hasła* | karta *Konto*, wśród opcji konta | użytkownicy i `inetOrgPerson` |
 | *Menedżer może aktualizować listę członków* | karta *Zarządzany przez* grupy, pod menedżerem | grupy z menedżerem |
 
-- Każde pole wyboru jest czytane z uprawnień przy otwarciu właściwości. Opcja ustawiona tylko częściowo ma puste pole
-  o trzech stanach z powodem pod nim (np. odmówiono tylko jednego z dwóch praw albo w kontenerze nadrzędnym brakuje
-  wpisu); kliknięcia prowadzą przez wyłączone i włączone z powrotem do stanu odczytanego. Gdy opcja nie dotyczy obiektu
-  albo konto nie ma prawa zmieniać uprawnień, pole jest zablokowane i mówi dlaczego.
+- Każde pole wyboru jest czytane z uprawnień przy otwarciu właściwości. Opcja ustawiona tylko częściowo ma pole
+  o trzech stanach ze znakiem stanu nieokreślonego (to nie jest pole odznaczone) i z powodem pod nim (np. odmówiono
+  tylko jednego z dwóch praw albo w kontenerze nadrzędnym brakuje wpisu); kliknięcia prowadzą przez wyłączone i włączone
+  z powrotem do stanu odczytanego. Gdy opcja nie dotyczy obiektu albo konto nie ma prawa zmieniać uprawnień, pole jest
+  zablokowane i mówi dlaczego. Zablokowane pole ze znakiem stanu nieokreślonego to opcja, której stanu nie udało się
+  odczytać (albo który jest jeszcze czytany).
 - *Zastosuj* przechodzi przez plan zmian: zmiana jest najpierw sprawdzana, a dziennik sesji zapisuje ją wraz z
   odpowiednikiem w PowerShell.
 - Ochrona obiektu zmienia też kontener nadrzędny: dostaje wpis odmawiający usuwania obiektów podrzędnych. Wyłączenie

@@ -387,9 +387,10 @@
 
     <!--
       One of ADUC's permission-based options (docs/dev/p5-acl.md): protect from accidental deletion (Object), user cannot
-      change password (Account), manager can update membership list (Managed By of a group). The box is empty while the
-      DACL is read and for a partly set option (then three-state), disabled where it cannot be changed (lock glyph and
-      reason), and says why it is not simply on or off under it.
+      change password (Account), manager can update membership list (Managed By of a group). While the DACL is read, for
+      an option that cannot be read and for a partly set one (then three-state) the box shows the mixed (indeterminate)
+      mark - IsChecked is null - not an unticked box. It is disabled where it cannot be changed (lock glyph and reason),
+      and says why it is not simply on or off under it.
     -->
     <DataTemplate DataType="{x:Type perm:PermissionOptionFieldViewModel}">
       <ContentControl Focusable="False"
