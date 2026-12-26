@@ -1,0 +1,227 @@
+<!--
+  "Strefy DNS" (DnsZonesDocumentViewModel, Track N, stage N1, docs/dev/n-dns-dhcp.md 5.3): the zones of every DNS partition
+  the window's domain controller holds. Header with "Show records", Refresh (while the zones are read, its Cancel) and the CSV
+  export; the status line (the read and its stages with Stop, the summary, a stopped or failed read); a note per partition that
+  could not be read; the record search across all zones; the zone filter (Ctrl+F, Esc); the virtualized list (Enter and double
+  click open the records). Read-only: nothing here writes.
+-->
+<UserControl x:Class="AdMng.App.DnsZones.DnsZonesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:dns="clr-namespace:AdMng.Presentation.DnsZones;assembly=AdMng.Presentation"
+             xmlns:gp="clr-namespace:AdMng.App.GroupPolicy"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+    <Style x:Key="ZoneRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
+    </Style>
+    <Style x:Key="TypeItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel Margin="8,6,8,8">
+    <!-- Header: the title, show records, refresh, export -->
+    <Grid Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <c:ObjectIconView Margin="0,0,8,0" VerticalAlignment="Center" Icon="{Binding Icon, Mode=OneWay}" Size="18" />
+      <TextBlock x:Name="TitleText"
+                 Grid.Column="1"
+                 Margin="0,0,12,0"
+                 VerticalAlignment="Center"
+                 FontWeight="SemiBold"
+                 Text="{Binding Title, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding Title, Mode=OneWay}" />
+      <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+        <Button x:Name="OpenZoneButton" Margin="0,0,6,0" Command="{Binding OpenZoneCommand}" Content="{l:Tr DnsZones.OpenZoneCommand}" />
+        <c:ActionButton x:Name="RefreshButton"
+                        Margin="0,0,12,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RefreshCommand}"
+                        Content="{l:Tr DnsZones.RefreshCommand}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsLoading, Mode=OneWay}"
+                        Style="{StaticResource Ad.ActionButton}" />
+        <Button x:Name="ExportCsvButton" Command="{Binding ExportCsvCommand}" Content="{l:Tr DnsZones.ExportCsv}" />
+      </StackPanel>
+    </Grid>
+
+    <!--
+      Status line (design note 6.1): the read with its stage and Stop, the summary (zones, partitions not read, the selected
+      zone), why it could not be read, a stopped read with Refresh. Always present, so nothing under it moves while it works.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- The partitions the list cannot show (true for as long as the list is shown) -->
+    <ItemsControl x:Name="PartitionNotesList"
+                  AutomationProperties.LiveSetting="Polite"
+                  DockPanel.Dock="Top"
+                  Focusable="False"
+                  ItemsSource="{Binding PartitionNotes, Mode=OneWay}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type dns:DnsPartitionNote}">
+          <ContentControl Margin="0,0,0,4" Style="{StaticResource Ad.Note.Attention}">
+            <TextBlock Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- The record search across all zones: its results open in a records tab. Enter in a field searches. -->
+    <Border x:Name="SearchPanel"
+            Margin="0,0,0,6"
+            Padding="12,8"
+            DockPanel.Dock="Top"
+            Style="{StaticResource Ad.Card}">
+      <Border.InputBindings>
+        <KeyBinding Key="Return" Command="{Binding SearchRecordsCommand}" />
+      </Border.InputBindings>
+      <StackPanel>
+        <TextBlock Margin="0,0,0,6" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr DnsZones.SearchHeading}" />
+        <WrapPanel>
+          <StackPanel Margin="0,0,16,4" Orientation="Horizontal">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr DnsZones.RecordName}" />
+            <TextBox x:Name="RecordNameBox"
+                     Width="240"
+                     AutomationProperties.Name="{l:Tr DnsZones.RecordName}"
+                     Text="{Binding RecordNameText, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+          <StackPanel Margin="0,0,16,4" Orientation="Horizontal">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr DnsZones.RecordAddress}" />
+            <TextBox x:Name="RecordAddressBox"
+                     Width="200"
+                     AutomationProperties.Name="{l:Tr DnsZones.RecordAddress}"
+                     Text="{Binding RecordAddressText, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+          <StackPanel Margin="0,0,16,4" Orientation="Horizontal">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr DnsZones.RecordType}" />
+            <ComboBox x:Name="RecordTypeBox"
+                      MinWidth="150"
+                      AutomationProperties.Name="{l:Tr DnsZones.RecordType}"
+                      DisplayMemberPath="Name"
+                      ItemContainerStyle="{StaticResource TypeItemStyle}"
+                      ItemsSource="{Binding RecordTypeOptions, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedRecordType}" />
+          </StackPanel>
+          <Button x:Name="SearchRecordsButton"
+                  Margin="0,0,12,4"
+                  Command="{Binding SearchRecordsCommand}"
+                  Content="{l:Tr DnsZones.SearchRecordsCommand}" />
+          <TextBlock x:Name="SearchHintText"
+                     Margin="0,0,0,4"
+                     VerticalAlignment="Center"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding SearchHintText, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding SearchHintText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- The zone filter: name, kind, partition, master server, owner (Ctrl+F, Esc) -->
+    <WrapPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid Width="340" Margin="0,0,16,4">
+        <TextBox x:Name="SearchBox"
+                 gp:GroupPolicyUi.IsDocumentSearch="True"
+                 AutomationProperties.Name="{l:Tr DnsZones.FilterZonesPlaceholder}"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                 ToolTip="{l:Tr GpEditing.SearchHint}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr DnsZones.FilterZonesPlaceholder}"
+                   Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+      <TextBlock x:Name="FilterText"
+                 Margin="0,0,0,4"
+                 VerticalAlignment="Center"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding FilterText, Mode=OneWay}"
+                 Visibility="{Binding FilterText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+    </WrapPanel>
+
+    <Grid>
+      <ListView x:Name="ZonesList"
+                gp:GroupPolicyUi.KeepsSelectionInView="True"
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource ZoneRowStyle}"
+                ItemsSource="{Binding Rows, Mode=OneWay}"
+                ScrollViewer.CanContentScroll="True"
+                SelectedItem="{Binding SelectedRow}"
+                SelectionMode="Single"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Return" Command="{Binding OpenZoneCommand}" />
+        </ListView.InputBindings>
+        <ListView.ContextMenu>
+          <ContextMenu>
+            <MenuItem Command="{Binding OpenZoneCommand}" FontWeight="SemiBold" Header="{l:Tr DnsZones.OpenZoneCommand}" />
+          </ContextMenu>
+        </ListView.ContextMenu>
+        <ListView.View>
+          <GridView AllowsColumnReorder="True">
+            <GridViewColumn Width="230" Header="{l:Tr DnsZones.Column.Name}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dns:DnsZoneRowViewModel}">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Dn, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="170" DisplayMemberBinding="{Binding KindText, Mode=OneWay}" Header="{l:Tr DnsZones.Column.Kind}" />
+            <GridViewColumn Width="280" Header="{l:Tr DnsZones.Column.Partition}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dns:DnsZoneRowViewModel}">
+                  <TextBlock Text="{Binding PartitionText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding PartitionText, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="190" DisplayMemberBinding="{Binding UpdatesText, Mode=OneWay}" Header="{l:Tr DnsZones.Column.Updates}" />
+            <GridViewColumn Width="250" Header="{l:Tr DnsZones.Column.Aging}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dns:DnsZoneRowViewModel}">
+                  <TextBlock Text="{Binding AgingText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AgingText, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="200" DisplayMemberBinding="{Binding ScavengeableAfterText, Mode=OneWay}" Header="{l:Tr DnsZones.Column.ScavengeableAfter}" />
+            <GridViewColumn Width="180" DisplayMemberBinding="{Binding ScavengingServersText, Mode=OneWay}" Header="{l:Tr DnsZones.Column.ScavengingServers}" />
+            <GridViewColumn Width="180" DisplayMemberBinding="{Binding ForwardersText, Mode=OneWay}" Header="{l:Tr DnsZones.Column.Forwarders}" />
+            <GridViewColumn Width="200" DisplayMemberBinding="{Binding OwnerText, Mode=OneWay}" Header="{l:Tr DnsZones.Column.Owner}" />
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <!--
+        A list that was read and has no zone says why, with the next step: "no zone matches the search" with "Clear filters",
+        or "no DNS zones are stored in Active Directory" with Refresh. Not while it is read and not when it could not be read.
+      -->
+      <c:EmptyState x:Name="EmptyList"
+                    ActionCommand="{Binding EmptyState.ActionCommand, Mode=OneWay}"
+                    ActionParameter="{Binding EmptyState.ActionParameter, Mode=OneWay}"
+                    ActionText="{Binding EmptyState.ActionText, Mode=OneWay}"
+                    FocusTarget="{Binding ElementName=ZonesList, Mode=OneWay}"
+                    Icon="{Binding EmptyState.Icon, Mode=OneWay}"
+                    Message="{Binding EmptyState.Message, Mode=OneWay}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

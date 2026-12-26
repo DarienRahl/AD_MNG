@@ -584,6 +584,9 @@ public sealed class PowerShellSession : IPowerShellSession
     private Engine CreateEngine(PSLanguageMode mode)
     {
         _options.RunspaceCreating?.Invoke(Interlocked.Increment(ref _runspaces));
+
+        // Before anything of the window's engine is compiled: no [adsi], WMI or CIM session in ConstrainedLanguage (rule 5).
+        ConstrainedTypeGuard.Apply();
         var raw = new WindowHostRawUserInterface(Volatile.Read(ref _width));
         var host = new WindowHost(_version, _culture, raw);
         var runspace = RunspaceFactory.CreateRunspace(host, CreateInitialState(_options));

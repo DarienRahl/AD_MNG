@@ -27604,6 +27604,9 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PowerShell.Welcome.Help" xml:space="preserve">
     <value>Get-Command *-Adm* wyświetla polecenia Sternika AD, Get-Help &lt;polecenie&gt; opisuje jedno z nich. Shift+Enter dodaje wiersz, Ctrl+C zatrzymuje uruchomione polecenie, Ctrl+L czyści to okno. Instrukcja: docs/POWERSHELL.md.</value>
   </data>
+  <data name="PowerShell.Welcome.Plan" xml:space="preserve">
+    <value>Polecenia zmieniające obiekty (Set-AdmObject, Disable-AdmAccount, Remove-AdmObject i inne) tylko dodają zmiany do planu pokazanego pod wynikami; nic nie jest zapisywane przed naciśnięciem „Wykonaj” w jego podglądzie.</value>
+  </data>
   <data name="PowerShell.Welcome.Lockdown" xml:space="preserve">
     <value>Zasady systemowe (WDAC lub AppLocker) wymuszają tryb ConstrainedLanguage: tryb zaufany nie jest dostępny w tym oknie.</value>
   </data>
@@ -30812,6 +30815,18 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="DnsZones.EmptyNamesNote" xml:space="preserve">
     <value>Nazwy bez rekordów do odczytania: {0}. Nie mają rekordów albo nie masz uprawnień do ich odczytu; nie są wyświetlane.</value>
   </data>
+  <data name="DnsZones.Command" xml:space="preserve">
+    <value>Strefy DNS…</value>
+  </data>
+  <data name="DnsZones.SearchHeading" xml:space="preserve">
+    <value>Szukaj rekordów we wszystkich strefach</value>
+  </data>
+  <data name="DnsZones.FilterZonesPlaceholder" xml:space="preserve">
+    <value>Filtruj strefy (Ctrl+F)</value>
+  </data>
+  <data name="DnsZones.FilterRecordsPlaceholder" xml:space="preserve">
+    <value>Filtruj rekordy (Ctrl+F)</value>
+  </data>
   <data name="DnsZones.ExportCsv" xml:space="preserve">
     <value>Eksportuj CSV…</value>
   </data>
@@ -30843,6 +30858,81 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="PendingPlan.Discard" xml:space="preserve">
     <value>{0} Plan nie jest zapisywany: zamknięcie okna go usunie. Zamknąć okno?</value>
+  </data>
+  <data name="PendingPlan.Preview" xml:space="preserve">
+    <value>Podgląd…</value>
+  </data>
+  <data name="PendingPlan.Preview.Tip" xml:space="preserve">
+    <value>Planuje od nowa wszystkie zmiany na świeżych wartościach i pokazuje podgląd. Nic nie jest zapisywane przed naciśnięciem „Wykonaj” w podglądzie.</value>
+  </data>
+  <data name="PendingPlan.Clear" xml:space="preserve">
+    <value>Wyczyść plan</value>
+  </data>
+  <data name="PendingPlan.Clear.Tip" xml:space="preserve">
+    <value>Opróżnia plan. Nic nie jest zapisywane.</value>
+  </data>
+  <data name="PendingPlan.Note" xml:space="preserve">
+    <value>Nic nie jest zapisywane w katalogu przed naciśnięciem „Wykonaj” w podglądzie.</value>
+  </data>
+  <data name="PendingPlan.List.Name" xml:space="preserve">
+    <value>Obiekty w planie zmian</value>
+  </data>
+  <data name="PendingPlan.Column.Object" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="PendingPlan.Column.Changes" xml:space="preserve">
+    <value>Zmiany</value>
+  </data>
+  <data name="PendingPlan.Op.Set" xml:space="preserve">
+    <value>Ustawienie atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.AddValues" xml:space="preserve">
+    <value>Dodanie wartości atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.RemoveValues" xml:space="preserve">
+    <value>Usunięcie wartości atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Clear" xml:space="preserve">
+    <value>Wyczyszczenie atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Enable" xml:space="preserve">
+    <value>Włączenie konta</value>
+  </data>
+  <data name="PendingPlan.Op.Disable" xml:space="preserve">
+    <value>Wyłączenie konta</value>
+  </data>
+  <data name="PendingPlan.Op.Unlock" xml:space="preserve">
+    <value>Odblokowanie konta</value>
+  </data>
+  <data name="PendingPlan.Op.AddToGroup" xml:space="preserve">
+    <value>Dodanie do grupy {0}</value>
+  </data>
+  <data name="PendingPlan.Op.RemoveFromGroup" xml:space="preserve">
+    <value>Usunięcie z grupy {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Move" xml:space="preserve">
+    <value>Przeniesienie do kontenera {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Rename" xml:space="preserve">
+    <value>Zmiana nazwy na {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Delete" xml:space="preserve">
+    <value>Usunięcie obiektu</value>
+  </data>
+  <data name="PendingPlan.Op.DeleteSubtree" xml:space="preserve">
+    <value>Usunięcie obiektu wraz z zawartością</value>
+  </data>
+  <data name="PendingPlan.Op.Other" xml:space="preserve">
+    <value>Inna zmiana</value>
+  </data>
+  <data name="PendingPlan.Warning.Delete" xml:space="preserve">
+    <value>Do usunięcia: {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.Move" xml:space="preserve">
+    <value>Do przeniesienia: {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.WillNotRun" xml:space="preserve">
+    <value>Zmiany nie zostaną wykonane: {0}. Powody pokazuje podgląd.</value>
   </data>
   <!-- Roadmap R2 – PowerShell pending plan : end -->
   <!-- Roadmap phase 3 – copy user : begin -->

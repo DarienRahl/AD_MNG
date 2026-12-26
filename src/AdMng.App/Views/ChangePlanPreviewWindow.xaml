@@ -78,7 +78,7 @@
                         Command="{Binding ExecuteCommand}"
                         Content="{l:Tr PlanPreview.Execute}"
                         IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
-                        IsDefault="True"
+                        IsDefault="{Binding IsExecuteDefault, Mode=OneWay}"
                         IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
                         Style="{StaticResource Ad.AccentDialogActionButton}"
                         Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />

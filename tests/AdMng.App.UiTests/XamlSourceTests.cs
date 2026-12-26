@@ -74,6 +74,8 @@ public sealed partial class XamlSourceTests
         "Computers/ComputerReviewWindow.xaml",
         "Computers/RemoteComputerWindow.xaml",
         "Correspondence/CorrespondenceWindow.xaml",
+        "DnsZones/DnsRecordsView.xaml",
+        "DnsZones/DnsZonesView.xaml",
         "EventLogs/EventLogReaderView.xaml",
         "EventLogs/FailedLogonsView.xaml",
         "EventLogs/LockoutView.xaml",

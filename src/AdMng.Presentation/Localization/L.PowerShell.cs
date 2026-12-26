@@ -18,6 +18,9 @@ public static partial class L
 
         public const string WelcomeMode = "PowerShell.Welcome.Mode";
         public const string WelcomeHelp = "PowerShell.Welcome.Help";
+
+        /// <summary>Stage R2a: the write commands only fill the pending plan.</summary>
+        public const string WelcomePlan = "PowerShell.Welcome.Plan";
         public const string WelcomeLockdown = "PowerShell.Welcome.Lockdown";
 
         /// <summary>The label of the switch.</summary>

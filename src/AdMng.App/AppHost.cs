@@ -28,6 +28,7 @@ using AdMng.Presentation;
 using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.BatchEditing.Cards;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.Comparison;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Diagnostics;
@@ -264,7 +265,7 @@ public static class AppHost
         // ---- Problem report, Pomoc → Zgłoś problem… (design note s-pilot-readiness.md 3; opened through ToolWindows) ----
         services.AddWindow<ProblemReportViewModel, ProblemReportWindow>();
 
-        // ---- PowerShell, track R stage R1 (docs/dev/r1-powershell-window.md): the embedded engine (App only), the Windows reads of the
+        // ---- PowerShell, track R stages R1 and R2a (docs/dev/r1-powershell-window.md): the embedded engine (App only), the Windows reads of the
         // policies of the workstation (both application-wide and stateless), and the actions of the window's three commands, which use
         // the dialogs and files of the connection window they belong to (scoped). The window is opened through ToolWindows. ----
         services.AddSingleton<IPowerShellSessionFactory, PowerShellSessionFactory>();
@@ -272,6 +273,10 @@ public static class AppHost
         services.AddWindow<PowerShellWindowViewModel, PowerShellWindow>();
         services.AddWindow<PowerShellGridViewModel, PowerShellGridWindow>();
         services.AddScoped<IPowerShellWindowActions>(sp => new PowerShellWindowActions(sp.GetRequiredService<DialogServices>(), sp.GetRequiredService<ICsvCodec>()));
+
+        // The preview of the window's pending change plan (R2a, docs/dev/r2-powershell-writes.md): registering it is what gives the
+        // engine the write commands, which only fill that plan.
+        services.AddScoped<IPendingPlanDialogs>(sp => sp.GetRequiredService<DialogService>());
         return services;
     }
 

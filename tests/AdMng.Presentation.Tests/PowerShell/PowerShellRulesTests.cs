@@ -96,28 +96,6 @@ public sealed class PowerShellRulesTests
     }
 
     [Fact]
-    public void TheShippedProgram_GivesTheEngineNoPlanHost_AndHasNoPreviewWindowForIt()
-    {
-        // Stage R2a (docs/dev/r2-powershell-writes.md 1): the App shows no plan panel yet, so the engine gets no write command.
-        // The App stage removes this test when it adds the panel and the preview window.
-        var app = Path.Combine(RepositoryRoot(), "src", "AdMng.App");
-        var files = Directory.EnumerateFiles(app, "*.*", SearchOption.AllDirectories)
-            .Where(file => Path.GetExtension(file) is ".cs" or ".xaml")
-            .Where(file => !Path.GetRelativePath(app, file).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
-            .ToList();
-        Assert.True(files.Count >= 50, "the source files of the App were not found");
-
-        foreach (var file in files)
-        {
-            var text = File.ReadAllText(file);
-            foreach (var word in new[] { "PlanHost", "IPendingPlanDialogs" })
-            {
-                Assert.False(text.Contains(word, StringComparison.Ordinal), $"{Path.GetFileName(file)} mentions '{word}'.");
-            }
-        }
-    }
-
-    [Fact]
     public void NoWriteIsSpelledInTheWindow_ItKnowsNoCommandThatChangesTheDirectory()
     {
         // The window has no command that writes (decision D9). It passes text to the engine and shows what comes back; it never

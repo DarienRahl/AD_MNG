@@ -120,6 +120,7 @@ public sealed partial class ShellViewModel
             .. EventLogCommandDescriptors(),
             .. ReadinessCommandDescriptors(),
             .. PkiCommandDescriptors(),
+            .. DnsCommandDescriptors(),
             new("tools.settings", L.Commands.Settings, tools, "Ctrl+OemComma", ShowSettingsCommand),
             .. SettingsCommandDescriptors(),
             new("session.newWindow", L.Commands.NewConnectionWindow, session, "Ctrl+Shift+N", NewConnectionWindowCommand),
