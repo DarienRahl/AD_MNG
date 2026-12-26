@@ -89,7 +89,9 @@ public sealed partial class PasswordPolicyPageViewModel : HelpdeskPageViewModel
 
             SourceText = Describe(result);
             Settings = result.Policy is { } policy ? HelpdeskText.Settings(Context.Localizer, policy) : [];
-            Status.SetIdle(SourceText);
+
+            // The page shows the source itself: the status line does not say it a second time.
+            Status.SetIdle(null);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

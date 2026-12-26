@@ -81,6 +81,10 @@ public sealed partial class PasswordPoliciesViewModel : WindowViewModelBase, IHa
     [ObservableProperty]
     public partial string? PoliciesNote { get; private set; }
 
+    /// <summary>The Close button and Esc: the same close as the title bar's (a running read is cancelled).</summary>
+    [RelayCommand]
+    private Task CloseAsync() => CloseByOperatorAsync(null);
+
     public override Task InitializeAsync() => LoadAsync();
 
     /// <summary>Reads the policies again.</summary>

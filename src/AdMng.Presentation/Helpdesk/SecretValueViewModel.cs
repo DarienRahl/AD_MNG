@@ -21,6 +21,11 @@ public sealed partial class SecretValueViewModel : ObservableObject
     // Replaced by Clear: a read that ends with another source than it started with is out of date. Never disposed - code
     // that still holds the token may register on it.
     private CancellationTokenSource _lifetime = new();
+
+    // The lifetime the running read of "Show" and of "Copy" started in, or null. Both commands stay on while they read, so
+    // this is what makes a second press do nothing; a read that Clear dropped does not hold back the next one.
+    private CancellationTokenSource? _showing;
+    private CancellationTokenSource? _copying;
     private string? _value;
     private bool _enabled = true;
 
@@ -42,18 +47,36 @@ public sealed partial class SecretValueViewModel : ObservableObject
     public bool IsRevealed => _value is not null;
 
     /// <summary>Reads the value and shows it.</summary>
-    [RelayCommand(CanExecute = nameof(CanShow))]
+    /// <remarks>
+    /// The command, like <em>Copy</em>, stays on while it reads: a disabled button loses the keyboard focus, and Enter
+    /// would then press the default button of the window (OK of a sheet, Search of the key search).
+    /// </remarks>
+    [RelayCommand(CanExecute = nameof(CanShow), AllowConcurrentExecutions = true)]
     private async Task ShowAsync()
     {
         var lifetime = _lifetime;
-        var value = await _read(lifetime.Token).ConfigureAwait(true);
-        if (value is null || !ReferenceEquals(lifetime, _lifetime))
+        if (ReferenceEquals(_showing, lifetime))
         {
             return;
         }
 
-        _value = value;
-        Changed();
+        _showing = lifetime;
+        try
+        {
+            var value = await _read(lifetime.Token).ConfigureAwait(true);
+            if (value is not null && ReferenceEquals(lifetime, _lifetime))
+            {
+                _value = value;
+                Changed();
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_showing, lifetime))
+            {
+                _showing = null;
+            }
+        }
     }
 
     /// <summary>Masks the value and drops it.</summary>
@@ -67,14 +90,30 @@ public sealed partial class SecretValueViewModel : ObservableObject
     /// <summary>
     /// Copies the value. A value that is not shown is read for the copy and not kept.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanCopy))]
+    [RelayCommand(CanExecute = nameof(CanCopy), AllowConcurrentExecutions = true)]
     private async Task CopyAsync()
     {
         var lifetime = _lifetime;
-        var value = _value ?? await _read(lifetime.Token).ConfigureAwait(true);
-        if (value is not null && ReferenceEquals(lifetime, _lifetime))
+        if (ReferenceEquals(_copying, lifetime))
         {
-            _copy(value);
+            return;
+        }
+
+        _copying = lifetime;
+        try
+        {
+            var value = _value ?? await _read(lifetime.Token).ConfigureAwait(true);
+            if (value is not null && ReferenceEquals(lifetime, _lifetime))
+            {
+                _copy(value);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_copying, lifetime))
+            {
+                _copying = null;
+            }
         }
     }
 

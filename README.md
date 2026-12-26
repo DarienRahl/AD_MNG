@@ -324,7 +324,7 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   templates and – in the PKI overview, when the forest's certificates name such URLs – checking the AIA, CDP and OCSP
   URLs, both only when you ask for it; see the [privacy policy](#privacy-policy).
 
-What is still missing (among others LAPS, BitLocker, an ACL editor): see [known limitations](#known-limitations).
+What is still missing (among others an ACL editor): see [known limitations](#known-limitations).
 
 ### Sternik AD vs. ADUC
 
@@ -476,7 +476,7 @@ flowchart TB
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
 | 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
-| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
+| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views and the permission options: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
 | W | Sternik Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in Sternik AD | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
@@ -559,8 +559,8 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
   the session, "Logon Hours", well-known containers by WKGUID, VLV for the lists of very large OUs) are done;
   designs: [copying](docs/dev/phase1-copy.md), [DC change](docs/dev/phase1-changedc.md),
   [logon hours](docs/dev/phase1-logonhours.md), [WKGUID and VLV](docs/dev/phase1-navigation.md).
-- ➡ **Moved to later phases:** "Copy user" (Phase 3, now implemented there), editing ACL-based fields – shown
-  read-only for now (Phase 5).
+- ➡ **Moved to later phases:** "Copy user" (Phase 3, now implemented there), editing ACL-based fields (Phase 5; built
+  since, see below).
 - 🟡 **To verify on Windows Server:** pilot, measuring 100,000 objects, Kerberos with enforced channel binding,
   "no data on disk" test, high contrast and screen reader.
 
@@ -911,17 +911,19 @@ DCs, change history, LAPS and BitLocker.
 
 - Alternative credentials without keeping the password in memory (`LogonUser` NEW_CREDENTIALS token + impersonation,
   WhoAmI verification), Kerberos-only with optional NTLM, Protected Users support, session lock after inactivity.
-- ACL-based fields: "Protect object from accidental deletion", "User cannot change password", "Manager can
-  update membership list"; Security tab (view only), Tier 0 badges.
+- 🟡 ACL-based fields: "Protect object from accidental deletion", "User cannot change password", "Manager can
+  update membership list" as check boxes of the properties and *Permission options…* for many objects, through the
+  change plan ([HELPDESK.md, chapter 5](docs/en/HELPDESK.md#5-permission-options)); ⬜ Security tab (view only), Tier 0
+  badges.
 - 🟡 Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement): built as the *Check on all DCs*
   button on the *Account* tab and *Exact last logon (all DCs)* in the account review
   ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
   *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-), E2); ⬜ the bad
   password count on the account review lists.
-- History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
+- 🟡 History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
 - ✅ Live list refresh through LDAP change notifications (a separate connection to the same DC, only the changed objects
   are refreshed); ⬜ fallback USN polling when the DC refuses notifications.
-- Windows LAPS (read/decrypt for authorized users, "expire now"), BitLocker recovery keys, TPM,
+- 🟡 Windows LAPS (read, "expire now"; decrypting encrypted passwords is ⬜), BitLocker recovery keys (TPM is ⬜),
   fine-grained password policies (FGPP) and the user's resultant policy.
 
 </details>
@@ -3532,7 +3534,9 @@ simplifications in what already works.
   filter falls back to the stream. Live refresh rereads the visible pages. Type-to-find works on the sort column (like
   in a phone book).
 - **ACL-based fields** ("Protect object from accidental deletion", "User cannot change password", "Manager can update
-  membership list") are shown read-only; there is no Security tab.
+  membership list") are built but not yet verified on Windows Server AD; protection does not cover a delete of a whole
+  subtree, a new organizational unit is not protected automatically, and there is no Security tab
+  ([HELPDESK.md](docs/en/HELPDESK.md#5-permission-options)).
 - **Logon hours** are shown in the local time of the operator's computer with the **current** offset from UTC – just
   like in ADUC. The domain controller applies them in UTC, so hours entered in winter (UTC+1) are displayed and take
   effect an hour later in summer (UTC+2) (the window shows the offset used). Time zones with a partial-hour offset (e.g.
@@ -3548,7 +3552,9 @@ simplifications in what already works.
   before – the DN; Ctrl+Shift+C copies the DNs of the selected objects. In the virtual list (VLV) only the loaded
   selected rows are copied ("Loading…" rows are skipped, and a message says how many there were), and the whole
   container cannot be selected – use Find or a saved view for that.
-- **LAPS and BitLocker** – no tabs; LAPS passwords are treated as confidential attributes (masked in the log).
+- **History, LAPS, BitLocker and password policy** – built, not yet verified on Windows Server AD. Encrypted Windows
+  LAPS passwords are not decrypted (shown as encrypted); LAPS passwords are confidential attributes (masked in the log).
+  Guide: [HELPDESK.md](docs/en/HELPDESK.md).
 - **Computers (K1) – remote actions not verified on Windows.** CIM over WinRM (Kerberos only, the window's credentials),
   restart with a message (`Win32ShutdownTracker`), launching *Computer Management* and *Event Viewer* with another
   account (`runas /netonly`) and the KB5020276 rules for prestaged accounts will only be confirmed by the pilot; until
@@ -3945,6 +3951,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
+| 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members) |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |

@@ -171,6 +171,42 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
 - Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
   Server.
 
+## Nowe: historia zmian, LAPS, BitLocker i zasady haseł
+
+**Gdzie:** karty *Historia*, *LAPS*, *BitLocker* i *Zasady haseł* we właściwościach obiektu, *Narzędzia → Znajdź klucz
+odzyskiwania BitLocker…* i *Narzędzia → Zasady haseł…* (także w palecie poleceń i w menu kontekstowym węzła domeny).
+
+- **Historia obiektu:** kiedy i na którym kontrolerze domeny zmieniono każdy atrybut i każdą wartość połączoną (członków,
+  kierownika), także członków usuniętych. Active Directory nie przechowuje poprzednich wartości ani autora – karta to
+  mówi.
+- **LAPS:** czas wygaśnięcia hasła (Windows LAPS i starszego LAPS), hasło dopiero po *Pokaż* albo *Kopiuj hasło* i
+  *Wygaś teraz* przez plan zmian. Zaszyfrowanych haseł Windows LAPS program jeszcze nie odszyfrowuje (mówi, że są
+  zaszyfrowane).
+- **BitLocker:** klucze odzyskiwania komputera i wyszukiwanie po pierwszych 8 znakach identyfikatora klucza z ekranu
+  odzyskiwania w całej domenie.
+- **Zasady haseł:** zasady obowiązujące konto użytkownika (domeny albo szczegółowe) oraz okno z zasadami domeny,
+  szczegółowymi zasadami haseł i tym, kogo dotyczą.
+- Hasła są zakryte, czytane tylko na żądanie, kopiowane z pominięciem historii schowka i usuwane z niego po minucie; nie
+  trafiają do dzienników ani raportów.
+- Instrukcja: [HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md).
+
+## Nowe: opcje uprawnień – ochrona przed usunięciem, zmiana hasła, lista członków
+
+**Gdzie:** karty *Obiekt*, *Konto* i *Zarządzany przez* we właściwościach, *Opcje uprawnień…* w menu kontekstowym listy
+i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnień* w edycji zbiorczej.
+
+- **Trzy pola wyboru z ADUC**, czytane z uprawnień obiektu: *Chroń obiekt przed przypadkowym usunięciem*, *Użytkownik
+  nie może zmienić hasła* i *Menedżer może aktualizować listę członków* (idzie za menedżerem: nowy dostaje uprawnienie,
+  poprzedni je traci). Opcja ustawiona częściowo ma pole o trzech stanach z powodem, a tam, gdzie nie dotyczy albo nie
+  masz prawa zmieniać uprawnień, pole jest zablokowane i mówi dlaczego.
+- **Wiele obiektów naraz:** okno pokazuje, ile obiektów ma każdą opcję włączoną, wyłączoną, częściową albo nie do
+  odczytania, a *Zastosuj* otwiera podgląd planu zmian w edycji zbiorczej (także wpis w kontenerze nadrzędnym, który
+  dostaje chroniony obiekt), z wynikami, ponowieniem i cofnięciem.
+- Ochrona nie obejmuje usunięcia całego poddrzewa, a dla nowej jednostki organizacyjnej trzeba ją włączyć ręcznie (ADUC
+  robi to w swoim oknie). Nie sprawdzono jeszcze na Windows Server AD.
+- Instrukcja: [HELPDESK.md, rozdział
+  5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#5-opcje-uprawnień).
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -255,6 +291,10 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
   wieloma innymi obiektami. Wiersz stanu mówi wtedy, dlaczego, i podpowiada pole *Filtruj tę listę* albo sortowanie
   według nazwy.
 
+- **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
+  nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
+  7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#7-ograniczenia-i-pilotaż)).
+
 ## Co dalej
 
 Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty* zacznie je tworzyć. Następny jest
@@ -307,3 +347,14 @@ the schema marks as copied, the account options, paths and group memberships, na
 generated password, previewed and executed as a change plan in the same window
 ([CREATING-ACCOUNTS.md, chapter
 13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy)).
+
+It also adds **History**, **LAPS**, **BitLocker** and **Password
+policy** tabs to the property sheets, a BitLocker recovery key search by key ID and a password policies window (read only
+apart from *Expire now*, which goes through the change plan; secrets masked, read on demand and copied through the
+protected clipboard; encrypted Windows LAPS passwords are not decrypted yet; not yet run against a Windows domain –
+[HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md)). It also adds ADUC's
+permission options – protection from accidental deletion, *User cannot change password* and *Manager can update
+membership list* – as check boxes of the properties, a *Permission options…* window for many objects and an operation
+of the bulk editor, all through the change plan (not yet run against a Windows domain;
+[HELPDESK.md, chapter
+5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#5-permission-options)).

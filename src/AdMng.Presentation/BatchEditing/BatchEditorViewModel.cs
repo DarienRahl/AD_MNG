@@ -15,7 +15,6 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
-using AdMng.Presentation.Permissions;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -110,9 +109,6 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private PlanSource _planSource;
     private IReadOnlyList<BatchOperation> _plannedOperations = [];
 
-    // Operations of the request that have no editor (ADUC's permission options, docs/dev/p5-acl.md): part of every plan.
-    private readonly List<BatchOperation> _presetOperations = [];
-
     // While SetAllIncluded sets the boxes, the entries and counts wait for the last one.
     private bool _settingIncluded;
     private bool _passwordsExported;
@@ -186,14 +182,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         // The wizard and the walk plan their own changes: request.Operations are ignored in create and Cards mode.
         foreach (var operation in Mode is BatchSourceMode.Create or BatchSourceMode.Cards ? [] : request.Operations)
         {
-            if (operation is SetPermissionOptionOperation)
-            {
-                _presetOperations.Add(operation);
-            }
-            else
-            {
-                Operations.Add(OperationEditorViewModel.From(operation, _editorContext));
-            }
+            Operations.Add(OperationEditorViewModel.From(operation, _editorContext));
         }
     }
 
@@ -287,18 +276,6 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     // ---- Operations ---------------------------------------------------------------------------------------
 
     public ObservableCollection<OperationEditorViewModel> Operations { get; } = [];
-
-    /// <summary>
-    /// What the window was opened with and has no editor, one line each ("Protect object from accidental deletion:
-    /// turn on"): it is part of every preview, besides <see cref="Operations"/>. Empty for every other request.
-    /// </summary>
-    public IReadOnlyList<string> PresetOperationTexts =>
-    [
-        .. _presetOperations.OfType<SetPermissionOptionOperation>().Select(o => Localizer.Format(
-            L.PermissionOptions.PresetOperation,
-            PermissionText.Option(Localizer, o.Option),
-            PermissionText.Choice(Localizer, o.Enabled ? PermissionChoice.On : PermissionChoice.Off))),
-    ];
 
     /// <summary>Entries of the "Add operation" menu.</summary>
     public IReadOnlyList<OperationTypeOption> OperationTypes { get; }
@@ -432,7 +409,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
                 editor.RefreshSample();
             }
 
-            if (_request.OpenPreview && HasOperations && CanPreview())
+            if (_request.OpenPreview && Operations.Count > 0 && CanPreview())
             {
                 // Through the command, as the Preview button does: checking thousands of objects can be stopped.
                 await PreviewCommand.ExecuteAsync(null).ConfigureAwait(true);
@@ -551,7 +528,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             return;
         }
 
-        IReadOnlyList<BatchOperation> built = [.. operations.OfType<BatchOperation>(), .. _presetOperations];
+        IReadOnlyList<BatchOperation> built = [.. operations.OfType<BatchOperation>()];
         await RunPlanningAsync(
             (progress, token) => PlanOperationsAsync(_request.TargetDns, built, new Dictionary<string, HashSet<string>>(), progress, token),
             TargetCount,
@@ -566,9 +543,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             : Mode == BatchSourceMode.Cards ? Cards!.CanPreview
             : Mode == BatchSourceMode.Csv
             ? CsvImport!.IsValid
-            : TargetCount > 0 && HasOperations && Operations.All(o => o.IsValid) && OperationsError is null);
-
-    private bool HasOperations => Operations.Count > 0 || _presetOperations.Count > 0;
+            : TargetCount > 0 && Operations.Count > 0 && Operations.All(o => o.IsValid) && OperationsError is null);
 
     [RelayCommand(CanExecute = nameof(CanBackToEdit))]
     private void BackToEdit()

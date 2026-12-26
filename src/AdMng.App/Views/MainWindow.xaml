@@ -432,6 +432,7 @@
         <MenuItem b:CommandMenu.Id="object.batchEdit" />
         <MenuItem b:CommandMenu.Id="object.assignCards" />
         <MenuItem b:CommandMenu.Id="object.issueCertificates" />
+        <MenuItem b:CommandMenu.Id="object.permissionOptions" />
         <Separator />
         <MenuItem b:CommandMenu.Id="object.copyRows" />
         <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />
@@ -529,6 +530,8 @@
         <MenuItem b:CommandMenu.Id="tools.accountReview" />
         <MenuItem b:CommandMenu.Id="tools.correspondence" />
         <MenuItem b:CommandMenu.Id="tools.computerReview" />
+        <MenuItem b:CommandMenu.Id="tools.bitlockerSearch" />
+        <MenuItem b:CommandMenu.Id="tools.passwordPolicies" />
         <MenuItem b:CommandMenu.Id="tools.savedFilters" />
         <MenuItem b:CommandMenu.Id="tools.watchdog" />
         <MenuItem b:CommandMenu.Id="events.open" />

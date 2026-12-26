@@ -264,6 +264,7 @@
             <MenuItem b:CommandMenu.Id="object.batchEdit" />
             <MenuItem b:CommandMenu.Id="object.assignCards" />
             <MenuItem b:CommandMenu.Id="object.issueCertificates" />
+            <MenuItem b:CommandMenu.Id="object.permissionOptions" />
             <Separator />
             <MenuItem b:CommandMenu.Id="object.copyRows" />
             <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />

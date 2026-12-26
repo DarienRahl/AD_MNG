@@ -1,0 +1,110 @@
+<!--
+  "Permission options…" of the selected objects (PermissionOptionsViewModel, modeless, a window per call; design note
+  docs/dev/p5-acl.md): for each of ADUC's three permission-based options the number of objects per state and a choice -
+  leave unchanged, turn on, turn off. Nothing is written here: Apply goes through the change plan, for several objects
+  with the preview of the bulk editor, which then takes over (the window closes).
+  Feedback (track V): one status line at the top (PageStatus) says what is read, how far it is and that the window has no
+  session; Refresh is an action button - while the objects are read it is the Cancel of that read.
+-->
+<Window x:Class="AdMng.App.Permissions.PermissionOptionsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:perm="clr-namespace:AdMng.Presentation.Permissions;assembly=AdMng.Presentation"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="580"
+        MinWidth="460"
+        MaxHeight="720"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner">
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+  </Window.InputBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <DockPanel>
+        <c:ActionButton x:Name="RefreshButton"
+                        Margin="0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RefreshCommand}"
+                        Content="{l:Tr Commands.Refresh}"
+                        DockPanel.Dock="Left"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsLoading, Mode=OneWay}"
+                        Style="{StaticResource Ad.DialogActionButton}" />
+        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+          <Button x:Name="ApplyButton"
+                  Command="{Binding ApplyCommand}"
+                  Content="{l:Tr Common.Apply}"
+                  Style="{StaticResource Ad.AccentDialogButton}" />
+          <Button x:Name="CloseButton"
+                  Command="{Binding CloseCommand}"
+                  Content="{l:Tr Common.Close}"
+                  IsCancel="True"
+                  Style="{StaticResource Ad.DialogButton}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <ScrollViewer Focusable="False"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="16,8,16,8">
+        <TextBlock Margin="0,0,0,10"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{l:Tr PermissionOptions.Intro}"
+                   TextWrapping="Wrap" />
+        <ItemsControl x:Name="OptionList"
+                      Focusable="False"
+                      ItemsSource="{Binding Options, Mode=OneWay}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type perm:PermissionOptionChoiceViewModel}">
+              <Border Margin="0,0,0,8" Style="{StaticResource Ad.Card}">
+                <StackPanel>
+                  <DockPanel>
+                    <ComboBox x:Name="ChoiceBox"
+                              MinWidth="180"
+                              Margin="12,0,0,0"
+                              VerticalAlignment="Top"
+                              AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+                              DisplayMemberPath="Text"
+                              DockPanel.Dock="Right"
+                              IsEnabled="{Binding CanChoose, Mode=OneWay}"
+                              ItemsSource="{Binding Choices, Mode=OneWay}"
+                              SelectedItem="{Binding SelectedChoice}" />
+                    <TextBlock x:Name="OptionName"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               Text="{Binding Name, Mode=OneWay}"
+                               TextWrapping="Wrap" />
+                  </DockPanel>
+                  <TextBlock x:Name="OptionCounts"
+                             Margin="0,4,0,0"
+                             Text="{Binding CountsText, Mode=OneWay}"
+                             TextWrapping="Wrap"
+                             Visibility="{Binding CountsText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                  <TextBlock x:Name="OptionReasons"
+                             Margin="0,2,0,0"
+                             Style="{StaticResource Ad.SecondaryText}"
+                             Text="{Binding ReasonsText, Mode=OneWay}"
+                             TextWrapping="Wrap"
+                             Visibility="{Binding ReasonsText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

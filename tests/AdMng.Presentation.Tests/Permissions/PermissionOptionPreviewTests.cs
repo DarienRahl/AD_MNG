@@ -77,13 +77,16 @@ public sealed class PermissionOptionPreviewTests
 
         await editor.InitializeAsync();
 
-        Assert.Empty(editor.Operations);
-        Assert.Equal(["Protect object from accidental deletion: Turn on"], editor.PresetOperationTexts);
+        // The operation of the request is an editor of the list, with the option and the choice it was opened with.
+        var operation = Assert.IsType<PermissionOptionEditorViewModel>(Assert.Single(editor.Operations));
+        Assert.Equal(PermissionOption.ProtectFromDeletion, operation.SelectedOption!.Value);
+        Assert.Equal("Protect object from accidental deletion", operation.SelectedOption.Text);
+        Assert.True(operation.Enable);
         Assert.Equal(BatchEditorStep.Preview, editor.Step);
         Assert.Contains(editor.PreviewRows, r => r.Name == "Jan Kowalski");
         Assert.Contains(editor.PreviewRows, r => r.Name == "IT");
 
-        // Back to the first step and forward again: what has no editor is still part of the preview.
+        // Back to the first step and forward again: the operation is still part of the preview.
         editor.BackToEditCommand.Execute(null);
         Assert.True(editor.PreviewCommand.CanExecute(null));
         await editor.PreviewCommand.ExecuteAsync(null);

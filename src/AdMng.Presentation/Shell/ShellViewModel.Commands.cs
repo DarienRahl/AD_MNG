@@ -61,6 +61,8 @@ public sealed partial class ShellViewModel
         .. CardsStateCommands,
         .. CopyUserStateCommands,
         .. ExtractionStateCommands,
+        .. HelpdeskStateCommands,
+        .. PermissionStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>
