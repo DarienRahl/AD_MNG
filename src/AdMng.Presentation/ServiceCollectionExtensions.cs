@@ -21,6 +21,7 @@ using AdMng.Presentation.GroupPolicy;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.PasteList;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.PowerShell;
 using AdMng.Presentation.Readiness;
@@ -78,6 +79,9 @@ public static class ServiceCollectionExtensions
         // the connection window that runs the review.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Core.PrivilegedAccess.IPrivilegeGrantSource, Core.PrivilegedAccess.DirectoryAclGrantSource>());
         services.AddAdMngGroupPolicy();
+
+        // Paste a list and the basket of objects (docs/dev/p3-paste-list.md 8): the window's basket service and view models.
+        services.AddAdMngPasteList();
 
         // AD CS (P1, docs/dev/p-certificate-services.md 2.5): the window's PKI cache, services and documents.
         services.AddAdMngPki();

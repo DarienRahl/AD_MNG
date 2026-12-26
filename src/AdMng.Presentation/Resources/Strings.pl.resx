@@ -32002,4 +32002,213 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Zamiast tej grupy ustaw na serwerach DHCP dedykowane konto bez innych uprawnień do aktualizacji dynamicznych (konsola DHCP, właściwości IPv4, Zaawansowane, Poświadczenia); nigdy nie dodawaj do tej grupy kontrolera domeny.</value>
   </data>
   <!-- Roadmap N1b – DNS security review : end -->
+  <!-- Roadmap phase 3 – paste a list : begin -->
+  <data name="PasteList.Title" xml:space="preserve">
+    <value>Wklej listę</value>
+  </data>
+  <data name="PasteList.OpenFileTitle" xml:space="preserve">
+    <value>Wczytaj listę z pliku</value>
+  </data>
+  <data name="PasteList.FileFilter" xml:space="preserve">
+    <value>Pliki tekstowe, CSV i Excel</value>
+  </data>
+  <data name="PasteList.FromFile" xml:space="preserve">
+    <value>Wczytano z pliku {0}.</value>
+  </data>
+  <data name="PasteList.ReadingFile" xml:space="preserve">
+    <value>Odczytywanie pliku {0}…</value>
+  </data>
+  <data name="PasteList.FileTooLarge" xml:space="preserve">
+    <value>Jest większy niż {0} MB.</value>
+  </data>
+  <data name="PasteList.ReadFileFailed" xml:space="preserve">
+    <value>Nie udało się wczytać pliku z listą</value>
+  </data>
+  <data name="PasteList.NotAWorkbook" xml:space="preserve">
+    <value>To nie jest skoroszyt programu Excel, który można odczytać.</value>
+  </data>
+  <data name="PasteList.ClipboardEmpty" xml:space="preserve">
+    <value>W schowku nie ma tekstu.</value>
+  </data>
+  <data name="PasteList.EveryCell" xml:space="preserve">
+    <value>Wszystkie komórki</value>
+  </data>
+  <data name="PasteList.ColumnLetter" xml:space="preserve">
+    <value>Kolumna {0}</value>
+  </data>
+  <data name="PasteList.Note.Repeats" xml:space="preserve">
+    <value>Połączone powtórzone wpisy: {0}.</value>
+  </data>
+  <data name="PasteList.Note.HeaderWord" xml:space="preserve">
+    <value>Pierwszy wiersz wygląda na nagłówek kolumny i został pominięty.</value>
+  </data>
+  <data name="PasteList.Note.DroppedEntries" xml:space="preserve">
+    <value>Limit różnych wpisów: {0}. Pominięto: {1}.</value>
+  </data>
+  <data name="PasteList.Note.DroppedRows" xml:space="preserve">
+    <value>Wiersze ponad limit, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.DroppedColumns" xml:space="preserve">
+    <value>Kolumny ponad limit, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.CutCells" xml:space="preserve">
+    <value>Komórki dłuższe niż limit: {0}. Ostatni, niepełny wpis z każdej pominięto.</value>
+  </data>
+  <data name="PasteList.Note.PasswordColumns" xml:space="preserve">
+    <value>Kolumny wyglądające na hasła, nigdy nieodczytywane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.ErrorCells" xml:space="preserve">
+    <value>Komórki z wartością błędu Excela (np. #N/D!), odczytane jako puste: {0}.</value>
+  </data>
+  <data name="PasteList.Note.HiddenRows" xml:space="preserve">
+    <value>Ukryte wiersze arkusza, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.OtherSheets" xml:space="preserve">
+    <value>Inne niepuste arkusze, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.Confidential" xml:space="preserve">
+    <value>Te atrybuty są w tym lesie poufne, więc nie są przeszukiwane ani pokazywane: {0}.</value>
+  </data>
+  <data name="PasteList.Content.Automatic" xml:space="preserve">
+    <value>Automatycznie (według postaci wpisu)</value>
+  </data>
+  <data name="PasteList.Content.LogonName" xml:space="preserve">
+    <value>Nazwy logowania</value>
+  </data>
+  <data name="PasteList.Content.Upn" xml:space="preserve">
+    <value>Główne nazwy użytkowników (UPN)</value>
+  </data>
+  <data name="PasteList.Content.Mail" xml:space="preserve">
+    <value>Adresy e-mail</value>
+  </data>
+  <data name="PasteList.Content.EmployeeId" xml:space="preserve">
+    <value>Identyfikatory pracowników</value>
+  </data>
+  <data name="PasteList.Content.Name" xml:space="preserve">
+    <value>Nazwy wyświetlane</value>
+  </data>
+  <data name="PasteList.Content.DistinguishedName" xml:space="preserve">
+    <value>Nazwy wyróżniające (DN)</value>
+  </data>
+  <data name="PasteList.Find" xml:space="preserve">
+    <value>Znajdź</value>
+  </data>
+  <data name="PasteList.Finding" xml:space="preserve">
+    <value>Wyszukiwanie wpisów: {0}…</value>
+  </data>
+  <data name="PasteList.FindingProgress" xml:space="preserve">
+    <value>Wyszukiwanie wpisów: {0}…</value>
+  </data>
+  <data name="PasteList.FindStopped" xml:space="preserve">
+    <value>Zatrzymano. Niesprawdzone wpisy: {0}. Wybierz Znajdź, aby ponownie wyszukać całą listę.</value>
+  </data>
+  <data name="PasteList.FindFailed" xml:space="preserve">
+    <value>Nie udało się wyszukać wpisów</value>
+  </data>
+  <data name="PasteList.Total.Entries" xml:space="preserve">
+    <value>Wpisy: {0}.</value>
+  </data>
+  <data name="PasteList.Total.Found" xml:space="preserve">
+    <value>Znalezione: {0}.</value>
+  </data>
+  <data name="PasteList.Total.Ambiguous" xml:space="preserve">
+    <value>Niejednoznaczne: {0}.</value>
+  </data>
+  <data name="PasteList.Total.NotFound" xml:space="preserve">
+    <value>Nieznalezione: {0}.</value>
+  </data>
+  <data name="PasteList.Total.NotValid" xml:space="preserve">
+    <value>Nieprawidłowe: {0}.</value>
+  </data>
+  <data name="PasteList.Total.OtherDomain" xml:space="preserve">
+    <value>Z innej domeny: {0}.</value>
+  </data>
+  <data name="PasteList.Total.NotChecked" xml:space="preserve">
+    <value>Niesprawdzone: {0}.</value>
+  </data>
+  <data name="PasteList.State.NotChecked" xml:space="preserve">
+    <value>Niesprawdzony</value>
+  </data>
+  <data name="PasteList.State.Found" xml:space="preserve">
+    <value>Znaleziony</value>
+  </data>
+  <data name="PasteList.State.Ambiguous" xml:space="preserve">
+    <value>Kilka pasujących</value>
+  </data>
+  <data name="PasteList.State.NotFound" xml:space="preserve">
+    <value>Nie znaleziono</value>
+  </data>
+  <data name="PasteList.State.NotValid" xml:space="preserve">
+    <value>Nieprawidłowy</value>
+  </data>
+  <data name="PasteList.State.OtherDomain" xml:space="preserve">
+    <value>Inna domena</value>
+  </data>
+  <data name="PasteList.Repeat" xml:space="preserve">
+    <value>{0} razy</value>
+  </data>
+  <data name="PasteList.CandidatesShown" xml:space="preserve">
+    <value>Pokazane dopasowania: {0} z {1}.</value>
+  </data>
+  <data name="PasteList.SameAsRow" xml:space="preserve">
+    <value>Ten sam obiekt co w wierszu {0}</value>
+  </data>
+  <data name="PasteList.MatchedBy" xml:space="preserve">
+    <value>Dopasowano według: {0}</value>
+  </data>
+  <data name="PasteList.Added" xml:space="preserve">
+    <value>Dodano do koszyka: {0}.</value>
+  </data>
+  <data name="PasteList.AlreadyThere" xml:space="preserve">
+    <value>Już w koszyku: {0}.</value>
+  </data>
+  <data name="PasteList.BasketFull" xml:space="preserve">
+    <value>Limit obiektów w koszyku: {0}. Nie dodano: {1}.</value>
+  </data>
+  <data name="PasteList.Undecided" xml:space="preserve">
+    <value>Niejednoznaczne wpisy bez wyboru: {0}.</value>
+  </data>
+  <data name="PasteList.NotFoundLabel" xml:space="preserve">
+    <value>nieznalezione wpisy</value>
+  </data>
+  <data name="PasteList.Basket.Title" xml:space="preserve">
+    <value>Koszyk</value>
+  </data>
+  <data name="PasteList.Basket.Empty" xml:space="preserve">
+    <value>Koszyk jest pusty.</value>
+  </data>
+  <data name="PasteList.Basket.Count" xml:space="preserve">
+    <value>Obiekty w koszyku: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.ClearTitle" xml:space="preserve">
+    <value>Wyczyść koszyk</value>
+  </data>
+  <data name="PasteList.Basket.ClearQuestion" xml:space="preserve">
+    <value>Usunąć z koszyka wszystkie obiekty? Obiekty: {0}. W katalogu nic się nie zmieni.</value>
+  </data>
+  <data name="PasteList.Basket.Refreshing" xml:space="preserve">
+    <value>Ponowne odczytywanie obiektów z koszyka…</value>
+  </data>
+  <data name="PasteList.Basket.RefreshStopped" xml:space="preserve">
+    <value>Zatrzymano. Nic nie przekazano.</value>
+  </data>
+  <data name="PasteList.Basket.RefreshFailed" xml:space="preserve">
+    <value>Nie udało się ponownie odczytać obiektów z koszyka</value>
+  </data>
+  <data name="PasteList.Basket.Passed" xml:space="preserve">
+    <value>Przekazane obiekty: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.LeftOut" xml:space="preserve">
+    <value>Pominięte, ta czynność przyjmuje inne typy obiektów: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.Gone" xml:space="preserve">
+    <value>Usunięte z koszyka, już ich nie ma: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.NothingToPass" xml:space="preserve">
+    <value>Nie ma czego przekazać.</value>
+  </data>
+  <data name="PasteList.Basket.ColumnDisabled" xml:space="preserve">
+    <value>Wyłączone</value>
+  </data>
+  <!-- Roadmap phase 3 – paste a list : end -->
 </root>

@@ -31,6 +31,7 @@ internal static class ConnectionLifetimes
         typeof(IChangeCoordinator),
         typeof(ActivityCenterViewModel),
         typeof(ObjectListServices),
+        typeof(Presentation.PasteList.BasketService),
         typeof(PowerShellHistory),
         typeof(DialogServices),
         typeof(Presentation.GroupPolicy.IGroupPolicyDialogs),

@@ -282,7 +282,14 @@ public static partial class TableTextReader
             warnings.Add(warning with { Row = row, Column = column });
         }
 
-        return existing with { Columns = columns, Rows = rows, Warnings = warnings, NextRowNumber = Math.Max(number, existing.NextRowNumber) };
+        return existing with
+        {
+            Columns = columns,
+            Rows = rows,
+            Warnings = warnings,
+            NextRowNumber = Math.Max(number, existing.NextRowNumber),
+            ErrorsInEmptyLines = existing.ErrorsInEmptyLines + added.ErrorsInEmptyLines,
+        };
     }
 
     /// <summary>The number of rows of <paramref name="added"/> whose normalized cells equal a row already in <paramref name="existing"/>.</summary>
@@ -332,7 +339,7 @@ public static partial class TableTextReader
     public static InputTable Reinterpret(InputTable table, HeaderMode header, int? headerLine = null)
     {
         ArgumentNullException.ThrowIfNull(table);
-        var read = new PreparedRead();
+        var read = new PreparedRead { ErrorsInEmptyLines = table.ErrorsInEmptyLines };
         foreach (var title in table.TitleRows)
         {
             read.Lines.Add(new Line(Trim([.. title])));
@@ -835,6 +842,10 @@ public static partial class TableTextReader
             }
         }
 
+        // Also after the last row: a list can end in error values.
+        var errorsInEmptyLines = read.ErrorsInEmptyLines
+            + lines.Skip(start).Where(l => l.IsEmpty).Sum(l => l.Flags?.Count(f => f.Code == TableWarningCode.FormulaError) ?? 0);
+
         var dataWidth = rows.Count == 0 ? 0 : rows.Max(r => r.Cells.Count);
         var width = Math.Max(headerCells.Length, dataWidth);
 
@@ -877,6 +888,7 @@ public static partial class TableTextReader
         {
             HeaderLine = header + 1,
             TitleRows = titleRows,
+            ErrorsInEmptyLines = errorsInEmptyLines,
         };
     }
 
@@ -1025,6 +1037,9 @@ public static partial class TableTextReader
 
         /// <summary>Empty middle rows skipped by an earlier read (<see cref="Reinterpret"/>).</summary>
         public int SkippedRows { get; set; }
+
+        /// <summary><see cref="InputTable.ErrorsInEmptyLines"/> of an earlier read (<see cref="Reinterpret"/>).</summary>
+        public int ErrorsInEmptyLines { get; init; }
 
         /// <summary>Warnings of the whole read (other sheets, hidden rows).</summary>
         public List<TableWarning> Global { get; } = [];
