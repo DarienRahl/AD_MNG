@@ -262,6 +262,10 @@ tabs; it selects the results tab itself), hosted by `ChangePlanPreviewWindow` an
 status line, which is the preview's while the plan is shown, and the footer buttons *Back*, *Next* / *Execute* (action
 buttons) and *Undo*, and one close button.
 
+**The generated password** (`Views/GeneratedPasswordView`: masked, *Show*, *Copy*) is in both steps: under the password
+boxes on Details and in a card above the plan on Preview, because the Details pane is gone once the account exists and the
+close question (chapter 8) refers to a password that only this window can still show.
+
 **Entry points** `ShellViewModel.CopyUserCommand` (`object.copyUser`, no shortcut; enabled for exactly one user or
 inetOrgPerson): the context menu of the list and *Action* as *Copy…*, the palette as *Copy User…*
 (`CommandDescriptor.MenuTitleKey`). The navigation tree lists containers only, so it has no user to offer it on. After

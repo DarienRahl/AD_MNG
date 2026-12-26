@@ -11,8 +11,10 @@ using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Lists;
+using AdMng.Presentation.Services;
 using AdMng.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AdMng.App.UiTests;
 
@@ -183,11 +185,12 @@ public sealed class CopyUserWindowTests
         await UiWait.UntilAsync(() => window.GeneratedPanel.IsVisible, "the generated password");
 
         Assert.Empty(window.PasswordBox.Password);
-        Assert.Equal(Mask, window.GeneratedPasswordText.Text);
-        window.RevealButton.IsChecked = true;
+        var shown = window.GeneratedPassword;
+        Assert.Equal(Mask, shown.PasswordText.Text);
+        shown.RevealButton.IsChecked = true;
         Assert.True(viewModel.IsPasswordRevealed);
-        Assert.NotEqual(Mask, window.GeneratedPasswordText.Text);
-        Assert.True(window.GeneratedPasswordText.Text.Length >= 16);
+        Assert.NotEqual(Mask, shown.PasswordText.Text);
+        Assert.True(shown.PasswordText.Text.Length >= 16);
 
         window.PasswordBox.Password = "x";
         Assert.False(viewModel.HasGeneratedPassword);
@@ -199,6 +202,52 @@ public sealed class CopyUserWindowTests
         window.Closed += (_, _) => closed = true;
         ControlHost.Press(window.CloseButton);
         await UiWait.UntilAsync(() => closed, "the window closed");
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task TheGeneratedPassword_StaysAtHand_WhileThePlanRuns_AndAfterTheAccountExists() => WpfTestHost.RunAsync(async () =>
+    {
+        var clipboard = new RecordingClipboard();
+        await using var context = await CreateAsync(
+            configure: services => services.Replace(ServiceDescriptor.Singleton<IClipboardService>(clipboard)));
+        var template = await PrepareTemplateAsync(context);
+        var window = await OpenAsync(context, template);
+        var viewModel = window.ViewModel;
+        await EnterNameAsync(window);
+
+        ControlHost.Press(window.GenerateButton);
+        await UiWait.UntilAsync(() => window.GeneratedPanel.IsVisible, "the generated password");
+        Assert.False(window.PreviewPasswordCard.IsVisible);
+
+        // Neither shown nor copied on the first step: Next and Execute all the same.
+        ControlHost.Press(window.NextButton);
+        await UiWait.UntilAsync(() => viewModel.IsPreviewStep && window.PreviewBody.RowsList.Items.Count > 0, "the plan is shown");
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        var preview = Assert.IsType<ChangePlanPreviewViewModel>(viewModel.Preview);
+        Assert.True(window.PreviewPasswordCard.IsVisible);
+
+        ControlHost.Press(window.ExecuteButton);
+        await UiWait.UntilAsync(() => preview.IsResultsStep && viewModel.CreatedDn is not null, "the account was created");
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+
+        // The account exists and there is no way back to the fields: the password is here, masked.
+        Assert.False(window.BackButton.IsEnabled);
+        Assert.False(window.DetailsPanel.IsVisible);
+        var panel = window.PreviewPassword;
+        Assert.True(panel.IsVisible);
+        Assert.True(panel.PasswordText.IsVisible);
+        Assert.Equal(Mask, panel.PasswordText.Text);
+        Assert.True(panel.RevealButton.IsVisible);
+        Assert.True(panel.CopyPasswordButton.IsVisible);
+        Assert.True(panel.CopyPasswordButton.IsEnabled);
+
+        // Copy goes through the secure clipboard only; Show reveals what was copied.
+        ControlHost.Press(panel.CopyPasswordButton);
+        await UiWait.UntilAsync(() => clipboard.Secret is not null, "the password on the clipboard");
+        Assert.Null(clipboard.Text);
+        panel.RevealButton.IsChecked = true;
+        Assert.Equal(clipboard.Secret, panel.PasswordText.Text);
         context.AssertHealthy();
     });
 
@@ -264,8 +313,8 @@ public sealed class CopyUserWindowTests
 
     // ---- Helpers ------------------------------------------------------------------------------------------------
 
-    private static Task<UiTestContext> CreateAsync(string language = "en") =>
-        UiTestContext.CreateAsync(language, schema: FakeSchema.CreateForCopyUser());
+    private static Task<UiTestContext> CreateAsync(string language = "en", Action<IServiceCollection>? configure = null) =>
+        UiTestContext.CreateAsync(language, configure, FakeSchema.CreateForCopyUser());
 
     /// <summary>
     /// Jan Kowalski as a template with a home folder of its own, a shared profile folder and a privileged group, over AD's
@@ -304,6 +353,25 @@ public sealed class CopyUserWindowTests
         window.GivenNameBox.Text = "Zofia";
         window.SurnameBox.Text = "Żak";
         await UiWait.UntilAsync(() => window.SamBox.Text == "zofia.zak", "the logon name follows the rules");
+    }
+
+    private sealed class RecordingClipboard : IClipboardService
+    {
+        public string? Text { get; private set; }
+
+        public string? Secret { get; private set; }
+
+        public bool SetText(string text)
+        {
+            Text = text;
+            return true;
+        }
+
+        public bool SetSecret(string secret)
+        {
+            Secret = secret;
+            return true;
+        }
     }
 
     private static IEnumerable<MenuItem> AllMenuItems(ItemsControl root)

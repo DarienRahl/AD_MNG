@@ -749,7 +749,8 @@ Po lewej stronie:
 - **Hasło** – wpisane w obu polach albo wygenerowane (*Wygeneruj hasło*; co najmniej 16 znaków, więcej, gdy wymaga tego
   domena albo zasada haseł jednej z grup). Wygenerowane hasło jest zasłonięte; *Pokaż hasło* je odsłania, a *Kopiuj*
   wkłada do bezpiecznego schowka (czyszczonego po minucie). Wpisanie hasła w polach zastępuje wygenerowane. Bez hasła
-  powstać może tylko konto wyłączone.
+  powstać może tylko konto wyłączone. Wygenerowane hasło zostaje też nad planem zmian (13.3), więc po utworzeniu konta
+  nadal można je wyświetlić i skopiować.
 
 Po prawej:
 
@@ -767,9 +768,11 @@ Po prawej:
 
 *Dalej* sprawdza konto jeszcze raz i pokazuje plan zmian w tym samym oknie: wiersze zmian, odpowiednik PowerShell
 (bez haseł) i *Wykonaj*. Po wykonaniu są wyniki i *Cofnij* (usuwa utworzone konto). *Wstecz* wraca do pól, dopóki plan
-się nie wykonuje i konta nie ma. Zamknięcie okna zaznacza nowe konto w jego kontenerze. Gdy konto powstało z
-wygenerowanym hasłem, którego nie pokazano ani nie skopiowano, zamknięcie wymaga potwierdzenia – po zamknięciu hasła nie
-można już odczytać.
+się nie wykonuje i konta nie ma. Zamknięcie okna zaznacza nowe konto w jego kontenerze.
+
+Wygenerowane hasło widać nad planem – zasłonięte, z *Pokaż hasło* i *Kopiuj* – w podglądzie, podczas wykonania i przy
+wynikach, aż do zamknięcia okna. Gdy konto powstało z wygenerowanym hasłem, którego nie pokazano ani nie skopiowano,
+zamknięcie wymaga potwierdzenia – po zamknięciu hasła nie można już odczytać.
 
 ### 13.4 Dane i ograniczenia
 

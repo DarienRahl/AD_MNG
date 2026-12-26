@@ -772,7 +772,8 @@ On the left:
 - **Password** – typed in both boxes or generated (*Generate password*; at least 16 characters, more when the domain or
   the password policy of one of the groups asks for more). A generated password is masked; *Show password* reveals it and
   *Copy* puts it on the secure clipboard (cleared after a minute). Typing a password in the boxes replaces the generated
-  one. Only a disabled account can be created without a password.
+  one. Only a disabled account can be created without a password. A generated password also stays above the change plan
+  (13.3), so it can still be shown and copied once the account exists.
 
 On the right:
 
@@ -791,8 +792,11 @@ On the right:
 *Next* checks the account once more and shows the change plan in the same window: the rows of the changes, the PowerShell
 equivalent (without passwords) and *Execute*. After the execution there are the results and *Undo* (it deletes the created
 account). *Back* returns to the fields as long as the plan is not running and the account does not exist. Closing the
-window selects the new account in its container. When the account was created with a generated password that was never
-shown or copied, closing asks for confirmation – the password cannot be read after the window is closed.
+window selects the new account in its container.
+
+A generated password is shown above the plan – masked, with *Show password* and *Copy* – during the preview, the
+execution and the results, until the window is closed. When the account was created with a generated password that was
+never shown or copied, closing asks for confirmation – the password cannot be read after the window is closed.
 
 ### 13.4 Data and limitations
 

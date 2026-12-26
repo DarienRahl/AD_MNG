@@ -4,7 +4,8 @@
   password (typed in PasswordBoxes handed to the view model, never bound, or generated and shown only on request); on the
   right the findings (errors first) and what is copied - attributes, groups and what the schema marks but is not copied.
   Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody) - rows, PowerShell, results,
-  Undo - executed like every plan (rule 5).
+  Undo - executed like every plan (rule 5). A generated password stays at hand above it (GeneratedPasswordView), also
+  after the account was created: it cannot be read anywhere else.
   Feedback (track V, stage V2b): one status line at the top (PageStatus) - reading the template, checking the account,
   why nothing was created; while the plan is shown it is the preview's. "Next" and "Execute" are action buttons: while
   what they started runs they are its Cancel. A password is never part of what the line says.
@@ -315,35 +316,7 @@
                     Content="{l:Tr CopyUser.GeneratePassword}"
                     Style="{StaticResource Ad.DialogButton}" />
             <StackPanel x:Name="GeneratedPanel" Visibility="{Binding HasGeneratedPassword, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
-              <TextBlock Style="{StaticResource Label}" Text="{l:Tr CopyUser.GeneratedPassword}" />
-              <DockPanel>
-                <Button x:Name="CopyPasswordButton"
-                        Margin="4,0,0,0"
-                        AutomationProperties.Name="{l:Tr Common.Copy}"
-                        Command="{Binding CopyPasswordCommand}"
-                        Content="{x:Static c:Glyphs.Copy}"
-                        DockPanel.Dock="Right"
-                        Style="{StaticResource Ad.SmallIconButton}"
-                        ToolTip="{l:Tr Common.Copy}" />
-                <ToggleButton x:Name="RevealButton"
-                              Margin="4,0,0,0"
-                              AutomationProperties.Name="{l:Tr ResetPassword.Reveal}"
-                              Content="{x:Static c:DialogGlyphs.Reveal}"
-                              DockPanel.Dock="Right"
-                              FontFamily="{StaticResource Ad.IconFont}"
-                              FontSize="10"
-                              Height="22"
-                              IsChecked="{Binding IsPasswordRevealed}"
-                              MinHeight="0"
-                              MinWidth="22"
-                              Padding="2"
-                              ToolTip="{l:Tr ResetPassword.Reveal}" />
-                <TextBlock x:Name="GeneratedPasswordText"
-                           VerticalAlignment="Center"
-                           FontFamily="Cascadia Mono, Consolas"
-                           Text="{Binding DisplayedPassword, Mode=OneWay}"
-                           TextTrimming="CharacterEllipsis" />
-              </DockPanel>
+              <views:GeneratedPasswordView x:Name="GeneratedPassword" />
               <TextBlock Margin="0,4,0,0"
                          Style="{StaticResource Ad.SecondaryText}"
                          Text="{l:Tr CopyUser.GeneratedHint}"
@@ -497,6 +470,17 @@
                    Style="{StaticResource Ad.Title}"
                    Text="{Binding ChangeTitle, Mode=OneWay}"
                    TextTrimming="CharacterEllipsis" />
+        <!-- The generated password stays at hand while the plan runs and after the account exists. -->
+        <Border x:Name="PreviewPasswordCard"
+                MinWidth="420"
+                Margin="16,8,16,0"
+                Padding="12,0,12,10"
+                HorizontalAlignment="Left"
+                DockPanel.Dock="Top"
+                Style="{StaticResource Ad.Card}"
+                Visibility="{Binding HasGeneratedPassword, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <views:GeneratedPasswordView x:Name="PreviewPassword" />
+        </Border>
         <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
       </DockPanel>
     </Grid>

@@ -100,8 +100,8 @@ użytkownika…*, `object.copyUser`) – dla jednego konta `user` albo `inetOrgP
 - **Nowe konto na wzór istniejącego**, jak *Kopiuj…* w ADUC: atrybuty oznaczone w schemacie jako kopiowane przy
   duplikowaniu, opcje konta, data wygaśnięcia, godziny logowania, ścieżki profilu z nową nazwą logowania i członkostwa
   w grupach z grupą podstawową (grupy uprzywilejowane domyślnie odznaczone).
-- **Nazwy według reguł nazewnictwa** kontenera, hasło wpisane albo wygenerowane (pokazywane tylko na życzenie); okno
-  pokazuje, co zostanie skopiowane, co nie i dlaczego.
+- **Nazwy według reguł nazewnictwa** kontenera, hasło wpisane albo wygenerowane (pokazywane tylko na życzenie, także
+  nad planem po utworzeniu konta); okno pokazuje, co zostanie skopiowane, co nie i dlaczego.
 - **Przez plan zmian:** podgląd i odpowiednik PowerShell (bez haseł) w tym samym oknie, wykonanie, wyniki i *Cofnij*;
   potem nowe konto jest zaznaczone na liście. Z danych wzorca nic nie trafia na dysk.
 - Instrukcja: [ZAKLADANIE-KONT.md, rozdział
