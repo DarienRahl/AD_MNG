@@ -40,7 +40,7 @@ public sealed class MailAddressesWindowTests
         Assert.Same(line, Assert.Single(UiWait.Descendants<StatusLine>(window)));
         Assert.Same(viewModel.Status.Current, line.Status);
         Assert.Same(viewModel.Status.CloseCommand, line.CloseCommand);
-        Assert.Equal("Adresy e-mail", window.Title);
+        Assert.Equal("Adresy e-mail – contoso.test", window.Title);
         Assert.True(window.DetailsPanel.IsVisible);
         Assert.False(window.PreviewPanel.IsVisible);
         Assert.Same(viewModel.NextCommand, window.NextButton.Command);

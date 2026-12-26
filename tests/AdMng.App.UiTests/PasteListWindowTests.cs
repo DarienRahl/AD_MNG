@@ -380,7 +380,9 @@ public sealed class PasteListWindowTests
         var list = main.SelectedListView!.ListControl;
         var document = shell.SelectedDocument!;
         ObjectRowViewModel RowOf(string dn) => document.Items.Single(r => r.Dn == dn);
+        // The Action menu's item is asked through its command: while its submenu is closed, WPF reports it as enabled.
         var actionItem = Assert.Single(AllMenuItems(main.MainMenu), i => CommandMenu.GetId(i) == "object.addToBasket");
+        Assert.Same(shell.AddToBasketCommand, actionItem.Command);
 
         // Organizational units only: off in both menus, and the item of the context menu says why.
         list.SelectedItems.Add(RowOf(context.Company.ItOu));
@@ -388,7 +390,7 @@ public sealed class PasteListWindowTests
         await UiTestSupport.WaitForIdleAsync();
         var add = await OpenContextMenuItemAsync(list, "object.addToBasket");
         Assert.False(add.IsEnabled);
-        Assert.False(actionItem.IsEnabled);
+        Assert.False(actionItem.Command.CanExecute(actionItem.CommandParameter));
         Assert.Equal("Select users, computers, groups or contacts", add.ToolTip);
         Assert.True(ToolTipService.GetShowOnDisabled(add));
         list.ContextMenu!.IsOpen = false;
@@ -398,7 +400,7 @@ public sealed class PasteListWindowTests
         await UiTestSupport.WaitForIdleAsync();
         add = await OpenContextMenuItemAsync(list, "object.addToBasket");
         Assert.True(add.IsEnabled);
-        Assert.True(actionItem.IsEnabled);
+        Assert.True(actionItem.Command.CanExecute(actionItem.CommandParameter));
         Assert.Null(add.ToolTip);
         context.Directory.Session.ClearOperations();
         add.Command.Execute(add.CommandParameter);
