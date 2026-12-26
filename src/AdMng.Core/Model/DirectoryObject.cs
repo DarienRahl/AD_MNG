@@ -71,8 +71,14 @@ public sealed class DirectoryObject
         _attributes = new Dictionary<string, AttributeValues>(StringComparer.OrdinalIgnoreCase);
         foreach (var a in attributes)
         {
-            // Ranged attributes ("member;range=0-1499") are stored under their base name.
+            // Ranged attributes ("member;range=0-1499") are stored under their base name. AD answers such an attribute
+            // twice, the plain description with no value next to the ranged one: keep the values.
             var key = BaseName(a.Name);
+            if (a.Count == 0 && _attributes.TryGetValue(key, out var values) && values.Count > 0)
+            {
+                continue;
+            }
+
             _attributes[key] = a;
         }
     }

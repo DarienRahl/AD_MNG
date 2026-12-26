@@ -287,7 +287,8 @@ public sealed class BulkCreateFakeTests
         Assert.Contains(FakeSchema.CustomBadgeAttribute, bulk.GetAllowedAttributes(["top", "person", "organizationalPerson", UserClass]));
         Assert.Contains("ipPhone", bulk.GetAllowedAttributes(["top", "person", "organizationalPerson", ObjectClasses.Contact]));
         Assert.True(bulk.FindAttribute("msDS-PSOApplied")!.IsBackLink);
-        Assert.Equal(plain.Attributes.Count + 15 + 14, bulk.Attributes.Count);
+        // nCName is in every schema (the DNS zone catalog reads it), so it is not one of the additions.
+        Assert.Equal(plain.Attributes.Count + 15 + 13, bulk.Attributes.Count);
     }
 
     [Fact]

@@ -7,17 +7,29 @@ using AdMng.Testing;
 
 namespace AdMng.PowerShell.Tests;
 
-/// <summary>D9: the registered Sternik AD commands are exactly the read commands; the mechanism of the window context.</summary>
+/// <summary>
+/// D9: the Sternik AD commands every session registers are exactly the read commands; the commands of the pending plan (R2a) are
+/// a second list, registered only in a session with a plan host (<c>Planning/PlanCommandTests</c>). Also the mechanism of the
+/// window context.
+/// </summary>
 public sealed class CommandCatalogTests
 {
     /// <summary>
     /// R1 builds the read commands of ADR-0010 decision 4: part 2 the commands that read the directory, part 4 Out-AdmGrid,
-    /// Open-AdmObject and Export-AdmList (they show, open and export what the window already read). R2 changes this list.
+    /// Open-AdmObject and Export-AdmList (they show, open and export what the window already read).
     /// </summary>
     private static readonly string[] Expected =
     [
         "Get-AdmVersion", "Get-AdmObject", "Get-AdmUser", "Get-AdmGroup", "Get-AdmComputer", "Get-AdmGroupMember", "Search-AdmObject",
         "Out-AdmGrid", "Open-AdmObject", "Export-AdmList",
+    ];
+
+    /// <summary>The commands of R2a: they add operations to the pending plan, show it, empty it or open its preview.</summary>
+    private static readonly string[] ExpectedPlan =
+    [
+        "Set-AdmObject", "Enable-AdmAccount", "Disable-AdmAccount", "Unlock-AdmAccount", "Add-AdmGroupMember",
+        "Remove-AdmGroupMember", "Move-AdmObject", "Rename-AdmObject", "Remove-AdmObject", "Show-AdmPlan", "Clear-AdmPlan",
+        "Invoke-AdmPlan",
     ];
 
     /// <summary>The only verbs of R1's commands: they read, search or report.</summary>
@@ -40,9 +52,21 @@ public sealed class CommandCatalogTests
         Assert.All(AdmCommands.Catalog, entry => Assert.Contains("-Adm", entry.Name, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void The_plan_catalog_lists_exactly_the_commands_of_the_pending_plan()
+    {
+        Assert.Equal(ExpectedPlan, AdmCommands.PlanNames.ToArray());
+        Assert.Empty(AdmCommands.Names.Intersect(AdmCommands.PlanNames, StringComparer.OrdinalIgnoreCase));
+        Assert.All(AdmCommands.PlanCatalog, entry =>
+        {
+            Assert.Contains("-Adm", entry.Name, StringComparison.Ordinal);
+            Assert.True(entry.Type.IsSubclassOf(typeof(AdmPlanCmdlet)), $"{entry.Name} is not an AdmPlanCmdlet");
+        });
+    }
+
     /// <summary>
-    /// Every public command class is in the catalog, derives from AdmCmdlet and has no write verb. The engine's other command classes
-    /// are internal: the window's replacements of engine cmdlets (ForEach-Object without -Parallel and the like, in CommandGuards) and
+    /// Every public command class is in one of the catalogs and derives from AdmCmdlet; a class of the first catalog has no write verb.
+    /// The engine's other command classes are internal: the window's replacements of engine cmdlets (ForEach-Object without -Parallel and the like, in CommandGuards) and
     /// the setup of a session; no script sees them under a name of their own.
     /// </summary>
     [Fact]
@@ -61,14 +85,18 @@ public sealed class CommandCatalogTests
                 .Append(typeof(Hosting.WindowOutputCommand)).OrderBy(t => t.FullName, StringComparer.Ordinal).ToArray(),
             internalOnes.OrderBy(t => t.FullName, StringComparer.Ordinal).ToArray());
 
+        var catalogs = AdmCommands.Catalog.Concat(AdmCommands.PlanCatalog).ToList();
         Assert.Equal(
-            AdmCommands.Catalog.Select(entry => entry.Name).Order(StringComparer.Ordinal).ToArray(),
+            catalogs.Select(entry => entry.Name).Order(StringComparer.Ordinal).ToArray(),
             found.Select(entry => $"{entry.Attribute!.VerbName}-{entry.Attribute.NounName}").Order(StringComparer.Ordinal).ToArray());
         foreach (var (type, attribute) in found)
         {
-            Assert.DoesNotContain(attribute!.VerbName, WriteVerbs);
-            Assert.Contains(AdmCommands.Catalog, entry => entry.Type == type);
+            Assert.Contains(catalogs, entry => entry.Type == type);
             Assert.True(type.IsSubclassOf(typeof(AdmCmdlet)), $"{type.Name} is not an AdmCmdlet");
+            if (AdmCommands.Catalog.Any(entry => entry.Type == type))
+            {
+                Assert.DoesNotContain(attribute!.VerbName, WriteVerbs);
+            }
         }
     }
 

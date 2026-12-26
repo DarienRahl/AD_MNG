@@ -339,12 +339,7 @@ public static class AccountReviewQuery
     /// <summary>Members of a group, nested, and the accounts whose primary group it is.</summary>
     /// <param name="groupDn">The group.</param>
     /// <param name="groupRid">RID of the group (from its objectSid), null when unknown.</param>
-    public static string GroupMembersFilter(string groupDn, uint? groupRid)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(groupDn);
-        var inChain = LdapFilter.InChain(Attr.MemberOf, groupDn);
-        return groupRid is { } rid ? LdapFilter.Or(inChain, LdapFilter.Equal(Attr.PrimaryGroupId, rid)) : inChain;
-    }
+    public static string GroupMembersFilter(string groupDn, uint? groupRid) => GroupMemberFilter.Build(groupDn, groupRid);
 
     /// <summary>Whether an account is a finding of <paramref name="check"/> (exact, client side).</summary>
     public static bool Matches(AccountCheck check, AccountReviewFacts facts, AccountReviewParameters parameters)

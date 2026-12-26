@@ -461,7 +461,8 @@ jobs:
     # (tools/testlab/add-card-schema.sh) changes the class user for good, so it never runs in the lab of the job above:
     # this job sets up a lab of its own, adds the schema and runs only CardOwnerLookupLabTests, which fail here (and skip
     # elsewhere) when the schema is missing. A fresh lab also keeps the schema step short: Samba reindexes its whole
-    # database when the schema changes.
+    # database when the schema changes. The same lab also gets AD-integrated DNS zones (tools/testlab/add-dns-zones.sh,
+    # docs/dev/n-dns-dhcp.md) for DnsZoneLabTests, which fail here without them.
     name: Card lookup lab tests (Samba lab with the card schema)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -470,6 +471,7 @@ jobs:
       ADMNG_TEST_LDAP_USER: Administrator@contoso.test
       ADMNG_TEST_LDAP_PASSWORD: P@ssw0rd!2026
       ADMNG_TEST_CARD_SCHEMA: required
+      ADMNG_TEST_DNS_ZONES: required
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -479,11 +481,19 @@ jobs:
         run: sudo LAB_USERS=400 LAB_COMPUTERS=250 tools/testlab/setup-samba-dc.sh
       - name: Add the card schema
         run: sudo tools/testlab/add-card-schema.sh
+      # AD-integrated DNS zones for DnsZoneLabTests (Track N); the script restarts samba.
+      - name: Add the DNS zones
+        run: sudo tools/testlab/add-dns-zones.sh
       # The diagnostic messages carry what the tests record: Samba's case matching per syntax and the lookup time.
       - name: Card lookup lab tests
         run: >-
           dotnet test tests/AdMng.Directory.IntegrationTests -c Release
           --filter "FullyQualifiedName~CardOwnerLookupLabTests"
+          -- xUnit.DiagnosticMessages=true
+      - name: DNS zone lab tests
+        run: >-
+          dotnet test tests/AdMng.Directory.IntegrationTests -c Release
+          --filter "FullyQualifiedName~DnsZoneLabTests"
           -- xUnit.DiagnosticMessages=true
 
   ca-lab:

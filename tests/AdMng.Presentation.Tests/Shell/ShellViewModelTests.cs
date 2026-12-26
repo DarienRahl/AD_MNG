@@ -42,7 +42,7 @@ public class ShellViewModelTests
     {
         var harness = await TestHarness.ConnectedAsync();
         var domainAdmins = AdConvert.SidToBytes("S-1-5-21-1004336348-1177238915-682003330-512");
-        harness.Directory.Put(WithAttribute(harness.Directory.Find(Helpdesk)!, Attr.TokenGroups, domainAdmins));
+        harness.Directory.Put(WithAttribute(harness.Directory.Find(TestDirectory.Helpdesk)!, Attr.TokenGroups, domainAdmins));
         var shell = harness.CreateShell();
 
         await shell.InitializeAsync();

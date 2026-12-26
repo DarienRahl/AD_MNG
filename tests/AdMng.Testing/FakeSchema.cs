@@ -18,13 +18,17 @@ public static partial class FakeSchema
     /// Adds the auxiliary class <see cref="CardHolderClass"/> with the custom text card attributes, attached to <c>user</c>
     /// (<c>FakeSchema.Cards.cs</c>; opt-in).
     /// </param>
+    /// <param name="helpdesk">
+    /// Adds the LAPS, BitLocker and linked value metadata attributes (<c>FakeSchema.Helpdesk.cs</c>; opt-in).
+    /// </param>
     public static SchemaCatalog Create(
         string schemaNamingContext = DefaultSchemaNamingContext,
         bool bulkCreate = false,
         bool cards = false,
         bool caseExactSerialNumber = false,
-        bool cardAttributes = false) =>
-        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber, cardAttributes);
+        bool cardAttributes = false,
+        bool helpdesk = false) =>
+        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber, cardAttributes, helpdesk);
 
     private static SchemaCatalog CreateCore(
         string schemaNamingContext,
@@ -32,7 +36,9 @@ public static partial class FakeSchema
         bool bulkCreate = false,
         bool cards = false,
         bool caseExactSerialNumber = false,
-        bool cardAttributes = false)
+        bool cardAttributes = false,
+        bool helpdesk = false,
+        bool copyUser = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaNamingContext);
         var attributes = CreateAttributes();
@@ -57,12 +63,26 @@ public static partial class FakeSchema
             ExtendForCustomCardAttributes(classes);
         }
 
+        if (helpdesk)
+        {
+            attributes.AddRange(CreateHelpdeskAttributes());
+            ExtendForHelpdesk(classes);
+        }
+
         if (mailboxes)
         {
             attributes.AddRange(CreateMailboxAttributes());
             ExtendForMailboxes(classes);
         }
 
+        if (copyUser)
+        {
+            attributes.AddRange(CreateCopyUserAttributes());
+            ExtendForCopyUser(classes);
+        }
+
+        // Last: nCName and crossRef may come from the bulk creation additions above.
+        ExtendForDns(attributes, classes, schemaNamingContext);
         return new SchemaCatalog(attributes, classes, CreateDisplayNames());
     }
 
@@ -363,6 +383,7 @@ public static partial class FakeSchema
             LinkId = linkId,
             IsIndexed = name is "sAMAccountName" or "cn" or "name" or "objectGUID" or "objectSid" or "mail" or "userPrincipalName"
                 or "displayName" or "givenName" or "sn" or "objectClass" or "objectCategory",
+            IsCopiedOnDuplicate = CopiedByDefault.Contains(name),
             SchemaIdGuid = DeterministicGuid(name),
         };
 

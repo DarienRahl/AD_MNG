@@ -224,6 +224,29 @@ ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTes
   attributes, 66–69 equality terms) the quick search took 680–720 ms and the thorough read 820–930 ms (three runs); the
   note's target of 1 s on 20,000 persons remains a pilot measurement against AD (A20).
 
+### DNS zones
+
+The lab tests of the DNS zone readers (`tests/AdMng.Directory.IntegrationTests/Integration/DnsZoneLabTests.cs`,
+`docs/dev/n-dns-dhcp.md`, stage N1) need the DNS partitions, which the lab does not have (`setup-samba-dc.sh` provisions
+with `--dns-backend=NONE`). `add-dns-zones.sh` creates `DomainDnsZones` and `ForestDnsZones` with the zones of the lab
+domain and the root hints (`samba_upgradedns --dns-backend=SAMBA_INTERNAL`, after adding the DNS accounts that the tool
+needs to read the provision).
+
+```bash
+sudo tools/testlab/add-dns-zones.sh
+ADMNG_TEST_DNS_ZONES=required dotnet test tests/AdMng.Directory.IntegrationTests \
+  --filter "FullyQualifiedName~DnsZoneLabTests" -- xUnit.DiagnosticMessages=true
+```
+
+- Lab only. The script stops `samba` for the upgrade and starts it again; a lab that already has the zones is only
+  checked. The DC still answers no DNS queries (`smb.conf` keeps no `dns` in `server services`): the program reads the
+  zones over LDAP, and `samba-tool dns`, which the tests use, works over RPC.
+- The upgrade needs an IPv4 address other than `127.x` for the DC's `A` records: the first of `hostname -I`, or
+  `LAB_DNS_IPV4`. The `interfaces = lo` of the lab is overridden for that run only.
+- The tests make zones called `admngit-…` (with `samba-tool dns`, a tombstoned node and a conditional forwarder over
+  LDAP) and remove them again. Without the partitions they skip; with `ADMNG_TEST_DNS_ZONES=required` they fail instead.
+  CI runs them in the job "Card lookup lab tests", whose lab is set up for it.
+
 ## Sternik Watchdog
 
 The **Sternik Watchdog** monitoring service is run against this lab with the scripts from

@@ -1,4 +1,5 @@
 using System.Globalization;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Security;
 using AdMng.Presentation.Localization;
 
@@ -23,6 +24,8 @@ public static class AceText
         [ExtendedRightIds.ValidatedWriteDnsHostName] = (L.Computers.AclRightDnsHostName, 0x08),
         [ExtendedRightIds.ValidatedWriteServicePrincipalName] = (L.Computers.AclRightServicePrincipalName, 0x08),
         [ExtendedRightIds.ApplyGroupPolicy] = (L.Computers.AclRightApplyGroupPolicy, 0x100),
+        [ExtendedRights.ChangePassword] = (L.PermissionOptions.RightChangePassword, DirectoryAccessMask.ControlAccess),
+        [PermissionOptionRules.MemberAttribute] = (L.PermissionOptions.RightWriteMembers, DirectoryAccessMask.WriteProperty),
     };
 
     private static readonly (int Bit, string Key, string? KeyOf)[] Bits =
@@ -54,6 +57,22 @@ public static class AceText
         }
 
         return localizer.Format(ace.Qualifier == AceQualifier.Allow ? L.Computers.AclAllow : L.Computers.AclDeny, rights);
+    }
+
+    /// <summary>
+    /// The trustee of an ACE as the preview shows it: its display name; Everyone and SELF, which have none, by their
+    /// localized names; else the SID.
+    /// </summary>
+    public static string Trustee(AceSpec ace, ILocalizer localizer)
+    {
+        ArgumentNullException.ThrowIfNull(ace);
+        ArgumentNullException.ThrowIfNull(localizer);
+        return ace.TrusteeName ?? ace.TrusteeSid switch
+        {
+            PermissionOptionRules.EveryoneSid => localizer[L.PermissionOptions.TrusteeEveryone],
+            PermissionOptionRules.SelfSid => localizer[L.PermissionOptions.TrusteeSelf],
+            var sid => sid,
+        };
     }
 
     /// <summary>The rights of the mask, separated by commas.</summary>

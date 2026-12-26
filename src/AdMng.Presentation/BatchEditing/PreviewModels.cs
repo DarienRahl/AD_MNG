@@ -50,12 +50,21 @@ public enum ResultFilter
     Skipped,
 }
 
-/// <summary>One object of the preview: include check box shared by all its rows.</summary>
+/// <summary>
+/// One block of the preview: an object with the include check box shared by all its rows. A container that is a target and
+/// gets the entry that protects objects below it (<see cref="ObjectPlan.ParentProtection"/>) has two blocks, one after the
+/// other: its own changes, and the entry, which follows the check boxes of the objects it serves.
+/// </summary>
 public sealed partial class PreviewObjectViewModel : ObservableObject
 {
-    internal PreviewObjectViewModel(ObjectPlan plan)
+    private readonly bool _isServed;
+
+    internal PreviewObjectViewModel(ObjectPlan plan, ObjectPlan? source = null, bool isEntry = false, bool isServed = false)
     {
         Plan = plan;
+        Source = source ?? plan;
+        IsEntry = isEntry;
+        _isServed = isServed;
         IsIncluded = CanToggle;
     }
 
@@ -74,14 +83,89 @@ public sealed partial class PreviewObjectViewModel : ObservableObject
 
     public bool IsNoOp => !Plan.HasErrors && Plan.IsNoOp;
 
-    /// <summary>Only objects that would change something can be excluded (others are skipped anyway).</summary>
-    public bool CanToggle => !Plan.HasErrors && !Plan.IsNoOp;
+    /// <summary>
+    /// Only objects that would change something can be excluded (others are skipped anyway) - and an object without a change
+    /// of its own that a container gets an entry for: excluding it takes the entry's reason away. The entry itself is not
+    /// excluded by itself.
+    /// </summary>
+    public bool CanToggle => !IsEntry && !Plan.HasErrors && (!Plan.IsNoOp || _isServed);
 
     /// <summary>Execute this object (excluded objects are removed from the plan before execution).</summary>
     [ObservableProperty]
     public partial bool IsIncluded { get; set; }
 
     public IReadOnlyList<PreviewRowViewModel> Rows { get; internal set; } = [];
+
+    /// <summary>The object of the plan this block belongs to (the same for the two blocks of a container).</summary>
+    internal ObjectPlan Source { get; }
+
+    /// <summary>The entry of a container that protects objects below it.</summary>
+    internal bool IsEntry { get; }
+
+    /// <summary>The blocks of the objects an entry serves that are in this preview.</summary>
+    internal IReadOnlyList<PreviewObjectViewModel> Served { get; set; } = [];
+
+    /// <summary>Writes something when it is included.</summary>
+    internal bool HasChanges => !Plan.HasErrors && !Plan.IsNoOp;
+
+    /// <summary>
+    /// Sets an entry's box by the objects it serves: it is added for any of them, and taken out (an undo) only with all of
+    /// them. Without any of them in the preview it stays.
+    /// </summary>
+    internal void Follow()
+    {
+        if (IsEntry)
+        {
+            IsIncluded = Followed;
+        }
+    }
+
+    private bool Followed =>
+        Served.Count == 0 || (Source.ParentProtection!.RemovesEntry ? Served.All(o => o.IsIncluded) : Served.Any(o => o.IsIncluded));
+
+    // An entry is included by the objects it serves only, whatever sets it.
+    partial void OnIsIncludedChanged(bool value)
+    {
+        if (IsEntry && value != Followed)
+        {
+            IsIncluded = Followed;
+        }
+    }
+
+    /// <summary>The blocks object by object: the object's own block, and its entry's block when it has one.</summary>
+    internal static IEnumerable<(PreviewObjectViewModel? Own, PreviewObjectViewModel? Entry)> ByObject(IReadOnlyList<PreviewObjectViewModel> blocks)
+    {
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            var first = blocks[i];
+            var second = i + 1 < blocks.Count && ReferenceEquals(blocks[i + 1].Source, first.Source) ? blocks[++i] : null;
+            yield return first.IsEntry ? (null, first) : (first, second);
+        }
+    }
+
+    /// <summary>
+    /// What the check boxes of an object's blocks leave of its plan; null when nothing. The entry that stays names the objects
+    /// it serves that are included, so a retry asks for no other.
+    /// </summary>
+    internal static ObjectPlan? Included(PreviewObjectViewModel? own, PreviewObjectViewModel? entry)
+    {
+        var takeOwn = own is not null && (!own.CanToggle || own.IsIncluded);
+        if (entry is null)
+        {
+            return takeOwn ? own!.Source : null;
+        }
+
+        if (!entry.IsIncluded)
+        {
+            return takeOwn ? own!.Plan : null;
+        }
+
+        var plan = own is null || takeOwn ? entry.Source : entry.Plan;
+        var excluded = entry.Served.Where(o => !o.IsIncluded).Select(o => o.Dn).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return excluded.Count == 0 || plan.ParentProtection is not { } protection
+            ? plan
+            : plan with { ParentProtection = protection with { Children = [.. protection.Children.Where(c => !excluded.Contains(c))] } };
+    }
 }
 
 /// <summary>One flattened preview row: object, action, attribute, before → after, finding.</summary>
@@ -194,15 +278,45 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
 {
     public List<PreviewObjectViewModel> Build(ChangePlan plan)
     {
-        var objects = new List<PreviewObjectViewModel>(plan.Objects.Count);
+        // The objects whose protection an entry of a container serves: the entry follows their check boxes.
+        var served = plan.Objects.SelectMany(o => o.ParentProtection?.Children ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var blocks = new List<PreviewObjectViewModel>(plan.Objects.Count);
+        var own = new Dictionary<string, PreviewObjectViewModel>(StringComparer.OrdinalIgnoreCase);
         foreach (var objectPlan in plan.Objects)
         {
-            var owner = new PreviewObjectViewModel(objectPlan);
-            owner.Rows = Rows(owner);
-            objects.Add(owner);
+            var isServed = served.Contains(objectPlan.DistinguishedName);
+            if (objectPlan.ParentProtection is null)
+            {
+                Add(new PreviewObjectViewModel(objectPlan, isServed: isServed));
+            }
+            else if (objectPlan.WithoutParentEntry() is { } rest && (!rest.IsNoOp || isServed))
+            {
+                Add(new PreviewObjectViewModel(rest, objectPlan, isServed: isServed));
+                Add(new PreviewObjectViewModel(objectPlan.ParentEntryOnly(), objectPlan, isEntry: true));
+            }
+            else
+            {
+                Add(new PreviewObjectViewModel(objectPlan, isEntry: true));
+            }
         }
 
-        return objects;
+        foreach (var entry in blocks.Where(o => o.IsEntry))
+        {
+            entry.Served = [.. entry.Source.ParentProtection!.Children.Where(own.ContainsKey).Select(c => own[c])];
+            entry.Follow();
+        }
+
+        return blocks;
+
+        void Add(PreviewObjectViewModel block)
+        {
+            block.Rows = Rows(block);
+            blocks.Add(block);
+            if (!block.IsEntry)
+            {
+                own.TryAdd(block.Dn, block);
+            }
+        }
     }
 
     public ResultRowViewModel BuildResult(ObjectResult result)
@@ -309,13 +423,13 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                     var stepIssues = change.Issues;
                     foreach (var ace in acl.Removed)
                     {
-                        Add(action, ace.TrusteeName ?? ace.TrusteeSid, localizer.Format(L.Computers.AclRemoved, AceText.Describe(ace, localizer)), string.Empty, stepIssues, isChange: true);
+                        Add(action, AceText.Trustee(ace, localizer), localizer.Format(L.Computers.AclRemoved, AceText.Describe(ace, localizer)), string.Empty, stepIssues, isChange: true);
                         stepIssues = [];
                     }
 
                     foreach (var ace in acl.Added)
                     {
-                        Add(action, ace.TrusteeName ?? ace.TrusteeSid, string.Empty, localizer.Format(L.Computers.AclAdded, AceText.Describe(ace, localizer)), stepIssues, isChange: true);
+                        Add(action, AceText.Trustee(ace, localizer), string.Empty, localizer.Format(L.Computers.AclAdded, AceText.Describe(ace, localizer)), stepIssues, isChange: true);
                         stepIssues = [];
                     }
 

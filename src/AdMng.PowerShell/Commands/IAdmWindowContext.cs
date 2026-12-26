@@ -5,7 +5,8 @@ namespace AdMng.PowerShell.Commands;
 /// <summary>
 /// What a Sternik AD command may use of the window it runs in (docs/dev/r1-powershell-window.md 4.5). The session keeps it in
 /// the engine's window registry, keyed by its runspace, so no variable, no parameter and no member of <c>$Host</c> carries it.
-/// <see cref="Services"/> are the window's own services (open an object, the grid, the export); R2 adds the pending plan.
+/// <see cref="Services"/> are the window's own services (open an object, the grid, the export). The pending change plan of R2 is
+/// not part of it: the window gives it to the session as <see cref="PowerShellSessionOptions.PlanHost"/>.
 /// </summary>
 public interface IAdmWindowContext
 {

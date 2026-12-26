@@ -15,6 +15,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Permissions;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -108,6 +109,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private ChangePlan? _plan;
     private PlanSource _planSource;
     private IReadOnlyList<BatchOperation> _plannedOperations = [];
+
+    // Operations of the request that have no editor (ADUC's permission options, docs/dev/p5-acl.md): part of every plan.
+    private readonly List<BatchOperation> _presetOperations = [];
+
+    // While SetAllIncluded sets the boxes, the entries and counts wait for the last one.
+    private bool _settingIncluded;
     private bool _passwordsExported;
 
     // Cards mode (D14): the rows (CardPersonRowViewModel.Number = ObjectPlan.SourceRow) whose card an execution of this window
@@ -179,7 +186,14 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         // The wizard and the walk plan their own changes: request.Operations are ignored in create and Cards mode.
         foreach (var operation in Mode is BatchSourceMode.Create or BatchSourceMode.Cards ? [] : request.Operations)
         {
-            Operations.Add(OperationEditorViewModel.From(operation, _editorContext));
+            if (operation is SetPermissionOptionOperation)
+            {
+                _presetOperations.Add(operation);
+            }
+            else
+            {
+                Operations.Add(OperationEditorViewModel.From(operation, _editorContext));
+            }
         }
     }
 
@@ -273,6 +287,18 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     // ---- Operations ---------------------------------------------------------------------------------------
 
     public ObservableCollection<OperationEditorViewModel> Operations { get; } = [];
+
+    /// <summary>
+    /// What the window was opened with and has no editor, one line each ("Protect object from accidental deletion:
+    /// turn on"): it is part of every preview, besides <see cref="Operations"/>. Empty for every other request.
+    /// </summary>
+    public IReadOnlyList<string> PresetOperationTexts =>
+    [
+        .. _presetOperations.OfType<SetPermissionOptionOperation>().Select(o => Localizer.Format(
+            L.PermissionOptions.PresetOperation,
+            PermissionText.Option(Localizer, o.Option),
+            PermissionText.Choice(Localizer, o.Enabled ? PermissionChoice.On : PermissionChoice.Off))),
+    ];
 
     /// <summary>Entries of the "Add operation" menu.</summary>
     public IReadOnlyList<OperationTypeOption> OperationTypes { get; }
@@ -406,7 +432,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
                 editor.RefreshSample();
             }
 
-            if (_request.OpenPreview && Operations.Count > 0 && CanPreview())
+            if (_request.OpenPreview && HasOperations && CanPreview())
             {
                 // Through the command, as the Preview button does: checking thousands of objects can be stopped.
                 await PreviewCommand.ExecuteAsync(null).ConfigureAwait(true);
@@ -525,7 +551,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             return;
         }
 
-        IReadOnlyList<BatchOperation> built = [.. operations.OfType<BatchOperation>()];
+        IReadOnlyList<BatchOperation> built = [.. operations.OfType<BatchOperation>(), .. _presetOperations];
         await RunPlanningAsync(
             (progress, token) => PlanOperationsAsync(_request.TargetDns, built, new Dictionary<string, HashSet<string>>(), progress, token),
             TargetCount,
@@ -540,7 +566,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             : Mode == BatchSourceMode.Cards ? Cards!.CanPreview
             : Mode == BatchSourceMode.Csv
             ? CsvImport!.IsValid
-            : TargetCount > 0 && Operations.Count > 0 && Operations.All(o => o.IsValid) && OperationsError is null);
+            : TargetCount > 0 && HasOperations && Operations.All(o => o.IsValid) && OperationsError is null);
+
+    private bool HasOperations => Operations.Count > 0 || _presetOperations.Count > 0;
 
     [RelayCommand(CanExecute = nameof(CanBackToEdit))]
     private void BackToEdit()
@@ -572,9 +600,29 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     [RelayCommand]
     private void SetAllIncluded(bool included)
     {
-        foreach (var obj in _previewObjects.Where(o => o.CanToggle))
+        // The entries of the containers follow once, after every box is set, not after each one.
+        _settingIncluded = true;
+        try
         {
-            obj.IsIncluded = included;
+            foreach (var obj in _previewObjects.Where(o => o.CanToggle))
+            {
+                obj.IsIncluded = included;
+            }
+        }
+        finally
+        {
+            _settingIncluded = false;
+        }
+
+        FollowEntries();
+        UpdateCounts();
+    }
+
+    private void FollowEntries()
+    {
+        foreach (var entry in _previewObjects.Where(o => o.IsEntry))
+        {
+            entry.Follow();
         }
     }
 
@@ -639,10 +687,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             return;
         }
 
-        var risky = plan.Objects.Where(o => !o.HasErrors && !o.IsNoOp)
-            .SelectMany(o => o.Changes)
-            .Any(c => c.Action is ChangeAction.Delete or ChangeAction.Move or ChangeAction.ResetPassword);
-        if (executable > Services.Settings.Current.ConfirmationThreshold || risky)
+        if (ChangePlanRisk.NeedsTypedConfirmation(plan, Services.Settings.Current.ConfirmationThreshold))
         {
             var expected = executable.ToString(CultureInfo.InvariantCulture);
             var message = Localizer.Format(L.Batch.ConfirmExecute, executable, ChangeTitle, expected, ConfirmationDomain);
@@ -892,7 +937,15 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         // Only the failed and not executed steps run again (steps that succeeded in this or an earlier run are left
         // out): e.g. an object whose password was reset keeps it - a new reset would invalidate the one handed out.
-        var dns = failed.Select(o => o.FinalDn).ToList();
+        // A container that is in the plan for the objects below it only is not a target. Where its entry was not written,
+        // those objects are planned again, and the planner derives the entry (also into a container that is a target).
+        var dns = failed.Where(o => !o.Plan.ForChildrenOnly).Select(o => o.FinalDn).ToList();
+        var retried = dns.Select(DnKey.For).ToHashSet(StringComparer.Ordinal);
+        var entryDns = failed
+            .Where(o => o.Plan.ParentProtection is not null && !o.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.ModifySecurity))
+            .SelectMany(o => o.Plan.ParentProtection!.Children)
+            .Where(child => retried.Add(DnKey.For(child)))
+            .ToList();
         var succeeded = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var obj in failed)
         {
@@ -911,7 +964,8 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         var operations = _plannedOperations;
         await RunPlanningAsync(
-            (progress, token) => PlanOperationsAsync(dns, operations, succeeded, progress, token), dns.Count, PlanSource.Operations, CancellationToken.None, RetryFailedCommand)
+            (progress, token) => PlanOperationsAsync(dns, operations, succeeded, progress, token, entryDns),
+            dns.Count + entryDns.Count, PlanSource.Operations, CancellationToken.None, RetryFailedCommand)
             .ConfigureAwait(true);
     }
 
@@ -1131,17 +1185,19 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>
     /// Plans <paramref name="operations"/> for <paramref name="targets"/> with fresh values, leaving out the steps listed
-    /// in <paramref name="succeeded"/> (per DnKey, see <see cref="StepKeys"/>) - they already ran.
+    /// in <paramref name="succeeded"/> (per DnKey, see <see cref="StepKeys"/>) - they already ran. The objects of
+    /// <paramref name="entryDns"/> are not changed: only the entry their parent container needs for them is planned.
     /// </summary>
     private async Task<ChangePlan> PlanOperationsAsync(
         IReadOnlyList<string> targets,
         IReadOnlyList<BatchOperation> operations,
         Dictionary<string, HashSet<string>> succeeded,
         IProgress<int> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? entryDns = null)
     {
         var session = RequireSession();
-        var request = new BatchRequest(targets, operations) { Title = ChangeTitle };
+        var request = new BatchRequest(targets, operations) { Title = ChangeTitle, ParentEntryDns = entryDns ?? [] };
         var options = new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism };
         var planner = _engines.Planner;
         var plan = await Task.Run(() => planner.PlanAsync(session, request, options, progress, cancellationToken), cancellationToken)
@@ -1208,7 +1264,12 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             }
         }
 
-        return plan with { Changes = changes };
+        // Without the security step there is no entry left in it.
+        return plan with
+        {
+            Changes = changes,
+            ParentProtection = changes.Any(c => c.Action == ChangeAction.ModifySecurity) ? plan.ParentProtection : null,
+        };
     }
 
     /// <summary>
@@ -1389,7 +1450,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     }
 
     private ChangePlan IncludedPlan(ChangePlan plan) =>
-        plan with { Objects = [.. _previewObjects.Where(o => !o.CanToggle || o.IsIncluded).Select(o => o.Plan)] };
+        plan with { Objects = [.. PreviewObjectViewModel.ByObject(_previewObjects).Select(o => PreviewObjectViewModel.Included(o.Own, o.Entry)).OfType<ObjectPlan>()] };
 
     private void ApplyPreviewFilter()
     {
@@ -1416,19 +1477,38 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     private void UpdateCounts()
     {
-        ObjectCount = _previewObjects.Count;
-        ChangeCount = _previewObjects.Count(o => o.CanToggle && o.IsIncluded);
-        ExcludedCount = _previewObjects.Count(o => o.CanToggle && !o.IsIncluded);
-        WarningCount = _previewObjects.Count(o => !o.HasErrors && o.HasWarnings);
-        ErrorCount = _previewObjects.Count(o => o.HasErrors);
-        NoChangeCount = _previewObjects.Count(o => o.IsNoOp);
+        // Counted by object: a container with its own changes and an entry has two blocks and counts once.
+        int objects = 0, changes = 0, excluded = 0, warnings = 0, errors = 0, noChange = 0;
+        foreach (var (own, entry) in PreviewObjectViewModel.ByObject(_previewObjects))
+        {
+            var source = (own ?? entry)!.Source;
+            objects++;
+            errors += source.HasErrors ? 1 : 0;
+            warnings += !source.HasErrors && source.HasWarnings ? 1 : 0;
+            noChange += !source.HasErrors && source.IsNoOp ? 1 : 0;
+            if (own is { HasChanges: true, IsIncluded: true } || entry is { HasChanges: true, IsIncluded: true })
+            {
+                changes++;
+            }
+            else if (own is { HasChanges: true } || entry is { HasChanges: true })
+            {
+                excluded++;
+            }
+        }
+
+        (ObjectCount, ChangeCount, ExcludedCount, WarningCount, ErrorCount, NoChangeCount) = (objects, changes, excluded, warnings, errors, noChange);
         PreviewSummary = Localizer.Format(L.Batch.PreviewSummary, ObjectCount, ChangeCount, NoChangeCount, ErrorCount, WarningCount, ExcludedCount);
     }
 
     private void OnPreviewObjectChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PreviewObjectViewModel.IsIncluded))
+        if (e.PropertyName == nameof(PreviewObjectViewModel.IsIncluded) && !_settingIncluded)
         {
+            if (sender is PreviewObjectViewModel { IsEntry: false })
+            {
+                FollowEntries();
+            }
+
             UpdateCounts();
         }
     }

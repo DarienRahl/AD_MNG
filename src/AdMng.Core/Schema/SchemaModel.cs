@@ -72,6 +72,13 @@ public sealed record AttributeDefinition
     /// </summary>
     public bool IsConfidential { get; init; }
 
+    /// <summary>
+    /// searchFlags 0x10 (fCOPY, <em>Attribute is copied when duplicating user</em>): ADUC's <em>Copy…</em> takes the value of
+    /// the template. A schema administrator can change it, so the copy set of "copy user" is this flag of the live schema
+    /// (docs/dev/p3-copy-user.md 3), never a fixed list.
+    /// </summary>
+    public bool IsCopiedOnDuplicate { get; init; }
+
     /// <summary>Replicated to the global catalog (isMemberOfPartialAttributeSet).</summary>
     public bool IsInGlobalCatalog { get; init; }
 
@@ -189,6 +196,8 @@ public sealed class SchemaCatalog : ISchemaCatalog
         "userCertificate", "msExchMailboxGuid", "msExchMailboxSecurityDescriptor", "logonHours", "tokenGroups",
         "msDS-GenerationId", "unicodePwd", "mS-DS-ConsistencyGuid", "msDS-KeyCredentialLink",
         "msFVE-KeyPackage", "msFVE-RecoveryGuid", "msFVE-VolumeGuid", "schemaIDGUID", "attributeSecurityGUID",
+        // Without a schema (a failed read at connect) the DNS blobs would be decoded as text and shown wrongly.
+        "dnsRecord", "dNSProperty",
     };
 
     private readonly Dictionary<string, AttributeDefinition> _attributes;

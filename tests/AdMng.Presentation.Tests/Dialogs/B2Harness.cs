@@ -34,15 +34,19 @@ namespace AdMng.Presentation.Tests.Dialogs;
 internal sealed class B2Harness
 {
     private B2Harness(
-        CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false, bool cardAttributes = false)
+        CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false, bool cardAttributes = false,
+        bool helpdeskSchema = false,
+        bool copyUserSchema = false)
     {
         // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists;
         // so is serialNumber of the card walk (docs/dev/phase3-card-assignment.md 5).
         Builder = new FakeDirectoryBuilder(
             timeProvider: Time,
-            schema: bulkCreateSchema || cardsSchema
-                ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes)
-                : null);
+            schema: copyUserSchema
+                ? FakeSchema.CreateForCopyUser()
+                : bulkCreateSchema || cardsSchema || helpdeskSchema
+                    ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes, helpdesk: helpdeskSchema)
+                    : null);
         Company = Builder.AddSampleCompany();
         Localizer = new ResxLocalizer(culture);
         Regional = new SystemRegionalSettings(regional, regional.TextInfo.ANSICodePage);
@@ -155,16 +159,20 @@ internal sealed class B2Harness
     /// <param name="cardAttributes">
     /// With <paramref name="cardsSchema"/>: the custom card attributes of <em>Find card owner</em> (<c>FakeSchema.Cards.cs</c>).
     /// </param>
+    /// <param name="helpdeskSchema">The fake's schema has the LAPS, BitLocker and linked value metadata attributes (phase 5).</param>
+    /// <param name="copyUserSchema">Copy user: the bulk-create schema with the attributes of <c>FakeSchema.CopyUser.cs</c>.</param>
     public static async Task<B2Harness> CreateAsync(
         CultureInfo? culture = null,
         CultureInfo? regional = null,
         bool bulkCreateSchema = false,
         bool cardsSchema = false,
         bool caseExactSerialNumber = false,
-        bool cardAttributes = false)
+        bool cardAttributes = false,
+        bool helpdeskSchema = false,
+        bool copyUserSchema = false)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes);
+        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         return harness;
     }
@@ -173,10 +181,14 @@ internal sealed class B2Harness
     /// Connected to a <see cref="FakeDomainControllerSession"/> of <paramref name="server"/> instead of the directory itself, so
     /// that "Change domain controller" can close it without closing the shared in-memory directory.
     /// </summary>
-    public static async Task<B2Harness> CreateOnDomainControllerAsync(string server = "dc01.contoso.test", CultureInfo? culture = null)
+    /// <param name="server">The DC the session is pinned to.</param>
+    /// <param name="culture">UI language (default en-US).</param>
+    /// <param name="helpdeskSchema">The fake's schema has the LAPS, BitLocker and linked value metadata attributes (phase 5).</param>
+    public static async Task<B2Harness> CreateOnDomainControllerAsync(
+        string server = "dc01.contoso.test", CultureInfo? culture = null, bool helpdeskSchema = false)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, culture);
+        var harness = new B2Harness(culture, culture, helpdeskSchema: helpdeskSchema);
         harness.NextSession = new FakeDomainControllerSession(harness.Session, server);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         harness.NextSession = null;

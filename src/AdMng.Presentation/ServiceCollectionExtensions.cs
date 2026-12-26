@@ -13,8 +13,10 @@ using AdMng.Presentation.Connection;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Correspondence;
 using AdMng.Presentation.Dialogs;
+using AdMng.Presentation.DnsZones;
 using AdMng.Presentation.Errors;
 using AdMng.Presentation.EventLogs;
+using AdMng.Presentation.Extraction;
 using AdMng.Presentation.GroupPolicy;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
@@ -68,6 +70,7 @@ public static class ServiceCollectionExtensions
 
         // Saved filters (U4) are shared settings like saved views: one library for every connection window.
         services.TryAddSingleton<Filters.FilterLibrary>();
+        services.AddAdMngExtraction();
         services.AddAdMngComputers();
 
         // Grant sources of the privileged access review beyond the groups and settings (README U4b: ACL delegations).
@@ -78,6 +81,9 @@ public static class ServiceCollectionExtensions
 
         // AD CS (P1, docs/dev/p-certificate-services.md 2.5): the window's PKI cache, services and documents.
         services.AddAdMngPki();
+
+        // DNS zones and records (Track N, docs/dev/n-dns-dhcp.md 5.2): the window's services and document factory.
+        services.AddAdMngDnsZones();
 
         // One connection window = one DI scope (design note docs/dev/multi-window.md 2.2): its session, change bus, audit
         // log, executor, activities and everything built on them. Never resolved from the root provider. A host that
@@ -102,6 +108,10 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<ICsvImportPlanner, CsvImportPlanner>();
         services.TryAddSingleton<IValueAssignmentPlanner, ValueAssignmentPlanner>();
         services.TryAddSingleton<Core.Batch.Creation.IBulkCreatePlanner, Core.Batch.Creation.BulkCreatePlanner>();
+
+        // Copy user (docs/dev/p3-copy-user.md): both are stateless, the template and the plan belong to the window.
+        services.TryAddSingleton<Core.Batch.Copying.IUserCopyReader, Core.Batch.Copying.UserCopyReader>();
+        services.TryAddSingleton<Core.Batch.Copying.IUserCopyPlanner, Core.Batch.Copying.UserCopyPlanner>();
         services.TryAddSingleton<BatchReportExporter>();
         services.TryAddSingleton<AuditLogExporter>();
 

@@ -229,6 +229,29 @@ ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTes
   pełne przeszukanie 820–930 ms (trzy przebiegi); cel notatki – 1 s przy 20 000 osób – pozostaje pomiarem pilotażowym na
   AD (A20).
 
+### Strefy DNS
+
+Testy laboratoryjne odczytu stref DNS (`tests/AdMng.Directory.IntegrationTests/Integration/DnsZoneLabTests.cs`,
+`docs/dev/n-dns-dhcp.md`, etap N1) potrzebują partycji DNS, których laboratorium nie ma (`setup-samba-dc.sh` przygotowuje
+domenę z `--dns-backend=NONE`). `add-dns-zones.sh` tworzy `DomainDnsZones` i `ForestDnsZones` ze strefami domeny
+laboratorium i wskazówkami do serwerów głównych (`samba_upgradedns --dns-backend=SAMBA_INTERNAL`, po dodaniu kont DNS,
+których to narzędzie potrzebuje, żeby odczytać domenę).
+
+```bash
+sudo tools/testlab/add-dns-zones.sh
+ADMNG_TEST_DNS_ZONES=required dotnet test tests/AdMng.Directory.IntegrationTests \
+  --filter "FullyQualifiedName~DnsZoneLabTests" -- xUnit.DiagnosticMessages=true
+```
+
+- Tylko laboratorium. Skrypt zatrzymuje `samba` na czas aktualizacji i uruchamia ją ponownie; laboratorium, które ma już
+  strefy, jest tylko sprawdzane. Kontroler nadal nie odpowiada na zapytania DNS (`smb.conf` nie ma `dns` w
+  `server services`): program czyta strefy przez LDAP, a `samba-tool dns`, którego używają testy, działa przez RPC.
+- Aktualizacja wymaga adresu IPv4 innego niż `127.x` dla rekordów `A` kontrolera: pierwszego z `hostname -I` albo
+  `LAB_DNS_IPV4`. Ustawienie `interfaces = lo` laboratorium jest zmieniane tylko na czas tego przebiegu.
+- Testy tworzą strefy o nazwach `admngit-…` (poleceniem `samba-tool dns`, a węzeł usunięty i warunkową strefę
+  przekazującą przez LDAP) i potem je usuwają. Bez partycji są pomijane; z `ADMNG_TEST_DNS_ZONES=required` kończą się
+  błędem. CI uruchamia je w zadaniu „Card lookup lab tests”, którego laboratorium jest do tego przygotowane.
+
 ## Sternik Watchdog
 
 Usługę monitorującą **Sternik Watchdog** uruchamia się przeciwko temu laboratorium skryptami z

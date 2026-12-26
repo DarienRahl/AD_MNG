@@ -821,8 +821,20 @@ public sealed partial class FakeDirectorySession : IDirectorySession
 
         return matches.Select(e => IsDeniedDeletedObjectsContainer(e, search)
                 ? new DirectoryObject(e.Dn.ToString(), [])
-                : ToDirectoryObject(e, search.Attributes, extendedDn: search.ExtendedDn))
+                : WithSecurityParts(ToDirectoryObject(e, search.Attributes, extendedDn: search.ExtendedDn), search.SecurityDescriptorParts))
             .ToList();
+    }
+
+    /// <summary>The SD flags control: only the asked parts of nTSecurityDescriptor come back, as from a DC.</summary>
+    private static DirectoryObject WithSecurityParts(DirectoryObject entry, SecurityDescriptorRights parts)
+    {
+        if (parts == SecurityDescriptorRights.None || entry.GetBytes(Attr.NtSecurityDescriptor) is not { } stored)
+        {
+            return entry;
+        }
+
+        var selected = FakeSecurityDescriptor.Merge(null, stored, parts);
+        return entry.With([new AttributeValues(Attr.NtSecurityDescriptor, selected is null ? [] : [selected])]);
     }
 
     /// <summary>
@@ -1243,8 +1255,10 @@ public sealed partial class FakeDirectorySession : IDirectorySession
         ValidateValues(entry.Dn, work, touched);
         CheckPrimaryGroupMembers(entry, addedMembers);
         CheckObjectClass(entry.Dn, work, touched);
+        var primaryGroupSwap = CheckPrimaryGroupChange(entry, work, touched);
         entry.ReplaceAttributes(work);
         Touch(entry, touched);
+        primaryGroupSwap?.Invoke();
         return entry.Dn;
     }
 
@@ -1904,6 +1918,9 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             case Attr.AllowedAttributesEffective:
                 var permissions = _permissions.TryGetValue(entry.Dn, out var configured) ? configured : DefaultPermissions;
                 return permissions.IsKnown ? [.. permissions.WritableAttributes] : [];
+            case Attr.SdRightsEffective when !entry.Attributes.ContainsKey(Attr.SdRightsEffective):
+                var effective = _permissions.TryGetValue(entry.Dn, out var set) ? set : DefaultPermissions;
+                return effective.IsKnown ? [((int)effective.SecurityDescriptorRights).ToString(CultureInfo.InvariantCulture)] : [];
             case Attr.TokenGroups when ComputesTokenGroups && entry.HasClass(ObjectClasses.User) && !entry.IsDeleted && !entry.Attributes.ContainsKey(Attr.TokenGroups):
                 return TokenGroupsOf(entry);
         }

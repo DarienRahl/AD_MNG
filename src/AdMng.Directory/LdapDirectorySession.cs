@@ -835,7 +835,11 @@ internal sealed class LdapDirectorySession : IDirectorySession
             request.Controls.Add(new ExtendedDNControl(ExtendedDNFlag.StandardString));
         }
 
-        if (search.ReadSecurityDescriptor)
+        if (search.SecurityDescriptorParts != SecurityDescriptorRights.None)
+        {
+            request.Controls.Add(new SecurityDescriptorFlagControl((SecurityMasks)(int)search.SecurityDescriptorParts));
+        }
+        else if (search.ReadSecurityDescriptor)
         {
             request.Controls.Add(SecurityDescriptorFlags());
         }

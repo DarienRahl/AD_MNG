@@ -1241,4 +1241,534 @@
     </command:examples>
     <maml:relatedLinks />
   </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Set-AdmObject</command:name>
+      <maml:description><maml:para>Adds changes of attributes of objects to the pending plan.</maml:para></maml:description>
+      <command:verb>Set</command:verb>
+      <command:noun>AdmObject</command:noun>
+    </command:details>
+    <maml:description><maml:para>Set-AdmObject changes attributes of objects the way Set-ADObject does, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. The operations are applied in this order: -Remove, -Add, -Replace (with -DisplayName and -Description), -Clear. Values are text, numbers, booleans (TRUE or FALSE), GUIDs and arrays of them; empty text, $null, dates and bytes are refused. Braces stay literal. Secret attributes are refused. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Set-AdmObject</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>DisplayName</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>Description</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>Remove</maml:name>
+          <command:parameterValue required="true" variableLength="false">Hashtable</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>Add</maml:name>
+          <command:parameterValue required="true" variableLength="false">Hashtable</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>Replace</maml:name>
+          <command:parameterValue required="true" variableLength="false">Hashtable</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>Clear</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The objects: a distinguished name, an objectGUID, a SID, a sAMAccountName or a user principal name. Accepts what the pipeline brings: names as text, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DisplayName</maml:name>
+        <maml:description><maml:para>The new display name.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Description</maml:name>
+        <maml:description><maml:para>The new description.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Remove</maml:name>
+        <maml:description><maml:para>Values to take away from attributes, for example @{ proxyAddresses = 'smtp:jan@contoso.test' }.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type><maml:name>Hashtable</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Add</maml:name>
+        <maml:description><maml:para>Values to add to attributes that hold several, for example @{ otherTelephone = '+48 22 000 00 00' }.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type><maml:name>Hashtable</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Replace</maml:name>
+        <maml:description><maml:para>Attributes and the values they hold afterwards, for example @{ department = 'IT'; title = 'Administrator' }.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type><maml:name>Hashtable</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Clear</maml:name>
+        <maml:description><maml:para>Attributes to clear. Tab completes the attribute names of the schema.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Identities as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Set-AdmObject -Identity jkowalski -Replace @{ department = 'IT' } -Description 'Kraków'</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that jkowalski gets the department IT and the description Kraków. Get-AdmUser -Department Sales | Set-AdmObject -Replace @{ company = 'Contoso' } does the same for every user of a department.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Enable-AdmAccount</command:name>
+      <maml:description><maml:para>Adds to the pending plan that accounts are enabled.</maml:para></maml:description>
+      <command:verb>Enable</command:verb>
+      <command:noun>AdmAccount</command:noun>
+    </command:details>
+    <maml:description><maml:para>Enable-AdmAccount enables accounts of users, computers and managed service accounts, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Enable-AdmAccount</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The objects: a distinguished name, an objectGUID, a SID, a sAMAccountName or a user principal name. Accepts what the pipeline brings: names as text, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Identities as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Enable-AdmAccount -Identity jkowalski</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that the account is enabled. An account that is enabled already is not added.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Disable-AdmAccount</command:name>
+      <maml:description><maml:para>Adds to the pending plan that accounts are disabled.</maml:para></maml:description>
+      <command:verb>Disable</command:verb>
+      <command:noun>AdmAccount</command:noun>
+    </command:details>
+    <maml:description><maml:para>Disable-AdmAccount disables accounts of users, computers and managed service accounts, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. Built-in Administrator, krbtgt and domain controller accounts are refused. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Disable-AdmAccount</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The objects: a distinguished name, an objectGUID, a SID, a sAMAccountName or a user principal name. Accepts what the pipeline brings: names as text, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Identities as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Disable-AdmAccount -Identity jkowalski</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that the account is disabled. Search-AdmObject -Attribute department -Value 'Sales' | Disable-AdmAccount does it for every account found.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Unlock-AdmAccount</command:name>
+      <maml:description><maml:para>Adds to the pending plan that locked accounts are unlocked.</maml:para></maml:description>
+      <command:verb>Unlock</command:verb>
+      <command:noun>AdmAccount</command:noun>
+    </command:details>
+    <maml:description><maml:para>Unlock-AdmAccount unlocks accounts that are locked out, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. An account that is not locked is not added. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Unlock-AdmAccount</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The objects: a distinguished name, an objectGUID, a SID, a sAMAccountName or a user principal name. Accepts what the pipeline brings: names as text, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Identities as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Unlock-AdmAccount -Identity jkowalski</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that the account is unlocked, when it is locked.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Add-AdmGroupMember</command:name>
+      <maml:description><maml:para>Adds to the pending plan that objects become members of a group.</maml:para></maml:description>
+      <command:verb>Add</command:verb>
+      <command:noun>AdmGroupMember</command:noun>
+    </command:details>
+    <maml:description><maml:para>Add-AdmGroupMember adds members to one group, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. A member that is in the group already is not added. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Add-AdmGroupMember</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1">
+          <maml:name>Members</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The group: a distinguished name, an objectGUID, a SID or a sAMAccountName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="DistinguishedName">
+        <maml:name>Members</maml:name>
+        <maml:description><maml:para>The members: distinguished names, objectGUIDs, SIDs, sAMAccountNames or user principal names; from the pipeline, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Members as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Add-AdmGroupMember -Identity GG_Kadry -Members jkowalski, amazur</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that both accounts become members of the group.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Remove-AdmGroupMember</command:name>
+      <maml:description><maml:para>Adds to the pending plan that objects leave a group.</maml:para></maml:description>
+      <command:verb>Remove</command:verb>
+      <command:noun>AdmGroupMember</command:noun>
+    </command:details>
+    <maml:description><maml:para>Remove-AdmGroupMember removes members from one group, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. An object that is not a member is not added; the primary group cannot be left. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Remove-AdmGroupMember</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1">
+          <maml:name>Members</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The group: a distinguished name, an objectGUID, a SID or a sAMAccountName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="DistinguishedName">
+        <maml:name>Members</maml:name>
+        <maml:description><maml:para>The members: distinguished names, objectGUIDs, SIDs, sAMAccountNames or user principal names; from the pipeline, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Members as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Remove-AdmGroupMember -Identity GG_Kadry -Members jkowalski</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that jkowalski leaves the group.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Move-AdmObject</command:name>
+      <maml:description><maml:para>Adds to the pending plan that objects move into another container.</maml:para></maml:description>
+      <command:verb>Move</command:verb>
+      <command:noun>AdmObject</command:noun>
+    </command:details>
+    <maml:description><maml:para>Move-AdmObject moves objects into an organizational unit or another container, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. An object that the plan moves must not be needed by another object of the plan (as a parent, a group or a target): make two plans. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Move-AdmObject</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1">
+          <maml:name>TargetPath</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The objects: a distinguished name, an objectGUID, a SID, a sAMAccountName or a user principal name. Accepts what the pipeline brings: names as text, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>TargetPath</maml:name>
+        <maml:description><maml:para>The target container as a distinguished name. Tab completes the containers this window already showed.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Identities as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Move-AdmObject -Identity jkowalski -TargetPath 'OU=Archive,DC=contoso,DC=test'</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that the account moves into the organizational unit.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Rename-AdmObject</command:name>
+      <maml:description><maml:para>Adds to the pending plan a new name of one object.</maml:para></maml:description>
+      <command:verb>Rename</command:verb>
+      <command:noun>AdmObject</command:noun>
+    </command:details>
+    <maml:description><maml:para>Rename-AdmObject renames one object, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. It changes the name (the RDN value) and leaves the display name, as Rename-ADObject does. Braces in the name stay literal. An object that the plan renames must not be needed by another object of the plan: make two plans. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Rename-AdmObject</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1">
+          <maml:name>NewName</maml:name>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The object: a distinguished name, an objectGUID, a SID or an account name. One object.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>NewName</maml:name>
+        <maml:description><maml:para>The new name of the object.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type><maml:name>String</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>One identity as text, or one object that has a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Rename-AdmObject -Identity jkowalski -NewName 'Jan Kowalski-Nowak'</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan the new name of the object.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Remove-AdmObject</command:name>
+      <maml:description><maml:para>Adds to the pending plan that objects are deleted.</maml:para></maml:description>
+      <command:verb>Remove</command:verb>
+      <command:noun>AdmObject</command:noun>
+    </command:details>
+    <maml:description><maml:para>Remove-AdmObject deletes objects, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. A container that holds other objects needs -Recursive. A delete cannot be combined with other changes of the same object, and an object that the plan deletes must not be needed by another object of it: make two plans. The command finds each object through the connection of this window (one domain controller) and never picks one of several matches. It plans the changes with values read now; an object with an error is not added, an object with nothing to change is not added (and leaves the plan if it was in it), and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Remove-AdmObject</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0">
+          <maml:name>Identity</maml:name>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named">
+          <maml:name>Recursive</maml:name>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="DistinguishedName">
+        <maml:name>Identity</maml:name>
+        <maml:description><maml:para>The objects: a distinguished name, an objectGUID, a SID, a sAMAccountName or a user principal name. Accepts what the pipeline brings: names as text, or objects that have a DistinguishedName.</maml:para></maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type><maml:name>String[]</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Recursive</maml:name>
+        <maml:description><maml:para>Delete a container together with everything it holds.</maml:para></maml:description>
+        <dev:type><maml:name>SwitchParameter</maml:name><maml:uri /></dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>Identities as text, or objects that have a DistinguishedName.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Remove-AdmObject -Identity 'CN=Stary Komputer,CN=Computers,DC=contoso,DC=test'</dev:code>
+        <dev:remarks><maml:para>Adds to the pending plan that the object is deleted. The preview asks to type the number of objects before anything is deleted.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Show-AdmPlan</command:name>
+      <maml:description><maml:para>Shows the pending change plan of this window.</maml:para></maml:description>
+      <command:verb>Show</command:verb>
+      <command:noun>AdmPlan</command:noun>
+    </command:details>
+    <maml:description><maml:para>Show-AdmPlan writes one row per change of every object of the pending plan, with values read now from the domain controller, and the warnings and errors that the preview would show. It changes neither the plan nor the directory.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Show-AdmPlan</maml:name>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>None.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>PSObject (AdMng.PlanChange)</maml:name><maml:uri /></dev:type><maml:description><maml:para>One row per change of each object in the plan.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Show-AdmPlan</dev:code>
+        <dev:remarks><maml:para>Lists the object, the change, the value before and after, a note and the distinguished name.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Clear-AdmPlan</command:name>
+      <maml:description><maml:para>Empties the pending change plan of this window.</maml:para></maml:description>
+      <command:verb>Clear</command:verb>
+      <command:noun>AdmPlan</command:noun>
+    </command:details>
+    <maml:description><maml:para>Clear-AdmPlan removes every object from the pending plan. Nothing is written to the directory, because nothing of the plan had been executed. -WhatIf and -Confirm work.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Clear-AdmPlan</maml:name>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>None.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>None</maml:name><maml:uri /></dev:type><maml:description><maml:para>Nothing is returned.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Clear-AdmPlan</dev:code>
+        <dev:remarks><maml:para>Removes every pending change of this window.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Invoke-AdmPlan</command:name>
+      <maml:description><maml:para>Opens the preview of the pending change plan of this window.</maml:para></maml:description>
+      <command:verb>Invoke</command:verb>
+      <command:noun>AdmPlan</command:noun>
+    </command:details>
+    <maml:description><maml:para>Invoke-AdmPlan asks the window to open the preview of the whole pending plan, planned again with fresh values. It executes nothing itself: nothing runs before the operator presses Execute in the preview.</maml:para></maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Invoke-AdmPlan</maml:name>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+    </command:parameters>
+    <command:inputTypes><command:inputType><dev:type><maml:name>System.String[]</maml:name><maml:uri /></dev:type><maml:description><maml:para>None.</maml:para></maml:description></command:inputType></command:inputTypes>
+    <command:returnValues><command:returnValue><dev:type><maml:name>None</maml:name><maml:uri /></dev:type><maml:description><maml:para>Nothing is returned.</maml:para></maml:description></command:returnValue></command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1</maml:title>
+        <dev:code>Invoke-AdmPlan</dev:code>
+        <dev:remarks><maml:para>Opens the preview window of the pending plan.</maml:para></dev:remarks>
+      </command:example>
+    </command:examples>
+    <maml:relatedLinks />
+  </command:command>
 </helpItems>

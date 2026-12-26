@@ -24,6 +24,8 @@ public sealed class AuditEntryViewModel
             ? localizer[L.ChangeDc.SessionLogAction]
             : entry.Action == UserMessages.UserMessageComposerViewModel.SessionLogAction
             ? localizer[L.UserMessages.SessionLogAction]
+            : entry.Action == Extraction.ExtractValuesViewModel.SessionLogAction
+            ? localizer[L.Extraction.SessionLogAction]
             : Enum.TryParse<ChangeAction>(entry.Action, out var action) ? localizer[DisplayNames.ChangeActionKey(action)] : entry.Action;
         Attribute = string.IsNullOrEmpty(entry.Attribute) ? string.Empty : localizer.AttributeName(entry.Attribute, null);
         ResultText = localizer[entry.Succeeded ? L.SessionLog.Succeeded : L.SessionLog.Failed];

@@ -1,6 +1,8 @@
 using AdMng.Core.Audit;
+using AdMng.Core.Batch.Copying;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
+using AdMng.Core.Security;
 using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Navigation;
@@ -101,6 +103,12 @@ public interface IDialogViewModelFactory
     /// object of another open connection, read-only.
     /// </summary>
     Comparison.ObjectComparisonViewModel CreateObjectComparison(string distinguishedName);
+
+    /// <summary>
+    /// "Copy user" of the account at <paramref name="sourceDn"/> (docs/dev/p3-copy-user.md 7; modal, one per call); the DN of
+    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>. No App view yet.
+    /// </summary>
+    CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn);
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -138,6 +146,9 @@ public sealed class DialogViewModelFactory(
     IObjectLocator? locator = null,
     IAppPaths? paths = null,
     IFolderLauncher? folders = null,
+    IUserCopyReader? copyReader = null,
+    IUserCopyPlanner? copyPlanner = null,
+    PasswordGenerator? passwords = null,
     Pki.Certificates.CertificateFeatures? certificateFeatures = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
@@ -200,6 +211,10 @@ public sealed class DialogViewModelFactory(
 
     public Comparison.ObjectComparisonViewModel CreateObjectComparison(string distinguishedName) =>
         new(services, engines.Csv, distinguishedName, connections);
+
+    public CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn) =>
+        new(services, engines, copyReader ?? new UserCopyReader(services.Time), copyPlanner ?? new UserCopyPlanner(engines.BulkCreate),
+            passwords ?? new PasswordGenerator(), sourceDn);
 
     private NavigationTreeViewModel CreateTree() =>
         new(services.Sessions, services.Settings, services.Localizer, services.Dispatcher, services.Errors, views, services.Changes);

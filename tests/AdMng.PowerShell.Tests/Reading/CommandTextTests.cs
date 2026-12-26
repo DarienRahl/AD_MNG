@@ -70,7 +70,7 @@ public sealed class CommandTextTests
     public void Every_key_has_a_text_in_both_languages()
     {
         var keys = typeof(AdmText.Keys).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (string)field.GetValue(null)!).ToList();
-        var plurals = new[] { AdmText.Keys.MembersMissing, AdmText.Keys.CellBinary };
+        var plurals = new[] { AdmText.Keys.MembersMissing, AdmText.Keys.CellBinary, AdmText.Keys.PlanNoChange, AdmText.Keys.PlanClearTarget };
 
         Assert.True(keys.Count > 30, $"{keys.Count} keys");
         foreach (var key in keys.Except(plurals).Concat(plurals.SelectMany(p => new[] { p + ".One", p + ".Few", p + ".Many" })))

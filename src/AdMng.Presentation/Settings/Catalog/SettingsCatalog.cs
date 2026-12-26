@@ -534,6 +534,7 @@ public static class SettingsCatalog
         new("bulkCreate.lastProfileIds", SettingKind.State, "Create multiple accounts"),
         new("cardAssignment.includePeopleWithCard", SettingKind.State, "Assign cards (a parameter of the walk)"),
         new("cardAssignment.confirmed", SettingKind.Trust, "Assign cards (the check scan)"),
+        new("extraction.recipes", SettingKind.Library, "Extract values window (recipes)"),
         ];
 
         // A value whose card the program does not offer is kept in the file, not shown, reset or exported.

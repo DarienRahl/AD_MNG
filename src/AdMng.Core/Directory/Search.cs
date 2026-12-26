@@ -48,6 +48,14 @@ public sealed record DirectorySearch
     public bool ReadSecurityDescriptor { get; init; }
 
     /// <summary>
+    /// The parts of nTSecurityDescriptor this search asks for (SD flags control <c>LDAP_SERVER_SD_FLAGS</c>): setting it sends
+    /// the control with exactly these parts, with or without <see cref="ReadSecurityDescriptor"/>; e.g. DACL only, so that
+    /// neither the owner nor the group is read. <see cref="ActiveDirectory.SecurityDescriptorRights.None"/> (default) = as
+    /// <see cref="ReadSecurityDescriptor"/> says.
+    /// </summary>
+    public ActiveDirectory.SecurityDescriptorRights SecurityDescriptorParts { get; init; }
+
+    /// <summary>
     /// Extended DN control (1.2.840.113556.1.4.529, string form): values of DN-syntax attributes are returned as
     /// <c>&lt;GUID=…&gt;;&lt;SID=…&gt;;dn</c> (SID only for security principals). Entry DNs stay plain.
     /// Parse values with <see cref="Ldap.ExtendedDistinguishedName.TryParse"/>.

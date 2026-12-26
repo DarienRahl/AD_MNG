@@ -38,6 +38,9 @@ namespace AdMng.Core.Batch;
 /// <see cref="ChangeAction.Restore"/>: an object restored into a container that an earlier object of the same plan restores
 /// (<see cref="RecycleBin.PlanRestoreAsync"/> orders parents first) starts only after that object finished; when the parent
 /// was not restored, the child fails with <see cref="ParentNotRestoredMessage"/> without a request to the DC.
+/// An undo that takes out the entry of a container which protects objects below it (<see cref="ObjectPlan.ParentProtection"/>)
+/// runs after the undo of those objects, and keeps the entry when one of them did not succeed: the step fails with
+/// <see cref="ParentEntryKeptMessage"/> without a request to the DC (the container's other steps run).
 /// </remarks>
 public sealed partial class BatchExecutor : IBatchExecutor
 {
@@ -49,6 +52,11 @@ public sealed partial class BatchExecutor : IBatchExecutor
     /// was not restored.
     /// </summary>
     public const string ParentNotRestoredMessage = "Not restored: the parent container was not restored.";
+
+    /// <summary>
+    /// Error message of a container's entry that an undo kept because the protection of an object below it was not removed.
+    /// </summary>
+    public const string ParentEntryKeptMessage = "Not removed: the protection of an object below was not removed, so the entry stays.";
 
     private const int MaxParallelism = 16;
 
@@ -165,8 +173,17 @@ public sealed partial class BatchExecutor : IBatchExecutor
         /// </summary>
         private readonly int[]? _dependencies;
 
-        /// <summary>Per object (only with <see cref="_dependencies"/>): completes with "restored" when the object finished.</summary>
-        private readonly TaskCompletionSource<bool>[]? _restored;
+        /// <summary>
+        /// Per object that takes out a container's entry: the indices of the earlier objects it protects, whose undo comes
+        /// first. Null when the plan takes out no such entry.
+        /// </summary>
+        private readonly int[]?[]? _protected;
+
+        /// <summary>
+        /// Per object (only with <see cref="_dependencies"/> or <see cref="_protected"/>): completes with the object's result
+        /// when it finished, null when it failed unexpectedly.
+        /// </summary>
+        private readonly TaskCompletionSource<ObjectResult?>[]? _finished;
 
         /// <summary>Counting a finished object and reporting the count are one step (see <see cref="Complete"/>).</summary>
         private readonly Lock _reportGate = new();
@@ -187,9 +204,10 @@ public sealed partial class BatchExecutor : IBatchExecutor
             // CA plans), without the all-or-nothing.
             _parallelism = plan.Sequential || plan.OneAtATime ? 1 : Math.Clamp(options.MaxDegreeOfParallelism, 1, MaxParallelism);
             _dependencies = RestoreDependencies(plan.Objects);
-            if (_dependencies is not null)
+            _protected = ProtectedFirst(plan.Objects);
+            if (_dependencies is not null || _protected is not null)
             {
-                _restored = [.. plan.Objects.Select(_ => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously))];
+                _finished = [.. plan.Objects.Select(_ => new TaskCompletionSource<ObjectResult?>(TaskCreationOptions.RunContinuationsAsynchronously))];
             }
         }
 
@@ -254,8 +272,8 @@ public sealed partial class BatchExecutor : IBatchExecutor
                         }
                         finally
                         {
-                            // Should the object fail unexpectedly, objects restored into it must not wait for it forever.
-                            _restored?[index].TrySetResult(false);
+                            // Should the object fail unexpectedly, objects that wait for it must not wait forever.
+                            _finished?[index].TrySetResult(null);
                             gate.Release();
                         }
                     },
@@ -341,10 +359,51 @@ public sealed partial class BatchExecutor : IBatchExecutor
             return dependencies;
         }
 
+        /// <summary>
+        /// For each object that takes out a container's entry (<see cref="ParentProtection.RemovesEntry"/>): the indices of
+        /// the EARLIER objects it protects. Only earlier ones count, like the restore dependencies. Null when there are none.
+        /// </summary>
+        private static int[]?[]? ProtectedFirst(IReadOnlyList<ObjectPlan> objects)
+        {
+            if (!objects.Any(o => o.ParentProtection?.RemovesEntry == true))
+            {
+                return null;
+            }
+
+            var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var first = new int[]?[objects.Count];
+            for (var i = 0; i < objects.Count; i++)
+            {
+                if (objects[i].ParentProtection is { RemovesEntry: true } protection)
+                {
+                    first[i] = [.. protection.Children.Where(indices.ContainsKey).Select(c => indices[c])];
+                }
+
+                indices[objects[i].DistinguishedName] = i;
+            }
+
+            return first;
+        }
+
+        /// <summary>Whether every one of these objects was undone (or had nothing to undo).</summary>
+        private async Task<bool> AllUndoneAsync(IEnumerable<int> objects)
+        {
+            foreach (var i in objects)
+            {
+                if (await _finished![i].Task.ConfigureAwait(false) is not { } result
+                    || !(result.Status == ObjectResultStatus.Succeeded || (result.Status == ObjectResultStatus.Skipped && result.Plan.IsNoOp)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private void Complete(ObjectResult[] results, int index, ObjectResult result)
         {
             results[index] = result;
-            _restored?[index].TrySetResult(result.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.Restore));
+            _finished?[index].TrySetResult(result);
 
             // Counted and reported under one lock: objects finish on several workers, and the report of one must not
             // overtake the report of another (the progress would end below the total).
@@ -361,9 +420,24 @@ public sealed partial class BatchExecutor : IBatchExecutor
         private async Task<ObjectResult> ExecuteObjectAsync(ObjectPlan objectPlan, int index)
         {
             if (_dependencies is { } dependencies && dependencies[index] >= 0
-                && !await _restored![dependencies[index]].Task.ConfigureAwait(false))
+                && !(await _finished![dependencies[index]].Task.ConfigureAwait(false) is { } restore
+                    && restore.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.Restore)))
             {
                 return ParentNotRestored(objectPlan);
+            }
+
+            // A container's entry is taken out only when the protection below it is gone; its own other steps run.
+            var steps = objectPlan.Changes;
+            PlannedChange? keptEntry = null;
+            if (_protected?[index] is { } below && !await AllUndoneAsync(below).ConfigureAwait(false))
+            {
+                if (_cancellationToken.IsCancellationRequested)
+                {
+                    return NotExecuted(objectPlan, ObjectResultStatus.Cancelled);
+                }
+
+                keptEntry = objectPlan.ParentProtection!.EntryStep;
+                steps = objectPlan.WithoutParentEntry()?.Changes ?? [];
             }
 
             var startedAt = Now;
@@ -372,7 +446,7 @@ public sealed partial class BatchExecutor : IBatchExecutor
             var anySucceeded = false;
             var begunBeforeStop = false;
             var status = ObjectResultStatus.Succeeded;
-            foreach (var change in objectPlan.Changes)
+            foreach (var change in steps)
             {
                 if (change.Action == ChangeAction.Modify && change.Attributes.Count == 0)
                 {
@@ -429,6 +503,12 @@ public sealed partial class BatchExecutor : IBatchExecutor
                 {
                     currentDn = outcome.NewDn;
                 }
+            }
+
+            if (keptEntry is not null && status == ObjectResultStatus.Succeeded)
+            {
+                results.Add(new ChangeResult(keptEntry, false, DirectoryErrorKind.Unknown, ParentEntryKeptMessage, 0));
+                status = anySucceeded ? ObjectResultStatus.PartiallySucceeded : ObjectResultStatus.Failed;
             }
 
             if (begunBeforeStop && status == ObjectResultStatus.Succeeded && _cancellationToken.IsCancellationRequested)

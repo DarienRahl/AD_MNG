@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Management.Automation.Runspaces;
+using AdMng.Core.PowerShell;
 using AdMng.PowerShell.Commands;
 
 namespace AdMng.PowerShell;
@@ -9,6 +10,13 @@ public sealed class PowerShellSessionOptions
 {
     /// <summary>The window's services for Sternik AD's commands; null for a session without a window (tests of the engine itself).</summary>
     public IAdmWindowContext? Context { get; init; }
+
+    /// <summary>
+    /// The window's pending change plan (track R, stage R2a, docs/dev/r2-powershell-writes.md): with one, the session also has the
+    /// plan commands (<see cref="AdmCommands.PlanCatalog"/>), which add operations to it and never write to the directory. Null
+    /// (the default, and what the program gives until it has a panel for the plan): no such command exists in the session.
+    /// </summary>
+    public IPowerShellPlanHost? PlanHost { get; init; }
 
     /// <summary>The lockdown probe; the real one (<see cref="SystemPolicyLockdownProbe"/>) unless a test injects another.</summary>
     public IPowerShellLockdownProbe LockdownProbe { get; init; } = SystemPolicyLockdownProbe.Instance;

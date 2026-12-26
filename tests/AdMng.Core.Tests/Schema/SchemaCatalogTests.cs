@@ -26,6 +26,12 @@ public class SchemaCatalogTests
             ["en"] = new Dictionary<string, string> { ["department"] = "Department", ["cn"] = "Common Name" },
         });
 
+    [Theory]
+    [InlineData("dnsRecord")]
+    [InlineData("dnsRecord;range=0-1499")]
+    [InlineData("dNSProperty")]
+    public void DnsValues_AreBinary_EvenWithoutASchema(string name) => Assert.True(SchemaCatalog.Empty.IsBinary(name));
+
     [Fact]
     public void AllowedAttributes_IncludeInheritedAndAuxiliary()
     {

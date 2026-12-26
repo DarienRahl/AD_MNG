@@ -329,6 +329,9 @@ public sealed class AppSettings
     /// <summary>Przypisywanie kart (phase 3, docs/dev/phase3-card-assignment.md D16): the attribute, the formats and a timing - never a scanned card.</summary>
     public CardAssignmentSettings CardAssignment { get; set; } = new();
 
+    /// <summary>Value extraction (phase 4): the saved recipes – names, portable DNs and attribute names, never a value.</summary>
+    public ExtractionSettings Extraction { get; set; } = new();
+
     /// <summary>Puts <paramref name="distinguishedName"/> first in <see cref="RecentContainers"/> (deduplicated, max <see cref="MaxRecentContainers"/>).</summary>
     public void AddRecentContainer(string distinguishedName)
     {
@@ -383,6 +386,8 @@ public sealed class AppSettings
         BulkCreate.Normalize();
         CardAssignment ??= new();
         CardAssignment.Normalize();
+        Extraction ??= new();
+        Extraction.Normalize();
         ConnectionProfiles.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.Name));
         SavedViews.RemoveAll(v => v is null || string.IsNullOrWhiteSpace(v.Id));
         PinnedContainers.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.DistinguishedName));

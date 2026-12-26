@@ -106,6 +106,14 @@ public sealed record AddToGroupsOperation(IReadOnlyList<string> GroupDns) : Batc
 /// <summary>Removes objects from groups (idempotent).</summary>
 public sealed record RemoveFromGroupsOperation(IReadOnlyList<string> GroupDns) : BatchOperation;
 
+/// <summary>
+/// One of ADUC's permission-based options (docs/dev/p5-acl.md): "Protect object from accidental deletion", "User cannot
+/// change password" or "Manager can update membership list", turned on or off. It changes the DACL of the object (and, for
+/// protecting, of its parent container) with <see cref="ChangeAction.ModifySecurity"/> steps. It cannot be combined with
+/// delete, move or rename.
+/// </summary>
+public sealed record SetPermissionOptionOperation(Security.PermissionOption Option, bool Enabled) : BatchOperation;
+
 /// <summary>Deletes objects. Cannot be combined with other operations.</summary>
 public sealed record DeleteOperation(bool IncludeSubtree = false) : BatchOperation;
 

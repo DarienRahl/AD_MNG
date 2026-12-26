@@ -31,6 +31,12 @@ public sealed record PowerShellSessionRequest(
     int OutputWidth,
     IPowerShellWindowActions Actions)
 {
+    /// <summary>
+    /// The window's pending change plan (stage R2): with it the engine gets the commands that fill the plan
+    /// (<c>PowerShellSessionOptions.PlanHost</c>). Null: no write command. Set only when the host can show the plan's preview.
+    /// </summary>
+    public IPowerShellPlanHost? PlanHost { get; init; }
+
     /// <summary>Names nothing: the session may hold a credential and the request is never logged.</summary>
     public override string ToString() => nameof(PowerShellSessionRequest);
 }

@@ -1,8 +1,3 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-using System.Xml;
-using AdMng.Core.Ldap;
-
 namespace AdMng.Core.ActiveDirectory;
 
 /// <summary>
@@ -16,9 +11,12 @@ namespace AdMng.Core.ActiveDirectory;
 /// when the value does not name it (the DC was demoted, or the attribute was never written).</param>
 public sealed record AttributeReplicationEntry(string AttributeName, int Version, DateTimeOffset LastOriginatingChange, string? OriginatingDsaDn)
 {
+    /// <summary>The invocation ID of the DC that made the write (<c>uuidLastOriginatingDsaInvocationID</c>), null when the value
+    /// does not name it. It identifies the DC even when its NTDS Settings object is not named.</summary>
+    public Guid? InvocationId { get; init; }
+
     /// <summary>The DN of the originating DC's server object (the parent of its NTDS Settings object), null when not known.</summary>
-    public string? OriginatingServerDn =>
-        OriginatingDsaDn is { } dsa && DistinguishedName.TryParse(dsa, out var dn) && dn.Parent is { IsRoot: false } server ? server.ToString() : null;
+    public string? OriginatingServerDn => ReplicationMetadataXml.ServerDnOf(OriginatingDsaDn);
 
     /// <summary>The attribute name only.</summary>
     public override string ToString() => AttributeName;
@@ -26,12 +24,12 @@ public sealed record AttributeReplicationEntry(string AttributeName, int Version
 
 /// <summary>
 /// Parser of <c>msDS-ReplAttributeMetaData</c> (one <c>&lt;DS_REPL_ATTR_META_DATA&gt;</c> XML document per attribute), for
-/// "which DC wrote lockoutTime" of the lockout source (design note e-event-logs.md 4.1). Windows may append a NUL character
-/// and leaves <c>&amp;</c> in DNs unescaped – both are repaired before parsing with a hardened <see cref="XmlReader"/> (no
-/// DTD, no resolver, size limit). Never throws for malformed values (the Watchdog service has its own parser of the same
-/// format with the invocation IDs and USNs it needs).
+/// "which DC wrote lockoutTime" of the lockout source (design note e-event-logs.md 4.1) and the history of an object
+/// (p5-helpdesk.md). Windows may append a NUL character and leaves <c>&amp;</c> in DNs unescaped – both are repaired before
+/// parsing with a hardened <see cref="System.Xml.XmlReader"/> (no DTD, no resolver, size limit). Never throws for malformed
+/// values (the Watchdog service has its own parser of the same format with the USNs it needs).
 /// </summary>
-public static partial class AttributeReplicationMetadata
+public static class AttributeReplicationMetadata
 {
     /// <summary>The constructed attribute (read it explicitly; it is not returned for <c>*</c>).</summary>
     public const string AttributeName = "msDS-ReplAttributeMetaData";
@@ -39,74 +37,44 @@ public static partial class AttributeReplicationMetadata
     /// <summary>The longest value accepted.</summary>
     public const int MaxValueLength = 64 * 1024;
 
-    private static readonly XmlReaderSettings ReaderSettings = new()
-    {
-        DtdProcessing = DtdProcessing.Prohibit,
-        XmlResolver = null,
-        IgnoreComments = true,
-        IgnoreProcessingInstructions = true,
-        IgnoreWhitespace = true,
-        MaxCharactersInDocument = MaxValueLength,
-    };
-
     /// <summary>Parses one value; false (and null) for an empty, oversized or malformed value or one without a name, version or time.</summary>
     public static bool TryParse(string? value, out AttributeReplicationEntry? entry)
     {
         entry = null;
-        if (string.IsNullOrWhiteSpace(value) || value.Length > MaxValueLength)
+        if (ReplicationMetadataXml.Read(value, MaxValueLength) is not { } fields
+            || ReplicationMetadataXml.Text(fields, "pszAttributeName") is not { } name
+            || ReplicationMetadataXml.Number(fields, "dwVersion") is not { } version
+            || ReplicationMetadataXml.Time(fields, "ftimeLastOriginatingChange") is not { } time)
         {
             return false;
         }
 
-        var sanitized = UnescapedAmpersand().Replace(value.Replace("\0", string.Empty, StringComparison.Ordinal), "&amp;");
-        string? name = null, dsa = null;
-        int? version = null;
-        DateTimeOffset? time = null;
-        try
+        entry = new AttributeReplicationEntry(name, version, time, ReplicationMetadataXml.Text(fields, "pszLastOriginatingDsaDN"))
         {
-            using var reader = XmlReader.Create(new StringReader(sanitized), ReaderSettings);
-            reader.Read();
-            while (!reader.EOF)
-            {
-                if (reader.NodeType != XmlNodeType.Element || reader.Depth != 1)
-                {
-                    reader.Read();
-                    continue;
-                }
+            InvocationId = ReplicationMetadataXml.InvocationId(fields),
+        };
+        return true;
+    }
 
-                var element = reader.LocalName;
-                var text = reader.ReadElementContentAsString().Trim();
-                switch (element)
-                {
-                    case "pszAttributeName":
-                        name = text;
-                        break;
-                    case "dwVersion":
-                        version = int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
-                        break;
-                    case "ftimeLastOriginatingChange":
-                        time = DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t)
-                            ? t
-                            : null;
-                        break;
-                    case "pszLastOriginatingDsaDN":
-                        dsa = text.Length == 0 ? null : text;
-                        break;
-                }
+    /// <summary>The entries of every value that parses, in the order given; <paramref name="rejected"/> counts the others.</summary>
+    public static IReadOnlyList<AttributeReplicationEntry> ParseAll(IEnumerable<string> values, out int rejected)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        rejected = 0;
+        var entries = new List<AttributeReplicationEntry>();
+        foreach (var value in values)
+        {
+            if (TryParse(value, out var entry))
+            {
+                entries.Add(entry!);
+            }
+            else
+            {
+                rejected++;
             }
         }
-        catch (XmlException)
-        {
-            return false;
-        }
 
-        if (string.IsNullOrEmpty(name) || version is null || time is null)
-        {
-            return false;
-        }
-
-        entry = new AttributeReplicationEntry(name, version.Value, time.Value, dsa);
-        return true;
+        return entries;
     }
 
     /// <summary>The entry of <paramref name="attribute"/> (case-insensitive) among <paramref name="values"/>, null when none parses.</summary>
@@ -124,7 +92,4 @@ public static partial class AttributeReplicationMetadata
 
         return null;
     }
-
-    [GeneratedRegex(@"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9A-Fa-f]+);)", RegexOptions.CultureInvariant)]
-    private static partial Regex UnescapedAmpersand();
 }

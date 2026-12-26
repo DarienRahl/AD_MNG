@@ -7,6 +7,12 @@ namespace AdMng.Core.Batch;
 public sealed record BatchRequest(IReadOnlyList<string> TargetDns, IReadOnlyList<BatchOperation> Operations)
 {
     public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Objects that get no change of their own, only the entry their parent container needs to protect them from deletion:
+    /// the retry of a container whose write failed. Used only when the operations turn that protection on.
+    /// </summary>
+    public IReadOnlyList<string> ParentEntryDns { get; init; } = [];
 }
 
 /// <summary>Options of the planning step.</summary>
@@ -29,7 +35,9 @@ public interface IChangePlanner
     /// Builds the plan. For every target the current values of all involved attributes are read from the
     /// session's DC (never from a cache), templates are rendered, unchanged values are dropped (no-op) and
     /// every change is validated against the schema and the operator's effective permissions.
-    /// Steps per object are ordered: ResetPassword, Modify, AddMember/RemoveMember, Rename, Move (Delete alone).
+    /// Steps per object are ordered: ResetPassword, Modify, AddMember/RemoveMember, ModifySecurity (permission options),
+    /// Rename, Move (Delete alone). Protecting from deletion adds the parent containers as objects of the plan, before the
+    /// targets (merged into the parent's own steps when it is a target too).
     /// </summary>
     Task<ChangePlan> PlanAsync(
         IDirectorySession session,

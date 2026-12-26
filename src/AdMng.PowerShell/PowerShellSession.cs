@@ -522,6 +522,15 @@ public sealed class PowerShellSession : IPowerShellSession
             state.Commands.Add(entry);
         }
 
+        if (options.PlanHost is not null)
+        {
+            // The commands that fill the window's pending plan (R2a): only a window that has a plan offers them.
+            foreach (var entry in AdmCommands.PlanEntries())
+            {
+                state.Commands.Add(entry);
+            }
+        }
+
         foreach (var entry in options.ExtraCommands)
         {
             state.Commands.Add(entry);
@@ -590,7 +599,7 @@ public sealed class PowerShellSession : IPowerShellSession
             SetInitialLocation(runspace, _options.InitialLocation);
             runspace.SessionStateProxy.InvokeCommand.PostCommandLookupAction = ScriptFileGuard.DropScriptFiles;
             var setup = SetUp(runspace);
-            WindowRegistry.Register(runspace, new WindowEntry(_options.Context, setup.Bridge));
+            WindowRegistry.Register(runspace, new WindowEntry(_options.Context, setup.Bridge, _options.PlanHost));
             runspace.SessionStateProxy.LanguageMode = mode;
             return new Engine(runspace, host, raw, setup.Jobs, setup.OutDefault);
         }

@@ -1,13 +1,21 @@
 using System.Management.Automation;
 using System.Reflection;
 using AdMng.PowerShell.Commands;
+using AdMng.PowerShell.Tests.Planning;
+using AdMng.Testing;
 
 namespace AdMng.PowerShell.Tests;
 
-/// <summary>R1 part 2: every command of the window has help (English, MAML) with a synopsis, a description, one example and every parameter described.</summary>
+/// <summary>
+/// R1 part 2 and R2a: every command of the window has help (English, MAML) with a synopsis, a description, one example and every
+/// parameter described. The plan commands are asked in a session with a plan.
+/// </summary>
 public sealed class CommandHelpTests
 {
-    public static TheoryData<string> CommandNames { get; } = [.. AdmCommands.Names];
+    public static TheoryData<string> CommandNames { get; } = [.. AdmCommands.Names, .. AdmCommands.PlanNames];
+
+    private static Task<PowerShellSession> CreateAsync() =>
+        TestSessions.CreateAsync(planHost: new FakePlanHost(new FakeDirectorySession()));
 
     [Fact]
     public void The_help_file_is_beside_the_assembly_where_the_engine_finds_it()
@@ -21,7 +29,7 @@ public sealed class CommandHelpTests
     [MemberData(nameof(CommandNames))]
     public async Task A_command_has_a_synopsis_a_description_and_an_example(string command)
     {
-        await using var session = await TestSessions.CreateAsync();
+        await using var session = await CreateAsync();
 
         var items = await TestSessions.RunAsync(
             session,
@@ -40,8 +48,8 @@ public sealed class CommandHelpTests
     [MemberData(nameof(CommandNames))]
     public async Task Every_parameter_of_a_command_is_described_and_help_lists_no_other(string command)
     {
-        await using var session = await TestSessions.CreateAsync();
-        var type = AdmCommands.Catalog.Single(entry => entry.Name == command).Type;
+        await using var session = await CreateAsync();
+        var type = AdmCommands.Catalog.Concat(AdmCommands.PlanCatalog).Single(entry => entry.Name == command).Type;
         var parameters = type.GetProperties()
             .Where(p => p.GetCustomAttributes<ParameterAttribute>().Any())
             .Select(p => p.Name)

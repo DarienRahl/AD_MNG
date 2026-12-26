@@ -182,6 +182,13 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     public bool ChangedDirectory => _executedAny;
 
     /// <summary>
+    /// The objectGUIDs of the objects whose changes all succeeded when the plan given to this window was executed - not when its
+    /// undo was: what a caller that keeps a plan (the pending plan of the PowerShell window) takes out of it. Empty until it ran,
+    /// and when it failed as a whole. It holds no value.
+    /// </summary>
+    public IReadOnlySet<Guid> AppliedObjects { get; private set; } = new HashSet<Guid>();
+
+    /// <summary>
     /// The localized text of a failed step: SYSVOL failures say whether the file changes were reverted or the GPO was left
     /// inconsistent; others go through <see cref="ErrorTranslator.TranslateFailure"/>.
     /// </summary>
@@ -268,6 +275,16 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         }
 
         _executedAny |= result.Objects.Any(o => o.Changes.Any(c => c.Succeeded));
+        if (!IsRollbackPreview)
+        {
+            // Also when the window is gone by now: what was applied is applied.
+            AppliedObjects = result.Objects
+                .Where(o => o.Status == ObjectResultStatus.Succeeded)
+                .Select(o => o.Plan.ObjectGuid)
+                .OfType<Guid>()
+                .ToHashSet();
+        }
+
         if (execution.LeftWindow)
         {
             // Closed by force (its owner closed): the connection says how it ended.

@@ -148,6 +148,9 @@ internal sealed class HookedSession(IDirectorySession inner, string? server = nu
     /// <summary>Completed when a search started to wait (<see cref="HoldAfter"/>).</summary>
     public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Completed by a test to let a waiting search go on; else it waits until cancelled.</summary>
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public bool IsDisposed { get; private set; }
 
     public SessionInfo Info { get; } = server is null ? inner.Info : inner.Info with { Server = server };
@@ -163,7 +166,7 @@ internal sealed class HookedSession(IDirectorySession inner, string? server = nu
             if (HoldAfter is { } limit && count++ >= limit && search.Attributes.Count > 0 && search.Filter.Contains(HoldMarker, StringComparison.Ordinal))
             {
                 Held.TrySetResult();
-                await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+                await Release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
 
             yield return Extra.TryGetValue(obj.DistinguishedName, out var extra)

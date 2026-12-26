@@ -176,8 +176,16 @@ public sealed record AclChange(IReadOnlyList<AceSpec> Added, IReadOnlyList<AceSp
     /// </summary>
     public bool ReplacesExplicit { get; init; }
 
-    /// <summary>The inverse delta (added ↔ removed) – the rollback.</summary>
-    public AclChange Inverse() => new(Removed, Added);
+    /// <summary>
+    /// <see cref="DaclEditor"/> keeps the existing ACEs in their order instead of sorting them into canonical order: a new
+    /// deny ACE goes after the leading explicit deny ACEs, a new allow ACE before the first inherited ACE. For a canonical
+    /// DACL the result is the same as without the flag. Set by the permission options (docs/dev/p5-acl.md), which must not
+    /// reorder an unrelated ACE.
+    /// </summary>
+    public bool KeepsOrder { get; init; }
+
+    /// <summary>The inverse delta (added ↔ removed) – the rollback. It keeps <see cref="KeepsOrder"/>.</summary>
+    public AclChange Inverse() => new(Removed, Added) { KeepsOrder = KeepsOrder };
 
     /// <summary>Counts only (no SIDs).</summary>
     public override string ToString() =>

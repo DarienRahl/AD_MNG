@@ -1,4 +1,8 @@
 using System.Globalization;
+using AdMng.Core.Batch.Pending;
+using AdMng.Core.Security;
+using AdMng.Core.Templates;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.PowerShell;
 using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Presentation.Tests.GroupPolicy;
@@ -59,6 +63,16 @@ internal sealed class PowerShellHarness
 
     /// <summary>Types <paramref name="text"/> into the editor.</summary>
     public static void Type(PowerShellWindowViewModel window, string text) => window.Input.SetText(text, text.Length);
+
+    /// <summary>
+    /// The services of a host that can show the preview of the pending plan: the real composer over the fake directory and
+    /// <paramref name="dialogs"/> as the preview window.
+    /// </summary>
+    public PowerShellServices WithPlan(IPendingPlanDialogs dialogs) => new(
+        Factory,
+        Policies,
+        Actions,
+        new PendingPlanServices(Directory.Engines, new PendingPlanComposer(new TemplateEngine(), new PasswordGenerator(), Directory.Time), dialogs));
 
     public StatusRecorder Record(PowerShellWindowViewModel window) => new(window.Status);
 }

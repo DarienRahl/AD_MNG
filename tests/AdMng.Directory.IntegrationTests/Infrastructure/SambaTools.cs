@@ -38,6 +38,25 @@ internal sealed partial class SambaTools : IDisposable
 
     public static SambaTools Create() => new(System.IO.Directory.CreateTempSubdirectory("admng-u4c-").FullName);
 
+    /// <summary>Skips the test unless samba-tool is usable here (no smbclient needed).</summary>
+    public static void RequireSambaTool()
+    {
+        LabSettings.RequireLab();
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "samba-tool is a Linux lab tool.");
+        Assert.SkipUnless(File.Exists(SambaTool) && Python.Value is not null, "samba-tool is not usable (no Python with the samba module).");
+    }
+
+    /// <summary><c>samba-tool dns &lt;verb&gt; &lt;lab&gt; …</c> over RPC as the administrator (track N lab tests).</summary>
+    public static async Task DnsAsync(string verb, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        var result = await RunAsync(
+            Python.Value!,
+            [SambaTool, "dns", verb, Address, .. arguments, "-U", LabSettings.AdminUser + "%" + LabSettings.AdminPassword],
+            new Dictionary<string, string>(),
+            cancellationToken);
+        Assert.True(result.Exit == 0, $"samba-tool dns {verb} failed: " + result.Output + result.Error);
+    }
+
     /// <summary><c>samba-tool gpo create</c>; returns the GPO GUID.</summary>
     public async Task<Guid> CreateGpoAsync(string displayName, CancellationToken cancellationToken)
     {

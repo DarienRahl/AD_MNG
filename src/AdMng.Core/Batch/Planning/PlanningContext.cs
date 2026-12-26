@@ -23,6 +23,7 @@ internal sealed class PlanningContext
 
     private readonly ConcurrentDictionary<string, Lazy<Task<EffectivePermissions>>> _permissions = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, Lazy<Task<DirectoryObject?>>> _references = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, Lazy<Task<DirectoryObject?>>> _managers = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ClassAttributeSets> _classSets = new(StringComparer.OrdinalIgnoreCase);
 
     public PlanningContext(IDirectorySession session, PlanningOptions options, CancellationToken cancellationToken)
@@ -67,6 +68,14 @@ internal sealed class PlanningContext
     public Task<DirectoryObject?> GetReferenceAsync(string dn) =>
         _references.GetOrAdd(Key(dn), _ => new Lazy<Task<DirectoryObject?>>(
             () => Session.GetAsync(dn, ReferenceAttributes, CancellationToken))).Value;
+
+    /// <summary>
+    /// A manager (<c>managedBy</c>, for "Manager can update membership list") read once per planning run; null when it cannot
+    /// be read.
+    /// </summary>
+    public Task<DirectoryObject?> GetManagerAsync(string dn) =>
+        _managers.GetOrAdd(Key(dn), _ => new Lazy<Task<DirectoryObject?>>(
+            () => Security.PermissionOptionReader.ReadManagerAsync(Session, dn, CancellationToken))).Value;
 
     /// <summary>
     /// Reads the remaining values of attributes the server returned only partially. AD returns at most MaxValRange

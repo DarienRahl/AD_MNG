@@ -1,5 +1,5 @@
 using System.Text;
-using System.Text.RegularExpressions;
+using AdMng.Core.Csv;
 
 namespace AdMng.Presentation.Lists;
 
@@ -7,7 +7,7 @@ namespace AdMng.Presentation.Lists;
 /// Ctrl+C on an object list: rows as tab-separated text (Excel, Teams, helpdesk tickets), one row per line, optionally
 /// with the column headers first.
 /// </summary>
-public static partial class ListClipboardText
+public static class ListClipboardText
 {
     /// <summary>
     /// The rows (already formatted, one cell per column) as tab-separated lines. Cells are passed through
@@ -37,22 +37,8 @@ public static partial class ListClipboardText
         return text.ToString();
     }
 
-    /// <summary>
-    /// One cell: tabs and line breaks become spaces (they would split the cell), and a value starting with <c>=</c>,
-    /// <c>+</c>, <c>-</c> or <c>@</c> gets an apostrophe so Excel does not run it as a formula (like the CSV export) -
-    /// except plain numbers and phone numbers ("+48 22 123 45 67"), which cannot run anything and would otherwise carry a
-    /// stray apostrophe into a chat or a ticket.
-    /// </summary>
-    public static string Cell(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return string.Empty;
-        }
-
-        var text = value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
-        return text[0] is '=' or '+' or '-' or '@' && !NumberLike().IsMatch(text) ? "'" + text : text;
-    }
+    /// <summary>One cell of the tab-separated text: <see cref="SpreadsheetText.Cell"/>.</summary>
+    public static string Cell(string? value) => SpreadsheetText.Cell(value);
 
     private static void AppendLine(StringBuilder text, IReadOnlyList<string> cells)
     {
@@ -68,7 +54,4 @@ public static partial class ListClipboardText
 
         text.Append(Environment.NewLine);
     }
-
-    [GeneratedRegex(@"^[+\-]?[0-9][0-9 ()./\-]*$", RegexOptions.CultureInvariant)]
-    private static partial Regex NumberLike();
 }

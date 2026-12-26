@@ -74,8 +74,9 @@ public enum ChangeAction
 
     /// <summary>
     /// Change the DACL of the object: <see cref="PlannedChange.Acl"/> holds the explicit ACEs to add and to remove. The
-    /// executor reads nTSecurityDescriptor (DACL), applies the delta (<see cref="Security.DaclEditor"/>) and writes the
-    /// result with the SD flags control DACL_SECURITY_INFORMATION – owner, group and SACL are never written.
+    /// executor reads nTSecurityDescriptor (DACL), applies the delta (<see cref="Security.DaclEditor"/>) - computed again
+    /// from that DACL for a permission option (<see cref="PlannedChange.AceRequirements"/>) - and writes the result with the
+    /// SD flags control DACL_SECURITY_INFORMATION – owner, group and SACL are never written.
     /// </summary>
     ModifySecurity,
 
@@ -413,6 +414,58 @@ public static class IssueCodes
 
     /// <summary>The stored value a rewrite swaps is gone: it changed since the source read it.</summary>
     public const string Changed = "Changed";
+
+    /// <summary>
+    /// Pending plan (docs/dev/r2-powershell-writes.md 5.2): the change needs an object that another change of the plan deletes,
+    /// moves or renames.
+    /// </summary>
+    public const string PendingPlanConflict = "PendingPlanConflict";
+
+    // The permission-based options (docs/dev/p5-acl.md); arguments as documented.
+
+    /// <summary>Protection from accidental deletion does not apply to a domain or directory partition head.</summary>
+    public const string ProtectNotApplicable = "ProtectNotApplicable";
+
+    /// <summary>"User cannot change password" applies to users and inetOrgPerson only.</summary>
+    public const string CannotChangePasswordNotApplicable = "CannotChangePasswordNotApplicable";
+
+    /// <summary>"Manager can update membership list" applies to groups only.</summary>
+    public const string ManagerUpdateNotApplicable = "ManagerUpdateNotApplicable";
+
+    /// <summary>"Manager can update membership list" is turned on for a group without a manager.</summary>
+    public const string GroupWithoutManager = "GroupWithoutManager";
+
+    /// <summary>The manager ({0} its name) cannot be read: deleted, in another domain, or no right.</summary>
+    public const string GroupManagerNotReadable = "GroupManagerNotReadable";
+
+    /// <summary>The manager ({0} its name) has no SID (a contact), so no rights can be given to it.</summary>
+    public const string GroupManagerWithoutSid = "GroupManagerWithoutSid";
+
+    /// <summary>The account may not write the DACL of the object.</summary>
+    public const string SecurityNotWritable = "SecurityNotWritable";
+
+    /// <summary>Protecting: the DACL of the parent container ({0} its name) cannot be read.</summary>
+    public const string ParentSecurityNotReadable = "ParentSecurityNotReadable";
+
+    /// <summary>Protecting: the DACL of the parent container ({0} its name) may not be written.</summary>
+    public const string ParentSecurityNotWritable = "ParentSecurityNotWritable";
+
+    /// <summary>Protecting: the parent container ({0} its name) is part of the plan and has errors, so it is not written.</summary>
+    public const string ParentHasErrors = "ParentHasErrors";
+
+    /// <summary>An entry that also applies to child objects still holds the option, and it is not edited here.</summary>
+    public const string PermissionOptionHeld = "PermissionOptionHeld";
+
+    /// <summary>"User cannot change password" together with "User must change password at next logon".</summary>
+    public const string CannotChangePasswordMustChange = "CannotChangePasswordMustChange";
+
+    /// <summary>Info: protecting also changes the parent container ({0} its name).</summary>
+    public const string ParentProtectionAdded = "ParentProtectionAdded";
+
+    /// <summary>
+    /// A manager ({0} its name) who cannot be read may still hold the entry: nothing tells which entry of the DACL is theirs.
+    /// </summary>
+    public const string GroupManagerEntryMayRemain = "GroupManagerEntryMayRemain";
 }
 
 /// <summary>One step for one object. Steps of an object run sequentially in list order.</summary>
@@ -444,6 +497,14 @@ public sealed record PlannedChange
     /// <summary>ACEs added and removed by <see cref="ChangeAction.ModifySecurity"/> (a delta on the DACL read at execution).</summary>
     public Security.AclChange? Acl { get; init; }
 
+    /// <summary>
+    /// Rights that must or must not be in the DACL after a <see cref="ChangeAction.ModifySecurity"/> step of a permission
+    /// option (docs/dev/p5-acl.md). When there are any, the executor computes the delta again from the DACL it reads instead
+    /// of applying <see cref="Acl"/> (the delta of plan time, kept for the preview and the export), so what others changed
+    /// meanwhile is kept and the wanted state is reached. Empty for every other step.
+    /// </summary>
+    public IReadOnlyList<Security.AceRequirement> AceRequirements { get; init; } = [];
+
     /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>).</summary>
     public CertificateAuthorityChange? CertificateAuthority { get; init; }
 
@@ -457,6 +518,30 @@ public sealed record PlannedChange
         + (Sysvol is null ? string.Empty : $" sysvol=[{Sysvol}]")
         + (GpoVersion is null ? string.Empty : $" version=[{GpoVersion}]")
         + (CertificateAuthority is null ? string.Empty : $" ca=[{CertificateAuthority}]");
+}
+
+/// <summary>
+/// The entry of a container that protects objects below it from deletion (the deny of Delete all child objects,
+/// docs/dev/p5-acl.md): the objects it serves, and the container's security step split into that entry and the rest. The
+/// preview follows the check boxes of those objects, a retry plans them again, and an undo takes the entry out only after
+/// their protection.
+/// </summary>
+public sealed record ParentProtection
+{
+    /// <summary>The DNs of the objects whose protection the entry serves.</summary>
+    public required IReadOnlyList<string> Children { get; init; }
+
+    /// <summary>The security step that writes the entry and nothing else.</summary>
+    public required PlannedChange EntryStep { get; init; }
+
+    /// <summary>The container's own security step without the entry; null when it has none.</summary>
+    public PlannedChange? OwnStep { get; init; }
+
+    /// <summary>The entry is taken out (an undo): only when the protection of every object it serves is gone.</summary>
+    public bool RemovesEntry => EntryStep.Acl is { Added.Count: 0, Removed.Count: > 0 };
+
+    /// <summary>Counts only (no DNs).</summary>
+    public override string ToString() => $"ParentProtection {{ Children = {Children.Count} }}";
 }
 
 /// <summary>All planned steps for one directory object.</summary>
@@ -490,6 +575,15 @@ public sealed record ObjectPlan
 
     public IReadOnlyList<PlannedChange> Changes { get; init; } = [];
 
+    /// <summary>
+    /// The object is not a target of the request: it is in the plan only for the entry that protects objects below it
+    /// (<see cref="ParentProtection"/>).
+    /// </summary>
+    public bool ForChildrenOnly { get; init; }
+
+    /// <summary>Set when the security step of this object holds the entry that protects objects below it.</summary>
+    public ParentProtection? ParentProtection { get; init; }
+
     /// <summary>Object level findings (not found, protected object...).</summary>
     public IReadOnlyList<ValidationIssue> Issues { get; init; } = [];
 
@@ -501,6 +595,52 @@ public sealed record ObjectPlan
 
     /// <summary>Nothing to do (all values already as requested).</summary>
     public bool IsNoOp => Changes.Count == 0 || Changes.All(c => c.Action == ChangeAction.Modify && c.Attributes.Count == 0);
+
+    /// <summary>
+    /// The object without the entry for the objects below it (the same plan without <see cref="ParentProtection"/>); null when
+    /// it is in the plan for that entry only.
+    /// </summary>
+    public ObjectPlan? WithoutParentEntry()
+    {
+        if (ParentProtection is not { } protection)
+        {
+            return this;
+        }
+
+        if (ForChildrenOnly)
+        {
+            return null;
+        }
+
+        var changes = new List<PlannedChange>(Changes.Count);
+        foreach (var change in Changes)
+        {
+            if (change.Action != ChangeAction.ModifySecurity)
+            {
+                changes.Add(change);
+            }
+            else if (protection.OwnStep is { } own)
+            {
+                changes.Add(own);
+            }
+        }
+
+        return this with { Changes = changes, ParentProtection = null };
+    }
+
+    /// <summary>
+    /// The object with the entry for the objects below it and nothing else, so it is in the plan for them only; the object
+    /// itself when it holds no such entry.
+    /// </summary>
+    public ObjectPlan ParentEntryOnly() => ParentProtection is not { } protection
+        ? this
+        : this with
+        {
+            Changes = [protection.EntryStep],
+            Issues = [],
+            ForChildrenOnly = true,
+            ParentProtection = protection with { OwnStep = null },
+        };
 }
 
 /// <summary>

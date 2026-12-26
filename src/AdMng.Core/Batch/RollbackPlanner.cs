@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
+using AdMng.Core.Security;
 
 namespace AdMng.Core.Batch;
 
@@ -34,7 +35,9 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         }
 
         // A sequential plan (GPO plans) is undone in reverse object order: links before the container, children before it.
-        if (result.Plan.Sequential)
+        // So is a plan that protects objects: the entry of a container goes after the protection below it, and undoing that
+        // undo puts it back first.
+        if (result.Plan.Sequential || result.Plan.Objects.Any(o => o.ParentProtection is not null))
         {
             objects.Reverse();
         }
@@ -57,8 +60,8 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
     /// remove an ACE another administrator added between the plan and its execution.
     /// </summary>
     private static PlannedChange Executed(ChangeResult result) =>
-        result.AppliedAcl is { } applied && result.Change.Acl is { } planned
-            ? result.Change with { Acl = planned with { Added = applied.Added, Removed = applied.Removed } }
+        result.AppliedAcl is { } applied
+            ? result.Change with { Acl = (result.Change.Acl ?? applied) with { Added = applied.Added, Removed = applied.Removed } }
             : result.Change;
 
     private static ObjectPlan CreateObjectRollback(ObjectResult objectResult, IReadOnlyList<PlannedChange> succeeded)
@@ -233,7 +236,38 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         Changes = steps,
         Issues = issues,
         PowerShell = CertificateAuthorityEquivalent(steps),
+        ForChildrenOnly = objectResult.Plan.ForChildrenOnly,
+        ParentProtection = Inverse(objectResult.Plan.ParentProtection, steps),
     };
+
+    /// <summary>
+    /// The parent entry of the inverse step: what it takes out or puts back of the entry the plan added or took out. Null when
+    /// it holds none (the entry was not written, or was there already).
+    /// </summary>
+    private static ParentProtection? Inverse(ParentProtection? protection, List<PlannedChange> steps)
+    {
+        if (protection is null
+            || steps.FirstOrDefault(s => s.Action == ChangeAction.ModifySecurity) is not { Acl: { } acl } step
+            || protection.EntryStep.Acl is not { } entry)
+        {
+            return null;
+        }
+
+        bool IsEntry(AceSpec ace) => entry.Added.Any(ace.SameAce) || entry.Removed.Any(ace.SameAce);
+        var entryPart = acl with { Added = [.. acl.Added.Where(IsEntry)], Removed = [.. acl.Removed.Where(IsEntry)] };
+        if (entryPart.IsEmpty)
+        {
+            return null;
+        }
+
+        var own = acl with { Added = [.. acl.Added.Where(a => !IsEntry(a))], Removed = [.. acl.Removed.Where(a => !IsEntry(a))] };
+        return new ParentProtection
+        {
+            Children = protection.Children,
+            EntryStep = step with { Acl = entryPart },
+            OwnStep = own.IsEmpty ? null : step with { Acl = own },
+        };
+    }
 
     private static string DnAfter(string dn, PlannedChange change)
     {

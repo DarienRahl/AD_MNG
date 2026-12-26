@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Management.Automation;
+using AdMng.Core.PowerShell;
 using AdMng.PowerShell.Hosting;
 using AdMng.PowerShell.Reading;
 
@@ -22,6 +23,9 @@ public abstract class AdmCmdlet : PSCmdlet
     /// <see cref="WindowRegistry"/> by the runspace the command runs in - not in anything a script can read.
     /// </summary>
     protected IAdmWindowContext? ContextOrNull => WindowRegistry.Current()?.Context;
+
+    /// <summary>The window's pending change plan, or null when the window has none.</summary>
+    protected IPowerShellPlanHost? PlanHostOrNull => WindowRegistry.Current()?.PlanHost;
 
     /// <summary>The window's services.</summary>
     /// <exception cref="PSInvalidOperationException">The command runs outside a Sternik AD window.</exception>

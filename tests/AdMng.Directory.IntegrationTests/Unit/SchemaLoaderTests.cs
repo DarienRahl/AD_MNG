@@ -50,12 +50,35 @@ public sealed class SchemaLoaderTests
         Assert.Equal(DepartmentGuid, definition.SchemaIdGuid);
         Assert.Equal(PersonalInformation, definition.PropertySetGuid);
         Assert.False(definition.IsConfidential);
+        Assert.True(definition.IsCopiedOnDuplicate);
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("1", false)]
+    [InlineData("8", false)]
+    [InlineData("16", true)]
+    [InlineData("25", true)]
+    [InlineData(null, false)]
+    public void CopyOnDuplicate_IsSearchFlagsBit16(string? searchFlags, bool copied)
+    {
+        // fCOPY is 0x10 (ADUC "Copy..."); 0x8 is fPRESERVEONDELETE.
+        var values = new List<(string, object[])> { ("lDAPDisplayName", ["company"]) };
+        if (searchFlags is not null)
+        {
+            values.Add(("searchFlags", [searchFlags]));
+        }
+
+        var definition = SchemaLoader.ParseAttribute(Entry("CN=Company," + SchemaNc, [.. values]));
+
+        Assert.Equal(copied, definition!.IsCopiedOnDuplicate);
     }
 
     [Fact]
     public void ConfidentialAttributes_AreRecognised()
     {
-        // Legacy LAPS: searchFlags 904 = 0x388 (confidential 0x80, never audited 0x100, RODC filtered 0x200, copy 0x8).
+        // Legacy LAPS: searchFlags 904 = 0x388 (confidential 0x80, never audited 0x100, RODC filtered 0x200, preserve on
+        // delete 0x8 - no copy 0x10).
         var laps = SchemaLoader.ParseAttribute(Entry(
             "CN=ms-Mcs-AdmPwd," + SchemaNc,
             ("lDAPDisplayName", ["ms-Mcs-AdmPwd"]),
@@ -71,6 +94,7 @@ public sealed class SchemaLoaderTests
 
         Assert.True(laps!.IsConfidential);
         Assert.False(laps.IsIndexed);
+        Assert.False(laps.IsCopiedOnDuplicate);
         Assert.True(custom!.IsConfidential);
         Assert.True(SecretAttributes.IsSecret("contoso-Pin", new SchemaCatalog([custom], [])));
         Assert.False(SecretAttributes.IsSecret("contoso-Pin"));

@@ -93,6 +93,11 @@ public sealed class ErrorTranslator(ILocalizer localizer)
             return localizer[L.Errors.ParentNotRestored];
         }
 
+        if (string.Equals(errorMessage, BatchExecutor.ParentEntryKeptMessage, StringComparison.Ordinal))
+        {
+            return localizer[L.PermissionOptions.ParentEntryKept];
+        }
+
         if (errorMessage is not null && TranslateCaStepMessage(errorMessage) is { } step)
         {
             return step;

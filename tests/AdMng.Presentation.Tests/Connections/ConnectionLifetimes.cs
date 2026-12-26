@@ -60,6 +60,8 @@ internal static class ConnectionLifetimes
         typeof(Presentation.Pki.PkiSnapshotService),
         typeof(Presentation.Pki.IPkiSnapshotService),
         typeof(Presentation.Pki.PkiViewModelFactory),
+        typeof(Presentation.DnsZones.DnsZonesServices),
+        typeof(Presentation.DnsZones.DnsViewModelFactory),
         typeof(Presentation.Pki.Certificates.IPkiNavigator),
         typeof(Presentation.Pki.Certificates.ICertificateDialogs),
         typeof(Presentation.Pki.Certificates.CaSessionCache),
@@ -85,6 +87,7 @@ internal static class ConnectionLifetimes
         typeof(ISettingsStore),
         typeof(ViewLibrary),
         typeof(Presentation.Filters.FilterLibrary),
+        typeof(Presentation.Extraction.ExtractionRecipeLibrary),
         typeof(Core.GroupPolicy.Management.GroupPolicyReader),
         typeof(Core.GroupPolicy.Management.GroupPolicyPlanner),
         typeof(Core.Messaging.MessageRateLimiter),
@@ -102,5 +105,7 @@ internal static class ConnectionLifetimes
         typeof(Presentation.EventLogs.IHostNameLookup),
         typeof(Presentation.Readiness.ILocalComputerInfo),
         typeof(Presentation.Pki.IPkiHealthProbe),
+        typeof(Core.Batch.Copying.IUserCopyReader),
+        typeof(Core.Batch.Copying.IUserCopyPlanner),
     ];
 }

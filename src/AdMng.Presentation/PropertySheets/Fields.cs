@@ -131,7 +131,17 @@ public abstract partial class PropertyFieldViewModel : ObservableObject
     internal virtual Task LoadDetailsAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>Operations that apply the pending change (empty when unchanged or read-only).</summary>
-    internal IEnumerable<BatchOperation> GetOperations() => IsDirty && !IsReadOnly ? CreateOperations() : [];
+    internal virtual IEnumerable<BatchOperation> GetOperations() => IsDirty && !IsReadOnly ? CreateOperations() : [];
+
+    /// <summary>A planner finding belongs to this field, to be shown on it while the field has a pending change.</summary>
+    internal virtual bool Shows(ValidationIssue issue) =>
+        issue.Attribute is not null && WrittenAttributes.Contains(issue.Attribute, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A finding about the operations of the whole sheet that concerns this field and that the planner cannot make
+    /// (null = none). Nothing is written when there is one.
+    /// </summary>
+    internal virtual ValidationIssue? CheckRequest(IReadOnlyList<BatchOperation> operations) => null;
 
     internal void SetIssue(string text, bool isError)
     {
@@ -186,21 +196,26 @@ public abstract partial class PropertyFieldViewModel : ObservableObject
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void UpdateAccess()
+    /// <summary>Re-evaluates <see cref="IsReadOnly"/> and its reason (<see cref="ComputeAccess"/>).</summary>
+    private protected void UpdateAccess()
+    {
+        (IsReadOnly, ReadOnlyReason) = ComputeAccess();
+        OnAccessChanged();
+    }
+
+    /// <summary>
+    /// Whether the field may be changed and why not: by default, what the schema and the effective permissions say of the
+    /// attributes it writes. A field that decides for itself overrides it.
+    /// </summary>
+    private protected virtual (bool IsReadOnly, string? Reason) ComputeAccess()
     {
         if (IsInformational)
         {
-            IsReadOnly = true;
-            ReadOnlyReason = null;
-        }
-        else
-        {
-            var reason = WrittenAttributes.Select(Context.ReadOnlyReason).FirstOrDefault(r => r is not null);
-            IsReadOnly = reason is not null;
-            ReadOnlyReason = reason;
+            return (true, null);
         }
 
-        OnAccessChanged();
+        var reason = WrittenAttributes.Select(Context.ReadOnlyReason).FirstOrDefault(r => r is not null);
+        return (reason is not null, reason);
     }
 }
 

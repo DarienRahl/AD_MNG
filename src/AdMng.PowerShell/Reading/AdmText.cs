@@ -90,5 +90,51 @@ internal static class AdmText
 
         /// <summary>Plural: {0} = the size of a binary value in bytes.</summary>
         public const string CellBinary = "Cell.Binary";
+
+        // The pending plan (R2a, docs/dev/r2-powershell-writes.md).
+        public const string PlanMissing = "Plan.Missing";
+        public const string PlanTooManyObjects = "Plan.TooManyObjects";
+        public const string PlanAmbiguous = "Plan.Ambiguous";
+        public const string PlanNoGuid = "Plan.NoGuid";
+        public const string PlanShouldProcess = "Plan.ShouldProcess";
+        public const string PlanRefused = "Plan.Refused";
+        public const string PlanRefusedConflict = "Plan.Refused.Conflict";
+        public const string PlanDeleteCombined = "Plan.DeleteCombined";
+        public const string PlanChanged = "Plan.Changed";
+        public const string PlanFull = "Plan.Full";
+        /// <summary>Plural: {0} = how many objects, {1} = examples.</summary>
+        public const string PlanNoChange = "Plan.NoChange";
+        public const string PlanEmpty = "Plan.Empty";
+        public const string PlanPreviewUnavailable = "Plan.Preview.Unavailable";
+        /// <summary>Plural: {0} = how many objects the plan holds.</summary>
+        public const string PlanClearTarget = "Plan.Clear.Target";
+        public const string PlanClearAction = "Plan.Clear.Action";
+        public const string PlanNoteSkipped = "Plan.Note.Skipped";
+        public const string PlanChangeNone = "Plan.Change.None";
+        public const string PlanChangeAddMember = "Plan.Change.AddMember";
+        public const string PlanChangeRemoveMember = "Plan.Change.RemoveMember";
+        public const string PlanChangeRename = "Plan.Change.Rename";
+        public const string PlanChangeMove = "Plan.Change.Move";
+        public const string PlanChangeDelete = "Plan.Change.Delete";
+        public const string PlanChangeDeleteSubtree = "Plan.Change.DeleteSubtree";
+        public const string PlanChangeValueAdd = "Plan.Change.ValueAdd";
+        public const string PlanChangeValueRemove = "Plan.Change.ValueRemove";
+        public const string PlanChangeUnlock = "Plan.Change.Unlock";
+        public const string PlanChangeAccount = "Plan.Change.Account";
+        public const string PlanAccountLocked = "Plan.Account.Locked";
+        public const string PlanAccountUnlocked = "Plan.Account.Unlocked";
+        public const string PlanAccountEnabled = "Plan.Account.Enabled";
+        public const string PlanAccountDisabled = "Plan.Account.Disabled";
+        public const string PlanValueBytes = "Plan.Value.Bytes";
+        public const string PlanValueDate = "Plan.Value.Date";
+        public const string PlanValueEmpty = "Plan.Value.Empty";
+        public const string PlanValueType = "Plan.Value.Type";
+        public const string PlanValueTwice = "Plan.Value.Twice";
+        public const string PlanNothing = "Plan.Nothing";
+        public const string PlanAttributeInvalid = "Plan.Attribute.Invalid";
+        public const string PlanAttributeSecret = "Plan.Attribute.Secret";
+        public const string PlanTargetInvalid = "Plan.Target.Invalid";
+        public const string PlanNameEmpty = "Plan.Name.Empty";
+        public const string PlanRenameOne = "Plan.Rename.One";
     }
 }

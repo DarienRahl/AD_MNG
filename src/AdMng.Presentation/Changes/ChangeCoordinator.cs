@@ -218,6 +218,12 @@ public sealed class ChangeCoordinator : IChangeCoordinator
                 return ChangeOutcome.Blocked;
             }
 
+            // Nothing to write, but the operator still has to hear that an old manager may keep a permission.
+            if (plan.Objects.Any(o => o.Issues.Any(i => i.Code == IssueCodes.GroupManagerEntryMayRemain)))
+            {
+                _notifications.Show(NotificationSeverity.Warning, DescribeIssues(plan, session.Schema, IssueSeverity.Warning));
+            }
+
             _notifications.Show(NotificationSeverity.Info, _localizer.Format(L.Changes.NothingToDo, request.Title));
             return ChangeOutcome.NothingToDo;
         }

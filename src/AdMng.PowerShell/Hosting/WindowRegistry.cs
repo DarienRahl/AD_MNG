@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Runtime.CompilerServices;
+using AdMng.Core.PowerShell;
 using AdMng.PowerShell.Commands;
 
 namespace AdMng.PowerShell.Hosting;
@@ -34,7 +35,8 @@ internal static class WindowRegistry
 /// so that a steppable pipeline can be built from it in a constrained session. It never runs a script's text: it only binds the engine's
 /// cmdlet object and the parameters a replacement command was given, and the cmdlet then runs in the caller's language mode.
 /// </param>
-internal sealed record WindowEntry(IAdmWindowContext? Context, ScriptBlock Bridge);
+/// <param name="PlanHost">The window's pending change plan; null when the window has none (the plan commands are not in its session).</param>
+internal sealed record WindowEntry(IAdmWindowContext? Context, ScriptBlock Bridge, IPowerShellPlanHost? PlanHost);
 
 /// <summary>
 /// Runs once, while a new session is set up and before anything of the operator runs: makes the bridge of <see cref="WindowEntry"/> (a
