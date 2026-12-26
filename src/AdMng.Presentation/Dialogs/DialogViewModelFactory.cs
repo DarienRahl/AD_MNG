@@ -133,6 +133,12 @@ public interface IDialogViewModelFactory
     /// (docs/dev/p4-extract-values.md).
     /// </summary>
     Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start);
+
+    /// <summary>
+    /// The mail addresses of a selection, an OU or a group, and bulk work on them (docs/dev/p3-mail-addresses.md 9). Nothing
+    /// shows the window yet.
+    /// </summary>
+    MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -252,6 +258,9 @@ public sealed class DialogViewModelFactory(
 
     public Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start) =>
         new(services, _extractionRecipes, views, _filters, engines.Csv, auditLog, start);
+
+    public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
+        new(services, engines, connector, start);
 
     private NavigationTreeViewModel CreateTree() =>
         new(services.Sessions, services.Settings, services.Localizer, services.Dispatcher, services.Errors, views, services.Changes);

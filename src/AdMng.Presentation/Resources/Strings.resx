@@ -31425,4 +31425,180 @@ Type {2} to confirm.</value>
     <value>Turns one of the permission-based options on or off, as ADUC does. Objects it cannot apply to are reported in the preview.</value>
   </data>
   <!-- Roadmap phase 5 – permission-based options : end -->
+  <!-- Roadmap phase 3 – mail addresses : begin -->
+  <data name="MailAddresses.Title" xml:space="preserve">
+    <value>E-mail addresses</value>
+  </data>
+  <data name="MailAddresses.Reading" xml:space="preserve">
+    <value>Reading the recipients…</value>
+  </data>
+  <data name="MailAddresses.ReadingCount" xml:space="preserve">
+    <value>Reading the recipients: {0} so far…</value>
+  </data>
+  <data name="MailAddresses.ReadingProgress" xml:space="preserve">
+    <value>Reading the recipients: {0}…</value>
+  </data>
+  <data name="MailAddresses.ReadStopped" xml:space="preserve">
+    <value>Reading was stopped. Read the list again to make changes.</value>
+  </data>
+  <data name="MailAddresses.ReadFailed" xml:space="preserve">
+    <value>Could not read the recipients</value>
+  </data>
+  <data name="MailAddresses.ReadAgain" xml:space="preserve">
+    <value>Read again</value>
+  </data>
+  <data name="MailAddresses.Recipients" xml:space="preserve">
+    <value>Recipients: {0}.</value>
+  </data>
+  <data name="MailAddresses.LeftOut" xml:space="preserve">
+    <value>Left out by you: {0}.</value>
+  </data>
+  <data name="MailAddresses.NotIncluded" xml:space="preserve">
+    <value>Not included (not a user, group or contact, or gone): {0}.</value>
+  </data>
+  <data name="MailAddresses.WithoutAddress" xml:space="preserve">
+    <value>Without any address: {0}.</value>
+  </data>
+  <data name="MailAddresses.WithoutPrimary" xml:space="preserve">
+    <value>Without a primary address: {0}.</value>
+  </data>
+  <data name="MailAddresses.SeveralPrimaries" xml:space="preserve">
+    <value>With several primary addresses: {0}.</value>
+  </data>
+  <data name="MailAddresses.MailDiffers" xml:space="preserve">
+    <value>mail differs from the primary address: {0}.</value>
+  </data>
+  <data name="MailAddresses.Finding.NoAddress" xml:space="preserve">
+    <value>No e-mail address</value>
+  </data>
+  <data name="MailAddresses.Finding.NoPrimary" xml:space="preserve">
+    <value>No primary address (SMTP:)</value>
+  </data>
+  <data name="MailAddresses.Finding.SeveralPrimaries" xml:space="preserve">
+    <value>Several primary addresses</value>
+  </data>
+  <data name="MailAddresses.Finding.MailDiffers" xml:space="preserve">
+    <value>mail differs from the primary address</value>
+  </data>
+  <data name="MailAddresses.Action.AddAlias" xml:space="preserve">
+    <value>Add an alias</value>
+  </data>
+  <data name="MailAddresses.Action.SetPrimary" xml:space="preserve">
+    <value>Set the primary address</value>
+  </data>
+  <data name="MailAddresses.Action.RemoveDomain" xml:space="preserve">
+    <value>Remove the aliases of a domain</value>
+  </data>
+  <data name="MailAddresses.Action.AlignMail" xml:space="preserve">
+    <value>Set mail to the primary address</value>
+  </data>
+  <data name="MailAddresses.Action.Hide" xml:space="preserve">
+    <value>Hide from address lists</value>
+  </data>
+  <data name="MailAddresses.Action.Show" xml:space="preserve">
+    <value>Show in address lists</value>
+  </data>
+  <data name="MailAddresses.DomainChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="MailAddresses.DomainRequired" xml:space="preserve">
+    <value>Type or choose the domain.</value>
+  </data>
+  <data name="MailAddresses.DomainInvalid" xml:space="preserve">
+    <value>“{0}” is not a valid e-mail domain.</value>
+  </data>
+  <data name="MailAddresses.Scope.Connecting" xml:space="preserve">
+    <value>Connecting to the global catalog…</value>
+  </data>
+  <data name="MailAddresses.Scope.Domain" xml:space="preserve">
+    <value>New addresses are checked in this domain only.</value>
+  </data>
+  <data name="MailAddresses.Scope.ForestSingleDomain" xml:space="preserve">
+    <value>New addresses are checked in the whole forest (one domain).</value>
+  </data>
+  <data name="MailAddresses.Scope.Forest" xml:space="preserve">
+    <value>New addresses are checked in the whole forest (global catalog on {0}).</value>
+  </data>
+  <data name="MailAddresses.ExchangeNote" xml:space="preserve">
+    <value>An Exchange email address policy may later overwrite these addresses. Accounts synchronized to Microsoft 365 change there only after the next sync.</value>
+  </data>
+  <data name="MailAddresses.UnderPolicy" xml:space="preserve">
+    <value>Recipients under an email address policy: {0}.</value>
+  </data>
+  <data name="MailAddresses.ErrorsNote" xml:space="preserve">
+    <value>Recipients with errors stay unchanged: {0}.</value>
+  </data>
+  <data name="MailAddresses.Checking" xml:space="preserve">
+    <value>Checking the changes…</value>
+  </data>
+  <data name="MailAddresses.CheckingProgress" xml:space="preserve">
+    <value>Checking the changes: {0}…</value>
+  </data>
+  <data name="MailAddresses.CheckStopped" xml:space="preserve">
+    <value>The check was stopped.</value>
+  </data>
+  <data name="MailAddresses.CheckFailed" xml:space="preserve">
+    <value>Could not check the changes</value>
+  </data>
+  <data name="MailAddresses.NothingToChange" xml:space="preserve">
+    <value>Nothing to change: the recipients already have what was asked.</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.AddAlias" xml:space="preserve">
+    <value>Add an alias in {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.SetPrimary" xml:space="preserve">
+    <value>Set the primary address in {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.RemoveDomain" xml:space="preserve">
+    <value>Remove the aliases of {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.AlignMail" xml:space="preserve">
+    <value>Set mail to the primary address</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.Hide" xml:space="preserve">
+    <value>Hide from address lists</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.Show" xml:space="preserve">
+    <value>Show in address lists</value>
+  </data>
+  <data name="Issue.MailPrimaryCount" xml:space="preserve">
+    <value>proxyAddresses must have exactly one primary SMTP address (SMTP:).</value>
+  </data>
+  <data name="Issue.MailAddressInvalid" xml:space="preserve">
+    <value>“{0}” is not a valid e-mail address or domain.</value>
+  </data>
+  <data name="Issue.MailAddressInUse" xml:space="preserve">
+    <value>“{0}” is already used by {1}.</value>
+  </data>
+  <data name="Issue.MailAddressInBatch" xml:space="preserve">
+    <value>“{0}” would be given to more than one object of this plan.</value>
+  </data>
+  <data name="Issue.MailCheckedInDomainOnly" xml:space="preserve">
+    <value>The addresses were checked in this domain only: the forest has several domains and no global catalog is used.</value>
+  </data>
+  <data name="Issue.MailPrimaryFromMail" xml:space="preserve">
+    <value>There was no primary SMTP address: SMTP:{0} (the mail value) is added.</value>
+  </data>
+  <data name="Issue.MailNoPrimary" xml:space="preserve">
+    <value>There is no primary address or mail value to work from; the object is skipped.</value>
+  </data>
+  <data name="Issue.MailPrimaryInRemovedDomain" xml:space="preserve">
+    <value>The primary address is in {0} and stays.</value>
+  </data>
+  <data name="Issue.MailInRemovedDomain" xml:space="preserve">
+    <value>The mail value is in {0} and stays.</value>
+  </data>
+  <data name="Issue.MailDiffersFromPrimary" xml:space="preserve">
+    <value>After the change mail is not the primary SMTP address.</value>
+  </data>
+  <data name="Issue.MailTargetAddressFormat" xml:space="preserve">
+    <value>targetAddress is not in the form SMTP:address.</value>
+  </data>
+  <data name="Issue.MailNicknameCharacters" xml:space="preserve">
+    <value>mailNickname has a character that Exchange does not accept (a space or @, for example).</value>
+  </data>
+  <data name="Issue.MailPolicyMayOverwrite" xml:space="preserve">
+    <value>An email address policy covers the recipient and may overwrite the change.</value>
+  </data>
+  <!-- Roadmap phase 3 – mail addresses : end -->
 </root>

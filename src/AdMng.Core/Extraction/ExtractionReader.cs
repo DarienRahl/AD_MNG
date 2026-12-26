@@ -171,7 +171,11 @@ public static class ExtractionReader
         }
     }
 
-    private static async IAsyncEnumerable<DirectoryObject> ObjectsAsync(
+    /// <summary>
+    /// The objects of the request's source and types (no columns): the columns' read above and the mail addresses
+    /// (<see cref="MailAddresses.MailAddressReader"/>) start here.
+    /// </summary>
+    internal static async IAsyncEnumerable<DirectoryObject> ObjectsAsync(
         IDirectoryReader reader,
         ExtractionRequest request,
         string[] attributes,

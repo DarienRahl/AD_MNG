@@ -31425,4 +31425,180 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Włącza albo wyłącza jedną z opcji uprawnień, jak ADUC. Obiekty, których opcja nie może dotyczyć, są zgłaszane w podglądzie.</value>
   </data>
   <!-- Roadmap phase 5 – permission-based options : end -->
+  <!-- Roadmap phase 3 – mail addresses : begin -->
+  <data name="MailAddresses.Title" xml:space="preserve">
+    <value>Adresy e-mail</value>
+  </data>
+  <data name="MailAddresses.Reading" xml:space="preserve">
+    <value>Odczytywanie odbiorców…</value>
+  </data>
+  <data name="MailAddresses.ReadingCount" xml:space="preserve">
+    <value>Odczytywanie odbiorców: dotąd {0}…</value>
+  </data>
+  <data name="MailAddresses.ReadingProgress" xml:space="preserve">
+    <value>Odczytywanie odbiorców: {0}…</value>
+  </data>
+  <data name="MailAddresses.ReadStopped" xml:space="preserve">
+    <value>Odczytywanie zatrzymano. Odczytaj listę ponownie, aby wprowadzać zmiany.</value>
+  </data>
+  <data name="MailAddresses.ReadFailed" xml:space="preserve">
+    <value>Nie można odczytać odbiorców</value>
+  </data>
+  <data name="MailAddresses.ReadAgain" xml:space="preserve">
+    <value>Odczytaj ponownie</value>
+  </data>
+  <data name="MailAddresses.Recipients" xml:space="preserve">
+    <value>Odbiorcy: {0}.</value>
+  </data>
+  <data name="MailAddresses.LeftOut" xml:space="preserve">
+    <value>Odznaczone: {0}.</value>
+  </data>
+  <data name="MailAddresses.NotIncluded" xml:space="preserve">
+    <value>Pominięte (nie użytkownik, grupa ani kontakt albo obiektu już nie ma): {0}.</value>
+  </data>
+  <data name="MailAddresses.WithoutAddress" xml:space="preserve">
+    <value>Bez żadnego adresu: {0}.</value>
+  </data>
+  <data name="MailAddresses.WithoutPrimary" xml:space="preserve">
+    <value>Bez adresu głównego: {0}.</value>
+  </data>
+  <data name="MailAddresses.SeveralPrimaries" xml:space="preserve">
+    <value>Z kilkoma adresami głównymi: {0}.</value>
+  </data>
+  <data name="MailAddresses.MailDiffers" xml:space="preserve">
+    <value>Atrybut mail inny niż adres główny: {0}.</value>
+  </data>
+  <data name="MailAddresses.Finding.NoAddress" xml:space="preserve">
+    <value>Brak adresu e-mail</value>
+  </data>
+  <data name="MailAddresses.Finding.NoPrimary" xml:space="preserve">
+    <value>Brak adresu głównego (SMTP:)</value>
+  </data>
+  <data name="MailAddresses.Finding.SeveralPrimaries" xml:space="preserve">
+    <value>Kilka adresów głównych</value>
+  </data>
+  <data name="MailAddresses.Finding.MailDiffers" xml:space="preserve">
+    <value>Atrybut mail inny niż adres główny</value>
+  </data>
+  <data name="MailAddresses.Action.AddAlias" xml:space="preserve">
+    <value>Dodaj alias</value>
+  </data>
+  <data name="MailAddresses.Action.SetPrimary" xml:space="preserve">
+    <value>Ustaw adres główny</value>
+  </data>
+  <data name="MailAddresses.Action.RemoveDomain" xml:space="preserve">
+    <value>Usuń aliasy domeny</value>
+  </data>
+  <data name="MailAddresses.Action.AlignMail" xml:space="preserve">
+    <value>Ustaw atrybut mail na adres główny</value>
+  </data>
+  <data name="MailAddresses.Action.Hide" xml:space="preserve">
+    <value>Ukryj na listach adresów</value>
+  </data>
+  <data name="MailAddresses.Action.Show" xml:space="preserve">
+    <value>Pokaż na listach adresów</value>
+  </data>
+  <data name="MailAddresses.DomainChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="MailAddresses.DomainRequired" xml:space="preserve">
+    <value>Wpisz lub wybierz domenę.</value>
+  </data>
+  <data name="MailAddresses.DomainInvalid" xml:space="preserve">
+    <value>„{0}” nie jest poprawną domeną poczty.</value>
+  </data>
+  <data name="MailAddresses.Scope.Connecting" xml:space="preserve">
+    <value>Łączenie z wykazem globalnym…</value>
+  </data>
+  <data name="MailAddresses.Scope.Domain" xml:space="preserve">
+    <value>Nowe adresy są sprawdzane tylko w tej domenie.</value>
+  </data>
+  <data name="MailAddresses.Scope.ForestSingleDomain" xml:space="preserve">
+    <value>Nowe adresy są sprawdzane w całym lesie (jedna domena).</value>
+  </data>
+  <data name="MailAddresses.Scope.Forest" xml:space="preserve">
+    <value>Nowe adresy są sprawdzane w całym lesie (wykaz globalny na {0}).</value>
+  </data>
+  <data name="MailAddresses.ExchangeNote" xml:space="preserve">
+    <value>Zasada adresów e-mail programu Exchange może później nadpisać te adresy. Konta synchronizowane z Microsoft 365 zmieniają się tam dopiero po kolejnej synchronizacji.</value>
+  </data>
+  <data name="MailAddresses.UnderPolicy" xml:space="preserve">
+    <value>Odbiorcy objęci zasadą adresów e-mail: {0}.</value>
+  </data>
+  <data name="MailAddresses.ErrorsNote" xml:space="preserve">
+    <value>Odbiorcy z błędami zostaną bez zmian: {0}.</value>
+  </data>
+  <data name="MailAddresses.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="MailAddresses.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian: {0}…</value>
+  </data>
+  <data name="MailAddresses.CheckStopped" xml:space="preserve">
+    <value>Sprawdzanie zatrzymano.</value>
+  </data>
+  <data name="MailAddresses.CheckFailed" xml:space="preserve">
+    <value>Nie można sprawdzić zmian</value>
+  </data>
+  <data name="MailAddresses.NothingToChange" xml:space="preserve">
+    <value>Nie ma czego zmieniać: odbiorcy mają już to, o co proszono.</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.AddAlias" xml:space="preserve">
+    <value>Dodanie aliasu w domenie {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.SetPrimary" xml:space="preserve">
+    <value>Ustawienie adresu głównego w domenie {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.RemoveDomain" xml:space="preserve">
+    <value>Usunięcie aliasów domeny {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.AlignMail" xml:space="preserve">
+    <value>Ustawienie atrybutu mail na adres główny</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.Hide" xml:space="preserve">
+    <value>Ukrycie na listach adresów</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.Show" xml:space="preserve">
+    <value>Pokazanie na listach adresów</value>
+  </data>
+  <data name="Issue.MailPrimaryCount" xml:space="preserve">
+    <value>proxyAddresses musi mieć dokładnie jeden adres główny SMTP (SMTP:).</value>
+  </data>
+  <data name="Issue.MailAddressInvalid" xml:space="preserve">
+    <value>„{0}” nie jest poprawnym adresem ani domeną poczty.</value>
+  </data>
+  <data name="Issue.MailAddressInUse" xml:space="preserve">
+    <value>Adres „{0}” ma już obiekt „{1}”.</value>
+  </data>
+  <data name="Issue.MailAddressInBatch" xml:space="preserve">
+    <value>Adres „{0}” dostałby więcej niż jeden obiekt z tego planu.</value>
+  </data>
+  <data name="Issue.MailCheckedInDomainOnly" xml:space="preserve">
+    <value>Adresy sprawdzono tylko w tej domenie: las ma kilka domen, a wykaz globalny nie jest używany.</value>
+  </data>
+  <data name="Issue.MailPrimaryFromMail" xml:space="preserve">
+    <value>Nie było adresu głównego SMTP: dodawany jest SMTP:{0} (wartość atrybutu mail).</value>
+  </data>
+  <data name="Issue.MailNoPrimary" xml:space="preserve">
+    <value>Nie ma adresu głównego ani wartości mail, od których można zacząć; obiekt jest pomijany.</value>
+  </data>
+  <data name="Issue.MailPrimaryInRemovedDomain" xml:space="preserve">
+    <value>Adres główny jest w domenie {0} i zostaje.</value>
+  </data>
+  <data name="Issue.MailInRemovedDomain" xml:space="preserve">
+    <value>Atrybut mail jest w domenie {0} i zostaje.</value>
+  </data>
+  <data name="Issue.MailDiffersFromPrimary" xml:space="preserve">
+    <value>Po zmianie atrybut mail nie będzie adresem głównym SMTP.</value>
+  </data>
+  <data name="Issue.MailTargetAddressFormat" xml:space="preserve">
+    <value>targetAddress nie ma postaci SMTP:adres.</value>
+  </data>
+  <data name="Issue.MailNicknameCharacters" xml:space="preserve">
+    <value>mailNickname ma znak, którego Exchange nie przyjmuje (na przykład spację lub @).</value>
+  </data>
+  <data name="Issue.MailPolicyMayOverwrite" xml:space="preserve">
+    <value>Odbiorcę obejmuje zasada adresów e-mail, która może nadpisać zmianę.</value>
+  </data>
+  <!-- Roadmap phase 3 – mail addresses : end -->
 </root>
