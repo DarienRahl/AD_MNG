@@ -62,7 +62,12 @@ lab's `wellKnownObjects` and `otherWellKnownObjects` parse into all 13 roles wit
 - `VirtualRowList` (Presentation, no WPF types): a read-only `IList` + `INotifyCollectionChanged` whose `Count` is
   the server's content count. The indexer returns a cached row or a per-index placeholder ("Loading…") and asks for
   the page (200 rows). Fetches run one at a time, newest wanted page first, at most 4 pending (an enumeration of the
-  whole list – UI Automation, a text search – cannot queue the whole directory). Loaded rows replace their
+  whole list – UI Automation, a text search – cannot queue the whole directory). A page that a seek, a locate or
+  type-to-find reads while the view's read of it is on its way (or the other way round) is read once: the second
+  reader joins the first; and a read past the end of the list that comes while another one's search for the end is on
+  its way waits for that search instead of searching too. An answer to a page that was stored while the read was on its
+  way (by that search, or by an anchored window) is not applied: AD's one entry for an offset past the end would cut the
+  tail the search read by value. Loaded rows replace their
   placeholders with Replace notifications; a changed count raises Reset. A list control unselects an item a Replace
   swaps out, so a selected placeholder (End, PageDown onto rows not read yet) hands its selection to its row once
   the page arrived. The cache holds at most 12 pages (LRU);
@@ -248,10 +253,13 @@ end search), the last objects of a DC whose windows start earlier the further do
 
 Presentation (InMemoryDirectorySession with VLV, seek - optionally with Samba's comparison -, refusal, holds and a
 request log): switch at the threshold, no switch below it or for views, fallback when VLV/sort is refused, pages on
-demand, bounded cache and pending queue, placeholders and Replace notifications, server sort on header click,
-type-to-find (ascending and descending), locate, live update (count change → Reset, selection by DN), quick filter on
-the server, status text. `EstimatingDcVirtualListTests` run the locate (the quick search's suggestion with the container
-shown, and from another container), type-to-find, the quick filter, live updates and the end of the list against
+demand, bounded cache and pending queue, a page the view and a locate ask for at once (read once, whichever asks
+first) and two reads past the end at once (one search for the end; a second read of the tail page leaves the rows the
+search read, whether it is answered during or after the search), placeholders and Replace notifications, server
+sort on header click, type-to-find (ascending and descending), locate, live update (count change → Reset, selection by
+DN), quick filter on the server, status text. `EstimatingDcVirtualListTests` run the locate (the quick search's
+suggestion with the container shown, and from another container), type-to-find, the quick filter, live updates and the
+end of the list against
 modelled DCs (`VirtualListDcModel` in `AdMng.Testing`: reported positions that differ, approximate positioning, count
 estimates, dropped contexts, and combinations) with a WPF-like view (`ListViewEmulator`: after every Reset item 0 and
 the shown rows are read again, and the selection is looked up by reading the items from 0 as
@@ -278,8 +286,15 @@ positions) are a bounded subset of the review's adversarial suite (about 45 s to
 The review's model that answers every request differently stays out of it: with the tests' three cached pages and
 answers that come back before the view's next layout pass, the pages the selection walk queues evict the shown last
 page, and each read of it ends the list elsewhere (a few more Resets in a row; WPF lays out before the network answers,
-and the app caches twelve pages). The fakes refuse the windows the real session refuses (a negative offset, count before
-the target or count estimate, no entry from the target on) and record the window asked. A UI test does the locate on the
+and the app caches twelve pages). For the same reason the scenarios that bound what one locate reads, or how many shown
+rows turn back into "Loading…" (the suggestion in the shown container, an object deleted meanwhile), keep the app's
+twelve pages: with three, the locate's pages, the view's and those the selection walk queues do not fit, and which of
+them leave the cache - to be read again - depends on whether the emulated layout pass or the fake's answers come first,
+which a loaded machine turns around. For the same reason no scenario waits a fixed time for the list: it waits until the
+list is idle - no request on its way (`VirtualRowList.RequestsInFlight`), no page waiting for the pump, no layout pass
+owed, nothing read or reset for several passes in a row - and only then counts, then leaves it alone a second to show
+that nothing more comes. The fakes refuse the windows the real session refuses (a negative offset, count before the
+target or count estimate, no entry from the target on) and record the window asked. A UI test does the locate on the
 real ListView over the estimating fake, with and without a row selected before (exactly two Resets; a failure prints the
 counts at the Resets and the requests). UI tests: the tree badge and the virtual list binding without binding errors.
 Lab (`AdMng.Directory.IntegrationTests`): an OU with 3000 contacts created once per run in the run OU (removed with it

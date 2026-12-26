@@ -28,6 +28,26 @@ public class EstimatingDcVirtualListTests
     private const string Masowe = "OU=Masowe,DC=contoso,DC=test";
     private const int Users = 120;
 
+    /// <summary>Pages the virtual list keeps by default: a quarter of the list, so that pages leave the cache.</summary>
+    private const int SmallCache = 3;
+
+    /// <summary>
+    /// The app's cache (<see cref="VirtualRowList.DefaultMaxCachedPages"/>), for a test that bounds the reads or the rows
+    /// shown as "Loading…" again of one step. A step reads the locate's pages (the seek's page and its neighbours), the
+    /// view's (the shown rows, item 0 after a Reset) and the pages the view's selection walk queues after a Reset (up to
+    /// <see cref="VirtualRowList.MaxPendingPages"/>): more than <see cref="SmallCache"/> pages, fewer than the app keeps.
+    /// With the small cache, which of them leave it - and are read again, or turn the shown rows back into "Loading…" -
+    /// depends on whether the view's layout pass or the fake DC's answers come first (timing: a loaded machine reverses
+    /// it), not on the product; with the app's cache none leaves it within a step and the bound holds whatever the order.
+    /// </summary>
+    private const int AppCache = VirtualRowList.DefaultMaxCachedPages;
+
+    /// <summary>How long a wait for a condition may take before it fails: only a hang takes that long, on a loaded machine too.</summary>
+    private const int TimeoutMs = 30_000;
+
+    /// <summary>Layout passes in a row that must find the list idle with nothing new read or reset (see <see cref="UntilIdleAsync"/>).</summary>
+    private const int IdlePasses = 5;
+
     /// <summary>
     /// The modelled DCs (page size 10): "exact" (Samba); A - reports positions one higher (A-: two lower) from row 30 on,
     /// the windows are right; A0 - every reported position one higher, the first window's too; A' - windows asked from
@@ -76,19 +96,20 @@ public class EstimatingDcVirtualListTests
     /// The quick search's suggestion with the container already shown (OpenSuggestion → ShellViewModel.LocateAsync →
     /// SelectAfterLoad): the object is selected and scrolled into view - also one that lands on the page next to the
     /// seek's estimate (79: the last row of a page, 110: the first) - with a seek and a few page reads, and nothing keeps
-    /// reading or resetting afterwards. With a row selected beforehand, every Reset restores the selection by DN.
+    /// reading or resetting afterwards. With a row selected beforehand, every Reset restores the selection by DN. The
+    /// list keeps the app's twelve pages (<see cref="AppCache"/>): the bounds are what a locate costs in the app.
     /// </summary>
     [Theory]
     [MemberData(nameof(ModelsAndSelection))]
     public async Task Locate_InTheShownContainer_SelectsTheObject_WithBoundedReads(string model, bool rowSelected)
     {
-        var (harness, shell, list, view) = await OpenAsync(model);
+        var (harness, shell, list, view) = await OpenAsync(model, cachedPages: AppCache);
         if (rowSelected)
         {
             view.Click(list.VirtualRows![5]);
         }
 
-        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        await UntilIdleAsync(harness, view);
         foreach (var target in new[] { 47, 79, 110 })
         {
             var requests = harness.Directory.VirtualListRequests.Count;
@@ -97,7 +118,7 @@ public class EstimatingDcVirtualListTests
             await shell.LocateAsync(UserDn(target));
 
             await UntilSelectedAndShownAsync(list, view, target);
-            await view.RunAsync(TimeSpan.FromMilliseconds(200));
+            await UntilIdleAsync(harness, view);
             await UntilSelectedAndShownAsync(list, view, target);
             Assert.Contains(view.ScrolledTo, r => string.Equals(r.Dn, UserDn(target), StringComparison.OrdinalIgnoreCase));
             Assert.Equal([list.SelectedItem!], view.Selected);
@@ -106,7 +127,8 @@ public class EstimatingDcVirtualListTests
             // A seek and the pages around its estimate (the seek's page, its neighbours, the shown rows), each twice when
             // the DC dropped the context it was sent with - never a request per row. After a Reset while a row is selected
             // (the previous target), the view's selection walk queues the last pages it passes (see MaxRequestsPerStep).
-            Assert.InRange(harness.Directory.VirtualListRequests.Count - requests, 1, MaxRequestsPerStep(model));
+            // None when the object's page is still cached from an earlier step (a page that selection walk read).
+            Assert.InRange(harness.Directory.VirtualListRequests.Count - requests, 0, MaxRequestsPerStep(model));
             Assert.InRange(view.Resets - resets, 0, MaxResetsPerStep(model));
         }
 
@@ -133,7 +155,7 @@ public class EstimatingDcVirtualListTests
 
         await UntilAsync(view, () => list.IsVirtual);
         await UntilSelectedAndShownAsync(list, view, 110);
-        await view.RunAsync(TimeSpan.FromMilliseconds(200));
+        await UntilIdleAsync(harness, view);
         await UntilSelectedAndShownAsync(list, view, 110);
         Assert.Equal(Masowe, list.Location!.BaseDn);
         Assert.Contains(view.ScrolledTo, r => string.Equals(r.Dn, UserDn(110), StringComparison.OrdinalIgnoreCase));
@@ -168,7 +190,10 @@ public class EstimatingDcVirtualListTests
     /// <summary>
     /// An object that is not in the list (deleted meanwhile): the operator is told. On a DC whose numbers are estimates the
     /// locate also reads the window anchored on the object's sort value (one more request each for the seek's entry - it
-    /// lies between two windows of A' - and for the object) before it says so.
+    /// lies between two windows of A' - and for the object) before it says so. Every request is counted once the list
+    /// has settled, with the app's cache (<see cref="AppCache"/>): the seek, item 0's page (the seek's count is one lower
+    /// than the list's, so the view gets a Reset and reads item 0 again), the seek's page and its two neighbours, and the
+    /// anchored windows - exactly, whichever of the view and the DC's answers comes first.
     /// </summary>
     [Theory]
     [InlineData("exact")]
@@ -176,7 +201,7 @@ public class EstimatingDcVirtualListTests
     [InlineData("A'")]
     public async Task Locate_OfAnObjectTheListDoesNotShow_SaysSo(string model)
     {
-        var (harness, shell, list, view) = await OpenAsync(model);
+        var (harness, shell, list, view) = await OpenAsync(model, cachedPages: AppCache);
         harness.Directory.Remove(UserDn(30));
 
         var requests = harness.Directory.VirtualListRequests.Count;
@@ -186,10 +211,11 @@ public class EstimatingDcVirtualListTests
         Assert.Contains(UserName(30), list.Status.Current.Message, StringComparison.Ordinal);
         Assert.Equal("List.Status.NotFoundInList", list.Status.Current.Log.Key);
         Assert.NotEqual(UserDn(30), list.SelectedItem?.Dn);
-        var anchored = harness.Directory.VirtualListRequests.Skip(requests).Count(r => r.Window.BeforeCount > 0);
-        Assert.Equal(model switch { "exact" => 0, "A" => 1, _ => 2 }, anchored);
-        Assert.InRange(harness.Directory.VirtualListRequests.Count - requests, 1, 6 + anchored);
         await AssertSettledAsync(harness, view);
+        var made = harness.Directory.VirtualListRequests.Skip(requests).ToList();
+        var anchored = made.Count(r => r.Window.BeforeCount > 0);
+        Assert.Equal(model switch { "exact" => 0, "A" => 1, _ => 2 }, anchored);
+        Assert.Equal(5 + anchored, made.Count);
     }
 
     /// <summary>
@@ -281,7 +307,7 @@ public class EstimatingDcVirtualListTests
             await shell.LocateAsync(UserDn(target));
 
             await UntilSelectedAndShownAsync(list, view, target);
-            await view.RunAsync(TimeSpan.FromMilliseconds(100));
+            await UntilIdleAsync(harness, view);
             await UntilSelectedAndShownAsync(list, view, target);
             Assert.NotEqual("List.Status.NotFoundInList", list.Status.Current.Log.Key);
             Assert.Equal([list.SelectedItem!], view.Selected);
@@ -324,6 +350,7 @@ public class EstimatingDcVirtualListTests
         var shownBefore = view.Shown[30];
         var events = new List<NotifyCollectionChangedEventArgs>();
         rows.CollectionChanged += (_, e) => events.Add(e);
+        await UntilIdleAsync(harness, view);
         var requests = harness.Directory.VirtualListRequests.Count;
 
         await shell.LocateAsync(UserDn(31));
@@ -412,6 +439,7 @@ public class EstimatingDcVirtualListTests
         var events = new List<NotifyCollectionChangedAction>();
         void OnChanged(object? sender, NotifyCollectionChangedEventArgs e) => events.Add(e.Action);
         rows.CollectionChanged += OnChanged;
+        await UntilIdleAsync(harness, view);
         var requests = harness.Directory.VirtualListRequests.Count;
 
         Assert.False(await list.FindByPrefixAsync("Użytkownik 0030x"));
@@ -567,7 +595,7 @@ public class EstimatingDcVirtualListTests
         for (var i = 0; i < 3; i++)
         {
             view.ScrollTo(int.MaxValue);
-            await view.RunAsync(TimeSpan.FromMilliseconds(200));
+            await UntilIdleAsync(harness, view);
         }
 
         Assert.Same(rows, list.VirtualRows);
@@ -623,7 +651,7 @@ public class EstimatingDcVirtualListTests
         var before = harness.Directory.VirtualListRequests.Count;
         view.ScrollTo(90);
 
-        await view.RunAsync(TimeSpan.FromSeconds(1));
+        await AssertSettledAsync(harness, view);
 
         Assert.InRange(harness.Directory.VirtualListRequests.Count - before, 1, 4);
         Assert.InRange(view.Resets, 0, 1);
@@ -650,7 +678,7 @@ public class EstimatingDcVirtualListTests
         for (var i = 0; i < 3; i++)
         {
             view.ScrollTo(int.MaxValue);
-            await view.RunAsync(TimeSpan.FromMilliseconds(200));
+            await UntilIdleAsync(harness, view);
         }
 
         var rows = list.VirtualRows!;
@@ -778,6 +806,7 @@ public class EstimatingDcVirtualListTests
         await list.RefreshAsync();
         var rows = list.VirtualRows!;
         Assert.True(rows.ServerEstimates);
+        await UntilIdleAsync(harness, view);
         var resets = view.Resets;
         foreach (var top in new[] { 50, 90 })
         {
@@ -806,7 +835,7 @@ public class EstimatingDcVirtualListTests
         var added = $"CN=Użytkownik 0000a,{Masowe}";
         harness.Directory.Put(User(added, "user0000a"));
         view.ScrollTo(40);
-        await view.RunAsync(TimeSpan.FromMilliseconds(200));
+        await UntilIdleAsync(harness, view);
         harness.Directory.Remove(added);
         view.ScrollTo(80);
         await UntilAsync(view, () => view.ShownPlaceholders == 0 && view.Shown.Count == view.Visible && view.Shows(UserDn(83)));
@@ -816,6 +845,7 @@ public class EstimatingDcVirtualListTests
         var rows = list.VirtualRows!;
         Assert.False(rows.ServerEstimates);
         await UntilAsync(view, () => view.ShownPlaceholders == 0);
+        await UntilIdleAsync(harness, view);
         var resets = view.Resets;
 
         if (model == "B")
@@ -860,6 +890,7 @@ public class EstimatingDcVirtualListTests
         await UntilAsync(view, () => view.Shown.Count == view.Visible && view.ShownPlaceholders == 0);
         var shown = view.Shown[93];
         view.Click(shown);
+        await UntilIdleAsync(harness, view);
         var resets = view.Resets;
 
         harness.Directory.Put(WithAttribute(harness.Directory.Find(shown.Dn)!, Attr.Description, "Nowy opis – księgowość"));
@@ -889,6 +920,7 @@ public class EstimatingDcVirtualListTests
         var selected = view.Shown[93];
         view.Click(selected);
         var expected = list.VirtualRows!.IndexOf(selected) + 1;
+        await UntilIdleAsync(harness, view);
         var resets = view.Resets;
 
         var added = $"CN=Użytkownik 0000a,{Masowe}";
@@ -916,6 +948,7 @@ public class EstimatingDcVirtualListTests
         var selected = view.Shown[93];
         view.Click(selected);
         var expected = list.VirtualRows!.IndexOf(selected) - 1;
+        await UntilIdleAsync(harness, view);
         var resets = view.Resets;
 
         harness.Directory.Remove(UserDn(10));
@@ -955,7 +988,10 @@ public class EstimatingDcVirtualListTests
         await UntilAsync(view, () => harness.Directory.VirtualListRequests.Any(r => r.Window.SeekValue is null && r.Window.ContextId is null && r.Window.Offset == 0));
 
         seek.SetResult();
-        await view.RunAsync(TimeSpan.FromMilliseconds(200));
+
+        // The seek's answer is taken (only the refresh's held read is on its way): the locate is superseded.
+        var rows = list.VirtualRows!;
+        await UntilAsync(view, () => rows.RequestsInFlight == 1 && rows.Idle.IsCompleted && rows.PendingPages.Count == 0);
         Assert.NotEqual("List.Status.NotFoundInList", list.Status.Current.Log.Key);
         harness.Directory.HoldVirtualList = null;
         refresh.SetResult();
@@ -982,7 +1018,7 @@ public class EstimatingDcVirtualListTests
         Assert.Equal("List.Status.ReadFailed", list.Status.Current.Log.Key);
         Assert.NotEqual(UserDn(93), list.SelectedItem?.Dn);
         harness.Directory.FailVirtualList = null;
-        await view.RunAsync(TimeSpan.FromMilliseconds(200));
+        await UntilIdleAsync(harness, view);
         Assert.Equal("List.Status.ReadFailed", list.Status.Current.Log.Key);
     }
 
@@ -1017,7 +1053,7 @@ public class EstimatingDcVirtualListTests
         for (var i = 0; i < 6; i++)
         {
             view.ScrollTo(int.MaxValue);
-            await view.RunAsync(TimeSpan.FromMilliseconds(150));
+            await UntilIdleAsync(harness, view);
         }
 
         var rows = list.VirtualRows!;
@@ -1088,6 +1124,7 @@ public class EstimatingDcVirtualListTests
                 counts.Add(rows.Count);
             }
         };
+        await UntilIdleAsync(harness, view);
         var requests = harness.Directory.VirtualListRequests.Count;
 
         view.ScrollTo(how == "end" ? int.MaxValue : rows.Count * 4 / 5);
@@ -1150,6 +1187,7 @@ public class EstimatingDcVirtualListTests
             await UntilAsync(view, () => view.ShownPlaceholders == 0 && view.Shown.Count == view.Visible);
         }
 
+        await UntilIdleAsync(harness, view);
         var resets = view.Resets;
         view.ScrollTo(int.MaxValue);
         await UntilAsync(view, () => view.ShownPlaceholders == 0 && view.Shows(UserDn(users - 1)));
@@ -1207,6 +1245,7 @@ public class EstimatingDcVirtualListTests
         var view = new ListViewEmulator(list, visible);
         await shell.NavigateAsync(ListLocation.ForContainer(Masowe));
         await UntilAsync(view, () => list.IsVirtual && view.Shown.Count == visible && view.ShownPlaceholders == 0);
+        await UntilIdleAsync(harness, view);
         var rows = list.VirtualRows!;
         if (rowSelected)
         {
@@ -1354,7 +1393,7 @@ public class EstimatingDcVirtualListTests
         // Right after the refresh: the end's page was re-read and is still cached - no page read shows the object.
         requests = harness.Directory.VirtualListRequests.Count;
         view.ScrollTo(int.MaxValue);
-        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        await UntilIdleAsync(harness, view);
         var last = Enumerable.Range(users - 5, 5).Select(UserDn).Concat(where == "after" ? [added] : []).ToList();
         var trace = $"count {rows.Count} (expected {users + 1}), the end shows rows {view.Shown.Keys.Min()}-{view.Shown.Keys.Max()}, "
             + $"not shown: {string.Join(", ", last.Where(dn => !view.Shows(dn)))}";
@@ -1425,7 +1464,7 @@ public class EstimatingDcVirtualListTests
 
         // Right after the refresh: the end's page was re-read and is still cached.
         view.ScrollTo(int.MaxValue);
-        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        await UntilIdleAsync(harness, view);
         var expected = Enumerable.Range(0, users).Except(removed).Select(UserDn).ToList();
         AssertEndShows(rows, view, expected);
 
@@ -1486,7 +1525,7 @@ public class EstimatingDcVirtualListTests
 
         await list.RefreshObjectsAsync(gone, TestContext.Current.CancellationToken);
         view.ScrollTo(int.MaxValue);
-        await view.RunAsync(TimeSpan.FromMilliseconds(100));
+        await UntilIdleAsync(harness, view);
         AssertEndShows(rows, view, [.. Enumerable.Range(0, users - removed).Select(UserDn)]);
         await AssertSettledAsync(harness, view);
         Assert.Equal(users - removed, rows.Count);
@@ -1578,11 +1617,17 @@ public class EstimatingDcVirtualListTests
         };
     }
 
-    private static Task<(TestHarness Harness, ShellViewModel Shell, ObjectListViewModel List, ListViewEmulator View)> OpenAsync(string model, string container = Masowe, bool watch = false) =>
-        OpenAsync(Dc(model), container, watch);
+    private static Task<(TestHarness Harness, ShellViewModel Shell, ObjectListViewModel List, ListViewEmulator View)> OpenAsync(
+        string model, string container = Masowe, bool watch = false, int cachedPages = SmallCache) =>
+        OpenAsync(Dc(model), container, watch, cachedPages: cachedPages);
 
+    /// <summary>
+    /// OU=Masowe (or <paramref name="container"/>) shown by the view, as a virtual list of page size 10 that keeps
+    /// <paramref name="cachedPages"/> pages: <see cref="SmallCache"/> by default, so that pages leave the cache as on a
+    /// container of thousands of objects; <see cref="AppCache"/> for a test that bounds what one step reads (see there).
+    /// </summary>
     private static async Task<(TestHarness Harness, ShellViewModel Shell, ObjectListViewModel List, ListViewEmulator View)> OpenAsync(
-        VirtualListDcModel? dc, string container = Masowe, bool watch = false, int users = Users)
+        VirtualListDcModel? dc, string container = Masowe, bool watch = false, int users = Users, int cachedPages = SmallCache)
     {
         var harness = await TestHarness.ConnectedAsync(bulkUsers: users);
         harness.Directory.VirtualListDc = dc;
@@ -1592,11 +1637,11 @@ public class EstimatingDcVirtualListTests
         var list = shell.SelectedDocument!;
         list.VirtualThreshold = 50;
         list.VirtualPageSize = 10;
-        list.VirtualMaxCachedPages = 3;
+        list.VirtualMaxCachedPages = cachedPages;
         var view = new ListViewEmulator(list);
         await shell.NavigateAsync(ListLocation.ForContainer(container));
         Assert.Equal(container == Masowe, list.IsVirtual);
-        await view.RunAsync(TimeSpan.FromMilliseconds(50));
+        await UntilIdleAsync(harness, view);
         await UntilAsync(view, () => view.ShownPlaceholders == 0);
         return (harness, shell, list, view);
     }
@@ -1677,7 +1722,7 @@ public class EstimatingDcVirtualListTests
         UntilAsync(view, () => string.Equals(list.SelectedItem?.Dn, UserDn(target), StringComparison.OrdinalIgnoreCase) && view.Shows(UserDn(target)));
 
     /// <summary>Waits for a condition while the view runs its layout passes.</summary>
-    private static async Task UntilAsync(ListViewEmulator view, Func<bool> condition, int timeoutMs = 5000)
+    private static async Task UntilAsync(ListViewEmulator view, Func<bool> condition, int timeoutMs = TimeoutMs)
     {
         var deadline = Environment.TickCount64 + timeoutMs;
         view.Render();
@@ -1689,46 +1734,56 @@ public class EstimatingDcVirtualListTests
         }
     }
 
-    /// <summary>Nothing keeps reading or resetting: the list is left alone (the view runs its passes) for a second.</summary>
+    /// <summary>
+    /// Runs the view's layout passes until the list is idle (<see cref="ListViewEmulator.IsIdle"/>) and nothing was read or
+    /// reset for <see cref="IdlePasses"/> passes in a row. A condition, not a pause: however late the fake DC's answers come
+    /// (they run on the pool, which a loaded machine keeps waiting), what is counted after it is complete.
+    /// </summary>
+    private static async Task UntilIdleAsync(TestHarness harness, ListViewEmulator view, string step = "the list")
+    {
+        var deadline = Environment.TickCount64 + TimeoutMs;
+        var last = Activity(harness, view);
+        for (var idle = 0; idle < IdlePasses;)
+        {
+            Assert.True(Environment.TickCount64 < deadline, $"{step}: still reading or resetting ({last} requests, Resets).");
+            view.Render();
+            await Task.Delay(15, TestContext.Current.CancellationToken);
+            var now = Activity(harness, view);
+            idle = view.IsIdle && now == last ? idle + 1 : 0;
+            last = now;
+        }
+
+        view.Render();
+    }
+
+    private static (int Requests, int Resets) Activity(TestHarness harness, ListViewEmulator view) =>
+        (harness.Directory.VirtualListRequests.Count, view.Resets);
+
+    /// <summary>Nothing keeps reading or resetting: once idle, the list is left alone (the view runs its passes) for a second.</summary>
     private static async Task AssertSettledAsync(TestHarness harness, ListViewEmulator view)
     {
-        await view.RunAsync(TimeSpan.FromMilliseconds(200));
-        var requests = harness.Directory.VirtualListRequests.Count;
-        var resets = view.Resets;
+        await UntilIdleAsync(harness, view);
+        var (requests, resets) = Activity(harness, view);
         var flips = view.RowToPlaceholder;
 
         await view.RunAsync(TimeSpan.FromSeconds(1));
 
-        Assert.Equal(requests, harness.Directory.VirtualListRequests.Count);
-        Assert.Equal(resets, view.Resets);
+        Assert.Equal((requests, resets), Activity(harness, view));
         Assert.Equal(flips, view.RowToPlaceholder);
         Assert.Equal(0, view.ShownPlaceholders);
     }
 
     /// <summary>
-    /// Waits until the list stops reading and resetting (no change for 200 ms, at most 5 s), then asserts that it stays so
-    /// for another 300 ms with no "Loading…" row shown - the shorter settle check of the scenario runs.
+    /// Waits until the list is idle (<see cref="UntilIdleAsync"/>), then asserts that it stays so for another 300 ms with no
+    /// "Loading…" row shown - the shorter settle check of the scenario runs.
     /// </summary>
     private static async Task SettleAsync(TestHarness harness, ListViewEmulator view, string step)
     {
-        var deadline = Environment.TickCount64 + 5000;
-        (int, int) Activity() => (harness.Directory.VirtualListRequests.Count, view.Resets);
-        var last = Activity();
-        do
-        {
-            await view.RunAsync(TimeSpan.FromMilliseconds(200));
-            var now = Activity();
-            if (now == last)
-            {
-                break;
-            }
-
-            last = now;
-        }
-        while (Environment.TickCount64 < deadline);
+        await UntilIdleAsync(harness, view, step);
+        var last = Activity(harness, view);
 
         await view.RunAsync(TimeSpan.FromMilliseconds(300));
-        Assert.True(Activity() == last, $"{step}: still reading or resetting ({last} -> {Activity()} requests, Resets).");
+        Assert.True(Activity(harness, view) == last, $"{step}: still reading or resetting ({last} -> {Activity(harness, view)} requests, Resets).");
         Assert.True(view.ShownPlaceholders == 0, $"{step}: {view.ShownPlaceholders} rows shown as placeholders.");
     }
 
@@ -1895,10 +1950,10 @@ public class EstimatingDcVirtualListTests
                 new VirtualListDcModel { ReportedPosition = (_, start, _) => start >= 30 ? start + shift : start, ContentCount = (_, _, total) => total + over },
                 users: users);
             view.ScrollTo(40);
-            await view.RunAsync(TimeSpan.FromMilliseconds(100));
+            await UntilIdleAsync(harness, view);
             view.ScrollTo(int.MaxValue);
             var find = typeToFind ? list.FindByPrefixAsync(UserName(users - 1)) : null;
-            await view.RunAsync(TimeSpan.FromMilliseconds(150));
+            await UntilIdleAsync(harness, view);
             if (find is not null)
             {
                 Assert.True(await find);
@@ -1908,7 +1963,7 @@ public class EstimatingDcVirtualListTests
             for (var i = 0; i < 3; i++)
             {
                 view.ScrollTo(int.MaxValue);
-                await view.RunAsync(TimeSpan.FromMilliseconds(100));
+                await UntilIdleAsync(harness, view);
             }
 
             var rows = list.VirtualRows!;
@@ -1963,7 +2018,7 @@ public class EstimatingDcVirtualListTests
                 var requests = harness.Directory.VirtualListRequests.Count;
                 var resets = view.Resets;
                 view.ScrollTo(int.MaxValue);
-                await view.RunAsync(TimeSpan.FromMilliseconds(60));
+                await UntilIdleAsync(harness, view, step);
 
                 await shell.LocateAsync(UserDn(target));
 

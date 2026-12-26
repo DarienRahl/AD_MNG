@@ -98,9 +98,19 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     private readonly Dictionary<ObjectRowViewModel, int> _placeholderIndexes = new(ReferenceEqualityComparer.Instance);
     private readonly List<int> _wanted = [];
 
+    // Page reads by offset on their way (LoadPageAsync), by page, with the generation they read for: joined, not sent twice.
+    private readonly Dictionary<int, (int Generation, Task<Exception?> Read)> _reading = [];
+
+    // The search for the end of the list on its way (FindEndAsync) - completes once its windows were taken -, with the
+    // generation it searches for: another read past the end waits for it instead of searching too.
+    private (int Generation, Task Done)? _endSearch;
+
     // Pages the view asked for most recently (loaded or not), newest last: what a refresh re-reads.
     private readonly List<int> _shown = [];
     private readonly CancellationTokenSource _lifetime = new();
+
+    // Requests of this list on their way (FetchAsync).
+    private int _requestsInFlight;
 
     // Rows of dropped pages (refresh, count change): reused by DN so that a row keeps its identity (WPF selection).
     private Dictionary<string, ObjectRowViewModel> _reuse = new(StringComparer.Ordinal);
@@ -347,6 +357,13 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
             }
         }
     }
+
+    /// <summary>
+    /// Requests of this list on their way - page reads, seeks, anchored windows, the reads of an end search and of a
+    /// refresh (a request sent again without its context is one). Tests wait for none together with <see cref="Idle"/> and
+    /// <see cref="PendingPages"/>: the answers run on the pool and come late on a loaded machine.
+    /// </summary>
+    internal int RequestsInFlight => Volatile.Read(ref _requestsInFlight);
 
     /// <summary>Completes when no queued page is being read any more.</summary>
     public Task Idle
@@ -1205,8 +1222,68 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         }
     }
 
-    /// <summary>Reads one page and applies it on the UI thread; returns the failure when it could not be read.</summary>
+    /// <summary>
+    /// Reads one page and applies it on the UI thread; returns the failure when it could not be read. A read of the same
+    /// page in the same generation that is already on its way is joined instead of sent again: the view's pump and a seek,
+    /// a locate or type-to-find that want the page at once (the view shows the rows they read) cost one request - and at
+    /// most one search for the end of the list - whichever asks first.
+    /// </summary>
     private async Task<Exception?> LoadPageAsync(int page, int generation, bool reportFailure)
+    {
+        TaskCompletionSource<Exception?>? own = null;
+        Task<Exception?> read;
+        lock (_gate)
+        {
+            if (_reading.TryGetValue(page, out var running) && running.Generation == generation)
+            {
+                read = running.Read;
+            }
+            else
+            {
+                own = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                read = own.Task;
+                _reading[page] = (generation, read);
+            }
+        }
+
+        if (own is not null)
+        {
+            try
+            {
+                var outcome = await ReadPageAsync(page, generation).ConfigureAwait(true);
+                ForgetRead(page, read);
+                own.SetResult(outcome);
+            }
+            catch (Exception ex)
+            {
+                ForgetRead(page, read);
+                own.SetException(ex);
+            }
+        }
+
+        var failure = await read.ConfigureAwait(true);
+        if (failure is not null && reportFailure && !_lifetime.IsCancellationRequested)
+        {
+            await _dispatcher.RunAsync(() => FetchFailed?.Invoke(this, failure)).ConfigureAwait(true);
+        }
+
+        return failure;
+    }
+
+    /// <summary>The read of <paramref name="page"/> ended: a later wish reads it again (see <see cref="LoadPageAsync"/>).</summary>
+    private void ForgetRead(int page, Task<Exception?> read)
+    {
+        lock (_gate)
+        {
+            if (_reading.TryGetValue(page, out var entry) && ReferenceEquals(entry.Read, read))
+            {
+                _reading.Remove(page);
+            }
+        }
+    }
+
+    /// <summary>The read of <see cref="LoadPageAsync"/>: one request (and the end search it may need), applied on the UI thread.</summary>
+    private async Task<Exception?> ReadPageAsync(int page, int generation)
     {
         byte[]? context;
         lock (_gate)
@@ -1225,58 +1302,114 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
         }
         catch (Exception ex) when (ex is DirectoryException or ObjectDisposedException or InvalidOperationException)
         {
-            if (reportFailure && !_lifetime.IsCancellationRequested)
-            {
-                await _dispatcher.RunAsync(() => FetchFailed?.Invoke(this, ex)).ConfigureAwait(true);
-            }
-
             return ex;
         }
 
-        // An answer that may lie past the end of the list: where the list ends is found before the view gets a Reset.
+        // An answer that may lie past the end of the list: where the list ends is found before the view gets a Reset. One
+        // search at a time: a read past the end that comes while another one's search is on its way (the view at the end
+        // and type-to-find or a locate of the last objects) waits for it and then takes its answer as the list stands:
+        // nothing when the search stored its page, else by the end known then, or the read searches itself.
         EndWindows? end = null;
-        bool past;
-        lock (_gate)
+        TaskCompletionSource? search = null;
+        try
         {
-            past = generation == _generation && !_disposed && MayLiePastTheEnd(page, result);
-        }
-
-        if (past)
-        {
-            try
+            while (true)
             {
-                end = await FindEndAsync(page, result, generation).ConfigureAwait(true);
-            }
-            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
-            {
-                return null;
-            }
-            catch (Exception ex) when (ex is DirectoryException or ObjectDisposedException or InvalidOperationException)
-            {
-                // The end could not be looked for: the answer is taken as it is (ApplyPage).
-            }
-        }
-
-        var reloaded = false;
-        await _dispatcher.RunAsync(() =>
-        {
-            lock (_gate)
-            {
-                if (generation != _generation || _disposed)
+                Task? running = null;
+                lock (_gate)
                 {
-                    return;
+                    if (generation == _generation && !_disposed && MayLiePastTheEnd(page, result))
+                    {
+                        if (_endSearch is { } other && other.Generation == generation && !other.Done.IsCompleted)
+                        {
+                            running = other.Done;
+                        }
+                        else
+                        {
+                            search = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                            _endSearch = (generation, search.Task);
+                        }
+                    }
                 }
 
-                _contextId = (end is { } found ? found.ContextId : result.ContextId) ?? _contextId;
-                reloaded = end is { } windows ? ApplyEnd(windows) : ApplyPage(page, result);
-            }
-        }).ConfigureAwait(true);
-        if (reloaded)
-        {
-            Reloaded?.Invoke(this, EventArgs.Empty);
-        }
+                if (running is null)
+                {
+                    break;
+                }
 
-        return null;
+                await running.ConfigureAwait(true);
+            }
+
+            if (search is not null)
+            {
+                try
+                {
+                    end = await FindEndAsync(page, result, generation).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+                {
+                    return null;
+                }
+                catch (Exception ex) when (ex is DirectoryException or ObjectDisposedException or InvalidOperationException)
+                {
+                    // The end could not be looked for: the answer is taken as it is (ApplyPage).
+                }
+            }
+
+            var reloaded = false;
+            await _dispatcher.RunAsync(() =>
+            {
+                lock (_gate)
+                {
+                    if (generation != _generation || _disposed)
+                    {
+                        return;
+                    }
+
+                    // A page stored while this read was on its way - by another read's end search, by an anchored window
+                    // - stands: the answer adds nothing to it. AD's one entry for an offset past the end would cut the
+                    // tail the search read by value to one row - also when it comes after that search ended.
+                    if (end is { } windows)
+                    {
+                        _contextId = windows.ContextId ?? _contextId;
+                        reloaded = ApplyEnd(windows);
+                    }
+                    else if (!_pages.ContainsKey(page))
+                    {
+                        _contextId = result.ContextId ?? _contextId;
+                        reloaded = ApplyPage(page, result);
+                    }
+
+                    // The answer is taken: a wish for the page from here on (a handler of Reloaded) reads it again when
+                    // the answer did not store it, instead of joining a read that has nothing more to bring.
+                    if (_reading.TryGetValue(page, out var reading) && reading.Generation == generation)
+                    {
+                        _reading.Remove(page);
+                    }
+                }
+            }).ConfigureAwait(true);
+            if (reloaded)
+            {
+                Reloaded?.Invoke(this, EventArgs.Empty);
+            }
+
+            return null;
+        }
+        finally
+        {
+            if (search is not null)
+            {
+                lock (_gate)
+                {
+                    if (_endSearch is { } own && ReferenceEquals(own.Done, search.Task))
+                    {
+                        _endSearch = null;
+                    }
+                }
+
+                search.SetResult();
+            }
+        }
     }
 
     /// <summary>
@@ -1286,13 +1419,21 @@ public sealed class VirtualRowList : IList, IReadOnlyList<ObjectRowViewModel>, I
     /// </summary>
     private async Task<VirtualListPage> FetchAsync(VirtualListRequest request)
     {
+        Interlocked.Increment(ref _requestsInFlight);
         try
         {
-            return await _fetch(request, _lifetime.Token).ConfigureAwait(true);
+            try
+            {
+                return await _fetch(request, _lifetime.Token).ConfigureAwait(true);
+            }
+            catch (DirectoryException) when (request.ContextId is not null && !_lifetime.IsCancellationRequested)
+            {
+                return await _fetch(request with { ContextId = null }, _lifetime.Token).ConfigureAwait(true);
+            }
         }
-        catch (DirectoryException) when (request.ContextId is not null && !_lifetime.IsCancellationRequested)
+        finally
         {
-            return await _fetch(request with { ContextId = null }, _lifetime.Token).ConfigureAwait(true);
+            Interlocked.Decrement(ref _requestsInFlight);
         }
     }
 

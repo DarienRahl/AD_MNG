@@ -64,6 +64,16 @@ internal sealed class ListViewEmulator
     /// <summary>The rows shown at the last layout pass, by index.</summary>
     public IReadOnlyDictionary<int, ObjectRowViewModel> Shown => _shown;
 
+    /// <summary>
+    /// Nothing is on its way: the list is not loading, no request of the virtual list, no page waiting for its pump and no
+    /// layout pass owed. A condition, not a pause: the fake DC's answers run on the pool and come late on a loaded machine.
+    /// (A chain that waits for something else - a base read for a sort value - shows here only between its requests, so a
+    /// caller waits for several idle passes in a row.)
+    /// </summary>
+    public bool IsIdle =>
+        !_layoutPending && !_list.IsLoading && _list.CurrentLoad.IsCompleted
+        && (_rows is not { } rows || (rows.RequestsInFlight == 0 && rows.Idle.IsCompleted && rows.PendingPages.Count == 0));
+
     /// <summary>Shown rows that are placeholders.</summary>
     public int ShownPlaceholders => _shown.Values.Count(r => r.IsPlaceholder);
 

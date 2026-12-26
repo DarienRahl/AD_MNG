@@ -57,13 +57,14 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
 
     /// <summary>
     /// Evaluated when a search starts; a returned task makes that search pause after its first result until the task
-    /// completes (or the search is cancelled). Lets tests hold one specific load in flight.
+    /// completes (or the search is cancelled). Lets tests hold one specific load in flight. A search that finds nothing
+    /// is not held at all: use <see cref="HoldBeforeResults"/> for it.
     /// </summary>
     public Func<DirectorySearch, Task?>? Hold { get; set; }
 
     /// <summary>
     /// Like <see cref="Hold"/>, but the search pauses before its first result - for base reads, whose callers stop
-    /// enumerating after one result.
+    /// enumerating after one result, and for searches that may find nothing.
     /// </summary>
     public Func<DirectorySearch, Task?>? HoldBeforeResults { get; set; }
 
