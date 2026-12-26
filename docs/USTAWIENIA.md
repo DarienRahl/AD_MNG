@@ -229,14 +229,13 @@ przeglądu komputerów* ma przycisk *Otwórz przegląd komputerów*. Szczegóły
 | **Usługi kluczy publicznych w drzewie** | węzeł usług kluczy publicznych pod domeną; to samo co *Widok → Usługi kluczy publicznych w drzewie* | włączone |
 | **Próg ostrzeżenia o wygasaniu certyfikatów (dni)** | oznaczane są certyfikaty LDAPS kontrolerów domeny, agentów odzyskiwania kluczy i opublikowane, które wygasają w ciągu tylu dni | 1–3650, 30 |
 | **Próg ostrzeżenia o wygasaniu certyfikatów urzędów (dni)** | to samo dla certyfikatów urzędów certyfikacji – odnowienie urzędu trzeba zaplanować | 1–3650, 180 |
-| **Folder główny plików kluczy** | folder, w którym okno *Certyfikaty* zapisuje pliki `.pfx` i `.sig` osób (podfolder na osobę) i który skanuje strona *W folderze*; ścieżka lokalna albo udział sieciowy | brak – kreator *Wystaw dla wielu osób…* pyta przy pierwszym przebiegu |
+| **Folder główny plików kluczy** | folder, w którym okno *Certyfikaty* zapisuje pliki `.pfx` osób (podfolder na osobę) i który skanuje strona *W folderze*; ścieżka lokalna albo udział sieciowy | brak – kreator *Wystaw dla wielu osób…* pyta przy pierwszym przebiegu |
 | **Szablon certyfikatów do podpisu** | nazwa (`cn`) szablonu użytego ostatnio; kreator proponuje go następnym razem | brak |
 | **Certyfikat agenta rejestracji** | odcisk palca certyfikatu agenta rejestracji wybranego ostatnio; kreator wybiera go, jeśli nadal się nadaje | brak |
-| **Długość generowanego hasła** | długość losowych haseł do plików `.pfx` i `.sig` | 12–64, 12 |
-| **Wymuś zmianę hasła przy pierwszym użyciu** | domyślny stan przełącznika przebiegu: flaga `00` zamiast `01` w pliku `.sig` – program do podpisu każe zmienić hasło | wyłączone |
+| **Długość generowanego hasła** | długość losowych haseł do plików `.pfx` | 12–64, 12 |
 
 Próg ostrzeżenia o wygasaniu certyfikatów obowiązuje też na stronach *W katalogu*, *W folderze*, *W bazie urzędu* i
-*Kontrole* okna *Certyfikaty*. Pięć ostatnich ustawień to wartości domyślne kreatora *Wystaw dla wielu osób…* – każdy
+*Kontrole* okna *Certyfikaty*. Cztery ostatnie ustawienia to wartości domyślne kreatora *Wystaw dla wielu osób…* – każdy
 przebieg może je zmienić; szyfrowanie pliku `.pfx` (AES-256 albo 3DES) wybiera się przy każdym przebiegu, nie w
 ustawieniach. Folder główny i certyfikat agenta zależą od komputera i operatora, więc eksport ustawień ich nie zawiera
 (rozdział 14).
@@ -409,7 +408,7 @@ użytkownika.
 | obrazki szablonów wiadomości | `%APPDATA%\AdMng\message-images` | obrazki wstawione przez operatora do szablonów |
 | dziennik „już wysłane” Korespondencji | `%APPDATA%\AdMng\correspondence\` | skróty adresów, czasy wysyłki i tematy – [KORESPONDENCJA.md, rozdział 11](KORESPONDENCJA.md#11-co-jest-zapisywane-na-dysku-a-co-nie) |
 | eksport ustawień | miejsce, które wskażesz | preferencje i konfiguracja (rozdział 14) |
-| pliki kluczy certyfikatów | folder główny, który wybierzesz w oknie *Certyfikaty* | zaszyfrowane pliki `.pfx` i `.sig` osób i ich kopie `.bak_<czas>` – Twój eksport, nie ustawienia ([CERTYFIKATY.md, rozdział 18](CERTYFIKATY.md#18-pliki-kluczy)) |
+| pliki kluczy certyfikatów | folder główny, który wybierzesz w oknie *Certyfikaty* | zaszyfrowane pliki `.pfx` osób i ich kopie `.bak_<czas>` – Twój eksport, nie ustawienia ([CERTYFIKATY.md, rozdział 18](CERTYFIKATY.md#18-pliki-kluczy)) |
 
 **Nie są zapisywane:** wartości z katalogu, wyniki wyszukiwań, numery kart, skany, zdjęcia, liczby z *Zapisanych danych*
 (są liczone z ustawień, dopóki okno jest otwarte), hasła połączeń i hasło SMTP (tylko w pamięci okna), hasła plików
@@ -425,5 +424,5 @@ wspólny dla wszystkich okien programu; zapisy kilku okien nie nadpisują się n
 - **Okno jest modalne**, a jego rozmiar nie jest zapamiętywany.
 - **Ustawienia kart są wspólne dla wszystkich domen**, a listy atrybutów pochodzą ze schematu domeny jednego okna.
 - **Powrót do wcześniejszej wersji:** starsza wersja nie zna nowych ustawień (m.in. *Po uruchomieniu*, *Powiadomienia*,
-  *Po połączeniu otwórz*, limitów czasu, *Wygasające w ciągu (dni)*, separatorów i kodowania CSV, a także pięciu
+  *Po połączeniu otwórz*, limitów czasu, *Wygasające w ciągu (dni)*, separatorów i kodowania CSV, a także czterech
   ustawień wystawiania certyfikatów z rozdziału 9) – gdy zapisze swoje ustawienia, wracają one do wartości domyślnych.

@@ -57,6 +57,12 @@ public class SettingCard
     /// <summary>The resource key of the section header the card is under (<em>Appearance</em>), or null.</summary>
     public string? SectionKey { get; }
 
+    /// <summary>
+    /// The card is of the <c>.sig</c> files: the catalog offers it only while the program does
+    /// (<see cref="AdMng.Presentation.Pki.Certificates.CertificateFeatures.SigFiles"/>). Its value stays in the settings file.
+    /// </summary>
+    public bool NeedsSigFiles { get; internal init; }
+
     public override string ToString() => Id;
 }
 

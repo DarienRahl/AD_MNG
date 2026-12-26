@@ -111,6 +111,8 @@ public interface IIssuanceService
     /// Writes the <c>.sig</c> (and, when asked, a new <c>.pfx</c>) of a read <c>.pfx</c> next to it. A generated password of a
     /// successful write is handed to the <see cref="IIssuanceSession"/> (<c>IIssuanceSession.Hold</c>, a copy), so that a
     /// window that closes meanwhile does not lose it and the close guard sees it.
+    /// Throws <see cref="InvalidOperationException"/> while the program offers no <c>.sig</c> files
+    /// (<see cref="CertificateFeatures.SigFiles"/>).
     /// </summary>
     Task<KeyFileWriteOutcome> WriteSigFromPfxAsync(PfxContent pfx, SigFromPfxRequest request, CancellationToken cancellationToken);
 }

@@ -178,7 +178,8 @@ public sealed class CertificatesShellTests
             new CsvCodec(),
             b2.Regional,
             pkiNavigator: navigator,
-            issuance: h.Session);
+            issuance: h.Session,
+            certificateFeatures: h.Features);
     }
 
     /// <summary>A navigator that can show the window and records what it was asked to open.</summary>

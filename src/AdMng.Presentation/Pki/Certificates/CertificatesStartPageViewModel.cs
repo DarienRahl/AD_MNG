@@ -14,12 +14,13 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// <i>Start</i> of the <i>Certyfikaty</i> window (docs/dev/p-certificate-services.md 3.4): the enterprise CAs with their P1 health and
 /// the operator's roles per CA, the pending requests, the certificates that expire within the threshold in AD, in the folder and in
 /// the CA database, the checks' summary, the operator's enrollment-agent certificates with their expiry, and the buttons <i>Wystaw
-/// dla wielu osób…</i> and <i>Utwórz .sig z pliku .pfx…</i>. It reads the snapshot, the roles, the agent certificates and the checks
-/// over what was read (<see cref="ICertificateInventoryService.RunChecksAsync"/>: the CA rows of every CA the operator may read);
-/// it is read again when shown after the inventory changed.
+/// dla wielu osób…</i> and <i>Utwórz .sig z pliku .pfx…</i> (only while <see cref="OffersSig"/>). It reads the snapshot, the
+/// roles, the agent certificates and the checks over what was read (<see cref="ICertificateInventoryService.RunChecksAsync"/>:
+/// the CA rows of every CA the operator may read); it is read again when shown after the inventory changed.
 /// </summary>
 /// <remarks>
-/// <b>What the view binds:</b> <c>PageToolbar</c> – the refresh, <see cref="IssueCommand"/>, <see cref="SigFromPfxCommand"/>;
+/// <b>What the view binds:</b> <c>PageToolbar</c> – the refresh, <see cref="IssueCommand"/>, <see cref="SigFromPfxCommand"/>
+/// (shown only while <see cref="OffersSig"/>);
 /// <c>PageContent</c> – <see cref="Authorities"/> (<see cref="StartAuthorityRow"/>: name, host, health, roles or reach, pending; its
 /// links <see cref="OpenAuthorityCommand"/> and <see cref="OpenPendingCommand"/> take the row), <see cref="NoAuthoritiesText"/> while
 /// <see cref="HasNoAuthorities"/>; <see cref="ExpiringHeading"/> with <see cref="ExpiringDirectoryText"/>
@@ -87,8 +88,14 @@ public sealed partial class CertificatesStartPageViewModel : CertificatesPageBas
     [RelayCommand]
     private void Issue() => NavigateTo(new PkiPageRequest(PkiPageKind.Issue));
 
+    /// <summary>
+    /// The page offers <i>Utwórz .sig z pliku .pfx…</i> (<see cref="CertificateFeatures.SigFiles"/>); the view shows nothing of
+    /// it otherwise.
+    /// </summary>
+    public bool OffersSig => Services.Features.SigFiles;
+
     /// <summary><i>Utwórz .sig z pliku .pfx…</i>.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(OffersSig))]
     private void SigFromPfx() => NavigateTo(new PkiPageRequest(PkiPageKind.SigFromPfx));
 
     /// <summary><i>Kontrole</i>.</summary>

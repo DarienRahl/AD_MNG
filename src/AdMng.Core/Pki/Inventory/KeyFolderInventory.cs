@@ -18,10 +18,16 @@ public enum KeyFileRowKind
     /// <summary>A renamed earlier file (<c>.bak_&lt;time&gt;</c>), listed only with <i>Pokaż kopie .bak</i>.</summary>
     Backup,
 
-    /// <summary>A script's alternative <c>&lt;base&gt;_&lt;time&gt;.sig</c>, grouped with the person as an older copy.</summary>
+    /// <summary>
+    /// An older copy kept beside the current files: a script's alternative <c>&lt;base&gt;_&lt;time&gt;.sig</c>, grouped with
+    /// the person, or a <c>.sig</c> whose <c>.pfx</c> was written after it (<see cref="FolderKeyFileRow.NewerPfxPath"/>).
+    /// </summary>
     OlderCopy,
 
-    /// <summary>A <c>.pfx</c> without a sibling <c>.sig</c>: <i>nieznany – brak .sig</i> (never a password to scan).</summary>
+    /// <summary>
+    /// A <c>.pfx</c> without a <c>.sig</c> of its own – none of the same name, or one that is older than it
+    /// (<see cref="FolderKeyFileRow.NewerPfxPath"/>): <i>nieznany – brak .sig</i> (never a password to scan).
+    /// </summary>
     PfxWithoutSig,
 }
 
@@ -61,6 +67,14 @@ public sealed record FolderKeyFileRow(string FolderName, KeyFileRowKind Kind, Ce
 
     /// <summary>The <c>.pfx</c> beside it, null when none.</summary>
     public string? PfxPath { get; init; }
+
+    /// <summary>
+    /// The <c>.pfx</c> of the <c>.sig</c>'s name that was written after it (<see cref="KeyFolderScanner.PfxRewriteTolerance"/>), so
+    /// the two no longer belong together: the program cannot tell which certificate that <c>.pfx</c> holds. Then
+    /// <see cref="PfxPath"/> is null, the <c>.pfx</c> has a row of its own and this <c>.sig</c> is an
+    /// <see cref="KeyFileRowKind.OlderCopy"/> that <i>Kontrole</i> do not call expiring. Null otherwise.
+    /// </summary>
+    public string? NewerPfxPath { get; init; }
 
     /// <summary>The <c>.sig</c> as read (<see cref="SigReadStatus.UnknownHeader"/>: <i>nieznany nagłówek</i>).</summary>
     public SigFile? Sig { get; init; }
@@ -115,13 +129,20 @@ public sealed record KeyFolderScanOptions(DateTimeOffset Now, int WarningDays)
 /// <i>W folderze</i> (3.6): the root folder scanned <b>live, asynchronously and streamed</b> every time (no inventory file) –
 /// each <c>*.sig</c> recursively (skipping <c>.bak_</c> files unless asked, the <c>_logs</c> folder the scripts left, the
 /// temporary files of an interrupted write and the operating system's files, <see cref="KeyFileNames.IsSystemMetadata"/>) read by <see cref="SigContainer.Read"/>; a <c>.pfx</c> without a sibling
-/// <c>.sig</c> is <see cref="KeyFileRowKind.PfxWithoutSig"/>. Then the owner pass against AD on the session DC
+/// <c>.sig</c>, or written after it, is <see cref="KeyFileRowKind.PfxWithoutSig"/>. Then the owner pass against AD on the session DC
 /// (<see cref="CheckOwnersAsync"/>).
 /// </summary>
 public static class KeyFolderScanner
 {
     /// <summary>The deepest folder level below the root the scan descends to (the scripts write one).</summary>
     public const int MaxDepth = 8;
+
+    /// <summary>
+    /// How much later than its <c>.sig</c> a <c>.pfx</c> has to be written to count as another one. A <c>.sig</c> is built from
+    /// its <c>.pfx</c>, so it is never the older of the two unless the <c>.pfx</c> was replaced since (a re-issue that wrote no
+    /// <c>.sig</c>); the margin covers coarse file times and a copy of the folder that stamps the files with the time of copying.
+    /// </summary>
+    public static readonly TimeSpan PfxRewriteTolerance = TimeSpan.FromMinutes(1);
 
     /// <summary>The <c>sAMAccountName</c> values looked up per search of the owner pass.</summary>
     private const int LookupBatchSize = 50;
@@ -136,8 +157,11 @@ public static class KeyFolderScanner
     /// – <see cref="KeyFileRowKind.Current"/>, a scripts' alternative <c>&lt;base&gt;_&lt;time&gt;.sig</c>
     /// (<see cref="KeyFileNames.IsBackup"/>) <see cref="KeyFileRowKind.OlderCopy"/>, a <c>.bak_&lt;time&gt;</c> copy
     /// <see cref="KeyFileRowKind.Backup"/> (only with <see cref="KeyFolderScanOptions.IncludeBackups"/>); its <c>.pfx</c> is the
-    /// <c>.pfx</c> of the same name. A <c>.pfx</c> without such a <c>.sig</c> is <see cref="KeyFileRowKind.PfxWithoutSig"/> in the
-    /// state <see cref="CertificateState.Unknown"/> (never a password to scan). The state comes from
+    /// <c>.pfx</c> of the same name – unless that was written more than <see cref="PfxRewriteTolerance"/> after a current
+    /// <c>.sig</c>: then the <c>.sig</c> is an <see cref="KeyFileRowKind.OlderCopy"/> without it
+    /// (<see cref="FolderKeyFileRow.NewerPfxPath"/>). A <c>.pfx</c> without a <c>.sig</c> of its own is
+    /// <see cref="KeyFileRowKind.PfxWithoutSig"/> in the state <see cref="CertificateState.Unknown"/> (never a password to scan).
+    /// The state comes from
     /// <see cref="CertificateStates.Evaluate"/> with the CRL index's answer when <see cref="KeyFolderScanOptions.Revocation"/> is
     /// set. Every row of a folder carries the folder's <c>.bak</c> copies (<see cref="FolderKeyFileRow.BackupCount"/>: the
     /// distinct <c>&lt;base&gt;.bak_&lt;time&gt;</c> names of its <c>.pfx</c> and <c>.sig</c> files, and the oldest time).
@@ -268,7 +292,10 @@ public static class KeyFolderScanner
         return result;
     }
 
-    /// <summary>The rows of one folder's files, in name order (a <c>.sig</c> with its <c>.pfx</c>, then the lone <c>.pfx</c> files).</summary>
+    /// <summary>
+    /// The rows of one folder's files, in name order (a <c>.sig</c> with its <c>.pfx</c>, then the <c>.pfx</c> files without a
+    /// <c>.sig</c> of their own).
+    /// </summary>
     private static async IAsyncEnumerable<FolderKeyFileRow> FolderRowsAsync(
         IKeyFileStore store,
         string folder,
@@ -289,6 +316,7 @@ public static class KeyFolderScanner
 
         var (backupCount, oldestBackup) = Backups([.. sigs, .. pfxs]);
         var folderName = FolderName(folder);
+        var replaced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in sigs)
         {
             var kind = IsRenamedEarlierFile(file.Name) ? KeyFileRowKind.Backup
@@ -302,11 +330,20 @@ public static class KeyFolderScanner
             var sig = await ReadSigAsync(store, file.Path, cancellationToken).ConfigureAwait(false);
             var revocation = sig.Certificate is not null && sig.CertificateDer is { } der && options.Revocation is { } index ? index.Check(der) : null;
             var pfx = pfxs.FirstOrDefault(p => SameStem(p.Name, file.Name));
+            var newerPfx = kind == KeyFileRowKind.Current && pfx is not null && pfx.LastWriteTime - file.LastWriteTime > PfxRewriteTolerance ? pfx : null;
+            if (newerPfx is not null)
+            {
+                kind = KeyFileRowKind.OlderCopy;
+                pfx = null;
+                replaced.Add(newerPfx.Path);
+            }
+
             yield return new FolderKeyFileRow(folderName, kind, CertificateStates.Evaluate(sig.Certificate, revocation, options.Now, options.WarningDays))
             {
                 FolderPath = folder,
                 SigPath = file.Path,
                 PfxPath = pfx?.Path,
+                NewerPfxPath = newerPfx?.Path,
                 Sig = sig,
                 Certificate = sig.Certificate,
                 Revocation = revocation,
@@ -317,7 +354,7 @@ public static class KeyFolderScanner
             };
         }
 
-        foreach (var file in pfxs.Where(p => !sigs.Any(s => SameStem(s.Name, p.Name))))
+        foreach (var file in pfxs.Where(p => replaced.Contains(p.Path) || !sigs.Any(s => SameStem(s.Name, p.Name))))
         {
             if (IsRenamedEarlierFile(file.Name) && !options.IncludeBackups)
             {

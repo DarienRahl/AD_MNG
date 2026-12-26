@@ -80,7 +80,7 @@ powstaje przed V3 (niżej):
 |---|---|---|
 | 1 (wydane w 0.16.0) | – | V1 – wygląd: tokeny, nowe ikony, pierwsze animacje |
 | 2 (wydane w 0.16.0) | R1 – okno PowerShell | V2 – wiersz stanu, przycisk akcji z anulowaniem |
-| 3 | P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx i .sig) i praca z urzędem | – |
+| 3 | P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem | – |
 | 4 | – | V3 – szkielet strony: nagłówek, karta paska narzędzi, pasek listy |
 | 5 | – | V4 – powłoka: pasek tytułu z wyszukiwaniem, obszary, strona startowa |
 | 6 | N – DNS i DHCP, pierwszy etap | V5 – ustawienia jako karty, jeden styl okien dialogowych |
@@ -91,7 +91,9 @@ technologiczną](dev/v-interface-renewal.md#3-technology-decision-the-owners-dec
 z wąskim paskiem obszarów obok, a etap V1 idzie przed R1. Etapy V1, V2 i R1 weszły do wersji 0.16.0, a ich poprawki – do
 0.16.1. Nikt ich jeszcze nie obejrzał na ekranie; sprawdzą je scenariusze I1–I8 i PW1–PW12 pilotażu. Właściciel
 zdecydował 15 grudnia 2026, że najpierw powstanie osobne okno *Certyfikaty* z certyfikatami do podpisu dla wielu osób
-(pliki .pfx i .sig) i pełną obsługą urzędu certyfikacji – etap P2a + P4a, w następnym większym wydaniu, przed V3
+(pliki .pfx i .sig) i pełną obsługą urzędu certyfikacji – etap P2a + P4a, w następnym większym wydaniu, przed V3. 25
+grudnia 2026 zdecydował, że pierwsze wydanie tego okna wystawia tylko pliki `.pfx`, a pliki `.sig` przyjdą później, gdy
+przekaże program, który je czyta, i opisze, jak działa
 ([projekt](dev/p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design));
 okno powstanie w dzisiejszym stylu, a nowy wygląd dostanie w etapie V6 razem z innymi dużymi oknami. Następny jest więc
 etap P2a + P4a, potem V3, V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie kart

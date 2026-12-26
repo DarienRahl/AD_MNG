@@ -23096,7 +23096,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Zapomnij</value>
   </data>
   <data name="CertWindow.Settings.Hint" xml:space="preserve">
-    <value>Wystawianie w imieniu innych osób zapisuje w folderze plików kluczy plik .pfx i .sig dla każdej osoby. Folder i certyfikat agenta są zapamiętywane tylko na tym komputerze i nigdy nie trafiają do eksportowanego pliku ustawień. Generowane hasła mają co najmniej 12 znaków.</value>
+    <value>Wystawianie w imieniu innych osób zapisuje pliki kluczy każdej osoby w jej podfolderze folderu plików kluczy. Folder i certyfikat agenta są zapamiętywane tylko na tym komputerze i nigdy nie trafiają do eksportowanego pliku ustawień. Generowane hasła mają co najmniej 12 znaków.</value>
   </data>
   <data name="CertWindow.Page.Start" xml:space="preserve">
     <value>Start</value>
@@ -23375,7 +23375,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Folder osoby należy do innego konta.</value>
   </data>
   <data name="Issue.KeyFileOwnerUnconfirmed" xml:space="preserve">
-    <value>Nie można potwierdzić właściciela folderu (pliki bez .sig ani starego znacznika); zaznacz wiersz, aby zapisać w nim pliki.</value>
+    <value>Nie można potwierdzić właściciela folderu (nic w nim nie wskazuje, czyje to pliki); zaznacz wiersz, aby zapisać w nim pliki.</value>
   </data>
   <data name="Issue.KeyFileInvalidName" xml:space="preserve">
     <value>Nie można użyć nazwy folderu lub pliku utworzonej z konta: {0}.</value>
@@ -23390,7 +23390,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Nie można stąd odwołać poprzedniego certyfikatu: jego urzędu certyfikacji nie ma w PKI lasu.</value>
   </data>
   <data name="Issue.KeyFileSigKeepsPrevious" xml:space="preserve">
-    <value>Wystawianie nie zapisuje pliku .sig: plik .sig w folderze zostaje bez zmian, a jego certyfikat nie zostanie odwołany.</value>
+    <value>Plik {0} zostaje w folderze bez zmian i nadal zawiera wcześniejszy certyfikat, więc ten certyfikat pozostaje ważny i nie zostanie odwołany.</value>
   </data>
   <data name="Issue.KeyFileAccountDisabled" xml:space="preserve">
     <value>Konto jest wyłączone.</value>
@@ -23648,10 +23648,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Folder plików kluczy</value>
   </data>
   <data name="Settings.Card.pki.keyFileRoot.Description" xml:space="preserve">
-    <value>Folder główny plików .pfx i .sig wystawianych w imieniu innych osób: jeden podfolder na osobę. Zapamiętywany tylko na tym komputerze.</value>
+    <value>Folder główny plików kluczy wystawianych w imieniu innych osób: jeden podfolder na osobę. Zapamiętywany tylko na tym komputerze.</value>
   </data>
   <data name="Settings.Card.pki.keyFileRoot.Keywords" xml:space="preserve">
-    <value>pfx, sig, folder główny, pliki kluczy, EOBO</value>
+    <value>pfx, folder główny, pliki kluczy, EOBO</value>
   </data>
   <data name="Settings.Card.pki.signingTemplate.Title" xml:space="preserve">
     <value>Szablon certyfikatu do podpisu</value>
@@ -23675,10 +23675,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Długość generowanych haseł plików kluczy</value>
   </data>
   <data name="Settings.Card.pki.keyFilePasswordLength.Description" xml:space="preserve">
-    <value>Od 12 do 64 znaków; jedno losowe hasło na osobę chroni plik .pfx i .sig.</value>
+    <value>Od 12 do 64 znaków; jedno losowe hasło na osobę chroni jej pliki kluczy.</value>
   </data>
   <data name="Settings.Card.pki.keyFilePasswordLength.Keywords" xml:space="preserve">
-    <value>hasło, pfx, sig, długość</value>
+    <value>hasło, pfx, długość</value>
   </data>
   <data name="Settings.Card.pki.sigForcePasswordChange.Title" xml:space="preserve">
     <value>Wymuś zmianę hasła przy pierwszym użyciu</value>
@@ -23714,13 +23714,13 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Certyfikaty opublikowane na kontach (userCertificate, userSMIMECertificate) ze stanem według list CRL w AD.</value>
   </data>
   <data name="CertWindow.Description.InFolder" xml:space="preserve">
-    <value>Pliki kluczy .pfx i .sig folderu głównego, odczytywane na bieżąco, z ich właścicielami w AD.</value>
+    <value>Pliki kluczy folderu głównego, odczytywane na bieżąco, z ich właścicielami w AD.</value>
   </data>
   <data name="CertWindow.Description.CaDatabase" xml:space="preserve">
     <value>Wystawione, oczekujące, nieudane i odwołane żądania urzędu certyfikacji oraz jego akcje.</value>
   </data>
   <data name="CertWindow.Description.Issue" xml:space="preserve">
-    <value>Certyfikaty do podpisu dla wielu osób naraz, jako pliki kluczy .pfx i .sig.</value>
+    <value>Certyfikaty do podpisu dla wielu osób naraz, jako pliki kluczy.</value>
   </data>
   <data name="CertWindow.Description.SigFromPfx" xml:space="preserve">
     <value>Plik .sig utworzony z istniejącego pliku .pfx, bez nowego certyfikatu.</value>
@@ -23994,6 +23994,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="CertInventory.Kind.PfxWithoutSig" xml:space="preserve">
     <value>Nieznany – brak .sig</value>
+  </data>
+  <data name="CertInventory.Kind.PfxNotOpened" xml:space="preserve">
+    <value>Plik .pfx (nieotwierany)</value>
   </data>
   <data name="CertInventory.Checks.FilterHint" xml:space="preserve">
     <value>Filtruj kontrole</value>

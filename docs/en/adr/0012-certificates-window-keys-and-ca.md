@@ -3,7 +3,7 @@
 # ADR-0012: Certificates on behalf of other people – keys in memory, key files and the CA connection
 
 - Status: **Accepted** (2026-12-15). Decisions of the project owner of 14 and 15 December 2026 (section 3.1 of the
-  implementation note); they concern stage P2a + P4a
+  implementation note); they concern stage P2a + P4a. **Amended 2026-12-25:** the `.sig` files come later (below)
 - Date: 2026-12-15
 - Amends: [ADR-0003](0003-no-local-data.md) (the key files of certificates issued on behalf of other people as the
   operator's export; their passwords and keys in memory only) and [ADR-0005](0005-session-pinned-to-dc.md) (a second
@@ -121,3 +121,14 @@ the rules so far:
   (points 1 and 3).
 - **ADR-0005:** the session still works with one domain controller. The calls to the certification authority are not
   part of the LDAP session and go to the one CA server the operator chose (point 4).
+
+## Update of 2026-12-25 – `.sig` files later
+
+The owner decided to leave adding the `.sig` out for now: it is added later, when the owner sends the application that
+reads `.sig` files and describes how it works (decision 22 of the implementation note). The release of stage P2a + P4a
+therefore issues `.pfx` files only. One switch that the code sets, never a user setting (`CertificateFeatures.SigFiles`,
+off), hides writing `.sig` files, *Create .sig from a .pfx file…*, the forced-password-change setting and every `.sig`
+wording; the code and its tests stay. The program still reads the `.sig` files that exist, to check whose folder it is
+and to list the folder, and changes nothing in them. Until then points 2 and 5 concern `.pfx` files only, and a re-issue
+revokes no previous certificate: a `.sig` file that stays in use holds it, and a `.pfx` cannot be read without its
+password.

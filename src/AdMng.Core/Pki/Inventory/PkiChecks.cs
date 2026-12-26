@@ -169,9 +169,11 @@ public static class PkiChecks
     /// The rules:
     /// <list type="bullet">
     /// <item>expiring (≤ the threshold, not expired) – in AD and the CA database without a later valid certificate of the same
-    /// account (requester) and template, a person's current file in the folder;</item>
+    /// account (requester) and template, a person's current file in the folder (so not a <c>.sig</c> older than its <c>.pfx</c>,
+    /// <see cref="FolderKeyFileRow.NewerPfxPath"/>);</item>
     /// <item>valid certificates of disabled accounts – the CA's issued rows whose requester resolves to a disabled account, the
-    /// values on disabled accounts, the files of folders whose account is disabled; one row per serial (the CA's row first);</item>
+    /// values on disabled accounts, the files of folders whose account is disabled (a person's current <c>.sig</c>, also one older
+    /// than its <c>.pfx</c>: its certificate stays valid); one row per serial (the CA's row first);</item>
     /// <item>valid certificates whose requester resolves to no account (<see cref="RequesterAccount.DistinguishedName"/> null; a
     /// requester missing from <see cref="PkiCheckInput.Requesters"/> is not judged);</item>
     /// <item>several valid certificates of a signing template (<see cref="IsSigningTemplate"/>) for one requester or account: a
@@ -296,8 +298,8 @@ public static class PkiChecks
 
         if (input.Folder is { } folder)
         {
-            foreach (var row in folder.Where(r => r.Kind == KeyFileRowKind.Current && r.Owner == KeyFolderOwnerState.AccountDisabled
-                && IsValidState(r.State) && r.Certificate is not null))
+            foreach (var row in folder.Where(r => (r.Kind == KeyFileRowKind.Current || r.NewerPfxPath is not null)
+                && r.Owner == KeyFolderOwnerState.AccountDisabled && IsValidState(r.State) && r.Certificate is not null))
             {
                 if (Remember(serials, row.Certificate!.SerialNumber))
                 {

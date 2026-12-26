@@ -32,7 +32,10 @@ public enum PkiPageKind
     /// <summary><i>Wystaw dla wielu osób…</i>: the wizard.</summary>
     Issue,
 
-    /// <summary><i>Utwórz .sig z pliku .pfx…</i>.</summary>
+    /// <summary>
+    /// <i>Utwórz .sig z pliku .pfx…</i>; the window has the page only while <see cref="CertificateFeatures.SigFiles"/>, and a
+    /// request for it otherwise opens <i>Start</i>.
+    /// </summary>
     SigFromPfx,
 
     /// <summary><i>Kontrole</i>.</summary>

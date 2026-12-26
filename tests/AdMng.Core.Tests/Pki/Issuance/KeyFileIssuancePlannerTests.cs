@@ -528,6 +528,7 @@ public sealed class KeyFileIssuancePlannerTests
         Assert.False(Issuance(lucja).WriteSig);
         var kept = Assert.Single(lucja.Changes[0].Issues, i => i.Code == KeyFileIssueCodes.SigKeepsPrevious);
         Assert.Equal(IssueSeverity.Warning, kept.Severity);
+        Assert.Equal(["lzolc-nowak.sig"], kept.Arguments);
         // The .pfx is still renamed to its .bak copy; the PowerShell equivalent has no certutil -revoke.
         Assert.Contains(lucja.Changes[0].Issues, i => i.Code == KeyFileIssueCodes.ReplacesFiles);
         Assert.DoesNotContain(lucja.PowerShell!.Commands, c => c.Cmdlet == "certutil");
@@ -607,7 +608,7 @@ public sealed class KeyFileIssuancePlannerTests
         Assert.Contains($"certreq -new -cert '{KeyFileSamples.AgentCandidate.Agent.Thumbprint}' 'lzolc-nowak.inf' 'lzolc-nowak.req'", script, StringComparison.Ordinal);
         Assert.Contains($"certreq -submit -config '{Issuing.ConfigString}' 'lzolc-nowak.req' 'lzolc-nowak.cer'", script, StringComparison.Ordinal);
         Assert.Contains($"certutil -config '{Issuing.ConfigString}' -revoke '6A21' '4'", script, StringComparison.Ordinal);
-        Assert.Contains("writes no .pfx or .sig", script, StringComparison.Ordinal);
+        Assert.Contains("writes no key file", script, StringComparison.Ordinal);
         Assert.All(commands, c => Assert.DoesNotContain("lucja", c.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 

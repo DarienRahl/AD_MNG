@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Settings.Catalog;
 
@@ -121,8 +122,11 @@ public sealed class SettingsCatalogTests
     {
         var english = Load(CultureInfo.InvariantCulture);
         var polish = Load(CultureInfo.GetCultureInfo("pl"));
+
+        // With everything a build may offer: the texts of a card the release leaves out are kept for when it is offered.
+        var everyCard = SettingsCatalog.CardsOf(new CertificateFeatures { SigFiles = true });
         var keys = SettingsCatalog.Categories.SelectMany(c => new[] { c.TitleKey, c.DescriptionKey })
-            .Concat(SettingsCatalog.Cards.SelectMany(c => new[] { c.TitleKey, c.DescriptionKey }.Concat(c.KeywordsKey is { } k ? [k] : [])))
+            .Concat(everyCard.SelectMany(c => new[] { c.TitleKey, c.DescriptionKey }.Concat(c.KeywordsKey is { } k ? [k] : [])))
             .ToList();
         Assert.Equal(11, SettingsCatalog.Categories.Count);
         Assert.Equal([], keys.Where(k => string.IsNullOrWhiteSpace(english.GetValueOrDefault(k))));

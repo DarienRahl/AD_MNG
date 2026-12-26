@@ -17,12 +17,15 @@ public static class SettingsDraft
         return JsonSerializer.Deserialize<AppSettings>(JsonSettingsStore.Serialize(settings), JsonSettingsStore.SerializerOptions) ?? new AppSettings();
     }
 
-    /// <summary>The descriptors whose value differs between <paramref name="original"/> and <paramref name="draft"/>, in catalog order.</summary>
-    public static IReadOnlyList<SettingDescriptor> Differences(AppSettings original, AppSettings draft)
+    /// <summary>
+    /// The descriptors whose value differs between <paramref name="original"/> and <paramref name="draft"/>, in catalog order;
+    /// <paramref name="descriptors"/> are those the window offers (null: <see cref="SettingsCatalog.Descriptors"/>).
+    /// </summary>
+    public static IReadOnlyList<SettingDescriptor> Differences(AppSettings original, AppSettings draft, IReadOnlyList<SettingDescriptor>? descriptors = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(draft);
-        return [.. SettingsCatalog.Descriptors.Where(d => !d.HasSameValue(original, draft))];
+        return [.. (descriptors ?? SettingsCatalog.Descriptors).Where(d => !d.HasSameValue(original, draft))];
     }
 
     /// <summary>Copies the values of <paramref name="descriptors"/> from <paramref name="draft"/> into <paramref name="target"/>.</summary>

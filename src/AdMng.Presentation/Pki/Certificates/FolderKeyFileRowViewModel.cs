@@ -8,17 +8,21 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// <summary>
 /// One row of <i>W folderze</i> (docs/dev/p-certificate-services.md 3.6): a person's <c>.sig</c> (with its <c>.pfx</c>), an older
 /// copy, a <c>.bak</c> copy or a <c>.pfx</c> without <c>.sig</c> – the person folder, the file, the certificate's state and e-mail,
-/// the owner check against AD and the folder's <c>.bak</c> copies. The texts are built from <see cref="Row"/> when shown (rule 1).
+/// the owner check against AD and the folder's <c>.bak</c> copies. While the program offers no <c>.sig</c> files
+/// (<see cref="CertificateFeatures.SigFiles"/>) a lone <c>.pfx</c> is the normal state of a folder: its kind says that the file is
+/// not opened and it is no problem by itself. The texts are built from <see cref="Row"/> when shown (rule 1).
 /// <see cref="ToString"/> prints the kind, state and owner state only.
 /// </summary>
 public sealed class FolderKeyFileRowViewModel : ObservableObject, ICertificateListRow
 {
     private readonly ILocalizer _localizer;
+    private readonly bool _offersSig;
 
-    internal FolderKeyFileRowViewModel(FolderKeyFileRow row, ILocalizer localizer)
+    internal FolderKeyFileRowViewModel(FolderKeyFileRow row, ILocalizer localizer, bool offersSig)
     {
         Row = row ?? throw new ArgumentNullException(nameof(row));
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
+        _offersSig = offersSig;
     }
 
     /// <summary>The row as the scan gave it.</summary>
@@ -28,8 +32,12 @@ public sealed class FolderKeyFileRowViewModel : ObservableObject, ICertificateLi
 
     public int? DaysLeft => Row.DaysLeft;
 
-    /// <summary>A problem: anything but <i>ważny</i>, a folder of another person, a disabled account or no account.</summary>
-    public bool IsProblem => Row.State != CertificateState.Valid
+    /// <summary>
+    /// A problem: anything but <i>ważny</i>, a folder of another person, a disabled account or no account. Without <c>.sig</c>
+    /// files a lone <c>.pfx</c> (never opened, so <i>nieznany</i>) is a problem only for its owner; so is a <c>.sig</c> older
+    /// than its <c>.pfx</c> (<see cref="FolderKeyFileRow.NewerPfxPath"/>), whose certificate the newer file replaced.
+    /// </summary>
+    public bool IsProblem => (Row.State != CertificateState.Valid && Row.NewerPfxPath is null && (_offersSig || Row.Kind != KeyFileRowKind.PfxWithoutSig))
         || Row.Owner is KeyFolderOwnerState.OtherPerson or KeyFolderOwnerState.AccountDisabled or KeyFolderOwnerState.NoAccount;
 
     /// <summary>The person folder's name (a <c>sAMAccountName</c> by the scripts' rule).</summary>
@@ -50,7 +58,10 @@ public sealed class FolderKeyFileRowViewModel : ObservableObject, ICertificateLi
     /// <summary>The <c>.pfx</c> without <c>.sig</c> of <i>Utwórz .sig…</i>.</summary>
     public bool IsPfxWithoutSig => Row.Kind == KeyFileRowKind.PfxWithoutSig && Row.PfxPath is not null;
 
-    public string KindText => _localizer[L.CertificatesInventory.KindKey(Row.Kind)];
+    /// <summary>What the row is; without <c>.sig</c> files a lone <c>.pfx</c> says nothing of them.</summary>
+    public string KindText => _localizer[!_offersSig && Row.Kind == KeyFileRowKind.PfxWithoutSig
+        ? L.CertificatesInventory.KindPfxNotOpened
+        : L.CertificatesInventory.KindKey(Row.Kind)];
 
     public string StateText => CertificateTexts.State(_localizer, Row.State);
 

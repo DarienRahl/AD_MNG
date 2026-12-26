@@ -39,8 +39,10 @@ public static class SettingsSearch
     /// <param name="localizer">The interface language.</param>
     /// <param name="visible">Which categories the window shows (null: all).</param>
     /// <param name="describe">The description the window shows for a card (counts filled in), or null for the resource text.</param>
+    /// <param name="cards">The cards the window offers, or null: <see cref="SettingsCatalog.Cards"/>.</param>
     public static IReadOnlyList<SettingsSearchResult> Find(
-        string? query, ILocalizer localizer, Func<SettingCategory, bool>? visible = null, Func<SettingCard, string?>? describe = null)
+        string? query, ILocalizer localizer, Func<SettingCategory, bool>? visible = null, Func<SettingCard, string?>? describe = null,
+        IReadOnlyList<SettingCard>? cards = null)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         if (string.IsNullOrWhiteSpace(query))
@@ -60,7 +62,7 @@ public static class SettingsSearch
                 results.Add((new SettingsSearchResult(category, null, name, categoryDescription, categoryScore), order++));
             }
 
-            foreach (var card in SettingsCatalog.Cards.Where(c => c.CategoryId == category.Id))
+            foreach (var card in (cards ?? SettingsCatalog.Cards).Where(c => c.CategoryId == category.Id))
             {
                 var title = localizer[card.TitleKey];
                 var description = describe?.Invoke(card) ?? localizer[card.DescriptionKey];

@@ -1,6 +1,7 @@
 using AdMng.Core.Pki.KeyFiles;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,7 +15,8 @@ namespace AdMng.Presentation.Pki;
 /// stored (settings, never directory data); the PKI documents re-evaluate their health rows when they change. P2a (3.4): the root
 /// folder of the key files (typed or pasted; the issuance wizard asks for it at the first run), the template of the last run, the
 /// remembered agent certificate (shown by its thumbprint, <see cref="ForgetAgentCommand"/> forgets it), the length of generated
-/// key-file passwords (12–64, default 12) and the default of <i>Wymuś zmianę hasła przy pierwszym użyciu</i> (off). The view binds
+/// key-file passwords (12–64, default 12) and the default of <i>Wymuś zmianę hasła przy pierwszym użyciu</i> (off; the card
+/// is shown only while <see cref="OffersSig"/>). The view binds
 /// <see cref="KeyFileRoot"/>, <see cref="SigningTemplate"/>, <see cref="AgentText"/>, <see cref="KeyFilePasswordLength"/>,
 /// <see cref="SigForcePasswordChange"/>, <see cref="ForgetAgentCommand"/> and <see cref="CertificatesHint"/>.
 /// </summary>
@@ -24,14 +26,23 @@ public sealed partial class PkiSettingsViewModel : ObservableObject
     private const string PasswordLengthCard = "pki.keyFilePasswordLength";
 
     private readonly DialogServices _services;
+    private readonly CertificateFeatures _features;
 
     /// <param name="services">The window's services.</param>
     /// <param name="source">The settings the section shows (the settings window's draft); null: the stored settings.</param>
-    public PkiSettingsViewModel(DialogServices services, AppSettings? source = null)
+    /// <param name="features">What the program offers (the code's switch); null: <see cref="CertificateFeatures.Default"/>.</param>
+    public PkiSettingsViewModel(DialogServices services, AppSettings? source = null, CertificateFeatures? features = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
+        _features = features ?? CertificateFeatures.Default;
         Load(source ?? services.Settings.Current);
     }
+
+    /// <summary>
+    /// The section offers the setting of the <c>.sig</c> flag (<see cref="CertificateFeatures.SigFiles"/>): the view shows the
+    /// card <c>pki.sigForcePasswordChange</c> only then. The stored value is kept either way.
+    /// </summary>
+    public bool OffersSig => _features.SigFiles;
 
     /// <summary>Sets the fields from <paramref name="source"/> in place (a reset or an import of the settings window).</summary>
     public void Load(AppSettings source)

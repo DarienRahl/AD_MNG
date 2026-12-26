@@ -14,8 +14,8 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// what <i>W katalogu</i> and <i>W folderze</i> read, the valid and pending rows of the CA databases with their requesters resolved
 /// (<see cref="ICertificateInventoryService.RunChecksAsync"/>) – problems first. Each row navigates to its page
 /// (<see cref="GoToCommand"/>), many offer an action: <i>Odwołaj…</i> (the certificate on <i>W bazie urzędu</i> with its revocation
-/// – nothing is revoked before the preview, rule 5), <i>Utwórz .sig…</i>, <i>Wystaw ponownie…</i>, <i>Otwórz folder</i>,
-/// <i>Otwórz konto</i>.
+/// – nothing is revoked before the preview, rule 5), <i>Utwórz .sig…</i> (only while <see cref="OffersSig"/>, as is the check
+/// of a <c>.pfx</c> without one), <i>Wystaw ponownie…</i>, <i>Otwórz folder</i>, <i>Otwórz konto</i>.
 /// </summary>
 /// <remarks>
 /// <para>When the page is first shown it checks what was read so far (and the CA databases); <see cref="CheckAllCommand"/>
@@ -44,6 +44,12 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
         SelectedSeverity = SeverityOptions[0];
         Services.Inventory.Changed += OnInventoryChanged;
     }
+
+    /// <summary>
+    /// The page offers <i>Utwórz .sig…</i> (<see cref="CertificateFeatures.SigFiles"/>); the view shows nothing of it
+    /// otherwise.
+    /// </summary>
+    public bool OffersSig => Services.Features.SigFiles;
 
     /// <summary>The rows the filters let through, problems first.</summary>
     public BulkObservableCollection<PkiCheckRowViewModel> Rows { get; } = [];
@@ -135,7 +141,7 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
     [RelayCommand(CanExecute = nameof(CanCreateSig))]
     private void CreateSig(PkiCheckRowViewModel? row)
     {
-        if ((row ?? SelectedRow) is { CanCreateSig: true } target)
+        if (OffersSig && (row ?? SelectedRow) is { CanCreateSig: true } target)
         {
             NavigateTo(new PkiPageRequest(PkiPageKind.SigFromPfx) { Path = target.Row.Path });
         }
@@ -349,7 +355,7 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
 
     private bool CanRevoke(PkiCheckRowViewModel? row) => (row ?? SelectedRow) is { CanRevoke: true };
 
-    private bool CanCreateSig(PkiCheckRowViewModel? row) => (row ?? SelectedRow) is { CanCreateSig: true };
+    private bool CanCreateSig(PkiCheckRowViewModel? row) => OffersSig && (row ?? SelectedRow) is { CanCreateSig: true };
 
     private bool CanReissue(PkiCheckRowViewModel? row) => (row ?? SelectedRow) is { CanReissue: true };
 

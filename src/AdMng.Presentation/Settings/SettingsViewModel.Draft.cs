@@ -297,8 +297,8 @@ public sealed partial class SettingsViewModel
             // One serialization per value of the draft; the original's and the defaults' are kept (rule 6: every keystroke
             // comes here).
             var draft = Collect();
-            var draftJson = SettingsCatalog.Descriptors.ToDictionary(d => d, d => d.ValueJson(draft));
-            var differences = SettingsCatalog.Descriptors.Where(d => !string.Equals(draftJson[d], _originalJson[d], StringComparison.Ordinal)).ToList();
+            var draftJson = _descriptors.ToDictionary(d => d, d => d.ValueJson(draft));
+            var differences = _descriptors.Where(d => !string.Equals(draftJson[d], _originalJson[d], StringComparison.Ordinal)).ToList();
             UnsavedCount = differences.Count;
             var errors = InvalidValues().ToList();
             foreach (var category in Categories)
@@ -346,7 +346,7 @@ public sealed partial class SettingsViewModel
     private void SetOriginal(AppSettings original)
     {
         _original = original;
-        _originalJson = SettingsCatalog.Descriptors.ToDictionary(d => d, d => d.ValueJson(original));
+        _originalJson = _descriptors.ToDictionary(d => d, d => d.ValueJson(original));
     }
 
     /// <summary>The window shows the category: E-mail messages only with a messages host.</summary>

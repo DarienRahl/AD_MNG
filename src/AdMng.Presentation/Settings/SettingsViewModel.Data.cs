@@ -64,13 +64,13 @@ public sealed partial class SettingsViewModel
         }
 
         var groups = SettingsTransfer.Groups(ExportMailSender, ExportConnections);
-        var json = SettingsTransfer.Export(Services.Settings.Current, groups, AppVersion.Version);
+        var json = SettingsTransfer.Export(Services.Settings.Current, groups, AppVersion.Version, _features);
         try
         {
             await File.WriteAllTextAsync(path, json, new UTF8Encoding(false)).ConfigureAwait(true);
             Status.Show(PageStatus.Done(
                 Localizer.Format(L.Settings.Transfer.Exported, Path.GetFileName(path)),
-                new PageStatusLog(L.Settings.Transfer.Exported, SettingsTransfer.Exported(groups).Count)));
+                new PageStatusLog(L.Settings.Transfer.Exported, SettingsTransfer.Exported(groups, _features).Count)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -113,7 +113,7 @@ public sealed partial class SettingsViewModel
             }
 
             var draft = Collect();
-            result = SettingsTransfer.Apply(file, draft);
+            result = SettingsTransfer.Apply(file, draft, _features);
             if (result.Changed.Count > 0)
             {
                 Load(draft);

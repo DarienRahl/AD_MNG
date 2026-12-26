@@ -50,7 +50,7 @@ public sealed partial class SettingsViewModel
     public IReadOnlyList<SettingsSearchResult> Results { get; private set; } = [];
 
     partial void OnSearchTextChanged(string value) =>
-        Results = SettingsSearch.Find(value, Localizer, IsShown, card => CardDescription(card.Id));
+        Results = SettingsSearch.Find(value, Localizer, IsShown, card => CardDescription(card.Id), _cardList);
 
     /// <summary><em>Results for “smtp”: 9</em> while there are results (a polite live region), else null.</summary>
     public string? ResultsText => IsSearching && Results.Count > 0 ? Localizer.Format(L.Settings.Search.Results, SearchText.Trim(), Results.Count) : null;

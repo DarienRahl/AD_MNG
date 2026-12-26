@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AdMng.Core.Messaging;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Settings.Catalog;
 
 namespace AdMng.Presentation.Settings;
@@ -121,21 +122,24 @@ public static class SettingsTransfer
         return groups;
     }
 
-    /// <summary>The descriptors an export of <paramref name="groups"/> writes, in catalog order.</summary>
-    public static IReadOnlyList<SettingDescriptor> Exported(IReadOnlySet<ExportGroup> groups)
+    /// <summary>
+    /// The descriptors an export of <paramref name="groups"/> writes, in catalog order: of the cards <paramref name="features"/>
+    /// offer (null: the default features).
+    /// </summary>
+    public static IReadOnlyList<SettingDescriptor> Exported(IReadOnlySet<ExportGroup> groups, CertificateFeatures? features = null)
     {
         ArgumentNullException.ThrowIfNull(groups);
-        return [.. SettingsCatalog.Descriptors.Where(d => d.ExportGroup != ExportGroup.None && groups.Contains(d.ExportGroup))];
+        return [.. SettingsCatalog.DescriptorsOf(features).Where(d => d.ExportGroup != ExportGroup.None && groups.Contains(d.ExportGroup))];
     }
 
     /// <summary>The file of the saved settings <paramref name="saved"/> with the values of <paramref name="groups"/>.</summary>
-    public static string Export(AppSettings saved, IReadOnlySet<ExportGroup> groups, string appVersion)
+    public static string Export(AppSettings saved, IReadOnlySet<ExportGroup> groups, string appVersion, CertificateFeatures? features = null)
     {
         ArgumentNullException.ThrowIfNull(saved);
         ArgumentNullException.ThrowIfNull(groups);
         var full = JsonSerializer.SerializeToNode(saved, JsonSettingsStore.SerializerOptions)!.AsObject();
         var partial = new JsonObject();
-        foreach (var descriptor in Exported(groups))
+        foreach (var descriptor in Exported(groups, features))
         {
             foreach (var path in descriptor.Paths)
             {
@@ -224,7 +228,7 @@ public static class SettingsTransfer
     /// to the draft's is no change, so importing the same file twice changes nothing the second time.
     /// </summary>
     /// <exception cref="SettingsFileException">The settings object cannot be read as settings.</exception>
-    public static SettingsImportResult Apply(SettingsFile file, AppSettings draft)
+    public static SettingsImportResult Apply(SettingsFile file, AppSettings draft, CertificateFeatures? features = null)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(draft);
@@ -255,7 +259,7 @@ public static class SettingsTransfer
         }
 
         var changed = new List<SettingDescriptor>();
-        foreach (var descriptor in Exported(file.Groups).Where(d => d.Paths.All(p => HasPath(file.Settings, p))))
+        foreach (var descriptor in Exported(file.Groups, features).Where(d => d.Paths.All(p => HasPath(file.Settings, p))))
         {
             if (descriptor.Id == SavedConnectionsId)
             {

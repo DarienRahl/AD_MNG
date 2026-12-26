@@ -28,6 +28,7 @@ public sealed class CertificateInventoryService : ICertificateInventoryService, 
     private readonly CertificateLookups _lookups;
     private readonly IKeyFileStore? _files;
     private readonly IEnrollmentAgentStore? _agents;
+    private readonly CertificateFeatures _features;
     private readonly Lock _gate = new();
     private Task<CrlRevocationIndex>? _index;
     private PkiSnapshot? _indexOf;
@@ -39,13 +40,15 @@ public sealed class CertificateInventoryService : ICertificateInventoryService, 
     /// <param name="lookups">The forest-wide reader of the requesters.</param>
     /// <param name="files">The key-file store (null in hosts without one: <i>W folderze</i> is not available).</param>
     /// <param name="agents">The operator's agent certificates (null: <i>Kontrole</i> leave them out).</param>
+    /// <param name="features">What the program offers (without <c>.sig</c> files a lone <c>.pfx</c> is no check); null: the default.</param>
     public CertificateInventoryService(
         DialogServices ui,
         IPkiSnapshotService snapshot,
         ICaDatabaseService ca,
         CertificateLookups lookups,
         IKeyFileStore? files = null,
-        IEnrollmentAgentStore? agents = null)
+        IEnrollmentAgentStore? agents = null,
+        CertificateFeatures? features = null)
     {
         _ui = ui ?? throw new ArgumentNullException(nameof(ui));
         _snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
@@ -53,6 +56,7 @@ public sealed class CertificateInventoryService : ICertificateInventoryService, 
         _lookups = lookups ?? throw new ArgumentNullException(nameof(lookups));
         _files = files;
         _agents = agents;
+        _features = features ?? CertificateFeatures.Default;
         _ui.Sessions.SessionChanged += OnSessionChanged;
     }
 
@@ -162,7 +166,10 @@ public sealed class CertificateInventoryService : ICertificateInventoryService, 
             Findings = findings,
             Agents = agents,
         };
-        return await Task.Run(() => PkiChecks.Evaluate(input), cancellationToken).ConfigureAwait(false);
+        var checks = await Task.Run(() => PkiChecks.Evaluate(input), cancellationToken).ConfigureAwait(false);
+
+        // Without .sig files a .pfx without one is the normal state of a folder, not something to check (CertificateFeatures).
+        return _features.SigFiles ? checks : [.. checks.Where(c => c.Kind != PkiCheckKind.PfxWithoutSig)];
     }
 
     public void Invalidate()

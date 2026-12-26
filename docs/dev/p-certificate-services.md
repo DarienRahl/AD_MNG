@@ -4,15 +4,15 @@ Product description (Polish): README, *Ścieżka P – Urząd certyfikacji (AD C
 implementation design of stage **P1** (section 2: read-only overview of the forest PKI, LDAP only) and is **binding**
 for the P1 implementers: the public types of 2.11 are the contract, each heading of 2.1–2.6 names its owner, and 2.12
 fixes which files each agent may touch. Section 3 is the design of stage **P2a + P4a** – the *Certyfikaty* window,
-signing certificates for many people (`.pfx` and `.sig` files) and working with the CA – which the owner decided on
-2026-12-14/15 and put before V3; it is binding for its implementers in the same way. Later stages (README track P,
-*Etapy*, operator decision 2026-11-09, split by the owner's decision of 2026-12-15): P2b the rest of certificate
-issuance (for oneself and the computer, CSR, renewal, code signing, web servers, DCs, self-signed, CEP/CES), P3 safe
-changes through the change plan (*Napraw…*), P4b the rest of the work with the CA host (the configuration read,
-ESC6/7/11/16, ESC8/10, the anomaly view), P5 links (Watchdog, E, K, U, S); each gets its own top-level section later,
-the way the K note grew from §14 to §21; do not renumber 2.x after the P1 contract commit (XML docs and
-`PkiFindingCodes` will quote these section numbers), nor 3.x after the P2a + P4a contract commit. Revised after the P1
-design review (2.13).
+signing certificates for many people (`.pfx` and `.sig` files; the `.sig` files deferred, 3.1 decision 22) and working
+with the CA – which the owner decided on 2026-12-14/15 and put before V3; it is binding for its implementers in the same
+way. Later stages (README track P, *Etapy*, operator decision 2026-11-09, split by the owner's decision of 2026-12-15):
+P2b the rest of certificate issuance (for oneself and the computer, CSR, renewal, code signing, web servers, DCs,
+self-signed, CEP/CES), P3 safe changes through the change plan (*Napraw…*), P4b the rest of the work with the CA host
+(the configuration read, ESC6/7/11/16, ESC8/10, the anomaly view), P5 links (Watchdog, E, K, U, S); each gets its own
+top-level section later, the way the K note grew from §14 to §21; do not renumber 2.x after the P1 contract commit (XML
+docs and `PkiFindingCodes` will quote these section numbers), nor 3.x after the P2a + P4a contract commit. Revised after
+the P1 design review (2.13).
 
 ## 1. Decisions (operator, 2026-11)
 
@@ -1596,19 +1596,20 @@ removed, every addition is new W7 code.
 ## 3. P2a + P4a – the Certificates window, signing certificates for many people and work with the CA (design)
 
 **Status:** ⬜ planned – the next bigger release, before V3 (the owner's decision of 2026-12-15;
-[GOALS.md](../en/GOALS.md#goals-of-the-next-releases-proposal)). The stage brings a separate, large *Certyfikaty* window
-(EN *Certificates*) that takes over the four P1 documents, adds the inventory of certificates in AD, in a folder and in
-the CA database, issues document-signing certificates **for many people at once** as key files (`.pfx` and the owner's
-`.sig` container) through an enrollment agent, and works with the CA itself (P4 pulled forward: database views, approve,
-deny, revoke, unrevoke, publish a CRL). It replaces the owner's team's scripts – a PowerShell engine that enrolls on
-behalf of one person, its WPF launcher and a bash script that builds the `.sig` file with OpenSSL under Cygwin; they are
-not in the repository and the program needs neither Cygwin nor OpenSSL. This section is **binding** for the P2a + P4a
-implementers the way sections 1 and 2 are for P1; a contract commit fixes the public types of 3.8 before the first unit
-(3.10), and 3.x is not renumbered after it. The rest of P2 (issuance for oneself and the computer, CSR, renewal, code
-signing, web servers, DCs, self-signed, CEP/CES) is **P2b**, the rest of P4 (the CA configuration read, ESC6/7/11/16,
-ESC8/10, the anomaly view) is **P4b**; P3 and P5 are unchanged. This note names no organisation: the owner's template,
-folders and people are described generically, and so are tests and samples (Polish test names as everywhere, section
-1, decision 11).
+[GOALS.md](../en/GOALS.md#goals-of-the-next-releases-proposal)). The first release issues `.pfx` files only: the `.sig`
+files of this section are deferred (decision 22; as built, 3.14.2). The stage brings a separate, large *Certyfikaty*
+window (EN *Certificates*) that takes over the four P1 documents, adds the inventory of certificates in AD, in a folder
+and in the CA database, issues document-signing certificates **for many people at once** as key files (`.pfx` and the
+owner's `.sig` container) through an enrollment agent, and works with the CA itself (P4 pulled forward: database views,
+approve, deny, revoke, unrevoke, publish a CRL). It replaces the owner's team's scripts – a PowerShell engine that
+enrolls on behalf of one person, its WPF launcher and a bash script that builds the `.sig` file with OpenSSL under
+Cygwin; they are not in the repository and the program needs neither Cygwin nor OpenSSL. This section is **binding** for
+the P2a + P4a implementers the way sections 1 and 2 are for P1; a contract commit fixes the public types of 3.8 before
+the first unit (3.10), and 3.x is not renumbered after it. The rest of P2 (issuance for oneself and the computer, CSR,
+renewal, code signing, web servers, DCs, self-signed, CEP/CES) is **P2b**, the rest of P4 (the CA configuration read,
+ESC6/7/11/16, ESC8/10, the anomaly view) is **P4b**; P3 and P5 are unchanged. This note names no organisation: the
+owner's template, folders and people are described generically, and so are tests and samples (Polish test names as
+everywhere, section 1, decision 11).
 
 ### 3.1 Decisions (owner, 2026-12-14/15)
 
@@ -1684,6 +1685,12 @@ folders and people are described generically, and so are tests and samples (Poli
     operator exports; no logs or inventories), rule 2 (generated passwords and keys join the in-memory list), rule 4
     (DCOM/RPC to the CA host as a listed path outside the session), rule 5 (issuance and the CA actions are change-plan
     actions; issuance is not reversible – its undo is revocation; a revocation with *certificateHold* is).
+22. **The `.sig` files come later** (the owner, 2026-12-25): "for now leave adding the .sig out; it will be added later,
+    when the owner sends the application that reads .sig and describes how it works." The release of this stage issues
+    `.pfx` files only. The code of 3.2, 3.3 and the *Utwórz .sig* page stays, behind **one switch that the code sets**,
+    off (3.14.2); reading the `.sig` files that exist stays (the folder's owner and the *W folderze* list). Until the
+    switch is turned on, what decisions 1, 6 to 9, 12 and 16 say about writing a `.sig` does not apply, and the
+    settings, pages and checks of 3.4 and 3.6 that are only about it are not offered.
 
 ### 3.2 The `.sig` format
 
@@ -2113,7 +2120,10 @@ operating system's own, such as an AppleDouble `._*.sig`, are not read –, neve
 skipping `.bak_` files unless *Pokaż kopie .bak* is ticked, and a `_logs` folder the scripts left) read by
 `SigContainer.Read` (3.2) – the certificate in clear; a `.pfx` without a sibling `.sig` is *nieznany – brak .sig* (the
 program never asks for a password to scan); a script's alternative `<base>_<time>.sig` is grouped with the person as an
-older copy. States as the scripts' overview: *nieaktywny* (not yet valid), *wygasł*, *wygasa* (≤ the threshold),
+older copy. A `.sig` whose `.pfx` was written more than a minute after it (`KeyFolderScanner.PfxRewriteTolerance`; a
+`.sig` is built from its `.pfx`, so only a replaced `.pfx` is newer) is an older copy too: the `.pfx` gets a row of its
+own without a `.sig`, the `.sig`'s certificate is not called expiring in the folder and is no problem by its state, but
+stays listed when the account is disabled. States as the scripts' overview: *nieaktywny* (not yet valid), *wygasł*, *wygasa* (≤ the threshold),
 *ważny*, *nieznany*; added: *odwołany* (CRL index or the CA database) and the owner check against AD (the folder's
 `sAMAccountName`, then 3.3's ownership rule): *inna osoba*, *konto wyłączone*, *brak konta*. Problems first (state, then
 the days left), totals per state, a literal text filter over person, file and e-mail, *Tylko problemy*; Enter or a
@@ -2957,3 +2967,59 @@ may show while a run signs with a smart-card agent certificate (lab item 2).
   pending request approved, retrieved, held and taken back, revoked with an effective time read back as UTC, the CRLs
   published; a denial and the failed view; batching and the requester filter; the restrictions as a result. The job has
   never run; its risks are a runner image without the AD CS payload (`0x800f081f`) and the CA's start-up.
+
+#### 3.14.2 The `.sig` switch (the owner's decision of 2026-12-25)
+
+**The switch** is `AdMng.Presentation.Pki.Certificates.CertificateFeatures.SigFiles`: default `false`
+(`CertificateFeatures.Default`, what the build ships), registered as a singleton by `AddAdMngPki()`, never a user
+setting and never written to the settings file. Consumers take the record as an optional constructor parameter and fall
+back to `Default`. **To turn `.sig` files back on, give `SigFiles` the default `true`**: the DI registration, hosts
+without DI, and the static settings catalog follow (a test or host that wants another value registers its own instance
+first). **The default alone is not enough to ship them**, also to change then:
+* `SigFilesNotOfferedTests.TheShippedSwitch_IsOff…` and `TheSettings_HaveNoSigCard…` (both languages) assert the off
+  state of the build.
+* The App views (item E) are written for the off state and do not follow the switch: the *Utwórz .sig* page has no view
+  (its entry in the page list is collapsed, Ctrl+Tab skips it) and no view has a `.sig` control. The page's view and the
+  controls below have to be built and bound to `OffersSig`.
+
+**What off does** (each part is read from the switch, never from the settings):
+* The window has no *Utwórz .sig z pliku .pfx…* page; a request for it (`PkiPageKind.SigFromPfx`) opens *Start*. The
+  shell registers no `pki.sigFromPfx` command and `OpenCertificatesSigFromPfxCommand` cannot execute.
+* `IssuanceService` forces `WriteSig` and `SigForcePasswordChange` off in every plan it makes and refuses
+  `WriteSigFromPfxAsync`; the wizard's `WriteSig` and `ForcePasswordChange` are off whatever the view sets.
+* `CertificateInventoryService` drops the `PfxWithoutSig` checks (so *Start* does not count them either); a lone `.pfx`
+  row of *W folderze* has the kind `CertInventory.Kind.PfxNotOpened` and is no problem by itself.
+* The settings catalog: the card `pki.sigForcePasswordChange` is `SettingCard.NeedsSigFiles`, left out of
+  `SettingsCatalog.Cards` / `Descriptors` (`CardsOf(features)` / `DescriptorsOf(features)` for another switch), so the
+  settings window, its search, reset, export and import do not know it. The stored property stays; its path is in
+  `InternalState`. `SettingsCatalog.Card(id)` still finds it, so markup that names it and hides it does not fail.
+* Texts that named a `.sig` in this state now read neutrally in both switch states: `Issue.KeyFileOwnerUnconfirmed`,
+  `Issue.KeyFileSigKeepsPrevious` (and its Core message), the `certreq` comment of the plan's PowerShell, the
+  descriptions of the two other key-file cards and their keywords, the descriptions of *W folderze* and *Wystaw*, and
+  the settings hint.
+
+**What the App views bind** (item E): every view model that offers something of `.sig` has `OffersSig` – *Start* (the
+button and `SigFromPfxCommand`), *W folderze* and *Kontrole* (*Utwórz .sig…*), the wizard (*Zapisz też plik .sig*, *Plik
+.sig wymusza zmianę hasła…*), the settings section (`PkiSettingsViewModel`; the card). The commands cannot execute
+either, and the view shows nothing of it. A menu item bound to `pki.sigFromPfx` must be left out or hidden: the palette
+has no such command.
+
+**What a re-issue says about an old `.sig`:** `Issue.KeyFileSigKeepsPrevious` names the file the run leaves in the
+folder (the existing file's own name; nothing of `.sig` is offered by it).
+
+**What stays.** `SigContainer`, `KeyFileWriter`, the planner and the `.sig` tests (they run with the switch on), and
+everything that only reads: `KeyFileOwner` (the folder's owner), `KeyFolderScanner` (*W folderze* lists `.sig` files and
+their state), the check *Nieczytelny plik .sig*.
+
+**Consequences to revisit when `.sig` files come back** (3.3 *Re-issue* and ownership, with no `.sig` written): a
+re-issue revokes no previous certificate (from a `.sig` the run does not write it keeps it, as 3.14.1 says of a run
+without `.sig` files; from a `.pfx` it cannot be read without the password), so it is revoked on *W bazie urzędu* or
+from *Kontrole*; a folder that holds only `.pfx` files – every folder the program fills – has no proof of its owner, so
+the next issuance into it needs the operator's tick; and a `.sig` older than its `.pfx` is an older copy that the
+expiry checks leave out (3.6), so the person's `.sig` for the signing application can expire without a check saying so.
+
+**Tests:** `SigFilesNotOfferedTests` (both languages) walks the window, the wizard with its preview, results and report,
+the folder and checks pages, the start page, the shell's commands, the settings window, its search and export, and
+asserts that only a listed set of resource texts names a `.sig`, and re-issues over the scripts' files and reads the
+folder and the checks again; the existing `.sig` tests run with the switch on
+(`CertificatesHarness`).

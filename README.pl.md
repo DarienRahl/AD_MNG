@@ -298,8 +298,8 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   operator wyraźnie poprosi. Okna z kartami – *Przypisywanie kart* i *Wyszukiwanie właściciela karty* – trzymają numery
   kart, zdjęcia, odpowiedzi i ich historię tylko w pamięci, ich ustawienia zapamiętują wyłącznie wybory, a numery kart
   trafiają do pliku tylko wtedy, gdy sam wyeksportujesz listę (*Eksportuj listę…*). Eksport ustawień zawiera tylko Twoje
-  wybory – nigdy hasła, zaufanego certyfikatu ani danych katalogu. Okno *Certyfikaty* zapisuje pliki kluczy `.pfx` i
-  `.sig` osób, którym wystawia certyfikaty, tylko w folderze, który wskażesz (nazwy folderów i plików z konta,
+  wybory – nigdy hasła, zaufanego certyfikatu ani danych katalogu. Okno *Certyfikaty* zapisuje pliki kluczy `.pfx` osób,
+  którym wystawia certyfikaty, tylko w folderze, który wskażesz (nazwy folderów i plików z konta,
   wcześniejsze pliki jako kopie `.bak`) – bez dziennika wystawień, spisu i znacznika właściciela; historię czyta na żywo
   z bazy urzędu. Klucze tych osób istnieją tylko w pamięci, dopóki nie zostaną zaszyfrowane w plikach, i nie trafiają do
   magazynu certyfikatów Windows; hasła są tylko na ekranie (zakryte, *Pokaż*, *Kopiuj* bezpiecznym schowkiem, kod QR do
@@ -477,7 +477,7 @@ flowchart TB
 | T | Współpraca zespołu (ścieżka równoległa) | Kilku administratorów na różnych komputerach pracuje razem przez usługę Sternik Watchdog: panel „Wspólne” z obiektami przypiętymi dla zespołu (z notatką, autorem, „Przekaż do…”) i notatki do obiektów widoczne dla wszystkich przy koncie, grupie czy komputerze, odświeżane na żywo | ⬜ zaplanowane |
 | K | Komputery i zasady grupy (GPO) (ścieżka równoległa) | Inwentarz i raporty komputerów, cykl życia kont komputerów, zdalne akcje przez WinRM; GPO w drzewie (tworzenie, łączenie z OU, kolejność, filtrowanie), edytor szablonów administracyjnych z najnowszych ADMX (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox i inne) z aktualizacją magazynu centralnego, ustawienia zabezpieczeń, raport „co dostanie komputer”, czytelne ustawienia i diagnostyka zasad grupy, wyszukiwanie ustawień we wszystkich GPO, kopiowanie ustawień i porządki w GPO | 🟡 (K1 – komputery, K2 – GPO w drzewie, K3 – edytor ADMX z aktualizacją magazynu centralnego, K4 – ustawienia zabezpieczeń, K5 – raport „co dostanie komputer”, K6 – czytelność, wygoda edycji i diagnostyka i K7 – wyszukiwanie, kopiowanie ustawień i porządki w GPO: zaimplementowane, czekają na pilotaż na Windows Server AD) |
 | E | Dzienniki zdarzeń: czytnik i analiza (ścieżka równoległa) | Czytanie dzienników zdarzeń DC, serwerów, stacji i plików `.evtx` z poziomu programu (dowolny kanał, wspólna oś czasu wielu komputerów, objaśnione pola i obiekty AD) oraz analizy: źródło blokady konta, rozpylanie haseł, Kerberos/RC4, NTLMv1, podpisywanie LDAP („kto przestanie działać”), historia logowań, zmiany kont i grup, GPO na komputerze, zdrowie DC, integralność inspekcji; osobno od Watchdoga, bez zapisu na dysku | 🟡 (E1 – czytnik oraz z E2 źródło blokady konta i nieudane logowania: zaimplementowane, czekają na pilotaż na Windows Server AD) |
-| P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; osobne okno *Certyfikaty* z certyfikatami w katalogu, w folderze i w bazie urzędu; certyfikaty do podpisu dokumentów dla wielu osób naraz – w imieniu każdej z nich przez agenta rejestracji, z kluczem tylko w pamięci, z plikami `.pfx` i `.sig` i z hasłem dla każdej osoby – zamiast skryptów; wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla Sternika AD – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx i .sig) i praca z urzędem: ⬜ następne większe wydanie, przed V3 (decyzja właściciela z 15 grudnia 2026); P2b, P3, P4b, P5: ⬜) |
+| P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; osobne okno *Certyfikaty* z certyfikatami w katalogu, w folderze i w bazie urzędu; certyfikaty do podpisu dokumentów dla wielu osób naraz – w imieniu każdej z nich przez agenta rejestracji, z kluczem tylko w pamięci, z plikami `.pfx` i z hasłem dla każdej osoby – zamiast skryptów (pliki `.sig` w późniejszym wydaniu); wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla Sternika AD – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem: ⬜ następne większe wydanie, przed V3 (decyzja właściciela z 15 grudnia 2026); P2b, P3, P4b, P5: ⬜) |
 | N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | ⬜ zaplanowane |
 | R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); R2, R3: ⬜) |
 | V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); etap V5a – ustawienia jako karty, okno ustawień z wyszukiwaniem, eksportem i importem oraz nowymi ustawieniami – w 1.0.0, jeszcze nie oglądany na ekranie (notatka projektowa: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
@@ -2043,12 +2043,13 @@ szablonów urzędu – zamiast `certreq` i kreatora *Rejestracja certyfikatów* 
 także dla Sternika AD (podpisywanie kodu) i usługi Watchdog (certyfikat HTTPS z wniosku hosta). Pracuje też z samym
 urzędem: wystawione, oczekujące i odwołane certyfikaty, zatwierdzanie i odwoływanie przez DCOM z kontem okna. Osobne,
 duże okno **Certyfikaty** zbiera to wszystko w jednym miejscu i wystawia **certyfikaty do podpisu dokumentów dla wielu
-osób naraz** – w imieniu każdej z nich, z kluczem tylko w pamięci, w plikach `.pfx` i `.sig` chronionych hasłem
-każdej osoby – zamiast skryptów, którymi zespół IT robi to dziś. Ścieżka równoległa; przejmuje karty *Mapowania nazw* i
-*Opublikowane certyfikaty* z fazy 6 i znosi część ograniczenia U4b dotyczącą kontenerów PKI w partycji konfiguracji
-(lokacje nadal pomijane). Korzysta z silnika uprawnień U4, zapisu uprawnień akcją `ModifySecurity` (K1/K2), zdalnych
-akcji (K1) i czytnika dzienników (E). Pierwszą wersję ma etap P1 – przegląd tylko do odczytu z LDAP; następny jest etap
-P2a + P4a (okno Certyfikaty, certyfikaty do podpisu i praca z urzędem, przed V3), pozostałe są zaplanowane.
+osób naraz** – w imieniu każdej z nich, z kluczem tylko w pamięci, w plikach `.pfx` chronionych hasłem każdej osoby –
+zamiast skryptów, którymi zespół IT robi to dziś (pliki `.sig` – w późniejszym wydaniu). Ścieżka równoległa; przejmuje
+karty *Mapowania nazw* i *Opublikowane certyfikaty* z fazy 6 i znosi część ograniczenia U4b dotyczącą kontenerów PKI w
+partycji konfiguracji (lokacje nadal pomijane). Korzysta z silnika uprawnień U4, zapisu uprawnień akcją `ModifySecurity`
+(K1/K2), zdalnych akcji (K1) i czytnika dzienników (E). Pierwszą wersję ma etap P1 – przegląd tylko do odczytu z LDAP;
+następny jest etap P2a + P4a (okno Certyfikaty, certyfikaty do podpisu i praca z urzędem, przed V3), pozostałe są
+zaplanowane.
 
 <details>
 <summary><b>Szczegóły ścieżki P</b> – stan realizacji, przegląd PKI, szablony, ESC, certyfikaty kont i DC, okno
@@ -2083,9 +2084,9 @@ Certyfikaty i certyfikaty do podpisu, wystawianie, urząd, etapy</summary>
     PKI i LDAPS kontrolera); okna WPF i zrzuty 36–39 – tylko CI na Windows; zgodność z `pkiview.msc`, `certtmpl.msc`,
     Certipy i Locksmith – pilotaż. Opis: [docs/CERTYFIKATY.md](docs/CERTYFIKATY.md), projekt:
     [docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md).
-- ⬜ **P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx i .sig) i praca z urzędem**:
-  osobne okno *Certyfikaty* z dokumentami P1, certyfikatami w katalogu, w folderze i w bazie urzędu, wystawianie
-  certyfikatów do podpisu w imieniu wielu osób naraz z plikami `.pfx` i `.sig` zamiast skryptów oraz baza urzędu z
+- ⬜ **P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z
+  urzędem**: osobne okno *Certyfikaty* z dokumentami P1, certyfikatami w katalogu, w folderze i w bazie urzędu,
+  wystawianie certyfikatów do podpisu w imieniu wielu osób naraz z plikami `.pfx` zamiast skryptów oraz baza urzędu z
   akcjami (zakres: [okno Certyfikaty](#okno-certyfikaty-i-certyfikaty-do-podpisu-dla-wielu-osób-p2a--p4a)). Następne
   większe wydanie, przed V3 – decyzja właściciela z 15 grudnia 2026.
 - ⬜ **P2b, P3, P4b, P5** – pozostałe wystawianie certyfikatów, naprawy przez plan zmian, konfiguracja urzędu i widok
@@ -2181,19 +2182,19 @@ Certyfikaty i certyfikaty do podpisu, wystawianie, urząd, etapy</summary>
 
 #### Okno Certyfikaty i certyfikaty do podpisu dla wielu osób (P2a + P4a)
 
-Pierwszy etap po P1 i następne większe wydanie – przed V3 (decyzje właściciela z 14 i 15 grudnia 2026). Dziś
-certyfikaty do podpisywania dokumentów wewnętrznych wystawia zespół IT skryptami PowerShell: wniosek w imieniu osoby
-przez agenta rejestracji, plik `.pfx` i plik `.sig` budowany w Cygwinie przez OpenSSL. Program Sternik AD robi to
-samo dla wielu osób naraz, bez Cygwina i OpenSSL, nie zostawia kluczy na komputerze operatora i nie prowadzi w folderze
-dzienników z danymi osób. Urząd i jego przygotowanie (szablony, certyfikaty agentów, ograniczenia, role) są w rękach
-zespołu, który administruje AD CS (niżej).
+Pierwszy etap po P1 i następne większe wydanie – przed V3 (decyzje właściciela z 14 i 15 grudnia 2026). Dziś certyfikaty
+do podpisywania dokumentów wewnętrznych wystawia zespół IT skryptami PowerShell: wniosek w imieniu osoby przez agenta
+rejestracji, plik `.pfx` i plik `.sig` budowany w Cygwinie przez OpenSSL. Program Sternik AD przejmuje wystawianie i
+pliki `.pfx` dla wielu osób naraz, bez Cygwina i OpenSSL, nie zostawia kluczy na komputerze operatora i nie prowadzi w
+folderze dzienników z danymi osób. Pliki `.sig` przyjdą w późniejszym wydaniu (niżej). Urząd i jego przygotowanie
+(szablony, certyfikaty agentów, ograniczenia, role) są w rękach zespołu, który administruje AD CS (niżej).
 
 - **Okno *Certyfikaty*** – osobne, duże okno przy oknie połączenia, zbudowane w obecnym stylu (części V1 i V2); nowy
   wygląd dostanie w V6 razem z innymi dużymi oknami:
   - cztery dokumenty P1 przechodzą do tego okna – węzeł *Usługi kluczy publicznych* w drzewie, menu *Narzędzia → Usługi
     certyfikatów (AD CS)* i polecenia palety `pki.*` otwierają je na właściwej stronie;
   - strony: *Start* (przegląd i to, co wymaga uwagi), dokumenty P1, *W katalogu*, *W folderze*, *W bazie urzędu*,
-    *Wystaw dla wielu osób…*, *Utwórz .sig z pliku .pfx…* i *Kontrole* (certyfikaty wygasające w ciągu N dni, ważne
+    *Wystaw dla wielu osób…* i *Kontrole* (certyfikaty wygasające w ciągu N dni, ważne
     certyfikaty na wyłączonych kontach i podobne);
   - polecenie *Wystaw certyfikaty…* na zaznaczonych użytkownikach, grupach i OU w oknie głównym otwiera kreator z tymi
     osobami.
@@ -2214,49 +2215,45 @@ zespołu, który administruje AD CS (niżej).
     zapisuje go zaszyfrowany w plikach i czyści bufory; klucz nie trafia do magazynu certyfikatów Windows operatora
     (skrypty zostawiają tam klucz każdej osoby);
   - **folder i nazwy plików** jak w skryptach: jeden folder główny, który wybiera operator (zapamiętany w ustawieniach,
-    np. udział działu IT); w nim podfolder każdej osoby nazwany jej loginem (`sAMAccountName`), a w podfolderze pliki
-    `.pfx` i `.sig` nazwane pierwszą literą imienia i nazwiskiem bez polskich znaków (np. `jkowalski.pfx`; gdy się nie
+    np. udział działu IT); w nim podfolder każdej osoby nazwany jej loginem (`sAMAccountName`), a w podfolderze plik
+    `.pfx` nazwany pierwszą literą imienia i nazwiskiem bez polskich znaków (np. `jkowalski.pfx`; gdy się nie
     da – login);
   - **właściciel folderu:** istniejący podfolder musi należeć do tej samej osoby – program sprawdza to po certyfikacie w
-    pliku `.sig`, który już tam jest, albo po znaczniku `_owner.txt` zapisanym przez stare skrypty; przy niezgodności
-    (np. ten sam login w innej domenie albo login po osobie, która odeszła) pomija osobę z komunikatem. Sam znacznika
-    nie zapisuje – folder rozpoznaje po certyfikacie w `.sig`;
-  - **ponowne wystawienie:** stare pliki dostają, jak dziś, dopisek `.bak_<rrrrMMdd_GGmmss>`, a program w tym samym
-    przebiegu proponuje odwołanie poprzedniego certyfikatu w urzędzie (powód: *zastąpiony*);
+    pliku `.sig` po starych skryptach, jeśli tam jest, albo po znaczniku `_owner.txt` zapisanym przez te skrypty; przy
+    niezgodności (np. ten sam login w innej domenie albo login po osobie, która odeszła) pomija osobę z komunikatem. Sam
+    znacznika nie zapisuje – folder z samym `.pfx` operator potwierdza ręcznie;
+  - **ponowne wystawienie:** stare pliki `.pfx` dostają, jak dziś, dopisek `.bak_<rrrrMMdd_GGmmss>`; poprzedniego
+    certyfikatu przebieg nie odwołuje (nie odczyta go z `.pfx` bez hasła, a plik `.sig` zostaje w użyciu) – odwołuje się
+    go na stronie *W bazie urzędu* albo z *Kontroli*;
   - **hasła:** jedno na osobę, losowe jak w skryptach – bez znaków łatwych do pomylenia (i, I, l, L, 1, o, O, 0),
     symbole tylko `! @ # $ %`, z kryptograficznego generatora liczb losowych, domyślnie 12 znaków (ustawienie). Własne
-    hasło operator może wpisać tylko przy jednej osobie i musi ono mieć co najmniej 12 znaków. To samo hasło chroni
-    `.pfx` i `.sig`. Siatka wyników pokazuje hasła zakryte, z przyciskami *Pokaż* i *Kopiuj* (schowek czyszczony po
-    minucie, jak przy zakładaniu wielu kont); okno pyta przed zamknięciem, póki któreś hasło nie zostało pokazane ani
-    skopiowane. Bez e-maila, pliku z hasłami i wydruku;
+    hasło operator może wpisać tylko przy jednej osobie i musi ono mieć co najmniej 12 znaków. Siatka wyników pokazuje
+    hasła zakryte, z przyciskami *Pokaż* i *Kopiuj* (schowek czyszczony po minucie, jak przy zakładaniu wielu kont);
+    okno pyta przed zamknięciem, póki któreś hasło nie zostało pokazane ani skopiowane. Bez e-maila, pliku z hasłami i
+    wydruku;
   - **kod QR z SMS-em:** po *Pokaż* przy haśle losowym program może pokazać kod QR z gotowym SMS-em
     (`SMSTO:<numer>:<tekst z hasłem>`), który operator skanuje telefonem i wysyła; numer wpisuje za każdym razem
     (program nie czyta go z AD). Kod powstaje w pamięci; ani numer, ani kod nie są nigdzie zapisywane;
-  - **wymuszenie zmiany hasła:** przełącznik przebiegu ustawia w pliku `.sig` znacznik, przy którym program do podpisu
-    każe zmienić hasło przy pierwszym użyciu (domyślnie wyłączony, jak dziś);
   - **plik `.pfx`:** PKCS#12 z certyfikatem, łańcuchem i kluczem, szyfrowany AES-256-CBC z PBKDF2-SHA256; 3DES tylko
     jako wyraźna opcja z ostrzeżeniem, dla starego oprogramowania (Windows Server 2016, stara Java albo macOS);
   - **żądanie oczekujące** (szablon z zatwierdzeniem przez menedżera certyfikatów): wiersz „oczekuje” z identyfikatorem
     żądania; klucz czeka w pamięci, póki połączenie (okno połączenia) jest otwarte – po zatwierdzeniu na stronie *W
     bazie urzędu* program pobiera certyfikat i zapisuje pliki, a zamknięcie okna *Certyfikaty* albo połączenia
     ostrzega i proponuje odrzucenie żądania.
-- **Plik `.sig`** to nie podpis dokumentu, tylko kontener klucza dla programu do podpisywania, którego używa organizacja
-  (jego nazwa nie jest jeszcze znana). Program Sternik AD zapisuje go bajt w bajt tak jak dzisiejszy skrypt: pierwszy
-  wiersz `<N>__<F>__` (N – długość w bajtach certyfikatu, który po nim następuje, F – `01` bez wymuszenia zmiany hasła
-  albo `00` z wymuszeniem), dalej certyfikat osoby jawnie w PEM (wiersze po 64 znaki, końce wierszy LF), a na końcu
-  klucz prywatny PKCS#8 w PEM zaszyfrowany tak jak `openssl enc -aes-256-cbc -salt -md sha256` – `Salted__`, 8 bajtów
-  losowej soli i szyfrogram AES-256-CBC, z kluczem i wektorem IV wyliczonymi z hasła przez `EVP_BytesToKey` z SHA-256
-  i jedną iteracją (32 bajty klucza i 16 bajtów IV). To wyliczanie jest słabe – sprawdzenie jednego hasła kosztuje
-  jedno SHA-256, więc skradziony plik można łamać bardzo szybko – a zmienić go nie można bez zmiany programu do
-  podpisu. Plik chroni więc długość i losowość hasła i dlatego program nie przyjmuje haseł krótszych niż 12 znaków.
-- ***Utwórz .sig z pliku .pfx…*** buduje `.sig` z istniejącego `.pfx` po podaniu jego hasła (opcjonalnie z nowym
-  hasłem dla obu plików), bez nowego certyfikatu – dla starszych certyfikatów albo zgubionego pliku `.sig`. Nie zmienia
-  niczego w katalogu ani w urzędzie.
+- **Plik `.sig` – w późniejszym wydaniu** (decyzja właściciela z 25 grudnia 2026): to nie podpis dokumentu, tylko
+  kontener klucza dla programu do podpisywania, którego używa organizacja (jego nazwa nie jest jeszcze znana). Pierwsze
+  wydanie okna *Certyfikaty* wystawia same pliki `.pfx`. Zapisywanie plików `.sig` i ich tworzenie z istniejącego pliku
+  `.pfx` program włączy, gdy właściciel przekaże program, który je czyta, i opisze, jak działa. Format (odtworzony ze
+  skryptu) i to, że jego wyliczanie klucza jest słabe, opisuje projekt techniczny
+  ([docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md), 3.2). Pliki `.sig` zostawione przez stare
+  skrypty program już teraz czyta: certyfikat w nich jest jawny, więc strona *W folderze* i sprawdzenie właściciela
+  folderu korzystają z niego, a niczego w nich nie zmienia.
 - **Strony z certyfikatami** – wszystko czytane na żywo i trzymane tylko w pamięci:
   - *W katalogu* – certyfikaty opublikowane na kontach w AD (`userCertificate`) ze stanem ważny, wygasa, wygasł albo
     odwołany według list CRL opublikowanych w AD;
   - *W folderze* – podfoldery folderu głównego, czytane za każdym razem od nowa, jak karta przeglądu w skryptach:
-    `.sig` – certyfikat odczytany z jawnej części pliku, `.pfx` bez `.sig` – stan nieznany, kopie `.bak_…` pominięte;
+    pliki `.sig` po starych skryptach – certyfikat odczytany z jawnej części pliku, sam `.pfx` – stan nieznany, kopie
+    `.bak_…` pominięte;
     próg „wygasa” (30 dni) z istniejącego ustawienia *Próg ostrzeżenia o wygasaniu certyfikatów (dni)*;
   - *W bazie urzędu* – wystawione certyfikaty, żądania oczekujące, żądania nieudane i odwołane certyfikaty z filtrami po
     stronie urzędu (szablon, zgłaszający, data wygaśnięcia, data żądania), strumieniowo i z wirtualizacją. Akcje:
@@ -2270,9 +2267,9 @@ zespołu, który administruje AD CS (niżej).
   prowadzi (zasada 1). Każde wystawienie trafia do audytu sesji, bez klucza i hasła; raport z przebiegu (bez haseł)
   powstaje tylko wtedy, gdy operator go zapisze.
 - **Nigdy na dysku:** klucze (do chwili zapisu w pliku są tylko w pamięci), hasła, numery telefonów i kody QR, historia,
-  spis plików i znacznik właściciela folderu. Na dysk trafiają tylko pliki `.pfx` i `.sig` (z kopiami `.bak_…`) w
-  folderze wybranym przez operatora – to jego eksport – oraz ustawienia: folder główny, ostatni szablon, odcisk
-  wybranego certyfikatu agenta, długość hasła i domyślne położenie przełącznika wymuszenia zmiany hasła.
+  spis plików i znacznik właściciela folderu. Na dysk trafiają tylko pliki `.pfx` (z kopiami `.bak_…`) w folderze
+  wybranym przez operatora – to jego eksport – oraz ustawienia: folder główny, ostatni szablon, odcisk wybranego
+  certyfikatu agenta i długość hasła.
 - **Poza zakresem:** arkusz z instrukcją dla osoby (decyzja właściciela) oraz podpisywanie dokumentów i sprawdzanie
   podpisów w programie Sternik AD – osoby podpisują w swoim programie do podpisu; *Podpisz plik* i *Sprawdź podpis*
   zostają możliwością na później.
@@ -2331,7 +2328,7 @@ Zakres P2b: ogólny kreator i pozostałe rodzaje certyfikatów. Certyfikaty do p
     sprawdza jego podpis i mówi, które pola wniosku urząd zgodnie z szablonem pominie albo zastąpi; klucz zostaje tam,
     gdzie powstał;
   - **w imieniu innej osoby** przez agenta rejestracji (wniosek z `RequesterName`, podpisany certyfikatem z EKU *Agent
-    żądania certyfikatu*): certyfikaty do podpisu z plikami `.pfx` i `.sig` dla wielu osób już w P2a (zob. wyżej), w
+    żądania certyfikatu*): certyfikaty do podpisu z plikami `.pfx` dla wielu osób już w P2a (zob. wyżej), w
     P2b także np. karty inteligentne dla użytkowników (wniosek CMC). Program czyta z urzędu (od P2a + P4a), czy
     ograniczenia agentów rejestracji (według szablonów i grup, nie OU) pozwalają temu agentowi złożyć wniosek z tym
     szablonem dla tej osoby – gdy urząd ich nie poda, podgląd mówi, że ich nie sprawdzono – i ostrzega (ESC3), gdy urząd
@@ -2463,8 +2460,9 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
   - **`.pfx`** składa `Pkcs12Builder` (PBES2: AES-256-CBC, PBKDF2-HMAC-SHA256 z jawną liczbą iteracji, MAC SHA-256;
     łańcuch z certyfikatów urzędów w AD). Pliki PKCS#12 program czyta tylko przez `Pkcs12Info` albo z
     `EphemeralKeySet`, żeby żaden klucz nie trafił do profilu użytkownika Windows;
-  - **`.sig`** zapisuje i czyta własny kod .NET (format wyżej: AES-256-CBC, klucz i IV z hasła jak `EVP_BytesToKey` z
-    SHA-256) – bez procesu potomnego i bez hasła w wierszu polecenia;
+  - **`.sig`** czyta własny kod .NET (certyfikat jest w nim jawny); kod, który go zapisuje (AES-256-CBC, klucz i IV z
+    hasła jak `EVP_BytesToKey` z SHA-256, bez procesu potomnego i bez hasła w wierszu polecenia), czeka wyłączony na
+    późniejsze wydanie;
   - **urząd przez DCOM** na jego hoście: MS-WCCE (wysyłka wniosku, pobranie certyfikatu) i MS-CSRA (`ICertAdminD2`,
     `ICertView`: widoki bazy, akcje, role operatora), Kerberos i szyfrowanie pakietów. Jak przekazać poświadczenia
     okna, rozstrzygnie laboratorium – kandydaci: własny klient `ICertRequestD2`, własny klient MS-ICPR (`ICertPassage`,
@@ -2472,7 +2470,7 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
     kontem okna (strony urzędu mówią, którym kontem pracują). Wywołania COM idą przez późne wiązanie na osobnym wątku
     STA (jak `AdMng.Outlook`); anulowanie działa tylko po stronie klienta, więc wiersz mówi wtedy, że urząd mógł
     certyfikat wystawić;
-  - **zasady programu** dostaną przy wdrożeniu dopiski: pliki `.pfx` i `.sig` w folderze operatora to jego eksport, bez
+  - **zasady programu** dostaną przy wdrożeniu dopiski: pliki `.pfx` w folderze operatora to jego eksport, bez
     dzienników, spisów i znaczników (zasada 1); wygenerowane klucze i hasła tylko w pamięci (zasada 2); DCOM do hosta
     urzędu (MS-WCCE, MS-CSRA) jako wymieniona droga poza sesją (zasada 4); wystawienie i akcje urzędu to akcje planu
     zmian – wystawienia nie da się cofnąć (odwrotem jest odwołanie), odwołanie z powodem *wstrzymanie certyfikatu* da
@@ -2521,9 +2519,9 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
   1.7](docs/WATCHDOG-LINUX.md#17-urząd-certyfikacji-w-laboratorium-opcjonalnie); rozszerzenia dla P2a + P4a – zob.
   „Domena testowa” wyżej), testy pomijane bez zmiennych `ADMNG_TEST_CA_*`; tam też testy wystawiania (szablony testowe z
   zatwierdzeniem przez menedżera, z agentem rejestracji i do podpisywania kodu). Odczyt wniosków PKCS#10 (.NET), wniosek
-  w imieniu (EOBO), pliki `.pfx` i `.sig` oraz podgląd wystawienia sprawdzają testy jednostkowe, także na Linuksie;
-  zgodność `.sig` ze skryptem bajt w bajt – test na Linuksie w CI z bash i openssl; budowanie wniosków przez CertEnroll
-  – testy na Windows.
+  w imieniu (EOBO), pliki `.pfx` oraz podgląd wystawienia sprawdzają testy jednostkowe, także na Linuksie; kod plików
+  `.sig` (wyłączony) ma test zgodności ze skryptem bajt w bajt na Linuksie w CI z bash i openssl; budowanie wniosków
+  przez CertEnroll – testy na Windows.
 
 #### Etapy
 
@@ -2533,17 +2531,16 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
   certyfikaty*, *Mapowania nazw* i *Poświadczenia kluczy*; raport gotowości na silne mapowanie i NTAuth. Silnik ACL U4b
   czyta kontenery PKI w partycji konfiguracji (lokacje nadal pomijane). Pierwsza wersja gotowa (zob. *Stan
   realizacji*), czeka na pilotaż na Windows Server AD z AD CS; opis: [CERTYFIKATY.md](docs/CERTYFIKATY.md).
-- ⬜ **P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx i .sig) i praca z urzędem** –
-  następne większe wydanie, przed szkieletem strony V3 ze
-  [ścieżki V](#ścieżka-v--odnowa-interfejsu-wygląd-animacje-ikony--v1-v2-) (decyzja właściciela z 15 grudnia 2026;
-  kolejność: [CELE.md](docs/CELE.md#cele-najbliższych-wydań-propozycja)): osobne okno *Certyfikaty* z dokumentami P1 i
-  stronami *Start*, *W katalogu*, *W folderze*, *W bazie urzędu* i *Kontrole*; kreator *Wystaw dla wielu osób…*
-  (wnioski w imieniu przez agenta rejestracji, klucz tylko w pamięci, pliki `.pfx` i `.sig` z hasłem dla każdej osoby,
-  sprawdzenie właściciela folderu, kopie `.bak` i odwołanie poprzedniego certyfikatu, kod QR z SMS-em); *Utwórz .sig z
-  pliku .pfx…*; baza urzędu z filtrami i akcjami (zatwierdzanie, odrzucanie, odwołanie, cofnięcie wstrzymania,
-  publikacja CRL) według ról operatora; historia osoby z bazy urzędu. Każde wystawienie i każda akcja urzędu to akcja
-  planu zmian z podglądem i audytem. Szczegóły:
-  [okno Certyfikaty](#okno-certyfikaty-i-certyfikaty-do-podpisu-dla-wielu-osób-p2a--p4a).
+- ⬜ **P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem**
+  – następne większe wydanie, przed szkieletem strony V3 ze [ścieżki
+  V](#ścieżka-v--odnowa-interfejsu-wygląd-animacje-ikony--v1-v2-) (decyzja właściciela z 15 grudnia 2026; kolejność:
+  [CELE.md](docs/CELE.md#cele-najbliższych-wydań-propozycja)): osobne okno *Certyfikaty* z dokumentami P1 i stronami
+  *Start*, *W katalogu*, *W folderze*, *W bazie urzędu* i *Kontrole*; kreator *Wystaw dla wielu osób…* (wnioski w
+  imieniu przez agenta rejestracji, klucz tylko w pamięci, pliki `.pfx` z hasłem dla każdej osoby, sprawdzenie
+  właściciela folderu, kopie `.bak`, kod QR z SMS-em); baza urzędu z filtrami i akcjami (zatwierdzanie, odrzucanie,
+  odwołanie, cofnięcie wstrzymania, publikacja CRL) według ról operatora; historia osoby z bazy urzędu. Każde
+  wystawienie i każda akcja urzędu to akcja planu zmian z podglądem i audytem. Szczegóły: [okno
+  Certyfikaty](#okno-certyfikaty-i-certyfikaty-do-podpisu-dla-wielu-osób-p2a--p4a).
 - **P2b** – pozostałe wystawianie certyfikatów (po P2a + P4a): kreator *Wystaw certyfikat…* z wyborem urzędu i
   szablonu oraz objaśnieniem wymagań szablonu; certyfikaty dla siebie i dla komputera z kluczem w magazynie Windows, z
   wniosku PKCS#10 z dowolnego systemu (także certyfikat HTTPS usługi Watchdog z wniosku hosta), w imieniu innych na
@@ -2571,7 +2568,8 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
 
 - **Rozstrzygnął właściciel (14 i 15 grudnia 2026):** certyfikaty do podpisu dla wielu osób w osobnym oknie
   *Certyfikaty*, z pełną obsługą urzędu od pierwszej wersji, jako etap P2a + P4a przed V3; klucz tworzony w pamięci,
-  pliki `.pfx` i `.sig` jak w skryptach, hasła losowe albo własne od 12 znaków, historia z bazy urzędu, kod QR z
+  pliki `.pfx` i `.sig` jak w skryptach (25 grudnia 2026: pliki `.sig` – w późniejszym wydaniu, gdy właściciel przekaże
+  program, który je czyta), hasła losowe albo własne od 12 znaków, historia z bazy urzędu, kod QR z
   ręcznie wpisanym numerem, bez arkusza instrukcji dla osoby i na razie bez podpisywania dokumentów w programie; testy w
   osobnej domenie testowej Windows (dotąd otwarte pytanie o urząd Windows do testów).
 - Odczyt konfiguracji i ról urzędu (P4b): rejestr przez WinRM/CIM (jak K1) czy MS-CSRA przez DCOM – albo oba z
@@ -2585,8 +2583,9 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
   pozostałych certyfikatów, lista CRL – mniej niż 20 % ważności; oba progi do zmiany w ustawieniach).
 - Czy program może sam wysyłać zapytania HTTP do adresów AIA, CDP, OCSP i rejestracji w sieci Web (ESC8), czy tylko na
   żądanie operatora (P1: tylko na żądanie – *Sprawdź adresy HTTP*).
-- Nazwa i wersja programu, który czyta pliki `.sig` – potrzebne do sprawdzenia w domenie testowej (wymagane EKU, odczyt
-  `.pfx` z AES-256, znacznik wymuszenia zmiany hasła).
+- Program, który czyta pliki `.sig` (nazwa, wersja i jak działa) – właściciel go przekaże; od tego zależy włączenie
+  plików `.sig` i sprawdzenie w domenie testowej (wymagane EKU, odczyt `.pfx` z AES-256, znacznik wymuszenia zmiany
+  hasła).
 - Transport do urzędu (MS-WCCE i MS-CSRA przez DCOM: port 135 i dynamiczne porty RPC do urzędu, członkostwo w grupie
   *Certificate Service DCOM Access* na hoście urzędu – polska nazwa grupy do potwierdzenia): dla konta okna innego niż
   konto Windows – własny klient `ICertRequestD2`, własny klient MS-ICPR czy wątek z tokenem
@@ -2624,18 +2623,18 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
 - W domenie testowej jeden przebieg kreatora *Wystaw dla wielu osób…* wystawia certyfikaty do podpisu z szablonu z
   wymogiem podpisu agenta osobom z zaznaczenia, z grupy i z listy adresów: każdy plik `.pfx` otwiera się pokazanym
   hasłem (z AES-256 w Windows 10/11, z 3DES także w Windows Server 2016), w magazynach Windows operatora nie zostaje
-  żaden nowy klucz ani żądanie, ponowne wystawienie zostawia kopie `.bak_…` i odwołuje poprzedni certyfikat, a folderu
-  innej osoby program nie rusza.
-- Plik `.sig` jest zgodny ze skryptem bajt w bajt – test na Linuksie w CI (bash i openssl): `.sig` programu
-  odszyfrowuje się poleceniem `openssl enc -d -aes-256-cbc -md sha256` do tego samego klucza, `.sig` zbudowany
+  żaden nowy klucz ani żądanie, ponowne wystawienie zostawia kopie `.bak_…` (poprzedni certyfikat operator odwołuje w
+  programie), a folderu innej osoby program nie rusza.
+- Pliki `.sig` (w późniejszym wydaniu): zgodne ze skryptem bajt w bajt – test na Linuksie w CI (bash i openssl): `.sig`
+  programu odszyfrowuje się poleceniem `openssl enc -d -aes-256-cbc -md sha256` do tego samego klucza, `.sig` zbudowany
   skryptem z tego samego `.pfx` program czyta, a N w nagłówku się zgadza; w domenie testowej `.sig` otwiera się w
   programie do podpisu, gdy będzie znana jego nazwa.
 - Zatwierdzenie, odrzucenie, odwołanie, cofnięcie wstrzymania i publikacja CRL z programu dają w urzędzie ten sam wynik
   co w `certsrv.msc`, a akcje, do których operator nie ma roli, są wyłączone.
 - Podgląd wystawienia mówi dokładnie, o co program poprosi (urząd, szablon, podmiot, SAN, klucz, EKU); wystawiony
-  certyfikat zgadza się z nim, a każda różnica wynika z szablonu i podgląd ją zapowiedział. Hasła plików `.pfx` i `.sig`
+  certyfikat zgadza się z nim, a każda różnica wynika z szablonu i podgląd ją zapowiedział. Hasła plików `.pfx`
   nie trafiają do audytu, dziennika ani na dysk; numery telefonów i kody QR – też nie.
-- Żadnych certyfikatów, list CRL ani wierszy bazy urzędu na dysku stacji poza jawnym eksportem (pliki `.pfx` i `.sig`
+- Żadnych certyfikatów, list CRL ani wierszy bazy urzędu na dysku stacji poza jawnym eksportem (pliki `.pfx`
   w folderze operatora są takim eksportem – bez dziennika, spisu i znacznika właściciela) i magazynami Windows
   (*Żądania rejestracji certyfikatów* dla oczekujących żądań z kluczem na tej stacji, jak przy `certreq`, oraz magazynem
   certyfikatów, gdy operator wybierze instalację); klucze prywatne z AD i urzędu nigdy nie są odczytywane.

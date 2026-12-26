@@ -2,6 +2,7 @@ using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings.Catalog;
 using AdMng.Presentation.Watchdog;
@@ -49,6 +50,9 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     public const int MaxInactiveDays = 3650;
 
     private readonly IThemeService _theme;
+    private readonly CertificateFeatures _features;
+    private readonly IReadOnlyList<SettingCard> _cardList;
+    private readonly IReadOnlyList<SettingDescriptor> _descriptors;
 
     /// <param name="services">The services of the connection window that opens the settings.</param>
     /// <param name="theme">Applies the theme after Save.</param>
@@ -56,16 +60,21 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
     /// <param name="categoryId">The category the window opens on (the palette's <c>settings.&lt;id&gt;</c>, D8); null or one the window does not show: <em>General</em>.</param>
     /// <param name="paths">The folder of the settings (<em>Settings folder</em>, D13), or null.</param>
     /// <param name="folders">Opens that folder, or null (no <em>Open folder</em>).</param>
+    /// <param name="certificates">What the program offers of the certificates stage (its cards; null: the default).</param>
     public SettingsViewModel(
         DialogServices services,
         IThemeService theme,
         UserMessages.UserMessageServices? userMessages = null,
         string? categoryId = null,
         IAppPaths? paths = null,
-        IFolderLauncher? folders = null)
+        IFolderLauncher? folders = null,
+        CertificateFeatures? certificates = null)
         : base(services)
     {
         _theme = theme ?? throw new ArgumentNullException(nameof(theme));
+        _features = certificates ?? CertificateFeatures.Default;
+        _cardList = SettingsCatalog.CardsOf(_features);
+        _descriptors = SettingsCatalog.DescriptorsOf(_features);
         _paths = paths;
         _folders = folders;
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
@@ -84,7 +93,7 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
         Computers.PropertyChanged += OnSectionChanged;
 
         // Certificates (P1): the "Certyfikaty" section of "Group Policy and certificates".
-        Pki = new AdMng.Presentation.Pki.PkiSettingsViewModel(services, _base);
+        Pki = new AdMng.Presentation.Pki.PkiSettingsViewModel(services, _base, _features);
         Pki.PropertyChanged += OnSectionChanged;
 
         // Cards (D14): the card attribute and Also look in on the window's schema, the summary of the reader's format.
@@ -111,7 +120,7 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
 
         var visible = SettingsCatalog.Categories.Where(IsShown).ToList();
         Categories = [.. visible.Select((c, i) => new SettingsCategoryItem(c, Localizer, i > 0 && visible[i - 1].Group != c.Group))];
-        Cards = SettingsCatalog.Descriptors.Where(d => IsShown(SettingsCatalog.Category(d.CategoryId)!))
+        Cards = _descriptors.Where(d => IsShown(SettingsCatalog.Category(d.CategoryId)!))
             .ToDictionary(d => d.Id, d => new SettingsCardItem(d, Localizer, RestoreDefaultCommand), StringComparer.Ordinal);
         SelectedCategoryId = Categories.Any(c => c.Id == categoryId) ? categoryId! : GeneralCategory;
 
@@ -396,7 +405,7 @@ public sealed partial class SettingsViewModel : WindowViewModelBase, IHasPageSta
         // Only what changed, on the latest settings: a value another window wrote meanwhile is kept (D10). Nothing changed:
         // nothing is written.
         var draft = Collect();
-        var changed = SettingsDraft.Differences(_original, draft);
+        var changed = SettingsDraft.Differences(_original, draft, _descriptors);
         if (changed.Count > 0)
         {
             await Services.Settings.UpdateAsync(s => SettingsDraft.CopyValues(s, draft, changed)).ConfigureAwait(true);

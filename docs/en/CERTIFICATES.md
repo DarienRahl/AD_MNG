@@ -12,14 +12,15 @@ readiness for strong certificate mapping (KB5014754), and it adds three property
 Stage **P2a + P4a** brings all of this together in a separate, large **Certificates** window. The window shows the
 certificates published on accounts, the key files in a folder and the database of the certification authority. It
 **issues document-signing certificates for many people at once** – on behalf of each of them, through the operator's
-enrollment agent certificate, in `.pfx` and `.sig` files with a password for each person – and replaces the scripts the
-IT team used for this so far (without Cygwin and without OpenSSL). It also works with the CA itself: it approves and
-denies requests, revokes certificates, takes a hold back and publishes CRLs. The plan of the whole track: [README, Track
+enrollment agent certificate, in `.pfx` files with a password for each person – and takes this work over from the
+scripts the IT team used for it so far (without Cygwin and without OpenSSL). **This version does not create `.sig`
+files** – they follow later (chapter 21). It also works with the CA itself: it approves and denies requests, revokes
+certificates, takes a hold back and publishes CRLs. The plan of the whole track: [README, Track
 P](../../README.md#track-p--certification-authority-ad-cs-and-certificates--p1-); technical design:
 [docs/dev/p-certificate-services.md](../dev/p-certificate-services.md) (section 2 – P1, section 3 – P2a + P4a).
 
 > **Status:** stage P1 is implemented and awaits a pilot on Windows Server AD with AD CS. Stage P2a + P4a is checked by
-> tests on a fake directory and a fake CA, by tests of the `.sig` and `.pfx` files against OpenSSL on Linux, by tests of
+> tests on a fake directory and a fake CA, by tests of the `.pfx` files against OpenSSL on Linux, by tests of
 > the CA client against a standalone CA installed in the Windows CI and by UI tests on Windows. It has not run in a
 > domain with an enterprise CA yet: what only the lab will confirm is in chapter 24.
 
@@ -38,7 +39,7 @@ Rules that apply everywhere:
   button – the check of the HTTP URLs taken from the certificates (chapter 10).
 - **Nothing from the directory on disk except the key files.** The PKI objects read, the rows of the CA database, the
   results of the folder scan and the results of an issuance exist only in the memory of the connection window. The
-  `.pfx` and `.sig` files (and their `.bak_<time>` copies) in the folder the operator chose are the operator's export.
+  `.pfx` files (and their `.bak_<time>` copies) in the folder the operator chose are the operator's export.
   The program writes no folder ownership marker, no issuance journal and no certificate inventory: it reads the history
   live from the CA database and scans the folder anew every time. Any other file is created only when the operator
   chooses an export or *Save report…* and picks the file.
@@ -63,10 +64,9 @@ Cruz (`jan.delacruz`) and Grzegorz Brzęczyszczykiewicz (a disabled account).
 | The *Published Certificates*, *Name Mappings* and *Key Credentials* tabs (P1) | the certificates, explicit certificate mappings and Windows Hello / FIDO keys stored on the account | the ADUC tabs, *Attribute Editor* |
 | *Start* (P2a + P4a) | the CAs with their health and your roles, pending requests, expiring certificates, the summary of the checks, the agent certificate | – |
 | *In the directory* (P2a + P4a) | the certificates published on the accounts of a domain or OU, with their state and the revocation from the CRLs in AD | going through accounts by hand, `certutil -verify` |
-| *In the folder* (P2a + P4a) | the `.sig` and `.pfx` files of the root folder – read live, with the owner checked in AD | the certificate overview tab of the IT team's scripts |
+| *In the folder* (P2a + P4a) | the key files of the root folder (`.pfx` and the `.sig` files of the old scripts) – read live, with the owner checked in AD | the certificate overview tab of the IT team's scripts |
 | *In the CA database* (P2a + P4a) | issued, pending, failed and revoked certificates with filters on the CA side; approval, denial, revocation, taking a hold back, CRL publication | `certsrv.msc`, `certutil -view`, `-resubmit`, `-deny`, `-revoke`, `-crl` |
-| *Issue for many people…* (P2a + P4a) | a wizard: people, CA and template, agent, files and passwords, the plan preview, results with passwords and a QR code | the IT team's scripts (`certreq`, CertEnroll, OpenSSL in Cygwin) |
-| *Create .sig from a .pfx file…* (P2a + P4a) | a `.sig` file from an existing `.pfx` file, without a new certificate | an OpenSSL script in Cygwin |
+| *Issue for many people…* (P2a + P4a) | a wizard: people, CA and template, agent, files and passwords, the plan preview, results with passwords and a QR code | the IT team's scripts (`certreq`, CertEnroll; building the `.sig` files – not yet, chapter 21) |
 | *Checks* (P2a + P4a) | expiring certificates, valid certificates of disabled accounts, several valid certificates of one person, folders of other people, `.bak` copies, risky templates | – |
 
 Along the way P1 extends the *Privileges* tab of the *Account review* window (U4b): delegations are now also read from
@@ -80,9 +80,8 @@ signing, web server and domain controller certificates, self-signed certificates
 templates, permissions, NTAuth, mappings and keys (P3); reading the configuration of the CA itself – and with it ESC6,
 ESC7, ESC8, ESC10, ESC11 and ESC16 – and the anomaly view (P4b); the analysis of the KDC events, Watchdog rules and the
 key history from the Watchdog (P5). ESC12 is outside the scope of the program. Sternik AD **neither signs documents nor
-verifies signatures**: a `.sig` file is a key container for the signing application the organization uses, and people
-sign in that application (*Sign file* and *Verify signature* are a possible later stage). Nor does the program print
-instructions for the person who gets a certificate.
+verifies signatures** – people sign in the signing application the organization uses (*Sign file* and *Verify signature*
+are a possible later stage). Nor does the program print instructions for the person who gets a certificate.
 
 ## 2. The Certificates window
 
@@ -102,7 +101,6 @@ pages, on the right the selected page: header, status line, toolbar and content.
 | *In the folder* | the key files of the root folder | 14 |
 | *In the CA database* | the CA database and the actions on the CA | 15, 16 |
 | *Issue for many people…* | the issuance wizard | 17–20 |
-| *Create .sig from a .pfx file…* | a `.sig` file from a `.pfx` file | 21 |
 | *Checks* | problems from every source | 22 |
 
 **How to open the window:**
@@ -131,7 +129,6 @@ pages, on the right the selected page: header, status line, toolbar and content.
 | *In the folder* | `pki.folder` | *Tools* |
 | *In the CA database* | `pki.caDatabase` | *Tools* |
 | *Issue for many people…* | `pki.issue` | *Tools* |
-| *Create .sig from a .pfx file…* | `pki.sigFromPfx` | *Tools* |
 | *Checks* | `pki.checks` | *Tools* |
 | *Public Key Services in the tree* | `view.pkiNodes` | *View* |
 
@@ -166,6 +163,8 @@ certificates whose files were not written belong to the connection window, not t
   asks before closing. It is only a reminder: a closed window loses nothing, and opened again it shows the same rows,
   passwords and keys. An issuance run that goes on after the window closed (*Close and continue in the background*)
   loses nothing either: its results go to the memory of the connection window.
+- While the window itself is running something (e.g. an issuance run), closing asks only what to do with it, without
+  this reminder – *Stop and close* stops at once.
 - A connection window that is being closed and **Disconnect** ask the same way and offer *Deny these requests* (chapter
   20.2); after the answer the passwords and keys are dropped from memory.
 - When the window connects as another account or is disconnected, the passwords and keys are dropped too; a change of
@@ -647,7 +646,7 @@ Both values: 1–3650 days. A CRL has a fixed rule: it is *expiring* when less t
 day, is left. The thresholds apply when shown: a change re-evaluates the states in the open documents at once, without
 reading the directory.
 
-Five issuance settings (P2a + P4a) – the wizard's defaults, which every run can change:
+Four issuance settings (P2a + P4a) – the wizard's defaults, which every run can change:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -655,12 +654,11 @@ Five issuance settings (P2a + P4a) – the wizard's defaults, which every run ca
 | **Signing certificate template** | none | the name (`cn`) of the template used last – the wizard offers it next time |
 | **Enrollment agent certificate** | none | the thumbprint of the agent certificate chosen last (chapter 17.3) |
 | **Generated password length** | 12 | 12–64 characters (chapter 19) |
-| **Force a password change at first use** | off | the default of the run's switch: the flag `00` instead of `01` in the first line of the `.sig` file (chapter 18.5) |
 
 The root folder and the agent certificate depend on the computer and the operator, so an export of the settings leaves
 them out. The `.pfx` encryption (AES-256 or 3DES) is not a setting – it is chosen for every run. The settings hold no
 data of people or certificates – only the thresholds, the node toggle, the folder path, the template name, the agent
-certificate's thumbprint, the password length and the switch's state.
+certificate's thumbprint and the password length.
 
 ## 10. Privacy and network
 
@@ -671,7 +669,7 @@ certificate's thumbprint, the password length and the switch's state.
 | TLS handshake, ports 636 and 3269 | every domain controller of the window's domain | the *LDAPS certificates* tab (3.7): first opening, the button, F5 (on any P1 page) and a change of the controller once the tab has been opened; the readiness report – only its button | only the TLS handshake records: no LDAP bind, no client certificate, no application data |
 | HTTP and HTTPS | the AIA, CDP and OCSP URLs of the certificates in AD | only after *Check HTTP URLs* (3.6) | a GET request without credentials and cookies (the proxy gets the Windows credentials) |
 | DCOM/RPC (port 135 and the dynamic RPC ports), with packet privacy | the server of the certification authority you choose | *Start* and *In the CA database* (roles, views), the wizard (enrollment-agent restrictions, roles, submitting requests), *Retrieve*, the actions on the CA | certificate requests (a PKCS#10 in a CMS signed with the agent certificate), queries of the CA database with filters, the actions of an officer and an administrator (chapter 15) |
-| SMB | the file server of the root folder, when it is a network share | *In the folder*, writing key files, *Create .sig from a .pfx file…* | file listings and encrypted key files – a path you chose, never an address taken from AD |
+| SMB | the file server of the root folder, when it is a network share | *In the folder*, writing key files | file listings and encrypted key files – a path you chose, never an address taken from AD |
 | Remote actions (WinRM) | the CA host | only after *Remote actions…* (K1) | as in [COMPUTERS.md, chapter 4](COMPUTERS.md#4-remote-actions-winrm-kerberos) |
 
 None of these connections fetches anything by itself: building chains (the overview, the TLS probe, HTTPS, the agent
@@ -688,7 +686,7 @@ session) nor the `/certsrv` pages and reads neither the configuration nor the re
 - Likewise **only in memory** are the rows of the CA database, the CRL index, the results of *In the directory* and *In
   the folder*, the results of an issuance, the passwords, the keys of pending requests and the content of the QR code.
 - Only **the files the operator asks for** reach the disk:
-  - key files: the people's `.pfx` and `.sig` files in the root folder the operator chose, with folder and file names
+  - key files: the people's `.pfx` files in the root folder the operator chose, with folder and file names
     from the account, and the earlier files renamed to `*.bak_<time>.*` (chapter 18);
   - exports to the file the operator picks: CSV and HTML of the templates and of the security review, CSV of the
     readiness report, `.cer` from the *Published Certificates* tab, the report of an issuance run (*Save report…*:
@@ -700,7 +698,7 @@ session) nor the `/certsrv` pages and reads neither the configuration nor the re
 - **The session log** (audit) has one entry per step: the CA (the configuration string `<host>\<name>`), the person's
   DN, the action, the template and what changed (request ID, serial number, disposition, revocation reason) – never a
   key or a password.
-- The settings hold only the thresholds, the node toggle and the five issuance settings (chapter 9). To the diagnostic
+- The settings hold only the thresholds, the node toggle and the four issuance settings (chapter 9). To the diagnostic
   log the pages write only the copy of the messages of their status line – the message key, counts, durations and the
   result code, without the names of CAs, templates, people, paths and certificates – and the PKI types print
   (`ToString()`) only kinds and counts – never a subject, thumbprint, DN, URL, serial number, password or key.
@@ -742,9 +740,12 @@ Limitations of stage P2a + P4a:
   enrollment-agent restrictions and runs no officer actions (chapter 15).
 - **RSA keys only.** A template that asks for another algorithm (e.g. ECDSA in a version 4 template) is *not supported
   in this version*.
-- **The `.sig` file protects its key weakly** (one SHA-256 hash per password guess), and that cannot change without the
-  signing application. The password length (at least 12 characters) and the permissions of the root folder protect it
-  (chapter 18.5).
+- **No `.sig` files.** This version issues `.pfx` files only; the `.sig` file for the signing application follows later
+  (chapter 21). A re-issue for a person whose folder holds an old `.sig` file does not change it and does not revoke its
+  certificate (chapter 20.1).
+- **A folder with only a `.pfx` does not say whose it is** (e.g. after the program issued into it): a re-issue into it
+  has to be ticked by hand, and the program does not revoke the previous certificate by itself – it cannot read it from
+  a file without the password (chapters 18.2 and 20.1).
 - **The keys of pending requests are only in the memory of the connection window.** Disconnecting, closing the
   connection window or connecting as another account drops them; a certificate issued later for such a request is
   useless – deny the request or revoke the certificate (chapter 20.2).
@@ -781,8 +782,7 @@ results: [PILOT.md, chapter 3.5](PILOT.md#35-certificate-services-p1-p2a--p4a), 
 - the masking of `userPKCS12`, `msPKIAccountCredentials` and `msPKIDPAPIMasterKeys` in the Attribute Editor and in a
   saved view's column on a Windows Server schema;
 - the time of the account count on a large domain (tests: 100,000 generated accounts in about a second);
-- issuing for many people, the `.pfx` and `.sig` files, the CA database and the actions on the CA – the ten points of
-  chapter 24.
+- issuing for many people, the `.pfx` files, the CA database and the actions on the CA – the points of chapter 24.
 
 ## 12. The Start page
 
@@ -795,7 +795,7 @@ The first page of the window collects what needs attention:
 - **Certificates that expire within the threshold** (chapter 9) – on accounts in AD, in the root folder and in the CA
   database.
 - **The summary of the checks** (chapter 22) and **the validity of your enrollment agent certificate** (chapter 17.3).
-- The **Issue for many people…** and **Create .sig from a .pfx file…** buttons.
+- The **Issue for many people…** button.
 
 ## 13. In the directory
 
@@ -829,16 +829,20 @@ scope. How long that takes on a real, large domain is a lab item.
 The page shows **the key files in the root folder** (the setting of chapter 9 or a folder chosen for the page). The
 folder is scanned **live, in the background and streamed, anew every time** – there is no inventory file and no cache.
 
-- **What is read:** every `*.sig` file in the folder and its sub-folders (at most 8 levels), hidden and system files
-  included. The operating system's own files (`desktop.ini`, `Thumbs.db`, `.DS_Store`, `._*` from Macs) are not read.
-  The scan never enters a symbolic link or a junction. It skips the `.bak_` copies (unless you tick *Show .bak copies*),
-  a `_logs` folder of the old scripts and the program's temporary files.
+- **What is read:** the key files in the folder and its sub-folders (at most 8 levels), hidden and system files
+  included: the `.pfx` files and the `.sig` files the old scripts left (this version creates none). The operating
+  system's own files (`desktop.ini`, `Thumbs.db`, `.DS_Store`, `._*` from Macs) are not read. The scan never enters a
+  symbolic link or a junction. It skips the `.bak_` copies (unless you tick *Show .bak copies*), a `_logs` folder of the
+  old scripts and the program's temporary files.
 - **A `.sig` file** is read without a password: its certificate is in clear (chapter 18.5). A hand-made file that has a
-  PEM certificate in its first 64 KiB but another first line has the note *unknown header*; any other is *unreadable*.
-- **A `.pfx` file without a `.sig` file next to it** is a row *unknown – no .sig*. The program never asks for a password
-  to scan a folder.
-- A `<base>_<time>.sig` file the old scripts wrote when the original was locked is shown with the person as an older
-  copy.
+  PEM certificate in its first 64 KiB but another first line has the note *unknown header*; any other is *unreadable*. A
+  `<base>_<time>.sig` file the old scripts wrote when the original was locked is shown with the person as an older copy.
+- **A lone `.pfx` file** (no `.sig` file next to it) is a row *.pfx file (not opened)* in the *unknown* state: the
+  program never asks for a password to scan a folder. Such a row does not count as a problem.
+- **A `.sig` file older than its `.pfx` file** (by more than a minute, e.g. after a re-issue) no longer describes that
+  `.pfx` file. Its row is an *older copy* with the certificate of the `.sig` file: the state of that certificate alone
+  does not make it a problem, and *Checks* does not report it as expiring in the folder. The `.pfx` file then has a row
+  of its own, *.pfx file (not opened)*.
 - **States** (as in the scripts' overview): *inactive* (not yet valid), *expired*, *expiring* (within the threshold),
   *valid*, *unknown*; and *revoked* (from the CRL index or the CA database).
 - **The owner in AD:** the sub-folder's name is the person's `sAMAccountName`; the program looks that account up and
@@ -937,7 +941,9 @@ These are the values `certutil -view` and `certsrv.msc` use.
 ### 16.2 Actions
 
 Every action is a **change plan** with a preview and the session log. Right before planning the program reads the
-selected rows and your roles again, and after the action it reads the changed row again.
+selected rows and your roles again, and after the action it reads the changed row again. **A revocation with a final
+reason** (any but *certificate hold*) and **a large action** – on more requests and certificates than the *Ask for
+confirmation above (objects)* setting – ask you to type their number in the preview.
 
 | Action (name in the plan preview) | Role | Can be undone | Equivalent in the preview |
 |---|---|---|---|
@@ -965,8 +971,8 @@ selected rows and your roles again, and after the action it reads the changed ro
 The **Issue for many people…** page issues document-signing certificates to people in AD – one or many at once – **on
 behalf of each of them** (*enroll on behalf of*). A person's data comes from their AD account, and your enrollment agent
 certificate signs the request, so the person does nothing. For every person the program creates a key in memory, sends
-the request to the CA and writes the issued certificate with the key into that person's `.pfx` and `.sig` files,
-protected by their password. The CA and the template must be prepared first (chapter 23).
+the request to the CA and writes the issued certificate with the key into that person's `.pfx` file, protected by their
+password. The CA and the template must be prepared first (chapter 23).
 
 The wizard has the steps **People**, **CA and template**, **Agent**, **Files and passwords**, the plan preview and
 **Results**.
@@ -1040,26 +1046,18 @@ The step shows when the chosen certificate expires.
 ### 17.4 Files and passwords
 
 - **Root folder** – the setting of chapter 9 or another folder for this run (local or a network share).
-- **Write .sig files** – on by default. Off: the run writes only `.pfx` files, a person's existing `.sig` file stays as
-  it is, and that is why the previous certificate is not revoked (the preview warns).
-- **Force a password change at first use** – the flag `00` in the `.sig` file (the signing application asks for a new
-  password); the default comes from the setting, usually off (`01`).
 - **The .pfx encryption** – AES-256 (default) or **3DES** with a warning – only for old software: Windows Server 2016,
   old Java and macOS (chapter 18.4).
 - **Passwords** – random, one per person, the length from the setting; or your own – only with one person (chapter 19).
-- **Revoke the previous certificate** – for people who already have a valid certificate in the folder; ticked by
-  default, can be unticked per row (chapter 20.1).
 
 ### 17.5 Preview and execution
 
-**The plan preview** has one object per person: the issuance step and, for a re-issue, also the step that revokes the
-previous certificate. **Everything is checked before the first call to the CA:**
+**The plan preview** has one object per person with the issuance step (it does not revoke the previous certificate –
+chapter 20.1). **Everything is checked before the first call to the CA:**
 
 - the template (chapter 17.2), the folder and file names (chapter 18.1), the owner of an existing folder (chapter 18.2),
   the person's account (chapter 17.1), the agent certificate – still in the store and still valid;
-- your roles (chapter 15): without *Request Certificates* on the issuing CA every issuance step is an error; without the
-  officer's role on the CA of the previous certificate there is no revocation step, and the preview warns that the
-  previous certificate stays valid;
+- your roles (chapter 15): without *Request Certificates* on the issuing CA every issuance step is an error;
 - whether the CA can be reached from this window – when not (chapter 15), the preview says why and nothing is sent;
 - the CA's **enrollment-agent restrictions**, read once per run: a person your restrictions do not allow to be issued
   this template is a row error; restrictions without any entry exclude everyone; a CA without restrictions adds the ESC3
@@ -1069,9 +1067,16 @@ previous certificate. **Everything is checked before the first call to the CA:**
 The preview repeats the template's warnings, says which fields the CA takes from AD anyway (the subject built from AD,
 the SID extension), which files will be renamed to `.bak` and that **an issuance cannot be undone** – the certificate
 can only be revoked. A typed password is masked. The PowerShell equivalent is an INF file for `certreq` with
-`RequesterName = DOMAIN\logon`, `certreq -new -cert <agent thumbprint>` and `certreq -submit -config "<host>\<CA>"` (for
-a re-issue also `certutil -revoke … 4`) – with the note that `certreq` leaves the key in the operator's store and writes
-no `.pfx` or `.sig` file. No password is in the equivalent or in the plan's export.
+`RequesterName = DOMAIN\logon`, `certreq -new -cert <agent thumbprint>` and `certreq -submit -config "<host>\<CA>"` –
+with the note that `certreq` leaves the key in the operator's store and writes no key file. No password is in the
+equivalent or in the plan's export.
+
+**Changed ticks.** After you tick or untick the owner of a folder the program makes the preview again. While the preview
+does not match the ticks – also when making it was stopped or failed – nothing can be run, and the wizard offers **Make
+the preview again**.
+
+**Confirmation by number.** A run for more people than the *Ask for confirmation above (objects)* setting asks you to
+type that number before it runs.
 
 **Execution.** Certificates are issued to the people in turn, one person after another. A person with an error is
 skipped, and one failure does not stop the others. A person's files are written in their issuance step, right after the
@@ -1090,7 +1095,7 @@ password (chapter 19). Buttons:
 - **Show**, **Copy**, **Clear passwords** and the QR code (chapter 19);
 - **Retrieve**, **Save again…**, **Check in the CA database** – on rows without finished files (chapter 20);
 - **Issue more** – a new run with the same options;
-- **Save report…** – CSV or HTML to the file you pick: person, request ID, serial number, validity, file names and
+- **Save report…** – CSV to the file you pick: person, request ID, serial number, validity, file names and
   outcome – **never a password**.
 
 Every step is in the session log (chapter 10) – without the key and without the password.
@@ -1099,12 +1104,10 @@ Every step is in the session log (chapter 10) – without the key and without th
 
 ### 18.1 Folder layout and file names
 
-The naming rules are carried over from the scripts one to one, so existing folders and the applications that use them
-keep working:
+The naming rules are carried over from the scripts one to one, so existing folders keep working:
 
 ```
 <root folder>\<sAMAccountName>\<base>.pfx
-<root folder>\<sAMAccountName>\<base>.sig
 ```
 
 - **The sub-folder** is named after the person's `sAMAccountName` as it is.
@@ -1116,8 +1119,8 @@ keep working:
 
 | Person | Sub-folder | Files |
 |---|---|---|
-| Łucja Żółć-Nowak | `lucja.zolc` | `lzolc-nowak.pfx`, `lzolc-nowak.sig` |
-| Jan de la Cruz | `jan.delacruz` | `jde.la.cruz.pfx`, `jde.la.cruz.sig` |
+| Łucja Żółć-Nowak | `lucja.zolc` | `lzolc-nowak.pfx` |
+| Jan de la Cruz | `jan.delacruz` | `jde.la.cruz.pfx` |
 
 Before anything is written the program checks the paths: no reserved device name (`CON`, `PRN`, `AUX`, `NUL`,
 `COM1`–`COM9`, `LPT1`–`LPT9`), no trailing dot or space, the whole path at most 259 characters (also on a
@@ -1129,17 +1132,18 @@ The same logon name can belong to two people: in two domains of the forest, or a
 their logon name. That is why the program checks that an existing folder belongs to the person – in the preview, before
 the first call to the CA, and again right before the files are written:
 
-1. **The `<base>.sig` file** (when it is missing – another `.sig` file of the folder, not a `.bak` copy): the SID from
-   the certificate in the file (the security extension or the SID URL in the alternative name) compared with the
-   account's `objectSid`; without a SID – the user principal name from the certificate with `userPrincipalName`, then
-   the e-mail address (from the alternative name or `E=`) with `mail`. Another person's certificate in any `.sig` file
-   of the folder is a mismatch.
+1. **The `<base>.sig` file** of the old scripts (when it is missing – another `.sig` file of the folder, not a `.bak`
+   copy): the SID from the certificate in the file (the security extension or the SID URL in the alternative name)
+   compared with the account's `objectSid`; without a SID – the user principal name from the certificate with
+   `userPrincipalName`, then the e-mail address (from the alternative name or `E=`) with `mail`. Another person's
+   certificate in any `.sig` file of the folder is a mismatch.
 2. **The old scripts' `_owner.txt` file**, when there is no readable `.sig`: its `SamAccountName=`, `UserPrincipalName=`
    and `Mail=` lines compared with the account. The program only reads this file – it never writes or refreshes it.
 3. **A folder that does not exist, or an empty one** (the operating system's files, e.g. `desktop.ini` and `Thumbs.db`,
    do not count) – fine.
 4. **A folder with files but no proof at all** (e.g. a lone `.pfx` file) – the row has the note *the folder's owner
-   cannot be confirmed* and must be ticked by hand.
+   cannot be confirmed* and must be ticked by hand. This includes the folders the program wrote `.pfx` files into
+   before: a file without the password does not tell it.
 
 A mismatch stops that person's row. The SID also catches a reused logon name, which the scripts' marker missed.
 
@@ -1147,13 +1151,15 @@ A mismatch stops that person's row. The SID also catches a reused logon name, wh
 
 A person's files are written in their issuance step, **after** the CA issued the certificate:
 
-1. both new files are written into the person's folder under temporary names (`*.admng-tmp`, encrypted content only) and
-   read back – the `.sig` file must decrypt to the key;
-2. the old files get the names `<base>.bak_<date>_<time>.pfx` and `.sig`, e.g. `lzolc-nowak.bak_20261215_143005.pfx`
-   (the operator's local time, as in the scripts);
-3. the temporary files get their final names.
+1. the new file is written into the person's folder under a temporary name (`*.admng-tmp`, encrypted content only) and
+   read back;
+2. the old `.pfx` file gets the name `<base>.bak_<date>_<time>.pfx`, e.g. `lzolc-nowak.bak_20261215_143005.pfx` (the
+   operator's local time, as in the scripts);
+3. the temporary file gets its final name.
 
-A failure before the last step undoes the changes in reverse order: the temporary files go, and the old files stay as
+The program does not change or rename a `.sig` file of the old scripts.
+
+A failure before the last step undoes the changes in reverse order: the temporary file goes, and the old files stay as
 they were. A file locked by another program is a row error with *Save again…* (to the same or another folder). Nothing
 is deleted at the next restart of the computer and nothing needs administrator rights. The program sets no permissions
 on files or folders – the IT team takes care of the root folder's permissions (chapter 23, step 6). The `.bak` copies
@@ -1169,33 +1175,16 @@ downloaded) and the private key, with the friendly name `EOBO - <display name>` 
 | **AES-256** (default) | PBES2: AES-256-CBC, PBKDF2-HMAC-SHA256; MAC HMAC-SHA256; 2048 iterations | Windows 10/11, Windows Server 2019 and later, current Java and macOS |
 | **3DES** (with a warning) | `pbeWithSHAAnd3-KeyTripleDES-CBC`, SHA-1 MAC, 2000 iterations | Windows Server 2016, old Java and old macOS |
 
-More iterations would add nothing: the `.sig` file with the same password lies next to it (chapter 18.5). The program
-reads `.pfx` files only in memory and never imports them into the Windows certificate store.
+The file's safety rests mostly on the password, which is why it has at least 12 characters, and only the people who
+issue certificates should be able to read the root folder. The program reads `.pfx` files only in memory and never
+imports them into the Windows certificate store.
 
-### 18.5 The .sig file
+### 18.5 The .sig files of the old scripts
 
-A `.sig` file is a **key container for the signing application** the organization uses – not a document signature. The
-program writes it byte for byte as the IT team's script does, but without Cygwin and without OpenSSL:
-
-```
-<N>__<F>__                      first line: N – the byte count of the certificate below, F – 01 or 00
------BEGIN CERTIFICATE-----     the person's certificate (PEM, lines of 64 characters, LF) – exactly N bytes
-…
------END CERTIFICATE-----
-Salted__<salt><ciphertext>      the private key encrypted as by openssl enc -aes-256-cbc -salt -md sha256
-```
-
-- The `.sig` file's password is the same as the password of that person's `.pfx` file.
-- `F` = `01` – no forced password change; `00` – the signing application asks for a new password at first use (the
-  *Force a password change at first use* switch).
-- The file holds only the person's certificate, without the chain; it is in clear, so *In the folder* reads it without a
-  password.
-- **The key protection is weak by the nature of the format:** the encryption key comes from the password through one
-  SHA-256 hash, so a stolen file can be attacked quickly, and the same password opens the `.pfx` file. That is why a
-  password has at least 12 characters (12 random characters out of 59 are about 70 bits), and only the people who issue
-  certificates should be able to read the root folder. The format cannot change without the signing application.
-- The CI checks the compatibility with OpenSSL on Linux: a file the program wrote opens with `openssl` commands, and the
-  program reads a file the script's commands built from the program's `.pfx` file.
+The old scripts wrote a `.sig` file next to the `.pfx` file – a key container for the signing application the
+organization uses. **This version of the program neither creates nor changes `.sig` files** (chapter 21). It reads only
+the certificate in them, which is in clear, without a password and without the key: on the *In the folder* page (chapter
+14) and when it checks a folder's owner (chapter 18.2).
 
 ## 19. Passwords and the QR code
 
@@ -1238,20 +1227,16 @@ the number nor the code is stored anywhere.
 
 ### 20.1 Re-issue
 
-When a person's folder has a valid certificate (from their `.sig` file; a certificate on hold counts too, because a hold
-can be taken back):
+On a re-issue the old `.pfx` file gets the suffix `.bak_<time>` (chapter 18.3). **In this version a re-issue does not
+revoke the previous certificate:**
 
-- the old files get the suffix `.bak_<time>` (chapter 18.3);
-- the same plan object has, after the issuance step, **a step that revokes the previous certificate** – reason
-  *superseded*, the serial number and issuer from the old certificate, sent to the CA that issued it (another CA of the
-  forest too). A CA that is not in the PKI read gives the note *cannot be revoked*. On a CA where you are not an officer
-  there is no step, and the preview warns: the previous certificate stays valid, and *Checks* shows it;
-- the step is ticked by default, can be unticked per row and runs only when the issuance and the writing of the files
-  succeeded. When the request pends or the files were not written, the window offers the same revocation after
-  *Retrieve* or *Save again…*;
-- a run without `.sig` files leaves the person's `.sig` file as it is and revokes nothing – the person may keep using it
-  (the preview warns);
-- a revocation with the reason *superseded* cannot be undone.
+- a `.sig` file of the old scripts stays as it is and the person may keep using it, so its certificate stays valid (the
+  preview says so and names the file); on the *In the folder* page it is from then on an older copy (chapter 14);
+- the program cannot read a certificate from a lone `.pfx` file without its password.
+
+When the previous certificate is not needed any more, revoke it on the *In the CA database* page (chapter 16) or from
+*Checks* (several valid certificates of one person, chapter 22). A revocation with the reason *superseded* cannot be
+undone.
 
 ### 20.2 Pending requests
 
@@ -1294,21 +1279,14 @@ After a plan has run, *Undo* offers a rollback plan – with a preview, like eve
 - a hold → unrevoking (taking the hold back), and unrevoking → putting the certificate on hold again;
 - an approval, a denial, any other revocation and a CRL publication cannot be undone (the preview says so).
 
-## 21. Create .sig from a .pfx file…
+## 21. .sig files – in a later version
 
-The page creates a `.sig` file from an existing `.pfx` file – **without a new certificate**: for older certificates or
-when the `.sig` file was lost. It is not a change plan action: it writes nothing to the directory or the CA.
-
-1. Choose the `.pfx` file and type its password.
-2. The page shows the certificate (subject, template, validity, the account it belongs to) and checks that the key
-   matches the certificate. A wrong password, a file without a key or without a certificate, a key of another
-   certificate, a key that is not RSA and an unreadable file have their own messages.
-3. Options: a new password (random or your own, as in chapter 19) for the new `.sig` file and – when you tick it – a new
-   `.pfx` file with that password (AES-256 or 3DES); the *Force a password change at first use* flag.
-4. The `.sig` file is written next to the `.pfx` file under the same name; existing files first get the suffix
-   `.bak_<time>`.
-
-The key exists only in memory, from reading to writing.
+This version issues **`.pfx` files only**. The `.sig` file – the key container for the signing application the
+organization uses – and creating one from an existing `.pfx` file follow in a later version, when the owner provides the
+application that reads `.sig` files and describes how it works (the decision of 25 December 2026). Until then the
+*Certificates* window has no page, command or setting for creating `.sig` files. It only reads the `.sig` files the old
+scripts left (chapters 14 and 18.2) and changes nothing in them; where the signing application needs a `.sig` file for a
+new `.pfx` file, build it outside the program for now, as before (the pilot confirms it).
 
 ## 22. Checks
 
@@ -1317,11 +1295,11 @@ leads to its page, many offer an action right away:
 
 | Check | Action |
 |---|---|
-| certificates that expire within the threshold – in AD, in the folder, in the CA database (without the ones already renewed) | go to the page |
+| certificates that expire within the threshold – in AD, in the folder, in the CA database (without the ones already renewed; in the folder from the `.sig` files, without those older than their `.pfx` file – a `.pfx` file is never opened) | go to the page |
 | valid certificates of **disabled accounts** | *Revoke…* |
 | valid certificates whose requester is no longer in AD | go to *In the CA database* |
-| several valid signing certificates of one person (the previous one not revoked) | *Revoke…* |
-| folders of another person, unreadable `.sig` files, a `.pfx` file without a `.sig` | *Create .sig…* (for a `.pfx` without a `.sig`) |
+| several valid signing certificates of one person (e.g. the previous one after a re-issue) | *Revoke…* |
+| folders of another person, unreadable `.sig` files of the old scripts | *Open folder* |
 | the people's `.bak` copies (number and age) | *Open folder* |
 | a published signing template with the subject in the request (the impersonation warning) and an agent template without manager approval (ESC3) | *Open template* |
 | your agent certificate close to its end | – |
@@ -1376,7 +1354,8 @@ with:
 - two test operators: one with the officer's role and one without;
 - a Windows 10/11 workstation with the program – once with RSAT, once without;
 - Windows Server 2016 to check the `.pfx` file with 3DES;
-- the signing application the organization uses, once its name is known.
+- the signing application the organization uses, once its name is known (`.sig` files – in a later version, chapter
+  21).
 
 **The lab tests** of the CA client (`tests/AdMng.CertificateAuthority.Tests`) read the variables `ADMNG_TEST_CA_CONFIG`
 (`<host>\<CA name>`), `ADMNG_TEST_CA_TEMPLATE` (the signing template's name), `ADMNG_TEST_CA_AGENT_THUMBPRINT` (the
@@ -1385,8 +1364,8 @@ templates); without them they are skipped.
 
 **What the automated tests check:**
 
-- on Linux (CI, the job `key-files`): writing and reading `.sig` files, their compatibility with `openssl` (both ways
-  and on a fixed vector), the parameters of `.pfx` files in both encryptions, file names with Polish letters, the
+- on Linux (CI, the job `key-files`): the parameters of `.pfx` files in both encryptions and their compatibility with
+  `openssl`, reading the `.sig` files of the old scripts, file names with Polish letters, the
   folder's owner, passwords, the request and its CMS wrapper, the CRL index, and the issuance plan and its execution on
   a fake directory and a fake CA;
 - on Windows (CI, the job `windows`): all unit tests, among them the window's model, the actions on the CA in the change
@@ -1414,7 +1393,8 @@ templates); without them they are skipped.
    2016, where the 3DES one works; old Java and the macOS Keychain if they are needed;
 7. nothing left behind: no key container in the profile, nothing in *Certificate Enrollment Requests* or in
    `CurrentUser\My` after a run;
-8. the organization's signing application opens the program's `.sig` file with both flags (once its name is known);
+8. a `.sig` file built with the current script from the program's `.pfx` file works in the organization's signing
+   application;
 9. Office and Acrobat accept a *Document Signing* certificate;
 10. partitioned CRLs of a Windows Server 2025 CA in the revocation index; the time of the *In the directory* page on a
     large domain.

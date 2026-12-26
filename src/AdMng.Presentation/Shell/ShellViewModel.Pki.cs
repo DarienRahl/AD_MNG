@@ -10,20 +10,23 @@ using AdMng.Presentation.Services;
 namespace AdMng.Presentation.Shell;
 
 /// <summary>
-/// AD CS in the main window (P1, docs/dev/p-certificate-services.md 2.5; P2a + P4a, 3.4): the PKI nodes of the tree, the palette's
-/// <c>pki.overview</c>, <c>pki.templates</c>, <c>pki.security</c>, <c>pki.readiness</c> and <c>view.pkiNodes</c> (<i>Widok → Usługi
-/// kluczy publicznych w drzewie</i>), and the documents' <c>DocumentRequested</c> (<i>Otwórz szablon/urząd</i>). When the host can show
-/// the connection's <i>Certyfikaty</i> window (<see cref="IPkiNavigator.CanOpen"/>), every entry point opens it on the matching page,
-/// the palette adds the window's own pages (<c>pki.window</c>, <c>pki.directory</c>, <c>pki.folder</c>, <c>pki.caDatabase</c>,
-/// <c>pki.issue</c>, <c>pki.sigFromPfx</c>, <c>pki.checks</c>), and <i>Wystaw certyfikaty…</i> (<c>object.issueCertificates</c>) of
-/// users, groups, OUs and a multi-selection opens the wizard with them. Otherwise – C's fallback navigator, until item E – the
-/// P1 documents open as tabs, unchanged (one per kind; an open one is selected and pointed at what the request names). The window
-/// has PKI documents when its tree has the <see cref="PkiViewModelFactory"/> (<see cref="NavigationTreeViewModel.Pki"/>).
+/// AD CS in the main window (P1, docs/dev/p-certificate-services.md 2.5; P2a + P4a, 3.4): the PKI nodes of the tree, the
+/// palette's <c>pki.overview</c>, <c>pki.templates</c>, <c>pki.security</c>, <c>pki.readiness</c> and <c>view.pkiNodes</c>
+/// (<i>Widok → Usługi kluczy publicznych w drzewie</i>), and the documents' <c>DocumentRequested</c> (<i>Otwórz
+/// szablon/urząd</i>). When the host can show the connection's <i>Certyfikaty</i> window (<see cref="IPkiNavigator.CanOpen"/>),
+/// every entry point opens it on the matching page, the palette adds the window's own pages (<c>pki.window</c>,
+/// <c>pki.directory</c>, <c>pki.folder</c>, <c>pki.caDatabase</c>, <c>pki.issue</c>, <c>pki.sigFromPfx</c> while
+/// <see cref="CertificateFeatures.SigFiles"/>, <c>pki.checks</c>), and <i>Wystaw certyfikaty…</i>
+/// (<c>object.issueCertificates</c>) of users, groups, OUs and a multi-selection opens the wizard with them. Otherwise – C's
+/// fallback navigator, until item E – the P1 documents open as tabs, unchanged (one per kind; an open one is selected and
+/// pointed at what the request names). The window has PKI documents when its tree has the <see cref="PkiViewModelFactory"/>
+/// (<see cref="NavigationTreeViewModel.Pki"/>).
 /// </summary>
 public sealed partial class ShellViewModel
 {
     private readonly IPkiNavigator? _pkiNavigator;
     private readonly IIssuanceSession? _issuance;
+    private readonly CertificateFeatures _certificateFeatures;
     private IRelayCommand[]? _pkiStateCommands;
 
     /// <summary>The open PKI tabs.</summary>
@@ -110,9 +113,14 @@ public sealed partial class ShellViewModel
                 new(PkiPageIds.InFolder, L.CertificatesWindow.CommandKey(PkiPageKind.InFolder), tools, string.Empty, OpenCertificatesInFolderCommand),
                 new(PkiPageIds.CaDatabase, L.CertificatesWindow.CommandKey(PkiPageKind.CaDatabase), tools, string.Empty, OpenCertificatesCaDatabaseCommand),
                 new(PkiPageIds.Issue, L.CertificatesWindow.CommandKey(PkiPageKind.Issue), tools, string.Empty, OpenCertificatesIssueCommand),
-                new(PkiPageIds.SigFromPfx, L.CertificatesWindow.CommandKey(PkiPageKind.SigFromPfx), tools, string.Empty, OpenCertificatesSigFromPfxCommand),
                 new(PkiPageIds.Checks, L.CertificatesWindow.CommandKey(PkiPageKind.Checks), tools, string.Empty, OpenCertificatesChecksCommand),
             ]);
+            if (_certificateFeatures.SigFiles)
+            {
+                descriptors.Insert(
+                    descriptors.FindIndex(d => d.Id == PkiPageIds.Checks),
+                    new(PkiPageIds.SigFromPfx, L.CertificatesWindow.CommandKey(PkiPageKind.SigFromPfx), tools, string.Empty, OpenCertificatesSigFromPfxCommand));
+            }
         }
 
         descriptors.Add(new("view.pkiNodes", L.Pki.ToggleTreeCommand, view, string.Empty, TogglePkiNodesCommand));
@@ -233,7 +241,7 @@ public sealed partial class ShellViewModel
     private void OpenCertificatesIssue() => OpenCertificatesPage(new PkiPageRequest(PkiPageKind.Issue));
 
     /// <summary><c>pki.sigFromPfx</c>: <i>Utwórz .sig z pliku .pfx…</i>.</summary>
-    [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
+    [RelayCommand(CanExecute = nameof(CanOpenSigFromPfx))]
     private void OpenCertificatesSigFromPfx() => OpenCertificatesPage(new PkiPageRequest(PkiPageKind.SigFromPfx));
 
     /// <summary><c>pki.checks</c>: <i>Kontrole</i>.</summary>
@@ -272,6 +280,8 @@ public sealed partial class ShellViewModel
     private bool CanUsePkiAlways() => Tree.Pki is not null;
 
     private bool CanUseCertificatesWindow() => CanOpenCertificatesWindow && Sessions.Current is not null;
+
+    private bool CanOpenSigFromPfx() => _certificateFeatures.SigFiles && CanUseCertificatesWindow();
 
     /// <summary>The window can be shown, and a tree node was given or the list's selection has a user, group or OU.</summary>
     private bool CanIssueCertificates(string? dn) =>

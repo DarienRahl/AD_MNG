@@ -29,7 +29,8 @@ public enum SigPasswordChoice
 /// password in memory (never into a key store), its certificate is shown, the folder's owner is checked and the <c>.sig</c> (and,
 /// when asked, a new <c>.pfx</c>) is written next to it; earlier files are renamed to <c>.bak_&lt;time&gt;</c>. A generated password is
 /// kept by the connection's <see cref="IIssuanceSession"/> until shown or copied. Nothing of the key leaves memory (rules 1, 2);
-/// the content is cleared after the write and when the page closes.
+/// the content is cleared after the write and when the page closes. The window creates the page only while the program offers
+/// <c>.sig</c> files (<see cref="CertificateFeatures.SigFiles"/>; the service refuses to write one otherwise).
 /// </summary>
 /// <remarks>
 /// <b>What the view binds</b> besides <see cref="CertificatesPageBase"/>: <c>PageContent</c> – <see cref="PfxPath"/> with

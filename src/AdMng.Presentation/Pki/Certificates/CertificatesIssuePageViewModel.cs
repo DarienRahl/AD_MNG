@@ -10,10 +10,10 @@ namespace AdMng.Presentation.Pki.Certificates;
 
 /// <summary>
 /// <i>Wystaw dla wielu osób…</i> (docs/dev/p-certificate-services.md 3.3, 3.4): signing certificates for many people on behalf of
-/// them (EOBO) into <c>.pfx</c> and <c>.sig</c> files, in six steps – <i>Osoby</i>, <i>Urząd i szablon</i>, <i>Agent</i>,
-/// <i>Pliki i hasła</i>, <i>Podgląd</i> (the plan, rule 5) and <i>Wyniki</i> (the connection's <see cref="IIssuanceSession"/>, so a
-/// window that was closed and opened again still shows them). Everything lives in memory only (rule 1); passwords are
-/// masked and cleared with <see cref="ClearPasswordsCommand"/> (rule 2).
+/// them (EOBO) into <c>.pfx</c> files – and <c>.sig</c> files while <see cref="OffersSig"/> –, in six steps – <i>Osoby</i>,
+/// <i>Urząd i szablon</i>, <i>Agent</i>, <i>Pliki i hasła</i>, <i>Podgląd</i> (the plan, rule 5) and <i>Wyniki</i> (the
+/// connection's <see cref="IIssuanceSession"/>, so a window that was closed and opened again still shows them). Everything
+/// lives in memory only (rule 1); passwords are masked and cleared with <see cref="ClearPasswordsCommand"/> (rule 2).
 /// </summary>
 /// <remarks>
 /// <para><b>What the view binds</b> besides <see cref="CertificatesPageBase"/>: <c>PageToolbar</c> – the step indicator
@@ -34,8 +34,9 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// <item><description><i>Agent</i>: <see cref="Agents"/> / <see cref="SelectedAgent"/> (usable ones can be picked),
 /// <see cref="AgentNotice"/>.</description></item>
 /// <item><description><i>Pliki i hasła</i>: <see cref="RootFolder"/> with <see cref="BrowseRootCommand"/> and
-/// <see cref="RootProblem"/>, <see cref="LayoutPreview"/>, <see cref="WriteSig"/>, <see cref="EncryptionOptions"/> /
-/// <see cref="SelectedEncryption"/> with <see cref="EncryptionWarning"/>, <see cref="ForcePasswordChange"/>,
+/// <see cref="RootProblem"/>, <see cref="LayoutPreview"/>, <see cref="WriteSig"/> and <see cref="ForcePasswordChange"/> (both
+/// shown only while <see cref="OffersSig"/>), <see cref="EncryptionOptions"/> /
+/// <see cref="SelectedEncryption"/> with <see cref="EncryptionWarning"/>,
 /// <see cref="UseTypedPassword"/> (enabled by <see cref="CanTypePassword"/>) with the two password boxes
 /// (<see cref="PasswordInput"/>, <see cref="RepeatPasswordInput"/>), <see cref="PasswordProblem"/> and
 /// <see cref="GeneratedPasswordText"/>.</description></item>
@@ -63,7 +64,8 @@ public sealed partial class CertificatesIssuePageViewModel : CertificatesPageBas
     {
         Steps = [.. Enum.GetValues<IssueStep>().Select(s => new IssueStepViewModel(s))];
         RootFolder = services.Settings.Current.Pki.KeyFileRoot ?? string.Empty;
-        ForcePasswordChange = services.Settings.Current.Pki.SigForceChangeAtFirstUse;
+        WriteSig = services.Features.SigFiles;
+        ForcePasswordChange = services.Features.SigFiles && services.Settings.Current.Pki.SigForceChangeAtFirstUse;
         BuildOptions();
         ShowStep();
         BuildStepTitles();
@@ -272,7 +274,9 @@ public sealed partial class CertificatesIssuePageViewModel : CertificatesPageBas
         base.Dispose(disposing);
     }
 
-    /// <summary>The wizard is as new: the options stay (folder, encryption, the .sig), the people, the plan and the QR go.</summary>
+    /// <summary>
+    /// The wizard is as new: the options stay (folder, encryption, the .sig when offered), the people, the plan and the QR go.
+    /// </summary>
     private void ResetWizard()
     {
         _work.Cancel();

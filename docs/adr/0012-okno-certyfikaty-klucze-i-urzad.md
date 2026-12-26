@@ -3,7 +3,7 @@
 # ADR-0012: Certyfikaty w imieniu innych osób – klucze w pamięci, pliki kluczy i połączenie z urzędem
 
 - Status: **przyjęta** (2026-12-15). Decyzje właściciela projektu z 14 i 15 grudnia 2026 (rozdział 3.1 notatki
-  wykonawczej); dotyczą etapu P2a + P4a
+  wykonawczej); dotyczą etapu P2a + P4a. **Zmiana z 25 grudnia 2026:** pliki `.sig` przyjdą później (niżej)
 - Data: 2026-12-15
 - Zmienia: [ADR-0003](0003-brak-lokalnych-danych.md) (pliki kluczy certyfikatów wystawianych w imieniu innych osób jako
   eksport operatora; ich hasła i klucze tylko w pamięci) i [ADR-0005](0005-sesja-przypieta-do-dc.md) (drugi kierunek
@@ -121,3 +121,14 @@ z urzędem już w pierwszej wersji (etap P4 przyspieszony jako P4a). To nie mie�
   logowane, a klucze, które program generuje, trafiają na dysk tylko zaszyfrowane, w plikach kluczy (punkty 1 i 3).
 - **ADR-0005:** sesja nadal pracuje z jednym kontrolerem domeny. Wywołania urzędu certyfikacji nie są częścią sesji LDAP
   i idą do jednego serwera urzędu, który wybrał operator (punkt 4).
+
+## Zmiana z 25 grudnia 2026 – pliki `.sig` później
+
+Właściciel zdecydował, że na razie nie dodajemy `.sig`: dodamy go później, gdy przekaże program, który czyta pliki
+`.sig`, i opisze, jak działa (decyzja 22 notatki wykonawczej). Wydanie etapu P2a + P4a wystawia więc tylko pliki `.pfx`.
+Jeden przełącznik ustawiany w kodzie, nigdy ustawienie użytkownika (`CertificateFeatures.SigFiles`, wyłączony), chowa
+zapisywanie plików `.sig`, *Utwórz .sig z pliku .pfx…*, ustawienie wymuszenia zmiany hasła i każde sformułowanie o
+`.sig`; kod i jego testy zostają. Pliki `.sig`, które już istnieją, program nadal czyta – żeby sprawdzić, czyj to
+folder, i pokazać jego zawartość – i niczego w nich nie zmienia. Do tego czasu punkty 2 i 5 dotyczą tylko plików `.pfx`,
+a ponowne wystawienie nie odwołuje poprzedniego certyfikatu: trzyma go plik `.sig`, który zostaje w użyciu, a pliku
+`.pfx` nie da się odczytać bez hasła.

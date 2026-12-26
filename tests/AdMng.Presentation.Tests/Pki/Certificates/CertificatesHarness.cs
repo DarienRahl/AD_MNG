@@ -22,12 +22,14 @@ namespace AdMng.Presentation.Tests.Pki.Certificates;
 /// <see cref="CertificateIssuer"/> and <see cref="KeyFileWriter"/> of <c>AdMng.Pki</c>, and the fakes of the CA, the key-file store and
 /// the agent store. Its own change coordinator runs the plans through a batch executor that has the CA client and the issuer – the
 /// way the App's executor of every connection window gets them – on the UI services of <see cref="B2Harness"/> (pl-PL, the fake
-/// clock at <see cref="PkiSamples.Now"/>).
+/// clock at <see cref="PkiSamples.Now"/>). The <c>.sig</c> files are offered (<see cref="CertificateFeatures.SigFiles"/>, which
+/// the program ships off) unless a test asks for the release's state.
 /// </summary>
 internal sealed class CertificatesHarness : IDisposable
 {
-    private CertificatesHarness(PkiHarness pki, bool withFiles, bool withAgents, bool withIssuer)
+    private CertificatesHarness(PkiHarness pki, bool withFiles, bool withAgents, bool withIssuer, bool sigFiles)
     {
+        Features = new CertificateFeatures { SigFiles = sigFiles };
         Pki = pki;
         Sample = pki.Builder.AddKeyFileSample(pki.Company, pki.Sample);
         Ca = new FakeCertificateAuthority(B2.Time);
@@ -46,13 +48,16 @@ internal sealed class CertificatesHarness : IDisposable
         Lookups = new CertificateLookups(Services, Snapshot, B2.Connector);
         CaDatabase = new CaDatabaseService(Services, Snapshot, CaSessions);
         Session = new IssuanceSession(Services, CaDatabase);
-        Inventory = new CertificateInventoryService(Services, Snapshot, CaDatabase, Lookups, withFiles ? Files : null, withAgents ? Agents : null);
+        Inventory = new CertificateInventoryService(Services, Snapshot, CaDatabase, Lookups, withFiles ? Files : null, withAgents ? Agents : null, Features);
         Issuance = new IssuanceService(
             Services, Snapshot, Session, CaDatabase, Inventory, Lookups, withIssuer ? Issuer : null, withAgents ? Agents : null, withFiles ? Files : null,
-            withFiles ? Writer : null);
+            withFiles ? Writer : null, Features);
     }
 
     public PkiHarness Pki { get; }
+
+    /// <summary>What the program offers in this test.</summary>
+    public CertificateFeatures Features { get; }
 
     public B2Harness B2 => Pki.B2;
 
@@ -102,13 +107,14 @@ internal sealed class CertificatesHarness : IDisposable
     /// <summary>The services of a <i>Certyfikaty</i> window of this connection, as <c>AddAdMngPki</c> puts them together.</summary>
     public CertificatesServices WindowServices() => new(
         Services, new PkiServices(Services, new CsvCodec(), Snapshot), Issuance, Session, CaDatabase, Inventory, CertificateDialogs, Navigator, Lookups,
-        B2.Engines, Locator);
+        B2.Engines, Locator, Features);
 
     /// <summary>
     /// A <c>.sig</c> (with a <c>.pfx</c> of the same name) of <paramref name="certificateOf"/>'s signing certificate in the folder
-    /// <paramref name="folder"/> below the root, under <paramref name="fileName"/> (without one: the person's layout name).
+    /// <paramref name="folder"/> below the root, under <paramref name="fileName"/> (without one: the person's layout name), written
+    /// at <paramref name="written"/> (without one: now).
     /// </summary>
-    public string AddKeyFile(KeyFilePerson certificateOf, string folder, string? fileName = null, long serial = 0x6C01, bool withPfx = true)
+    public string AddKeyFile(KeyFilePerson certificateOf, string folder, string? fileName = null, long serial = 0x6C01, bool withPfx = true, DateTimeOffset? written = null)
     {
         var (certificate, key) = KeyFileSamples.IssueSigningCertificate(certificateOf, serial);
         using (key)
@@ -116,10 +122,10 @@ internal sealed class CertificatesHarness : IDisposable
         {
             var name = fileName ?? KeyFileNames.Layout(certificateOf).SigFileName;
             var sig = Path.Combine(KeyFileSamples.Root, folder, name);
-            Files.AddFile(sig, SigContainer.Write(certificate, key.Pkcs8, password, forcePasswordChange: false));
+            Files.AddFile(sig, SigContainer.Write(certificate, key.Pkcs8, password, forcePasswordChange: false), written);
             if (withPfx)
             {
-                Files.AddFile(Path.ChangeExtension(sig, KeyFileNames.PfxExtension), [1]);
+                Files.AddFile(Path.ChangeExtension(sig, KeyFileNames.PfxExtension), [1], written);
             }
 
             return sig;
@@ -135,8 +141,10 @@ internal sealed class CertificatesHarness : IDisposable
     /// <param name="withFiles">The host has the key-file store and writer.</param>
     /// <param name="withAgents">The host has the agent store.</param>
     /// <param name="withIssuer">The host and the executor have the issuer.</param>
-    public static async Task<CertificatesHarness> CreateAsync(CultureInfo? culture = null, bool withFiles = true, bool withAgents = true, bool withIssuer = true) =>
-        new(await PkiHarness.CreateAsync(culture), withFiles, withAgents, withIssuer);
+    /// <param name="sigFiles">The program offers <c>.sig</c> files (off is what it ships).</param>
+    public static async Task<CertificatesHarness> CreateAsync(
+        CultureInfo? culture = null, bool withFiles = true, bool withAgents = true, bool withIssuer = true, bool sigFiles = true) =>
+        new(await PkiHarness.CreateAsync(culture), withFiles, withAgents, withIssuer, sigFiles);
 
     /// <summary>The plan request of <paramref name="peopleDns"/> on the sample signing template and CA, with the sample agent.</summary>
     public async Task<IssuancePlanRequest> RequestAsync(params string[] peopleDns)

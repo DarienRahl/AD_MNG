@@ -229,14 +229,13 @@ computer review* has the button *Open computer review*. Details: [COMPUTERS.md, 
 | **Public Key Services in the tree** | the public key services node under the domain; the same as *View → Public Key Services in the tree* | on |
 | **Certificate expiry warning (days)** | DC LDAPS, key recovery agent and published certificates expiring within this many days are marked | 1–3650, 30 |
 | **CA certificate expiry warning (days)** | the same for the certificates of certification authorities – renewing a CA has to be planned | 1–3650, 180 |
-| **Key file root folder** | the folder where the *Certificates* window writes the people's `.pfx` and `.sig` files (a sub-folder per person) and which the *In the folder* page scans; a local path or a network share | none – the *Issue for many people…* wizard asks on the first run |
+| **Key file root folder** | the folder where the *Certificates* window writes the people's `.pfx` files (a sub-folder per person) and which the *In the folder* page scans; a local path or a network share | none – the *Issue for many people…* wizard asks on the first run |
 | **Signing certificate template** | the name (`cn`) of the template used last; the wizard offers it next time | none |
 | **Enrollment agent certificate** | the thumbprint of the enrollment agent certificate chosen last; the wizard chooses it if it still fits | none |
-| **Generated password length** | the length of the random passwords of the `.pfx` and `.sig` files | 12–64, 12 |
-| **Force a password change at first use** | the default of the run's switch: the flag `00` instead of `01` in the `.sig` file – the signing application asks for a new password | off |
+| **Generated password length** | the length of the random passwords of the `.pfx` files | 12–64, 12 |
 
 The certificate expiry warning also applies to the *In the directory*, *In the folder*, *In the CA database* and
-*Checks* pages of the *Certificates* window. The last five settings are the defaults of the *Issue for many people…*
+*Checks* pages of the *Certificates* window. The last four settings are the defaults of the *Issue for many people…*
 wizard – every run can change them; the `.pfx` encryption (AES-256 or 3DES) is chosen for every run, not in the
 settings. The root folder and the agent certificate depend on the computer and the operator, so an export of the
 settings leaves them out (chapter 14).
@@ -413,7 +412,7 @@ name holds no computer or user name.
 | images of message templates | `%APPDATA%\AdMng\message-images` | images the operator put into templates |
 | the "already sent" journal of Correspondence | `%APPDATA%\AdMng\correspondence\` | address hashes, send times and subjects – [CORRESPONDENCE.md, chapter 11](CORRESPONDENCE.md#11-what-is-saved-to-disk-and-what-is-not) |
 | settings export | the place you choose | preferences and configuration (chapter 14) |
-| certificate key files | the root folder you choose in the *Certificates* window | the people's encrypted `.pfx` and `.sig` files and their `.bak_<time>` copies – your export, not settings ([CERTIFICATES.md, chapter 18](CERTIFICATES.md#18-key-files)) |
+| certificate key files | the root folder you choose in the *Certificates* window | the people's encrypted `.pfx` files and their `.bak_<time>` copies – your export, not settings ([CERTIFICATES.md, chapter 18](CERTIFICATES.md#18-key-files)) |
 
 **Not saved:** values from the directory, search results, card numbers, scans, photos, the numbers of *Saved data* (they
 are counted from the settings while the window is open), connection passwords and the SMTP password (in the window's
@@ -432,5 +431,5 @@ overwrite one another.
   domain.
 - **Going back to an earlier version:** an older version does not know the new settings (among others *When the program
   starts*, *Notifications*, *Open after connecting*, the time limits, *Expiring within (days)*, the CSV separators and
-  encoding, and the five certificate issuance settings of chapter 9) – when it saves its settings, they return to their
+  encoding, and the four certificate issuance settings of chapter 9) – when it saves its settings, they return to their
   defaults.

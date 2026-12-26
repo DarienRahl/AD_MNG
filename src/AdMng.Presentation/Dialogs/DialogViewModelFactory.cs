@@ -137,7 +137,8 @@ public sealed class DialogViewModelFactory(
     BatchEditing.Cards.CardServices? cards = null,
     IObjectLocator? locator = null,
     IAppPaths? paths = null,
-    IFolderLauncher? folders = null) : IDialogViewModelFactory
+    IFolderLauncher? folders = null,
+    Pki.Certificates.CertificateFeatures? certificateFeatures = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
@@ -194,7 +195,8 @@ public sealed class DialogViewModelFactory(
     public UserMessages.UserMessageComposerViewModel CreateUserMessageComposer(UserMessages.UserMessageRequest request) =>
         new(services, userMessages ?? throw new InvalidOperationException("Messages to users are not registered."), request);
 
-    public SettingsViewModel CreateSettings(string? categoryId = null) => new(services, theme, userMessages, categoryId, paths, folders);
+    public SettingsViewModel CreateSettings(string? categoryId = null) =>
+        new(services, theme, userMessages, categoryId, paths, folders, certificateFeatures);
 
     public Comparison.ObjectComparisonViewModel CreateObjectComparison(string distinguishedName) =>
         new(services, engines.Csv, distinguishedName, connections);

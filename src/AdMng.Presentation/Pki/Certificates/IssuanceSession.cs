@@ -469,8 +469,8 @@ public sealed class IssuanceSession : IIssuanceSession, IDisposable
     /// </summary>
     public async Task<bool> ConfirmCloseAsync(IssuanceCloseReason reason)
     {
-        // The window's reminder clears nothing, so it does not wait: it is asked before the close question stops a run
-        // (RunningWork), and waiting here would let the run go on with the next person meanwhile.
+        // The window's reminder clears nothing, so it does not wait for a run (the window does not ask it while it writes:
+        // CertificatesViewModel).
         if (reason != IssuanceCloseReason.CloseCertificatesWindow)
         {
             await WaitForRunsAsync().ConfigureAwait(true);

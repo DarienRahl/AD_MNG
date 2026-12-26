@@ -113,6 +113,35 @@ public sealed class KeyFolderScannerTests
         Assert.Null(Assert.Single(await ScanAsync(Options)).Revocation);
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(-3600, false)]
+    [InlineData(60, false)]
+    [InlineData(61, true)]
+    [InlineData(86400, true)]
+    public async Task ScanAsync_APfxWrittenAfterItsSig_IsNoLongerItsPfx(int secondsAfter, bool replaced)
+    {
+        var written = PkiSamples.Now.AddDays(-30);
+        var sig = Path.Combine(Root, "lucja.zolc", "lzolc-nowak.sig");
+        var pfx = Path.Combine(Root, "lucja.zolc", "lzolc-nowak.pfx");
+        _store.AddFile(sig, LucjaSig.Value, written);
+        _store.AddFile(pfx, [1], written.AddSeconds(secondsAfter));
+
+        var rows = await ScanAsync(Options);
+
+        if (!replaced)
+        {
+            var row = Assert.Single(rows);
+            Assert.Equal((KeyFileRowKind.Current, pfx, (string?)null), (row.Kind, row.PfxPath, row.NewerPfxPath));
+            return;
+        }
+
+        Assert.Equal([KeyFileRowKind.OlderCopy, KeyFileRowKind.PfxWithoutSig], rows.Select(r => r.Kind));
+        Assert.Equal((sig, (string?)null, pfx, "6A11"), (rows[0].SigPath, rows[0].PfxPath, rows[0].NewerPfxPath, rows[0].Certificate!.SerialNumber));
+        Assert.Equal((pfx, CertificateState.Unknown), (rows[1].PfxPath, rows[1].State));
+        Assert.Null(rows[1].Certificate);
+    }
+
     [Fact]
     public async Task ScanAsync_StreamsInBatches()
     {

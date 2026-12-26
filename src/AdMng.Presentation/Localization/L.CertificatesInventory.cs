@@ -267,6 +267,12 @@ public static partial class L
         /// <summary><c>CertInventory.Kind.&lt;KeyFileRowKind&gt;</c>: what a row of <i>W folderze</i> is.</summary>
         public static string KindKey(KeyFileRowKind kind) => "CertInventory.Kind." + kind;
 
+        /// <summary>
+        /// A lone <c>.pfx</c> (<see cref="KeyFileRowKind.PfxWithoutSig"/>) while the program offers no <c>.sig</c> files: the
+        /// file is not opened.
+        /// </summary>
+        public const string KindPfxNotOpened = "CertInventory.Kind.PfxNotOpened";
+
         /// <summary><c>CertInventory.Check.&lt;PkiCheckKind&gt;</c>: the title of a check.</summary>
         public static string CheckKey(PkiCheckKind kind) => "CertInventory.Check." + kind;
 

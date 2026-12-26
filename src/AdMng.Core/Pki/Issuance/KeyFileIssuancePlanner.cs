@@ -244,7 +244,7 @@ public static class KeyFileIssuancePlanner
         }
 
         var ownerConfirmed = false;
-        SigFile? previousSig = null;
+        (string Name, SigFile Sig)? previousSig = null;
         if (nameProblem == KeyFilePathProblem.None)
         {
             var folder = await ReadFolderAsync(run.Files, folderPath, objectIssues, cancellationToken).ConfigureAwait(false);
@@ -396,16 +396,16 @@ public static class KeyFileIssuancePlanner
     /// <summary>
     /// The certificate a re-issue supersedes: the folder's own <c>&lt;base&gt;.sig</c>, else the <c>.sig</c> that proved the owner –
     /// only one whose certificate itself names the person (<see cref="KeyFileOwner.CheckCertificate"/>); an old marker proves the
-    /// folder but names no certificate.
+    /// folder but names no certificate. With the file's name (the preview's warning of a run that keeps it names it).
     /// </summary>
-    private static SigFile? PreviousSig(KeyFolderState folder, KeyFileLayout layout, KeyFileOwnerResult verdict, KeyFilePerson person)
+    private static (string Name, SigFile Sig)? PreviousSig(KeyFolderState folder, KeyFileLayout layout, KeyFileOwnerResult verdict, KeyFilePerson person)
     {
         foreach (var name in new[] { layout.SigFileName, verdict.EvidenceFileName })
         {
             if (name is not null && folder.SigFiles.TryGetValue(name, out var sig) && sig.CertificateDer is not null
                 && KeyFileOwner.CheckCertificate(sig, person)?.Verdict == KeyFileOwnerVerdict.Matches)
             {
-                return sig;
+                return (name, sig);
             }
         }
 
@@ -479,10 +479,10 @@ public static class KeyFileIssuancePlanner
     /// unticked, its CA is not known (a warning) or the operator is no officer there (a warning).
     /// </summary>
     private static (PlannedChange Step, CertificateAuthorityChange Change, SupersededCertificate Previous)? PreviousRevocation(
-        Run run, KeyFilePerson person, SigFile? previousSig, List<ValidationIssue> stepIssues)
+        Run run, KeyFilePerson person, (string Name, SigFile Sig)? previousSig, List<ValidationIssue> stepIssues)
     {
         var context = run.Context;
-        if (previousSig?.Certificate is not { } certificate || previousSig.CertificateDer is not { } der)
+        if (previousSig is not (var sigName, { Certificate: { } certificate, CertificateDer: { } der }))
         {
             return null;
         }
@@ -505,7 +505,8 @@ public static class KeyFileIssuancePlanner
         if (!run.Request.WriteSig)
         {
             stepIssues.Add(Warning(KeyFileIssueCodes.SigKeepsPrevious,
-                "The run writes no .sig: the folder's .sig stays as it is, and its certificate is not revoked."));
+                "The run leaves an older key file in the folder, which still holds an earlier certificate: that certificate stays valid and is not revoked.",
+                sigName));
             return null;
         }
 
@@ -768,7 +769,7 @@ public static class KeyFileIssuancePlanner
             ])
             {
                 Module = string.Empty,
-                Comment = "certreq creates the key in the operator's certificate store and writes no .pfx or .sig file; "
+                Comment = "certreq creates the key in the operator's certificate store and writes no key file; "
                     + "Sternik AD generates the key in memory and seals it into the person's files.",
             },
             new PowerShellCommand(Certreq,

@@ -1,5 +1,6 @@
 using AdMng.Core.Cards;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Views;
 
 namespace AdMng.Presentation.Settings.Catalog;
@@ -82,6 +83,11 @@ public sealed record ViewLibraryValue(List<SavedView> Views, List<PinnedContaine
 /// group, read and write), the action cards, and the internal state that no card shows. It drives the search (D8), the
 /// marks (D6), the resets (D9), the dirty-only Save (D10) and the export (D15). Settings, never directory data (rule 1):
 /// every value here is a choice, a name, a DN or an LDAP filter.
+/// <para>A card of a part the program does not offer (<see cref="CertificateFeatures"/>, today the <c>.sig</c> flag) is left
+/// out: <see cref="Cards"/> and <see cref="Descriptors"/> are what <see cref="CertificateFeatures.Default"/> offers,
+/// <see cref="CardsOf"/> and <see cref="DescriptorsOf"/> what given features offer; <see cref="Card"/> finds every card, so
+/// that markup that names one and hides it does not fail. A value left out stays in the settings file
+/// (<see cref="InternalState"/>).</para>
 /// </summary>
 public static class SettingsCatalog
 {
@@ -107,6 +113,8 @@ public static class SettingsCatalog
         defaults.Normalize();
         return defaults;
     });
+
+    private static readonly IReadOnlyList<SettingCard> Everything;
 
     static SettingsCatalog()
     {
@@ -136,15 +144,16 @@ public static class SettingsCatalog
         AddGroupPolicy(cards);
         AddWatchdog(cards);
         AddData(cards);
-        Cards = cards;
-        Descriptors = [.. cards.OfType<SettingDescriptor>()];
+        Everything = cards;
+        Cards = CardsOf(CertificateFeatures.Default);
+        Descriptors = [.. Cards.OfType<SettingDescriptor>()];
         InternalState = CreateInternalState();
     }
 
     /// <summary>The categories in their order (D3).</summary>
     public static IReadOnlyList<SettingCategory> Categories { get; }
 
-    /// <summary>Every card in the order of the pages.</summary>
+    /// <summary>Every card the program offers, in the order of the pages.</summary>
     public static IReadOnlyList<SettingCard> Cards { get; }
 
     /// <summary>The cards that hold a value.</summary>
@@ -158,8 +167,20 @@ public static class SettingsCatalog
 
     public static SettingCategory? Category(string? id) => Categories.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal));
 
+    /// <summary>The cards <paramref name="features"/> offer, in the order of the pages (null: the default features).</summary>
+    public static IReadOnlyList<SettingCard> CardsOf(CertificateFeatures? features)
+    {
+        var offered = features ?? CertificateFeatures.Default;
+        return [.. Everything.Where(c => offered.SigFiles || !c.NeedsSigFiles)];
+    }
+
+    /// <summary>The cards of <see cref="CardsOf"/> that hold a value.</summary>
+    public static IReadOnlyList<SettingDescriptor> DescriptorsOf(CertificateFeatures? features) =>
+        [.. CardsOf(features).OfType<SettingDescriptor>()];
+
+    /// <summary>The card <paramref name="id"/>, also one the program does not offer.</summary>
     public static SettingCard Card(string id) =>
-        Cards.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal)) ?? throw new KeyNotFoundException($"No settings card '{id}'.");
+        Everything.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal)) ?? throw new KeyNotFoundException($"No settings card '{id}'.");
 
     public static SettingDescriptor Descriptor(string id) =>
         Card(id) as SettingDescriptor ?? throw new KeyNotFoundException($"The settings card '{id}' holds no value.");
@@ -413,8 +434,9 @@ public static class SettingsCatalog
             (s, v) => s.Pki.EnrollmentAgentThumbprint = v, section: certificates, keywords: true));
         cards.Add(Pref(c, "pki.keyFilePasswordLength", "pki.keyFilePassphraseLength", s => s.Pki.KeyFilePassphraseLength,
             (s, v) => s.Pki.KeyFilePassphraseLength = v, section: certificates, keywords: true));
+        // Offered only with the .sig files (CertificateFeatures); the value stays in the file either way.
         cards.Add(Pref(c, "pki.sigForcePasswordChange", "pki.sigForceChangeAtFirstUse", s => s.Pki.SigForceChangeAtFirstUse,
-            (s, v) => s.Pki.SigForceChangeAtFirstUse = v, section: certificates, keywords: true));
+            (s, v) => s.Pki.SigForceChangeAtFirstUse = v, section: certificates, keywords: true, needsSigFiles: true));
     }
 
     // ---- 10. Watchdog --------------------------------------------------------------------------------------------
@@ -473,8 +495,10 @@ public static class SettingsCatalog
         cards.Attribute = attribute;
     }
 
-    private static List<InternalSetting> CreateInternalState() =>
-    [
+    private static List<InternalSetting> CreateInternalState()
+    {
+        List<InternalSetting> state =
+        [
         new("version", SettingKind.State, "the format of the file"),
         new("lastProfileName", SettingKind.State, "Connect window (preselected profile)"),
         new("watchdog.lastSubTab", SettingKind.State, "Watchdog tab"),
@@ -510,14 +534,21 @@ public static class SettingsCatalog
         new("bulkCreate.lastProfileIds", SettingKind.State, "Create multiple accounts"),
         new("cardAssignment.includePeopleWithCard", SettingKind.State, "Assign cards (a parameter of the walk)"),
         new("cardAssignment.confirmed", SettingKind.Trust, "Assign cards (the check scan)"),
-    ];
+        ];
+
+        // A value whose card the program does not offer is kept in the file, not shown, reset or exported.
+        state.AddRange(Everything.OfType<SettingDescriptor>()
+            .Where(d => d.NeedsSigFiles && !CertificateFeatures.Default.SigFiles)
+            .SelectMany(d => d.Paths.Select(p => new InternalSetting(p, SettingKind.State, "Certificates (.sig files, not offered yet)"))));
+        return state;
+    }
 
     // ---- Builders ------------------------------------------------------------------------------------------------
 
     private static SettingDescriptor<T> Pref<T>(
         string category, string id, string path, Func<AppSettings, T> get, Action<AppSettings, T> set,
-        bool keywords = false, string? section = null, Func<ILocalizer, T, string?>? display = null) =>
-        Value(category, id, [path], SettingKind.Preference, get, set, keywords: keywords, section: section, display: display);
+        bool keywords = false, string? section = null, Func<ILocalizer, T, string?>? display = null, bool needsSigFiles = false) =>
+        Value(category, id, [path], SettingKind.Preference, get, set, keywords: keywords, section: section, display: display, needsSigFiles: needsSigFiles);
 
     private static SettingDescriptor<T> Config<T>(
         string category, string id, string path, Func<AppSettings, T> get, Action<AppSettings, T> set,
@@ -539,11 +570,13 @@ public static class SettingsCatalog
         string? section = null,
         Func<ILocalizer, T, string?>? display = null,
         bool readOnly = false,
-        bool neverReset = false) =>
+        bool neverReset = false,
+        bool needsSigFiles = false) =>
         new(id, category, paths, kind, group ?? (kind is SettingKind.Preference or SettingKind.Configuration ? ExportGroup.Preferences : ExportGroup.None),
             get, set, keywords, section, display)
         {
             IsReadOnly = readOnly,
             NeverReset = neverReset,
+            NeedsSigFiles = needsSigFiles,
         };
 }

@@ -23096,7 +23096,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Forget</value>
   </data>
   <data name="CertWindow.Settings.Hint" xml:space="preserve">
-    <value>Issuance on behalf of others writes a .pfx and a .sig file per person into the key files folder. The folder and the agent certificate are remembered on this computer only and never travel in an exported settings file. Generated passwords have at least 12 characters.</value>
+    <value>Issuance on behalf of others writes each person's key files into a sub-folder of the key files folder. The folder and the agent certificate are remembered on this computer only and never travel in an exported settings file. Generated passwords have at least 12 characters.</value>
   </data>
   <data name="CertWindow.Page.Start" xml:space="preserve">
     <value>Start</value>
@@ -23375,7 +23375,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The person's folder belongs to another account.</value>
   </data>
   <data name="Issue.KeyFileOwnerUnconfirmed" xml:space="preserve">
-    <value>The folder's owner cannot be confirmed (files without a .sig or an old marker); tick the row to write into it.</value>
+    <value>The folder's owner cannot be confirmed (nothing in it shows whose files they are); tick the row to write into it.</value>
   </data>
   <data name="Issue.KeyFileInvalidName" xml:space="preserve">
     <value>A folder or file name derived from the account cannot be used: {0}.</value>
@@ -23390,7 +23390,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The previous certificate cannot be revoked from here: its certification authority is not in the forest's PKI.</value>
   </data>
   <data name="Issue.KeyFileSigKeepsPrevious" xml:space="preserve">
-    <value>The issuance writes no .sig: the folder's .sig stays as it is, and its certificate is not revoked.</value>
+    <value>{0} stays in the folder as it is and still holds an earlier certificate, so that certificate stays valid and is not revoked.</value>
   </data>
   <data name="Issue.KeyFileAccountDisabled" xml:space="preserve">
     <value>The account is disabled.</value>
@@ -23648,10 +23648,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Key files folder</value>
   </data>
   <data name="Settings.Card.pki.keyFileRoot.Description" xml:space="preserve">
-    <value>The root folder of the .pfx and .sig files issued on behalf of others: one sub-folder per person. Remembered on this computer only.</value>
+    <value>The root folder of the key files issued on behalf of others: one sub-folder per person. Remembered on this computer only.</value>
   </data>
   <data name="Settings.Card.pki.keyFileRoot.Keywords" xml:space="preserve">
-    <value>pfx, sig, root folder, key files, EOBO</value>
+    <value>pfx, root folder, key files, EOBO</value>
   </data>
   <data name="Settings.Card.pki.signingTemplate.Title" xml:space="preserve">
     <value>Signing certificate template</value>
@@ -23675,10 +23675,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Length of generated key file passwords</value>
   </data>
   <data name="Settings.Card.pki.keyFilePasswordLength.Description" xml:space="preserve">
-    <value>12 to 64 characters; one random password per person protects both the .pfx and the .sig.</value>
+    <value>12 to 64 characters; one random password per person protects that person's key files.</value>
   </data>
   <data name="Settings.Card.pki.keyFilePasswordLength.Keywords" xml:space="preserve">
-    <value>password, pfx, sig, length</value>
+    <value>password, pfx, length</value>
   </data>
   <data name="Settings.Card.pki.sigForcePasswordChange.Title" xml:space="preserve">
     <value>Force a password change at first use</value>
@@ -23714,13 +23714,13 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Certificates published on accounts (userCertificate, userSMIMECertificate), with their state from the CRLs in AD.</value>
   </data>
   <data name="CertWindow.Description.InFolder" xml:space="preserve">
-    <value>The .pfx and .sig key files of the root folder, read live, with their owners in AD.</value>
+    <value>The key files of the root folder, read live, with their owners in AD.</value>
   </data>
   <data name="CertWindow.Description.CaDatabase" xml:space="preserve">
     <value>The issued, pending, failed and revoked requests of a certification authority, and its actions.</value>
   </data>
   <data name="CertWindow.Description.Issue" xml:space="preserve">
-    <value>Signing certificates for many people at once, as .pfx and .sig key files.</value>
+    <value>Signing certificates for many people at once, as key files.</value>
   </data>
   <data name="CertWindow.Description.SigFromPfx" xml:space="preserve">
     <value>A .sig file built from an existing .pfx file, without a new certificate.</value>
@@ -23994,6 +23994,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <data name="CertInventory.Kind.PfxWithoutSig" xml:space="preserve">
     <value>Unknown – no .sig</value>
+  </data>
+  <data name="CertInventory.Kind.PfxNotOpened" xml:space="preserve">
+    <value>.pfx file (not opened)</value>
   </data>
   <data name="CertInventory.Checks.FilterHint" xml:space="preserve">
     <value>Filter the checks</value>

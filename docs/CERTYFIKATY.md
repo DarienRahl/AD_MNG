@@ -11,14 +11,15 @@ mapowanie certyfikatów (KB5014754), a na kontach dodaje trzy karty właściwoś
 
 Etap **P2a + P4a** zbiera to wszystko w osobnym, dużym oknie **Certyfikaty**. Okno pokazuje certyfikaty opublikowane na
 kontach, pliki kluczy w folderze i bazę urzędu certyfikacji. **Wystawia certyfikaty do podpisu dokumentów dla wielu osób
-naraz** – w imieniu każdej z nich, przez certyfikat agenta rejestracji operatora, w plikach `.pfx` i `.sig` z hasłem dla
-każdej osoby – i zastępuje skrypty, którymi zespół IT robił to dotąd (bez Cygwina i bez OpenSSL). Pracuje też z samym
-urzędem: zatwierdza i odrzuca żądania, odwołuje certyfikaty, cofa wstrzymanie i publikuje listy CRL. Plan całej ścieżki:
+naraz** – w imieniu każdej z nich, przez certyfikat agenta rejestracji operatora, w plikach `.pfx` z hasłem dla każdej
+osoby – i przejmuje tę pracę od skryptów, którymi zespół IT robił ją dotąd (bez Cygwina i bez OpenSSL). **Plików `.sig`
+ta wersja nie tworzy** – przyjdą później (rozdział 21). Pracuje też z samym urzędem: zatwierdza i odrzuca żądania,
+odwołuje certyfikaty, cofa wstrzymanie i publikuje listy CRL. Plan całej ścieżki:
 [README, ścieżka P](../README.pl.md#ścieżka-p--urząd-certyfikacji-ad-cs-i-certyfikaty--p1-); projekt techniczny:
 [docs/dev/p-certificate-services.md](dev/p-certificate-services.md) (rozdział 2 – P1, rozdział 3 – P2a + P4a).
 
 > **Stan:** etap P1 jest zaimplementowany i czeka na pilotaż na Windows Server AD z AD CS. Etap P2a + P4a sprawdzają
-> testy na fałszywym katalogu i fałszywym urzędzie, testy zgodności plików `.sig` i `.pfx` z OpenSSL na Linuksie, testy
+> testy na fałszywym katalogu i fałszywym urzędzie, testy zgodności plików `.pfx` z OpenSSL na Linuksie, testy
 > klienta urzędu na samodzielnym urzędzie zainstalowanym w CI na Windows i testy interfejsu na Windows. W domenie z
 > urzędem przedsiębiorstwa nie był jeszcze uruchamiany: co potwierdzi dopiero laboratorium, mówi rozdział 24.
 
@@ -36,8 +37,8 @@ Zasady, które obowiązują wszędzie:
   Poza tym, jak w P1: uzgadnianie TLS z portami LDAPS kontrolerów domeny i – tylko na przycisk – sprawdzenie adresów
   HTTP z certyfikatów (rozdział 10).
 - **Nic z katalogu na dysku poza plikami kluczy.** Odczytane obiekty PKI, wiersze bazy urzędu, wyniki skanu folderu i
-  wyniki wystawiania istnieją tylko w pamięci okna połączenia. Pliki `.pfx` i `.sig` (i ich kopie `.bak_<czas>`) w
-  folderze, który operator wybrał, są jego eksportem. Program nie zapisuje znacznika właściciela folderu, dziennika
+  wyniki wystawiania istnieją tylko w pamięci okna połączenia. Pliki `.pfx` (i ich kopie `.bak_<czas>`) w folderze,
+  który operator wybrał, są jego eksportem. Program nie zapisuje znacznika właściciela folderu, dziennika
   wystawień ani spisu certyfikatów: historię czyta na żywo z bazy urzędu, a folder skanuje za każdym razem od nowa. Inny
   plik powstaje tylko wtedy, gdy operator wybierze eksport albo *Zapisz raport…* i wskaże plik.
 - **Klucze i hasła tylko w pamięci.** Klucz prywatny osoby program tworzy w pamięci, zapisuje go tylko zaszyfrowany w
@@ -61,10 +62,9 @@ Cruz (`jan.delacruz`) i Grzegorz Brzęczyszczykiewicz (konto wyłączone).
 | Karty *Opublikowane certyfikaty*, *Mapowania nazw*, *Poświadczenia kluczy* (P1) | certyfikaty, jawne mapowania certyfikatów i klucze Windows Hello / FIDO zapisane na koncie | karty ADUC, *Edytor atrybutów* |
 | *Start* (P2a + P4a) | urzędy z ich zdrowiem i Twoimi rolami, żądania oczekujące, wygasające certyfikaty, podsumowanie kontroli, certyfikat agenta | – |
 | *W katalogu* (P2a + P4a) | certyfikaty opublikowane na kontach domeny albo OU, ze stanem i odwołaniem z list CRL w AD | ręczne przeglądanie kont, `certutil -verify` |
-| *W folderze* (P2a + P4a) | pliki `.sig` i `.pfx` w folderze głównym – czytane na żywo, z właścicielem sprawdzonym w AD | zakładka przeglądu certyfikatów w skryptach zespołu IT |
+| *W folderze* (P2a + P4a) | pliki kluczy w folderze głównym (`.pfx` i pliki `.sig` po starych skryptach) – czytane na żywo, z właścicielem sprawdzonym w AD | zakładka przeglądu certyfikatów w skryptach zespołu IT |
 | *W bazie urzędu* (P2a + P4a) | wystawione, oczekujące, nieudane i odwołane certyfikaty z filtrami po stronie urzędu; zatwierdzanie, odrzucanie, odwołanie, cofnięcie wstrzymania, publikacja listy CRL | `certsrv.msc`, `certutil -view`, `-resubmit`, `-deny`, `-revoke`, `-crl` |
-| *Wystaw dla wielu osób…* (P2a + P4a) | kreator: osoby, urząd i szablon, agent, pliki i hasła, podgląd planu, wyniki z hasłami i kodem QR | skrypty zespołu IT (`certreq`, CertEnroll, OpenSSL w Cygwinie) |
-| *Utwórz .sig z pliku .pfx…* (P2a + P4a) | plik `.sig` z istniejącego pliku `.pfx`, bez nowego certyfikatu | skrypt OpenSSL w Cygwinie |
+| *Wystaw dla wielu osób…* (P2a + P4a) | kreator: osoby, urząd i szablon, agent, pliki i hasła, podgląd planu, wyniki z hasłami i kodem QR | skrypty zespołu IT (`certreq`, CertEnroll; budowanie plików `.sig` – jeszcze nie, rozdział 21) |
 | *Kontrole* (P2a + P4a) | wygasające certyfikaty, ważne certyfikaty wyłączonych kont, kilka ważnych certyfikatów jednej osoby, foldery innych osób, kopie `.bak`, ryzykowne szablony | – |
 
 Przy okazji P1 rozszerza zakładkę *Uprawnienia* w oknie *Przegląd kont* (U4b): delegowania czytane są teraz także z
@@ -77,10 +77,9 @@ obiektach) nie są zgłaszane.
 certyfikaty podpisywania kodu, serwerów WWW i kontrolerów domeny, certyfikaty z podpisem własnym i CEP/CES (P2b);
 naprawy, edycja szablonów, uprawnień, NTAuth, mapowań i kluczy (P3); odczyt konfiguracji samego urzędu – a z nim ESC6,
 ESC7, ESC8, ESC10, ESC11 i ESC16 – i widok anomalii (P4b); analiza zdarzeń KDC, reguły Watchdoga i historia kluczy z
-Watchdoga (P5). ESC12 jest poza zakresem programu. Sternik AD **nie podpisuje dokumentów i nie sprawdza podpisów**: plik
-`.sig` to kontener klucza dla programu do podpisu, którego używa organizacja, a podpisuje się w tamtym programie
-(*Podpisz plik* i *Sprawdź podpis* to możliwy późniejszy etap). Program nie drukuje też instrukcji dla osoby, która
-dostaje certyfikat.
+Watchdoga (P5). ESC12 jest poza zakresem programu. Sternik AD **nie podpisuje dokumentów i nie sprawdza podpisów** –
+podpisuje się w programie do podpisu, którego używa organizacja (*Podpisz plik* i *Sprawdź podpis* to możliwy późniejszy
+etap). Program nie drukuje też instrukcji dla osoby, która dostaje certyfikat.
 
 ## 2. Okno Certyfikaty
 
@@ -100,7 +99,6 @@ wybrana strona: nagłówek, wiersz stanu, pasek narzędzi i treść.
 | *W folderze* | pliki kluczy w folderze głównym | 14 |
 | *W bazie urzędu* | baza urzędu i akcje na urzędzie | 15, 16 |
 | *Wystaw dla wielu osób…* | kreator wystawiania | 17–20 |
-| *Utwórz .sig z pliku .pfx…* | plik `.sig` z pliku `.pfx` | 21 |
 | *Kontrole* | problemy ze wszystkich źródeł | 22 |
 
 **Jak otworzyć okno:**
@@ -129,7 +127,6 @@ wybrana strona: nagłówek, wiersz stanu, pasek narzędzi i treść.
 | *W folderze* | `pki.folder` | *Narzędzia* |
 | *W bazie urzędu* | `pki.caDatabase` | *Narzędzia* |
 | *Wystaw dla wielu osób…* | `pki.issue` | *Narzędzia* |
-| *Utwórz .sig z pliku .pfx…* | `pki.sigFromPfx` | *Narzędzia* |
 | *Kontrole* | `pki.checks` | *Narzędzia* |
 | *Usługi kluczy publicznych w drzewie* | `view.pkiNodes` | *Widok* |
 
@@ -164,6 +161,8 @@ których pliki się nie zapisały, należą do okna połączenia, nie do okna *C
   *Certyfikaty* pyta przed zamknięciem. To tylko przypomnienie: zamknięte okno niczego nie gubi, a otwarte ponownie
   pokazuje te same wiersze, hasła i klucze. Przebieg wystawiania, który trwa dalej po zamknięciu okna (*Zamknij i
   kontynuuj w tle*), też niczego nie gubi: jego wyniki trafiają do pamięci okna połączenia.
+- Gdy okno samo coś właśnie wykonuje (np. przebieg wystawiania), pyta przy zamykaniu tylko o to, co z tym zrobić, bez
+  tego przypomnienia – *Zatrzymaj i zamknij* zatrzymuje od razu.
 - Zamykane okno połączenia i **Rozłącz** pytają tak samo i proponują *Odrzuć te żądania* (rozdział 20.2); po odpowiedzi
   hasła i klucze są usuwane z pamięci.
 - Gdy okno połączy się innym kontem albo zostanie rozłączone, hasła i klucze też są usuwane; zmiana kontrolera domeny
@@ -650,7 +649,7 @@ Obie wartości: 1–3650 dni. Lista CRL ma stałą regułę: *wygasa*, gdy zosta
 jeden dzień. Progi działają w chwili pokazania: zmiana od razu przelicza stany w otwartych dokumentach, bez czytania
 katalogu.
 
-Pięć ustawień wystawiania (P2a + P4a) – to domyślne wartości kreatora, które każdy przebieg może zmienić:
+Cztery ustawienia wystawiania (P2a + P4a) – to domyślne wartości kreatora, które każdy przebieg może zmienić:
 
 | Ustawienie | Domyślnie | Co robi |
 |---|---|---|
@@ -658,12 +657,11 @@ Pięć ustawień wystawiania (P2a + P4a) – to domyślne wartości kreatora, kt
 | **Szablon certyfikatów do podpisu** | brak | nazwa (`cn`) szablonu użytego ostatnio – kreator proponuje go następnym razem |
 | **Certyfikat agenta rejestracji** | brak | odcisk palca certyfikatu agenta wybranego ostatnio (rozdział 17.3) |
 | **Długość generowanego hasła** | 12 | 12–64 znaki (rozdział 19) |
-| **Wymuś zmianę hasła przy pierwszym użyciu** | wyłączone | domyślny stan przełącznika przebiegu: flaga `00` zamiast `01` w pierwszym wierszu pliku `.sig` (rozdział 18.5) |
 
 Folder główny i certyfikat agenta zależą od komputera i operatora, więc eksport ustawień ich nie zawiera. Szyfrowanie
 pliku `.pfx` (AES-256 albo 3DES) nie jest ustawieniem – wybiera się je przy każdym przebiegu. Ustawienia nie zawierają
 danych osób ani certyfikatów – tylko progi, przełącznik węzła, ścieżkę folderu, nazwę szablonu, odcisk palca
-certyfikatu agenta, długość hasła i stan przełącznika.
+certyfikatu agenta i długość hasła.
 
 ## 10. Prywatność i sieć
 
@@ -674,7 +672,7 @@ certyfikatu agenta, długość hasła i stan przełącznika.
 | Uzgadnianie TLS, port 636 i 3269 | każdy kontroler domeny domeny okna | karta *Certyfikaty LDAPS* (3.7): pierwsze otwarcie, przycisk, F5 (na dowolnej stronie P1) i zmiana kontrolera, gdy karta była otwarta; raport gotowości – tylko przycisk | tylko rekordy uzgadniania TLS: bez powiązania LDAP, bez certyfikatu klienta, bez danych aplikacji |
 | HTTP i HTTPS | adresy AIA, CDP i OCSP z certyfikatów w AD | tylko po *Sprawdź adresy HTTP* (3.6) | żądanie GET bez poświadczeń i ciasteczek (proxy dostaje poświadczenia Windows) |
 | DCOM/RPC (port 135 i dynamiczne porty RPC), z szyfrowaniem pakietów | serwer urzędu certyfikacji, który wybierzesz | *Start* i *W bazie urzędu* (role, widoki), kreator (ograniczenia agentów, role, wysłanie żądań), *Odbierz*, akcje na urzędzie | żądania certyfikatów (PKCS#10 w CMS podpisanym certyfikatem agenta), zapytania do bazy urzędu z filtrami, akcje urzędnika i administratora (rozdział 15) |
-| SMB | serwer plików folderu głównego, gdy jest udziałem sieciowym | *W folderze*, zapis plików kluczy, *Utwórz .sig z pliku .pfx…* | lista plików i zaszyfrowane pliki kluczy – ścieżka, którą wskazałeś, nigdy adres wzięty z AD |
+| SMB | serwer plików folderu głównego, gdy jest udziałem sieciowym | *W folderze*, zapis plików kluczy | lista plików i zaszyfrowane pliki kluczy – ścieżka, którą wskazałeś, nigdy adres wzięty z AD |
 | Zdalne akcje (WinRM) | serwer urzędu | tylko po *Zdalne akcje…* (K1) | jak w [KOMPUTERY.md, rozdział 4](KOMPUTERY.md#4-zdalne-akcje-winrm-kerberos) |
 
 Żadne z tych połączeń nie pobiera niczego samo: budowanie łańcuchów (przegląd, sonda TLS, HTTPS, certyfikat agenta,
@@ -691,7 +689,7 @@ ze strony `/certsrv` i nie czyta konfiguracji ani rejestru urzędu (P4b).
 - Tak samo **tylko w pamięci** są wiersze bazy urzędu, indeks list CRL, wyniki *W katalogu* i *W folderze*, wyniki
   wystawiania, hasła, klucze żądań oczekujących i treść kodu QR.
 - Na dysk trafiają wyłącznie **pliki, o które poprosi operator**:
-  - pliki kluczy: `.pfx` i `.sig` osób w folderze głównym, który wybrał, z nazwami folderów i plików z konta, oraz
+  - pliki kluczy: `.pfx` osób w folderze głównym, który wybrał, z nazwami folderów i plików z konta, oraz
     starsze pliki przemianowane na `*.bak_<czas>.*` (rozdział 18);
   - eksporty do wskazanego pliku: CSV i HTML szablonów oraz przeglądu bezpieczeństwa, CSV raportu gotowości, `.cer` z
     karty *Opublikowane certyfikaty*, raport przebiegu wystawiania (*Zapisz raport…*: osoba, numer żądania, numer
@@ -701,7 +699,7 @@ ze strony `/certsrv` i nie czyta konfiguracji ani rejestru urzędu (P4b).
   certyfikatów, kodu QR, haseł ani pliku z wynikami. Historię wystawień czyta na żywo z bazy urzędu.
 - **Dziennik sesji** (audyt) ma jeden wpis na krok: urząd (ciąg konfiguracji `<host>\<nazwa>`), DN osoby, akcję, szablon
   i to, co się zmieniło (numer żądania, numer seryjny, stan, powód odwołania) – nigdy klucz ani hasło.
-- W ustawieniach są tylko progi, przełącznik węzła i pięć ustawień wystawiania (rozdział 9). Do dziennika
+- W ustawieniach są tylko progi, przełącznik węzła i cztery ustawienia wystawiania (rozdział 9). Do dziennika
   diagnostycznego strony zapisują tylko kopię komunikatów swojego wiersza stanu – klucz komunikatu, liczby, czasy i kod
   wyniku, bez nazw urzędów, szablonów, osób, ścieżek i certyfikatów – a typy PKI wypisują (`ToString()`) tylko rodzaje i
   liczby – nigdy podmiotu, odcisku palca, DN, adresu URL, numeru seryjnego, hasła ani klucza.
@@ -741,8 +739,12 @@ Ograniczenia etapu P2a + P4a:
   agentów rejestracji i nie wykonuje akcji urzędnika (rozdział 15).
 - **Tylko klucze RSA.** Szablon, który wymaga innego algorytmu (np. ECDSA w szablonie w wersji 4), jest *nieobsługiwany
   w tej wersji*.
-- **Plik `.sig` ma słabe zabezpieczenie klucza** (jeden skrót SHA-256 na próbę hasła) i nie da się tego zmienić bez
-  programu do podpisu. Chronią go długość hasła (co najmniej 12 znaków) i uprawnienia folderu głównego (rozdział 18.5).
+- **Bez plików `.sig`.** Ta wersja wystawia tylko pliki `.pfx`; plik `.sig` dla programu do podpisu przyjdzie później
+  (rozdział 21). Ponowne wystawienie osobie, która ma w folderze stary plik `.sig`, nie zmienia go i nie odwołuje jego
+  certyfikatu (rozdział 20.1).
+- **Folder z samym `.pfx` nie mówi, czyj jest** (np. po wystawieniu przez program): przy ponownym wystawieniu trzeba go
+  zaznaczyć ręcznie, a poprzedniego certyfikatu program nie odwoła sam – nie odczyta go z pliku bez hasła (rozdziały
+  18.2 i 20.1).
 - **Klucze żądań oczekujących są tylko w pamięci okna połączenia.** Rozłączenie, zamknięcie okna połączenia albo
   połączenie innym kontem je usuwa; certyfikat wystawiony później dla takiego żądania jest bezużyteczny – odrzuć żądanie
   albo odwołaj certyfikat (rozdział 20.2).
@@ -777,7 +779,7 @@ nazwami, celowo podatny szablon dla każdej reguły ESC i bezpieczny odpowiednik
 - maskowanie `userPKCS12`, `msPKIAccountCredentials` i `msPKIDPAPIMasterKeys` w Edytorze atrybutów i w kolumnie
   zapisanego widoku na schemacie Windows Server;
 - czas liczenia kont w dużej domenie (testy: 100 000 wygenerowanych kont w około sekundę);
-- wystawianie dla wielu osób, pliki `.pfx` i `.sig`, baza urzędu i akcje na urzędzie – dziesięć punktów z rozdziału 24.
+- wystawianie dla wielu osób, pliki `.pfx`, baza urzędu i akcje na urzędzie – punkty z rozdziału 24.
 
 ## 12. Strona Start
 
@@ -789,7 +791,7 @@ Pierwsza strona okna zbiera to, co wymaga uwagi:
 - **Żądania oczekujące** na zatwierdzenie – liczba i najstarsze.
 - **Certyfikaty, które wygasają w progu** (rozdział 9) – na kontach w AD, w folderze głównym i w bazie urzędu.
 - **Podsumowanie kontroli** (rozdział 22) i **ważność Twojego certyfikatu agenta rejestracji** (rozdział 17.3).
-- Przyciski **Wystaw dla wielu osób…** i **Utwórz .sig z pliku .pfx…**.
+- Przycisk **Wystaw dla wielu osób…**.
 
 ## 13. W katalogu
 
@@ -824,17 +826,21 @@ zakresu. Jak długo to trwa na prawdziwej, dużej domenie, sprawdzi laboratorium
 Strona pokazuje **pliki kluczy w folderze głównym** (ustawienie z rozdziału 9 albo folder wybrany dla strony). Folder
 jest skanowany **na żywo, w tle i strumieniowo, za każdym razem od nowa** – nie ma pliku spisu ani pamięci podręcznej.
 
-- **Co jest czytane:** każdy plik `*.sig` w folderze i jego podfolderach (najwyżej 8 poziomów), także pliki ukryte i
-  systemowe. Pliki systemu operacyjnego (`desktop.ini`, `Thumbs.db`, `.DS_Store`, `._*` z komputerów Mac) nie są
-  czytane. Skan nigdy nie wchodzi w łącze symboliczne ani punkt połączenia. Pomija kopie `.bak_` (chyba że zaznaczysz
-  *Pokaż kopie .bak*), folder `_logs` starych skryptów i pliki tymczasowe programu.
+- **Co jest czytane:** pliki kluczy w folderze i jego podfolderach (najwyżej 8 poziomów), także pliki ukryte i
+  systemowe: pliki `.pfx` i pliki `.sig`, które zostawiły stare skrypty (ta wersja ich nie tworzy). Pliki systemu
+  operacyjnego (`desktop.ini`, `Thumbs.db`, `.DS_Store`, `._*` z komputerów Mac) nie są czytane. Skan nigdy nie wchodzi
+  w łącze symboliczne ani punkt połączenia. Pomija kopie `.bak_` (chyba że zaznaczysz *Pokaż kopie .bak*), folder
+  `_logs` starych skryptów i pliki tymczasowe programu.
 - **Plik `.sig`** jest czytany bez hasła: certyfikat jest w nim jawny (rozdział 18.5). Plik ręcznie zrobiony, który ma
   certyfikat PEM w pierwszych 64 KiB, ale inny pierwszy wiersz, ma uwagę *nieznany nagłówek*; każdy inny –
-  *nieczytelny*.
-- **Plik `.pfx` bez pliku `.sig` obok** to wiersz *nieznany – brak .sig*. Program nigdy nie pyta o hasło, żeby
-  przeskanować folder.
-- Plik `<baza>_<czas>.sig`, który zapisywały stare skrypty, gdy pierwotny był zablokowany, jest pokazywany przy osobie
-  jako starsza kopia.
+  *nieczytelny*. Plik `<baza>_<czas>.sig`, który zapisywały stare skrypty, gdy pierwotny był zablokowany, jest
+  pokazywany przy osobie jako starsza kopia.
+- **Sam plik `.pfx`** (bez pliku `.sig` obok) to wiersz *Plik .pfx (nieotwierany)* ze stanem *nieznany*: program nigdy
+  nie pyta o hasło, żeby przeskanować folder. Taki wiersz nie liczy się jako problem.
+- **Plik `.sig` starszy niż jego plik `.pfx`** (o więcej niż minutę, np. po ponownym wystawieniu) nie opisuje już tego
+  pliku `.pfx`. Jego wiersz to *starsza kopia* z certyfikatem z pliku `.sig`: sam stan tego certyfikatu nie robi z niej
+  problemu i *Kontrole* nie zgłaszają jej jako wygasającej w folderze. Plik `.pfx` ma wtedy osobny wiersz *Plik .pfx
+  (nieotwierany)*.
 - **Stany** (jak w przeglądzie skryptów): *nieaktywny* (jeszcze nieważny), *wygasł*, *wygasa* (w progu), *ważny*,
   *nieznany*; do tego *odwołany* (z indeksu list CRL albo z bazy urzędu).
 - **Właściciel w AD:** nazwa podfolderu to `sAMAccountName` osoby; program szuka tego konta i porównuje je z
@@ -933,7 +939,9 @@ To te same wartości, których używają `certutil -view` i `certsrv.msc`.
 ### 16.2 Akcje
 
 Każda akcja to **plan zmian** z podglądem i dziennikiem sesji. Tuż przed planem program czyta ponownie zaznaczone
-wiersze i Twoje role, a po akcji czyta ponownie zmieniony wiersz.
+wiersze i Twoje role, a po akcji czyta ponownie zmieniony wiersz. **Odwołanie z powodem ostatecznym** (każdym innym niż
+*wstrzymanie*) i **duża akcja** – na większej liczbie żądań i certyfikatów niż próg *Pytaj o potwierdzenie powyżej
+(obiektów)* z ustawień – wymagają w podglądzie wpisania ich liczby.
 
 | Akcja (nazwa w podglądzie planu) | Rola | Czy można cofnąć | Odpowiednik w podglądzie |
 |---|---|---|---|
@@ -960,8 +968,8 @@ wiersze i Twoje role, a po akcji czyta ponownie zmieniony wiersz.
 Strona **Wystaw dla wielu osób…** wystawia certyfikaty do podpisu dokumentów osobom z AD – jednej albo wielu naraz – **w
 imieniu każdej z nich** (rejestracja w imieniu, *enroll on behalf of*). Dane osoby pochodzą z jej konta w AD, a żądanie
 podpisuje Twój certyfikat agenta rejestracji, więc osoba nic nie robi. Dla każdej osoby program tworzy klucz w pamięci,
-wysyła żądanie do urzędu, a wystawiony certyfikat z kluczem zapisuje w jej plikach `.pfx` i `.sig` chronionych jej
-hasłem. Urząd i szablon trzeba najpierw przygotować (rozdział 23).
+wysyła żądanie do urzędu, a wystawiony certyfikat z kluczem zapisuje w jej pliku `.pfx` chronionym jej hasłem. Urząd i
+szablon trzeba najpierw przygotować (rozdział 23).
 
 Kreator ma kroki **Osoby**, **Urząd i szablon**, **Agent**, **Pliki i hasła**, podgląd planu i **Wyniki**.
 
@@ -1033,26 +1041,18 @@ został”. Krok pokazuje, kiedy wygasa wybrany certyfikat.
 ### 17.4 Pliki i hasła
 
 - **Folder główny** – ustawienie z rozdziału 9 albo inny folder dla tego przebiegu (lokalny albo udział sieciowy).
-- **Zapisz pliki .sig** – domyślnie włączone. Wyłączone: przebieg zapisuje tylko pliki `.pfx`, istniejący plik `.sig`
-  osoby zostaje bez zmian i dlatego poprzedni certyfikat nie jest odwoływany (podgląd ostrzega).
-- **Wymuś zmianę hasła przy pierwszym użyciu** – flaga `00` w pliku `.sig` (program do podpisu każe zmienić hasło);
-  domyślnie z ustawienia, zwykle wyłączone (`01`).
 - **Szyfrowanie pliku .pfx** – AES-256 (domyślnie) albo **3DES** z ostrzeżeniem – tylko dla starego oprogramowania:
   Windows Server 2016, stara Java i macOS (rozdział 18.4).
 - **Hasła** – losowe, jedno na osobę, długość z ustawienia; albo własne – tylko przy jednej osobie (rozdział 19).
-- **Odwołaj poprzedni certyfikat** – przy osobach, które mają już ważny certyfikat w folderze; domyślnie zaznaczone,
-  można odznaczyć w wierszu (rozdział 20.1).
 
 ### 17.5 Podgląd i wykonanie
 
-**Podgląd planu** ma jeden obiekt na osobę: krok wystawienia, a przy ponownym wystawieniu także krok odwołania
-poprzedniego certyfikatu. **Wszystko jest sprawdzane przed pierwszym wywołaniem urzędu:**
+**Podgląd planu** ma jeden obiekt na osobę z krokiem wystawienia (poprzedniego certyfikatu nie odwołuje – rozdział
+20.1). **Wszystko jest sprawdzane przed pierwszym wywołaniem urzędu:**
 
 - szablon (rozdział 17.2), nazwy folderów i plików (rozdział 18.1), właściciel istniejącego folderu (rozdział 18.2),
   konto osoby (rozdział 17.1), certyfikat agenta – nadal w magazynie i nadal ważny;
-- Twoje role (rozdział 15): bez *Żądania certyfikatów* na urzędzie wystawiającym każdy krok wystawienia jest błędem; bez
-  roli urzędnika na urzędzie poprzedniego certyfikatu nie ma kroku odwołania, a podgląd ostrzega, że poprzedni
-  certyfikat zostaje ważny;
+- Twoje role (rozdział 15): bez *Żądania certyfikatów* na urzędzie wystawiającym każdy krok wystawienia jest błędem;
 - czy urząd jest osiągalny z tego okna – gdy nie (rozdział 15), podgląd mówi dlaczego i nic nie jest wysyłane;
 - **ograniczenia agentów rejestracji** urzędu, czytane raz na przebieg: osoba, dla której Twoje ograniczenia nie
   pozwalają wystawić tego szablonu, jest błędem wiersza; ograniczenia bez żadnego wpisu wykluczają wszystkich; urząd bez
@@ -1062,10 +1062,17 @@ poprzedniego certyfikatu. **Wszystko jest sprawdzane przed pierwszym wywołaniem
 
 Podgląd powtarza ostrzeżenia szablonu, mówi, które pola urząd i tak weźmie z AD (podmiot zbudowany z AD, rozszerzenie
 SID), które pliki zostaną przemianowane na `.bak` i że **wystawienia nie da się cofnąć** – można tylko odwołać
-certyfikat. Własne hasło jest zamaskowane. Odpowiednik w PowerShell to plik INF dla `certreq` z `RequesterName =
-DOMENA\login`, `certreq -new -cert <odcisk palca agenta>` i `certreq -submit -config "<host>\<urząd>"` (przy ponownym
-wystawieniu także `certutil -revoke … 4`) – z uwagą, że `certreq` zostawia klucz w magazynie operatora i nie zapisuje
-plików `.pfx` ani `.sig`. Hasła nie ma ani w odpowiedniku, ani w eksporcie planu.
+certyfikat. Własne hasło jest zamaskowane. Odpowiednik w PowerShell to plik INF dla `certreq` z
+`RequesterName = DOMENA\login`, `certreq -new -cert <odcisk palca agenta>` i `certreq -submit -config "<host>\<urząd>"`
+– z uwagą, że `certreq` zostawia klucz w magazynie operatora i nie zapisuje plików kluczy. Hasła nie ma ani w
+odpowiedniku, ani w eksporcie planu.
+
+**Zmiany zaznaczeń.** Po zaznaczeniu albo odznaczeniu właściciela folderu program przygotowuje podgląd od nowa. Dopóki
+podgląd nie zgadza się z zaznaczeniami – także gdy przygotowanie zatrzymano albo się nie udało – nic nie można wykonać,
+a kreator proponuje **Przygotuj podgląd ponownie**.
+
+**Potwierdzenie liczbą.** Przebieg dla większej liczby osób niż próg *Pytaj o potwierdzenie powyżej (obiektów)* przed
+wykonaniem każe wpisać tę liczbę.
 
 **Wykonanie.** Certyfikaty są wystawiane osobom po kolei. Osoba z błędem jest pomijana, a niepowodzenie jednej nie
 zatrzymuje pozostałych. Pliki osoby są zapisywane w jej kroku wystawienia, zaraz po tym, jak urząd wystawił certyfikat.
@@ -1084,7 +1091,7 @@ Wiersz na osobę: *wystawiono*, *oczekuje* (z identyfikatorem żądania), *odrzu
 - **Pokaż**, **Kopiuj**, **Wyczyść hasła** i kod QR (rozdział 19);
 - **Odbierz**, **Zapisz ponownie…**, **Sprawdź w bazie urzędu** – przy wierszach bez gotowych plików (rozdział 20);
 - **Wystaw kolejne** – nowy przebieg z tymi samymi opcjami;
-- **Zapisz raport…** – CSV albo HTML do wskazanego pliku: osoba, identyfikator żądania, numer seryjny, ważność, nazwy
+- **Zapisz raport…** – CSV do wskazanego pliku: osoba, identyfikator żądania, numer seryjny, ważność, nazwy
   plików i wynik – **nigdy hasło**.
 
 Każdy krok jest w dzienniku sesji (rozdział 10) – bez klucza i bez hasła.
@@ -1093,12 +1100,10 @@ Każdy krok jest w dzienniku sesji (rozdział 10) – bez klucza i bez hasła.
 
 ### 18.1 Układ folderów i nazwy plików
 
-Zasady nazw są przeniesione ze skryptów jeden do jednego, więc istniejące foldery i programy, które z nich korzystają,
-działają dalej:
+Zasady nazw są przeniesione ze skryptów jeden do jednego, więc istniejące foldery działają dalej:
 
 ```
 <folder główny>\<sAMAccountName>\<baza>.pfx
-<folder główny>\<sAMAccountName>\<baza>.sig
 ```
 
 - **Podfolder** ma nazwę `sAMAccountName` osoby bez zmian.
@@ -1111,8 +1116,8 @@ działają dalej:
 
 | Osoba | Podfolder | Pliki |
 |---|---|---|
-| Łucja Żółć-Nowak | `lucja.zolc` | `lzolc-nowak.pfx`, `lzolc-nowak.sig` |
-| Jan de la Cruz | `jan.delacruz` | `jde.la.cruz.pfx`, `jde.la.cruz.sig` |
+| Łucja Żółć-Nowak | `lucja.zolc` | `lzolc-nowak.pfx` |
+| Jan de la Cruz | `jan.delacruz` | `jde.la.cruz.pfx` |
 
 Zanim cokolwiek zostanie zapisane, program sprawdza ścieżki: żadnej zarezerwowanej nazwy urządzenia (`CON`, `PRN`,
 `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`), żadnej kropki ani spacji na końcu, cała ścieżka najwyżej 259 znaków (także
@@ -1124,16 +1129,17 @@ Ten sam login może należeć do dwóch osób: w dwóch domenach lasu albo po ty
 nowy. Dlatego program sprawdza, czy istniejący folder należy do tej osoby – w podglądzie, przed pierwszym wywołaniem
 urzędu, i jeszcze raz tuż przed zapisem plików:
 
-1. **Plik `<baza>.sig`** (gdy go nie ma – inny plik `.sig` folderu, nie kopia `.bak`): SID z certyfikatu w pliku
-   (rozszerzenie zabezpieczeń albo adres URL z SID w alternatywnej nazwie) porównany z `objectSid` konta; bez SID –
-   główna nazwa użytkownika z certyfikatu z `userPrincipalName`, potem adres e-mail (z alternatywnej nazwy albo `E=`) z
-   `mail`. Certyfikat innej osoby w którymkolwiek pliku `.sig` folderu to niezgodność.
+1. **Plik `<baza>.sig`** po starych skryptach (gdy go nie ma – inny plik `.sig` folderu, nie kopia `.bak`): SID z
+   certyfikatu w pliku (rozszerzenie zabezpieczeń albo adres URL z SID w alternatywnej nazwie) porównany z `objectSid`
+   konta; bez SID – główna nazwa użytkownika z certyfikatu z `userPrincipalName`, potem adres e-mail (z alternatywnej
+   nazwy albo `E=`) z `mail`. Certyfikat innej osoby w którymkolwiek pliku `.sig` folderu to niezgodność.
 2. **Plik `_owner.txt` starych skryptów**, gdy nie ma czytelnego `.sig`: wiersze `SamAccountName=`, `UserPrincipalName=`
    i `Mail=` porównane z kontem. Program ten plik tylko czyta – nigdy go nie zapisuje ani nie odświeża.
 3. **Folder, którego nie ma, albo pusty** (pliki systemu operacyjnego, np. `desktop.ini` i `Thumbs.db`, się nie liczą) –
    w porządku.
 4. **Folder z plikami, ale bez żadnego dowodu** (np. sam plik `.pfx`) – wiersz ma uwagę *nie można potwierdzić
-   właściciela folderu* i trzeba go zaznaczyć ręcznie.
+   właściciela folderu* i trzeba go zaznaczyć ręcznie. Dotyczy to także folderów, do których program zapisał wcześniej
+   pliki `.pfx`: tej informacji nie da się odczytać z pliku bez hasła.
 
 Niezgodność zatrzymuje wiersz tej osoby. SID wyłapuje też login użyty ponownie, którego znacznik skryptów nie wykrywał.
 
@@ -1141,13 +1147,15 @@ Niezgodność zatrzymuje wiersz tej osoby. SID wyłapuje też login użyty ponow
 
 Pliki osoby są zapisywane w jej kroku wystawienia, **po** tym, jak urząd wystawił certyfikat:
 
-1. oba nowe pliki są zapisywane w folderze osoby pod nazwami tymczasowymi (`*.admng-tmp`, tylko zaszyfrowana treść) i
-   czytane z powrotem – plik `.sig` musi dać się odszyfrować do klucza;
-2. stare pliki dostają nazwy `<baza>.bak_<data>_<godzina>.pfx` i `.sig`, np. `lzolc-nowak.bak_20261215_143005.pfx`
-   (czas lokalny operatora, jak w skryptach);
-3. pliki tymczasowe dostają właściwe nazwy.
+1. nowy plik jest zapisywany w folderze osoby pod nazwą tymczasową (`*.admng-tmp`, tylko zaszyfrowana treść) i czytany z
+   powrotem;
+2. stary plik `.pfx` dostaje nazwę `<baza>.bak_<data>_<godzina>.pfx`, np. `lzolc-nowak.bak_20261215_143005.pfx` (czas
+   lokalny operatora, jak w skryptach);
+3. plik tymczasowy dostaje właściwą nazwę.
 
-Niepowodzenie przed ostatnim krokiem cofa zmiany w odwrotnej kolejności: pliki tymczasowe znikają, a stare pliki zostają
+Pliku `.sig` po starych skryptach program nie zmienia ani nie przemianowuje.
+
+Niepowodzenie przed ostatnim krokiem cofa zmiany w odwrotnej kolejności: plik tymczasowy znika, a stare pliki zostają
 takie, jakie były. Plik zablokowany przez inny program jest błędem wiersza z *Zapisz ponownie…* (do tego samego albo
 innego folderu). Nic nie jest usuwane przy ponownym uruchomieniu komputera i nic nie wymaga uprawnień administratora.
 Program nie ustawia uprawnień plików ani folderów – o uprawnienia folderu głównego dba zespół IT (rozdział 23, krok 6).
@@ -1163,32 +1171,16 @@ pobierane) i kluczem prywatnym, z przyjazną nazwą `EOBO - <nazwa wyświetlana>
 | **AES-256** (domyślnie) | PBES2: AES-256-CBC, PBKDF2-HMAC-SHA256; MAC HMAC-SHA256; 2048 iteracji | Windows 10/11, Windows Server 2019 i nowsze, aktualna Java i macOS |
 | **3DES** (z ostrzeżeniem) | `pbeWithSHAAnd3-KeyTripleDES-CBC`, MAC SHA-1, 2000 iteracji | Windows Server 2016, stara Java i stary macOS |
 
-Więcej iteracji nic by nie dało: plik `.sig` z tym samym hasłem leży obok (rozdział 18.5). Program czyta pliki `.pfx`
-tylko w pamięci i nigdy nie importuje ich do magazynu certyfikatów Windows.
+Bezpieczeństwo pliku zależy przede wszystkim od hasła, dlatego ma ono co najmniej 12 znaków, a folder główny powinny
+czytać tylko osoby, które wystawiają certyfikaty. Program czyta pliki `.pfx` tylko w pamięci i nigdy nie importuje ich
+do magazynu certyfikatów Windows.
 
-### 18.5 Plik .sig
+### 18.5 Pliki .sig po starych skryptach
 
-Plik `.sig` to **kontener klucza dla programu do podpisu**, którego używa organizacja – nie podpis dokumentu. Program
-zapisuje go bajt w bajt tak jak skrypt zespołu IT, ale bez Cygwina i bez OpenSSL:
-
-```
-<N>__<F>__                      pierwszy wiersz: N – liczba bajtów certyfikatu niżej, F – 01 albo 00
------BEGIN CERTIFICATE-----     certyfikat osoby (PEM, wiersze po 64 znaki, LF) – dokładnie N bajtów
-…
------END CERTIFICATE-----
-Salted__<sól><szyfrogram>       klucz prywatny zaszyfrowany jak openssl enc -aes-256-cbc -salt -md sha256
-```
-
-- Hasło pliku `.sig` jest to samo co hasło pliku `.pfx` tej osoby.
-- `F` = `01` – bez wymuszonej zmiany hasła; `00` – program do podpisu każe zmienić hasło przy pierwszym użyciu
-  (przełącznik *Wymuś zmianę hasła przy pierwszym użyciu*).
-- W pliku jest tylko certyfikat osoby, bez łańcucha; jest jawny, więc *W folderze* czyta go bez hasła.
-- **Zabezpieczenie klucza jest słabe z natury formatu:** klucz szyfrowania powstaje z hasła jednym skrótem SHA-256, więc
-  skradziony plik można łamać szybko, a to samo hasło otwiera plik `.pfx`. Dlatego hasło ma co najmniej 12 znaków
-  (losowe 12 znaków z 59 to ok. 70 bitów), a folder główny powinny czytać tylko osoby, które wystawiają certyfikaty.
-  Formatu nie da się zmienić bez programu do podpisu.
-- Zgodność z OpenSSL sprawdza CI na Linuksie: plik zapisany przez program otwiera się poleceniami `openssl`, a plik
-  zbudowany poleceniami skryptu z pliku `.pfx` programu czyta program.
+Stare skrypty zapisywały obok `.pfx` plik `.sig` – kontener klucza dla programu do podpisu, którego używa organizacja.
+**Ta wersja programu plików `.sig` nie tworzy i nie zmienia** (rozdział 21). Czyta z nich tylko certyfikat, który jest w
+nich jawny, bez hasła i bez klucza: na stronie *W folderze* (rozdział 14) i przy sprawdzaniu właściciela folderu
+(rozdział 18.2).
 
 ## 19. Hasła i kod QR
 
@@ -1230,20 +1222,15 @@ zamknięciem (rozdział 2).
 
 ### 20.1 Ponowne wystawienie
 
-Gdy folder osoby ma ważny certyfikat (z jej pliku `.sig`; certyfikat wstrzymany też się liczy, bo wstrzymanie można
-cofnąć):
+Przy ponownym wystawieniu stary plik `.pfx` dostaje dopisek `.bak_<czas>` (rozdział 18.3). **W tej wersji ponowne
+wystawienie nie odwołuje poprzedniego certyfikatu:**
 
-- stare pliki dostają dopisek `.bak_<czas>` (rozdział 18.3);
-- ten sam obiekt planu ma po kroku wystawienia **krok odwołania poprzedniego certyfikatu** – powód *zastąpiony*, numer
-  seryjny i wystawca ze starego certyfikatu, do urzędu, który go wystawił (także innego urzędu lasu). Urząd, którego nie
-  ma w odczycie PKI, daje uwagę *nie można odwołać*. Na urzędzie, na którym nie jesteś urzędnikiem, kroku nie ma, a
-  podgląd ostrzega: poprzedni certyfikat zostaje ważny, a *Kontrole* go pokazują;
-- krok jest zaznaczony domyślnie, można go odznaczyć w wierszu i wykonuje się tylko wtedy, gdy wystawienie i zapis
-  plików się udały. Gdy żądanie czeka albo pliki się nie zapisały, okno proponuje to samo odwołanie po *Odbierz* albo
-  *Zapisz ponownie…*;
-- przebieg bez plików `.sig` zostawia plik `.sig` osoby bez zmian i niczego nie odwołuje – osoba może go nadal używać
-  (podgląd ostrzega);
-- odwołania z powodem *zastąpiony* nie da się cofnąć.
+- plik `.sig` po starych skryptach zostaje bez zmian i osoba może go nadal używać, więc jego certyfikat pozostaje ważny
+  (podgląd to mówi i podaje nazwę pliku); na stronie *W folderze* jest odtąd starszą kopią (rozdział 14);
+- certyfikatu z samego pliku `.pfx` program nie odczyta bez hasła.
+
+Gdy poprzedni certyfikat nie jest już potrzebny, odwołaj go na stronie *W bazie urzędu* (rozdział 16) albo z *Kontroli*
+(kilka ważnych certyfikatów jednej osoby, rozdział 22). Odwołania z powodem *zastąpiony* nie da się cofnąć.
 
 ### 20.2 Żądania oczekujące
 
@@ -1284,21 +1271,14 @@ Po wykonaniu planu *Cofnij* proponuje plan cofnięcia – z podglądem, jak każ
 - wstrzymanie → cofnięcie odwołania (zdjęcie wstrzymania), a cofnięcie odwołania → ponowne wstrzymanie;
 - zatwierdzenie, odrzucenie, inne odwołanie i publikacja listy CRL – nie da się cofnąć (podgląd to mówi).
 
-## 21. Utwórz .sig z pliku .pfx…
+## 21. Pliki .sig – w późniejszej wersji
 
-Strona tworzy plik `.sig` z istniejącego pliku `.pfx` – **bez nowego certyfikatu**: dla starszych certyfikatów albo gdy
-plik `.sig` zginął. To nie jest akcja planu zmian: niczego nie zapisuje w katalogu ani w urzędzie.
-
-1. Wybierz plik `.pfx` i wpisz jego hasło.
-2. Strona pokazuje certyfikat (podmiot, szablon, ważność, konto, do którego należy) i sprawdza, czy klucz pasuje do
-   certyfikatu. Złe hasło, plik bez klucza albo bez certyfikatu, klucz innego certyfikatu, klucz inny niż RSA i plik
-   nieczytelny mają swoje komunikaty.
-3. Opcje: nowe hasło (losowe albo własne, jak w rozdziale 19) dla nowego pliku `.sig` i – gdy zaznaczysz – nowy plik
-   `.pfx` z tym hasłem (AES-256 albo 3DES); flaga *Wymuś zmianę hasła przy pierwszym użyciu*.
-4. Plik `.sig` jest zapisywany obok pliku `.pfx` pod tą samą nazwą; istniejące pliki najpierw dostają dopisek
-   `.bak_<czas>`.
-
-Klucz jest tylko w pamięci, od odczytu do zapisu.
+Ta wersja wystawia **tylko pliki `.pfx`**. Plik `.sig` – kontener klucza dla programu do podpisu, którego używa
+organizacja – i tworzenie go z istniejącego pliku `.pfx` przyjdą w późniejszej wersji, gdy właściciel udostępni program,
+który czyta pliki `.sig`, i opisze, jak działa (decyzja z 25 grudnia 2026). Do tego czasu okno *Certyfikaty* nie ma
+żadnej strony, polecenia ani ustawienia do tworzenia plików `.sig`. Pliki `.sig`, które zostawiły stare skrypty, program
+tylko czyta (rozdziały 14 i 18.2) i niczego w nich nie zmienia; gdy program do podpisu potrzebuje pliku `.sig` z nowego
+pliku `.pfx`, na razie buduje się go poza programem, tak jak dotąd (potwierdzi to pilotaż).
 
 ## 22. Kontrole
 
@@ -1307,11 +1287,11 @@ wiele ma od razu działanie:
 
 | Kontrola | Działanie |
 |---|---|
-| certyfikaty, które wygasają w progu – w AD, w folderze, w bazie urzędu (bez tych, które już odnowiono) | przejście do strony |
+| certyfikaty, które wygasają w progu – w AD, w folderze, w bazie urzędu (bez tych, które już odnowiono; w folderze z plików `.sig`, bez starszych niż ich plik `.pfx` – plików `.pfx` program nie otwiera) | przejście do strony |
 | ważne certyfikaty **wyłączonych kont** | *Odwołaj…* |
 | ważne certyfikaty, których wnioskującego nie ma już w AD | przejście do *W bazie urzędu* |
-| kilka ważnych certyfikatów do podpisu jednej osoby (poprzedni nieodwołany) | *Odwołaj…* |
-| foldery innej osoby, nieczytelne pliki `.sig`, plik `.pfx` bez `.sig` | *Utwórz .sig…* (przy `.pfx` bez `.sig`) |
+| kilka ważnych certyfikatów do podpisu jednej osoby (np. poprzedni po ponownym wystawieniu) | *Odwołaj…* |
+| foldery innej osoby, nieczytelne pliki `.sig` po starych skryptach | *Otwórz folder* |
 | kopie `.bak` osób (liczba i wiek) | *Otwórz folder* |
 | wystawiany szablon do podpisu z podmiotem w żądaniu (ostrzeżenie o podszywaniu się) i szablon agenta bez zatwierdzenia menedżera (ESC3) | *Otwórz szablon* |
 | Twój certyfikat agenta blisko końca ważności | – |
@@ -1369,7 +1349,8 @@ rozszerzony o:
 - dwóch operatorów testowych: jednego z rolą urzędnika i jednego bez niej;
 - stację Windows 10/11 z programem – raz z RSAT, raz bez;
 - Windows Server 2016 do sprawdzenia pliku `.pfx` z 3DES;
-- program do podpisu, którego używa organizacja, gdy będzie znana jego nazwa.
+- program do podpisu, którego używa organizacja, gdy będzie znana jego nazwa (pliki `.sig` – w późniejszej wersji,
+  rozdział 21).
 
 **Testy laboratoryjne** klienta urzędu (`tests/AdMng.CertificateAuthority.Tests`) czytają zmienne `ADMNG_TEST_CA_CONFIG`
 (`<host>\<nazwa urzędu>`), `ADMNG_TEST_CA_TEMPLATE` (nazwa szablonu do podpisu), `ADMNG_TEST_CA_AGENT_THUMBPRINT`
@@ -1378,8 +1359,8 @@ szablonów); bez nich są pomijane.
 
 **Co sprawdzają testy automatyczne:**
 
-- na Linuksie (CI, zadanie `key-files`): zapis i odczyt plików `.sig`, ich zgodność z `openssl` (w obie strony i na
-  stałym wektorze), parametry plików `.pfx` w obu szyfrowaniach, nazwy plików z polskimi literami, właściciela folderu,
+- na Linuksie (CI, zadanie `key-files`): parametry plików `.pfx` w obu szyfrowaniach i ich zgodność z `openssl`,
+  odczyt plików `.sig` po starych skryptach, nazwy plików z polskimi literami, właściciela folderu,
   hasła, żądanie i jego opakowanie CMS, indeks list CRL oraz plan wystawiania i jego wykonanie na fałszywym katalogu i
   fałszywym urzędzie;
 - na Windows (CI, zadanie `windows`): wszystkie testy jednostkowe, w tym model okna, akcje na urzędzie w planie zmian i
@@ -1407,7 +1388,7 @@ szablonów); bez nich są pomijane.
    2016, gdzie działa plik z 3DES; stara Java i pęk kluczy macOS, jeśli są potrzebne;
 7. nic nie zostaje: żadnego kontenera klucza w profilu, nic w *Żądaniach rejestracji certyfikatów* (*Certificate
    Enrollment Requests*) ani w `CurrentUser\My` po przebiegu;
-8. program do podpisu organizacji otwiera plik `.sig` programu z obiema flagami (gdy będzie znana jego nazwa);
+8. plik `.sig` zbudowany dotychczasowym skryptem z pliku `.pfx` programu działa w programie do podpisu organizacji;
 9. Office i Acrobat przyjmują certyfikat *Podpisywanie dokumentów*;
 10. listy CRL podzielone na części na urzędzie Windows Server 2025 w indeksie odwołań; czas strony *W katalogu* w dużej
     domenie.

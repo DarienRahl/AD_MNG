@@ -40,6 +40,7 @@ public sealed class IssuanceService : IIssuanceService
     private readonly IEnrollmentAgentStore? _agents;
     private readonly IKeyFileStore? _files;
     private readonly IKeyFileWriter? _writer;
+    private readonly CertificateFeatures _features;
 
     /// <param name="ui">The window's services (the session, the change coordinator, the settings, the clock, the texts).</param>
     /// <param name="snapshot">The window's PKI snapshot.</param>
@@ -51,6 +52,7 @@ public sealed class IssuanceService : IIssuanceService
     /// <param name="agents">The operator's agent certificates (null: none are listed and the planner does not check them).</param>
     /// <param name="files">The key-file store the planner reads the person folders through (null: no plan).</param>
     /// <param name="writer">The key-file writer of <i>Utwórz .sig z pliku .pfx…</i> (null: not available).</param>
+    /// <param name="features">What the program offers (without <c>.sig</c> files no plan writes one); null: the default.</param>
     public IssuanceService(
         DialogServices ui,
         IPkiSnapshotService snapshot,
@@ -61,7 +63,8 @@ public sealed class IssuanceService : IIssuanceService
         ICertificateIssuer? issuer = null,
         IEnrollmentAgentStore? agents = null,
         IKeyFileStore? files = null,
-        IKeyFileWriter? writer = null)
+        IKeyFileWriter? writer = null,
+        CertificateFeatures? features = null)
     {
         _ui = ui ?? throw new ArgumentNullException(nameof(ui));
         _snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
@@ -73,6 +76,7 @@ public sealed class IssuanceService : IIssuanceService
         _agents = agents;
         _files = files;
         _writer = writer;
+        _features = features ?? CertificateFeatures.Default;
     }
 
     public bool IsForestWideLookup => _lookups.IsForestWide;
@@ -208,6 +212,9 @@ public sealed class IssuanceService : IIssuanceService
         {
             FriendlyNamePrefix = _ui.Localizer[L.CertificatesIssue.FriendlyNamePrefix],
             Title = string.IsNullOrWhiteSpace(request.Title) ? _ui.Localizer[L.CertificatesIssue.PlanTitle] : request.Title,
+            // The code's switch holds here too: whatever a caller asked for, no plan writes a .sig while they are not offered.
+            WriteSig = _features.SigFiles && request.WriteSig,
+            SigForcePasswordChange = _features.SigFiles && request.SigForcePasswordChange,
         };
         return await Task.Run(() => KeyFileIssuancePlanner.PlanAsync(session, files, planned, context, null, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
@@ -346,6 +353,11 @@ public sealed class IssuanceService : IIssuanceService
     {
         ArgumentNullException.ThrowIfNull(pfx);
         ArgumentNullException.ThrowIfNull(request);
+        if (!_features.SigFiles)
+        {
+            throw new InvalidOperationException("The program does not write .sig files.");
+        }
+
         var writer = _writer ?? throw new InvalidOperationException("This host has no key-file writer.");
         if (pfx is not { Status: PfxReadStatus.Ok, Key: { } key, CertificateDer: { } certificate })
         {

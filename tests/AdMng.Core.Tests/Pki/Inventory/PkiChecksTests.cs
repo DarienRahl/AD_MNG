@@ -285,6 +285,30 @@ public sealed class PkiChecksTests
     }
 
     [Fact]
+    public void ASigOlderThanItsPfx_IsNotCalledExpiring_ButItsCertificateStillCountsForADisabledAccount()
+    {
+        var input = Input() with
+        {
+            Folder =
+            [
+                new FolderKeyFileRow("jan.kowalski", KeyFileRowKind.OlderCopy, CertificateState.Expiring)
+                {
+                    Certificate = Certificate("6201", 8),
+                    SigPath = "jan.kowalski/jkowalski.sig",
+                    NewerPfxPath = "jan.kowalski/jkowalski.pfx",
+                    Owner = KeyFolderOwnerState.AccountDisabled,
+                    AccountDn = JanDn,
+                },
+            ],
+        };
+
+        var rows = PkiChecks.Evaluate(input);
+
+        Assert.DoesNotContain(rows, r => r.Kind == PkiCheckKind.ExpiringInFolder);
+        Assert.Equal("6201", Assert.Single(rows, r => r.Kind == PkiCheckKind.ValidOnDisabledAccount).SerialNumber);
+    }
+
+    [Fact]
     public void TheFolderChecks_NameAnotherPersonsFolder_UnreadableFiles_LonePfxFiles_AndCopies()
     {
         var input = Input() with

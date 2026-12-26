@@ -62,9 +62,15 @@ public sealed partial class CertificatesIssuePageViewModel
     [NotifyPropertyChangedFor(nameof(IsRootValid), nameof(RootProblem))]
     public partial string RootFolder { get; set; }
 
+    /// <summary>
+    /// The wizard offers <c>.sig</c> files (<see cref="CertificateFeatures.SigFiles"/>): the view shows <see cref="WriteSig"/>
+    /// and <see cref="ForcePasswordChange"/> only then; without it both stay off and every run writes <c>.pfx</c> files only.
+    /// </summary>
+    public bool OffersSig => Services.Features.SigFiles;
+
     /// <summary>Write the <c>.sig</c> files too.</summary>
     [ObservableProperty]
-    public partial bool WriteSig { get; set; } = true;
+    public partial bool WriteSig { get; set; }
 
     public IReadOnlyList<Option<KeyFilePfxEncryption>> EncryptionOptions { get; private set; } = [];
 
@@ -272,7 +278,7 @@ public sealed partial class CertificatesIssuePageViewModel
                 {
                     var layout = KeyFileNames.Layout(p.Person);
                     var paths = new List<string> { Path.Combine(root, layout.FolderName, layout.PfxFileName) };
-                    if (WriteSig)
+                    if (OffersSig && WriteSig)
                     {
                         paths.Add(Path.Combine(root, layout.FolderName, layout.SigFileName));
                     }

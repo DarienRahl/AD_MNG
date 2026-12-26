@@ -24,8 +24,8 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// window's own pages (<see cref="CertificatesStartPageViewModel"/>, <see cref="CertificatesDirectoryPageViewModel"/>,
 /// <see cref="CertificatesFolderPageViewModel"/>, <see cref="CertificatesCaDatabasePageViewModel"/>,
 /// <see cref="CertificatesChecksPageViewModel"/>, <see cref="CertificatesIssuePageViewModel"/> for <i>Wystaw dla wielu osób…</i>
-/// and <see cref="CertificatesSigFromPfxPageViewModel"/> for <i>Utwórz .sig z pliku .pfx…</i>), each with the page skeleton of
-/// v-interface-renewal.md 6.1
+/// and <see cref="CertificatesSigFromPfxPageViewModel"/> for <i>Utwórz .sig z pliku .pfx…</i>, a page only while
+/// <see cref="CertificateFeatures.SigFiles"/>), each with the page skeleton of v-interface-renewal.md 6.1
 /// (<c>PageHeader</c>, <c>PageStatus</c>, <c>PageToolbar</c>, <c>PageContent</c>). The pages are created when first shown and kept while the window is open (a page shown again keeps what
 /// it read; F5 reads it again).</para>
 /// <para><b>Status.</b> Every page has its own status line; the window's holder (<see cref="Status"/>) has the page shown in front
@@ -65,9 +65,9 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
         _documentServices = new PkiServices(Services, pki.Csv, pki.Snapshot, pki.TlsProbe, pki.HealthProbe);
         _documentServices.DocumentRequested += OnDocumentRequested;
         _documents = new PkiViewModelFactory(_documentServices);
-        Pages = [.. Enum.GetValues<PkiPageKind>().Select(kind => new CertificatesPageItem(kind, Localizer))];
+        Pages = [.. Enum.GetValues<PkiPageKind>().Where(certificates.Features.Offers).Select(kind => new CertificatesPageItem(kind, Localizer))];
         SelectedPage = Pages[0];
-        var first = request ?? new PkiPageRequest(PkiPageKind.Start);
+        var first = Offered(request ?? new PkiPageRequest(PkiPageKind.Start));
         _requested = first;
         SelectedPageId = PkiPageIds.Of(first.Kind);
         Services.Sessions.SessionChanged += OnSessionChanged;
@@ -81,7 +81,10 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
         ? Localizer.Format(L.CertificatesWindow.TitleDomain, ConfirmationText.Domain(session))
         : Localizer[L.CertificatesWindow.Title];
 
-    /// <summary>The page list, in the window's order (<see cref="PkiPageKind"/>).</summary>
+    /// <summary>
+    /// The page list, in the window's order (<see cref="PkiPageKind"/>), without the pages the program does not offer
+    /// (<see cref="CertificateFeatures.Offers"/>).
+    /// </summary>
     public IReadOnlyList<CertificatesPageItem> Pages { get; }
 
     /// <summary>The page shown, by id (<see cref="PkiPageIds"/>; the list binds it, D2 of the settings window).</summary>
@@ -130,6 +133,7 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
             return Task.CompletedTask;
         }
 
+        request = Offered(request);
         var id = PkiPageIds.Of(request.Kind);
         if (string.Equals(SelectedPageId, id, StringComparison.Ordinal))
         {
@@ -162,8 +166,13 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
     /// <summary>
     /// The window's question before it closes (3.4): a reminder while generated passwords were neither shown nor copied or keys are
     /// held – closing keeps everything in the connection, the window opened again shows it; nothing is cleared.
+    /// <para>Not asked while the window writes: <see cref="Feedback.RunningWork"/> then asks this before it stops anything, so the
+    /// reminder would keep <i>Stop and close</i> from stopping – the run would go on with the next person until it is answered,
+    /// and a No would leave it running. The reminder clears nothing, so nothing is lost without it.</para>
     /// </summary>
-    protected override Task<bool> CanCloseCoreAsync() => Certificates.IssuanceSession.ConfirmCloseAsync(IssuanceCloseReason.CloseCertificatesWindow);
+    protected override Task<bool> CanCloseCoreAsync() => Feedback.RunningWork.HasRunningWrites(this)
+        ? Task.FromResult(true)
+        : Certificates.IssuanceSession.ConfirmCloseAsync(IssuanceCloseReason.CloseCertificatesWindow);
 
     protected override void OnCultureChanged()
     {
@@ -190,6 +199,10 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
             _loadedDocuments.Clear();
         }
     }
+
+    /// <summary><paramref name="request"/>, or <i>Start</i> when the window has no such page.</summary>
+    private PkiPageRequest Offered(PkiPageRequest request) =>
+        Certificates.Features.Offers(request.Kind) ? request : new PkiPageRequest(PkiPageKind.Start);
 
     partial void OnSelectedPageIdChanged(string value)
     {

@@ -101,8 +101,8 @@ public sealed partial class CertificatesIssuePageViewModel
         var request = new IssuancePlanRequest([.. Ticked.Select(p => p.Person)], authority.Target, template.Template, agent.Agent, RootFolder.Trim())
         {
             PfxEncryption = SelectedEncryption?.Value ?? Core.Pki.KeyFiles.KeyFilePfxEncryption.Aes256Sha256,
-            WriteSig = WriteSig,
-            SigForcePasswordChange = ForcePasswordChange,
+            WriteSig = OffersSig && WriteSig,
+            SigForcePasswordChange = OffersSig && ForcePasswordChange,
             PasswordLength = PasswordLength,
             TypedPassword = _typed?.Reveal(),
             ConfirmedOwners = new HashSet<string>(_confirmedOwners, StringComparer.OrdinalIgnoreCase),

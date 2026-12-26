@@ -81,7 +81,7 @@ Certificates window, which the owner decided to build before V3 (below):
 |---|---|---|
 | 1 (released in 0.16.0) | – | V1 – look: tokens, new icons, first motion |
 | 2 (released in 0.16.0) | R1 – PowerShell window | V2 – status line, cancellable action button |
-| 3 | P2a + P4a – the Certificates window, signing certificates for many people (.pfx and .sig files) and working with the CA | – |
+| 3 | P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA | – |
 | 4 | – | V3 – page skeleton: header, toolbar card, list toolbar |
 | 5 | – | V4 – shell: title bar with search, areas, home page |
 | 6 | N – DNS and DHCP, first stage | V5 – settings as cards, one dialog style |
@@ -93,7 +93,8 @@ main navigation with a narrow area strip next to it, and stage V1 comes before R
 0.16.0, with fixes in 0.16.1. Nobody has looked at them on a screen yet; pilot scenarios I1–I8 and PW1–PW12 cover that.
 On 15 December 2026 the owner decided that a separate *Certificates* window with signing certificates for many people
 (.pfx and .sig files) and full support for the certification authority comes first – stage P2a + P4a, in the next bigger
-release, before V3
+release, before V3. On 25 December 2026 the owner decided that the first release of this window issues `.pfx` files only
+and that `.sig` files follow later, when the owner provides the application that reads them and describes how it works
 ([design](../dev/p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design));
 the window is built in today's style and gets the new look in stage V6 with the other large windows. So stage P2a + P4a
 is next, then V3, V4 and N; the rest of the order in the table stays a proposal. Outside this order, assigning

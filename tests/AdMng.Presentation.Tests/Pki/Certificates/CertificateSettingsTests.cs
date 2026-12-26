@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AdMng.Core.Pki.KeyFiles;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Settings.Catalog;
 using AdMng.Presentation.Tests.Dialogs;
@@ -134,7 +135,7 @@ public sealed class CertificateSettingsTests
             s.Pki.KeyFileRoot = @"\\serwer\podpisy";
             s.Pki.EnrollmentAgentThumbprint = new string('C', 40);
         }, Ct);
-        using var settings = new SettingsViewModel(h.Services, h.Theme);
+        using var settings = new SettingsViewModel(h.Services, h.Theme, certificates: new CertificateFeatures { SigFiles = true });
         var pki = settings.Pki;
 
         Assert.Equal(@"\\serwer\podpisy", pki.KeyFileRoot);

@@ -28,6 +28,7 @@ public sealed class CertificatesServices
     /// <param name="lookups">The per-session lookups (the operator's account for the agent certificate of <i>Start</i>).</param>
     /// <param name="engines">The change engines of the plan previews (CA actions of <i>W bazie urzędu</i>).</param>
     /// <param name="locator">Shows an object in the connection window's tree (<i>Pokaż w drzewie</i>); null: not offered.</param>
+    /// <param name="features">What the program offers (the code's switch); null: <see cref="CertificateFeatures.Default"/>.</param>
     public CertificatesServices(
         DialogServices ui,
         PkiServices pki,
@@ -39,7 +40,8 @@ public sealed class CertificatesServices
         IPkiNavigator navigator,
         CertificateLookups lookups,
         BatchEngines engines,
-        IObjectLocator? locator = null)
+        IObjectLocator? locator = null,
+        CertificateFeatures? features = null)
     {
         Ui = ui ?? throw new ArgumentNullException(nameof(ui));
         Pki = pki ?? throw new ArgumentNullException(nameof(pki));
@@ -52,6 +54,7 @@ public sealed class CertificatesServices
         Lookups = lookups ?? throw new ArgumentNullException(nameof(lookups));
         Engines = engines ?? throw new ArgumentNullException(nameof(engines));
         Locator = locator;
+        Features = features ?? CertificateFeatures.Default;
     }
 
     /// <summary>Session, dialogs, settings, clock, clipboard and the change pipeline of the connection window.</summary>
@@ -79,6 +82,9 @@ public sealed class CertificatesServices
 
     /// <summary>The connection's object locator, null in hosts without one.</summary>
     public IObjectLocator? Locator { get; }
+
+    /// <summary>What the program offers of the certificates stage (<see cref="CertificateFeatures.SigFiles"/>).</summary>
+    public CertificateFeatures Features { get; }
 
     /// <summary>The host can scan key-file folders (it has a key-file store).</summary>
     public bool CanScanFolders => Inventory.CanScanFolders;

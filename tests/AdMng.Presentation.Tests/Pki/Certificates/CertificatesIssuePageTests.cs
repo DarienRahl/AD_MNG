@@ -1023,6 +1023,54 @@ public sealed class CertificatesIssuePageTests
         Assert.Equal(issued, h.Session.Outcomes.Count);
     }
 
+    [Theory]
+    [InlineData(CloseAnswer.StopAndClose, 1)]
+    [InlineData(CloseAnswer.CloseAndContinue, 2)]
+    public async Task ClosingTheWindowDuringARun_WithAnEarlierUnshownPassword_AsksNoReminderBeforeItActs(CloseAnswer answer, int submitted)
+    {
+        using var h = await CertificatesHarness.CreateAsync();
+        await h.B2.Settings.UpdateAsync(s => s.Pki.KeyFileRoot = KeyFileSamples.Root, Ct);
+        using var window = h.WindowServices().CreateWindow(new PkiPageRequest(PkiPageKind.Issue) { People = [h.Sample.Lucja] });
+        await window.InitializeAsync();
+        var page = Assert.IsType<CertificatesIssuePageViewModel>(window.CurrentPage);
+        await ToPreviewAsync(page);
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.True(h.Session.HasUnhandedPasswords);
+
+        page.NewIssuanceCommand.Execute(null);
+        await page.ActivateAsync(For(h.Sample.Jan, h.Sample.Lucja));
+        await ToPreviewAsync(page);
+        var before = h.Ca.Calls.Count(c => c.Operation == "Submit");
+        h.IssuingCa.HoldNextSubmit = true;
+        // Łucja's first certificate is revoked by this run: that is confirmed by typing.
+        h.B2.Dialogs.TypedConfirmAnswers.Enqueue(true);
+        var run = page.RunCommand.ExecuteAsync(null);
+        await h.IssuingCa.Held.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        // A reminder, were one asked now, would stay open: the run would not be stopped and the window would not close.
+        var reminder = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        h.B2.Dialogs.BeforeConfirmAnswer = () => reminder.Task;
+        var shown = h.B2.Dialogs.Shown.Count(s => s.StartsWith("confirm:", StringComparison.Ordinal));
+        h.B2.Dialogs.CloseAnswers.Enqueue(answer);
+        var closing = window.CanCloseAsync();
+        if (answer == CloseAnswer.StopAndClose)
+        {
+            await B2Harness.WaitUntilAsync(() => h.B2.Activities.Activities.Any(a => a.IsCancelling));
+        }
+        else
+        {
+            Assert.True(await closing.WaitAsync(TimeSpan.FromSeconds(30), Ct));
+        }
+
+        h.IssuingCa.ReleaseHeldSubmit();
+        await run;
+        Assert.True(await closing.WaitAsync(TimeSpan.FromSeconds(30), Ct));
+
+        Assert.Equal(submitted, h.Ca.Calls.Count(c => c.Operation == "Submit") - before);
+        Assert.Equal(shown, h.B2.Dialogs.Shown.Count(s => s.StartsWith("confirm:", StringComparison.Ordinal)));
+        Assert.True(h.Session.HasUnhandedPasswords);
+    }
+
     [Fact]
     public async Task ARunThatLeftItsWindow_ReportsTheFilesNotWritten_InTheUiLanguage()
     {

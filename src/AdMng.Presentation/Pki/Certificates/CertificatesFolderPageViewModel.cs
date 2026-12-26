@@ -19,8 +19,9 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// <see cref="ChooseFolderCommand"/>, <see cref="UseSettingsFolderCommand"/>, <see cref="ShowBackups"/>, the refresh; Enter or a
 /// double-click on a row is <see cref="OpenFolderCommand"/> (Explorer with the file selected); the row commands
 /// <see cref="OpenAccountCommand"/>, <see cref="ShowHistoryCommand"/>, <see cref="CreateSigCommand"/> (a <c>.pfx</c> without
-/// <c>.sig</c>) and <see cref="ReissueCommand"/>; the columns of <see cref="FolderKeyFileRowViewModel"/>. Without a key-file store
-/// in the host, or without a folder, the page says so as a state that lasts (with <i>Wybierz folder…</i> as its action).
+/// <c>.sig</c>; shown only while <see cref="OffersSig"/>) and <see cref="ReissueCommand"/>; the columns of
+/// <see cref="FolderKeyFileRowViewModel"/>. Without a key-file store in the host, or without a folder, the page says so as a
+/// state that lasts (with <i>Wybierz folder…</i> as its action).
 /// </remarks>
 public sealed partial class CertificatesFolderPageViewModel : CertificateListPageBase<FolderKeyFileRowViewModel>
 {
@@ -47,6 +48,12 @@ public sealed partial class CertificatesFolderPageViewModel : CertificateListPag
     public string RootText => Root is { } root
         ? Localizer.Format(L.CertificatesInventory.FolderRoot, root) + (IsRootFromSettings ? " (" + Localizer[L.CertificatesInventory.FolderRootFromSettings] + ")" : string.Empty)
         : string.Empty;
+
+    /// <summary>
+    /// The page offers <i>Utwórz .sig…</i> (<see cref="CertificateFeatures.SigFiles"/>); the view shows nothing of it
+    /// otherwise. The <c>.sig</c> files that exist are listed either way.
+    /// </summary>
+    public bool OffersSig => Services.Features.SigFiles;
 
     /// <summary>The host can scan key-file folders.</summary>
     public bool CanScan => Services.CanScanFolders;
@@ -113,7 +120,7 @@ public sealed partial class CertificatesFolderPageViewModel : CertificateListPag
     [RelayCommand(CanExecute = nameof(CanCreateSig))]
     private void CreateSig()
     {
-        if (SelectedRow is { IsPfxWithoutSig: true } row)
+        if (OffersSig && SelectedRow is { IsPfxWithoutSig: true } row)
         {
             NavigateTo(new PkiPageRequest(PkiPageKind.SigFromPfx) { Path = row.Row.PfxPath });
         }
@@ -166,7 +173,7 @@ public sealed partial class CertificatesFolderPageViewModel : CertificateListPag
 
         await foreach (var batch in Services.Inventory.ScanFolderAsync(root, ShowBackups, cancellationToken).ConfigureAwait(true))
         {
-            AppendRows([.. batch.Select(r => new FolderKeyFileRowViewModel(r, Localizer))]);
+            AppendRows([.. batch.Select(r => new FolderKeyFileRowViewModel(r, Localizer, OffersSig))]);
             ReportStage(L.CertificatesInventory.FolderStage, AllRows.Count);
         }
 
@@ -289,5 +296,5 @@ public sealed partial class CertificatesFolderPageViewModel : CertificateListPag
 
     private bool HasSelectedAccount() => HasSession && SelectedRow?.AccountDn is not null;
 
-    private bool CanCreateSig() => SelectedRow is { IsPfxWithoutSig: true };
+    private bool CanCreateSig() => OffersSig && SelectedRow is { IsPfxWithoutSig: true };
 }
