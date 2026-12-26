@@ -31415,6 +31415,9 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PermissionOptions.Command" xml:space="preserve">
     <value>Opcje uprawnień…</value>
   </data>
+  <data name="PermissionOptions.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}.</value>
+  </data>
   <data name="PermissionOptions.Intro" xml:space="preserve">
     <value>Wybierz, co zrobić z każdą opcją. Nic nie jest zapisywane przed „Zastosuj”; przy kilku obiektach najpierw zobaczysz podgląd zmian.</value>
   </data>

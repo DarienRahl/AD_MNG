@@ -149,10 +149,16 @@ public sealed class WizardCommandTests
         document.SelectedItem = loaded;
         Assert.True(shell.ChangeSurnameCommand.CanExecute(null));
         Assert.True(shell.CopyMembershipsCommand.CanExecute(null));
+        Assert.True(shell.CopyUserCommand.CanExecute(null));
 
         document.SelectedItems = new List<ObjectRowViewModel> { loaded, placeholder };
 
         Assert.False(shell.ChangeSurnameCommand.CanExecute(null));
         Assert.False(shell.CopyMembershipsCommand.CanExecute(null));
+        Assert.False(shell.CopyUserCommand.CanExecute(null));
+
+        // Run all the same (a command held by a view): no window opens.
+        await shell.CopyUserCommand.ExecuteAsync(null);
+        Assert.Empty(harness.Dialogs.Shown);
     }
 }

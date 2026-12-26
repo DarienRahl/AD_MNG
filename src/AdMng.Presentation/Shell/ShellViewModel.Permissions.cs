@@ -1,4 +1,5 @@
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AdMng.Presentation.Shell;
@@ -20,11 +21,25 @@ public sealed partial class ShellViewModel
     /// <summary>The command above, re-evaluated when the selection changes.</summary>
     private IRelayCommand[] PermissionStateCommands => [ShowPermissionOptionsCommand];
 
-    /// <summary><em>Permission options…</em>: the window for the selected objects (one window per call, as ADUC's dialogs).</summary>
+    /// <summary>
+    /// <em>Permission options…</em>: the window for the selected objects (one window per call, as ADUC's dialogs). Selected
+    /// rows that are still loading are left out, with a warning.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private Task ShowPermissionOptionsAsync()
     {
         var selection = CurrentSelection;
-        return selection.Count == 0 ? Task.CompletedTask : _dialogs.ShowPermissionOptionsAsync(Dns(selection));
+        if (selection.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var loading = SelectedRowsStillLoading();
+        if (loading > 0)
+        {
+            _notifications.Show(NotificationSeverity.Warning, Localizer.Format(L.PermissionOptions.SkippedLoading, loading));
+        }
+
+        return _dialogs.ShowPermissionOptionsAsync(Dns(selection));
     }
 }

@@ -97,6 +97,6 @@ plik, o który prosisz, i przepisy (bez wartości).
 
 - Jeszcze nie ma: otwierania wyniku jako listy obiektów, przekazania do edycji zbiorczej, użycia jako odbiorców
   wiadomości i korespondencji, eksportu przepisów, plików `.xlsx`, usuwania prefiksu `smtp:` z `proxyAddresses`.
-- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
-  Server. Potwierdzić trzeba m.in. szybkość dla dużych i głęboko zagnieżdżonych grup, grupę *Domain Users* (grupa
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server; testy interfejsu na
+  Windows są napisane, ale jeszcze ich nie uruchomiono. Potwierdzić trzeba m.in. szybkość dla dużych i głęboko zagnieżdżonych grup, grupę *Domain Users* (grupa
   podstawowa), dziesiątki tysięcy obiektów i wklejanie do Outlooka i Excela.

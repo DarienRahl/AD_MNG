@@ -156,7 +156,8 @@ work as in every plan; undo removes only what was added.
 - The surname change works for one person at a time and does not cover: contacts, `mailNickname`, SIP and X.500 addresses,
   `targetAddress`, or the names of home and profile folders.
 - Copying memberships removes no memberships, does not change the primary group and does not see groups of other domains.
-- To be confirmed in the pilot on Windows Server AD (verified on a fake directory and by the Windows interface tests): the
+- To be confirmed in the pilot on Windows Server AD (verified on a fake directory; the Windows interface tests are
+  written but have not run yet): the
   rename together with the attribute changes on a delegated helpdesk account, the domain controller refusing a duplicate
   UPN or SPN, the global catalog search in a forest with several domains, the suffix change of a large OU, and what
   Exchange, Microsoft Entra Connect and smart card logon do with the new values.

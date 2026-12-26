@@ -7,8 +7,7 @@ namespace AdMng.Presentation.PasteList;
 public static class PasteListServiceCollectionExtensions
 {
     /// <summary>
-    /// The basket of one connection window (scoped: its session and changes) and the view models of the two windows. Nothing
-    /// shows them yet: no command, menu or factory method opens them.
+    /// The basket of one connection window (scoped: its session and changes) and the view models of the two windows.
     /// </summary>
     public static IServiceCollection AddAdMngPasteList(this IServiceCollection services)
     {

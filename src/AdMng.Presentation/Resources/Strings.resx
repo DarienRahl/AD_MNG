@@ -31415,6 +31415,9 @@ Type {2} to confirm.</value>
   <data name="PermissionOptions.Command" xml:space="preserve">
     <value>Permission options…</value>
   </data>
+  <data name="PermissionOptions.SkippedLoading" xml:space="preserve">
+    <value>Rows still loading were not included: {0}.</value>
+  </data>
   <data name="PermissionOptions.Intro" xml:space="preserve">
     <value>Choose what to do with each option. Nothing is written before Apply; for several objects you see the changes in a preview first.</value>
   </data>

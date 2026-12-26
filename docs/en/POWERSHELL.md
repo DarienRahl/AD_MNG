@@ -593,8 +593,9 @@ The editor colours the command as you type it: commands, parameters, variables, 
 ## 13. Limitations and pilot
 
 **Nobody has seen the window on a screen yet**, the panel of the plan included. The engine, the commands and the window's model are covered by automated tests
-on Linux and Windows, and the real window runs over the real engine and a fake directory in the Windows tests, but the
-pilot on Windows has to confirm:
+on Linux and Windows, and the real window runs over the real engine and a fake directory in the Windows tests. The tests
+of what stage R2a added (the write commands, the panel of the plan, the ADSI and WMI block) have not run on Windows yet.
+The pilot on Windows has to confirm:
 
 - the look of the coloured text (the box edits transparent text, the colours are drawn in a layer under it), the caret and the
   selection in light, dark and High Contrast themes, at 125 %–200 % scaling, and the completion list near the edge of the screen;
@@ -606,8 +607,9 @@ pilot on Windows has to confirm:
   **WDAC / AppLocker**;
 - the commands against a **real Windows Server AD** (the tests ran over a fake directory and a Samba domain controller),
   including the rights the domain controller reports against what it then refuses (protection from deletion, limits on moving);
-- that in the default mode no ADSI or WMI object writes to a real domain (tests and the smoke test of the published program on
-  Windows check it, on a machine without a domain).
+- that in the default mode no ADSI or WMI object writes to a real domain (the tests and the smoke test of the published
+  program that check it on Windows, on a machine without a domain, are written but have not run yet; on Linux only the
+  refusal of a CIM session and the list of core types were checked).
 
 The scenarios for the pilot are in [PILOT.md, chapter 3.7](PILOT.md#37-powershell-window-r1-r2a).
 

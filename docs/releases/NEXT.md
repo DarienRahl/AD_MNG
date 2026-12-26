@@ -12,10 +12,10 @@ programu do podpisu to wydanie nie tworzy** – przyjdą w późniejszym. Okno
 **pracuje też z samym urzędem**: widoki bazy z filtrami po stronie urzędu, zatwierdzanie i odrzucanie żądań, odwołanie,
 cofnięcie wstrzymania i publikacja listy CRL – każda akcja przez plan zmian z podglądem i dziennikiem sesji. Nowe są
 też: strefy i rekordy DNS z przeglądem bezpieczeństwa (tylko do odczytu), zmiany z okna PowerShell przez plan zmian,
-kopiowanie użytkownika,
-wyciąganie wartości z wielu obiektów, historia zmian, LAPS, BitLocker i zasady haseł, opcje uprawnień oraz adresy
-e-mail wielu odbiorców (rozdziały *Nowe: …*). Poza tym wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział
-*Inne zmiany*).
+kopiowanie użytkownika, wyciąganie wartości z wielu obiektów, wklejona lista i koszyk obiektów, historia zmian, LAPS,
+BitLocker i zasady haseł, opcje uprawnień, adresy e-mail wielu odbiorców, zmiana nazwiska i sufiksu UPN, kopiowanie
+członkostw oraz synchronizacja członków grupy (rozdziały *Nowe: …*). Poza tym wersja poprawia listę bardzo dużego
+kontenera na kontrolerach domeny Windows Server (rozdział *Inne zmiany*).
 
 > **Przed pilotażem ({{VERSION}}).** Okno *Certyfikaty* przeszło testy jednostkowe, testy modeli widoku na fałszywym
 > katalogu i fałszywym urzędzie certyfikacji, testy zgodności plików `.pfx` z OpenSSL na Linuksie, testy
@@ -115,7 +115,7 @@ organizacyjnych.
   [DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md).
 - **Ograniczenia:** odczyt sprawdzono na fałszywym katalogu i na laboratorium Samba, bez serwera DNS Windows – zapis
   stref warunkowego przesyłania dalej, sygnatur czasowych i rekordów DNSSEC na prawdziwej domenie Windows potwierdzi
-  pilotaż. Kart DNS nikt jeszcze nie oglądał na ekranie – sprawdzają je testy interfejsu na Windows.
+  pilotaż. Kart DNS nikt jeszcze nie oglądał na ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
 
 ## Nowe: przegląd bezpieczeństwa DNS
 
@@ -154,8 +154,8 @@ organizacyjnych.
   wywołać ich metod ani ustawić właściwości. Tryb zaufany i programy konsolowe działają jak dotąd.
 - Instrukcja: [POWERSHELL.md, rozdział 9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/POWERSHELL.md#9-zmiany-plan-zmian-okna-etap-r2a).
 - **Ograniczenia:** tworzenia obiektów i haseł w planie jeszcze nie ma. Panelu i podglądu planu nikt jeszcze nie oglądał na
-  ekranie – sprawdzają je testy interfejsu na Windows. Prawa zgłaszane przez kontroler domeny wobec tych, które potem odrzuca,
-  potwierdzi pilotaż.
+  ekranie, a ich testów interfejsu na Windows ani blokady obiektów ADSI i WMI na Windows jeszcze nie uruchomiono. Prawa
+  zgłaszane przez kontroler domeny wobec tych, które potem odrzuca, potwierdzi pilotaż.
 
 ## Nowe: kopiowanie użytkownika (*Kopiuj…*)
 
@@ -171,8 +171,8 @@ użytkownika…*, `object.copyUser`) – dla jednego konta `user` albo `inetOrgP
   potem nowe konto jest zaznaczone na liście. Z danych wzorca nic nie trafia na dysk.
 - Instrukcja: [ZAKLADANIE-KONT.md, rozdział
   13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj).
-- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
-  Server.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
+  Windows są napisane, ale jeszcze ich nie uruchomiono.
 
 ## Nowe: wyciąganie wartości z wielu obiektów (*Wyciągnij wartości...*)
 
@@ -188,8 +188,8 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
   paczki po N, tabela do Excela i CSV (z kolumną DN lub `sAMAccountName`); do schowka albo do wskazanego pliku.
 - **Przepisy:** wybór zapisany pod nazwą (bez wartości z katalogu). Wynik istnieje tylko w pamięci okna.
 - Instrukcja: [EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/EXTRACT-VALUES.md).
-- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
-  Server.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
+  Windows są napisane, ale jeszcze ich nie uruchomiono.
 
 ## Nowe: wklejona lista i koszyk obiektów (*Wklej listę…*, *Koszyk…*)
 
@@ -208,8 +208,8 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
   jeszcze wczytywane); w katalogu nic się nie zmienia.
 - Lista, wyniki i koszyk są tylko w pamięci; katalog zmieniają dopiero otwarte okna przez plan zmian.
 - Instrukcja: [PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PASTE-LIST.md).
-- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
-  Server.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
+  Windows są napisane, ale jeszcze ich nie uruchomiono.
 
 ## Nowe: historia zmian, LAPS, BitLocker i zasady haseł
 
@@ -262,7 +262,8 @@ grup i kontaktów z zaznaczenia, jednostki organizacyjnej albo grupy.
 - **Przez plan zmian:** podgląd i odpowiednik PowerShell w tym samym oknie, wykonanie, wyniki i *Cofnij*. Tylko atrybuty
   AD – bez połączeń z serwerem Exchange; zasada adresów e-mail Exchange może te adresy później nadpisać.
 - Instrukcja: [E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/E-MAIL.md).
-- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows z Exchange.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows z Exchange. Testy interfejsu na Windows są
+  napisane, ale jeszcze ich nie uruchomiono.
 
 ## Nowe: zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw (*Zmień nazwisko…*, *Zmień sufiks UPN…*, *Kopiuj członkostwa…*)
 
@@ -284,7 +285,8 @@ organizacyjnej (także z menu w drzewie) albo członków grupy.
   kont, które już w nich są, i konta docelowe z wyboru obiektów. Tylko dodaje – nic nie jest usuwane.
 - **Przez plan zmian** z podglądem, odpowiednikiem PowerShell i *Cofnij* w tym samym oknie; *Enter* nie wykonuje planu.
 - Instrukcja: [WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md).
-- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
+  jeszcze ich nie uruchomiono.
 
 ## Nowe: synchronizacja członków grupy (*Synchronizuj członków…*)
 
@@ -299,7 +301,8 @@ Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i pa
 - **Tylko różnica, przez plan zmian:** po jednym kroku na każdego członka, z podglądem, odpowiednikiem w PowerShellu i
   *Cofnij*; atrybutu `member` program nigdy nie nadpisuje.
 - Instrukcja: [GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/GROUP-SYNC.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
+  Windows są napisane, ale jeszcze ich nie uruchomiono.
 
 ## Inne zmiany
 
@@ -385,7 +388,8 @@ Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i pa
   szybkiego wyszukiwania nie zawsze zostanie pokazany: gdy nie ma wartości w tej kolumnie albo ma ją wspólną z bardzo
   wieloma innymi obiektami. Wiersz stanu mówi wtedy, dlaczego, i podpowiada pole *Filtruj tę listę* albo sortowanie
   według nazwy.
-
+- **Nowych kart, okien i paneli** opisanych w rozdziałach *Nowe: …* (poza oknem *Certyfikaty*, wyżej) nikt jeszcze nie
+  oglądał na ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
 - **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
   nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
   7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#7-ograniczenia-i-pilotaż)).
@@ -419,68 +423,72 @@ Tested by unit and view-model tests against a fake directory and a fake CA, Open
 tests against a standalone CA in the Windows CI and Windows UI tests; not yet run against an enterprise CA – the lab
 ([CERTIFICATES.md, chapter
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
-and the pilot scenarios P9–P23 will confirm it. A new *DNS zones* tab (*Tools → DNS zones…*) reads the Active Directory-integrated DNS zones and their records over LDAP,
-read-only, with a search across all zones, stale and deleted records and a CSV export
+and the pilot scenarios P9–P23 will confirm it.
+
+A new *DNS zones* tab (*Tools → DNS zones…*) reads the Active Directory-integrated DNS zones and their records over
+LDAP, read-only, with a search across all zones, stale and deleted records and a CSV export
 ([DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md)). A *DNS security review*
 (*Tools → DNS security review…*) reports, over LDAP and read-only, who can create and change zone records, missing or
 answering `*` and `wpad` records, nonsecure dynamic updates, stale records with aging off and the members of `DnsAdmins`
 and `DnsUpdateProxy`, each finding with what to do ([chapter
 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md#7-dns-security-review); not yet run against a
-Windows domain). In the PowerShell window the commands
-that change objects (`Set-AdmObject`, `Disable-AdmAccount`, group members, move, rename, delete) now add to a pending change
-plan shown in a panel, previewed and executed like every other change (Enter does not execute it), and the default mode no
-longer lets ADSI, WMI or CIM session objects change the directory around the plan
+Windows domain). In the PowerShell window the commands that change objects (`Set-AdmObject`, `Disable-AdmAccount`, group
+members, move, rename, delete) now add to a pending change plan shown in a panel, previewed and executed like every other
+change (Enter does not execute it), and the default mode no longer lets ADSI, WMI or CIM session objects change the
+directory around the plan
 ([POWERSHELL.md, chapter 9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/POWERSHELL.md#9-changing-objects-the-pending-plan-stage-r2a)).
-*Change surname…* proposes a user's new names, logon names and e-mail address (keeping the account's format or by the
-naming rules), *Change UPN suffix…* changes the logon name suffix of the users of a selection, an OU or a group (to a
-domain or UPN suffix of the forest, skipping or flagging the accounts it should and checking the new names across the
-forest), and *Copy memberships…* adds other accounts to the groups of one, adding only; all preview, execute and undo
-through the change plan ([WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md); not yet
-run against a Windows domain).
-The release also fixes the list of a very large container on Windows
-Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11. Lists of
-more than 1500 values (the members of a very large group) could be read as empty, in the program and in Sternik
-Watchdog; they are now read in full (the service may once report the members of such a watched group as added). An error
-in the PowerShell window no longer quotes a typed line that holds a password.
 
-It also adds *Extract values...* (context menus of an OU, container, domain, saved view and list, *Action* and the
-command palette): values of many objects – the members of a group, a container with its sub-containers, a saved view or
-a selection – as a `; ` list, one per line, batches, an Excel table or CSV, to the clipboard or a file, with saved
-recipes that hold no directory values ([EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EXTRACT-VALUES.md)).
-
-It also adds *Copy…* for a user or inetOrgPerson account (menus and command palette): a new account with the attributes
-the schema marks as copied, the account options, paths and group memberships, names by the naming rules and a typed or
+*Copy…* for a user or inetOrgPerson account (menus and command palette) creates a new account with the attributes the
+schema marks as copied, the account options, paths and group memberships, names by the naming rules and a typed or
 generated password, previewed and executed as a change plan in the same window
 ([CREATING-ACCOUNTS.md, chapter
 13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy)).
+*Extract values...* (context menus of an OU, container, domain, saved view and list, *Action* and the command palette)
+takes values of many objects – the members of a group, a container with its sub-containers, a saved view or a selection –
+as a `; ` list, one per line, batches, an Excel table or CSV, to the clipboard or a file, with saved recipes that hold no
+directory values
+([EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EXTRACT-VALUES.md)). *Paste a list…*
+and a *Basket* (*Tools*, command palette, *Add to basket* on lists and Find results, which says how many objects were
+added and how many were not): logon names, UPNs, e-mail addresses, employee IDs, names or DNs – pasted, typed or loaded
+from a text, CSV or Excel file – are looked up in the domain with every entry's state shown, and users, computers, groups
+and contacts collected from several places are handed to the batch editor, the extraction window, messages,
+correspondence and the clipboard; everything stays in memory
+([PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PASTE-LIST.md); not yet run against a
+Windows domain).
 
-It also adds *E-mail addresses…* for the users, groups and contacts of a selection, an OU or a group (context menus,
-*Action*, command palette): the addresses and what is inconsistent in them, then one action for all of them – add an
-alias, set the primary address by a pattern, remove a domain's aliases, align `mail`, hide from the address lists – with
-a uniqueness check across the forest, a preview and *Undo*; AD attributes only, no Exchange server
-([E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/E-MAIL.md)).
-
-It also adds **History**, **LAPS**, **BitLocker** and **Password
-policy** tabs to the property sheets, a BitLocker recovery key search by key ID and a password policies window (read only
-apart from *Expire now*, which goes through the change plan; secrets masked, read on demand and copied through the
-protected clipboard; encrypted Windows LAPS passwords are not decrypted yet; not yet run against a Windows domain –
-[HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md)). It also adds ADUC's
-permission options – protection from accidental deletion, *User cannot change password* and *Manager can update
-membership list* – as check boxes of the properties, a *Permission options…* window for many objects and an operation
-of the bulk editor, all through the change plan (not yet run against a Windows domain;
-[HELPDESK.md, chapter
+*History*, *LAPS*, *BitLocker* and *Password policy* tabs join the property sheets, with a BitLocker recovery key search
+by key ID and a password policies window (read only apart from *Expire now*, which goes through the change plan; secrets
+masked, read on demand and copied through the protected clipboard; encrypted Windows LAPS passwords are not decrypted yet;
+not yet run against a Windows domain –
+[HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md)). ADUC's permission options –
+protection from accidental deletion, *User cannot change password* and *Manager can update membership list* – are check
+boxes of the properties, with a *Permission options…* window for many objects and an operation of the bulk editor, all
+through the change plan (not yet run against a Windows domain; [HELPDESK.md, chapter
 5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#5-permission-options)).
 
-It also adds *Paste a list…* and a *Basket* (*Tools*, command palette, *Add to basket* on lists and Find results, which
-says how many objects were added and how many were not): logon
-names, UPNs, e-mail addresses, employee IDs, names or DNs – pasted, typed or loaded from a text, CSV or Excel file – are
-looked up in the domain with every entry's state shown, and users, computers, groups and contacts collected from several
-places are handed to the batch editor, the extraction window, messages, correspondence and the clipboard; everything stays
-in memory ([PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PASTE-LIST.md); not yet run
-against a Windows domain).
-
-It also adds *Synchronise group members* (context menu of a group, *Action*, *Tools*, command palette): a group is
-compared with a pasted list, a file or a query, members are added and – only if chosen – removed as single steps of a
-change plan with preview and undo, with a warning and a typed group name for privileged groups
+*E-mail addresses…* for the users, groups and contacts of a selection, an OU or a group (context menus, *Action*, command
+palette) shows the addresses and what is inconsistent in them, then runs one action for all of them – add an alias, set
+the primary address by a pattern, remove a domain's aliases, align `mail`, hide from the address lists – with a uniqueness
+check across the forest, a preview and *Undo*; AD attributes only, no Exchange server
+([E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/E-MAIL.md)). *Change surname…* proposes a
+user's new names, logon names and e-mail address (keeping the account's format or by the naming rules), *Change UPN
+suffix…* changes the logon name suffix of the users of a selection, an OU or a group (to a domain or UPN suffix of the
+forest, skipping or flagging the accounts it should and checking the new names across the forest), and *Copy
+memberships…* adds other accounts to the groups of one, adding only; all preview, execute and undo through the change plan
+([WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md); not yet run against a Windows
+domain). *Synchronise group members* (context menu of a group, *Action*, *Tools*, command palette) compares a group with a
+pasted list, a file or a query; members are added and – only if chosen – removed as single steps of a change plan with
+preview and undo, with a warning and a typed group name for privileged groups
 ([GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-SYNC.md); not yet run against a
 Windows domain).
+
+Nobody has seen the new tabs, windows and panels on a screen yet, and, apart from those of the Certificates window, their
+Windows interface tests are written but have not run.
+
+The release also fixes the list of a very large container on Windows Server domain controllers and the toolbar's *Copy as*
+menu, and updates the PowerShell window's engine to 7.6.11. Lists of more than 1500 values (the members of a very large
+group) could be read as empty, in the program and in Sternik Watchdog; they are now read in full (the service may once
+report the members of such a watched group as added). An error in the PowerShell window no longer quotes a typed line
+that holds a password. The stages of track P have new names: issuing for many people and working with the CA are stage
+P2a + P4a, the rest of issuing P2b and reading the CA configuration P4b; the PKI overview's messages that named stage P4
+now name P4b.

@@ -157,7 +157,8 @@ Entera), wyniki i *Cofnij* działają jak w każdym planie; cofnięcie usuwa tyl
 - Zmiana nazwiska dotyczy jednej osoby naraz i nie obejmuje: kontaktów, `mailNickname`, adresów SIP i X.500,
   `targetAddress` ani nazw folderów macierzystych i profili.
 - Kopiowanie członkostw nie usuwa członkostw, nie zmienia grupy podstawowej i nie widzi grup z innych domen.
-- Do potwierdzenia w pilotażu na Windows Server AD (sprawdzono na fałszywym katalogu i testami interfejsu na Windows):
+- Do potwierdzenia w pilotażu na Windows Server AD (sprawdzono na fałszywym katalogu; testy interfejsu na Windows są
+  napisane, ale jeszcze ich nie uruchomiono):
   przemianowanie ze zmianą atrybutów na koncie delegowanego helpdesku, odmowa kontrolera domeny przy powtórzonym UPN lub
   SPN, wyszukiwanie w wykazie globalnym w lesie z kilkoma domenami, zmiana sufiksu w dużej jednostce organizacyjnej
   oraz to, co z nowymi wartościami robią Exchange, Microsoft Entra Connect i logowanie kartą inteligentną.

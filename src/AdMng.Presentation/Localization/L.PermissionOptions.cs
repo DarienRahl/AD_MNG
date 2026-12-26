@@ -74,6 +74,9 @@ public static partial class L
         /// <summary>The command that opens the window of the options for the selected objects.</summary>
         public const string Command = "PermissionOptions.Command";
 
+        /// <summary>{0} = selected rows a virtual list has not read yet, which the window therefore does not have.</summary>
+        public const string SkippedLoading = "PermissionOptions.SkippedLoading";
+
         /// <summary>The sentence above the three options of that window.</summary>
         public const string Intro = "PermissionOptions.Intro";
 

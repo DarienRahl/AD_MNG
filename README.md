@@ -120,6 +120,13 @@ flowchart LR
   *E-mail addresses…* changes the addresses of many users, groups and contacts at once (add an alias, set the primary
   address, remove a domain's aliases, hide), with a uniqueness check across the forest and a change plan – see
   [docs/en/E-MAIL.md](docs/en/E-MAIL.md).
+- 🛠 **Helpdesk views** – the *History* of an object, the *LAPS*, *BitLocker* and *Password policy* tabs, a BitLocker
+  recovery key search by key ID, and ADUC's permission check boxes (protect from accidental deletion, user cannot change
+  password, manager can update the membership list), also for many objects at once – see
+  [docs/en/HELPDESK.md](docs/en/HELPDESK.md).
+- 🌐 **DNS zones** – *Tools → DNS zones…* reads the AD-integrated zones and their records (read-only, with a search across
+  all zones and CSV export), and *Tools → DNS security review…* reports who can change records and what else is wrong –
+  see [docs/en/DNS.md](docs/en/DNS.md).
 - 💳 **Assigning RFID cards** – *Assign cards…* (*Action* menu, list context menu) for the selected users: scan one
   MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's
   serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
@@ -196,6 +203,14 @@ flowchart LR
 - 📤 **Extract values** – *Extract values…* on an OU, a saved view, a group or a selection: values of many objects
   (e-mail addresses, logon names, any attribute) as a list for Outlook and Teams, an Excel table or CSV, without typing
   commands – see [docs/en/EXTRACT-VALUES.md](docs/en/EXTRACT-VALUES.md).
+- 🧺 **Paste a list and the basket** – *Tools → Paste a list…* looks up pasted or loaded logon names, e-mail addresses,
+  employee IDs and more; a basket collects objects from different places and hands them on to bulk editing, value
+  extraction, messages or the clipboard – see [docs/en/PASTE-LIST.md](docs/en/PASTE-LIST.md).
+- 🪄 **Guided operations** – *Change surname…*, *Change UPN suffix…* and *Copy memberships…*, each with a preview and
+  undo – see [docs/en/WIZARDS.md](docs/en/WIZARDS.md).
+- 🔁 **Group membership synchronization** – *Synchronise members…* compares a group with a pasted list, a file or a query
+  and adds (and, only if chosen, removes) the difference through a change plan – see
+  [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md).
 - ♻ **AD Recycle Bin** – the *AD Recycle Bin* window (Ctrl+Shift+R): deleted objects read live, filters, restoring to
   the original or a chosen location, a whole OU subtree in one plan in parent → children order.
 
@@ -271,7 +286,7 @@ Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-)
   for (`Export-AdmList`, `Start-Transcript -Path`). It loads no profiles, keeps no history on disk and says plainly when a
   Group Policy records PowerShell. Creating objects and passwords in the plan and the RSAT modules are the next stages.
 
-Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](docs/en/POWERSHELL.md).
+Details: [Track R](#track-r--powershell-window--r1-part-of-r2-), [docs/en/POWERSHELL.md](docs/en/POWERSHELL.md).
 
 ### ✉ Messages to users
 
@@ -449,15 +464,15 @@ Status legend: ✅ done · 🟡 first version ready, needs refinement/verificati
 flowchart TB
     subgraph A["Main track · Phases 0–3"]
         direction LR
-        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡,<br/>card owner: 🟡)"]
+        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡,<br/>card owner: 🟡,<br/>copying, wizards, basket,<br/>addresses, group sync: 🟡)"]
     end
     subgraph B["Main track · Phases 4–7"]
         direction LR
-        F4["⬜ 4 · AD Recycle Bin, views<br/>and reports<br/>(AD Recycle Bin: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>and security"] --> F6["⬜ 6 · Delegation<br/>and governance"] --> F7["⬜ 7 · Deployment<br/>and extras"]
+        F4["⬜ 4 · AD Recycle Bin, views<br/>and reports<br/>(AD Recycle Bin: 🟡,<br/>extracting values: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>and security"] --> F6["⬜ 6 · Delegation<br/>and governance"] --> F7["⬜ 7 · Deployment<br/>and extras"]
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -477,7 +492,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views and the permission options: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
@@ -489,7 +504,7 @@ flowchart TB
 | K | Computers and Group Policy (GPO) (parallel track) | Computer inventory and reports, computer account lifecycle, remote actions over WinRM; GPOs in the tree (creating, linking to OUs, order, filtering), Administrative Templates editor based on the latest ADMX files (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox and others) with central store updates, security settings, "What will the computer get" report, readable settings and Group Policy diagnostics, searching for settings across all GPOs, copying settings and cleaning up GPOs | 🟡 (K1 – computers, K2 – GPOs in the tree, K3 – ADMX editor with central store updates, K4 – security settings, K5 – "What will the computer get" report, K6 – readability, editing convenience and diagnostics and K7 – searching, copying settings and cleaning up GPOs: implemented, awaiting a pilot on Windows Server AD) |
 | E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – reader and, from E2, the account lockout source and failed logons: implemented, awaiting a pilot on Windows Server AD) |
 | P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` files and a password for each person – instead of scripts (`.sig` files follow later); issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA: ⬜ the next bigger release, before V3 (the owner's decision of 15 December 2026); P2b, P3, P4b, P5: ⬜) |
-| N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | 🟡 (the first part of N1 – DNS zones and records from AD, read-only, with search and CSV export: built, nothing seen on a screen yet; guide: [DNS.md](docs/en/DNS.md); rest of N1, N2–N5: ⬜) |
+| N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | 🟡 (the first part of N1 – DNS zones and records from AD, read-only, with search and CSV export, and the DNS security review (*Tools → DNS security review…*): built, nothing seen on a screen yet; guide: [DNS.md](docs/en/DNS.md); rest of N1, N2–N5: ⬜) |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands, and the first part of R2 – changes of existing objects through a pending plan: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); rest of R2, R3: ⬜) |
 | V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – in 1.0.0, not seen on a screen yet (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
@@ -741,7 +756,8 @@ A value is copied with one click or a shortcut – without selecting text in the
 **Goal:** account creation from CSV and from templates assigned to OUs, assigning RFID cards to users, spreadsheet
 editor, object basket, wizards (inactive accounts, surname change) and full mail support. The first part – the **Create
 multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** came in 0.17.0, and **finding the
-owner of a card** in 1.0.0.
+owner of a card** in 1.0.0. Copying an account, the guided operations, pasting a list and the basket, bulk e-mail
+addresses and group membership synchronization have first versions too.
 
 <details>
 <summary><b>Phase 3 details</b> – creating multiple accounts, RFID cards, per-OU templates, spreadsheet editor, wizards, mail</summary>
@@ -798,8 +814,8 @@ owner of a card** in 1.0.0.
 - 🟡 **Copying an account** (*Copy…* of ADUC; list context menu, *Action* menu and command palette, for one user or
   `inetOrgPerson`): the new account takes the attributes the schema marks as copied, the account options, profile paths
   and group memberships, its names follow the naming rules, the password is typed or generated; a change plan with
-  preview and *Undo*. Verified with tests on a fake directory and UI tests in Windows CI; not yet on a Windows Server
-  domain controller. Guide:
+  preview and *Undo*. Verified with tests on a fake directory; its Windows UI tests are written but have not run yet,
+  and it has not been tried on a Windows Server domain controller. Guide:
   [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy), design:
   [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
 - 🟡 **Pasting a list and the basket of objects** (*Tools → Paste a list…* and *Tools → Basket…*, *Add to basket* on
@@ -821,6 +837,13 @@ owner of a card** in 1.0.0.
   removed as single steps of a change plan with preview and *Undo*, a warning and a typed group name for privileged
   groups. Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
   [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md), design: [docs/dev/p3-group-sync.md](docs/dev/p3-group-sync.md).
+- 🟡 **E-mail addresses of many recipients** (*E-mail addresses…* on a selection, an OU or a group, *E-mail addresses of
+  members…* on one group; context menus, *Action* menu and command palette): add an alias, set the primary address by a
+  pattern, remove a domain's aliases, align `mail`, hide from or show in the address lists, for many users, groups and
+  contacts at once, with a uniqueness check across the forest and a change plan with preview and *Undo*; AD attributes
+  only, no Exchange server. Verified with tests on a fake directory; not yet on a Windows Server domain with Exchange.
+  Guide: [docs/en/E-MAIL.md](docs/en/E-MAIL.md), design:
+  [docs/dev/p3-mail-addresses.md](docs/dev/p3-mail-addresses.md).
 - ⬜ The rest of the phase (scope below): spreadsheet editor, the other wizards, full mail support.
 
 #### Phase scope
@@ -842,8 +865,9 @@ owner of a card** in 1.0.0.
   copying memberships A → B – see *Implementation status*.
 - Wizards: inactive accounts and computers (disable → describe → move → delete later).
 - **Mail / Exchange (priority):** full `proxyAddresses` support (exactly one primary `SMTP:`, uniqueness across the whole
-  forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL; bulk operations on
-  addresses (e.g. adding an alias in a new domain for a whole department).
+  forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL; 🟡 bulk operations
+  on addresses (e.g. adding an alias in a new domain for a whole department) – *E-mail addresses…*, see
+  *Implementation status*.
 - 🟡 Group membership synchronization from a query or CSV (incremental, never by overwriting `member`) – see
   *Implementation status*.
 
@@ -1654,7 +1678,7 @@ reports, stages</summary>
   SharePoint); **PowerShell modules** where Graph does not reach: `ExchangeOnlineManagement`, `MicrosoftTeams`,
   `PnP.PowerShell` – in an embedded PowerShell 7 inside the Sternik AD process, with the token from the same sign-in
   (no second sign-in). Every operation has an equivalent PowerShell command in the history, as for AD today. The
-  PowerShell window ([Track R](#track-r--powershell-window--r1-)) uses the same embedded PowerShell 7.
+  PowerShell window ([Track R](#track-r--powershell-window--r1-part-of-r2-)) uses the same embedded PowerShell 7.
 - **Delegated permissions** only: Sternik AD always acts on behalf of the signed-in person and never with application
   permissions of its own – it cannot grant more than that person's roles allow.
 - Read-only by default; changes go through the same pipeline as in AD (plan → validation → preview → execution →
@@ -3012,7 +3036,8 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
 #### Stages
 
 - 🟡 **N1** (partly built: the zones, their records, search and CSV export under *Tools → DNS zones…*,
-  [DNS.md](docs/en/DNS.md); no "DNS" node yet) – read-only DNS, LDAP only: the "DNS" node with the zones from all partitions, records decoded from
+  [DNS.md](docs/en/DNS.md), and the DNS security review under *Tools → DNS security review…*,
+  [DNS.md, chapter 7](docs/en/DNS.md#7-dns-security-review); no "DNS" node yet) – read-only DNS, LDAP only: the "DNS" node with the zones from all partitions, records decoded from
   `dnsRecord`, aging, stale records and records deleted by the server, conditional forwarders, zone properties, search,
   records on a computer, DC locator, reverse zones versus the K1 subnets; the DNS security review from LDAP. The U4b ACL
   engine reads the DNS zones (the DNS partitions and `CN=MicrosoftDNS,CN=System`).
@@ -3067,7 +3092,7 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
 
 </details>
 
-### Track R – PowerShell window 🟡 (R1: 🟡)
+### Track R – PowerShell window 🟡 (R1, part of R2: 🟡)
 
 **Goal:** a PowerShell 7 window next to every connection window – for ad hoc queries, AD data dumps (attributes, lists
 and memberships) and scripts – without a separate console, without RSAT and without signing in again. The built-in
@@ -3576,7 +3601,8 @@ simplifications in what already works.
   before – the DN; Ctrl+Shift+C copies the DNs of the selected objects. In the virtual list (VLV) only the loaded
   selected rows are copied ("Loading…" rows are skipped, and a message says how many there were), and the whole
   container cannot be selected – use Find or a saved view for that.
-- **History, LAPS, BitLocker and password policy** – built, not yet verified on Windows Server AD. Encrypted Windows
+- **History, LAPS, BitLocker and password policy** – built, not yet verified on Windows Server AD and not yet seen on a
+  screen. Encrypted Windows
   LAPS passwords are not decrypted (shown as encrypted); LAPS passwords are confidential attributes (masked in the log).
   Guide: [HELPDESK.md](docs/en/HELPDESK.md).
 - **Computers (K1) – remote actions not verified on Windows.** CIM over WinRM (Kerberos only, the window's credentials),
@@ -3595,10 +3621,16 @@ simplifications in what already works.
   template account for many rows of a sheet (one account is copied by *Copy…*). Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
-- **Copy user and Extract values – not verified on Windows Server AD.** Both are verified with tests on a fake
-  directory and UI tests in Windows CI; what only a real domain can confirm:
-  [Copy user](docs/en/CREATING-ACCOUNTS.md#134-data-and-limitations),
-  [Extract values](docs/en/EXTRACT-VALUES.md#8-limitations-and-pilot).
+- **Copy user, Extract values, *E-mail addresses…*, the pasted list and basket, the guided operations, group membership
+  synchronization and DNS – not verified on Windows Server AD and not yet seen on a screen.** They are verified with tests
+  on a fake directory (the DNS reading also on the Samba lab); their Windows UI tests are written but have not run yet.
+  What only a real domain can confirm: [Copy user](docs/en/CREATING-ACCOUNTS.md#134-data-and-limitations),
+  [Extract values](docs/en/EXTRACT-VALUES.md#8-limitations-and-pilot),
+  [E-mail addresses](docs/en/E-MAIL.md#6-data-and-limitations),
+  [the list and basket](docs/en/PASTE-LIST.md#7-limits-and-pilot),
+  [guided operations](docs/en/WIZARDS.md#4-data-permissions-and-limitations),
+  [group synchronization](docs/en/GROUP-SYNC.md#7-limits-and-pilot),
+  [DNS](docs/en/DNS.md#8-what-this-stage-does-not-cover).
 - **Assigning RFID cards (in 0.17.0) and finding the owner of a card (in 1.0.0) – not tried with a real reader.**
   Built and verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server
@@ -3985,7 +4017,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
 | ⚙ [Settings](docs/en/SETTINGS.md) | the settings window: the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
-| 🌐 [DNS](docs/en/DNS.md) | DNS zones and records from AD, read-only: the zone list, the records of a zone, search in all zones, stale and deleted records, export, what this stage does not cover |
+| 🌐 [DNS](docs/en/DNS.md) | DNS zones and records from AD, read-only: the zone list, the records of a zone, search in all zones, stale and deleted records, export, the DNS security review (chapter 7), what this stage does not cover |
 | ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stages R1 and R2a): opening it, Sternik AD's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, changing objects through the pending plan, keyboard, troubleshooting, pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |

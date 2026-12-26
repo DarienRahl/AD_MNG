@@ -97,6 +97,6 @@ ask for and the recipes (without values) reach the disk.
 
 - Not there yet: opening the result as an object list, passing it to bulk editing, using it as recipients of messages and
   correspondence, export of recipes, `.xlsx` files, removing the `smtp:` prefix of `proxyAddresses`.
-- Tested against a fake directory and with interface tests on Windows, not yet against a Windows Server domain
-  controller. To be confirmed there: the speed on large and deeply nested groups, *Domain Users* (primary group), tens of
+- Tested against a fake directory, not yet against a Windows Server domain controller; the interface tests on Windows
+  are written but have not run yet. To be confirmed there: the speed on large and deeply nested groups, *Domain Users* (primary group), tens of
   thousands of objects, and pasting into Outlook and Excel.

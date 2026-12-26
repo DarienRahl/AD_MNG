@@ -138,6 +138,39 @@ public sealed class PermissionOptionEntryPointTests
         Assert.Equal([harness.Company.JanKowalski], Assert.Single(harness.Dialogs.PermissionOptionRequests));
     }
 
+    /// <summary>In a very large container the rows that are still loading are no objects yet: they get no option, and it is said.</summary>
+    [Fact]
+    public async Task RowsStillLoading_AreLeftOut_WithAWarning()
+    {
+        var harness = await TestHarness.ConnectedAsync(bulkUsers: 120);
+        var shell = harness.CreateShell();
+        await shell.InitializeAsync();
+        var document = shell.SelectedDocument!;
+        document.VirtualThreshold = 50;
+        document.VirtualPageSize = 10;
+        await shell.NavigateAsync(ListLocation.ForContainer("OU=Masowe,DC=contoso,DC=test"));
+        Assert.True(document.IsVirtual);
+        var rows = document.VirtualRows!;
+        harness.Directory.HoldVirtualList = _ => new TaskCompletionSource().Task;
+        var loaded = rows[0];
+        var placeholder = rows[95];
+        Assert.False(loaded.IsPlaceholder);
+        Assert.True(placeholder.IsPlaceholder);
+
+        document.SelectedItem = placeholder;
+        Assert.False(shell.ShowPermissionOptionsCommand.CanExecute(null));
+
+        document.SelectedItem = loaded;
+        await shell.ShowPermissionOptionsCommand.ExecuteAsync(null);
+        Assert.DoesNotContain(harness.Notifications.Items, n => n.Message.StartsWith("Rows still loading", StringComparison.Ordinal));
+
+        document.SelectedItems = new List<ObjectRowViewModel> { loaded, placeholder };
+        await shell.ShowPermissionOptionsCommand.ExecuteAsync(null);
+
+        Assert.Equal([loaded.Dn], harness.Dialogs.PermissionOptionRequests[^1]);
+        Assert.Contains(harness.Notifications.Items, n => n.Message == "Rows still loading were not included: 1.");
+    }
+
     [Fact]
     public async Task TheCommand_IsDisabledWithoutASelection()
     {

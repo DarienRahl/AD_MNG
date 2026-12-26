@@ -9,7 +9,9 @@ public sealed partial class ShellViewModel
     private IRelayCommand[] CopyUserStateCommands => [CopyUserCommand];
 
     // One account, a user or inetOrgPerson: a computer, a managed service account or a contact cannot be the template.
-    private bool CanCopyUser() => IsConnected && CurrentSelection is [var row] && IsPasswordAccount(row.Kind);
+    // Exactly one selected object: rows that are selected but still loading count too.
+    private bool CanCopyUser() =>
+        IsConnected && CurrentSelection is [var row] && IsPasswordAccount(row.Kind) && SelectedRowsStillLoading() == 0;
 
     /// <summary>
     /// <em>Kopiuj…</em>: the window of the new account, then that account selected - in the list as it is, or in its
@@ -19,7 +21,7 @@ public sealed partial class ShellViewModel
     private async Task CopyUserAsync()
     {
         var session = Sessions.Current;
-        if (session is null || CurrentSelection is not [var row] || !IsPasswordAccount(row.Kind))
+        if (session is null || !CanCopyUser() || CurrentSelection is not [var row])
         {
             return;
         }

@@ -91,7 +91,7 @@ loaded file is read, never copied. The program reads no password. The clipboard 
 
 - The window's domain only: no global catalog and no other domains of the forest.
 - No fuzzy matching (initials, swapped first and last name, missing Polish letters).
-- Checked by tests against a fake directory and by interface tests on Windows, not yet on a Windows Server domain
-  controller. To check in the pilot: the time for thousands of entries (above all for an unindexed attribute), which texts
+- Checked by tests against a fake directory, not yet on a Windows Server domain controller; the interface tests on
+  Windows are written but have not run yet. To check in the pilot: the time for thousands of entries (above all for an unindexed attribute), which texts
   AD treats as equal, a delegated account (unreadable attributes give *Not found*), and what Excel and the Outlook *To*
   field really put on the clipboard.
