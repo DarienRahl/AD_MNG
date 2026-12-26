@@ -295,6 +295,15 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(NewObjectResult);
     }
 
+    /// <summary>What the "copy user" window leaves behind: the DN of the created account.</summary>
+    public string? CopyUserResult { get; set; }
+
+    public Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        Shown.Add($"copy:{templateDn}");
+        return Task.FromResult(CopyUserResult);
+    }
+
     public Task ShowFindAsync(string? startDn)
     {
         Shown.Add($"find:{startDn}");

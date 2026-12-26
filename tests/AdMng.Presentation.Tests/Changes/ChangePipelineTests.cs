@@ -674,6 +674,8 @@ public class ChangePipelineTests
 
         public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => inner.ShowNewObjectAsync(kind, parentDn);
 
+        public Task<string?> ShowCopyUserAsync(string templateDn) => inner.ShowCopyUserAsync(templateDn);
+
         public Task ShowFindAsync(string? startDn) => inner.ShowFindAsync(startDn);
 
         public Task ShowSessionLogAsync() => inner.ShowSessionLogAsync();

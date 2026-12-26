@@ -88,6 +88,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => Inner.ShowNewObjectAsync(kind, parentDn);
 
+    public Task<string?> ShowCopyUserAsync(string templateDn) => Inner.ShowCopyUserAsync(templateDn);
+
     public Task ShowFindAsync(string? startDn) => Inner.ShowFindAsync(startDn);
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;

@@ -404,6 +404,7 @@
           <MenuItem b:CommandMenu.Id="new.bulkCreate" />
         </MenuItem>
         <Separator />
+        <MenuItem b:CommandMenu.Id="object.copyUser" />
         <MenuItem b:CommandMenu.Id="object.addToGroup" />
         <MenuItem b:CommandMenu.Id="object.disable" />
         <MenuItem b:CommandMenu.Id="object.enable" />

@@ -92,6 +92,23 @@ organizacyjnych.
   certyfikaty, ale nie czyta ról ani bazy i nie wykonuje akcji urzędnika. Opis:
   [CERTYFIKATY.md, rozdziały 15 i 16](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#15-połączenie-z-urzędem-certyfikacji).
 
+## Nowe: kopiowanie użytkownika (*Kopiuj…*)
+
+**Gdzie:** menu kontekstowe konta użytkownika na liście (*Kopiuj…*), *Akcja → Kopiuj…* i paleta poleceń (*Kopiuj
+użytkownika…*, `object.copyUser`) – dla jednego konta `user` albo `inetOrgPerson`.
+
+- **Nowe konto na wzór istniejącego**, jak *Kopiuj…* w ADUC: atrybuty oznaczone w schemacie jako kopiowane przy
+  duplikowaniu, opcje konta, data wygaśnięcia, godziny logowania, ścieżki profilu z nową nazwą logowania i członkostwa
+  w grupach z grupą podstawową (grupy uprzywilejowane domyślnie odznaczone).
+- **Nazwy według reguł nazewnictwa** kontenera, hasło wpisane albo wygenerowane (pokazywane tylko na życzenie); okno
+  pokazuje, co zostanie skopiowane, co nie i dlaczego.
+- **Przez plan zmian:** podgląd i odpowiednik PowerShell (bez haseł) w tym samym oknie, wykonanie, wyniki i *Cofnij*;
+  potem nowe konto jest zaznaczone na liście. Z danych wzorca nic nie trafia na dysk.
+- Instrukcja: [ZAKLADANIE-KONT.md, rozdział
+  13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
+  Server.
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -196,3 +213,9 @@ tests against a standalone CA in the Windows CI and Windows UI tests; not yet ru
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
 and the pilot scenarios P9–P23 will confirm it. The release also fixes the list of a very large container on Windows
 Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.
+
+It also adds *Copy…* for a user or inetOrgPerson account (menus and command palette): a new account with the attributes
+the schema marks as copied, the account options, paths and group memberships, names by the naming rules and a typed or
+generated password, previewed and executed as a change plan in the same window
+([CREATING-ACCOUNTS.md, chapter
+13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy)).

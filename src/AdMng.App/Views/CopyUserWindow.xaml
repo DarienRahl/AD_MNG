@@ -1,0 +1,504 @@
+<!--
+  "Copy user" (CopyUserViewModel, modal; docs/dev/p3-copy-user.md 7): a new account like a template user. Two steps in one
+  window. Details: on the left the template, the place and the names of the new person, the account options and the
+  password (typed in PasswordBoxes handed to the view model, never bound, or generated and shown only on request); on the
+  right the findings (errors first) and what is copied - attributes, groups and what the schema marks but is not copied.
+  Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody) - rows, PowerShell, results,
+  Undo - executed like every plan (rule 5).
+  Feedback (track V, stage V2b): one status line at the top (PageStatus) - reading the template, checking the account,
+  why nothing was created; while the plan is shown it is the preview's. "Next" and "Execute" are action buttons: while
+  what they started runs they are its Cancel. A password is never part of what the line says.
+-->
+<Window x:Class="AdMng.App.Views.CopyUserWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:AdMng.App.Behaviors"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:copy="clr-namespace:AdMng.Presentation.CopyUser;assembly=AdMng.Presentation"
+        xmlns:core="clr-namespace:AdMng.Core.Batch;assembly=AdMng.Core"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1080"
+        Height="760"
+        MinWidth="860"
+        MinHeight="560"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Ad.SectionHeader}">
+      <Setter Property="Margin" Value="0,16,0,2" />
+    </Style>
+
+    <Style x:Key="AttributeRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Label, Mode=OneWay}" />
+    </Style>
+
+    <Style x:Key="GroupRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <!-- A finding in the style of its severity: the picture and the colour say the same. -->
+    <DataTemplate x:Key="MessageTemplate" DataType="{x:Type copy:CopyUserMessage}">
+      <ContentControl x:Name="Note" Margin="0,0,0,6" Style="{StaticResource Ad.Note.Info}">
+        <TextBlock Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+      </ContentControl>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="{x:Static core:IssueSeverity.Warning}">
+          <Setter TargetName="Note" Property="Style" Value="{StaticResource Ad.Note.Attention}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="{x:Static core:IssueSeverity.Error}">
+          <Setter TargetName="Note" Property="Style" Value="{StaticResource Ad.Note.Error}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- "Cancel" while the fields are shown, "Close" while the plan is shown. -->
+    <Style x:Key="CancelOrCloseButton" TargetType="Button" BasedOn="{StaticResource Ad.DialogButton}">
+      <Setter Property="Content" Value="{l:Tr Common.Cancel}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPreviewStep, Mode=OneWay}" Value="True">
+          <Setter Property="Content" Value="{l:Tr Common.Close}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Next" (the check of the account) and "Execute" are action buttons: while what they started runs, the same
+      button is its Cancel. The close button of the window is one for both steps, and asks like the title bar's.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="BackButton"
+                Command="{Binding BackCommand}"
+                Content="{l:Tr Common.Back}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <c:ActionButton x:Name="NextButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding NextCommand}"
+                        Content="{l:Tr Common.Next}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="{Binding IsDetailsStep, Mode=OneWay}"
+                        IsRunning="{Binding IsBusy, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentDialogActionButton}"
+                        Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <StackPanel DataContext="{Binding Preview}" Orientation="Horizontal">
+            <c:ActionButton x:Name="ExecuteButton"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding ExecuteCommand}"
+                            Content="{l:Tr PlanPreview.Execute}"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsDefault="{Binding DataContext.IsPreviewStep, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
+                            IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
+                            Style="{StaticResource Ad.AccentDialogActionButton}"
+                            Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <Button x:Name="UndoButton"
+                    Command="{Binding UndoCommand}"
+                    Content="{l:Tr PlanPreview.Undo}"
+                    Style="{StaticResource Ad.DialogButton}"
+                    Visibility="{Binding IsResultsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                Style="{StaticResource CancelOrCloseButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers. Its picture stands over the left edge of the content.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <!-- ===== Details ===== -->
+      <Grid x:Name="DetailsPanel" Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="420" MinWidth="360" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer x:Name="FieldsScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="Fields" Margin="24,8,16,16" IsEnabled="{Binding CanEdit, Mode=OneWay}">
+            <!-- The template -->
+            <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr CopyUser.Template}" />
+            <TextBlock x:Name="TemplateNameText" FontWeight="SemiBold" Text="{Binding TemplateName, Mode=OneWay}" TextWrapping="Wrap" />
+            <TextBlock x:Name="TemplateLogonText" Style="{StaticResource Ad.SecondaryText}" Text="{Binding TemplateLogonName, Mode=OneWay}" />
+            <TextBlock x:Name="TemplatePathText"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{Binding TemplatePath, Mode=OneWay}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding TemplatePath, Mode=OneWay}" />
+
+            <!-- Where the account is created and how it is named -->
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr CopyUser.Container}" />
+            <DockPanel>
+              <Button x:Name="ChangeContainerButton"
+                      Margin="8,0,0,0"
+                      Command="{Binding PickContainerCommand}"
+                      Content="{l:Tr CopyUser.ChangeContainer}"
+                      DockPanel.Dock="Right"
+                      Style="{StaticResource Ad.DialogButton}" />
+              <TextBlock x:Name="ContainerText"
+                         VerticalAlignment="Center"
+                         Text="{Binding ContainerPath, Mode=OneWay}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding ContainerDn, Mode=OneWay}" />
+            </DockPanel>
+            <TextBlock x:Name="ProfileText" Margin="0,4,0,0" Style="{StaticResource Ad.SecondaryText}" TextWrapping="Wrap">
+              <Run Text="{l:Tr CopyUser.Profile}" /><Run Text=" " /><Run Text="{Binding ProfileName, Mode=OneWay}" />
+            </TextBlock>
+            <ContentControl x:Name="NamingNote"
+                            Margin="0,4,0,0"
+                            Style="{StaticResource Ad.Note.Info}"
+                            Visibility="{Binding NamingNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding NamingNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+
+            <!-- The new person: a name follows the naming rules until it is typed -->
+            <DockPanel Margin="0,16,0,2">
+              <c:ProgressRing x:Name="CheckingRing"
+                              VerticalAlignment="Center"
+                              DockPanel.Dock="Right"
+                              IsActive="{Binding IsComputing, Mode=OneWay}"
+                              Size="14"
+                              Visibility="{Binding IsComputing, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr CopyUser.NewPerson}" />
+            </DockPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="80" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr Attribute.givenName}" />
+                <TextBox x:Name="GivenNameBox"
+                         AutomationProperties.Name="{l:Tr Attribute.givenName}"
+                         Text="{Binding GivenName, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr Attribute.initials}" />
+                <TextBox x:Name="InitialsBox"
+                         AutomationProperties.Name="{l:Tr Attribute.initials}"
+                         Text="{Binding Initials, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Attribute.sn}" />
+            <TextBox x:Name="SurnameBox"
+                     AutomationProperties.Name="{l:Tr Attribute.sn}"
+                     Text="{Binding Surname, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr NewObject.FullName}" />
+            <TextBox x:Name="FullNameBox"
+                     AutomationProperties.Name="{l:Tr NewObject.FullName}"
+                     Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Attribute.displayName}" />
+            <TextBox x:Name="DisplayNameBox"
+                     AutomationProperties.Name="{l:Tr Attribute.displayName}"
+                     Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Labels.UserLogonName}" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="UpnPrefixBox"
+                       AutomationProperties.Name="{l:Tr Labels.UserLogonName}"
+                       Text="{Binding UpnPrefix, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Grid.Column="1" Margin="6,0" VerticalAlignment="Center" Text="@" />
+              <ComboBox x:Name="UpnSuffixBox"
+                        Grid.Column="2"
+                        MinWidth="140"
+                        AutomationProperties.Name="{l:Tr Labels.UserLogonName}"
+                        ItemsSource="{Binding UpnSuffixes, Mode=OneWay}"
+                        SelectedItem="{Binding UpnSuffix}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Attribute.sAMAccountName}" />
+            <TextBox x:Name="SamBox"
+                     AutomationProperties.Name="{l:Tr Attribute.sAMAccountName}"
+                     Text="{Binding SamAccountName, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Attribute.mail}" />
+            <TextBox x:Name="MailBox"
+                     AutomationProperties.Name="{l:Tr Attribute.mail}"
+                     Text="{Binding Mail, UpdateSourceTrigger=PropertyChanged}" />
+
+            <!-- Account options -->
+            <TextBlock Style="{StaticResource Section}" Text="{l:Tr Labels.AccountOptions}" />
+            <CheckBox x:Name="MustChangeBox"
+                      Margin="0,4,0,0"
+                      Content="{l:Tr Labels.MustChangePassword}"
+                      IsChecked="{Binding MustChangePassword}"
+                      IsEnabled="{Binding CanMustChangePassword, Mode=OneWay}" />
+            <CheckBox x:Name="CannotChangeBox"
+                      Margin="0,6,0,0"
+                      Content="{l:Tr NewObject.CannotChangePassword}"
+                      IsChecked="{Binding CannotChangePassword}" />
+            <CheckBox x:Name="NeverExpiresBox"
+                      Margin="0,6,0,0"
+                      Content="{l:Tr Uac.DontExpirePassword}"
+                      IsChecked="{Binding PasswordNeverExpires}" />
+            <CheckBox x:Name="DisabledBox"
+                      Margin="0,6,0,0"
+                      Content="{l:Tr Uac.AccountDisable}"
+                      IsChecked="{Binding AccountDisabled}" />
+            <CheckBox x:Name="SmartCardBox"
+                      Margin="0,6,0,0"
+                      Content="{l:Tr Uac.SmartcardRequired}"
+                      IsChecked="{Binding SmartCardRequired}" />
+            <CheckBox x:Name="NotDelegatedBox"
+                      Margin="0,6,0,0"
+                      Content="{l:Tr Uac.NotDelegated}"
+                      IsChecked="{Binding NotDelegated}" />
+            <DockPanel Margin="0,6,0,0">
+              <DatePicker x:Name="ExpiryPicker"
+                          Width="150"
+                          Margin="12,0,0,0"
+                          AutomationProperties.Name="{l:Tr Fields.EndOf}"
+                          b:DatePickerWatermark.Text="{l:Tr Ui.SelectDate}"
+                          DockPanel.Dock="Right"
+                          IsEnabled="{Binding HasExpiry, Mode=OneWay}"
+                          SelectedDate="{Binding ExpiryDate, Mode=TwoWay}" />
+              <CheckBox x:Name="ExpiresBox"
+                        VerticalAlignment="Center"
+                        Content="{l:Tr Labels.AccountExpires}"
+                        IsChecked="{Binding HasExpiry}" />
+            </DockPanel>
+
+            <!-- The password: typed (read only when the plan is made) or generated (masked until shown) -->
+            <TextBlock Style="{StaticResource Section}" Text="{l:Tr Batch.Password}" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr Batch.Password}" />
+                <PasswordBox x:Name="PasswordBox" AutomationProperties.Name="{l:Tr Batch.Password}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr ResetPassword.ConfirmPassword}" />
+                <PasswordBox x:Name="ConfirmPasswordBox" AutomationProperties.Name="{l:Tr ResetPassword.ConfirmPassword}" />
+              </StackPanel>
+            </Grid>
+            <Button x:Name="GenerateButton"
+                    Margin="0,8,0,0"
+                    HorizontalAlignment="Left"
+                    Command="{Binding GeneratePasswordCommand}"
+                    Content="{l:Tr CopyUser.GeneratePassword}"
+                    Style="{StaticResource Ad.DialogButton}" />
+            <StackPanel x:Name="GeneratedPanel" Visibility="{Binding HasGeneratedPassword, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr CopyUser.GeneratedPassword}" />
+              <DockPanel>
+                <Button x:Name="CopyPasswordButton"
+                        Margin="4,0,0,0"
+                        AutomationProperties.Name="{l:Tr Common.Copy}"
+                        Command="{Binding CopyPasswordCommand}"
+                        Content="{x:Static c:Glyphs.Copy}"
+                        DockPanel.Dock="Right"
+                        Style="{StaticResource Ad.SmallIconButton}"
+                        ToolTip="{l:Tr Common.Copy}" />
+                <ToggleButton x:Name="RevealButton"
+                              Margin="4,0,0,0"
+                              AutomationProperties.Name="{l:Tr ResetPassword.Reveal}"
+                              Content="{x:Static c:DialogGlyphs.Reveal}"
+                              DockPanel.Dock="Right"
+                              FontFamily="{StaticResource Ad.IconFont}"
+                              FontSize="10"
+                              Height="22"
+                              IsChecked="{Binding IsPasswordRevealed}"
+                              MinHeight="0"
+                              MinWidth="22"
+                              Padding="2"
+                              ToolTip="{l:Tr ResetPassword.Reveal}" />
+                <TextBlock x:Name="GeneratedPasswordText"
+                           VerticalAlignment="Center"
+                           FontFamily="Cascadia Mono, Consolas"
+                           Text="{Binding DisplayedPassword, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+              <TextBlock Margin="0,4,0,0"
+                         Style="{StaticResource Ad.SecondaryText}"
+                         Text="{l:Tr CopyUser.GeneratedHint}"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- The findings and what is copied -->
+        <DockPanel Grid.Column="1" Margin="0,8,16,16">
+          <ScrollViewer x:Name="MessagesScroll"
+                        MaxHeight="170"
+                        Margin="0,0,0,4"
+                        DockPanel.Dock="Top"
+                        Focusable="False"
+                        VerticalScrollBarVisibility="Auto"
+                        Visibility="{Binding Messages.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <ItemsControl x:Name="MessagesList"
+                          AutomationProperties.Name="{l:Tr CopyUser.Findings}"
+                          Focusable="False"
+                          ItemTemplate="{StaticResource MessageTemplate}"
+                          ItemsSource="{Binding Messages, Mode=OneWay}" />
+          </ScrollViewer>
+
+          <TabControl x:Name="CopiedTabs" IsEnabled="{Binding CanEdit, Mode=OneWay}">
+            <TabItem x:Name="AttributesTab" Header="{l:Tr CopyUser.Attributes}">
+              <ListView x:Name="AttributesList"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="{l:Tr CopyUser.Attributes}"
+                        ItemContainerStyle="{StaticResource AttributeRow}"
+                        ItemsSource="{Binding Attributes, Mode=OneWay}">
+                <ListView.View>
+                  <GridView AllowsColumnReorder="False">
+                    <GridViewColumn Width="56" Header="{l:Tr CopyUser.ColumnCopy}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyAttributeViewModel}">
+                          <CheckBox MinWidth="0" AutomationProperties.Name="{Binding Label, Mode=OneWay}" IsChecked="{Binding IsSelected}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="150" Header="{l:Tr CopyUser.ColumnAttribute}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyAttributeViewModel}">
+                          <TextBlock Text="{Binding Label, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Attribute, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="180" Header="{l:Tr CopyUser.ColumnTemplateValue}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyAttributeViewModel}">
+                          <TextBlock Text="{Binding TemplateValue, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TemplateValue, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="220" Header="{l:Tr CopyUser.ColumnNewValue}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyAttributeViewModel}">
+                          <StackPanel Width="205">
+                            <TextBlock Text="{Binding NewValue, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NewValue, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource Ad.SecondaryText}"
+                                       Text="{Binding Note, Mode=OneWay}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  </GridView>
+                </ListView.View>
+              </ListView>
+            </TabItem>
+            <TabItem x:Name="GroupsTab" Header="{l:Tr CopyUser.Groups}">
+              <ListView x:Name="GroupsList"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="{l:Tr CopyUser.Groups}"
+                        ItemContainerStyle="{StaticResource GroupRow}"
+                        ItemsSource="{Binding Groups, Mode=OneWay}">
+                <ListView.View>
+                  <GridView AllowsColumnReorder="False">
+                    <GridViewColumn Width="56" Header="{l:Tr CopyUser.ColumnAdd}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyGroupViewModel}">
+                          <CheckBox MinWidth="0"
+                                    AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+                                    IsChecked="{Binding IsSelected}"
+                                    IsEnabled="{Binding CanSelect, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="170" Header="{l:Tr CopyUser.ColumnGroup}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyGroupViewModel}">
+                          <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DistinguishedName, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="160" Header="{l:Tr CopyUser.ColumnLocation}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyGroupViewModel}">
+                          <TextBlock Text="{Binding Path, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="240" Header="{l:Tr CopyUser.ColumnNote}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopyGroupViewModel}">
+                          <TextBlock Width="225" Text="{Binding Note, Mode=OneWay}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  </GridView>
+                </ListView.View>
+              </ListView>
+            </TabItem>
+            <TabItem x:Name="NotCopiedTab" Header="{l:Tr CopyUser.NotCopied}">
+              <ListView x:Name="SkippedList"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="{l:Tr CopyUser.NotCopied}"
+                        ItemContainerStyle="{StaticResource AttributeRow}"
+                        ItemsSource="{Binding Skipped, Mode=OneWay}">
+                <ListView.View>
+                  <GridView AllowsColumnReorder="False">
+                    <GridViewColumn Width="200" Header="{l:Tr CopyUser.ColumnAttribute}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopySkippedViewModel}">
+                          <TextBlock Text="{Binding Label, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Attribute, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="400" Header="{l:Tr CopyUser.ColumnReason}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type copy:CopySkippedViewModel}">
+                          <TextBlock Width="385" Text="{Binding Reason, Mode=OneWay}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  </GridView>
+                </ListView.View>
+              </ListView>
+            </TabItem>
+          </TabControl>
+        </DockPanel>
+      </Grid>
+
+      <!-- ===== Preview: the change plan, executed here ===== -->
+      <DockPanel x:Name="PreviewPanel" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="ChangeTitleText"
+                   Margin="16,12,16,0"
+                   DataContext="{Binding Preview}"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{Binding ChangeTitle, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis" />
+        <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

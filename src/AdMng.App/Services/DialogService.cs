@@ -273,6 +273,23 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return created;
     }
 
+    // ---- Copy user (docs/dev/p3-copy-user.md 7; modal) ----
+    public async Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        ArgumentNullException.ThrowIfNull(templateDn);
+        string? created = null;
+        await OnUiThreadAsync(() =>
+        {
+            var dialog = Factory.CreateCopyUser(templateDn);
+            ShowWindowModal(dialog);
+
+            // Not the window's result: a close by the title bar has none, and the account may exist all the same.
+            created = dialog.CreatedDn;
+            return created is not null;
+        }).ConfigureAwait(true);
+        return created;
+    }
+
     public Task ShowFindAsync(string? startDn) => OnUiThreadAsync(() =>
     {
         ShowWindowModeless(Factory.CreateFind(startDn), singletonKey: null);

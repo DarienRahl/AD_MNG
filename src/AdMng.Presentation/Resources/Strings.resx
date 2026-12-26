@@ -30990,6 +30990,75 @@ Type {2} to confirm.</value>
   <data name="Issue.SmartCardReplacesPassword" xml:space="preserve">
     <value>The account needs a smart card, so the domain controller replaces its password.</value>
   </data>
+  <data name="CopyUser.Command" xml:space="preserve">
+    <value>Copy User...</value>
+  </data>
+  <data name="CopyUser.MenuCommand" xml:space="preserve">
+    <value>Copy...</value>
+  </data>
+  <data name="CopyUser.Template" xml:space="preserve">
+    <value>Template account</value>
+  </data>
+  <data name="CopyUser.Container" xml:space="preserve">
+    <value>Create in</value>
+  </data>
+  <data name="CopyUser.ChangeContainer" xml:space="preserve">
+    <value>Change...</value>
+  </data>
+  <data name="CopyUser.Profile" xml:space="preserve">
+    <value>Naming profile:</value>
+  </data>
+  <data name="CopyUser.NewPerson" xml:space="preserve">
+    <value>New person</value>
+  </data>
+  <data name="CopyUser.GeneratedHint" xml:space="preserve">
+    <value>A password typed in the boxes replaces the generated one.</value>
+  </data>
+  <data name="CopyUser.GeneratedPassword" xml:space="preserve">
+    <value>Generated password</value>
+  </data>
+  <data name="CopyUser.GeneratePassword" xml:space="preserve">
+    <value>Generate password</value>
+  </data>
+  <data name="CopyUser.Attributes" xml:space="preserve">
+    <value>Copied attributes</value>
+  </data>
+  <data name="CopyUser.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="CopyUser.NotCopied" xml:space="preserve">
+    <value>Not copied</value>
+  </data>
+  <data name="CopyUser.Findings" xml:space="preserve">
+    <value>Warnings</value>
+  </data>
+  <data name="CopyUser.ColumnCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CopyUser.ColumnAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="CopyUser.ColumnAttribute" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="CopyUser.ColumnTemplateValue" xml:space="preserve">
+    <value>Template</value>
+  </data>
+  <data name="CopyUser.ColumnNewValue" xml:space="preserve">
+    <value>New account</value>
+  </data>
+  <data name="CopyUser.ColumnGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="CopyUser.ColumnLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="CopyUser.ColumnNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="CopyUser.ColumnReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
   <!-- Roadmap phase 3 – copy user : end -->
   <!-- Roadmap phase 5 – permission-based options : begin -->
   <data name="Issue.ProtectNotApplicable" xml:space="preserve">

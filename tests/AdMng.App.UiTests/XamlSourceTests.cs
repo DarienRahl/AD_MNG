@@ -105,6 +105,7 @@ public sealed partial class XamlSourceTests
         "Views/CompareObjectsWindow.xaml",
         "Views/ConnectWindow.xaml",
         "Views/ContainerPickerWindow.xaml",
+        "Views/CopyUserWindow.xaml",
         "Views/FilterEditorWindow.xaml",
         "Views/FindWindow.xaml",
         "Views/NewObjectWindow.xaml",
@@ -137,7 +138,8 @@ public sealed partial class XamlSourceTests
     /// batch editor and says its status in that window's one line. The dialog that asks for the restart of a computer hands its
     /// request to the remote actions window, which says what became of it. The pages of the Watchdog tab and its trust window:
     /// the tab has one line, and the pages it hosts say their reads, saves and tests there. The two small windows of the
-    /// correspondence window: a read-only report and a prompt for text - they start no operation. The card step and its settings
+    /// correspondence window: a read-only report and a prompt for text - they start no operation. The body of the change plan
+    /// preview, hosted by the preview window and by "Copy user": the line of the window says how the plan is executed. The card step and its settings
     /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
     /// summary and its reads in that window's one line; what stays in the step are notes.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
@@ -163,6 +165,7 @@ public sealed partial class XamlSourceTests
         "GroupPolicy/NewGpoWindow.xaml",
         "GroupPolicy/WmiFilterEditorWindow.xaml",
         "PowerShell/PowerShellEditor.xaml",
+        "Views/ChangePlanPreviewBody.xaml",
         "Views/LogonHoursWindow.xaml",
         "Views/Watchdog/WatchdogCertificateTrustWindow.xaml",
         "Views/Watchdog/WatchdogChannelEditorView.xaml",

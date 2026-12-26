@@ -106,7 +106,7 @@ public interface IDialogViewModelFactory
 
     /// <summary>
     /// "Copy user" of the account at <paramref name="sourceDn"/> (docs/dev/p3-copy-user.md 7; modal, one per call); the DN of
-    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>. No App view yet.
+    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>.
     /// </summary>
     CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn);
 }

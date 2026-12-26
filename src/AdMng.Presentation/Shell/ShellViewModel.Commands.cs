@@ -58,6 +58,7 @@ public sealed partial class ShellViewModel
         .. PkiStateCommands,
         .. BulkCreateStateCommands,
         .. CardsStateCommands,
+        .. CopyUserStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>

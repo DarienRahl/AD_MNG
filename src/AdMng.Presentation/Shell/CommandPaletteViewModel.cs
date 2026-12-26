@@ -21,6 +21,12 @@ public sealed record CommandDescriptor(string Id, string TitleKey, string Catego
     public object? Parameter { get; init; }
 
     /// <summary>
+    /// The title of a menu item when it differs from the palette's (<see cref="TitleKey"/>), because the menu says what it is
+    /// about ("Kopiuj…" in the menu of a user, "Kopiuj użytkownika…" in the palette); null = the same.
+    /// </summary>
+    public string? MenuTitleKey { get; init; }
+
+    /// <summary>
     /// Arguments of a title that is a format string ("Przejdź do okna: {0}"), or null for a plain title. Dynamic entries
     /// (one per other connection window) carry their label here.
     /// </summary>

@@ -60,6 +60,13 @@ public interface IDialogService
     /// <summary>Opens the "New object" wizard. Returns the DN of the created object, or null when cancelled.</summary>
     Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn);
 
+    /// <summary>
+    /// "Copy user" (modal; docs/dev/p3-copy-user.md): a new account like <paramref name="templateDn"/>. Returns the DN of the
+    /// created account - also when the window was closed by its title bar - or null when none was created (or its creation was
+    /// undone).
+    /// </summary>
+    Task<string?> ShowCopyUserAsync(string templateDn);
+
     /// <summary>Opens the Find dialog (modeless) starting in <paramref name="startDn"/> (null = entire domain).</summary>
     Task ShowFindAsync(string? startDn);
 
