@@ -1,3 +1,5 @@
+[English](en/DNS.md) · **Polski**
+
 # Strefy i rekordy DNS (tylko do odczytu)
 
 Sternik AD pokazuje strefy i rekordy DNS zapisane w Active Directory, czytane na żywo przez LDAP z kontrolera domeny

@@ -1,3 +1,5 @@
+**English** · [Polski](../DNS.md)
+
 # DNS zones and records (read-only)
 
 Sternik AD shows the DNS zones and records stored in Active Directory, read live over LDAP from the window's domain

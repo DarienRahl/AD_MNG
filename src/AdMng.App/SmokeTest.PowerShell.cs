@@ -6,6 +6,7 @@ using AdMng.App.PowerShell;
 using AdMng.App.Services;
 using AdMng.Core.Batch;
 using AdMng.Core.Batch.Pending;
+using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Core.PowerShell;
 using AdMng.PowerShell;
@@ -95,11 +96,12 @@ internal static partial class SmokeTest
     /// Stage R2a in the single file: with a pending plan the engine also has the write commands, which only fill the plan (an empty one
     /// has nothing to preview), and in the default mode no ADSI or WMI object changes the directory past it - on Windows the engine
     /// counts them as core types, the window takes them off (<see cref="AdMng.PowerShell.Guards.ConstrainedTypeGuard"/>), and only the
-    /// program as it is published shows that this holds there.
+    /// program as it is published shows that this holds there. The plan's commands run only with a window's context as well as its
+    /// plan, so the session has one that reads nothing.
     /// </summary>
     private static async Task CheckPowerShellPlanAsync()
     {
-        var options = new PowerShellSessionOptions { Culture = CultureInfo.InvariantCulture, PlanHost = new EmptyPlanHost() };
+        var options = new PowerShellSessionOptions { Culture = CultureInfo.InvariantCulture, Context = new OfflineWindowContext(), PlanHost = new EmptyPlanHost() };
         await using var session = await PowerShellSession.CreateAsync(options, CancellationToken.None).ConfigureAwait(true);
 
         var commands = await RunPowerShellAsync(session, "(Get-Command -Name *-Adm* | Sort-Object Name | ForEach-Object { $_.Name }) -join ' '").ConfigureAwait(true);
@@ -127,6 +129,18 @@ internal static partial class SmokeTest
             var outcome = await RunPowerShellAsync(session, "try { " + write + "; 'ran' } catch { 'refused: ' + $_.Exception.Message }").ConfigureAwait(true);
             Expect(outcome.Contains("language mode", StringComparison.OrdinalIgnoreCase), $"'{write}' in ConstrainedLanguage gave '{outcome}'.");
         }
+    }
+
+    /// <summary>A window with no directory behind it: <c>Invoke-AdmPlan</c> of an empty plan needs a window's context and reads nothing.</summary>
+    private sealed class OfflineWindowContext : IAdmWindowContext
+    {
+        public IDirectoryReader Reader => throw new InvalidOperationException("Nothing is read in the smoke test.");
+
+        public string ApplicationVersion => "0.0.0";
+
+        public AdmKnownContainers KnownContainers { get; } = new();
+
+        public IAdmWindowServices Services => UnavailableWindowServices.Instance;
     }
 
     /// <summary>A pending plan that has nothing: enough for the engine to register the write commands.</summary>
@@ -242,9 +256,10 @@ internal static partial class SmokeTest
     /// <summary>
     /// The PowerShell window as the factory makes it for a connection that is not there (it says so and starts no engine: the window
     /// of a connected domain is covered by the UI tests) - once more with a pending plan of two objects, so that the panel and its
-    /// rows are drawn - and the grid of <c>Out-AdmGrid</c> over a sample table.
+    /// rows are drawn - and the grid of <c>Out-AdmGrid</c> over a sample table. The plan is emptied once it was drawn: closing a
+    /// window with a plan asks first, in a dialog that nobody would answer.
     /// </summary>
-    private static void RenderPowerShellWindows(IServiceProvider services, IWindowService windows)
+    private static async Task RenderPowerShellWindowsAsync(IServiceProvider services, IWindowService windows)
     {
         var factory = services.GetRequiredService<IDialogViewModelFactory>();
         UiTestSupport.ShowOffScreen(windows.CreateWindow(factory.CreatePowerShell()));
@@ -258,6 +273,11 @@ internal static partial class SmokeTest
             new PendingUpdate(group, [], [new DeleteOperation()]),
         ]);
         UiTestSupport.ShowOffScreen(windows.CreateWindow(planned));
+
+        // The bindings of the rows are activated by the dispatcher, after the layout pass: wait before the rows are removed.
+        await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
+        planned.PendingPlan.Changes.Clear();
+
         UiTestSupport.ShowOffScreen(windows.CreateWindow(factory.CreatePowerShellGrid(new PowerShellGridTable(
             ["DistinguishedName", "Name", "Count"],
             [["CN=Jan Kowalski,OU=Firma,DC=contoso,DC=test", "Jan Kowalski", "10"], ["CN=Łukasz Żółć,OU=Firma,DC=contoso,DC=test", "Łukasz Żółć", null]],

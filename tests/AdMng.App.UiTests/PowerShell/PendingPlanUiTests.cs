@@ -57,7 +57,9 @@ public sealed class PendingPlanUiTests
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
             Assert.Equal("PowerShell change plan", preview.ViewModel.ChangeTitle);
             Assert.NotEmpty(preview.RowsList.Items);
-            Assert.Contains("Disable-ADAccount", preview.ViewModel.PowerShellScript, StringComparison.Ordinal);
+            // A disable is the userAccountControl flag in the exported script, not a cmdlet of its own (512 becomes 514).
+            Assert.Contains("Set-ADObject -Identity $dn", preview.ViewModel.PowerShellScript, StringComparison.Ordinal);
+            Assert.Contains("userAccountControl=514", preview.ViewModel.PowerShellScript, StringComparison.Ordinal);
 
             // A command can open this preview while the operator types: Enter must not execute it.
             Assert.False(preview.ExecuteButton.IsDefault);
@@ -95,8 +97,10 @@ public sealed class PendingPlanUiTests
         Assert.Equal("Move to Sprzedaż", vm.PendingPlan.Items[0].Changes);
         Assert.Equal("Delete", vm.PendingPlan.Items[1].Changes);
 
+        var opened = false;
         var drive = UiWait.DriveModalAsync<ChangePlanPreviewWindow>(async preview =>
         {
+            opened = true;
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
             Assert.False(preview.ExecuteButton.IsDefault);
             preview.ViewModel.CloseCommand.Execute(null);
@@ -104,6 +108,8 @@ public sealed class PendingPlanUiTests
         await PowerShellUiSupport.RunAsync(window, "Invoke-AdmPlan");
         await drive;
 
+        // The driver gives up without a failure when no window appears.
+        Assert.True(opened, "Invoke-AdmPlan did not open the preview.");
         Assert.Empty(context.Directory.Session.Writes);
         Assert.Equal(2, vm.PendingPlan.ObjectCount);
         Assert.Empty(dialogs.Errors);

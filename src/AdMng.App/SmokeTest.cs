@@ -217,7 +217,7 @@ internal static partial class SmokeTest
         await RenderPkiSecurityAsync(services).ConfigureAwait(true);
         await RenderCertificatesAsync(services).ConfigureAwait(true);
         await RenderBulkCreateAsync(main, services).ConfigureAwait(true);
-        RenderPowerShellWindows(services, windows);
+        await RenderPowerShellWindowsAsync(services, windows).ConfigureAwait(true);
         main.Shell.CommandPalette.OpenCommand.Execute(null);
 
         // A second connection window (its own scope, disconnected: grey strip, "Nie połączono") and the connect window of
