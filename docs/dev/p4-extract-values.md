@@ -213,3 +213,27 @@ refuses); settings catalog, settings and localization tests stay green.
    as…*.
 2. Are there groups with members from other domains of the forest that must be listed? Now: only the window's domain,
    and the window says so.
+
+## 11. App views (as built)
+
+**Window** `AdMng.App/Views/ExtractValuesWindow` (modeless, one window per call, registered with `AddWindow`, opened by
+`DialogService.ShowExtractValuesAsync` with an `ExtractValuesStart`). Left: recipes, source (the fields of the chosen
+kind only), object types, conditions, columns (suggestion buttons, an editable list of the schema's attributes, the
+chosen columns with *One row per value*, order and remove). Right: format settings (the separator, CSV delimiter and
+header options only for the formats that have them), key column, batch size, the format notes, the counts and the
+preview. One status line; *Read* and *Save to file* are action buttons (`IsReading`, `IsSaving` of the view model were
+added for them). The attribute list is sorted by LDAP name and shows it first, so that typing a whole name completes to
+it. Combo boxes bound to values that cannot be null use `KeepValueOnNullConverter`, and the view model raises the
+chosen values again when it replaces the items.
+
+**Entry points** `ShellViewModel.ExtractValuesCommand` (`object.extractValues`, no shortcut; enabled while connected)
+and `ExtractMemberValuesCommand` (`object.extractMemberValues`; one group selected). The tree passes the DN of a
+container or the node of a saved view; menus and palette take the selection of the list (one container stands for
+itself; rows of a virtual list still loading are left out, said in a warning), else the saved view shown, else the
+current container. The selection is in list order. Menus: the list's context menu and *Action* after *Copy as*; the
+context menus of containers and saved views in the tree. There is no settings card (the design has none) and no entry in
+the Find window.
+
+**Tests** `tests/AdMng.Presentation.Tests/Extraction/ExtractValuesCommandTests` (sources of the entry points),
+`tests/AdMng.App.UiTests/ExtractValuesWindowTests` (read, preview, formats, batches, copy, file, recipes, language
+switch, entry points) and the smoke test (the window of a disconnected connection).

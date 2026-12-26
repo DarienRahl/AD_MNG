@@ -59,6 +59,8 @@ public sealed partial class ShellViewModel
         .. DnsStateCommands,
         .. BulkCreateStateCommands,
         .. CardsStateCommands,
+        .. CopyUserStateCommands,
+        .. ExtractionStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>

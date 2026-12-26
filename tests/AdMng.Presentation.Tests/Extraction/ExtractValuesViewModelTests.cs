@@ -220,7 +220,12 @@ public sealed class ExtractValuesViewModelTests
     {
         var bench = await ExtractionWorkbench.CreateAsync();
         ExtractValuesViewModel? stopping = null;
-        var codec = new StoppingCsvCodec(() => stopping!.Status.CancelCommand.Execute(null));
+        var saving = false;
+        var codec = new StoppingCsvCodec(() =>
+        {
+            saving = stopping!.IsSaving;
+            stopping.Status.CancelCommand.Execute(null);
+        });
         using var window = bench.Open(ExtractValuesStart.ForContainer(bench.Harness.Company.SalesOu), codec);
         window.AddColumnCommand.Execute("mail");
         await window.ReadCommand.ExecuteAsync(null);
@@ -234,6 +239,9 @@ public sealed class ExtractValuesViewModelTests
         {
             await window.SaveFileCommand.ExecuteAsync(null);
 
+            Assert.True(saving);
+            Assert.False(window.IsSaving);
+            Assert.False(window.IsReading);
             Assert.False(File.Exists(path));
             Assert.Equal(PageStatusKind.Attention, window.Status.Current.Kind);
             Assert.Contains("was not written", window.Status.Current.Message, StringComparison.Ordinal);
@@ -518,6 +526,43 @@ public sealed class ExtractValuesViewModelTests
 
         Assert.Empty(window.Columns);
         Assert.Equal(PageStatusKind.Attention, window.Status.Current.Kind);
+    }
+
+    [Fact]
+    public async Task AttributesAreListedByLdapName_SoThatAWholeNameIsFoundFirst()
+    {
+        var bench = await ExtractionWorkbench.CreateAsync();
+        using var window = bench.Open();
+
+        var options = window.AvailableAttributes;
+
+        Assert.Equal(options.Select(o => o.Value).Order(StringComparer.OrdinalIgnoreCase), options.Select(o => o.Value));
+        Assert.All(options, o => Assert.StartsWith(o.Value, o.Text, StringComparison.Ordinal));
+        Assert.Contains(options, o => o.Value == "mail" && o.Text.Contains("E-Mail", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ALanguageSwitch_SaysTheChosenValuesAgain_ForTheComboBoxesWithNewItems()
+    {
+        var bench = await ExtractionWorkbench.CreateAsync();
+        using var window = await bench.ReadSalesMailAsync();
+        window.FormatKind = ExtractionFormatKind.Table;
+        window.KeyColumn = ExtractionKeyColumn.SamAccountName;
+        await window.Refreshing;
+        var raised = new List<string?>();
+        window.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        bench.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
+        await window.Refreshing;
+
+        Assert.Contains(nameof(ExtractValuesViewModel.SourceKind), raised);
+        Assert.Contains(nameof(ExtractValuesViewModel.Scope), raised);
+        Assert.Contains(nameof(ExtractValuesViewModel.FormatKind), raised);
+        Assert.Contains(nameof(ExtractValuesViewModel.KeyColumn), raised);
+        Assert.Contains(nameof(ExtractValuesViewModel.CsvDelimiter), raised);
+        Assert.Equal(ExtractionFormatKind.Table, window.FormatKind);
+        Assert.Equal(ExtractionKeyColumn.SamAccountName, window.KeyColumn);
+        Assert.False(window.IsOutdated);
     }
 
     [Fact]

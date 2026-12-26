@@ -5,7 +5,8 @@
 Ten dokument opisuje kreator **Zakładanie wielu kont**: konta użytkowników – a także kontakty, grupy i komputery –
 zakładane hurtem z arkusza wklejonego z Excela, LibreOffice Calc albo Arkuszy Google, z pliku CSV lub `.xlsx`, z nazwami
 według reguł, na przykład kolejno numerowane `kd201`, `kd202`… z UPN `kd201@contoso.com`. Projekt techniczny:
-[docs/dev/phase3-bulk-create.md](dev/phase3-bulk-create.md).
+[docs/dev/phase3-bulk-create.md](dev/phase3-bulk-create.md). Pojedyncze konto na wzór istniejącego (*Kopiuj…*) opisuje
+[rozdział 13](#13-kopiowanie-istniejącego-konta-kopiuj).
 
 Zasady, które obowiązują w całym kreatorze:
 
@@ -676,8 +677,8 @@ Ograniczenia tej wersji:
 - **Nie w tej wersji:** skrzynki pocztowe, foldery macierzyste i profile (tylko atrybuty `homeDirectory`, `homeDrive`,
   `profilePath`), *Hasło nigdy nie wygasa* i inne flagi konta przy tworzeniu (ustawia je potem edytor zbiorczy), menedżer
   zakładany w tym samym arkuszu (ustawcie go potem edytorem zbiorczym), członkowie tworzonych grup z kolumny, kopiowanie
-  konta wzorcowego (*Kopiuj…* z ADUC), atrybuty z DN poza menedżerem, obiekty `inetOrgPerson`, udostępnianie profili
-  innym operatorom, zakładanie według harmonogramu.
+  konta wzorcowego dla wielu wierszy arkusza (jedno konto kopiuje okno *Kopiuj…*, rozdział 13), atrybuty z DN poza
+  menedżerem, obiekty `inetOrgPerson`, udostępnianie profili innym operatorom, zakładanie według harmonogramu.
 - **Licznik:** prefiks krótszy niż 2 znaki jest sprawdzany numer po numerze i w trybie *Kolejny po najwyższym
   istniejącym* liczy od wartości *Pierwszy numer* (jak przy uzupełnianiu luk). Numer zawsze zależy od tego, co widzi
   kontroler okna: konto założone w tej samej chwili na innym kontrolerze i jeszcze niezreplikowane nie zostanie wykryte –
@@ -712,3 +713,76 @@ lesie) tego nie rozstrzygną; scenariusz i wyniki: [PILOTAZ.md, rozdział 3.1](P
   koncie;
 - wklejanie z prawdziwego Excela (polska wersja, liczby w zapisie naukowym i ich odzyskanie z formatu HTML), z
   LibreOffice Calc i z Arkuszy Google.
+
+## 13. Kopiowanie istniejącego konta (*Kopiuj…*)
+
+Okno **Kopiuj użytkownika** zakłada **jedno** nowe konto na wzór istniejącego, tak jak *Kopiuj…* w ADUC: przejmuje
+atrybuty, które schemat oznacza jako kopiowane przy duplikowaniu, opcje konta i członkostwa w grupach, a nazwy
+nowej osoby bierze z reguł nazewnictwa. Projekt techniczny: [docs/dev/p3-copy-user.md](dev/p3-copy-user.md).
+
+### 13.1 Jak otworzyć okno
+
+Zaznaczcie **jedno** konto użytkownika (`user` albo `inetOrgPerson`) i wybierzcie:
+
+- menu kontekstowe listy obiektów: **Kopiuj…**;
+- *Akcja → Kopiuj…*;
+- paletę poleceń (Ctrl+K): **Kopiuj użytkownika…** (polecenie `object.copyUser`).
+
+Polecenie jest niedostępne przy kilku zaznaczonych obiektach i przy komputerach, kontaktach, grupach i kontach usług
+zarządzanych. Drzewo nawigacji pokazuje tylko kontenery, więc kont w nim nie ma.
+
+### 13.2 Dane nowego konta
+
+Po lewej stronie:
+
+- **Konto wzorcowe** i **Utwórz w** – nowe konto powstaje domyślnie w kontenerze wzorca; *Zmień…* wybiera inny.
+- **Profil nazewnictwa** – domyślny profil użytkowników kontenera, inaczej ostatnio użyty, inaczej *Standardowy*
+  (rozdział 5.1). Używane są tylko jego reguły nazw, sufiks UPN, domena adresów i liczniki, bez grup i haseł. Profil,
+  którego reguły czytają kolumny arkusza, zastępuje *Standardowy* – z uwagą w oknie.
+- **Nowa osoba** – imię, inicjały i nazwisko; pozostałe pola (pełna nazwa, nazwa wyświetlana, nazwy logowania, adres
+  e-mail) wypełniają się według reguł. Nazwa wpisana ręcznie zostaje, jaka jest, a wyczyszczone pole znów idzie za
+  regułami. Zajętej nazwy program nie zmienia – to błąd.
+- **Opcje konta** – ustawione jak we wzorcu (wyłączone, hasło nigdy nie wygasa, użytkownik nie może zmienić hasła,
+  wymagana karta inteligentna, konto poufne). *Użytkownik musi zmienić hasło przy następnym logowaniu* jest domyślnie
+  zaznaczone i niedostępne, gdy hasło nigdy nie wygasa albo użytkownik nie może go zmienić. Data wygaśnięcia wzorca jest
+  kopiowana, gdy jeszcze nie minęła.
+- **Hasło** – wpisane w obu polach albo wygenerowane (*Wygeneruj hasło*; co najmniej 16 znaków, więcej, gdy wymaga tego
+  domena albo zasada haseł jednej z grup). Wygenerowane hasło jest zasłonięte; *Pokaż hasło* je odsłania, a *Kopiuj*
+  wkłada do bezpiecznego schowka (czyszczonego po minucie). Wpisanie hasła w polach zastępuje wygenerowane. Bez hasła
+  powstać może tylko konto wyłączone. Wygenerowane hasło zostaje też nad planem zmian (13.3), więc po utworzeniu konta
+  nadal można je wyświetlić i skopiować.
+
+Po prawej:
+
+- **Uwagi** – błędy i ostrzeżenia; błędy wstrzymują *Dalej*. Folder macierzysty albo profil, który zostaje ten sam co
+  wzorca, to ostrzeżenie.
+- **Kopiowane atrybuty** – każdy z polem wyboru, wartością wzorca i wartością nowego konta. W ścieżkach `%username%` i
+  segment równy nazwie logowania wzorca zastępuje nowa nazwa logowania; folderów ani skryptów program nie tworzy.
+- **Grupy** – wszystkie bezpośrednie członkostwa. Grupy uprzywilejowane są domyślnie odznaczone. Gdy grupą podstawową
+  wzorca nie są *Domain Users*, zaznaczona pozycja ustawia ją też nowemu kontu.
+- **Nie kopiowane** – atrybuty oznaczone w schemacie, które wzorzec ma, a których program nie kopiuje, z powodem:
+  tożsamość, poczta i Exchange, dane jednej osoby (numer pracownika, zdjęcie, stały adres IP), poświadczenia,
+  delegowanie i atrybuty utrzymywane przez kontroler domeny.
+
+### 13.3 Podgląd, wykonanie, cofnięcie
+
+*Dalej* sprawdza konto jeszcze raz i pokazuje plan zmian w tym samym oknie: wiersze zmian, odpowiednik PowerShell
+(bez haseł) i *Wykonaj*. Po wykonaniu są wyniki i *Cofnij* (usuwa utworzone konto). *Wstecz* wraca do pól, dopóki plan
+się nie wykonuje i konta nie ma. Zamknięcie okna zaznacza nowe konto w jego kontenerze.
+
+Wygenerowane hasło widać nad planem – zasłonięte, z *Pokaż hasło* i *Kopiuj* – w podglądzie, podczas wykonania i przy
+wynikach, aż do zamknięcia okna. Gdy konto powstało z wygenerowanym hasłem, którego nie pokazano ani nie skopiowano,
+zamknięcie wymaga potwierdzenia – po zamknięciu hasła nie można już odczytać.
+
+### 13.4 Dane i ograniczenia
+
+- Dane wzorca i nowego konta istnieją tylko w pamięci okna. Na dysk nic nie trafia (ani nazwa wzorca, ani użyty
+  profil), a hasło nie pojawia się w dzienniku sesji, historii PowerShell ani dziennikach diagnostycznych.
+- Jedno konto naraz; wiele kont zakłada kreator (rozdziały 1–12).
+- Unikalność nazw jest sprawdzana tylko w domenie okna; zduplikowany UPN odrzuci kontroler domeny przy zapisie.
+- Nie powstają foldery macierzyste, skrypty logowania, skrzynki pocztowe ani członkostwa w grupach innych domen.
+- Nie zmienia to planu cofnięcia opisanego w rozdziale 9: cofnięcie usuwa konto i działa w otwartym oknie.
+
+Do potwierdzenia w pilotażu na Windows Server AD: zgodność z *Kopiuj…* z ADUC na tym samym wzorcu (zestaw atrybutów z
+Exchange, reguła ścieżek), opcja *użytkownik nie może zmienić hasła* widoczna w ADUC, zmiana grupy podstawowej, zasady
+haseł grup i karta inteligentna oraz konto delegowanego helpdesku (czy może zapisać uprawnienia i członkostwa).

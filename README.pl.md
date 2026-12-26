@@ -186,6 +186,13 @@ flowchart LR
   przed zapisem (zajęte nazwy, możliwe istniejące konta tej osoby), hasła początkowe tylko w pamięci, najpierw jedno
   konto na próbę i cofnięcie wszystkiego, co utworzyło okno. Użytkownicy, kontakty, grupy i komputery – zob.
   [docs/ZAKLADANIE-KONT.md](docs/ZAKLADANIE-KONT.md).
+- 👤 **Kopiowanie użytkownika** – *Kopiuj…* na jednym koncie, jak w ADUC: nowe konto na wzór istniejącego (atrybuty
+  oznaczone w schemacie jako kopiowane, opcje konta, członkostwa w grupach, nazwy z reguł nazewnictwa), z podglądem,
+  wykonaniem i cofnięciem jako plan zmian – zob.
+  [docs/ZAKLADANIE-KONT.md, rozdział 13](docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj).
+- 📤 **Wyciąganie wartości** – *Wyciągnij wartości…* na OU, zapisanym widoku, grupie albo zaznaczeniu: wartości wielu
+  obiektów (adresy e-mail, nazwy logowania, dowolny atrybut) jako lista dla Outlooka i Teams, tabela do Excela albo CSV,
+  bez pisania poleceń – zob. [docs/EXTRACT-VALUES.md](docs/EXTRACT-VALUES.md).
 - ♻ **Kosz AD** – okno *Kosz Active Directory* (Ctrl+Shift+R): usunięte obiekty czytane na żywo, filtry, przywracanie do
   pierwotnego lub wskazanego miejsca, całe poddrzewo OU jednym planem w kolejności rodzic → dzieci.
 
@@ -318,8 +325,7 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   przeglądarek i – w przeglądzie PKI, gdy certyfikaty lasu wskazują takie adresy – sprawdzenie adresów AIA, CDP i OCSP,
   oba tylko wtedy, gdy sam o to poprosisz; zob. [politykę prywatności](#privacy-policy).
 
-Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL, „Kopiuj użytkownika”): zob.
-[znane ograniczenia](#znane-ograniczenia).
+Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL): zob. [znane ograniczenia](#znane-ograniczenia).
 
 ### Sternik AD a ADUC
 
@@ -469,8 +475,8 @@ flowchart TB
 | 0 | Fundamenty | Rozwiązanie, CI, laboratorium Samba AD, rdzeń LDAP, kontrakty, prototyp wydajności | ✅ |
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
-| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
-| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
+| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; karta Adresy e-mail: ✅) |
+| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
@@ -554,8 +560,8 @@ logowanie Kerberos z wymuszonym podpisywaniem i channel binding, test „żadnyc
   trakcie sesji, „Godziny logowania”, kontenery dobrze znane po WKGUID, VLV na listach bardzo dużych OU) są gotowe;
   projekty: [kopiowanie](docs/dev/phase1-copy.md), [zmiana DC](docs/dev/phase1-changedc.md),
   [godziny logowania](docs/dev/phase1-logonhours.md), [WKGUID i VLV](docs/dev/phase1-navigation.md).
-- ➡ **Przeniesione do kolejnych faz:** „Kopiuj użytkownika” (faza 3), edycja pól opartych o ACL – na razie wyświetlane
-  tylko do odczytu (faza 5).
+- ➡ **Przeniesione do kolejnych faz:** „Kopiuj użytkownika” (faza 3, tam już zaimplementowane), edycja pól opartych
+  o ACL – na razie wyświetlane tylko do odczytu (faza 5).
 - 🟡 **Do weryfikacji na Windows Server:** pilotaż, pomiar 100 000 obiektów, Kerberos z wymuszonym channel binding,
   test „żadnych danych na dysku”, wysoki kontrast i czytnik ekranu.
 
@@ -784,8 +790,15 @@ właściciela karty** – do 1.0.0.
   (szybkość zmierzona raz przy 20 000 osób) i testami interfejsu na Windows; z prawdziwym czytnikiem jeszcze niczego nie
   wypróbowano. Instrukcja: [docs/KARTY.md, rozdziały 11–12](docs/KARTY.md#11-wyszukiwanie-właściciela-karty), projekt:
   [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
-- ⬜ Pozostała część fazy (zakres poniżej): „Kopiuj użytkownika”, edytor arkuszowy, koszyk, kreatory, pełna obsługa
-  poczty, synchronizacja członkostwa.
+- 🟡 **Kopiowanie konta** (*Kopiuj…* z ADUC; menu kontekstowe listy, menu *Akcja* i paleta poleceń, dla jednego konta
+  `user` albo `inetOrgPerson`): nowe konto przejmuje atrybuty oznaczone w schemacie jako kopiowane, opcje konta, ścieżki
+  profilu i członkostwa w grupach, nazwy bierze z reguł nazewnictwa, hasło wpisane albo wygenerowane; plan zmian
+  z podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu i testami UI w CI na Windows; jeszcze nie na
+  kontrolerze domeny Windows Server. Instrukcja:
+  [docs/ZAKLADANIE-KONT.md, rozdział 13](docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj), projekt:
+  [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
+- ⬜ Pozostała część fazy (zakres poniżej): edytor arkuszowy, koszyk, kreatory, pełna obsługa poczty, synchronizacja
+  członkostwa.
 
 #### Zakres fazy
 
@@ -797,7 +810,8 @@ właściciela karty** – do 1.0.0.
 - 🟡 Przypisywanie kart RFID użytkownikom: skanowanie kart czytnikiem w trybie klawiatury do atrybutu (domyślnie
   `serialNumber`) ze sprawdzaniem duplikatów w domenie – w 0.17.0; wyszukiwanie właściciela zeskanowanej karty –
   w 1.0.0 (zob. *Stan realizacji*).
-- „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa).
+- 🟡 „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa) – jedno konto naraz (*Kopiuj…*, zob.
+  *Stan realizacji*).
 - Edytor arkuszowy (jak Excel) nad wynikami listy: wklejanie z Excela, wypełnianie w dół, zmiany trafiają do podglądu.
 - Koszyk obiektów z różnych OU, „wklej listę” (rozpoznawanie po sAMAccountName/UPN/mail/employeeID).
 - Kreatory: nieaktywne konta i komputery (wyłącz → opisz → przenieś → usuń później), zmiana nazwiska (sn, displayName, cn,
@@ -843,10 +857,10 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
   ([U2](#u2--przegląd-stanu-kont-): PASSWD_NOTREQD, zablokowane, terminy haseł i kont, nieaktywne); 🟡 systemy operacyjne
   – *Przegląd komputerów* ([ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), K1); ✅ puste grupy – szybki
   filtr; ⬜ duże grupy i liczności OU. Każdy wynik można przekazać do edycji zbiorczej.
-- ⬜ **Wyciąganie wartości z całego OU (z podfolderami).** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
-  domeny w drzewie, zapisanego widoku i wyników wyszukiwania, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
+- 🟡 **Wyciąganie wartości z całego OU (z podfolderami) – pierwsza wersja gotowa.** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
+  domeny w drzewie, zapisanego widoku i listy, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
   wartości z wielu obiektów naraz i podaje je w formacie gotowym do wklejenia albo do pliku – bez pisania poleceń w oknie
-  PowerShell (dziś to samo daje `Get-AdmUser -SearchBase … | … | Join-String`) i bez zaznaczania wierszy na liście, jak
+  PowerShell (to samo robi `Get-AdmUser -SearchBase … | … | Join-String`) i bez zaznaczania wierszy na liście, jak
   przy „Kopiuj jako…” ([Kopiowanie wartości](#kopiowanie-wartości-)).
   - **Skąd:** OU tylko bezpośrednio albo razem ze wszystkimi podfolderami (poddrzewo), zapisany widok, członkowie grupy
     (także zagnieżdżeni), zaznaczenie na liście.
@@ -861,8 +875,8 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
     tabela do Excela (tabulatory, z nagłówkami albo bez) i CSV (UTF-8, przecinek albo średnik dla Excela w polskich
     ustawieniach, kolumna DN lub `sAMAccountName` jako klucz – gotowy do
     [importu CSV](#import-csv-aktualizacja-istniejących-obiektów) programu i do innych systemów).
-  - **Dokąd:** schowek albo plik wskazany przez operatora, z ochroną przed formułami jak w eksporcie listy; wynik można
-    też otworzyć jako listę obiektów, przekazać do edycji zbiorczej albo użyć jako odbiorców wiadomości
+  - **Dokąd:** schowek albo plik wskazany przez operatora, z ochroną przed formułami jak w eksporcie listy; później
+    także otwarcie wyniku jako listy obiektów, przekazanie do edycji zbiorczej albo użycie jako odbiorców wiadomości
     ([U1](#u1--wiadomości-e-mail-do-użytkowników-smtp-)) i korespondencji
     ([U5](#u5--korespondencja-outlook-i-zapytania-do-właścicieli-skrzynek-)). Ustawienia (zakres, typy, warunki,
     atrybuty, format) zapisuje się jako przepis pod nazwą, np. „Adresy dydaktyków dla Outlooka” – tylko DN, filtr
@@ -871,6 +885,9 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
     nic z katalogu nie trafia na dysk poza plikiem, o który prosi operator; wartości poufne (LAPS, klucze BitLocker,
     atrybuty oznaczone w schemacie jako poufne) są niedostępne; dziennik sesji zapisuje tylko liczbę obiektów, nazwy
     atrybutów i format.
+  - **Do zrobienia:** otwieranie okna z wyników wyszukiwania, eksport i import przepisów, pliki `.xlsx`, punkty
+    „później” powyżej i weryfikacja na kontrolerze domeny Windows Server. Instrukcja:
+    [docs/EXTRACT-VALUES.md](docs/EXTRACT-VALUES.md), projekt: [docs/dev/p4-extract-values.md](docs/dev/p4-extract-values.md).
 - ✅ Członkostwo bezpośrednie vs pełne (zagnieżdżone) na kartach *Członek grup* i *Członkowie*
   (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ raport efektywnego członkostwa wielu użytkowników.
 - 🟡 Wiele domen i lasów (✅ wiele domen w osobnych oknach i ✅ porównanie obiektu z obiektem w innym połączeniu –
@@ -3461,10 +3478,14 @@ działa.
   globalny, kontrola UPN przez Windows), reguły kont komputerów (KB5020276, KB5008102), wyczerpanie puli RID i
   zachowanie przy uprawnieniach delegowanych potwierdzi pilotaż
   ([lista](docs/ZAKLADANIE-KONT.md#12-ograniczenia-i-pilotaż)).
-  Jeden kontener na przebieg; bez haseł z arkusza, skrzynek pocztowych, folderów macierzystych, flag konta przy
-  tworzeniu i „Kopiuj użytkownika”. Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
+  Jeden kontener na przebieg; bez haseł z arkusza, skrzynek pocztowych, folderów macierzystych i flag konta przy
+  tworzeniu, bez konta wzorcowego dla wielu wierszy arkusza (jedno konto kopiuje *Kopiuj…*). Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
+- **Kopiowanie użytkownika i wyciąganie wartości – nie sprawdzone na Windows Server AD.** Oba są sprawdzone testami na
+  fałszywym katalogu i testami UI w CI na Windows; co potwierdzi dopiero prawdziwa domena:
+  [kopiowanie użytkownika](docs/ZAKLADANIE-KONT.md#134-dane-i-ograniczenia),
+  [wyciąganie wartości](docs/EXTRACT-VALUES.md#8-ograniczenia-i-pilotaż).
 - **Przypisywanie kart RFID (w 0.17.0) i wyszukiwanie właściciela karty (w 1.0.0) – nie wypróbowane z
   prawdziwym czytnikiem.** Zbudowane i sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami
   interfejsu na Windows, które symulują klawisze czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na
@@ -3830,7 +3851,8 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🔬 [Wyniki analizy](docs/RESEARCH.md) | `dsa.msc`, ADAC, produkty konkurencyjne, techniki LDAP |
 | 🛡 [Sternik Watchdog](docs/WATCHDOG.md) | funkcje i konfiguracja usługi monitorującej |
 | 🐧 [Sternik Watchdog na Linuksie](docs/WATCHDOG-LINUX.md) | wdrożenie krok po kroku: AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie |
-| 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż |
+| 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż; *Kopiuj…* dla jednego istniejącego konta |
+| 📤 [Wyciąganie wartości](docs/EXTRACT-VALUES.md) | okno *Wyciągnij wartości*: źródła, typy obiektów i warunki, kolumny, formaty z podglądem na żywo, kopiowanie i zapis do pliku, przepisy, prywatność, ograniczenia i pilotaż |
 | 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
 | 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania; wymagania (zapora, grupa, inspekcja) |

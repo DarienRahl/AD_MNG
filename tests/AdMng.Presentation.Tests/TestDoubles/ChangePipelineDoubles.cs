@@ -295,6 +295,25 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(NewObjectResult);
     }
 
+    /// <summary>What the "copy user" window leaves behind: the DN of the created account.</summary>
+    public string? CopyUserResult { get; set; }
+
+    public Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        Shown.Add($"copy:{templateDn}");
+        return Task.FromResult(CopyUserResult);
+    }
+
+    /// <summary>Where "Extract values" was opened from, in the order of the calls.</summary>
+    public List<Presentation.Extraction.ExtractValuesStart> ExtractionStarts { get; } = [];
+
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
+    {
+        ExtractionStarts.Add(start);
+        Shown.Add("extractValues");
+        return Task.CompletedTask;
+    }
+
     public Task ShowFindAsync(string? startDn)
     {
         Shown.Add($"find:{startDn}");

@@ -210,7 +210,11 @@ public sealed partial class ExtractValuesViewModel : WindowViewModelBase, IHasPa
     [ObservableProperty]
     public partial IReadOnlyList<Option<ExtractionColumn>> SuggestedColumns { get; private set; } = [];
 
-    /// <summary>Every attribute of the schema that can be extracted (secret, confidential and binary ones are left out).</summary>
+    /// <summary>
+    /// Every attribute of the schema that can be extracted (secret, confidential and binary ones are left out), sorted by
+    /// LDAP name and shown with it first, so that typing a whole name in an editable list completes to that attribute and
+    /// not to a longer one.
+    /// </summary>
     public IReadOnlyList<Option<string>> AvailableAttributes => _availableAttributes ??= CreateAttributeOptions();
 
     [ObservableProperty]
@@ -649,6 +653,12 @@ public sealed partial class ExtractValuesViewModel : WindowViewModelBase, IHasPa
         UpdateKeyColumns();
         UpdateSuggestions();
         UpdateRecipeOptions();
+
+        // A combo box loses its selection when its items are replaced: it reads the value again.
+        OnPropertyChanged(nameof(SourceKind));
+        OnPropertyChanged(nameof(Scope));
+        OnPropertyChanged(nameof(FormatKind));
+        OnPropertyChanged(nameof(CsvDelimiter));
     }
 
     private string ChipTitle(QuickFilterKind kind) => kind switch
@@ -724,6 +734,9 @@ public sealed partial class ExtractValuesViewModel : WindowViewModelBase, IHasPa
         var key = KeyColumn;
         KeyColumns = options;
         KeyColumn = options.Any(o => o.Value == key) ? key : ExtractionKeyColumn.None;
+
+        // As for the other combo boxes: the items were replaced, also when the key column stays.
+        OnPropertyChanged(nameof(KeyColumn));
     }
 
     private void UpdateSuggestions()
@@ -748,9 +761,9 @@ public sealed partial class ExtractValuesViewModel : WindowViewModelBase, IHasPa
             .Select(a =>
             {
                 var name = Localizer.AttributeName(a.LdapName, schema);
-                return new Option<string>(a.LdapName, string.Equals(name, a.LdapName, StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({a.LdapName})");
+                return new Option<string>(a.LdapName, string.Equals(name, a.LdapName, StringComparison.OrdinalIgnoreCase) ? a.LdapName : $"{a.LdapName} – {name}");
             })
-            .OrderBy(o => o.Text, StringComparer.Create(Localizer.Culture, ignoreCase: true))];
+            .OrderBy(o => o.Value, StringComparer.OrdinalIgnoreCase)];
     }
 
     // Events ---------------------------------------------------------------------------------------------------------------

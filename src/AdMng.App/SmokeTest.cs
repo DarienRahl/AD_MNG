@@ -514,7 +514,10 @@ internal static partial class SmokeTest
         await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
     }
 
-    /// <summary>C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Find and Change Domain Controller.</summary>
+    /// <summary>
+    /// C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Copy user, Extract values (of a
+    /// container and of a selection), Find and Change Domain Controller.
+    /// </summary>
     private static void RenderObjectDialogs(IWindowService windows, IDialogViewModelFactory factory)
     {
         const string Parent = "OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test";
@@ -529,6 +532,9 @@ internal static partial class SmokeTest
             factory.CreateNewObject(ObjectKind.Contact, Parent),
             factory.CreateResetPassword([User]),
             factory.CreateResetPassword([User, "CN=Łukasz Wiśniewski," + Parent]),
+            factory.CreateCopyUser(User),
+            factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForContainer(Parent)),
+            factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForSelection([User])),
             factory.CreateFind(null),
             factory.CreateChangeDomainController(),
         ];

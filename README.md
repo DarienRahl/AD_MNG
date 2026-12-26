@@ -186,6 +186,13 @@ flowchart LR
   accounts of the same person), initial passwords in memory only, one trial account first and an undo of everything
   the window created. Users, contacts, groups and computers – see
   [docs/en/CREATING-ACCOUNTS.md](docs/en/CREATING-ACCOUNTS.md).
+- 👤 **Copy user** – *Copy…* on one account, as in ADUC: a new account like an existing one (the attributes the schema
+  marks as copied, account options, group memberships, names by the naming rules), previewed, executed and undoable as a
+  change plan – see
+  [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy).
+- 📤 **Extract values** – *Extract values…* on an OU, a saved view, a group or a selection: values of many objects
+  (e-mail addresses, logon names, any attribute) as a list for Outlook and Teams, an Excel table or CSV, without typing
+  commands – see [docs/en/EXTRACT-VALUES.md](docs/en/EXTRACT-VALUES.md).
 - ♻ **AD Recycle Bin** – the *AD Recycle Bin* window (Ctrl+Shift+R): deleted objects read live, filters, restoring to
   the original or a chosen location, a whole OU subtree in one plan in parent → children order.
 
@@ -317,8 +324,7 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   templates and – in the PKI overview, when the forest's certificates name such URLs – checking the AIA, CDP and OCSP
   URLs, both only when you ask for it; see the [privacy policy](#privacy-policy).
 
-What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user"): see
-[known limitations](#known-limitations).
+What is still missing (among others LAPS, BitLocker, an ACL editor): see [known limitations](#known-limitations).
 
 ### Sternik AD vs. ADUC
 
@@ -468,8 +474,8 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
-| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; E-mail Addresses tab: ✅) |
+| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
@@ -553,8 +559,8 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
   the session, "Logon Hours", well-known containers by WKGUID, VLV for the lists of very large OUs) are done;
   designs: [copying](docs/dev/phase1-copy.md), [DC change](docs/dev/phase1-changedc.md),
   [logon hours](docs/dev/phase1-logonhours.md), [WKGUID and VLV](docs/dev/phase1-navigation.md).
-- ➡ **Moved to later phases:** "Copy user" (Phase 3), editing ACL-based fields – shown read-only for now
-  (Phase 5).
+- ➡ **Moved to later phases:** "Copy user" (Phase 3, now implemented there), editing ACL-based fields – shown
+  read-only for now (Phase 5).
 - 🟡 **To verify on Windows Server:** pilot, measuring 100,000 objects, Kerberos with enforced channel binding,
   "no data on disk" test, high contrast and screen reader.
 
@@ -786,8 +792,15 @@ owner of a card** in 1.0.0.
   tried with a real reader yet. Guide:
   [docs/en/CARDS.md, chapters 11–12](docs/en/CARDS.md#11-finding-the-owner-of-a-card), design:
   [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
-- ⬜ The rest of the phase (scope below): "Copy user", spreadsheet editor, basket, wizards, full mail support,
-  membership synchronization.
+- 🟡 **Copying an account** (*Copy…* of ADUC; list context menu, *Action* menu and command palette, for one user or
+  `inetOrgPerson`): the new account takes the attributes the schema marks as copied, the account options, profile paths
+  and group memberships, its names follow the naming rules, the password is typed or generated; a change plan with
+  preview and *Undo*. Verified with tests on a fake directory and UI tests in Windows CI; not yet on a Windows Server
+  domain controller. Guide:
+  [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy), design:
+  [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
+- ⬜ The rest of the phase (scope below): spreadsheet editor, basket, wizards, full mail support, membership
+  synchronization.
 
 #### Phase scope
 
@@ -799,7 +812,8 @@ owner of a card** in 1.0.0.
 - 🟡 Assigning RFID cards to users: scanning cards with a reader in keyboard mode into an attribute (`serialNumber` by
   default), with a duplicate check across the domain – in 0.17.0; finding the owner of a scanned card – in 1.0.0 (see
   *Implementation status*).
-- "Copy user" (attributes copyable according to the schema + memberships).
+- 🟡 "Copy user" (attributes copyable according to the schema + memberships) – one account at a time (*Copy…*, see
+  *Implementation status*).
 - Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
 - Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID).
 - Wizards: inactive accounts and computers (disable → describe → move → delete later), surname change (sn, displayName,
@@ -846,10 +860,10 @@ values from entire OUs and multiple domains.
   ([U2](#u2--account-status-review-): PASSWD_NOTREQD, locked out, password and account deadlines, inactive); 🟡 operating
   systems – the *Computer review* ([Track K](#track-k--computers-and-group-policy-gpo--k1k7-), K1); ✅ empty groups – a
   quick filter; ⬜ large groups and OU object counts. Every result can be passed to bulk editing.
-- ⬜ **Extracting values from an entire OU (with its subfolders).** The *Extract values…* window (context menu of an OU,
-  a container and the domain in the tree, of a saved view and of search results, the *Action* menu, the command palette)
+- 🟡 **Extracting values from an entire OU (with its subfolders) – first version ready.** The *Extract values…* window (context menu of an OU,
+  a container and the domain in the tree, of a saved view and of a list, the *Action* menu, the command palette)
   collects one or more values from many objects at once and gives them in a format ready to paste or as a file –
-  without typing commands in the PowerShell window (today `Get-AdmUser -SearchBase … | … | Join-String` does the same)
+  without typing commands in the PowerShell window (what `Get-AdmUser -SearchBase … | … | Join-String` does)
   and without selecting rows in the list, as "Copy as…" needs ([Copying values](#copying-values-)).
   - **From where:** an OU on its own or together with all its subfolders (subtree), a saved view, the members of a group
     (nested ones too), the selection in a list.
@@ -864,8 +878,8 @@ values from entire OUs and multiple domains.
     a table for Excel (tabs, with or without headers) and CSV (UTF-8, comma or semicolon for Excel with Polish
     settings, the DN or `sAMAccountName` column as the key – ready for the program's
     [CSV import](#csv-import-updating-existing-objects) and for other systems).
-  - **Where to:** the clipboard or a file the operator chooses, with formula protection as in the list export; the
-    result can also be opened as an object list, passed to bulk editing or used as the recipients of messages
+  - **Where to:** the clipboard or a file the operator chooses, with formula protection as in the list export; later
+    also opening the result as an object list, passing it to bulk editing or using it as the recipients of messages
     ([U1](#u1--e-mail-messages-to-users-smtp-)) and correspondence
     ([U5](#u5--correspondence-outlook-and-queries-to-mailbox-owners-)). The settings (scope, types, conditions,
     attributes, format) are saved as a named recipe, e.g. "Teaching staff addresses for Outlook" – only DNs, the filter
@@ -874,6 +888,10 @@ values from entire OUs and multiple domains.
     nothing from the directory goes to disk except the file the operator asks for; secret values (LAPS, BitLocker keys,
     attributes the schema marks as confidential) are not available; the session log records only the number of objects,
     the attribute names and the format.
+  - **Still to do:** the window from the Find results, export and import of recipes, `.xlsx` files, the "later" points
+    above and verification on a Windows Server domain controller. Guide:
+    [docs/en/EXTRACT-VALUES.md](docs/en/EXTRACT-VALUES.md), design:
+    [docs/dev/p4-extract-values.md](docs/dev/p4-extract-values.md).
 - ✅ Direct vs full (nested) membership on the *Member Of* and *Members* tabs
   (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ effective membership report for multiple users.
 - 🟡 Multiple domains and forests (✅ multiple domains in separate windows and ✅ comparing an object with an object in
@@ -3543,10 +3561,14 @@ simplifications in what already works.
   (global catalog, the UPN check by Windows), the rules for computer accounts (KB5020276, KB5008102), RID pool
   exhaustion and the behavior with delegated permissions will be confirmed by the pilot
   ([list](docs/en/CREATING-ACCOUNTS.md#12-limitations-and-pilot)).
-  One container per run; no passwords from the sheet, mailboxes, home folders, account flags at creation and "Copy
-  user". Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
+  One container per run; no passwords from the sheet, mailboxes, home folders or account flags at creation, and no
+  template account for many rows of a sheet (one account is copied by *Copy…*). Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
+- **Copy user and Extract values – not verified on Windows Server AD.** Both are verified with tests on a fake
+  directory and UI tests in Windows CI; what only a real domain can confirm:
+  [Copy user](docs/en/CREATING-ACCOUNTS.md#134-data-and-limitations),
+  [Extract values](docs/en/EXTRACT-VALUES.md#8-limitations-and-pilot).
 - **Assigning RFID cards (in 0.17.0) and finding the owner of a card (in 1.0.0) – not tried with a real reader.**
   Built and verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server
@@ -3919,7 +3941,8 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🔬 [Research findings](docs/en/RESEARCH.md) | `dsa.msc`, ADAC, competing products, LDAP techniques |
 | 🛡 [Sternik Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
 | 🐧 [Sternik Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
-| 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
+| 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
+| 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |

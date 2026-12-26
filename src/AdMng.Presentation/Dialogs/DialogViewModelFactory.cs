@@ -106,9 +106,15 @@ public interface IDialogViewModelFactory
 
     /// <summary>
     /// "Copy user" of the account at <paramref name="sourceDn"/> (docs/dev/p3-copy-user.md 7; modal, one per call); the DN of
-    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>. No App view yet.
+    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>.
     /// </summary>
     CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowExtractValuesAsync"/> (modeless, one per call): values from many objects
+    /// (docs/dev/p4-extract-values.md).
+    /// </summary>
+    Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start);
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -149,10 +155,13 @@ public sealed class DialogViewModelFactory(
     IUserCopyReader? copyReader = null,
     IUserCopyPlanner? copyPlanner = null,
     PasswordGenerator? passwords = null,
-    Pki.Certificates.CertificateFeatures? certificateFeatures = null) : IDialogViewModelFactory
+    Pki.Certificates.CertificateFeatures? certificateFeatures = null,
+    Extraction.ExtractionRecipeLibrary? extractionRecipes = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
+    private readonly Extraction.ExtractionRecipeLibrary _extractionRecipes =
+        extractionRecipes ?? new Extraction.ExtractionRecipeLibrary(services.Settings);
     private readonly Core.PrivilegedAccess.IPrivilegeGrantSource[] _grantSources = [.. grantSources ?? []];
 
     public PropertySheetViewModel CreatePropertySheet(string distinguishedName) =>
@@ -215,6 +224,9 @@ public sealed class DialogViewModelFactory(
     public CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn) =>
         new(services, engines, copyReader ?? new UserCopyReader(services.Time), copyPlanner ?? new UserCopyPlanner(engines.BulkCreate),
             passwords ?? new PasswordGenerator(), sourceDn);
+
+    public Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start) =>
+        new(services, _extractionRecipes, views, _filters, engines.Csv, auditLog, start);
 
     private NavigationTreeViewModel CreateTree() =>
         new(services.Sessions, services.Settings, services.Localizer, services.Dispatcher, services.Errors, views, services.Changes);

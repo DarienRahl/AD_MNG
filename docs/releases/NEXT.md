@@ -137,6 +137,40 @@ organizacyjnych.
   ekranie – sprawdzają je testy interfejsu na Windows. Prawa zgłaszane przez kontroler domeny wobec tych, które potem odrzuca,
   potwierdzi pilotaż.
 
+## Nowe: kopiowanie użytkownika (*Kopiuj…*)
+
+**Gdzie:** menu kontekstowe konta użytkownika na liście (*Kopiuj…*), *Akcja → Kopiuj…* i paleta poleceń (*Kopiuj
+użytkownika…*, `object.copyUser`) – dla jednego konta `user` albo `inetOrgPerson`.
+
+- **Nowe konto na wzór istniejącego**, jak *Kopiuj…* w ADUC: atrybuty oznaczone w schemacie jako kopiowane przy
+  duplikowaniu, opcje konta, data wygaśnięcia, godziny logowania, ścieżki profilu z nową nazwą logowania i członkostwa
+  w grupach z grupą podstawową (grupy uprzywilejowane domyślnie odznaczone).
+- **Nazwy według reguł nazewnictwa** kontenera, hasło wpisane albo wygenerowane (pokazywane tylko na życzenie, także
+  nad planem po utworzeniu konta); okno pokazuje, co zostanie skopiowane, co nie i dlaczego.
+- **Przez plan zmian:** podgląd i odpowiednik PowerShell (bez haseł) w tym samym oknie, wykonanie, wyniki i *Cofnij*;
+  potem nowe konto jest zaznaczone na liście. Z danych wzorca nic nie trafia na dysk.
+- Instrukcja: [ZAKLADANIE-KONT.md, rozdział
+  13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
+  Server.
+
+## Nowe: wyciąganie wartości z wielu obiektów (*Wyciągnij wartości...*)
+
+**Gdzie:** menu kontekstowe jednostki organizacyjnej, kontenera, domeny i zapisanego widoku w drzewie, menu kontekstowe
+listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości członków...*) i paleta poleceń
+(`object.extractValues`, `object.extractMemberValues`).
+
+- **Skąd:** kontener (sam albo z podkontenerami), zapisany widok, członkowie grupy (domyślnie także zagnieżdżeni) albo
+  zaznaczenie; typy obiektów i warunki jak na listach (włączone konta, szybkie i zapisane filtry).
+- **Co:** najczęstsze wartości jednym przyciskiem albo dowolny atrybut schematu, kilka kolumn naraz; wartości poufne są
+  niedostępne, puste i powtórzone są pomijane z licznikiem.
+- **Format z podglądem na żywo:** lista `; ` do Outlooka i Teams, po jednej w wierszu, przecinki albo własny separator,
+  paczki po N, tabela do Excela i CSV (z kolumną DN lub `sAMAccountName`); do schowka albo do wskazanego pliku.
+- **Przepisy:** wybór zapisany pod nazwą (bez wartości z katalogu). Wynik istnieje tylko w pamięci okna.
+- Instrukcja: [EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/EXTRACT-VALUES.md).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
+  Server.
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -262,3 +296,14 @@ Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShe
 more than 1500 values (the members of a very large group) could be read as empty, in the program and in Sternik
 Watchdog; they are now read in full (the service may once report the members of such a watched group as added). An error
 in the PowerShell window no longer quotes a typed line that holds a password.
+
+It also adds *Extract values...* (context menus of an OU, container, domain, saved view and list, *Action* and the
+command palette): values of many objects – the members of a group, a container with its sub-containers, a saved view or
+a selection – as a `; ` list, one per line, batches, an Excel table or CSV, to the clipboard or a file, with saved
+recipes that hold no directory values ([EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EXTRACT-VALUES.md)).
+
+It also adds *Copy…* for a user or inetOrgPerson account (menus and command palette): a new account with the attributes
+the schema marks as copied, the account options, paths and group memberships, names by the naming rules and a typed or
+generated password, previewed and executed as a change plan in the same window
+([CREATING-ACCOUNTS.md, chapter
+13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy)).

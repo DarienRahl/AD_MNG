@@ -1,8 +1,8 @@
 # Phase 3 – copy a user (design, stage 1)
 
 Roadmap: README, *Faza 3* (Phase 3), the bullet „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa).
-This note designs the first stage. It behaves like ADUC's *Copy…* where that is sensible. Nothing is visible yet:
-no menu item, no command, no App view.
+This note designs the first stage. It behaves like ADUC's *Copy…* where that is sensible. The App view came after it
+(chapter 12).
 
 ## 1. What ADUC does
 
@@ -41,9 +41,9 @@ The stage does:
 - A typed or generated password; *User must change password at next logon* (on by default).
 - One change plan: preview, validation, PowerShell, execution, audit, undo.
 
-The stage defers:
+The stage defers (App views, menu items, palette, context menu, user documents and the `NEXT.md` paragraph came
+later, together - chapter 12):
 
-- App views, menu items, palette, context menu, user documents and the `NEXT.md` paragraph (they come together).
 - Several people in one go in the UI (it needs a grid, a password per row, a canary and retry – that is F3's wizard).
 - Retry of failed steps. The operator can undo and start again.
 - The forest-wide check through the global catalog. The planner says *checked in the domain only*; the DC still refuses
@@ -191,7 +191,7 @@ raised to the domain minimum when that is longer.
 - Status line: the window's while the fields are shown, the preview's while the plan is shown (`Front`), so the close
   question sees a running execution. A template that cannot be copied is the state of the window that lasts.
 - Rows: `CopyAttributeViewModel`, `CopyGroupViewModel`, `CopySkippedViewModel`, `CopyUserMessage`.
-- `IUserCopyReader` and `IUserCopyPlanner` are stateless singletons. Nothing shows the view model yet.
+- `IUserCopyReader` and `IUserCopyPlanner` are stateless singletons. The App view shows the view model (chapter 12).
 - Strings: `L.CopyUser.cs` and one marked block in both resx files, `Issue.<code>` texts included. The captions of the
   fields come with the App view.
 
@@ -250,3 +250,28 @@ Only a real Windows domain can confirm:
 resx blocks, `CreateCopyUser` in `Dialogs/DialogViewModelFactory.cs`, two registrations in
 `ServiceCollectionExtensions.cs`, `tests/AdMng.Presentation.Tests/CopyUser/` and `ConnectionLifetimes.cs`. Sections
 2, 7, 8 and 9. No file of `AdMng.App`.
+
+## 12. App views (as built)
+
+**Window** `AdMng.App/Views/CopyUserWindow` (modal, registered with `AddWindow`, opened by
+`DialogService.ShowCopyUserAsync`, which returns `CreatedDn` also when the window was closed by its title bar). Details:
+the template, the place, the names, the options and the password on the left (the whole pane disabled while the account
+is checked); the findings as notes and the tabs *Copied attributes*, *Groups*, *Not copied* on the right. Preview: the
+change title and the body of the change plan preview. That body is now `Views/ChangePlanPreviewBody` (notes, undo note,
+tabs; it selects the results tab itself), hosted by `ChangePlanPreviewWindow` and by this window; the window has the one
+status line, which is the preview's while the plan is shown, and the footer buttons *Back*, *Next* / *Execute* (action
+buttons) and *Undo*, and one close button.
+
+**The generated password** (`Views/GeneratedPasswordView`: masked, *Show*, *Copy*) is in both steps: under the password
+boxes on Details and in a card above the plan on Preview, because the Details pane is gone once the account exists and the
+close question (chapter 8) refers to a password that only this window can still show.
+
+**Entry points** `ShellViewModel.CopyUserCommand` (`object.copyUser`, no shortcut; enabled for exactly one user or
+inetOrgPerson): the context menu of the list and *Action* as *Copy…*, the palette as *Copy User…*
+(`CommandDescriptor.MenuTitleKey`). The navigation tree lists containers only, so it has no user to offer it on. After
+the window the shell locates `CreatedDn` (`LocateAsync`), in the container the operator chose.
+
+**Tests** `tests/AdMng.Presentation.Tests/CopyUser/CopyUserCommandTests`, `tests/AdMng.App.UiTests/CopyUserWindowTests`
+(template and lists, plan, execute and undo, generated password, refused template, the entry point end to end) and the
+smoke test (the window of a disconnected connection).
+

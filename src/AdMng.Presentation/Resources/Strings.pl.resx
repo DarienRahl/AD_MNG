@@ -30157,6 +30157,102 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="Extraction.SessionLog.Value" xml:space="preserve">
     <value>Obiekty: {0}, wartości: {1}, format: {2}</value>
   </data>
+  <data name="Extraction.Command" xml:space="preserve">
+    <value>Wyciągnij wartości...</value>
+  </data>
+  <data name="Extraction.MembersCommand" xml:space="preserve">
+    <value>Wyciągnij wartości członków grupy...</value>
+  </data>
+  <data name="Extraction.MembersMenuCommand" xml:space="preserve">
+    <value>Wyciągnij wartości członków...</value>
+  </data>
+  <data name="Extraction.SkippedLoading" xml:space="preserve">
+    <value>Nieuwzględnione wiersze, które jeszcze się wczytują: {0}. Aby odczytać cały kontener, wybierz go jako źródło.</value>
+  </data>
+  <data name="Extraction.View.Source" xml:space="preserve">
+    <value>Źródło</value>
+  </data>
+  <data name="Extraction.View.SourceKind" xml:space="preserve">
+    <value>Skąd brać wartości</value>
+  </data>
+  <data name="Extraction.View.ObjectTypes" xml:space="preserve">
+    <value>Typy obiektów</value>
+  </data>
+  <data name="Extraction.View.Conditions" xml:space="preserve">
+    <value>Warunki</value>
+  </data>
+  <data name="Extraction.View.Columns" xml:space="preserve">
+    <value>Wartości do wyciągnięcia</value>
+  </data>
+  <data name="Extraction.View.Recipes" xml:space="preserve">
+    <value>Przepisy</value>
+  </data>
+  <data name="Extraction.View.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Extraction.View.Preview" xml:space="preserve">
+    <value>Podgląd</value>
+  </data>
+  <data name="Extraction.View.ChooseContainer" xml:space="preserve">
+    <value>Zmień...</value>
+  </data>
+  <data name="Extraction.View.Scope" xml:space="preserve">
+    <value>Zakres</value>
+  </data>
+  <data name="Extraction.View.ChooseGroup" xml:space="preserve">
+    <value>Wybierz grupę...</value>
+  </data>
+  <data name="Extraction.View.Nested" xml:space="preserve">
+    <value>Także członkowie grup zagnieżdżonych</value>
+  </data>
+  <data name="Extraction.View.EnabledOnly" xml:space="preserve">
+    <value>Tylko włączone konta</value>
+  </data>
+  <data name="Extraction.View.Suggested" xml:space="preserve">
+    <value>Najczęstsze wartości:</value>
+  </data>
+  <data name="Extraction.View.Attribute" xml:space="preserve">
+    <value>Atrybut (nazwa LDAP albo wybór z listy)</value>
+  </data>
+  <data name="Extraction.View.ChosenColumns" xml:space="preserve">
+    <value>Kolumny, w kolejności zapisu</value>
+  </data>
+  <data name="Extraction.View.OneRowPerValue" xml:space="preserve">
+    <value>Każda wartość w osobnym wierszu</value>
+  </data>
+  <data name="Extraction.View.Separator" xml:space="preserve">
+    <value>Własny separator</value>
+  </data>
+  <data name="Extraction.View.BatchSize" xml:space="preserve">
+    <value>Wiersze w paczce (0 = wszystko naraz)</value>
+  </data>
+  <data name="Extraction.View.Headers" xml:space="preserve">
+    <value>Nazwy kolumn w pierwszym wierszu</value>
+  </data>
+  <data name="Extraction.View.CsvDelimiter" xml:space="preserve">
+    <value>Separator kolumn</value>
+  </data>
+  <data name="Extraction.View.KeyColumn" xml:space="preserve">
+    <value>Kolumna klucza (tabela i CSV)</value>
+  </data>
+  <data name="Extraction.View.NotRead" xml:space="preserve">
+    <value>Wybierz wartości i naciśnij Odczytaj. Do tego czasu nic nie trafia do schowka ani do pliku.</value>
+  </data>
+  <data name="Extraction.View.Read" xml:space="preserve">
+    <value>Odczytaj</value>
+  </data>
+  <data name="Extraction.View.SaveFile" xml:space="preserve">
+    <value>Zapisz do pliku...</value>
+  </data>
+  <data name="Extraction.View.RecipeList" xml:space="preserve">
+    <value>Zapisany przepis</value>
+  </data>
+  <data name="Extraction.View.RecipeName" xml:space="preserve">
+    <value>Nazwa przepisu</value>
+  </data>
+  <data name="Extraction.View.SaveRecipe" xml:space="preserve">
+    <value>Zapisz przepis</value>
+  </data>
   <!-- Roadmap phase 4 – extract values : end -->
   <!-- Roadmap phase 5 – history, LAPS, BitLocker, password policy : begin -->
   <data name="Helpdesk.Page.History" xml:space="preserve">
@@ -31079,6 +31175,75 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="Issue.SmartCardReplacesPassword" xml:space="preserve">
     <value>Konto wymaga karty inteligentnej, więc kontroler domeny zastąpi jego hasło.</value>
+  </data>
+  <data name="CopyUser.Command" xml:space="preserve">
+    <value>Kopiuj użytkownika...</value>
+  </data>
+  <data name="CopyUser.MenuCommand" xml:space="preserve">
+    <value>Kopiuj...</value>
+  </data>
+  <data name="CopyUser.Template" xml:space="preserve">
+    <value>Konto wzorcowe</value>
+  </data>
+  <data name="CopyUser.Container" xml:space="preserve">
+    <value>Utwórz w</value>
+  </data>
+  <data name="CopyUser.ChangeContainer" xml:space="preserve">
+    <value>Zmień...</value>
+  </data>
+  <data name="CopyUser.Profile" xml:space="preserve">
+    <value>Profil nazewnictwa:</value>
+  </data>
+  <data name="CopyUser.NewPerson" xml:space="preserve">
+    <value>Nowa osoba</value>
+  </data>
+  <data name="CopyUser.GeneratedHint" xml:space="preserve">
+    <value>Hasło wpisane w polach zastępuje wygenerowane.</value>
+  </data>
+  <data name="CopyUser.GeneratedPassword" xml:space="preserve">
+    <value>Wygenerowane hasło</value>
+  </data>
+  <data name="CopyUser.GeneratePassword" xml:space="preserve">
+    <value>Wygeneruj hasło</value>
+  </data>
+  <data name="CopyUser.Attributes" xml:space="preserve">
+    <value>Kopiowane atrybuty</value>
+  </data>
+  <data name="CopyUser.Groups" xml:space="preserve">
+    <value>Grupy</value>
+  </data>
+  <data name="CopyUser.NotCopied" xml:space="preserve">
+    <value>Nie kopiowane</value>
+  </data>
+  <data name="CopyUser.Findings" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="CopyUser.ColumnCopy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="CopyUser.ColumnAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="CopyUser.ColumnAttribute" xml:space="preserve">
+    <value>Atrybut</value>
+  </data>
+  <data name="CopyUser.ColumnTemplateValue" xml:space="preserve">
+    <value>Wzorzec</value>
+  </data>
+  <data name="CopyUser.ColumnNewValue" xml:space="preserve">
+    <value>Nowe konto</value>
+  </data>
+  <data name="CopyUser.ColumnGroup" xml:space="preserve">
+    <value>Grupa</value>
+  </data>
+  <data name="CopyUser.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="CopyUser.ColumnNote" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="CopyUser.ColumnReason" xml:space="preserve">
+    <value>Powód</value>
   </data>
   <!-- Roadmap phase 3 – copy user : end -->
   <!-- Roadmap phase 5 – permission-based options : begin -->
