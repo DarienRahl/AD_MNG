@@ -109,6 +109,23 @@ użytkownika…*, `object.copyUser`) – dla jednego konta `user` albo `inetOrgP
 - Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
   Server.
 
+## Nowe: wyciąganie wartości z wielu obiektów (*Wyciągnij wartości...*)
+
+**Gdzie:** menu kontekstowe jednostki organizacyjnej, kontenera, domeny i zapisanego widoku w drzewie, menu kontekstowe
+listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości członków...*) i paleta poleceń
+(`object.extractValues`, `object.extractMemberValues`).
+
+- **Skąd:** kontener (sam albo z podkontenerami), zapisany widok, członkowie grupy (domyślnie także zagnieżdżeni) albo
+  zaznaczenie; typy obiektów i warunki jak na listach (włączone konta, szybkie i zapisane filtry).
+- **Co:** najczęstsze wartości jednym przyciskiem albo dowolny atrybut schematu, kilka kolumn naraz; wartości poufne są
+  niedostępne, puste i powtórzone są pomijane z licznikiem.
+- **Format z podglądem na żywo:** lista `; ` do Outlooka i Teams, po jednej w wierszu, przecinki albo własny separator,
+  paczki po N, tabela do Excela i CSV (z kolumną DN lub `sAMAccountName`); do schowka albo do wskazanego pliku.
+- **Przepisy:** wybór zapisany pod nazwą (bez wartości z katalogu). Wynik istnieje tylko w pamięci okna.
+- Instrukcja: [EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/EXTRACT-VALUES.md).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
+  Server.
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -213,6 +230,11 @@ tests against a standalone CA in the Windows CI and Windows UI tests; not yet ru
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
 and the pilot scenarios P9–P23 will confirm it. The release also fixes the list of a very large container on Windows
 Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.
+
+It also adds *Extract values...* (context menus of an OU, container, domain, saved view and list, *Action* and the
+command palette): values of many objects – the members of a group, a container with its sub-containers, a saved view or
+a selection – as a `; ` list, one per line, batches, an Excel table or CSV, to the clipboard or a file, with saved
+recipes that hold no directory values ([EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EXTRACT-VALUES.md)).
 
 It also adds *Copy…* for a user or inetOrgPerson account (menus and command palette): a new account with the attributes
 the schema marks as copied, the account options, paths and group memberships, names by the naming rules and a typed or

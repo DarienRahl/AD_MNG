@@ -37,6 +37,7 @@ internal static class TreeMenu
 
                 items.Add(new Separator());
                 items.Add(NewMenu(shell, container));
+                items.Add(Item(L.Extraction.Command, shell.ExtractValuesCommand, container.Dn));
                 AddGroupPolicyItems(items, shell, container);
                 AddCertificateItems(items, shell, container);
                 items.Add(new Separator());
@@ -58,6 +59,8 @@ internal static class TreeMenu
                 break;
 
             case ViewNodeViewModel { SavedView: not null } view:
+                items.Add(Item(L.Extraction.Command, shell.ExtractValuesCommand, view));
+                items.Add(new Separator());
                 items.Add(Item(L.Commands.EditView, shell.EditViewCommand, view));
                 items.Add(Item(L.Commands.DeleteView, shell.DeleteViewCommand, view));
                 items.Add(new Separator());

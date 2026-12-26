@@ -676,6 +676,8 @@ public class ChangePipelineTests
 
         public Task<string?> ShowCopyUserAsync(string templateDn) => inner.ShowCopyUserAsync(templateDn);
 
+        public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => inner.ShowExtractValuesAsync(start);
+
         public Task ShowFindAsync(string? startDn) => inner.ShowFindAsync(startDn);
 
         public Task ShowSessionLogAsync() => inner.ShowSessionLogAsync();

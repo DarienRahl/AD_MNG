@@ -67,6 +67,12 @@ public interface IDialogService
     /// </summary>
     Task<string?> ShowCopyUserAsync(string templateDn);
 
+    /// <summary>
+    /// "Extract values" (modeless, one window per call; docs/dev/p4-extract-values.md): values from many objects, with the
+    /// source of <paramref name="start"/> preset.
+    /// </summary>
+    Task ShowExtractValuesAsync(Extraction.ExtractValuesStart start);
+
     /// <summary>Opens the Find dialog (modeless) starting in <paramref name="startDn"/> (null = entire domain).</summary>
     Task ShowFindAsync(string? startDn);
 

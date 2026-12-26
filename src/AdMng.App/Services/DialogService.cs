@@ -290,6 +290,17 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return created;
     }
 
+    // ---- Extract values (docs/dev/p4-extract-values.md; modeless, one per call) ----
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreateExtractValues(start), singletonKey: null);
+            return true;
+        });
+    }
+
     public Task ShowFindAsync(string? startDn) => OnUiThreadAsync(() =>
     {
         ShowWindowModeless(Factory.CreateFind(startDn), singletonKey: null);

@@ -30154,6 +30154,102 @@ Type {2} to confirm.</value>
   <data name="Extraction.SessionLog.Value" xml:space="preserve">
     <value>Objects: {0}, values: {1}, format: {2}</value>
   </data>
+  <data name="Extraction.Command" xml:space="preserve">
+    <value>Extract values...</value>
+  </data>
+  <data name="Extraction.MembersCommand" xml:space="preserve">
+    <value>Extract values from group members...</value>
+  </data>
+  <data name="Extraction.MembersMenuCommand" xml:space="preserve">
+    <value>Extract values from members...</value>
+  </data>
+  <data name="Extraction.SkippedLoading" xml:space="preserve">
+    <value>Rows still loading were not included: {0}. To read a whole container, choose it as the source.</value>
+  </data>
+  <data name="Extraction.View.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Extraction.View.SourceKind" xml:space="preserve">
+    <value>Take the values from</value>
+  </data>
+  <data name="Extraction.View.ObjectTypes" xml:space="preserve">
+    <value>Object types</value>
+  </data>
+  <data name="Extraction.View.Conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="Extraction.View.Columns" xml:space="preserve">
+    <value>Values to extract</value>
+  </data>
+  <data name="Extraction.View.Recipes" xml:space="preserve">
+    <value>Recipes</value>
+  </data>
+  <data name="Extraction.View.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Extraction.View.Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Extraction.View.ChooseContainer" xml:space="preserve">
+    <value>Change...</value>
+  </data>
+  <data name="Extraction.View.Scope" xml:space="preserve">
+    <value>Depth</value>
+  </data>
+  <data name="Extraction.View.ChooseGroup" xml:space="preserve">
+    <value>Choose group...</value>
+  </data>
+  <data name="Extraction.View.Nested" xml:space="preserve">
+    <value>Members of nested groups too</value>
+  </data>
+  <data name="Extraction.View.EnabledOnly" xml:space="preserve">
+    <value>Enabled accounts only</value>
+  </data>
+  <data name="Extraction.View.Suggested" xml:space="preserve">
+    <value>Common values:</value>
+  </data>
+  <data name="Extraction.View.Attribute" xml:space="preserve">
+    <value>Attribute (LDAP name or a choice from the list)</value>
+  </data>
+  <data name="Extraction.View.ChosenColumns" xml:space="preserve">
+    <value>Columns, in the order they are written</value>
+  </data>
+  <data name="Extraction.View.OneRowPerValue" xml:space="preserve">
+    <value>One row per value</value>
+  </data>
+  <data name="Extraction.View.Separator" xml:space="preserve">
+    <value>Your separator</value>
+  </data>
+  <data name="Extraction.View.BatchSize" xml:space="preserve">
+    <value>Rows per batch (0 = all at once)</value>
+  </data>
+  <data name="Extraction.View.Headers" xml:space="preserve">
+    <value>Column names in the first line</value>
+  </data>
+  <data name="Extraction.View.CsvDelimiter" xml:space="preserve">
+    <value>Column separator</value>
+  </data>
+  <data name="Extraction.View.KeyColumn" xml:space="preserve">
+    <value>Key column (table and CSV)</value>
+  </data>
+  <data name="Extraction.View.NotRead" xml:space="preserve">
+    <value>Choose the values and press Read. Nothing goes to the clipboard or to a file until you do.</value>
+  </data>
+  <data name="Extraction.View.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="Extraction.View.SaveFile" xml:space="preserve">
+    <value>Save to file...</value>
+  </data>
+  <data name="Extraction.View.RecipeList" xml:space="preserve">
+    <value>Saved recipe</value>
+  </data>
+  <data name="Extraction.View.RecipeName" xml:space="preserve">
+    <value>Recipe name</value>
+  </data>
+  <data name="Extraction.View.SaveRecipe" xml:space="preserve">
+    <value>Save recipe</value>
+  </data>
   <!-- Roadmap phase 4 – extract values : end -->
   <!-- Roadmap phase 5 – history, LAPS, BitLocker, password policy : begin -->
   <data name="Helpdesk.Page.History" xml:space="preserve">

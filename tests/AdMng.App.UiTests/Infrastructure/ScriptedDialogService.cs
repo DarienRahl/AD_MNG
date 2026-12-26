@@ -84,6 +84,8 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task<string?> ShowCopyUserAsync(string templateDn) => Task.FromResult<string?>(null);
 
+    public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Task.CompletedTask;
+
     public Task ShowFindAsync(string? startDn) => Task.CompletedTask;
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;

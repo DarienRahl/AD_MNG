@@ -106,6 +106,7 @@ public sealed partial class XamlSourceTests
         "Views/ConnectWindow.xaml",
         "Views/ContainerPickerWindow.xaml",
         "Views/CopyUserWindow.xaml",
+        "Views/ExtractValuesWindow.xaml",
         "Views/FilterEditorWindow.xaml",
         "Views/FindWindow.xaml",
         "Views/NewObjectWindow.xaml",

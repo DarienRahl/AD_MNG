@@ -69,6 +69,17 @@ public sealed class EqualsConverter : IValueConverter
 }
 
 /// <summary>
+/// Passes a value through; on the way back a null is not passed on. For the selected value of a combo box bound to a
+/// property that cannot be null: while its items are replaced the combo box has no selection for a moment.
+/// </summary>
+public sealed class KeepValueOnNullConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value ?? Binding.DoNothing;
+}
+
+/// <summary>
 /// Multi-binding: Visible when all values are the same instance (e.g. a document and the selected document), else
 /// Collapsed.
 /// </summary>
