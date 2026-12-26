@@ -4,12 +4,14 @@ using System.Windows.Input;
 using AdMng.App.GroupPolicy;
 using AdMng.App.Infrastructure;
 using AdMng.App.Pki;
+using AdMng.App.Services;
 using AdMng.App.UiTests.Infrastructure;
 using AdMng.App.Views;
+using AdMng.App.Views.Pki;
 using AdMng.Core.Pki;
 using AdMng.Core.Pki.Tls;
 using AdMng.Presentation.Pki;
-using AdMng.Presentation.Shell;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Testing;
 using AdMng.Testing.Pki;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +20,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace AdMng.App.UiTests.Pki;
 
 /// <summary>
-/// <i>Przegląd bezpieczeństwa AD CS</i> and <i>Gotowość na silne mapowanie i NTAuth</i> in the main window (P1 W6, design note
-/// docs/dev/p-certificate-services.md 2.5, 2.10) over the Polish PKI sample: the review's virtualized list grouped by object
+/// <i>Przegląd bezpieczeństwa AD CS</i> and <i>Gotowość na silne mapowanie i NTAuth</i> as pages of the <i>Certyfikaty</i> window
+/// (P1 W6 and P2a, design note docs/dev/p-certificate-services.md 2.5, 2.10, 3.4) over the Polish PKI sample: the review's virtualized list grouped by object
 /// with severity dots, the chips, the details behind a splitter with the navigation (no <i>Napraw</i>), Ctrl+F into the search;
 /// the readiness report's six areas, the LDAPS check only on its button; binding-error free.
 /// </summary>
@@ -38,12 +40,14 @@ public sealed class PkiSecurityUiTests
         var shell = main.Shell;
         await shell.InitializeAsync();
 
-        var review = await PkiSecurityUiSupport.OpenReviewAsync(shell);
-        Assert.Same(review, PkiSecurityUiSupport.Open(shell, PkiDocumentKind.SecurityReview));
-        Assert.Single(shell.Documents.OfType<PkiSecurityReviewDocumentViewModel>());
-        main.UpdateLayout();
+        var review = await PkiSecurityUiSupport.OpenReviewAsync(context);
+        Assert.Same(review, PkiSecurityUiSupport.Open(context, PkiDocumentKind.SecurityReview));
+        var window = PkiSecurityUiSupport.Window(context);
+        Assert.Single(Application.Current.Windows.OfType<CertificatesWindow>());
+        Assert.DoesNotContain(shell.Documents, d => d is PkiDocumentBase);
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
-        var view = Assert.Single(UiWait.Descendants<PkiSecurityReviewView>(main), v => v.IsVisible);
+        var view = Assert.Single(UiWait.Descendants<PkiSecurityReviewView>(window), v => v.IsVisible);
 
         Assert.Equal("Przegląd bezpieczeństwa AD CS", view.TitleText.Text);
         Assert.Equal(TextTrimming.CharacterEllipsis, view.TitleText.TextTrimming);
@@ -98,7 +102,7 @@ public sealed class PkiSecurityUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Equal(high.Count, view.FindingsList.Items.Count);
         Assert.True(view.ClearFiltersButton.IsVisible);
-        await shell.FindCommand.ExecuteAsync(null);
+        Assert.True(window.FocusSearch());
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
         Assert.Same(view.SearchBox, FocusManager.GetFocusedElement(FocusManager.GetFocusScope(view.SearchBox)));
         review.ClearFiltersCommand.Execute(null);
@@ -121,10 +125,11 @@ public sealed class PkiSecurityUiTests
         var shell = main.Shell;
         await shell.InitializeAsync();
 
-        var readiness = await PkiSecurityUiSupport.OpenReadinessAsync(shell);
-        main.UpdateLayout();
+        var readiness = await PkiSecurityUiSupport.OpenReadinessAsync(context);
+        var window = PkiSecurityUiSupport.Window(context);
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
-        var view = Assert.Single(UiWait.Descendants<PkiReadinessView>(main), v => v.IsVisible);
+        var view = Assert.Single(UiWait.Descendants<PkiReadinessView>(window), v => v.IsVisible);
 
         Assert.Equal("Gotowość na silne mapowanie i NTAuth", view.TitleText.Text);
         Assert.Equal(6, view.GroupsList.Items.Count);
@@ -148,7 +153,7 @@ public sealed class PkiSecurityUiTests
     });
 }
 
-/// <summary>The shared set-up of the W6 UI and screenshot tests (the sample's clock, the fake TLS probe, opening the documents).</summary>
+/// <summary>The shared set-up of the PKI UI and screenshot tests (the sample's clock, the fake TLS probe, opening the pages).</summary>
 internal static class PkiSecurityUiSupport
 {
     /// <summary>
@@ -170,25 +175,52 @@ internal static class PkiSecurityUiSupport
         }
     }
 
-    public static PkiDocumentBase Open(ShellViewModel shell, PkiDocumentKind kind) =>
-        shell.OpenPkiDocument(new PkiDocumentRequest(kind)) ?? throw new InvalidOperationException($"The PKI document {kind} did not open.");
+    /// <summary>The connection's <i>Certyfikaty</i> window, once the navigator opened it.</summary>
+    public static CertificatesWindow Window(UiTestContext context) =>
+        Assert.IsType<CertificatesWindow>(context.Services.GetRequiredService<IWindowService>().FindOpen(ToolWindows.CertificatesKey));
+
+    public static PkiDocumentBase Open(UiTestContext context, PkiDocumentKind kind) => Open(context, new PkiDocumentRequest(kind));
+
+    /// <summary>
+    /// The P1 document of <paramref name="request"/> on its page of the connection's <i>Certyfikaty</i> window, which the App's
+    /// navigator opens or activates (as the shell's commands do).
+    /// </summary>
+    public static PkiDocumentBase Open(UiTestContext context, PkiDocumentRequest request)
+    {
+        context.Services.GetRequiredService<IPkiNavigator>().Open(PkiPageRequest.From(request));
+        return Assert.IsAssignableFrom<PkiDocumentBase>(Window(context).ViewModel.CurrentPage);
+    }
 
     /// <summary>Opens the security review and waits for its check.</summary>
-    public static async Task<PkiSecurityReviewDocumentViewModel> OpenReviewAsync(ShellViewModel shell)
+    public static async Task<PkiSecurityReviewDocumentViewModel> OpenReviewAsync(UiTestContext context)
     {
-        var review = Assert.IsType<PkiSecurityReviewDocumentViewModel>(Open(shell, PkiDocumentKind.SecurityReview));
+        var review = Assert.IsType<PkiSecurityReviewDocumentViewModel>(Open(context, PkiDocumentKind.SecurityReview));
         await UiWait.UntilAsync(() => !review.IsLoading && review.HasResult, "the AD CS security review");
         Assert.Null(review.Error);
         return review;
     }
 
     /// <summary>Opens the readiness report and waits for its reads.</summary>
-    public static async Task<PkiReadinessDocumentViewModel> OpenReadinessAsync(ShellViewModel shell)
+    public static async Task<PkiReadinessDocumentViewModel> OpenReadinessAsync(UiTestContext context)
     {
-        var readiness = Assert.IsType<PkiReadinessDocumentViewModel>(Open(shell, PkiDocumentKind.Readiness));
+        var readiness = Assert.IsType<PkiReadinessDocumentViewModel>(Open(context, PkiDocumentKind.Readiness));
         await UiWait.UntilAsync(() => !readiness.IsLoading && readiness.HasResult, "the strong mapping and NTAuth readiness report");
         Assert.Null(readiness.Error);
         return readiness;
+    }
+
+    /// <summary>
+    /// The <i>Certyfikaty</i> window on the page of <paramref name="request"/>, off-screen with a client area of the given size (the
+    /// release pictures), not limited by the work area of the desktop of the build agent.
+    /// </summary>
+    public static async Task<CertificatesWindow> ShowForScreenshotAsync(UiTestContext context, PkiDocumentRequest request, double width, double height)
+    {
+        var viewModel = context.Services.GetRequiredService<CertificatesServices>().CreateWindow(PkiPageRequest.From(request));
+        var window = Assert.IsType<CertificatesWindow>(context.Services.GetRequiredService<IWindowService>().CreateWindow(viewModel));
+        window.MaxHeight = double.PositiveInfinity;
+        await ScreenshotWriter.ShowWithClientSizeAsync(window, width, height);
+        await UiWait.InitializedAsync(window.Initialization);
+        return window;
     }
 
     /// <summary><i>Sprawdź certyfikaty LDAPS</i> and the wait for its probe.</summary>

@@ -38,6 +38,8 @@ organizacyjnych.
   *Przegląd bezpieczeństwa AD CS*, *Gotowość na silne mapowanie i NTAuth*, *W katalogu*, *W folderze*, *W bazie
   urzędu*, *Wystaw dla wielu osób…* i *Kontrole*. Cztery dokumenty przeglądu PKI nie
   otwierają się już jako karty okna głównego, tylko jako strony tego okna, i działają jak dotąd.
+- **W drzewie** okno otwiera kliknięcie węzła *Usługi kluczy publicznych* albo węzła pod nim, a z klawiatury
+  **Enter**. Strzałki tylko przechodzą przez te węzły, a kliknięcie prawym przyciskiem pokazuje menu i okna nie otwiera.
 - **Wystaw dla wielu osób…** – kreator: osoby z zaznaczenia, grupy, jednostki organizacyjnej albo listy adresów e-mail
   (szukanych jak w skryptach w `mail`, UPN i `proxyAddresses` w całym lesie), urząd i szablon z AD z objaśnieniem, czego
   szablon wymaga (podpis agenta, eksport klucza, RSA) i z ostrzeżeniami (podmiot w żądaniu, ustalenia ESC, zatwierdzenie

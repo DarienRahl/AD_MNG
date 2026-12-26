@@ -106,7 +106,7 @@ public sealed class CertificatesShellTests
             [PkiPageKind.Overview, PkiPageKind.Templates, PkiPageKind.Start, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue,
                 PkiPageKind.SigFromPfx, PkiPageKind.Checks],
             navigator.Requests.Select(r => r.Kind));
-        Assert.Empty(shell.PkiDocuments);
+        Assert.Empty(shell.Documents.OfType<PkiDocumentBase>());
 
         // "Otwórz szablon" inside the window navigates the window too.
         h.Pki.Services.RequestDocument(new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = KeyFileTemplates.Signing });
@@ -144,7 +144,7 @@ public sealed class CertificatesShellTests
     }
 
     [Fact]
-    public async Task WithoutTheWindow_ThePkiEntryPointsKeepTheTabs_AndWystawCertyfikatySaysWhy()
+    public async Task WithoutTheWindow_ThePkiEntryPointsAreDisabled_AndWystawCertyfikatySaysWhy()
     {
         using var h = await CertificatesHarness.CreateAsync();
         using var shell = CreateShell(h, new UnavailablePkiNavigator());
@@ -158,8 +158,10 @@ public sealed class CertificatesShellTests
         Assert.False(issue.Command.CanExecute(h.Sample.StaffGroup));
         Assert.Equal("Okno Certyfikaty nie jest tu dostępne", issue.DisabledReason!(h.Sample.StaffGroup));
 
-        shell.OpenPkiTemplatesCommand.Execute(null);
-        Assert.IsType<PkiTemplatesDocumentViewModel>(shell.SelectedTab);
+        Assert.False(shell.OpenPkiTemplatesCommand.CanExecute(null));
+        shell.Tree.PkiNode!.IsSelected = true;
+        shell.OpenPki(new PkiDocumentRequest(PkiDocumentKind.Templates));
+        Assert.Empty(shell.Documents.OfType<PkiDocumentBase>());
     }
 
     private static ShellViewModel CreateShell(CertificatesHarness h, IPkiNavigator navigator)

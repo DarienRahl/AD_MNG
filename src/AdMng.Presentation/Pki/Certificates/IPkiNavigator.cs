@@ -175,17 +175,15 @@ public static class PkiPageIds
 /// <summary>
 /// Opens the connection's <i>Certyfikaty</i> window (3.4; scoped – one per connection window; the App's <c>PkiNavigator</c>
 /// creates the window from the connection's scope through <c>IWindowService</c>, owned by the connection window, one per
-/// connection: a second open activates it) and navigates it. Replaces <c>ShellViewModel.OpenPkiDocument</c>: the tree node,
-/// the <i>Narzędzia</i> menu, the palette and the context menus call it. May be called from the UI thread only.
-/// <para><b>Between the waves</b> (3.13): item C registers the fallback <c>UnavailablePkiNavigator</c>
-/// (<see cref="CanOpen"/> false, <see cref="Open"/> throws <see cref="InvalidOperationException"/>) with <c>TryAddScoped</c> in
-/// <c>AddAdMngPki()</c>, and the shell's entry points call the navigator only when <see cref="CanOpen"/> – otherwise they keep
-/// opening the P1 documents as tabs through <c>OpenPkiDocument</c>, so the App works unchanged until item E registers
-/// <c>PkiNavigator</c> and removes the tab path with its callers.</para>
+/// connection: a second open activates it) and navigates it. The tree node, the <i>Narzędzia</i> menu, the palette and the
+/// context menus call it (the P1 documents are pages of the window, not tabs). May be called from the UI thread only.
+/// <para>A host without the window registers nothing and gets the fallback <c>UnavailablePkiNavigator</c> of
+/// <c>AddAdMngPki()</c> (<see cref="CanOpen"/> false, <see cref="Open"/> throws <see cref="InvalidOperationException"/>): the
+/// shell's PKI entry points call the navigator only when <see cref="CanOpen"/> and stay disabled otherwise.</para>
 /// </summary>
 public interface IPkiNavigator
 {
-    /// <summary>The host can show the window (false for C's fallback: hosts without the App, view-model tests without a fake, the App before item E).</summary>
+    /// <summary>The host can show the window (false for the fallback: hosts without the App, view-model tests without a fake).</summary>
     bool CanOpen { get; }
 
     /// <summary>Opens or activates the window and navigates it to <paramref name="request"/>'s page.</summary>

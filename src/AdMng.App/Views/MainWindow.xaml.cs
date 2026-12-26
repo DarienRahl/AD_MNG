@@ -15,6 +15,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Shell;
 using AdMng.Presentation.Views;
@@ -121,8 +122,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Closes the window after its questions (running operations, unsaved generated passwords, unsaved tabs). True when it
-    /// closed, false when the operator kept it open ("Zakończ program" stops at the first refusal).
+    /// Closes the window after its questions (running operations, unsaved generated passwords, certificate passwords and keys
+    /// of the connection, unsaved tabs). True when it closed, false when the operator kept it open ("Zakończ program" stops at
+    /// the first refusal).
     /// </summary>
     public Task<bool> TryCloseAsync()
     {
@@ -158,6 +160,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (e.Cancel || _closeConfirmed
             || (!Shell.Activities.HasRunning && !_tools.HasUnsavedGeneratedPasswords && !Shell.HasUnsavedDocuments
+                && Shell.Issuance is not { NeedsCloseConfirmation: true }
                 && !RunningWork.HasRunningWrites(WorkViewModels())))
         {
             return;
@@ -165,7 +168,8 @@ public partial class MainWindow : Window
 
         // Running batches would be cut off, a send, a save or an update that runs in a tab or in a window of this one would be
         // cut off, generated passwords that were not exported would be lost with the batch editors (owned windows close without
-        // asking), and a tab's unsaved changes (the Watchdog configuration) would be discarded: cancel this close and ask first.
+        // asking), the passwords and keys of issued certificates would be lost with the connection, and a tab's unsaved changes
+        // (the Watchdog configuration) would be discarded: cancel this close and ask first.
         // The question (a modal dialog) and the second Close() must run after this event: WPF throws when Close() is called
         // while the window is closing.
         e.Cancel = true;
@@ -229,9 +233,16 @@ public partial class MainWindow : Window
                 && (!_tools.HasUnsavedGeneratedPasswords
                     || await _dialogs.ConfirmAsync(title, _localizer[L.Batch.DiscardPasswords], destructive: true).ConfigureAwait(true))
                 && !_closed
+                // P2a (docs/dev/p-certificate-services.md 3.4): the certificate passwords and keys of the connection - one question,
+                // with "Odrzuć te żądania" for the held requests; it first waits for a run that was just stopped to hand over.
+                && (Shell.Issuance is null
+                    || await Shell.Issuance.ConfirmCloseAsync(IssuanceCloseReason.CloseConnectionWindow).ConfigureAwait(true))
+                && !_closed
                 && await Shell.CanCloseDocumentsAsync().ConfigureAwait(true)
                 && !_closed)
             {
+                // Only once every question allowed the close: a window that stays open keeps the rows, passwords and keys.
+                Shell.Issuance?.Clear();
                 _closeConfirmed = true;
                 closing = true;
                 Close();
@@ -649,25 +660,80 @@ public partial class MainWindow : Window
         return false;
     }
 
+    /// <summary>
+    /// The keys that move through the tree select a PKI node without opening it: its page is in the Certificates window, which
+    /// would take the keyboard, and the tree could not be walked past the node. Enter opens it (P2a,
+    /// docs/dev/p-certificate-services.md 3.4).
+    /// </summary>
+    private void OnTreeKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Up or Key.Down or Key.Left or Key.Right or Key.Home or Key.End or Key.PageUp or Key.PageDown:
+                Shell.Tree.IsBrowsingByKeyboard = true;
+                break;
+            case Key.Enter when Keyboard.Modifiers == ModifierKeys.None && Shell.Tree.SelectedNode is PkiNodeViewModel:
+                Shell.Tree.ActivateSelected();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void OnTreeKeyUp(object sender, KeyEventArgs e) => Shell.Tree.IsBrowsingByKeyboard = false;
+
+    /// <summary>The key up of a key that moved the focus out of the tree never comes here.</summary>
+    private void OnTreeFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false)
+        {
+            Shell.Tree.IsBrowsingByKeyboard = false;
+        }
+    }
+
     private void OnTreeLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // A click on the node that is already selected changes no selection and would open nothing - but the tab may
-        // show something else by now (search results, an edited view): open it explicitly. The shell ignores a click on
-        // the container the tab already shows.
-        if (e.ClickCount == 1
-            && !IsOnExpander(e.OriginalSource)
-            && ItemFrom(e.OriginalSource)?.DataContext is TreeNodeViewModel { IsSelected: true } node
-            && ReferenceEquals(node, Shell.Tree.SelectedNode))
+        if (e.ClickCount != 1 || IsOnExpander(e.OriginalSource) || ItemFrom(e.OriginalSource)?.DataContext is not TreeNodeViewModel node)
         {
+            return;
+        }
+
+        if (node is PkiNodeViewModel)
+        {
+            // Its page is in the Certificates window. Opened while this click is on its way, the window loses the keyboard to
+            // this one again: the TreeViewItem and the TreeView focus what was clicked, and the parent node takes the
+            // selection over. So select here without opening, let the click finish, and open then.
+            Shell.Tree.SelectSilently(node);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (ReferenceEquals(node, Shell.Tree.SelectedNode))
+                {
+                    Shell.Tree.ActivateSelected();
+                }
+            });
+        }
+        else if (node.IsSelected && ReferenceEquals(node, Shell.Tree.SelectedNode))
+        {
+            // A click on the node that is already selected changes no selection and would open nothing - but the tab may
+            // show something else by now (search results, an edited view): open it explicitly. The shell ignores a click on
+            // the container the tab already shows.
             Shell.Tree.ActivateSelected();
         }
     }
 
     private void OnTreeRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // Like ADUC: right-click selects the node (and opens it), so "New" acts on that container.
+        // Like ADUC: right-click selects the node (and opens it), so "New" acts on that container. A PKI node is only selected:
+        // its page is in the Certificates window, which would cover the tree before the menu opens - the menu's "Open" does it.
         if (ItemFrom(e.OriginalSource) is { DataContext: TreeNodeViewModel node and not PlaceholderNodeViewModel } item)
         {
+            if (node is PkiNodeViewModel)
+            {
+                // Before the focus, which selects the item (and would open the node).
+                Shell.Tree.SelectSilently(node);
+                item.Focus();
+                return;
+            }
+
             item.Focus();
             if (node.IsSelected && ReferenceEquals(node, Shell.Tree.SelectedNode))
             {

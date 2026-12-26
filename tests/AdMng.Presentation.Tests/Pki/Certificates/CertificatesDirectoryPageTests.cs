@@ -267,9 +267,20 @@ public sealed class CertificatesDirectoryPageTests
         await page.ActivateAsync(null);
         var row = page.Rows.First(r => r.State == CertificateState.Revoked);
         Assert.Equal("Odwołany", row.StateText);
+        page.ShowStateCommand.Execute(CertificateState.Revoked);
+        // As a combo box does: while its list is replaced it writes null back into the choice.
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(page.StateOptions))
+            {
+                page.SelectedState = null!;
+            }
+        };
 
         h.B2.Localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
 
+        Assert.Equal(CertificateState.Revoked, page.SelectedState.Value);
+        Assert.All(page.Rows, r => Assert.Equal(CertificateState.Revoked, r.State));
         Assert.Equal("Revoked", row.StateText);
         Assert.Equal("The whole domain contoso.test", page.ScopeText);
         Assert.StartsWith("“Expiring” means within 30 days", page.ThresholdText, StringComparison.Ordinal);

@@ -3,10 +3,9 @@ using AdMng.Presentation.Shell;
 namespace AdMng.Presentation.Pki;
 
 /// <summary>
-/// Creates the PKI documents of one connection window (scoped, docs/dev/p-certificate-services.md 2.5): the overview and
-/// templates documents (W5) and, through <c>PkiViewModelFactory.Security.cs</c>, the security review and the readiness
-/// report (W6). <see cref="Matches"/> tells the shell whether an open tab is the document a request names (one tab per
-/// kind per window).
+/// Creates the PKI documents (scoped, docs/dev/p-certificate-services.md 2.5): the overview and templates documents (W5) and,
+/// through <c>PkiViewModelFactory.Security.cs</c>, the security review and the readiness report (W6) – the pages of the
+/// <i>Certyfikaty</i> window (one per kind). <see cref="Matches"/> says whether a document is the one a request names.
 /// </summary>
 /// <param name="pki">The window's PKI services (the node and the tree use them too).</param>
 public sealed partial class PkiViewModelFactory(PkiServices pki)
@@ -14,7 +13,7 @@ public sealed partial class PkiViewModelFactory(PkiServices pki)
     /// <summary>The window's PKI services.</summary>
     public PkiServices Pki { get; } = pki ?? throw new ArgumentNullException(nameof(pki));
 
-    /// <summary>A new document for <paramref name="request"/> (not loaded yet: the shell calls its <c>LoadAsync</c>).</summary>
+    /// <summary>A new document for <paramref name="request"/> (not loaded yet: the window calls its <c>LoadAsync</c>).</summary>
     public IShellDocument Create(PkiDocumentRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -27,7 +26,7 @@ public sealed partial class PkiViewModelFactory(PkiServices pki)
         };
     }
 
-    /// <summary>The open tab <paramref name="document"/> is the document <paramref name="request"/> names.</summary>
+    /// <summary>The <paramref name="document"/> is the one <paramref name="request"/> names.</summary>
     public static bool Matches(IShellDocument document, PkiDocumentRequest request)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -42,8 +41,8 @@ public sealed partial class PkiViewModelFactory(PkiServices pki)
 }
 
 /// <summary>
-/// A PKI document that points at what a request names when it is already open (<i>Otwórz szablon</i> selects the template,
-/// <i>Otwórz urząd</i> the CA): the shell calls <see cref="Apply"/> when it selects the open tab for a request.
+/// A PKI document that points at what a request names when it is already there (<i>Otwórz szablon</i> selects the template,
+/// <i>Otwórz urząd</i> the CA): the <i>Certyfikaty</i> window calls <see cref="Apply"/> when it shows the page for a request.
 /// </summary>
 public interface IPkiRequestTarget
 {

@@ -2,9 +2,8 @@ namespace AdMng.Presentation.Pki.Certificates;
 
 /// <summary>
 /// The fallback <see cref="IPkiNavigator"/> of Presentation (docs/dev/p-certificate-services.md 3.12, 3.13 item C), registered with
-/// <c>TryAddScoped</c> in <c>AddAdMngPki()</c>: a host without the <i>Certyfikaty</i> window – view-model tests, and the App until item E
-/// registers its <c>PkiNavigator</c> – cannot open it (<see cref="CanOpen"/> false), so the shell's entry points keep opening the P1
-/// documents as tabs and the new pages' commands stay disabled.
+/// <c>TryAddScoped</c> in <c>AddAdMngPki()</c>: a host without the <i>Certyfikaty</i> window – view-model tests; the App replaces it
+/// with its <c>PkiNavigator</c> – cannot open it (<see cref="CanOpen"/> false), so the shell's PKI entry points stay disabled.
 /// </summary>
 public sealed class UnavailablePkiNavigator : IPkiNavigator
 {

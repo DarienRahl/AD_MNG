@@ -55,5 +55,9 @@
          only, never in the Watchdog package. The version the App already gets through the PowerShell SDK, so nothing is
          downgraded (docs/dev/p-certificate-services.md 3.8). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <!-- The QR code of the ready SMS with a generated password (decision 11), drawn in memory by AdMng.App through
+         QRCodeGenerator / QRCodeData only (MIT). Its net6.0 dependency System.Drawing.Common resolves to the assembly of the
+         Windows Desktop framework. AdMng.App only. -->
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 </Project>

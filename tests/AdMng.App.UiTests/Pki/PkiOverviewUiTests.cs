@@ -18,9 +18,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AdMng.App.UiTests.Pki;
 
 /// <summary>
-/// AD CS (P1, docs/dev/p-certificate-services.md 2.10) in the main window over the PKI sample: the tree node and its menus,
-/// <i>Usługi kluczy publicznych</i> with every tab (the LDAPS tab through the host's fake probe), <i>Szablony certyfikatów</i>
-/// with the details and the compare pane, and the <i>Certyfikaty</i> section of the settings – without a binding error.
+/// AD CS (P1, docs/dev/p-certificate-services.md 2.10) over the PKI sample: the tree node and the menus of the main window and, as
+/// pages of the <i>Certyfikaty</i> window (P2a, 3.4), <i>Usługi kluczy publicznych</i> with every tab (the LDAPS tab through the
+/// host's fake probe), <i>Szablony certyfikatów</i> with the details and the compare pane, and the <i>Certyfikaty</i> section of the
+/// settings – without a binding error.
 /// </summary>
 [Collection(UiTestCollection.Name)]
 public sealed class PkiOverviewUiTests
@@ -50,12 +51,14 @@ public sealed class PkiOverviewUiTests
         var node = Assert.IsType<PublicKeyServicesNodeViewModel>(shell.Tree.PkiNode);
         Assert.Contains(UiWait.Descendants<TreeViewItem>(main), i => ReferenceEquals(i.DataContext, node));
         node.IsSelected = true;
-        var document = Assert.IsType<PkiOverviewDocumentViewModel>(shell.SelectedTab);
+        var window = PkiSecurityUiSupport.Window(context);
+        var document = Assert.IsType<PkiOverviewDocumentViewModel>(window.ViewModel.CurrentPage);
+        Assert.DoesNotContain(shell.Documents, d => d is PkiDocumentBase);
         await UiWait.UntilAsync(() => !document.IsLoading && document.Snapshot is not null, "the PKI overview");
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
 
-        var view = Assert.Single(UiWait.Descendants<PkiOverviewView>(main));
+        var view = Assert.Single(UiWait.Descendants<PkiOverviewView>(window));
         Assert.Equal("Usługi kluczy publicznych", view.TitleText.Text);
         Assert.Equal(2, view.AuthoritiesList.Items.Count);
         Assert.StartsWith(document.SummaryText, view.PageStatus.Message, StringComparison.Ordinal);
@@ -65,14 +68,14 @@ public sealed class PkiOverviewUiTests
         foreach (var tab in Enum.GetValues<PkiOverviewTab>())
         {
             document.SelectedTab = tab;
-            main.UpdateLayout();
+            window.UpdateLayout();
             await UiTestSupport.WaitForIdleAsync(rounds: 2);
             Assert.Equal((int)tab, view.OverviewTabs.SelectedIndex);
         }
 
         // The LDAPS tab probed on its first activation (the host's fake), the KDC column from the DC object.
         await UiWait.UntilAsync(() => document.HasLdapsRows && !document.IsProbingLdaps, "the DC LDAPS checks");
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.NotEmpty(probe.Calls);
         Assert.True(view.LdapsList.Items.Count >= 1);
@@ -80,13 +83,13 @@ public sealed class PkiOverviewUiTests
 
         // The health tab: the rows, then the HTTP check on the button only.
         document.SelectedTab = PkiOverviewTab.Health;
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(view.HealthList.Items.Count > 0);
         var http = Assert.IsType<FakePkiHealthProbe>(context.Services.GetRequiredService<IPkiHealthProbe>());
         Assert.Empty(http.Calls);
         await document.CheckHttpCommand.ExecuteAsync(null);
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Single(http.Calls);
         Assert.True(view.HttpResultsExpander.IsVisible);
@@ -105,12 +108,13 @@ public sealed class PkiOverviewUiTests
         await shell.InitializeAsync();
 
         var document = Assert.IsType<PkiTemplatesDocumentViewModel>(
-            shell.OpenPkiDocument(new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = PublicKeyTemplates.Esc1 }));
+            PkiSecurityUiSupport.Open(context, new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = PublicKeyTemplates.Esc1 }));
+        var window = PkiSecurityUiSupport.Window(context);
         await UiWait.UntilAsync(() => !document.IsLoading && document.IsExpanded, "the templates and their account counts");
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
 
-        var view = Assert.Single(UiWait.Descendants<PkiTemplatesView>(main));
+        var view = Assert.Single(UiWait.Descendants<PkiTemplatesView>(window));
         Assert.Equal("Szablony certyfikatów", view.TitleText.Text);
         Assert.Equal(PublicKeyTemplates.All.Count, view.TemplatesList.Items.Count);
         Assert.Equal(PublicKeyTemplates.Esc1, document.SelectedRow?.Cn);
@@ -126,12 +130,12 @@ public sealed class PkiOverviewUiTests
         await UiTestSupport.WaitForIdleAsync();
         Assert.Equal(2, document.SelectedRows.Count);
         view.CompareButton.Command.Execute(null);
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(view.ComparePane.IsVisible);
         Assert.True(view.CompareList.Items.Count > 0);
 
-        // The search box filters (Ctrl+F reaches it through the shell).
+        // The search box filters (Ctrl+F reaches it through the window).
         view.SearchBox.Text = "bezpieczn";
         await UiWait.UntilAsync(() => document.Rows.Count == PublicKeyTemplates.Safe.Count, "the search");
         context.AssertHealthy();
@@ -148,11 +152,12 @@ public sealed class PkiOverviewUiTests
         var shell = main.Shell;
         await shell.InitializeAsync();
 
-        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(shell.OpenPkiDocument(new PkiDocumentRequest(PkiDocumentKind.Templates)));
+        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(PkiSecurityUiSupport.Open(context, PkiDocumentKind.Templates));
+        var window = PkiSecurityUiSupport.Window(context);
         await UiWait.UntilAsync(() => !document.IsLoading && document.IsExpanded && document.Rows.Count == PublicKeyTemplates.All.Count, "the templates and their account counts");
-        main.UpdateLayout();
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
-        var view = Assert.Single(UiWait.Descendants<PkiTemplatesView>(main));
+        var view = Assert.Single(UiWait.Descendants<PkiTemplatesView>(window));
         var state = view.EmptyList;
 
         // Templates are listed: the empty state has nothing to say and takes no room.

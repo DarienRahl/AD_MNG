@@ -71,7 +71,7 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
     [ObservableProperty]
     public partial IReadOnlyList<Option<IssueSeverity?>> SeverityOptions { get; private set; }
 
-    /// <summary>The severity filter.</summary>
+    /// <summary>The severity filter. A combo box writes null back while <see cref="SeverityOptions"/> is replaced; the reads allow it.</summary>
     [ObservableProperty]
     public partial Option<IssueSeverity?> SelectedSeverity { get; set; }
 
@@ -257,7 +257,7 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
-        var severity = SelectedSeverity.Value;
+        var severity = SelectedSeverity?.Value;
         SeverityOptions = BuildSeverityOptions();
         SelectedSeverity = SeverityOptions.FirstOrDefault(o => o.Value == severity) ?? SeverityOptions[0];
         foreach (var row in _all)
@@ -324,7 +324,7 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
             return;
         }
 
-        var severity = SelectedSeverity.Value;
+        var severity = SelectedSeverity?.Value;
         var filter = FilterText.Trim();
         Rows.ReplaceAll([.. _all.Where(r => (severity is not { } wanted || r.Severity == wanted) && (filter.Length == 0 || r.Matches(filter)))]);
         if (SelectedRow is not null && !Rows.Contains(SelectedRow))
@@ -337,7 +337,7 @@ public sealed partial class CertificatesChecksPageViewModel : CertificatesPageBa
 
     private void UpdateSummary()
     {
-        var filtered = SelectedSeverity.Value is not null || !string.IsNullOrWhiteSpace(FilterText);
+        var filtered = SelectedSeverity?.Value is not null || !string.IsNullOrWhiteSpace(FilterText);
         var shown = filtered ? Localizer.Format(L.CertificatesInventory.Shown, Rows.Count, _all.Count) : string.Empty;
         SetSummary(string.Join(" · ", new[] { CountsText, shown }.Where(t => t.Length > 0)));
     }

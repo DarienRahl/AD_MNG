@@ -38,6 +38,7 @@ internal static class TreeMenu
                 items.Add(new Separator());
                 items.Add(NewMenu(shell, container));
                 AddGroupPolicyItems(items, shell, container);
+                AddCertificateItems(items, shell, container);
                 items.Add(new Separator());
                 if (container.IsPinnedEntry)
                 {
@@ -95,8 +96,10 @@ internal static class TreeMenu
                 break;
 
             case PkiNodeViewModel pki:
-                // P1 (docs/dev/p-certificate-services.md 2.5): the node's document, and from the root node the four PKI documents.
-                var openPki = Item(L.Pki.OpenCommand, new RelayCommand(() => shell.OpenPkiDocument(pki.Request)));
+                // P1 (docs/dev/p-certificate-services.md 2.5): the node's page of the Certificates window, and from the root node
+                // the four PKI documents.
+                var openPki = Item(L.Pki.OpenCommand, new RelayCommand(() => shell.OpenPki(pki.Request)));
+                openPki.IsEnabled = shell.CanOpenCertificatesWindow;
                 openPki.FontWeight = System.Windows.FontWeights.SemiBold;
                 items.Add(openPki);
                 if (pki is PublicKeyServicesNodeViewModel)
@@ -135,6 +138,21 @@ internal static class TreeMenu
         items.Add(Item(L.GroupPolicy.NewLinkedCommand, shell.NewLinkedGpoCommand, container.Dn));
         items.Add(Item(L.GroupPolicy.LinkExistingCommand, shell.LinkExistingGpoCommand, container.Dn));
         items.Add(Item(L.GroupPolicy.BlockInheritanceCommand, shell.ToggleBlockInheritanceCommand, container.Dn));
+    }
+
+    /// <summary>
+    /// <i>Wystaw certyfikaty…</i> of an OU (P2a, docs/dev/p-certificate-services.md 3.4): the wizard of the Certificates window
+    /// with the users of its subtree - when the window can be shown.
+    /// </summary>
+    private static void AddCertificateItems(List<Control> items, ShellViewModel shell, ContainerNodeViewModel container)
+    {
+        if (!shell.CanOpenCertificatesWindow || container.Kind != ObjectKind.OrganizationalUnit)
+        {
+            return;
+        }
+
+        items.Add(new Separator());
+        items.Add(Item(L.CertificatesWindow.IssueForObjectsCommand, shell.IssueCertificatesCommand, container.Dn));
     }
 
     /// <summary>A GPO node: Stan GPO, Kopia zapasowa…, Kopiuj, Zmień nazwę, Usuń, Porównaj z…, Historia w Watchdogu.</summary>

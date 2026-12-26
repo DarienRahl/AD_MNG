@@ -103,10 +103,11 @@ wybrana strona: nagłówek, wiersz stanu, pasek narzędzi i treść.
 
 **Jak otworzyć okno:**
 
-- **Drzewo:** węzeł **Usługi kluczy publicznych** pod węzłem domeny (za węzłami zasad grupy). Zaznaczenie węzła otwiera
+- **Drzewo:** węzeł **Usługi kluczy publicznych** pod węzłem domeny (za węzłami zasad grupy). Kliknięcie węzła otwiera
   okno na stronie *Usługi kluczy publicznych*, a jego trzy węzły podrzędne – *Szablony certyfikatów*, *Przegląd
-  bezpieczeństwa AD CS* i *Gotowość na silne mapowanie i NTAuth* – na swoich stronach. Menu kontekstowe: *Otwórz*, a na
-  węźle głównym także cztery polecenia z menu.
+  bezpieczeństwa AD CS* i *Gotowość na silne mapowanie i NTAuth* – na swoich stronach. Strzałki tylko przechodzą przez
+  te węzły, a **Enter** otwiera stronę zaznaczonego. Menu kontekstowe (kliknięcie prawym przyciskiem nie otwiera okna):
+  *Otwórz*, a na węźle głównym także cztery polecenia z menu.
 - **Widok → Usługi kluczy publicznych w drzewie** pokazuje albo ukrywa węzeł (domyślnie jest widoczny; ustawienie jest
   wspólne dla wszystkich okien; to samo jest w *Ustawienia → Zasady grupy i certyfikaty*).
 - **Narzędzia → Usługi certyfikatów (AD CS)**: *Usługi kluczy publicznych…*, *Szablony certyfikatów…*, *Przegląd

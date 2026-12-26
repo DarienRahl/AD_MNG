@@ -105,10 +105,11 @@ pages, on the right the selected page: header, status line, toolbar and content.
 
 **How to open the window:**
 
-- **Tree:** the **Public Key Services** node below the domain node (after the Group Policy nodes). Selecting the node
+- **Tree:** the **Public Key Services** node below the domain node (after the Group Policy nodes). Clicking the node
   opens the window on the *Public Key Services* page, and its three child nodes – *Certificate Templates*, *AD CS
-  security review* and *Strong mapping and NTAuth readiness* – on their pages. Context menu: *Open*, and on the root
-  node also the four commands of the menu.
+  security review* and *Strong mapping and NTAuth readiness* – on their pages. The arrow keys only move through these
+  nodes, and **Enter** opens the page of the selected one. Context menu (a right-click does not open the window): *Open*,
+  and on the root node also the four commands of the menu.
 - **View → Public Key Services in the tree** shows or hides the node (shown by default; the setting is shared by all
   windows; the same is in *Settings → Group Policy and certificates*).
 - **Tools → Certificate Services (AD CS)**: *Public Key Services…*, *Certificate templates…*, *AD CS security review…*,

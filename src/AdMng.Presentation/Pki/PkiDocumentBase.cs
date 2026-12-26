@@ -14,7 +14,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace AdMng.Presentation.Pki;
 
 /// <summary>
-/// Base of the PKI document tabs (docs/dev/p-certificate-services.md 2.5) – the Group Policy document base made LDAP-only:
+/// Base of the PKI documents (docs/dev/p-certificate-services.md 2.5), pages of the <i>Certyfikaty</i> window (3.4) – the Group
+/// Policy document base made LDAP-only:
 /// no SYSVOL, no PDC note, no change event (P1 writes nothing). Loads on the window's current session through
 /// <see cref="LoadCoreAsync"/>, reloads after a session change (another DC, a reconnect), rebuilds its texts after a language
 /// switch and tells the document about settings changes (<see cref="OnSettingsChanged"/>: the health thresholds). F5

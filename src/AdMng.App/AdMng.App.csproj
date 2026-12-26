@@ -33,6 +33,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <!-- U1c: the rendered preview of messages (WebView2Host, HtmlPreviewView); the source view is the fallback. -->
     <PackageReference Include="Microsoft.Web.WebView2" />
+    <!-- P2a: the QR code of the ready SMS with a generated password, rendered in memory (Pki/QrCodeImageConverter.cs). -->
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\AdMng.ico" />

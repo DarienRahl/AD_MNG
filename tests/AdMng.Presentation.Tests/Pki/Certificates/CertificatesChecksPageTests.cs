@@ -240,8 +240,20 @@ public sealed class CertificatesChecksPageTests
         var row = page.Rows.First(r => r.Kind == PkiCheckKind.PendingRequests);
         Assert.Equal("Oczekujące żądanie", row.Title);
         Assert.Contains("urząd ", row.Details, StringComparison.Ordinal);
+        page.SelectedSeverity = page.SeverityOptions.Single(o => o.Value == row.Severity);
+        // As a combo box does: while its list is replaced it writes null back into the choice.
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(page.SeverityOptions))
+            {
+                page.SelectedSeverity = null!;
+            }
+        };
 
         h.B2.Localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+
+        Assert.Equal(row.Severity, page.SelectedSeverity.Value);
+        Assert.All(page.Rows, r => Assert.Equal(row.Severity, r.Severity));
 
         Assert.StartsWith("Not checked: In the directory, In the folder.", page.MissingText, StringComparison.Ordinal);
         Assert.StartsWith("Errors: ", page.CountsText, StringComparison.Ordinal);

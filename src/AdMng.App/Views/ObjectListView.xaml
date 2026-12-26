@@ -262,6 +262,7 @@
             <MenuItem b:CommandMenu.Id="gpo.modelUser" />
             <MenuItem b:CommandMenu.Id="object.batchEdit" />
             <MenuItem b:CommandMenu.Id="object.assignCards" />
+            <MenuItem b:CommandMenu.Id="object.issueCertificates" />
             <Separator />
             <MenuItem b:CommandMenu.Id="object.copyRows" />
             <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />

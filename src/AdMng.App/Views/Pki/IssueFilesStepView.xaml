@@ -1,0 +1,110 @@
+<!--
+  Step "Pliki i hasła" of "Wystaw dla wielu osób…" (docs/dev/p-certificate-services.md 3.3): the root folder of the key files and
+  where the first people's files go, the encryption of the .pfx, and the passwords - random, or one typed for a single person in
+  two masked boxes (read only when the plan is made, rule 2).
+-->
+<UserControl x:Class="AdMng.App.Views.Pki.IssueFilesStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:certs="clr-namespace:AdMng.Presentation.Pki.Certificates;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Views/Pki/CertificatesResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Margin="0,0,0,4" FontWeight="SemiBold" Text="{l:Tr CertIssue.Label.RootFolder}" />
+      <DockPanel Width="700" HorizontalAlignment="Left">
+        <Button x:Name="BrowseRootButton"
+                Margin="8,0,0,0"
+                Command="{Binding BrowseRootCommand}"
+                Content="{l:Tr CertIssue.Command.BrowseRoot}"
+                DockPanel.Dock="Right" />
+        <TextBox x:Name="RootFolderBox"
+                 AutomationProperties.Name="{l:Tr CertIssue.Label.RootFolder}"
+                 Text="{Binding RootFolder, UpdateSourceTrigger=PropertyChanged}" />
+      </DockPanel>
+      <ContentControl x:Name="RootProblem"
+                      Margin="0,4,0,0"
+                      Style="{StaticResource Ad.Note.Error}"
+                      Visibility="{Binding RootProblem, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock Text="{Binding RootProblem, Mode=OneWay}" TextWrapping="Wrap" />
+      </ContentControl>
+      <ItemsControl x:Name="LayoutList" Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding LayoutPreview, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type certs:IssueLayoutViewModel}">
+            <Grid Margin="0,0,0,4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Margin="0,0,8,0" Text="{Binding Person, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Style="{StaticResource Cert.Secondary}" Text="{Binding Paths, Mode=OneWay}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock x:Name="LayoutMoreText"
+                 Style="{StaticResource Cert.Secondary}"
+                 Text="{Binding LayoutMore, Mode=OneWay}"
+                 Visibility="{Binding LayoutMore, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+
+      <TextBlock Style="{StaticResource Cert.FieldLabel}" Text="{l:Tr CertIssue.Label.Encryption}" />
+      <ComboBox x:Name="EncryptionBox"
+                MinWidth="360"
+                HorizontalAlignment="Left"
+                AutomationProperties.Name="{l:Tr CertIssue.Label.Encryption}"
+                DisplayMemberPath="Text"
+                ItemsSource="{Binding EncryptionOptions, Mode=OneWay}"
+                SelectedItem="{Binding SelectedEncryption}" />
+      <ContentControl x:Name="EncryptionWarning"
+                      Margin="0,4,0,0"
+                      Style="{StaticResource Ad.Note.Attention}"
+                      Visibility="{Binding EncryptionWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock Text="{Binding EncryptionWarning, Mode=OneWay}" TextWrapping="Wrap" />
+      </ContentControl>
+
+      <CheckBox x:Name="TypedPasswordBox"
+                Margin="0,14,0,0"
+                Content="{l:Tr CertIssue.Label.UseTypedPassword}"
+                IsChecked="{Binding UseTypedPassword}"
+                IsEnabled="{Binding CanTypePassword, Mode=OneWay}"
+                Unchecked="OnTypedPasswordUnchecked" />
+      <TextBlock x:Name="GeneratedPasswordText"
+                 Margin="0,4,0,0"
+                 Style="{StaticResource Cert.Secondary}"
+                 Text="{Binding GeneratedPasswordText, Mode=OneWay}"
+                 Visibility="{Binding UseTypedPassword, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+      <Grid x:Name="PasswordFields"
+            Width="360"
+            HorizontalAlignment="Left"
+            Visibility="{Binding UseTypedPassword, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Cert.FieldLabel}" Text="{l:Tr CertIssue.Label.Password}" />
+        <PasswordBox x:Name="FirstPasswordBox"
+                     Grid.Row="1"
+                     AutomationProperties.Name="{l:Tr CertIssue.Label.Password}" />
+        <TextBlock Grid.Row="2" Style="{StaticResource Cert.FieldLabel}" Text="{l:Tr CertIssue.Label.RepeatPassword}" />
+        <PasswordBox x:Name="RepeatPasswordBox"
+                     Grid.Row="3"
+                     AutomationProperties.Name="{l:Tr CertIssue.Label.RepeatPassword}" />
+      </Grid>
+      <ContentControl x:Name="PasswordProblem"
+                      Margin="0,6,0,0"
+                      Style="{StaticResource Ad.Note.Error}"
+                      Visibility="{Binding PasswordProblem, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock AutomationProperties.LiveSetting="Assertive" Text="{Binding PasswordProblem, Mode=OneWay}" TextWrapping="Wrap" />
+      </ContentControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

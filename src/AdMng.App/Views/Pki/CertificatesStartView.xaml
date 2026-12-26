@@ -1,0 +1,143 @@
+<!--
+  "Start" (CertificatesStartPageViewModel, docs/dev/p-certificate-services.md 3.4): the enterprise CAs with the health of their
+  certificate and CRLs, the operator's roles and the pending requests; the certificates that expire within the threshold in
+  the directory, the folder and the CA database; the checks' summary; the operator's enrollment-agent certificates; and the
+  button "Wystaw dla wielu osób…".
+-->
+<UserControl x:Class="AdMng.App.Views.Pki.CertificatesStartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:certs="clr-namespace:AdMng.Presentation.Pki.Certificates;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Views/Pki/CertificatesResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Margin" Value="0,0,6,6" />
+      </Style>
+      <Style x:Key="ToolbarActionButton" TargetType="{x:Type c:ActionButton}" BasedOn="{StaticResource Ad.ActionButton}">
+        <Setter Property="Margin" Value="0,0,6,6" />
+      </Style>
+      <Style x:Key="LeftLink" TargetType="Button" BasedOn="{StaticResource Ad.LinkButton}">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel Margin="10,8,10,8">
+    <StackPanel x:Name="PageHeader" Margin="0,0,0,6" DockPanel.Dock="Top">
+      <TextBlock x:Name="TitleText" Style="{StaticResource Cert.PageTitle}" Text="{Binding Title, Mode=OneWay}" />
+      <TextBlock Style="{StaticResource Cert.PageDescription}" Text="{Binding Description, Mode=OneWay}" />
+    </StackPanel>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <WrapPanel x:Name="PageToolbar" DockPanel.Dock="Top">
+      <Button x:Name="IssueButton"
+              Command="{Binding IssueCommand}"
+              Content="{l:Tr CertWindow.Command.Issue}"
+              Style="{StaticResource ToolbarButton}" />
+      <c:ActionButton x:Name="RefreshButton"
+                      CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                      Command="{Binding RefreshCommand}"
+                      Content="{Binding RefreshLabel, Mode=OneWay}"
+                      IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                      IsRunning="{Binding IsLoading, Mode=OneWay}"
+                      Style="{StaticResource ToolbarActionButton}" />
+    </WrapPanel>
+
+    <ScrollViewer x:Name="PageContent"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Visibility="{Binding HasLoaded, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock Style="{StaticResource Cert.SectionHeader}" Text="{l:Tr CertWindow.Start.Authorities}" />
+        <TextBlock x:Name="NoAuthoritiesText"
+                   Style="{StaticResource Cert.Secondary}"
+                   Text="{Binding NoAuthoritiesText, Mode=OneWay}"
+                   Visibility="{Binding HasNoAuthorities, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <ItemsControl x:Name="AuthoritiesList" Focusable="False" ItemsSource="{Binding Authorities, Mode=OneWay}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type certs:StartAuthorityRow}">
+              <Border Margin="0,0,0,6" Padding="12,8" Style="{StaticResource Ad.Card}">
+                <StackPanel>
+                  <WrapPanel>
+                    <c:StatusPill Margin="0,0,8,0"
+                                  Kind="{Binding Health, Mode=OneWay, Converter={StaticResource Cert.PillKind}}"
+                                  Text="{Binding HealthText, Mode=OneWay}" />
+                    <Button Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            Command="{Binding DataContext.OpenAuthorityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            Content="{Binding Name, Mode=OneWay}"
+                            Style="{StaticResource Ad.LinkButton}" />
+                    <TextBlock Style="{StaticResource Cert.Secondary}" Text="{Binding Host, Mode=OneWay}" />
+                  </WrapPanel>
+                  <TextBlock Margin="0,4,0,0" Text="{Binding RolesText, Mode=OneWay}" TextWrapping="Wrap" />
+                  <Button Margin="0,2,0,0"
+                          Command="{Binding DataContext.OpenPendingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding Mode=OneWay}"
+                          Content="{Binding PendingText, Mode=OneWay}"
+                          Style="{StaticResource LeftLink}"
+                          Visibility="{Binding HasPending, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock x:Name="ExpiringHeadingText"
+                   Style="{StaticResource Cert.SectionHeader}"
+                   Text="{Binding ExpiringHeading, Mode=OneWay}" />
+        <Button x:Name="ExpiringDirectoryLink"
+                Command="{Binding OpenDirectoryCommand}"
+                Content="{Binding ExpiringDirectoryText, Mode=OneWay}"
+                Style="{StaticResource LeftLink}" />
+        <Button x:Name="ExpiringFolderLink"
+                Command="{Binding OpenFolderCommand}"
+                Content="{Binding ExpiringFolderText, Mode=OneWay}"
+                Style="{StaticResource LeftLink}" />
+        <Button x:Name="ExpiringCaLink"
+                Command="{Binding OpenCaDatabaseCommand}"
+                Content="{Binding ExpiringCaText, Mode=OneWay}"
+                Style="{StaticResource LeftLink}" />
+
+        <TextBlock Style="{StaticResource Cert.SectionHeader}" Text="{l:Tr CertWindow.Page.Checks}" />
+        <Button x:Name="ChecksLink"
+                Command="{Binding OpenChecksCommand}"
+                Content="{Binding ChecksText, Mode=OneWay}"
+                Style="{StaticResource LeftLink}" />
+
+        <TextBlock Style="{StaticResource Cert.SectionHeader}" Text="{l:Tr CertWindow.Start.Agent}" />
+        <TextBlock x:Name="AgentNoteText"
+                   Style="{StaticResource Cert.Secondary}"
+                   Text="{Binding AgentNote, Mode=OneWay}"
+                   Visibility="{Binding AgentNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        <ItemsControl x:Name="AgentsList" Focusable="False" ItemsSource="{Binding Agents, Mode=OneWay}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type certs:StartAgentRow}">
+              <WrapPanel Margin="0,0,0,4">
+                <TextBlock x:Name="AgentText" Margin="0,0,8,0" Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Cert.Secondary}" Text="{Binding ChosenText, Mode=OneWay}" />
+              </WrapPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsExpiring, Mode=OneWay}" Value="True">
+                  <Setter TargetName="AgentText" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                  <Setter TargetName="AgentText" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

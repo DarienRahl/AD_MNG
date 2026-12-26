@@ -262,9 +262,10 @@ public sealed class WindowService : IWindowService
     /// <summary>
     /// Gives every window the UI language (number/date formatting of bindings, spell checking), the connection id and -
     /// except the main, connect, settings and message windows, the PowerShell history (which outlives the window's
-    /// sessions and names the domain of each entry) and the saved filters (shared by all windows, reused after a
-    /// reconnect; the builder it opens is labelled with the session it uses) - the connection's identity chrome (a
-    /// snapshot).
+    /// sessions and names the domain of each entry), the saved filters (shared by all windows, reused after a
+    /// reconnect; the builder it opens is labelled with the session it uses) and the Certificates window (which follows
+    /// the connection from one session to the next and shows the current identity itself) - the connection's identity
+    /// chrome (a snapshot).
     /// </summary>
     private void Prepare(Window window)
     {
@@ -276,7 +277,7 @@ public sealed class WindowService : IWindowService
 
         ConnectionChrome.SetConnectionId(window, _connection.Id);
         if (_localizer is not null && window is not (MainWindow or ConnectWindow or SettingsWindow or MessageDialogWindow or PowerShellHistoryWindow
-            or SavedFiltersWindow))
+            or SavedFiltersWindow or Views.Pki.CertificatesWindow))
         {
             ConnectionChrome.Apply(window, _connection.Identity, _localizer);
         }

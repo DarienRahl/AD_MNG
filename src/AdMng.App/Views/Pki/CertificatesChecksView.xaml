@@ -1,0 +1,154 @@
+<!--
+  "Kontrole" (CertificatesChecksPageViewModel, docs/dev/p-certificate-services.md 3.6): the checks over the certificates in the
+  directory, the key files and the CA databases, problems first, each with its page and often an action. "Sprawdź" checks what
+  was read; "Sprawdź wszystko" reads the sources that were not read first - the note says which were left out. Enter or a
+  double-click goes to the row's page.
+-->
+<UserControl x:Class="AdMng.App.Views.Pki.CertificatesChecksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:certs="clr-namespace:AdMng.Presentation.Pki.Certificates;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Views/Pki/CertificatesResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+      <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title, Mode=OneWay}" />
+        <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
+      </Style>
+      <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Margin" Value="0,0,6,6" />
+      </Style>
+      <Style x:Key="ToolbarActionButton" TargetType="{x:Type c:ActionButton}" BasedOn="{StaticResource Ad.ActionButton}">
+        <Setter Property="Margin" Value="0,0,6,6" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel Margin="10,8,10,8">
+    <StackPanel x:Name="PageHeader" Margin="0,0,0,6" DockPanel.Dock="Top">
+      <TextBlock x:Name="TitleText" Style="{StaticResource Cert.PageTitle}" Text="{Binding Title, Mode=OneWay}" />
+      <TextBlock Style="{StaticResource Cert.PageDescription}" Text="{Binding Description, Mode=OneWay}" />
+    </StackPanel>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <StackPanel x:Name="PageToolbar" DockPanel.Dock="Top">
+      <WrapPanel>
+        <c:ActionButton x:Name="RefreshButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RefreshCommand}"
+                        Content="{Binding RefreshLabel, Mode=OneWay}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsLoading, Mode=OneWay}"
+                        Style="{StaticResource ToolbarActionButton}" />
+        <Button x:Name="CheckAllButton"
+                Command="{Binding CheckAllCommand}"
+                Content="{l:Tr CertInventory.Checks.All}"
+                Style="{StaticResource ToolbarButton}" />
+        <Grid Width="300" Margin="0,0,12,6">
+          <TextBox x:Name="FilterBox"
+                   AutomationProperties.Name="{l:Tr CertInventory.Checks.FilterHint}"
+                   Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+          <TextBlock Style="{StaticResource Ad.HintText}"
+                     Text="{l:Tr CertInventory.Checks.FilterHint}"
+                     Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+        </Grid>
+        <ComboBox x:Name="SeverityBox"
+                  MinWidth="160"
+                  Margin="0,0,12,6"
+                  AutomationProperties.Name="{l:Tr CertInventory.Column.Severity}"
+                  DisplayMemberPath="Text"
+                  ItemsSource="{Binding SeverityOptions, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedSeverity}" />
+        <TextBlock x:Name="CountsText" Margin="0,0,0,6" VerticalAlignment="Center" Text="{Binding CountsText, Mode=OneWay}" />
+      </WrapPanel>
+
+      <ContentControl x:Name="MissingNote"
+                      Margin="0,0,0,6"
+                      Style="{StaticResource Ad.Note.Attention}"
+                      Visibility="{Binding HasMissing, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="MissingNoteText" Text="{Binding MissingText, Mode=OneWay}" TextWrapping="Wrap" />
+      </ContentControl>
+
+      <WrapPanel x:Name="RowActions">
+        <Button x:Name="GoToButton"
+                Command="{Binding GoToCommand}"
+                Content="{l:Tr CertInventory.Checks.GoTo}"
+                Style="{StaticResource ToolbarButton}" />
+        <Button x:Name="RevokeButton"
+                Command="{Binding RevokeCommand}"
+                Content="{l:Tr CertInventory.Checks.Revoke}"
+                Style="{StaticResource ToolbarButton}" />
+        <Button x:Name="ReissueButton"
+                Command="{Binding ReissueCommand}"
+                Content="{l:Tr CertInventory.Reissue}"
+                Style="{StaticResource ToolbarButton}" />
+        <Button x:Name="OpenFolderButton"
+                Command="{Binding OpenFolderCommand}"
+                Content="{l:Tr CertInventory.Folder.OpenFolder}"
+                Style="{StaticResource ToolbarButton}" />
+        <Button x:Name="OpenAccountButton"
+                Command="{Binding OpenAccountCommand}"
+                Content="{l:Tr CertInventory.OpenAccount}"
+                Style="{StaticResource ToolbarButton}" />
+      </WrapPanel>
+    </StackPanel>
+
+    <Grid x:Name="PageContent">
+      <ListView x:Name="RowsList"
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource RowStyle}"
+                ItemsSource="{Binding Rows, Mode=OneWay}"
+                SelectedItem="{Binding SelectedRow}"
+                SelectionChanged="OnSelectionChanged"
+                SelectionMode="Single"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Return" Command="{Binding GoToCommand}" />
+        </ListView.InputBindings>
+        <ListView.View>
+          <GridView AllowsColumnReorder="False">
+            <GridViewColumn Width="130" Header="{l:Tr CertInventory.Column.Severity}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type certs:PkiCheckRowViewModel}">
+                  <c:StatusPill Kind="{Binding Severity, Mode=OneWay, Converter={StaticResource Cert.PillKind}}" Text="{Binding SeverityText, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="300" Header="{l:Tr CertInventory.Column.Check}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type certs:PkiCheckRowViewModel}">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="420" Header="{l:Tr CertInventory.Column.Details}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type certs:PkiCheckRowViewModel}">
+                  <TextBlock Text="{Binding Details, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Details, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="200" DisplayMemberBinding="{Binding TargetText, Mode=OneWay}" Header="{l:Tr CertInventory.Column.Page}" />
+          </GridView>
+        </ListView.View>
+      </ListView>
+    </Grid>
+  </DockPanel>
+</UserControl>

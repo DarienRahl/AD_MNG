@@ -218,6 +218,9 @@ public static class AppHost
         // ---- AD Recycle Bin (opened through ToolWindows) ----
         services.AddWindow<RecycleBinViewModel, RecycleBinWindow>();
 
+        // ---- Certyfikaty, P2a + P4a (docs/dev/p-certificate-services.md 3.4; opened through ToolWindows, one per connection window) ----
+        services.AddWindow<Presentation.Pki.Certificates.CertificatesViewModel, Views.Pki.CertificatesWindow>();
+
         // ---- Account review, README U2 and U4 (opened through ToolWindows) ----
         services.AddWindow<AccountReviewViewModel, AccountReviewWindow>();
 

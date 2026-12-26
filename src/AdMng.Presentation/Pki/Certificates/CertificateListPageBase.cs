@@ -91,7 +91,7 @@ public abstract partial class CertificateListPageBase<TRow> : CertificatesPageBa
     [ObservableProperty]
     public partial IReadOnlyList<Option<CertificateState?>> StateOptions { get; private set; }
 
-    /// <summary>The state filter.</summary>
+    /// <summary>The state filter. A combo box writes null back while <see cref="StateOptions"/> is replaced; the reads allow it.</summary>
     [ObservableProperty]
     public partial Option<CertificateState?> SelectedState { get; set; }
 
@@ -104,7 +104,7 @@ public abstract partial class CertificateListPageBase<TRow> : CertificatesPageBa
     public partial string ShownText { get; private set; } = string.Empty;
 
     /// <summary>A filter is on.</summary>
-    public bool IsFiltered => !string.IsNullOrWhiteSpace(FilterText) || OnlyProblems || SelectedState.Value is not null;
+    public bool IsFiltered => !string.IsNullOrWhiteSpace(FilterText) || OnlyProblems || SelectedState?.Value is not null;
 
     /// <summary>"„Wygasa” oznacza: w ciągu 30 dni (ustawienie)."</summary>
     public string ThresholdText => Localizer.Format(L.CertificatesInventory.Threshold, Services.WarningDays);
@@ -113,7 +113,7 @@ public abstract partial class CertificateListPageBase<TRow> : CertificatesPageBa
     [RelayCommand]
     private void ShowState(CertificateState? state)
     {
-        var wanted = state is { } value && SelectedState.Value == value ? null : state;
+        var wanted = state is { } value && SelectedState?.Value == value ? null : state;
         SelectedState = StateOptions.FirstOrDefault(o => o.Value == wanted) ?? StateOptions[0];
     }
 
@@ -189,7 +189,7 @@ public abstract partial class CertificateListPageBase<TRow> : CertificatesPageBa
     {
         Totals = [.. _all.GroupBy(r => r.State)
             .OrderBy(g => CertificateTexts.Rank(g.Key))
-            .Select(g => new CertificateStateTotal(g.Key, g.Count(), Localizer.Format(L.CertificatesInventory.StateTotal, CertificateTexts.State(Localizer, g.Key), g.Count()), SelectedState.Value == g.Key))];
+            .Select(g => new CertificateStateTotal(g.Key, g.Count(), Localizer.Format(L.CertificatesInventory.StateTotal, CertificateTexts.State(Localizer, g.Key), g.Count()), SelectedState?.Value == g.Key))];
         ShownText = IsFiltered ? Localizer.Format(L.CertificatesInventory.Shown, Rows.Count, _all.Count) : string.Empty;
         SetSummary(HasLoaded || _all.Count > 0 ? string.Join(" · ", new[] { CountsText(), ShownText }.Where(t => t.Length > 0)) : string.Empty);
     }
@@ -197,7 +197,7 @@ public abstract partial class CertificateListPageBase<TRow> : CertificatesPageBa
     protected override void OnCultureChanged()
     {
         base.OnCultureChanged();
-        var state = SelectedState.Value;
+        var state = SelectedState?.Value;
         StateOptions = BuildStateOptions();
         SelectedState = StateOptions.FirstOrDefault(o => o.Value == state) ?? StateOptions[0];
         foreach (var row in _all)

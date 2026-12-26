@@ -1,0 +1,229 @@
+<!--
+  Step "Wyniki" of "Wystaw dla wielu osób…" (docs/dev/p-certificate-services.md 3.3, 3.4): one row per person of the connection's
+  runs - the state, the masked password with Show and Copy (the view model's commands: the clipboard is cleared after a minute),
+  what can be done about the row - and beside the rows the QR code with a ready SMS for a shown password, drawn in memory only.
+-->
+<UserControl x:Class="AdMng.App.Views.Pki.IssueResultsStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:certs="clr-namespace:AdMng.Presentation.Pki.Certificates;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Views/Pki/CertificatesResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+      <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="2,4" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      </Style>
+      <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Margin" Value="0,0,6,6" />
+      </Style>
+      <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Margin" Value="0,4,6,0" />
+        <Setter Property="Padding" Value="8,2" />
+      </Style>
+      <!-- "Show" turns into "Hide" while the password is shown. -->
+      <Style x:Key="ShowPasswordButton" TargetType="Button" BasedOn="{StaticResource SmallButton}">
+        <Setter Property="Content" Value="{l:Tr CertIssue.Command.ShowPassword}" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsPasswordVisible, Mode=OneWay}" Value="True">
+            <Setter Property="Content" Value="{l:Tr CertIssue.Command.HidePassword}" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+      <Style x:Key="RowAction" TargetType="Button" BasedOn="{StaticResource Ad.LinkButton}">
+        <Setter Property="Margin" Value="0,0,4,0" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <WrapPanel x:Name="ResultsToolbar" DockPanel.Dock="Top">
+      <Button x:Name="ClearPasswordsButton"
+              Command="{Binding ClearPasswordsCommand}"
+              Content="{l:Tr CertIssue.Command.ClearPasswords}"
+              Style="{StaticResource ToolbarButton}" />
+      <Button x:Name="SaveReportButton"
+              Command="{Binding SaveReportCommand}"
+              Content="{l:Tr CertIssue.Command.SaveReport}"
+              Style="{StaticResource ToolbarButton}" />
+      <Button x:Name="NewIssuanceButton"
+              Command="{Binding NewIssuanceCommand}"
+              Content="{l:Tr CertIssue.Command.NewIssuance}"
+              Style="{StaticResource ToolbarButton}" />
+      <TextBlock x:Name="ResultsSummaryText" Margin="6,0,0,6" VerticalAlignment="Center" Text="{Binding ResultsSummary, Mode=OneWay}" />
+      <TextBlock x:Name="SkippedText"
+                 Margin="12,0,0,6"
+                 Style="{StaticResource Cert.Secondary}"
+                 Text="{Binding SkippedText, Mode=OneWay}"
+                 Visibility="{Binding SkippedText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+    </WrapPanel>
+
+    <!-- The QR code with a ready SMS of the shown password (decision 11): drawn in memory only. -->
+    <Border x:Name="SmsPanel"
+            Width="290"
+            Margin="10,0,0,0"
+            Padding="12,10"
+            DockPanel.Dock="Right"
+            IsVisibleChanged="OnSmsPanelVisibleChanged"
+            Style="{StaticResource Ad.Card}"
+            Visibility="{Binding SmsRow, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+      <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock x:Name="SmsNameText" FontWeight="SemiBold" Text="{Binding SmsRow.Name, Mode=OneWay}" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource Cert.FieldLabel}" Text="{l:Tr CertIssue.Label.SmsNumber}" />
+          <TextBox x:Name="SmsNumberBox"
+                   AutomationProperties.Name="{l:Tr CertIssue.Label.SmsNumber}"
+                   Text="{Binding SmsNumber, UpdateSourceTrigger=PropertyChanged}" />
+          <ContentControl x:Name="SmsProblem"
+                          Margin="0,4,0,0"
+                          Style="{StaticResource Ad.Note.Error}"
+                          Visibility="{Binding SmsNumberProblem, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding SmsNumberProblem, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <Image x:Name="QrImage"
+                 Width="246"
+                 Height="246"
+                 Margin="0,8,0,8"
+                 HorizontalAlignment="Center"
+                 AutomationProperties.Name="{l:Tr CertIssue.Command.ShowSms}"
+                 RenderOptions.BitmapScalingMode="NearestNeighbor"
+                 Source="{Binding SmsPayload, Mode=OneWay, Converter={StaticResource Cert.QrImage}}"
+                 Stretch="Uniform"
+                 Visibility="{Binding SmsPayload, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          <TextBlock Style="{StaticResource Cert.Secondary}" Text="{l:Tr CertIssue.Label.SmsHint}" />
+          <Button x:Name="HideSmsButton"
+                  Margin="0,8,0,0"
+                  HorizontalAlignment="Left"
+                  Command="{Binding HideSmsCommand}"
+                  Content="{l:Tr CertIssue.Command.HideSms}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <ListView x:Name="ResultsList"
+              AutomationProperties.Name="{l:Tr CertIssue.Step.Results}"
+              ItemContainerStyle="{StaticResource RowStyle}"
+              ItemsSource="{Binding Results, Mode=OneWay}"
+              SelectionMode="Single"
+              VirtualizingPanel.IsVirtualizing="True">
+      <ListView.View>
+        <GridView AllowsColumnReorder="False">
+          <GridViewColumn Width="190" Header="{l:Tr CertIssue.Column.Person}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssueResultRowViewModel}">
+                <StackPanel VerticalAlignment="Top">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Account, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="130" Header="{l:Tr CertIssue.Column.Status}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssueResultRowViewModel}">
+                <c:StatusPill VerticalAlignment="Top"
+                              Kind="{Binding Status, Mode=OneWay, Converter={StaticResource Cert.PillKind}}"
+                              Text="{Binding StatusText, Mode=OneWay}" />
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="210" Header="{l:Tr CertIssue.Column.Password}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssueResultRowViewModel}">
+                <StackPanel VerticalAlignment="Top" Visibility="{Binding HasPassword, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                  <TextBlock x:Name="PasswordText"
+                             FontFamily="Cascadia Mono, Consolas"
+                             Text="{Binding PasswordText, Mode=OneWay}"
+                             TextWrapping="Wrap" />
+                  <WrapPanel Visibility="{Binding CanUsePassword, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                    <Button x:Name="ShowPasswordButton" Command="{Binding ShowPasswordCommand}" Style="{StaticResource ShowPasswordButton}" />
+                    <Button x:Name="CopyPasswordButton"
+                            Command="{Binding CopyPasswordCommand}"
+                            Content="{l:Tr CertIssue.Command.CopyPassword}"
+                            Style="{StaticResource SmallButton}" />
+                    <Button x:Name="ShowSmsButton"
+                            Command="{Binding ShowSmsCommand}"
+                            Content="{l:Tr CertIssue.Command.ShowSms}"
+                            Style="{StaticResource SmallButton}"
+                            Visibility="{Binding CanShowSms, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                  </WrapPanel>
+                </StackPanel>
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="240" Header="{l:Tr CertIssue.Column.Message}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssueResultRowViewModel}">
+                <StackPanel VerticalAlignment="Top">
+                  <TextBlock Text="{Binding Message, Mode=OneWay}"
+                             TextWrapping="Wrap"
+                             Visibility="{Binding Message, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                  <WrapPanel x:Name="RowActions">
+                    <Button x:Name="RetrieveButton"
+                            Command="{Binding RetrieveCommand}"
+                            Content="{l:Tr CertIssue.Command.Retrieve}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanRetrieve, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="WriteAgainButton"
+                            Command="{Binding WriteAgainCommand}"
+                            Content="{l:Tr CertIssue.Command.WriteAgain}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanWriteAgain, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="GiveUpButton"
+                            Command="{Binding GiveUpCommand}"
+                            Content="{l:Tr CertIssue.Command.GiveUp}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanWriteAgain, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="RevokeNewButton"
+                            Command="{Binding RevokeNewCommand}"
+                            Content="{l:Tr CertIssue.Command.RevokeNew}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanRevokeNew, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="CheckInCaButton"
+                            Command="{Binding CheckInCaCommand}"
+                            Content="{l:Tr CertIssue.Command.CheckInCa}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanCheckInCa, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="RevokePreviousButton"
+                            Command="{Binding RevokePreviousCommand}"
+                            Content="{l:Tr CertIssue.Command.RevokePrevious}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanRevokePrevious, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="ShowFolderButton"
+                            Command="{Binding ShowFolderCommand}"
+                            Content="{l:Tr CertIssue.Command.ShowFolder}"
+                            Style="{StaticResource RowAction}"
+                            Visibility="{Binding CanShowFolder, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    <Button x:Name="RowHistoryButton"
+                            Command="{Binding DataContext.ShowHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            Content="{l:Tr CertInventory.ShowHistory}"
+                            Style="{StaticResource RowAction}" />
+                  </WrapPanel>
+                </StackPanel>
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="200" Header="{l:Tr CertIssue.Column.Files}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssueResultRowViewModel}">
+                <TextBlock VerticalAlignment="Top" Text="{Binding FilesText, Mode=OneWay}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="170" DisplayMemberBinding="{Binding ValidityText, Mode=OneWay}" Header="{l:Tr CertIssue.Column.Validity}" />
+          <GridViewColumn Width="90" DisplayMemberBinding="{Binding RequestIdText, Mode=OneWay}" Header="{l:Tr CertIssue.Column.RequestId}" />
+          <GridViewColumn Width="150" DisplayMemberBinding="{Binding SerialText, Mode=OneWay}" Header="{l:Tr CertIssue.Column.Serial}" />
+        </GridView>
+      </ListView.View>
+    </ListView>
+  </DockPanel>
+</UserControl>

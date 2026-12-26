@@ -66,6 +66,13 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
     /// <summary>Raised when the operator selects a node (not for programmatic selection via <see cref="ExpandToAsync"/>).</summary>
     public event EventHandler<TreeNodeViewModel>? NodeActivated;
 
+    /// <summary>
+    /// The operator moves through the tree with the keys (the view sets it while it handles them): a PKI node is selected but
+    /// not activated, because its page is in a separate window that would take the keyboard. <see cref="ActivateSelected"/>
+    /// (Enter) opens it.
+    /// </summary>
+    public bool IsBrowsingByKeyboard { get; set; }
+
     public ObservableCollection<TreeNodeViewModel> Roots { get; } = [];
 
     /// <summary>"Views" root node.</summary>
@@ -443,7 +450,7 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         }
 
         SelectedNode = node;
-        if (!_suppressActivation)
+        if (!_suppressActivation && !(IsBrowsingByKeyboard && node is PkiNodeViewModel))
         {
             NodeActivated?.Invoke(this, node);
         }

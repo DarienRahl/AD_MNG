@@ -1,5 +1,4 @@
 using AdMng.Core.Model;
-using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Pki;
@@ -10,16 +9,15 @@ using AdMng.Presentation.Services;
 namespace AdMng.Presentation.Shell;
 
 /// <summary>
-/// AD CS in the main window (P1, docs/dev/p-certificate-services.md 2.5; P2a + P4a, 3.4): the PKI nodes of the tree, the
-/// palette's <c>pki.overview</c>, <c>pki.templates</c>, <c>pki.security</c>, <c>pki.readiness</c> and <c>view.pkiNodes</c>
-/// (<i>Widok → Usługi kluczy publicznych w drzewie</i>), and the documents' <c>DocumentRequested</c> (<i>Otwórz
-/// szablon/urząd</i>). When the host can show the connection's <i>Certyfikaty</i> window (<see cref="IPkiNavigator.CanOpen"/>),
-/// every entry point opens it on the matching page, the palette adds the window's own pages (<c>pki.window</c>,
-/// <c>pki.directory</c>, <c>pki.folder</c>, <c>pki.caDatabase</c>, <c>pki.issue</c>, <c>pki.sigFromPfx</c> while
-/// <see cref="CertificateFeatures.SigFiles"/>, <c>pki.checks</c>), and <i>Wystaw certyfikaty…</i>
-/// (<c>object.issueCertificates</c>) of users, groups, OUs and a multi-selection opens the wizard with them. Otherwise – C's
-/// fallback navigator, until item E – the P1 documents open as tabs, unchanged (one per kind; an open one is selected and
-/// pointed at what the request names). The window has PKI documents when its tree has the <see cref="PkiViewModelFactory"/>
+/// AD CS in the main window (P1, docs/dev/p-certificate-services.md 2.5; P2a + P4a, 3.4): the PKI nodes of the tree, the palette's
+/// <c>pki.overview</c>, <c>pki.templates</c>, <c>pki.security</c>, <c>pki.readiness</c> and <c>view.pkiNodes</c> (<i>Widok → Usługi
+/// kluczy publicznych w drzewie</i>), and the connection's <c>DocumentRequested</c> (<i>Otwórz szablon/urząd</i>). The four P1
+/// documents and the window's own pages (<c>pki.window</c>, <c>pki.directory</c>, <c>pki.folder</c>, <c>pki.caDatabase</c>,
+/// <c>pki.issue</c>, <c>pki.sigFromPfx</c> only while <see cref="CertificateFeatures.SigFiles"/> is on, <c>pki.checks</c>) are
+/// pages of the connection's <i>Certyfikaty</i> window, which <see cref="IPkiNavigator"/> opens; <i>Wystaw certyfikaty…</i>
+/// (<c>object.issueCertificates</c>) of users, groups, OUs and a multi-selection opens the wizard with them. In a host that
+/// cannot show the window (<see cref="IPkiNavigator.CanOpen"/> false) these commands are disabled and the window's own pages
+/// have no command. The tree has the PKI node when it has the <see cref="PkiViewModelFactory"/>
 /// (<see cref="NavigationTreeViewModel.Pki"/>).
 /// </summary>
 public sealed partial class ShellViewModel
@@ -29,27 +27,14 @@ public sealed partial class ShellViewModel
     private readonly CertificateFeatures _certificateFeatures;
     private IRelayCommand[]? _pkiStateCommands;
 
-    /// <summary>The open PKI tabs.</summary>
-    public IEnumerable<PkiDocumentBase> PkiDocuments => Documents.OfType<PkiDocumentBase>();
-
     /// <summary>The PKI node is shown in the tree (<i>Widok → Usługi kluczy publicznych w drzewie</i>).</summary>
     public bool IsPkiNodesShown => Tree.IsPkiShown;
 
-    /// <summary>The host shows the connection's <i>Certyfikaty</i> window (the PKI entry points open it instead of tabs).</summary>
+    /// <summary>The host shows the connection's <i>Certyfikaty</i> window (the PKI entry points open it).</summary>
     public bool CanOpenCertificatesWindow => _pkiNavigator?.CanOpen == true;
 
     /// <summary>The connection's issuance state (the close question of <i>Rozłącz</i>), null in hosts without one.</summary>
     public IIssuanceSession? Issuance => _issuance;
-
-    /// <summary>
-    /// The PKI document the window is on (P1, docs/dev/p-certificate-services.md 2.5): the active PKI tab, null when none.
-    /// The <c>pki.*</c> commands are kind-generic, so no arm needs the selected template or CA.
-    /// </summary>
-    public PkiDocumentBase? ActivePki() => SelectedTab switch
-    {
-        PkiDocumentBase pki => pki,
-        _ => null,
-    };
 
     /// <summary>The commands whose CanExecute depends on the session, the selection or the PKI services.</summary>
     private IRelayCommand[] PkiStateCommands => _pkiStateCommands ??=
@@ -60,32 +45,13 @@ public sealed partial class ShellViewModel
     ];
 
     /// <summary>
-    /// Opens the PKI document a request names, or selects it when it is open (an open document is pointed at the request's
-    /// template or CA through <see cref="IPkiRequestTarget"/>). Null when the window has no PKI services. The P1 tab path: the
-    /// entry points take it only while the host cannot show the <i>Certyfikaty</i> window.
+    /// A P1 document: the connection's <i>Certyfikaty</i> window on its page, pointed at the template, CA or finding the request
+    /// names (the tree node and its menu, <i>Otwórz szablon/urząd</i>). Nothing happens where the window cannot be shown.
     /// </summary>
-    public PkiDocumentBase? OpenPkiDocument(PkiDocumentRequest request)
+    public void OpenPki(PkiDocumentRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (Tree.Pki is not { } factory || _disposed)
-        {
-            return null;
-        }
-
-        var document = PkiDocuments.FirstOrDefault(d => PkiViewModelFactory.Matches(d, request));
-        if (document is null)
-        {
-            document = (PkiDocumentBase)factory.Create(request);
-            Documents.Add(document);
-            document.LoadAsync().Forget();
-        }
-        else if (document is IPkiRequestTarget target)
-        {
-            target.Apply(request);
-        }
-
-        SelectedTab = document;
-        return document;
+        OpenCertificatesPage(PkiPageRequest.From(request));
     }
 
     /// <summary>
@@ -133,7 +99,10 @@ public sealed partial class ShellViewModel
         return descriptors;
     }
 
-    /// <summary>Subscribes to the document requests of the window's PKI documents (constructor).</summary>
+    /// <summary>
+    /// Subscribes to the document requests of the connection's <see cref="PkiServices"/> (the <i>Certyfikaty</i> window has its
+    /// own copy and follows its documents' links itself) and to the tree (constructor).
+    /// </summary>
     private void AttachPki()
     {
         if (Tree.Pki is { } factory)
@@ -155,7 +124,7 @@ public sealed partial class ShellViewModel
         Tree.PropertyChanged -= OnTreePkiChanged;
     }
 
-    /// <summary>A PKI node was selected in the tree: its document or page opens (true when the node was one of them).</summary>
+    /// <summary>A PKI node was selected in the tree: its page of the window opens (true when the node was one of them).</summary>
     private bool TryActivatePkiNode(TreeNodeViewModel node)
     {
         if (node is not PkiNodeViewModel pki)
@@ -169,23 +138,6 @@ public sealed partial class ShellViewModel
 
     private void OnPkiDocumentRequested(object? sender, PkiDocumentRequest request) =>
         _ = _lists.Dispatcher.RunAsync(() => OpenPki(request));
-
-    /// <summary>A P1 document: the <i>Certyfikaty</i> window on its page when the host shows it, else the P1 tab (unchanged).</summary>
-    private void OpenPki(PkiDocumentRequest request)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        if (_pkiNavigator is { CanOpen: true } navigator)
-        {
-            navigator.Open(PkiPageRequest.From(request));
-            return;
-        }
-
-        OpenPkiDocument(request);
-    }
 
     /// <summary>A page of the <i>Certyfikaty</i> window (only when the host shows it).</summary>
     private void OpenCertificatesPage(PkiPageRequest request)
@@ -205,19 +157,19 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary><i>Usługi kluczy publicznych…</i>: the PKI overview.</summary>
-    [RelayCommand(CanExecute = nameof(CanUsePki))]
+    [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
     private void OpenPkiOverview() => OpenPki(new PkiDocumentRequest(PkiDocumentKind.Overview));
 
     /// <summary><i>Szablony certyfikatów…</i>.</summary>
-    [RelayCommand(CanExecute = nameof(CanUsePki))]
+    [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
     private void OpenPkiTemplates() => OpenPki(new PkiDocumentRequest(PkiDocumentKind.Templates));
 
     /// <summary><i>Przegląd bezpieczeństwa AD CS…</i> (the W6 document).</summary>
-    [RelayCommand(CanExecute = nameof(CanUsePki))]
+    [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
     private void OpenPkiSecurityReview() => OpenPki(new PkiDocumentRequest(PkiDocumentKind.SecurityReview));
 
     /// <summary><i>Gotowość na silne mapowanie i NTAuth…</i> (the W6 document).</summary>
-    [RelayCommand(CanExecute = nameof(CanUsePki))]
+    [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
     private void OpenPkiReadiness() => OpenPki(new PkiDocumentRequest(PkiDocumentKind.Readiness));
 
     /// <summary><i>Certyfikaty…</i> (<c>pki.window</c>): the window on <i>Start</i>.</summary>
@@ -274,8 +226,6 @@ public sealed partial class ShellViewModel
         await Settings.UpdateAsync(s => s.Pki.ShowInTree = !s.Pki.ShowInTree).ConfigureAwait(true);
         OnPropertyChanged(nameof(IsPkiNodesShown));
     }
-
-    private bool CanUsePki() => (Tree.Pki is not null || CanOpenCertificatesWindow) && Sessions.Current is not null;
 
     private bool CanUsePkiAlways() => Tree.Pki is not null;
 
