@@ -10,8 +10,11 @@ z nich, przez certyfikat agenta rejestracji operatora, z kluczem tylko w pamięc
 każdej osoby – zamiast skryptów, którymi zespół IT robił to dotąd (bez Cygwina i bez OpenSSL). **Plików `.sig` dla
 programu do podpisu to wydanie nie tworzy** – przyjdą w późniejszym. Okno
 **pracuje też z samym urzędem**: widoki bazy z filtrami po stronie urzędu, zatwierdzanie i odrzucanie żądań, odwołanie,
-cofnięcie wstrzymania i publikacja listy CRL – każda akcja przez plan zmian z podglądem i dziennikiem sesji. Poza tym
-wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział *Inne zmiany*).
+cofnięcie wstrzymania i publikacja listy CRL – każda akcja przez plan zmian z podglądem i dziennikiem sesji. Nowe są
+też: strefy i rekordy DNS (tylko do odczytu), zmiany z okna PowerShell przez plan zmian, kopiowanie użytkownika,
+wyciąganie wartości z wielu obiektów, historia zmian, LAPS, BitLocker i zasady haseł oraz opcje uprawnień (rozdziały
+*Nowe: …*). Poza tym wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział
+*Inne zmiany*).
 
 > **Przed pilotażem ({{VERSION}}).** Okno *Certyfikaty* przeszło testy jednostkowe, testy modeli widoku na fałszywym
 > katalogu i fałszywym urzędzie certyfikacji, testy zgodności plików `.pfx` z OpenSSL na Linuksie, testy
@@ -253,9 +256,10 @@ i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnie�
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
 - **Sternik Watchdog:** aktualizacja jest potrzebna, jeśli usługa obserwuje grupy z ponad 1500 członkami (wyżej), w
   innym przypadku nie; pakiet {{VERSION}} instaluje `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
-- **Powrót do {{PREVIOUS}}:** bez ograniczeń, ale starsza wersja nie zna czterech ustawień wystawiania certyfikatów –
-  gdy zapisze swoje ustawienia, wracają one do wartości domyślnych. Pliki kluczy zapisane w folderze głównym zostają, a
-  klucze żądań, które jeszcze czekają, giną razem z oknem połączenia – przed powrotem odbierz albo odrzuć te żądania.
+- **Powrót do {{PREVIOUS}}:** bez ograniczeń, ale starsza wersja nie zna czterech ustawień wystawiania certyfikatów ani
+  przepisów wyciągania wartości – gdy zapisze swoje ustawienia, ustawienia certyfikatów wracają do wartości domyślnych, a
+  zapisane przepisy przepadają. Pliki kluczy zapisane w folderze głównym zostają, a klucze żądań, które jeszcze czekają,
+  giną razem z oknem połączenia – przed powrotem odbierz albo odrzuć te żądania.
 
 ## Znane ograniczenia
 

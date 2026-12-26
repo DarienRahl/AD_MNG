@@ -3861,7 +3861,7 @@ Anyone who can read the file can sign in with these accounts - store it securely
     <value>Protect container from accidental deletion</value>
   </data>
   <data name="NewObject.ProtectionComingSoon" xml:space="preserve">
-    <value>Protection from accidental deletion will be available in a later version.</value>
+    <value>A new organizational unit is not protected here. Turn protection on after creating it: on the Object tab of its properties, or with Permission options…</value>
   </data>
   <data name="NewObject.SamAvailable" xml:space="preserve">
     <value>Available</value>
@@ -20363,10 +20363,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>The schema has Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsLegacy" xml:space="preserve">
-    <value>The schema has legacy LAPS only (ms-Mcs-AdmPwd); Windows LAPS (msLAPS-Password), which later features of Sternik AD will use, is missing.</value>
+    <value>The schema has legacy LAPS only (ms-Mcs-AdmPwd), which the LAPS tab reads; Windows LAPS (msLAPS-Password) is missing.</value>
   </data>
   <data name="Readiness.LapsNone" xml:space="preserve">
-    <value>The schema has no LAPS attributes; later features of Sternik AD will use Windows LAPS (msLAPS-Password).</value>
+    <value>The schema has no LAPS attributes (neither Windows LAPS nor legacy LAPS), so the LAPS tab has nothing to read.</value>
   </data>
   <data name="Readiness.RemedyLaps" xml:space="preserve">
     <value>Extend the schema with Update-LapsADSchema (Windows LAPS module) when Windows LAPS is introduced.</value>

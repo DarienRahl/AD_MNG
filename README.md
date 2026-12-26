@@ -462,8 +462,8 @@ flowchart TB
     classDef wip fill:#fff8c5,stroke:#9a6700,color:#3b2300
     classDef todo fill:#f6f8fa,stroke:#8c959f,color:#1f2328
     class F0 done
-    class F1,F2,W,U,K,EVT,PKI,PWSH,UIX wip
-    class F3,F4,F5,F6,F7,M365,TEAM,NET todo
+    class F1,F2,W,U,K,EVT,PKI,NET,PWSH,UIX wip
+    class F3,F4,F5,F6,F7,M365,TEAM todo
     style A fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style B fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style C fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
@@ -3957,7 +3957,8 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
 | ⚙ [Settings](docs/en/SETTINGS.md) | the settings window: the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
-| ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, Sternik AD's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
+| 🌐 [DNS](docs/en/DNS.md) | DNS zones and records from AD, read-only: the zone list, the records of a zone, search in all zones, stale and deleted records, export, what this stage does not cover |
+| ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stages R1 and R2a): opening it, Sternik AD's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, changing objects through the pending plan, keyboard, troubleshooting, pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |
 | 🧑‍💻 [Developer notes](CLAUDE.md) | rules, project layout, commands, conventions (English) |

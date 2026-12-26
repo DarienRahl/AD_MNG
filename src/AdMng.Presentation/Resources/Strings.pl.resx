@@ -3861,7 +3861,7 @@ Każdy, kto odczyta plik, może zalogować się na te konta - przechowuj go bezp
     <value>Chroń kontener przed przypadkowym usunięciem</value>
   </data>
   <data name="NewObject.ProtectionComingSoon" xml:space="preserve">
-    <value>Ochrona przed przypadkowym usunięciem będzie dostępna w kolejnej wersji.</value>
+    <value>Ochrony nowej jednostki organizacyjnej nie włącza się w tym oknie. Włącz ją po utworzeniu: na karcie „Obiekt” we właściwościach albo przez „Opcje uprawnień…”.</value>
   </data>
   <data name="NewObject.SamAvailable" xml:space="preserve">
     <value>Dostępna</value>
@@ -20363,10 +20363,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Schemat zawiera Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsLegacy" xml:space="preserve">
-    <value>Schemat zawiera tylko dawny LAPS (ms-Mcs-AdmPwd); brak Windows LAPS (msLAPS-Password), z którego skorzystają przyszłe funkcje Sternika AD.</value>
+    <value>Schemat zawiera tylko dawny LAPS (ms-Mcs-AdmPwd), który odczytuje karta „LAPS”; brak Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsNone" xml:space="preserve">
-    <value>Schemat nie zawiera atrybutów LAPS; przyszłe funkcje Sternika AD skorzystają z Windows LAPS (msLAPS-Password).</value>
+    <value>Schemat nie zawiera atrybutów LAPS (ani Windows LAPS, ani dawnego LAPS), więc karta „LAPS” nie ma czego odczytać.</value>
   </data>
   <data name="Readiness.RemedyLaps" xml:space="preserve">
     <value>Rozszerz schemat poleceniem Update-LapsADSchema (moduł Windows LAPS), gdy wdrażacie Windows LAPS.</value>
