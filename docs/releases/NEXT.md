@@ -3,210 +3,43 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-Wersja {{VERSION}} programu **Sternik AD** przynosi osobne, duże okno **Certyfikaty**. Zbiera ono cztery dokumenty
-przeglądu PKI z wersji 0.15.0, pokazuje certyfikaty opublikowane na kontach, pliki kluczy w folderze i bazę urzędu
-certyfikacji, a przede wszystkim **wystawia certyfikaty do podpisu dokumentów dla wielu osób naraz** – w imieniu każdej
-z nich, przez certyfikat agenta rejestracji operatora, z kluczem tylko w pamięci, w plikach `.pfx` z osobnym hasłem dla
-każdej osoby – zamiast skryptów, którymi zespół IT robił to dotąd (bez Cygwina i bez OpenSSL). **Plików `.sig` dla
-programu do podpisu to wydanie nie tworzy** – przyjdą w późniejszym. Okno
-**pracuje też z samym urzędem**: widoki bazy z filtrami po stronie urzędu, zatwierdzanie i odrzucanie żądań, odwołanie,
-cofnięcie wstrzymania i publikacja listy CRL – każda akcja przez plan zmian z podglądem i dziennikiem sesji. Poza tym
-wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział *Inne zmiany*).
+<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji) -->
 
-> **Przed pilotażem ({{VERSION}}).** Okno *Certyfikaty* przeszło testy jednostkowe, testy modeli widoku na fałszywym
-> katalogu i fałszywym urzędzie certyfikacji, testy zgodności plików `.pfx` z OpenSSL na Linuksie, testy
-> klienta urzędu na samodzielnym urzędzie zainstalowanym w CI na Windows (zatwierdzanie, odrzucanie, odwołanie,
-> wstrzymanie i jego cofnięcie, publikacja listy CRL, widoki bazy) oraz testy interfejsu na Windows. **W domenie z
-> urzędem przedsiębiorstwa nie było jeszcze uruchamiane:** wystawiania w imieniu innych osób przez agenta rejestracji,
-> ograniczeń agentów rejestracji ani importu plików `.pfx` w Windows nikt jeszcze nie sprawdził na prawdziwym urzędzie.
-> Potwierdzą to laboratorium
-> ([CERTYFIKATY.md, rozdział 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#24-laboratorium--domena-testowa-windows))
-> i scenariusze P9–P23 pilotażu.
+> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server; po pilotażu nadaj ramce inny tytuł albo ją usuń -->
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
 
 {{DOWNLOADS}}
 
-## Nowe: okno Certyfikaty i certyfikaty do podpisu dla wielu osób
+## Nowe: <!-- TODO: nazwa funkcji -->
 
-**Gdzie:** węzeł *Usługi kluczy publicznych* w drzewie, *Narzędzia → Usługi certyfikatów (AD CS)*, paleta poleceń
-(`pki.window`, `pki.issue` …) i *Wystaw certyfikaty…* w menu kontekstowym użytkowników, grup i jednostek
-organizacyjnych.
-
-- **Jedno okno na okno połączenia** ze stronami *Start*, *Usługi kluczy publicznych*, *Szablony certyfikatów*,
-  *Przegląd bezpieczeństwa AD CS*, *Gotowość na silne mapowanie i NTAuth*, *W katalogu*, *W folderze*, *W bazie
-  urzędu*, *Wystaw dla wielu osób…* i *Kontrole*. Cztery dokumenty przeglądu PKI nie
-  otwierają się już jako karty okna głównego, tylko jako strony tego okna, i działają jak dotąd.
-- **W drzewie** okno otwiera kliknięcie węzła *Usługi kluczy publicznych* albo węzła pod nim, a z klawiatury
-  **Enter**. Strzałki tylko przechodzą przez te węzły, a kliknięcie prawym przyciskiem pokazuje menu i okna nie otwiera.
-- **Wystaw dla wielu osób…** – kreator: osoby z zaznaczenia, grupy, jednostki organizacyjnej albo listy adresów e-mail
-  (szukanych jak w skryptach w `mail`, UPN i `proxyAddresses` w całym lesie), urząd i szablon z AD z objaśnieniem, czego
-  szablon wymaga (podpis agenta, eksport klucza, RSA) i z ostrzeżeniami (podmiot w żądaniu, ustalenia ESC, zatwierdzenie
-  menedżera), certyfikat agenta z magazynu Windows albo z karty inteligentnej, podgląd planu sprawdzający wszystko przed
-  pierwszym wywołaniem urzędu i wyniki. Dane osoby pochodzą z jej konta w AD; klucz powstaje tylko w pamięci i nigdy nie
-  trafia do magazynu certyfikatów Windows.
-- **Pliki jak w skryptach:** podfolder z loginem osoby i plik `<pierwsza litera imienia><nazwisko>.pfx` bez polskich
-  znaków, wcześniejsze pliki jako `.bak_<data>_<godzina>`. Plik `.pfx` jest szyfrowany AES-256 (3DES tylko na życzenie,
-  dla Windows Server 2016 i starej Javy). Program sprawdza, czy istniejący folder należy do tej osoby (SID z certyfikatu
-  w pliku `.sig`, który zostawiły stare skrypty, albo stary `_owner.txt`, oba tylko do odczytu); folder z samym `.pfx`
-  potwierdzasz ręcznie. Poprzedniego certyfikatu ponowne wystawienie nie odwołuje – zrobisz to na *W bazie urzędu* albo
-  z *Kontroli*.
-- **Zanim cokolwiek zostanie wykonane:** przebieg dla większej liczby osób niż próg potwierdzenia każe wpisać ich
-  liczbę, a po zmianie zaznaczeń w podglądzie program przygotowuje go od nowa (gdy to się nie uda, proponuje *Przygotuj
-  podgląd ponownie*) i nie wykona planu, który nie zgadza się z zaznaczeniami.
-- **Hasła** – losowe, bez znaków łatwych do pomylenia, od 12 znaków, jedno na osobę: zakryte, z *Pokaż*, *Kopiuj*
-  (schowek z pominięciem historii, czyszczony po minucie) i kodem QR z gotowym SMS-em rysowanym w pamięci. Przy jednej
-  osobie można wpisać własne (od 12 znaków), którego program ponownie nie pokazuje. Żadne hasło nie trafia do pliku,
-  e-maila, raportu ani dziennika.
-- **Żądania oczekujące** na zatwierdzenie menedżera: klucz czeka w pamięci okna połączenia, a *Odbierz* zapisuje pliki
-  po zatwierdzeniu; *Rozłącz* pyta i proponuje odrzucenie takich żądań.
-- **W katalogu** – certyfikaty opublikowane na kontach domeny albo jednostki organizacyjnej ze stanem i odwołaniem z
-  list CRL w AD; **W folderze** – pliki kluczy czytane na żywo, bez pliku spisu, z właścicielem sprawdzonym w AD (pliki
-  `.sig` po starych skryptach też); **Kontrole** – wygasające certyfikaty, ważne certyfikaty wyłączonych kont,
-  poprzednie certyfikaty, których nikt nie odwołał, kopie `.bak`.
-- **Nic z katalogu na dysku poza plikami kluczy:** bez dziennika wystawień, spisu i znacznika właściciela – historię
-  program czyta na żywo z bazy urzędu; raport przebiegu (bez haseł) tylko na żądanie.
-- **Ustawienia:** cztery nowe w *Ustawienia → Zasady grupy i certyfikaty → Certyfikaty* (folder główny, szablon,
-  certyfikat agenta, długość hasła).
-- Przygotowanie urzędu (szablony, certyfikaty agentów, ograniczenia, role) dla zespołu, który administruje AD CS:
-  [CERTYFIKATY.md, rozdział 23](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#23-przygotowanie-urzędu--dla-zespołu-który-administruje-ad-cs);
-  instrukcja: [CERTYFIKATY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md), decyzja:
-  [ADR-0012](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/adr/0012-okno-certyfikaty-klucze-i-urzad.md).
-
-## Nowe: praca z urzędem certyfikacji
-
-**Gdzie:** okno *Certyfikaty* → *W bazie urzędu* (paleta: `pki.caDatabase`).
-
-- **Widoki** *Wystawione*, *Oczekujące*, *Nieudane* i *Odwołane* z filtrami po stronie urzędu (szablon, wnioskujący,
-  *wygasa w ciągu N dni*, data wysłania, identyfikator żądania), czytane strumieniowo – także baza ze 100 000 wierszy
-  nie blokuje okna. Przy wystawieniu w imieniu baza pokazuje osobę jako wnioskującego, a agenta jako wywołującego, więc
-  historia obejmuje też certyfikaty zrobione skryptami.
-- **Akcje:** zatwierdzenie i odrzucenie żądania, odwołanie z powodem (od teraz albo od wybranej chwili), cofnięcie
-  wstrzymania i publikacja listy CRL – każda jako plan zmian z podglądem, odpowiednikiem `certutil` i dziennikiem sesji;
-  program pyta urząd o Twoje role i włącza tylko dozwolone akcje. Odwołanie z powodem ostatecznym (każdym innym niż
-  *wstrzymanie*) i akcja na większej liczbie żądań i certyfikatów niż próg potwierdzenia każą wpisać tę liczbę.
-- **Połączenie:** DCOM/RPC z szyfrowaniem pakietów do urzędu, który wybierzesz – w tej wersji kontem Windows operatora
-  (okno połączone innym kontem mówi, którego konta Windows by użyło, i niczego nie wysyła). Na komputerze bez `certadm`
-  (składnika narzędzi urzędu certyfikacji; czy przychodzi tylko z RSAT, potwierdzi laboratorium) program wystawia
-  certyfikaty, ale nie czyta ról ani bazy i nie wykonuje akcji urzędnika. Opis:
-  [CERTYFIKATY.md, rozdziały 15 i 16](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#15-połączenie-z-urzędem-certyfikacji).
+<!-- TODO: **Gdzie:** wejścia w interfejsie, potem lista najważniejszych możliwości i link do instrukcji w docs/ (z tagiem v{{VERSION}}) -->
 
 ## Inne zmiany
 
-- **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
-  wystawiania – P2b, a odczyt konfiguracji urzędu – P4b. Komunikaty przeglądu PKI, które mówiły o etapie P4, mówią teraz
-  o etapie P4b.
-- **Lista bardzo dużego kontenera (lista wirtualna) na kontrolerach domeny Windows Server.** W kontenerze z tysiącami
-  obiektów (np. kilka tysięcy studentów jednego wydziału) wiersze przełączały się między nazwami a „Ładowanie…”, a osoba
-  wybrana z podpowiedzi szybkiego wyszukiwania nie była zaznaczana. Kontroler domeny Active Directory podaje pozycję
-  i liczbę obiektów listy wirtualnej (VLV) w przybliżeniu, a Sternik AD brał je za dokładne i przy każdej różnicy
-  wczytywał listę od nowa. Teraz przybliżone liczby nie powodują ponownego wczytywania: wiersze zostają na miejscu,
-  osoba z podpowiedzi jest zaznaczana i pokazywana, a wyszukiwanie po wpisaniu pierwszych liter, filtr listy
-  i odświeżanie na żywo działają jak na kontrolerze Samba. Lista kończy się na ostatnim obiekcie także wtedy, gdy
-  kontroler poda za dużą albo za małą liczbę obiektów; przy liczbie za dużej (nawet dwukrotnie) klawisz End
-  i przeciągnięcie suwaka w dół od razu pokazują ostatni obiekt, bez skracania listy porcja po porcji. Przejście do
-  obiektu nie kończy się też bez wyniku, gdy kontroler domeny w międzyczasie zapomniał tę listę (np. po otwarciu kilku
-  innych dużych list). Gdy obiektu nie ma na liście, wiersz stanu mówi o tym i podpowiada pole *Filtruj tę listę* albo
-  *Odśwież*; gdy odczyt się nie powiódł, pokazuje błąd odczytu.
-- **Lista bardzo wielu wartości mogła zostać odczytana jako pusta.** Gdy atrybut ma więcej niż 1500 wartości (np.
-  `member` bardzo dużej grupy), kontroler domeny Active Directory oddaje je porcjami, a obok nich pusty wpis o tej samej
-  nazwie. Sternik AD i usługa Sternik Watchdog potrafiły zachować tylko ten pusty wpis i traktowały np. taką grupę jak
-  grupę bez członków; czy tak się stało, zależało od uruchomienia programu. Teraz wartości nie giną i są doczytywane do
-  końca.
-- **Okno PowerShell: błąd nie pokazuje hasła z wpisanego wiersza.** Wiersz z hasłem jawnym tekstem okno pokazywało już
-  z `***`, ale błąd silnika (od drugiego wiersza skryptu albo po `$ErrorActionPreference = 'Stop'`) cytował ten wiersz
-  w całości, razem z hasłem. Teraz błąd polecenia z rozpoznanym hasłem pojawia się bez miejsca w skrypcie. Do historii
-  poleceń taki wiersz nie trafiał i program nie zapisywał go na dysk.
-- **Okno PowerShell: aktualizacja bezpieczeństwa silnika.** Wbudowany PowerShell 7 ma teraz wersję 7.6.11 (było 7.6.10).
-  Ta wersja przynosi poprawioną bibliotekę .NET `System.Net.Http.WinHttpHandler` (luka GHSA-8965-ccpx-x224, waga
-  umiarkowana). Okno działa tak samo jak wcześniej.
-- **Menu *Kopiuj jako* na pasku narzędzi pokazywało prostokąty zamiast tekstu.** Menu otwierane przyciskiem *Kopiuj
-  jako* rysowało swoje pozycje czcionką ikon, więc zamiast nazw, np. *Adres e-mail*, widać było same prostokąty. Teraz
-  to menu i każde inne menu kontekstowe pokazują tekst tą samą czcionką co okno. Tak samo poprawione są menu, które
-  brały czcionkę kodu: menu linku w oknie PowerShell oraz menu wycinania, kopiowania i wklejania w polach, w które
-  wpisuje się kod, np. filtr LDAP.
+<!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
 
 ## Sternik Watchdog {{VERSION}}
 
-- Bez migracji bazy. Członkowie bardzo dużej obserwowanej grupy (ponad 1500) są odczytywani w całości (rozdział *Inne
-  zmiany*). Jeśli usługa zapisała wcześniej taką grupę jako pustą, przy następnym jej odczycie może raz zgłosić jej
-  członków jako dodanych.
+- Bez zmian w działaniu usługi i bez migracji bazy.
 
 ## Aktualizacja z {{PREVIOUS}}
 
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **Sternik Watchdog:** aktualizacja jest potrzebna, jeśli usługa obserwuje grupy z ponad 1500 członkami (wyżej), w
-  innym przypadku nie; pakiet {{VERSION}} instaluje `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
-- **Powrót do {{PREVIOUS}}:** bez ograniczeń, ale starsza wersja nie zna czterech ustawień wystawiania certyfikatów –
-  gdy zapisze swoje ustawienia, wracają one do wartości domyślnych. Pliki kluczy zapisane w folderze głównym zostają, a
-  klucze żądań, które jeszcze czekają, giną razem z oknem połączenia – przed powrotem odbierz albo odrzuć te żądania.
+- **Sternik Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
+  `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
+- **Powrót do {{PREVIOUS}}:** bez ograniczeń (starsza wersja pomija nowe ustawienia).
 
 ## Znane ograniczenia
 
+<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
-- **Urząd tylko z kontem Windows.** Wywołania urzędu certyfikacji działają tylko w oknie połączonym bieżącym kontem
-  Windows; połączenie z poświadczeniami okna przyjdzie po sprawdzeniu w laboratorium. Każde wywołanie ma 2 minuty, a
-  zamknięcie sesji urzędu – 5 sekund.
-- **Wystawianie w imieniu nie było uruchamiane na prawdziwym urzędzie przedsiębiorstwa** – urząd w CI jest samodzielny,
-  bez szablonów. Nie wiadomo jeszcze, czyje prawo *Rejestruj* urząd sprawdza (agenta czy osoby), które konto uznaje za
-  agenta przy ograniczeniach agentów rejestracji – lista w [CERTYFIKATY.md, rozdział
-  24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#24-laboratorium--domena-testowa-windows).
-- **Tylko klucze RSA**; szablon z innym algorytmem jest nieobsługiwany.
-- **Bez plików `.sig`.** To wydanie wystawia tylko pliki `.pfx`; plik `.sig` dla programu do podpisu (także utworzony z
-  pliku `.pfx`) przyjdzie później, gdy właściciel udostępni program, który je czyta. Gdy w folderze osoby leży stary
-  plik `.sig`, ponowne wystawienie go nie zmienia, a jego certyfikat zostaje ważny; na stronie *W folderze* taki plik
-  jest odtąd starszą kopią, a nowy plik `.pfx` ma osobny wiersz.
-- **Klucze żądań oczekujących są tylko w pamięci okna połączenia** – rozłączenie i zamknięcie okna połączenia je usuwa.
-- **W katalogu** w dużej domenie może trwać długo (atrybuty certyfikatów nie są indeksowane); odwołanie program zna
-  tylko z list CRL opublikowanych w AD i z bazy urzędu.
-- **Okna *Certyfikaty* nikt jeszcze nie oglądał na ekranie** – sprawdzają je testy interfejsu na Windows; wygląd w
-  motywach i przy skalowaniu sprawdzi pilotaż.
-- Listy wirtualnej po tej poprawce nie sprawdzono jeszcze na prawdziwym kontrolerze domeny Windows Server – tylko na
-  modelach takiego kontrolera w testach i na kontrolerze Samba. Kontroler, który ustawia porcje wierszy (po 200) tylko
-  w przybliżeniu, może na styku dwóch porcji pokazać jeden obiekt dwa razy albo go pominąć. Gdy kontroler zaczyna porcje
-  tym wcześniej, im dalej są na liście, ostatnie obiekty nie trafiają do żadnej porcji – Sternik AD doczytuje je wtedy
-  osobno (do 200 obiektów). Gdyby było ich więcej albo gdy liczba obiektów podana przez kontroler wypada dokładnie na
-  końcu porcji, część z nich nie pojawi się na końcu listy. Taki obiekt mimo to znajdziesz: wybrany z podpowiedzi
-  szybkiego wyszukiwania albo znaleziony po wpisaniu pierwszych liter nazwy na liście jest zaznaczany i pokazywany –
-  Sternik AD wczytuje wtedy porcję wierszy wokół niego. Na styku tej porcji z sąsiednią może za to inny obiekt pokazać
-  się dwa razy albo zniknąć z listy; pole *Filtruj tę listę* zawsze pokazuje wszystkie pasujące obiekty.
-- Na liście wirtualnej posortowanej według innej kolumny niż nazwa (np. według opisu) obiekt wybrany z podpowiedzi
-  szybkiego wyszukiwania nie zawsze zostanie pokazany: gdy nie ma wartości w tej kolumnie albo ma ją wspólną z bardzo
-  wieloma innymi obiektami. Wiersz stanu mówi wtedy, dlaczego, i podpowiada pole *Filtruj tę listę* albo sortowanie
-  według nazwy.
 
 ## Co dalej
 
-Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty* zacznie je tworzyć. Następny jest
-**szkielet strony** (V3: nagłówek strony, karta paska narzędzi, pasek listy), potem **powłoka** (V4:
-pasek tytułu z wyszukiwaniem, obszary, strona startowa) i **DNS i DHCP** (ścieżka N); okno *Certyfikaty* dostanie nowy
-wygląd w etapie V6 razem z innymi dużymi oknami. Równolegle laboratorium etapu P2a + P4a w osobnej domenie testowej
-Windows i pilotaż według listy kontrolnej
-[PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md) – także scenariuszy P9–P23.
+<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
 
 ## English summary
 
-Sternik AD {{VERSION}} adds the **Certificates** window: the four PKI overview documents move into it as pages, and it
-shows the certificates published on accounts (*In the directory*, with the revocation from the CRLs in AD), the key
-files of a folder (*In the folder*, read live) and the CA database (*In the CA database*). **Issue for many people…**
-issues document-signing certificates on behalf of many people at once through the operator's enrollment agent
-certificate, with the key in memory only, into `.pfx` files (AES-256, 3DES on request) named as the IT team's scripts
-named them, with a random password per person shown masked with *Show*, *Copy* and an on-screen QR code for a text
-message – taking over from those scripts without Cygwin or OpenSSL (`.sig` files are not created yet; they follow in a
-later release). It checks the folder's owner and holds the keys of pending requests in memory until *Retrieve*. The CA
-actions – approve, deny, revoke, unrevoke, publish a CRL – are change plan actions with a preview and the session log,
-and a revocation for a final reason or a large action asks to type the number; the CA is called over DCOM with the
-Windows account in this version. Nothing from the directory reaches the disk except the key files the operator asks for:
-no issuance journal, inventory or ownership marker
-([CERTIFICATES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md),
-[ADR-0012](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/adr/0012-certificates-window-keys-and-ca.md)).
-Tested by unit and view-model tests against a fake directory and a fake CA, OpenSSL interop tests on Linux, CA client
-tests against a standalone CA in the Windows CI and Windows UI tests; not yet run against an enterprise CA – the lab
-([CERTIFICATES.md, chapter
-24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
-and the pilot scenarios P9–P23 will confirm it. The release also fixes the list of a very large container on Windows
-Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11. Lists of
-more than 1500 values (the members of a very large group) could be read as empty, in the program and in Sternik
-Watchdog; they are now read in full (the service may once report the members of such a watched group as added). An error
-in the PowerShell window no longer quotes a typed line that holds a password.
+<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} adds ...", links to docs/en with the tag v{{VERSION}} -->
