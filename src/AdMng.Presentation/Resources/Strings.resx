@@ -30812,6 +30812,18 @@ Type {2} to confirm.</value>
   <data name="DnsZones.EmptyNamesNote" xml:space="preserve">
     <value>Names without readable records: {0}. They have no records, or you may not read them; they are not listed.</value>
   </data>
+  <data name="DnsZones.Command" xml:space="preserve">
+    <value>DNS zones…</value>
+  </data>
+  <data name="DnsZones.SearchHeading" xml:space="preserve">
+    <value>Search records in all zones</value>
+  </data>
+  <data name="DnsZones.FilterZonesPlaceholder" xml:space="preserve">
+    <value>Filter zones (Ctrl+F)</value>
+  </data>
+  <data name="DnsZones.FilterRecordsPlaceholder" xml:space="preserve">
+    <value>Filter records (Ctrl+F)</value>
+  </data>
   <data name="DnsZones.ExportCsv" xml:space="preserve">
     <value>Export CSV…</value>
   </data>

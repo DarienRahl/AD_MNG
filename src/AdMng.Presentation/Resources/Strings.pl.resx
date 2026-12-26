@@ -30812,6 +30812,18 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="DnsZones.EmptyNamesNote" xml:space="preserve">
     <value>Nazwy bez rekordów do odczytania: {0}. Nie mają rekordów albo nie masz uprawnień do ich odczytu; nie są wyświetlane.</value>
   </data>
+  <data name="DnsZones.Command" xml:space="preserve">
+    <value>Strefy DNS…</value>
+  </data>
+  <data name="DnsZones.SearchHeading" xml:space="preserve">
+    <value>Szukaj rekordów we wszystkich strefach</value>
+  </data>
+  <data name="DnsZones.FilterZonesPlaceholder" xml:space="preserve">
+    <value>Filtruj strefy (Ctrl+F)</value>
+  </data>
+  <data name="DnsZones.FilterRecordsPlaceholder" xml:space="preserve">
+    <value>Filtruj rekordy (Ctrl+F)</value>
+  </data>
   <data name="DnsZones.ExportCsv" xml:space="preserve">
     <value>Eksportuj CSV…</value>
   </data>

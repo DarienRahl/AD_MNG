@@ -23,8 +23,8 @@ All reads go over LDAP to the window's domain controller.
 - **N1b**: DNS security review from LDAP (ACLs of zones and nodes through the U4 engine, `*` and `wpad` records,
   nonsecure updates, DnsAdmins, DnsUpdateProxy), U4b delegations in DNS zones, the DC locator check, records of a
   computer and the jump from a record to its computer, reverse zones against the K1 subnets, showing the zone ACL.
-- **Views** (after the Certificates window is merged): the "DNS" tree node, shell wiring, XAML, an icon, column layout,
-  `docs/` pages and the `docs/releases/NEXT.md` paragraph.
+- **Views**: built after the Certificates window (section 10), except the "DNS" tree node, an icon of its own and a
+  saved column layout.
 - **N2 and later**: every write, DNS server calls (RPC, CIM), DHCP.
 - Deleted zones and nodes (AD Recycle Bin, phase 4). Zone scopes.
 
@@ -187,9 +187,9 @@ For the views that come next:
 
 ### 5.3 Nothing visible
 
-No menu item, shell command, palette entry, tree node, window registration, settings card or change in
-`src/AdMng.App`. The registration only makes the factory resolvable. Its scoped services join
-`ConnectionLifetimes.PerConnection`.
+Stage N1a shipped without views: no menu item, shell command, palette entry, tree node, window registration, settings card
+or change in `src/AdMng.App`; the registration only made the factory resolvable and its scoped services joined
+`ConnectionLifetimes.PerConnection`. The views came after it (section 10).
 
 ## 6. Secrets and privacy
 
@@ -233,3 +233,17 @@ steps.
 **Part 2 – Presentation.** `src/AdMng.Presentation/DnsZones/`, `L.DnsZones.cs`, the strings (one marked block in each
 `Strings*.resx`), registration, `ConnectionLifetimes`, Presentation tests. It uses the Core types of part 1 and changes
 them only where a test shows a fault.
+
+## 10. As built – the views
+
+**Entry points.** *Narzędzia → Strefy DNS…* (`tools.dns`, also in the command palette; needs a connection):
+`ShellViewModel.DnsZones.cs` keeps one zone list per window, one records tab per zone and one search tab
+(`DnsViewModelFactory.Matches`, `ApplyAsync`) and listens to `DnsZonesServices.DocumentRequested`.
+**No tree node**: a *DNS* node would need a node type, keyboard activation rules and a show/hide setting of its own as the
+PKI and Group Policy nodes have; it is left for a later step.
+
+**Views** (`src/AdMng.App/DnsZones`): `DnsZonesView` (header with *Pokaż rekordy*, *Odśwież* as an action button, CSV; status
+line; partition notes; the search form; the zone filter; the list, with Enter, double click and a context menu) and
+`DnsRecordsView` (the same header; filters; the list; the zone column only for search results, hidden in code-behind). Tabs
+and view templates are in `MainWindow.xaml`; `SmokeTest.DnsZones.cs` renders them disconnected; `DnsUiTests` drives them
+over `AddSampleDns`, `DnsShellTests` the shell. Guide: [DNS.md](../DNS.md), English [en/DNS.md](../en/DNS.md).

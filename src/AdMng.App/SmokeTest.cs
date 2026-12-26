@@ -33,10 +33,10 @@ namespace AdMng.App;
 /// <summary>
 /// <c>AdMng.exe --smoke-test</c> (CI on Windows): builds the real host with every service, renders the connect window,
 /// the main window (disconnected) with the Watchdog tab (not configured), the Watchdog certificate confirmation, the
-/// computer windows (K1), Korespondencja with every tab (U5), the Certificates window (P2a) and the dialogs of this
-/// release off-screen in English and Polish, and fails on any exception or WPF binding error. Exit codes: 0 = passed, 1 =
-/// failures (printed to stderr), 2 = did not finish within <see cref="FailSafe"/> (a hang, not a slow run: each language
-/// pass prints its time). Settings go to a temporary folder that is deleted afterwards; nothing touches a directory, a
+/// computer windows (K1), Korespondencja with every tab (U5), the DNS documents (N1), the Certificates window (P2a) and the
+/// dialogs of this release off-screen in English and Polish, and fails on any exception or WPF binding error. Exit codes: 0 =
+/// passed, 1 = failures (printed to stderr), 2 = did not finish within <see cref="FailSafe"/> (a hang, not a slow run: each
+/// language pass prints its time). Settings go to a temporary folder that is deleted afterwards; nothing touches a directory, a
 /// watchdog service, a certificate authority or Outlook (<see cref="OfflineOutlook"/>).
 /// </summary>
 /// <remarks>
@@ -212,6 +212,7 @@ internal static partial class SmokeTest
         await RenderGroupPolicyAsync(main, services).ConfigureAwait(true);
         await RenderEventLogsAsync(main).ConfigureAwait(true);
         await RenderReadinessAsync(main).ConfigureAwait(true);
+        await RenderDnsAsync(main).ConfigureAwait(true);
         await RenderPkiAsync(main, services).ConfigureAwait(true);
         await RenderPkiSecurityAsync(services).ConfigureAwait(true);
         await RenderCertificatesAsync(services).ConfigureAwait(true);

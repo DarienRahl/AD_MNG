@@ -20,6 +20,18 @@ public static partial class L
 
         public const string RefreshCommand = "DnsZones.RefreshCommand";
 
+        // ---- Views -------------------------------------------------------------------------------------------------------
+
+        /// <summary>The menu and palette entry that opens the zone list.</summary>
+        public const string Command = "DnsZones.Command";
+
+        /// <summary>The heading of the record search of the zone list.</summary>
+        public const string SearchHeading = "DnsZones.SearchHeading";
+
+        public const string FilterZonesPlaceholder = "DnsZones.FilterZonesPlaceholder";
+
+        public const string FilterRecordsPlaceholder = "DnsZones.FilterRecordsPlaceholder";
+
         // ---- Status line -------------------------------------------------------------------------------------------------
 
         /// <summary>{0} = the tab title.</summary>

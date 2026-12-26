@@ -92,6 +92,27 @@ organizacyjnych.
   certyfikaty, ale nie czyta ról ani bazy i nie wykonuje akcji urzędnika. Opis:
   [CERTYFIKATY.md, rozdziały 15 i 16](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#15-połączenie-z-urzędem-certyfikacji).
 
+## Nowe: strefy i rekordy DNS (tylko do odczytu)
+
+**Gdzie:** *Narzędzia → Strefy DNS…* i paleta poleceń (`tools.dns`).
+
+- **Karta *Strefy DNS*** czyta na żywo z Active Directory, przez LDAP z kontrolera domeny okna, strefy ze wszystkich
+  partycji DNS (`DomainDnsZones`, `ForestDnsZones`, własne partycje aplikacji i starszy kontener `CN=System`): rodzaj,
+  aktualizacje dynamiczne, przedawnianie z odstępami, serwery oczyszczające i nadrzędne oraz właściciela. Partycję,
+  której kontroler domeny nie przechowuje, program wymienia razem z kontrolerami, które ją przechowują.
+- **Rekordy strefy** (podwójne kliknięcie albo Enter) w osobnej karcie: typ, dane, TTL, sygnatura czasowa lub
+  *statyczny*, właściciel, oznaczenie rekordów przedawnionych i nazw usuniętych przez serwer DNS; filtry po tekście,
+  adresie IP i typie oraz *Tylko przedawnione* i *Tylko usunięte*.
+- **Wyszukiwanie we wszystkich strefach** po części nazwy, adresie IP lub typie – wyniki w jednej karcie wyszukiwania;
+  wiersz stanu mówi, gdy którejś strefy lub partycji nie udało się przeszukać.
+- **Odczyt można zatrzymać** (*Anuluj* na miejscu *Odśwież*), F5 czyta od nowa, a *Eksportuj CSV…* zapisuje pokazane
+  wiersze do wskazanego pliku. Program niczego w DNS nie zmienia i nie łączy się z serwerem DNS; dane nie trafiają na
+  dysk poza tym plikiem. Węzła *DNS* w drzewie jeszcze nie ma. Instrukcja:
+  [DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md).
+- **Ograniczenia:** odczyt sprawdzono na fałszywym katalogu i na laboratorium Samba, bez serwera DNS Windows – zapis
+  stref warunkowego przesyłania dalej, sygnatur czasowych i rekordów DNSSEC na prawdziwej domenie Windows potwierdzi
+  pilotaż. Kart DNS nikt jeszcze nie oglądał na ekranie – sprawdzają je testy interfejsu na Windows.
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -169,7 +190,7 @@ organizacyjnych.
 
 Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty* zacznie je tworzyć. Następny jest
 **szkielet strony** (V3: nagłówek strony, karta paska narzędzi, pasek listy), potem **powłoka** (V4:
-pasek tytułu z wyszukiwaniem, obszary, strona startowa) i **DNS i DHCP** (ścieżka N); okno *Certyfikaty* dostanie nowy
+pasek tytułu z wyszukiwaniem, obszary, strona startowa) i dalsze etapy ścieżki **DNS i DHCP** (N); okno *Certyfikaty* dostanie nowy
 wygląd w etapie V6 razem z innymi dużymi oknami. Równolegle laboratorium etapu P2a + P4a w osobnej domenie testowej
 Windows i pilotaż według listy kontrolnej
 [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md) – także scenariuszy P9–P23.
@@ -194,5 +215,8 @@ Tested by unit and view-model tests against a fake directory and a fake CA, Open
 tests against a standalone CA in the Windows CI and Windows UI tests; not yet run against an enterprise CA – the lab
 ([CERTIFICATES.md, chapter
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
-and the pilot scenarios P9–P23 will confirm it. The release also fixes the list of a very large container on Windows
+and the pilot scenarios P9–P23 will confirm it. A new *DNS zones* tab (*Tools → DNS zones…*) reads the Active Directory-integrated DNS zones and their records over LDAP,
+read-only, with a search across all zones, stale and deleted records and a CSV export
+([DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md)).
+The release also fixes the list of a very large container on Windows
 Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.
