@@ -35,8 +35,16 @@ public sealed record PlanningOptions
     public bool CheckMailAddresses { get; init; }
 
     /// <summary>
+    /// The new <c>userPrincipalName</c> values of a plan are also searched in the whole forest through <see cref="ForestReader"/>
+    /// (with <see cref="CheckUniqueness"/>; docs/dev/p3-wizards.md 7). With several domains and no reader the objects get the
+    /// finding <see cref="WizardIssueCodes.UpnCheckedInDomainOnly"/>. Off: the UPN is checked in this domain only, as before.
+    /// </summary>
+    public bool CheckUpnForest { get; init; }
+
+    /// <summary>
     /// The global catalog of the window's DC (<see cref="IDirectoryConnector.ConnectGlobalCatalogAsync"/>), read only: the
-    /// address checks search the whole forest through it when the forest has several domains. Null: this domain only.
+    /// address checks (and with <see cref="CheckUpnForest"/> the UPN check) search the whole forest through it when the
+    /// forest has several domains. Null: this domain only.
     /// </summary>
     public IDirectoryReader? ForestReader { get; init; }
 }

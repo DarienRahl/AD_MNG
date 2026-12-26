@@ -31159,13 +31159,13 @@ Type {2} to confirm.</value>
     <value>The account option {0} is not copied.</value>
   </data>
   <data name="Issue.GroupNotRead" xml:space="preserve">
-    <value>Groups of the account to copy that cannot be read: {0}.</value>
+    <value>Groups of the source account that cannot be read: {0}.</value>
   </data>
   <data name="Issue.PrimaryGroupNotRead" xml:space="preserve">
     <value>The primary group of the account to copy cannot be read: Domain Users stays the primary group.</value>
   </data>
   <data name="Issue.PrivilegedGroupIncluded" xml:space="preserve">
-    <value>The new account joins the privileged group “{0}”.</value>
+    <value>The account joins the privileged group “{0}”.</value>
   </data>
   <data name="Issue.PrimaryGroupNotSet" xml:space="preserve">
     <value>The primary group “{0}” cannot be set, because the new account is not added to it.</value>
@@ -32370,4 +32370,243 @@ Type {2} to confirm.</value>
     <value>Employee ID</value>
   </data>
   <!-- Roadmap phase 3 – paste a list : end -->
+  <!-- P3 wizards : begin -->
+  <data name="Issue.UpnNone" xml:space="preserve">
+    <value>The account has no logon name (UPN) with a suffix; it is not changed.</value>
+  </data>
+  <data name="Issue.UpnOtherSuffix" xml:space="preserve">
+    <value>The UPN suffix is not one to change from; the account is not changed.</value>
+  </data>
+  <data name="Issue.UpnServiceAccount" xml:space="preserve">
+    <value>This is krbtgt or its logon name is a service principal; the account is not changed.</value>
+  </data>
+  <data name="Issue.UpnSmartCard" xml:space="preserve">
+    <value>Smart card is required: the certificate may name the old logon name.</value>
+  </data>
+  <data name="Issue.UpnServicePrincipalNames" xml:space="preserve">
+    <value>The account has service principal names; keytabs may use the old logon name.</value>
+  </data>
+  <data name="Issue.UpnCheckedInDomainOnly" xml:space="preserve">
+    <value>The forest has several domains and no global catalog was used: the new logon name was checked in this domain only.</value>
+  </data>
+  <data name="Issue.NameChangeSamAccountName" xml:space="preserve">
+    <value>The pre-Windows 2000 logon name changes: the person signs in with the new one, and whatever uses the old one (folders, scripts, applications, cached sign-in) is affected.</value>
+  </data>
+  <data name="Issue.NameChangePathKeepsOldName" xml:space="preserve">
+    <value>The path still holds the old name; folders and scripts are not renamed.</value>
+  </data>
+  <data name="Wizards.ReadStopped" xml:space="preserve">
+    <value>Reading was stopped. Nothing is planned from a part of the data.</value>
+  </data>
+  <data name="Wizards.ReadFailed" xml:space="preserve">
+    <value>Could not read the data</value>
+  </data>
+  <data name="Wizards.ReadAgain" xml:space="preserve">
+    <value>Read again</value>
+  </data>
+  <data name="Wizards.Checking" xml:space="preserve">
+    <value>Checking the changes…</value>
+  </data>
+  <data name="Wizards.CheckingProgress" xml:space="preserve">
+    <value>Checking the changes: {0}…</value>
+  </data>
+  <data name="Wizards.CheckStopped" xml:space="preserve">
+    <value>The check was stopped. Nothing was changed.</value>
+  </data>
+  <data name="Wizards.CheckFailed" xml:space="preserve">
+    <value>Could not check the changes</value>
+  </data>
+  <data name="Wizards.NothingToChange" xml:space="preserve">
+    <value>There is nothing to change.</value>
+  </data>
+  <data name="Wizards.ErrorsNote" xml:space="preserve">
+    <value>Objects with errors stay unchanged: {0}.</value>
+  </data>
+  <data name="Wizards.Scope.Connecting" xml:space="preserve">
+    <value>Connecting to the global catalog…</value>
+  </data>
+  <data name="Wizards.Scope.Domain" xml:space="preserve">
+    <value>New logon names and addresses are checked in this domain only.</value>
+  </data>
+  <data name="Wizards.Scope.ForestSingleDomain" xml:space="preserve">
+    <value>New logon names and addresses are checked in the whole forest (one domain).</value>
+  </data>
+  <data name="Wizards.Scope.Forest" xml:space="preserve">
+    <value>New logon names and addresses are checked in the whole forest (global catalog on {0}).</value>
+  </data>
+  <data name="Wizards.Surname.Title" xml:space="preserve">
+    <value>Surname change</value>
+  </data>
+  <data name="Wizards.Surname.WindowTitle" xml:space="preserve">
+    <value>Surname change: {0}</value>
+  </data>
+  <data name="Wizards.Surname.Reading" xml:space="preserve">
+    <value>Reading the account…</value>
+  </data>
+  <data name="Wizards.Surname.CannotChange" xml:space="preserve">
+    <value>The name of “{0}” cannot be changed</value>
+  </data>
+  <data name="Wizards.Surname.AccountChanged" xml:space="preserve">
+    <value>The account changed since it was read. The proposals were renewed: check them and press Next again.</value>
+  </data>
+  <data name="Wizards.Surname.EnterName" xml:space="preserve">
+    <value>Enter the new surname or given name.</value>
+  </data>
+  <data name="Wizards.Surname.Summary" xml:space="preserve">
+    <value>Values to write: {0}.</value>
+  </data>
+  <data name="Wizards.Surname.Mode.KeepFormat" xml:space="preserve">
+    <value>Keep the account’s format</value>
+  </data>
+  <data name="Wizards.Surname.Mode.NamingRules" xml:space="preserve">
+    <value>Naming rules</value>
+  </data>
+  <data name="Wizards.Surname.Profile" xml:space="preserve">
+    <value>Naming profile: {0}</value>
+  </data>
+  <data name="Wizards.Surname.Note.NoOldName" xml:space="preserve">
+    <value>Does not contain the old name; it stays.</value>
+  </data>
+  <data name="Wizards.Surname.Note.AlreadyNew" xml:space="preserve">
+    <value>Already holds the new name; it stays.</value>
+  </data>
+  <data name="Wizards.Surname.Note.FromRules" xml:space="preserve">
+    <value>From the naming rules.</value>
+  </data>
+  <data name="Wizards.Surname.Note.NoCurrent" xml:space="preserve">
+    <value>The account has no value; nothing is proposed.</value>
+  </data>
+  <data name="Wizards.Surname.Note.MailDiffers" xml:space="preserve">
+    <value>The e-mail attribute and the primary address differ; both become the new address.</value>
+  </data>
+  <data name="Wizards.Surname.Note.SamOff" xml:space="preserve">
+    <value>Changed only when you check the box.</value>
+  </data>
+  <data name="Wizards.Surname.UpnNeedsSuffix" xml:space="preserve">
+    <value>Type the logon name as name@suffix; the current suffix is @{0}.</value>
+  </data>
+  <data name="Wizards.Surname.UpnNeedsAt" xml:space="preserve">
+    <value>Type the logon name as name@suffix.</value>
+  </data>
+  <data name="Wizards.Upn.Title" xml:space="preserve">
+    <value>UPN suffix change</value>
+  </data>
+  <data name="Wizards.Upn.ChangeTitle" xml:space="preserve">
+    <value>UPN suffix change to @{0}</value>
+  </data>
+  <data name="Wizards.Upn.Reading" xml:space="preserve">
+    <value>Reading the accounts…</value>
+  </data>
+  <data name="Wizards.Upn.ReadingCount" xml:space="preserve">
+    <value>Reading the accounts: {0}…</value>
+  </data>
+  <data name="Wizards.Upn.ReadingProgress" xml:space="preserve">
+    <value>Reading the accounts: {0}…</value>
+  </data>
+  <data name="Wizards.Upn.ChooseSuffix" xml:space="preserve">
+    <value>Choose the new suffix.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixInvalid" xml:space="preserve">
+    <value>“{0}” is not a valid UPN suffix.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixesNotRead" xml:space="preserve">
+    <value>The forest’s additional UPN suffixes could not be read.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Wizards.Upn.AnySuffix" xml:space="preserve">
+    <value>Any suffix</value>
+  </data>
+  <data name="Wizards.Upn.DependencyNote" xml:space="preserve">
+    <value>Sign-in to Microsoft 365, certificates that carry the logon name and keytabs may depend on the old one.</value>
+  </data>
+  <data name="Wizards.Upn.Disabled" xml:space="preserve">
+    <value>Disabled.</value>
+  </data>
+  <data name="Wizards.Upn.Accounts" xml:space="preserve">
+    <value>Accounts: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.WillChange" xml:space="preserve">
+    <value>Will change: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.LeftOut" xml:space="preserve">
+    <value>Not checked: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Skipped" xml:space="preserve">
+    <value>Skipped: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Conflicts" xml:space="preserve">
+    <value>Conflicts: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.DisabledCount" xml:space="preserve">
+    <value>Disabled: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.NotIncluded" xml:space="preserve">
+    <value>Not included (not a user, or gone): {0}.</value>
+  </data>
+  <data name="Wizards.Upn.State.WillChange" xml:space="preserve">
+    <value>Will change</value>
+  </data>
+  <data name="Wizards.Upn.State.Protected" xml:space="preserve">
+    <value>Protected account: check it to change it</value>
+  </data>
+  <data name="Wizards.Upn.State.Duplicate" xml:space="preserve">
+    <value>Conflict: two accounts would get the same logon name</value>
+  </data>
+  <data name="Wizards.Upn.State.NoUpn" xml:space="preserve">
+    <value>No logon name: skipped</value>
+  </data>
+  <data name="Wizards.Upn.State.OtherSuffix" xml:space="preserve">
+    <value>Other suffix: skipped</value>
+  </data>
+  <data name="Wizards.Upn.State.SameSuffix" xml:space="preserve">
+    <value>Has the new suffix already</value>
+  </data>
+  <data name="Wizards.Upn.State.ServicePrincipal" xml:space="preserve">
+    <value>Service principal as logon name: skipped</value>
+  </data>
+  <data name="Wizards.Upn.State.Krbtgt" xml:space="preserve">
+    <value>krbtgt: skipped</value>
+  </data>
+  <data name="Wizards.Memberships.Title" xml:space="preserve">
+    <value>Copy memberships</value>
+  </data>
+  <data name="Wizards.Memberships.WindowTitle" xml:space="preserve">
+    <value>Copy memberships: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.ChangeTitle" xml:space="preserve">
+    <value>Copy memberships of {0}</value>
+  </data>
+  <data name="Wizards.Memberships.Reading" xml:space="preserve">
+    <value>Reading the account and its groups…</value>
+  </data>
+  <data name="Wizards.Memberships.ReadingTargets" xml:space="preserve">
+    <value>Reading the accounts…</value>
+  </data>
+  <data name="Wizards.Memberships.CannotCopy" xml:space="preserve">
+    <value>The memberships of “{0}” cannot be copied</value>
+  </data>
+  <data name="Wizards.Memberships.Summary" xml:space="preserve">
+    <value>Groups: {0}, chosen: {1}. Accounts to add: {2}.</value>
+  </data>
+  <data name="Wizards.Memberships.AlreadyIn" xml:space="preserve">
+    <value>Already a member: {0} of {1}</value>
+  </data>
+  <data name="Wizards.Memberships.PrimaryGroup" xml:space="preserve">
+    <value>Primary group: not copied</value>
+  </data>
+  <data name="Wizards.Memberships.DomainUsers" xml:space="preserve">
+    <value>Domain Users: not copied</value>
+  </data>
+  <data name="Wizards.Memberships.Privileged" xml:space="preserve">
+    <value>Privileged group: check it to include it.</value>
+  </data>
+  <data name="Wizards.Memberships.SourceIsTarget" xml:space="preserve">
+    <value>The source account cannot be a target.</value>
+  </data>
+  <data name="Wizards.Memberships.NoGroups" xml:space="preserve">
+    <value>The account is in no group that can be copied.</value>
+  </data>
+  <!-- P3 wizards : end -->
 </root>

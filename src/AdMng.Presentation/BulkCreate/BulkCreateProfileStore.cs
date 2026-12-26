@@ -248,6 +248,34 @@ public sealed class BulkCreateProfileStore
         return _settings.UpdateAsync(settings => settings.BulkCreate.LastProfileIds[kind.ToString()] = id);
     }
 
+    /// <summary>The naming rules of a profile as the planner takes them (as the bulk creation wizard reads them).</summary>
+    public static IReadOnlyList<AttributeRule> AttributeRules(BulkCreateProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return [.. (profile.Rules ?? [])
+            .Where(r => r is not null && r.Attribute.Trim().Length > 0 && r.Pattern.Trim().Length > 0)
+            .Select(r => new AttributeRule(r.Attribute.Trim(), r.Pattern, r.OverridesColumn))];
+    }
+
+    /// <summary>
+    /// The rules and name options of a profile for one person of <paramref name="kind"/> (<em>copy user</em>, surname change);
+    /// its account options and groups are not taken.
+    /// </summary>
+    public static BulkCreateRules NamingRules(BulkCreateProfile profile, ObjectKind kind) => new()
+    {
+        Kind = kind,
+        Attributes = AttributeRules(profile),
+        UpnSuffix = string.IsNullOrWhiteSpace(profile.UpnSuffix) ? null : profile.UpnSuffix.Trim(),
+        MailDomain = string.IsNullOrWhiteSpace(profile.MailDomain) ? null : profile.MailDomain.Trim(),
+        CounterMode = profile.CounterMode,
+        ReuseRecycleBinNumbers = profile.ReuseRecycleBinNumbers,
+        Collisions = profile.Collisions,
+        SanitizeIdentifiers = profile.SanitizeIdentifiers,
+        TruncateNames = profile.TruncateNames,
+        AddPrimarySmtp = profile.AddPrimarySmtp,
+        Phones = profile.Phones,
+    };
+
     /// <summary>A deep copy (lists copied; the records are immutable).</summary>
     public static BulkCreateProfile Clone(BulkCreateProfile profile)
     {

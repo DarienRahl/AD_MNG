@@ -68,6 +68,12 @@ public sealed partial class ChangePlanner : IChangePlanner
             analysis.RequireMailAttributes();
         }
 
+        // The forest-wide UPN check tells an object's own value from another's by objectGUID.
+        if (context.Options.CheckUpnForest)
+        {
+            analysis.Require(Attr.ObjectGuid);
+        }
+
         await analysis.ResolveReferencesAsync(context).ConfigureAwait(false);
 
         var targets = DistinctTargets(request.TargetDns);
@@ -217,6 +223,10 @@ public sealed partial class ChangePlanner : IChangePlanner
         if (context.Options.CheckUniqueness)
         {
             await PlanValidation.ValidateUniquenessAsync(context, drafts, includeMail: !checkMail).ConfigureAwait(false);
+            if (context.Options.CheckUpnForest)
+            {
+                await CheckUpnForestAsync(context, drafts).ConfigureAwait(false);
+            }
         }
 
         if (checkMail)
@@ -583,6 +593,12 @@ public sealed partial class ChangePlanner : IChangePlanner
                 case SetPrimaryMailOperation setPrimary:
                     PrepareMailPattern(index, setPrimary.Address, templates);
                     break;
+                case SetPrimaryMailAddressOperation setPrimaryAddress:
+                    PrepareMailAddress(index, setPrimaryAddress.Address);
+                    break;
+                case ChangeUpnSuffixOperation changeSuffix:
+                    PrepareUpnSuffix(index, changeSuffix);
+                    break;
                 case RemoveMailDomainOperation removeDomain:
                     HasMailOperations = true;
                     CheckMailDomain(index, removeDomain.Domain);
@@ -824,6 +840,12 @@ public sealed partial class ChangePlanner : IChangePlanner
                     break;
                 case SetPrimaryMailOperation setPrimary:
                     ApplySetPrimaryMail(setPrimary);
+                    break;
+                case SetPrimaryMailAddressOperation setPrimaryAddress:
+                    ApplySetPrimaryMailAddress(setPrimaryAddress);
+                    break;
+                case ChangeUpnSuffixOperation changeSuffix:
+                    ApplyChangeUpnSuffix(changeSuffix);
                     break;
                 case RemoveMailDomainOperation removeDomain:
                     ApplyRemoveMailDomain(removeDomain);

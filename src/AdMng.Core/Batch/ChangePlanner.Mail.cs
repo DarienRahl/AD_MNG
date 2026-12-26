@@ -201,17 +201,7 @@ public sealed partial class ChangePlanner
     /// </summary>
     private static async Task CheckMailOwnersAsync(PlanningContext context, Dictionary<string, MailClaim> claims)
     {
-        ForestInfo? forest;
-        try
-        {
-            forest = await ForestScope.ReadAsync(context.Session, context.CancellationToken).ConfigureAwait(false);
-        }
-        catch (DirectoryException)
-        {
-            forest = null;
-        }
-
-        var scope = MailAddressScope.For(forest, context.Options.ForestReader is not null);
+        var scope = MailAddressScope.For(await context.GetForestAsync().ConfigureAwait(false), context.Options.ForestReader is not null);
         IDirectoryReader reader = context.Session;
         var baseDn = context.Session.Info.DefaultNamingContext;
         if (scope == UniquenessScope.Forest)
@@ -237,23 +227,10 @@ public sealed partial class ChangePlanner
                     LdapFilter.Equal(Attr.ProxyAddresses, ProxyAddress.SecondarySmtpPrefix + ":" + c.Text),
                     LdapFilter.Equal(Attr.Mail, c.Text))
                 : LdapFilter.Equal(Attr.ProxyAddresses, c.Text)));
-            List<DirectoryObject> found;
-            while (true)
-            {
-                try
-                {
-                    found = await SearchOwnersAsync(context, reader, baseDn, filter).ConfigureAwait(false);
-                    break;
-                }
-                catch (DirectoryException ex) when (scope == UniquenessScope.Forest && baseDn.Length == 0
-                    && ex.Kind is DirectoryErrorKind.NoSuchObject or DirectoryErrorKind.UnwillingToPerform
-                        or DirectoryErrorKind.InvalidSyntax or DirectoryErrorKind.Referral)
-                {
-                    // A server that refuses the empty base of the whole catalog gets the forest root (as bulk creation does).
-                    baseDn = context.Session.Info.RootDomainNamingContext ?? context.Session.Info.DefaultNamingContext;
-                }
-            }
-
+            var (found, used) = await SearchForestAsync(
+                context, reader, baseDn, filter, [Attr.ObjectGuid, Attr.Name, Attr.DisplayName, Attr.Mail, Attr.ProxyAddresses])
+                .ConfigureAwait(false);
+            baseDn = used;
             foreach (var owner in found)
             {
                 ReportOwner(claims, owner, reported);
@@ -261,22 +238,34 @@ public sealed partial class ChangePlanner
         }
     }
 
-    private static async Task<List<DirectoryObject>> SearchOwnersAsync(PlanningContext context, IDirectoryReader reader, string baseDn, string filter)
+    /// <summary>
+    /// One search for owners of unique values: of the domain (<paramref name="baseDn"/> its naming context) or of the whole
+    /// forest (empty base of the global catalog; a server that refuses it gets the forest root, as bulk creation does).
+    /// Returns the base that was used, for the next batch.
+    /// </summary>
+    private static async Task<(List<DirectoryObject> Found, string BaseDn)> SearchForestAsync(
+        PlanningContext context, IDirectoryReader reader, string baseDn, string filter, IReadOnlyList<string> attributes)
     {
-        var search = new DirectorySearch
+        while (true)
         {
-            BaseDn = baseDn,
-            Scope = SearchScope.Subtree,
-            Filter = filter,
-            Attributes = [Attr.ObjectGuid, Attr.Name, Attr.DisplayName, Attr.Mail, Attr.ProxyAddresses],
-        };
-        var found = new List<DirectoryObject>();
-        await foreach (var entry in reader.SearchAsync(search, context.CancellationToken).ConfigureAwait(false))
-        {
-            found.Add(entry);
-        }
+            try
+            {
+                var search = new DirectorySearch { BaseDn = baseDn, Scope = SearchScope.Subtree, Filter = filter, Attributes = attributes };
+                var found = new List<DirectoryObject>();
+                await foreach (var entry in reader.SearchAsync(search, context.CancellationToken).ConfigureAwait(false))
+                {
+                    found.Add(entry);
+                }
 
-        return found;
+                return (found, baseDn);
+            }
+            catch (DirectoryException ex) when (baseDn.Length == 0
+                && ex.Kind is DirectoryErrorKind.NoSuchObject or DirectoryErrorKind.UnwillingToPerform
+                    or DirectoryErrorKind.InvalidSyntax or DirectoryErrorKind.Referral)
+            {
+                baseDn = context.Session.Info.RootDomainNamingContext ?? context.Session.Info.DefaultNamingContext;
+            }
+        }
     }
 
     private static void ReportOwner(Dictionary<string, MailClaim> claims, DirectoryObject owner, HashSet<(ObjectPlanDraft, string)> reported)
@@ -350,6 +339,16 @@ public sealed partial class ChangePlanner
             CheckMailDomain(index, pattern.Domain);
         }
 
+        private void PrepareMailAddress(int index, string? address)
+        {
+            HasMailOperations = true;
+            if (!MailAddressRules.IsValidAddress(address))
+            {
+                OperationErrors[index] ??= MailError(MailIssueCodes.AddressInvalid,
+                    $"'{address}' is not a valid e-mail address.", Attr.ProxyAddresses, address ?? string.Empty);
+            }
+        }
+
         private void CheckMailDomain(int index, string? domain)
         {
             var normalized = MailAddressRules.NormalizeDomain(domain);
@@ -409,19 +408,32 @@ public sealed partial class ChangePlanner
 
             var list = CurrentAddresses();
             var mail = CurrentMail();
-            if (ResolveMailAddress(operation.Address, list, mail) is not { } address)
+            if (ResolveMailAddress(operation.Address, list, mail) is { } address)
             {
-                return;
+                MakePrimary(list, mail, address, operation.KeepOldAsAlias);
             }
+        }
 
+        /// <summary>The exact address as <c>SMTP:</c> and <c>mail</c>, like <see cref="ApplySetPrimaryMail"/>.</summary>
+        private void ApplySetPrimaryMailAddress(SetPrimaryMailAddressOperation operation)
+        {
+            if (RequireKind(MailAddressRules.IsMailRecipient, "Set the primary e-mail address"))
+            {
+                MakePrimary(CurrentAddresses(), CurrentMail(), operation.Address, operation.KeepOldAsAlias);
+            }
+        }
+
+        /// <summary><c>SMTP:</c> and <c>mail</c> = <paramref name="address"/>; the old primary (or old mail) stays as an alias or goes.</summary>
+        private void MakePrimary(MailAddressList list, string? mail, string address, bool keepOldAsAlias)
+        {
             // Without a primary address the old one is mail.
             if (list.PrimarySmtpCount == 0 && mail is not null && MailAddressRules.IsValidAddress(mail)
                 && !MailAddressRules.SameAddress(mail, address))
             {
-                list = operation.KeepOldAsAlias ? list.AddAlias(mail) : list.RemoveAlias(mail);
+                list = keepOldAsAlias ? list.AddAlias(mail) : list.RemoveAlias(mail);
             }
 
-            list = list.SetPrimary(address, operation.KeepOldAsAlias);
+            list = list.SetPrimary(address, keepOldAsAlias);
             Edit(Attr.ProxyAddresses).Replace(list.Values);
             SetMail(mail, list.PrimarySmtp!);
         }

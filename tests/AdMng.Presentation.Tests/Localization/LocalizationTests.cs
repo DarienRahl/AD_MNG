@@ -63,6 +63,9 @@ public partial class LocalizationTests
         keys.AddRange(typeof(IssueCodes).GetFields().Where(f => f.IsLiteral).Select(f => DisplayNames.IssueKey((string)f.GetRawConstantValue()!)));
         keys.AddRange(Core.Cards.CardIssueCodes.All.Select(DisplayNames.IssueKey));
         keys.AddRange(Core.MailAddresses.MailIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.Batch.WizardIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.UpnSuffixes.UpnAccountState>().Select(L.Wizards.UpnStateKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.Renaming.NameChangeMode>().Select(L.Wizards.ModeKey));
         keys.AddRange(Enum.GetValues<IssueSeverity>().Select(DisplayNames.IssueSeverityKey));
         keys.AddRange(DisplayNames.UacFlags.Select(DisplayNames.UacFlagKey));
         keys.AddRange(Enum.GetValues<GroupScope>().Select(DisplayNames.GroupScopeKey));

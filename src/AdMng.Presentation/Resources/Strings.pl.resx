@@ -31159,13 +31159,13 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Opcja konta {0} nie jest kopiowana.</value>
   </data>
   <data name="Issue.GroupNotRead" xml:space="preserve">
-    <value>Grupy kopiowanego konta, których nie można odczytać: {0}.</value>
+    <value>Grupy konta źródłowego, których nie można odczytać: {0}.</value>
   </data>
   <data name="Issue.PrimaryGroupNotRead" xml:space="preserve">
     <value>Nie można odczytać grupy podstawowej kopiowanego konta: grupą podstawową pozostaje Domain Users.</value>
   </data>
   <data name="Issue.PrivilegedGroupIncluded" xml:space="preserve">
-    <value>Nowe konto trafi do uprzywilejowanej grupy „{0}”.</value>
+    <value>Konto trafi do uprzywilejowanej grupy „{0}”.</value>
   </data>
   <data name="Issue.PrimaryGroupNotSet" xml:space="preserve">
     <value>Nie można ustawić grupy podstawowej „{0}”, bo nowe konto nie zostanie do niej dodane.</value>
@@ -32370,4 +32370,243 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Identyfikator pracownika</value>
   </data>
   <!-- Roadmap phase 3 – paste a list : end -->
+  <!-- P3 wizards : begin -->
+  <data name="Issue.UpnNone" xml:space="preserve">
+    <value>Konto nie ma nazwy logowania (UPN) z sufiksem; pozostaje bez zmian.</value>
+  </data>
+  <data name="Issue.UpnOtherSuffix" xml:space="preserve">
+    <value>Sufiks UPN nie należy do zmienianych; konto pozostaje bez zmian.</value>
+  </data>
+  <data name="Issue.UpnServiceAccount" xml:space="preserve">
+    <value>To konto krbtgt albo jego nazwa logowania jest nazwą główną usługi; konto pozostaje bez zmian.</value>
+  </data>
+  <data name="Issue.UpnSmartCard" xml:space="preserve">
+    <value>Konto wymaga karty inteligentnej: certyfikat może zawierać starą nazwę logowania.</value>
+  </data>
+  <data name="Issue.UpnServicePrincipalNames" xml:space="preserve">
+    <value>Konto ma nazwy główne usługi (SPN); pliki keytab mogą używać starej nazwy logowania.</value>
+  </data>
+  <data name="Issue.UpnCheckedInDomainOnly" xml:space="preserve">
+    <value>Las ma kilka domen, a wykaz globalny nie został użyty: nową nazwę logowania sprawdzono tylko w tej domenie.</value>
+  </data>
+  <data name="Issue.NameChangeSamAccountName" xml:space="preserve">
+    <value>Zmienia się nazwa logowania sprzed systemu Windows 2000: użytkownik loguje się nową, a to, co używa starej (foldery, skrypty, aplikacje, buforowane logowanie), przestanie działać jak dotąd.</value>
+  </data>
+  <data name="Issue.NameChangePathKeepsOldName" xml:space="preserve">
+    <value>Ścieżka nadal zawiera starą nazwę; folderów i skryptów nie przemianowano.</value>
+  </data>
+  <data name="Wizards.ReadStopped" xml:space="preserve">
+    <value>Zatrzymano odczyt. Z części danych nic nie zostanie zaplanowane.</value>
+  </data>
+  <data name="Wizards.ReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać danych</value>
+  </data>
+  <data name="Wizards.ReadAgain" xml:space="preserve">
+    <value>Odczytaj ponownie</value>
+  </data>
+  <data name="Wizards.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="Wizards.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian: {0}…</value>
+  </data>
+  <data name="Wizards.CheckStopped" xml:space="preserve">
+    <value>Zatrzymano sprawdzanie. Nic nie zostało zmienione.</value>
+  </data>
+  <data name="Wizards.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zmian</value>
+  </data>
+  <data name="Wizards.NothingToChange" xml:space="preserve">
+    <value>Nie ma nic do zmiany.</value>
+  </data>
+  <data name="Wizards.ErrorsNote" xml:space="preserve">
+    <value>Obiekty z błędami zostaną bez zmian: {0}.</value>
+  </data>
+  <data name="Wizards.Scope.Connecting" xml:space="preserve">
+    <value>Łączenie z wykazem globalnym…</value>
+  </data>
+  <data name="Wizards.Scope.Domain" xml:space="preserve">
+    <value>Nowe nazwy logowania i adresy są sprawdzane tylko w tej domenie.</value>
+  </data>
+  <data name="Wizards.Scope.ForestSingleDomain" xml:space="preserve">
+    <value>Nowe nazwy logowania i adresy są sprawdzane w całym lesie (jedna domena).</value>
+  </data>
+  <data name="Wizards.Scope.Forest" xml:space="preserve">
+    <value>Nowe nazwy logowania i adresy są sprawdzane w całym lesie (wykaz globalny na {0}).</value>
+  </data>
+  <data name="Wizards.Surname.Title" xml:space="preserve">
+    <value>Zmiana nazwiska</value>
+  </data>
+  <data name="Wizards.Surname.WindowTitle" xml:space="preserve">
+    <value>Zmiana nazwiska: {0}</value>
+  </data>
+  <data name="Wizards.Surname.Reading" xml:space="preserve">
+    <value>Odczytywanie konta…</value>
+  </data>
+  <data name="Wizards.Surname.CannotChange" xml:space="preserve">
+    <value>Nie można zmienić nazwiska konta „{0}”</value>
+  </data>
+  <data name="Wizards.Surname.AccountChanged" xml:space="preserve">
+    <value>Konto zmieniło się od czasu odczytu. Propozycje odnowiono: sprawdź je i ponownie naciśnij Dalej.</value>
+  </data>
+  <data name="Wizards.Surname.EnterName" xml:space="preserve">
+    <value>Wpisz nowe nazwisko lub imię.</value>
+  </data>
+  <data name="Wizards.Surname.Summary" xml:space="preserve">
+    <value>Wartości do zapisania: {0}.</value>
+  </data>
+  <data name="Wizards.Surname.Mode.KeepFormat" xml:space="preserve">
+    <value>Zachowaj format konta</value>
+  </data>
+  <data name="Wizards.Surname.Mode.NamingRules" xml:space="preserve">
+    <value>Reguły nazw</value>
+  </data>
+  <data name="Wizards.Surname.Profile" xml:space="preserve">
+    <value>Profil nazw: {0}</value>
+  </data>
+  <data name="Wizards.Surname.Note.NoOldName" xml:space="preserve">
+    <value>Nie zawiera zmienianego imienia ani nazwiska; pozostaje bez zmian.</value>
+  </data>
+  <data name="Wizards.Surname.Note.AlreadyNew" xml:space="preserve">
+    <value>Zawiera już nowe imię lub nazwisko; pozostaje bez zmian.</value>
+  </data>
+  <data name="Wizards.Surname.Note.FromRules" xml:space="preserve">
+    <value>Z reguł nazw.</value>
+  </data>
+  <data name="Wizards.Surname.Note.NoCurrent" xml:space="preserve">
+    <value>Konto nie ma tej wartości; nic nie jest proponowane.</value>
+  </data>
+  <data name="Wizards.Surname.Note.MailDiffers" xml:space="preserve">
+    <value>Atrybut mail i adres główny różnią się; oba otrzymają nowy adres.</value>
+  </data>
+  <data name="Wizards.Surname.Note.SamOff" xml:space="preserve">
+    <value>Zmieniane tylko po zaznaczeniu pola.</value>
+  </data>
+  <data name="Wizards.Surname.UpnNeedsSuffix" xml:space="preserve">
+    <value>Wpisz nazwę logowania w postaci nazwa@sufiks; obecny sufiks to @{0}.</value>
+  </data>
+  <data name="Wizards.Surname.UpnNeedsAt" xml:space="preserve">
+    <value>Wpisz nazwę logowania w postaci nazwa@sufiks.</value>
+  </data>
+  <data name="Wizards.Upn.Title" xml:space="preserve">
+    <value>Zmiana sufiksu UPN</value>
+  </data>
+  <data name="Wizards.Upn.ChangeTitle" xml:space="preserve">
+    <value>Zmiana sufiksu UPN na @{0}</value>
+  </data>
+  <data name="Wizards.Upn.Reading" xml:space="preserve">
+    <value>Odczytywanie kont…</value>
+  </data>
+  <data name="Wizards.Upn.ReadingCount" xml:space="preserve">
+    <value>Odczytywanie kont: {0}…</value>
+  </data>
+  <data name="Wizards.Upn.ReadingProgress" xml:space="preserve">
+    <value>Odczytywanie kont: {0}…</value>
+  </data>
+  <data name="Wizards.Upn.ChooseSuffix" xml:space="preserve">
+    <value>Wybierz nowy sufiks.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixInvalid" xml:space="preserve">
+    <value>„{0}” nie jest poprawnym sufiksem UPN.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixesNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać dodatkowych sufiksów UPN lasu.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Wizards.Upn.AnySuffix" xml:space="preserve">
+    <value>Dowolny sufiks</value>
+  </data>
+  <data name="Wizards.Upn.DependencyNote" xml:space="preserve">
+    <value>Od starej nazwy logowania mogą zależeć logowanie do Microsoft 365, certyfikaty zawierające tę nazwę i pliki keytab.</value>
+  </data>
+  <data name="Wizards.Upn.Disabled" xml:space="preserve">
+    <value>Wyłączone.</value>
+  </data>
+  <data name="Wizards.Upn.Accounts" xml:space="preserve">
+    <value>Konta: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.WillChange" xml:space="preserve">
+    <value>Do zmiany: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.LeftOut" xml:space="preserve">
+    <value>Odznaczone: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Skipped" xml:space="preserve">
+    <value>Pominięte: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Conflicts" xml:space="preserve">
+    <value>Konflikty: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.DisabledCount" xml:space="preserve">
+    <value>Wyłączone: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.NotIncluded" xml:space="preserve">
+    <value>Nieujęte (nie użytkownik lub brak obiektu): {0}.</value>
+  </data>
+  <data name="Wizards.Upn.State.WillChange" xml:space="preserve">
+    <value>Do zmiany</value>
+  </data>
+  <data name="Wizards.Upn.State.Protected" xml:space="preserve">
+    <value>Konto chronione: zaznacz, aby zmienić</value>
+  </data>
+  <data name="Wizards.Upn.State.Duplicate" xml:space="preserve">
+    <value>Konflikt: dwa konta otrzymałyby tę samą nazwę logowania</value>
+  </data>
+  <data name="Wizards.Upn.State.NoUpn" xml:space="preserve">
+    <value>Brak nazwy logowania: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.State.OtherSuffix" xml:space="preserve">
+    <value>Inny sufiks: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.State.SameSuffix" xml:space="preserve">
+    <value>Ma już nowy sufiks</value>
+  </data>
+  <data name="Wizards.Upn.State.ServicePrincipal" xml:space="preserve">
+    <value>Nazwa główna usługi jako nazwa logowania: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.State.Krbtgt" xml:space="preserve">
+    <value>krbtgt: pominięte</value>
+  </data>
+  <data name="Wizards.Memberships.Title" xml:space="preserve">
+    <value>Kopiowanie członkostw</value>
+  </data>
+  <data name="Wizards.Memberships.WindowTitle" xml:space="preserve">
+    <value>Kopiowanie członkostw: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.ChangeTitle" xml:space="preserve">
+    <value>Kopiowanie członkostw z konta {0}</value>
+  </data>
+  <data name="Wizards.Memberships.Reading" xml:space="preserve">
+    <value>Odczytywanie konta i jego grup…</value>
+  </data>
+  <data name="Wizards.Memberships.ReadingTargets" xml:space="preserve">
+    <value>Odczytywanie kont…</value>
+  </data>
+  <data name="Wizards.Memberships.CannotCopy" xml:space="preserve">
+    <value>Nie można skopiować członkostw konta „{0}”</value>
+  </data>
+  <data name="Wizards.Memberships.Summary" xml:space="preserve">
+    <value>Grupy: {0}, wybrane: {1}. Konta docelowe: {2}.</value>
+  </data>
+  <data name="Wizards.Memberships.AlreadyIn" xml:space="preserve">
+    <value>Należy już: {0} z {1}</value>
+  </data>
+  <data name="Wizards.Memberships.PrimaryGroup" xml:space="preserve">
+    <value>Grupa podstawowa: nie jest kopiowana</value>
+  </data>
+  <data name="Wizards.Memberships.DomainUsers" xml:space="preserve">
+    <value>Grupa Użytkownicy domeny: nie jest kopiowana</value>
+  </data>
+  <data name="Wizards.Memberships.Privileged" xml:space="preserve">
+    <value>Grupa uprzywilejowana: zaznacz, aby ją uwzględnić.</value>
+  </data>
+  <data name="Wizards.Memberships.SourceIsTarget" xml:space="preserve">
+    <value>Konto źródłowe nie może być kontem docelowym.</value>
+  </data>
+  <data name="Wizards.Memberships.NoGroups" xml:space="preserve">
+    <value>Konto nie należy do żadnej grupy, którą można skopiować.</value>
+  </data>
+  <!-- P3 wizards : end -->
 </root>

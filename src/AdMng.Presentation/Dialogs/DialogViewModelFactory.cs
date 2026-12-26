@@ -1,5 +1,6 @@
 using AdMng.Core.Audit;
 using AdMng.Core.Batch.Copying;
+using AdMng.Core.Batch.Renaming;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Core.Security;
@@ -145,6 +146,21 @@ public interface IDialogViewModelFactory
     /// and bulk work on them (docs/dev/p3-mail-addresses.md 9).
     /// </summary>
     MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
+
+    /// <summary>
+    /// The surname change of the user at <paramref name="distinguishedName"/> (docs/dev/p3-wizards.md 9). Nothing shows the
+    /// window yet.
+    /// </summary>
+    Wizards.SurnameChangeViewModel CreateSurnameChange(string distinguishedName);
+
+    /// <summary>The UPN suffix change of many accounts (docs/dev/p3-wizards.md 9). Nothing shows the window yet.</summary>
+    Wizards.UpnSuffixViewModel CreateUpnSuffixChange(Wizards.UpnSuffixStart start);
+
+    /// <summary>
+    /// Copying the memberships of the account at <paramref name="sourceDn"/> to <paramref name="targetDns"/> (more can be
+    /// picked in the window; docs/dev/p3-wizards.md 9). Nothing shows the window yet.
+    /// </summary>
+    Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null);
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -188,7 +204,10 @@ public sealed class DialogViewModelFactory(
     Pki.Certificates.CertificateFeatures? certificateFeatures = null,
     Extraction.ExtractionRecipeLibrary? extractionRecipes = null,
     PasteList.BasketService? basket = null,
-    Correspondence.ICorrespondenceLauncher? correspondence = null) : IDialogViewModelFactory
+    Correspondence.ICorrespondenceLauncher? correspondence = null,
+    INameChangePlanner? nameChange = null,
+    IMembershipCopyReader? membershipReader = null,
+    IMembershipCopyPlanner? membershipPlanner = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
@@ -275,6 +294,15 @@ public sealed class DialogViewModelFactory(
 
     public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
         new(services, engines, connector, start);
+
+    public Wizards.SurnameChangeViewModel CreateSurnameChange(string distinguishedName) =>
+        new(services, engines, nameChange ?? new NameChangePlanner(engines.Planner), connector, distinguishedName);
+
+    public Wizards.UpnSuffixViewModel CreateUpnSuffixChange(Wizards.UpnSuffixStart start) => new(services, engines, connector, start);
+
+    public Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
+        new(services, engines, membershipReader ?? new MembershipCopyReader(),
+            membershipPlanner ?? new MembershipCopyPlanner(engines.Planner), sourceDn, targetDns ?? []);
 
     private NavigationTreeViewModel CreateTree() =>
         new(services.Sessions, services.Settings, services.Localizer, services.Dispatcher, services.Errors, views, services.Changes);

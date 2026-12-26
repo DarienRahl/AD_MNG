@@ -116,6 +116,11 @@ public static class ServiceCollectionExtensions
         // Copy user (docs/dev/p3-copy-user.md): both are stateless, the template and the plan belong to the window.
         services.TryAddSingleton<Core.Batch.Copying.IUserCopyReader, Core.Batch.Copying.UserCopyReader>();
         services.TryAddSingleton<Core.Batch.Copying.IUserCopyPlanner, Core.Batch.Copying.UserCopyPlanner>();
+
+        // Guided operations (docs/dev/p3-wizards.md): stateless, what a window reads and its plan belong to the window.
+        services.TryAddSingleton<Core.Batch.Renaming.INameChangePlanner, Core.Batch.Renaming.NameChangePlanner>();
+        services.TryAddSingleton<Core.Batch.Copying.IMembershipCopyReader, Core.Batch.Copying.MembershipCopyReader>();
+        services.TryAddSingleton<Core.Batch.Copying.IMembershipCopyPlanner, Core.Batch.Copying.MembershipCopyPlanner>();
         services.TryAddSingleton<BatchReportExporter>();
         services.TryAddSingleton<AuditLogExporter>();
 
