@@ -1,11 +1,14 @@
 **English** · [Polski](../POWERSHELL.md)
 
-# The PowerShell window in Sternik AD (stage R1)
+# The PowerShell window in Sternik AD (stages R1 and R2a)
 
 This document describes the **PowerShell** window: a command line next to the connection window, with Sternik AD's own
 **read commands** (`Get-AdmUser`, `Search-AdmObject` and the others), results that are ordinary PowerShell objects, a grid
-for them, and the rules that keep it safe. Stage R1 is **reads only**: no command changes the directory (chapter 9).
-Technical design: [docs/dev/r1-powershell-window.md](../dev/r1-powershell-window.md); the owner's decisions and their
+for them, the **commands that collect changes in a plan** (`Set-AdmObject`, `Disable-AdmAccount` and others, chapter 9) and
+the rules that keep it safe. No command changes the directory by itself: changes go into the plan, and you execute them in
+its preview.
+Technical design: [docs/dev/r1-powershell-window.md](../dev/r1-powershell-window.md) and
+[docs/dev/r2-powershell-writes.md](../dev/r2-powershell-writes.md); the owner's decisions and their
 reasons: [ADR-0010](adr/0010-powershell-window-embedded-engine.md).
 
 Rules that apply everywhere:
@@ -13,8 +16,8 @@ Rules that apply everywhere:
 - **Nothing from the directory goes to disk.** The text in the window, the results and the command history exist only in
   the memory of the window and disappear with it. A file is created only when the operator names it or chooses it in
   *Save As* (chapter 5). Group Policy can change this from outside the program – chapter 8.
-- **No command writes to the directory.** Writes go through the change plan (preview, audit, rollback); the commands that
-  will add operations to it are stage R2.
+- **No command writes to the directory.** Writes go through the change plan (preview, audit, rollback): the commands that
+  change objects only add operations to it, and you execute them in its preview (chapter 9).
 - **One domain controller per window.** The commands read through the window's own session: the same domain controller and
   the same account as the window they belong to. They have no `-Server` and no `-Credential` parameter, and a script in the
   default mode cannot reach the window's session or its password (chapter 7).
@@ -41,9 +44,9 @@ From top to bottom the window has:
 - the **output area**: the commands you ran and what they wrote, with errors and warnings in the window's colours;
 - the **command line** with *Run* (while a command runs it is *Stop*), *Clear* and the *Trusted mode (FullLanguage)* switch.
 
-When the window opens it writes two lines: which language mode it is in and how to find the commands
-(`Get-Command *-Adm*`, `Get-Help <command>`), with the name of this guide. A place under the output is reserved for the
-pending change plan of stage R2; in R1 it stays empty and hidden.
+When the window opens it writes three lines: which language mode it is in, how to find the commands
+(`Get-Command *-Adm*`, `Get-Help <command>`, with the name of this guide) and that the commands which change objects only add
+to the plan. The panel of the **pending plan** appears under the output when the plan holds something (chapter 9).
 
 Closing the window while a command runs asks *Stop the running operation and close the window?* – whatever you typed can do
 anything in the trusted mode, so the window treats a running command like any operation that may write.
@@ -299,11 +302,15 @@ script blocks work; what is restricted is arbitrary .NET:
 - a method call on a type that is not a core type, such as `[System.IO.File]::ReadAllText(…)` or `$PSCmdlet.ShouldProcess()`,
   is refused (*Method invocation is supported only on core types in this language mode*); defining a new type
   (`Add-Type -TypeDefinition`) is refused;
-- `Format-*`, `Out-String`, `Select-Object`, `Sort-Object`, `Group-Object` and `Measure-Object` work.
+- `Format-*`, `Out-String`, `Select-Object`, `Sort-Object`, `Group-Object` and `Measure-Object` work;
+- objects that could change the directory around the plan are not core types in this mode: `[adsi]`, `[adsisearcher]`,
+  `[wmi]`, `[wmiclass]`, `[wmisearcher]` and `[cimsession]`. The object can still be made, but none of its methods can be
+  called (`SetInfo()`, `CommitChanges()`, `Create()`…) and none of its properties set (*… is supported only on core types in
+  this language mode*). Console programs (such as `dsmod`, `ldifde`) and the trusted mode still work around the plan (below).
 
 **The window has a fixed list of commands** – the same in both modes, on every workstation:
 
-- Sternik AD's commands (chapter 2);
+- Sternik AD's commands (chapter 2) and the commands of the pending plan (chapter 9);
 - objects and the pipeline: `Where-Object`, `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Compare-Object`,
   `ForEach-Object` (without `-Parallel`, `-AsJob` and the other parallel parameters), `Tee-Object` (into a variable,
   `-Variable`), `Get-Unique`, `Join-String`, `Get-Member`, `Add-Member`, `New-Object` (without `-ComObject`);
@@ -354,9 +361,9 @@ password box stops the command, as anywhere in the command line, and what you ty
 - turning it **on** asks first. The question names the domain and says what the mode allows: any .NET code in the Sternik AD
   process, which can reach the window's directory session and its credentials, and changes to the directory made directly,
   **around the change plan** – without Sternik AD's preview, session log and Undo – and that turning the mode off starts a new
-  session. While the mode is on, the status line says the same. Nothing in R1 stops a script from writing in this mode (the commands of R1 only read, but .NET
-  can do more): .NET code reaches anything in the Sternik AD process, the window's directory session and its credentials
-  included. Turning it on keeps the session and its variables (the functions defined before in ConstrainedLanguage the
+  session. While the mode is on, the status line says the same. Nothing stops a script from writing in this mode (Sternik AD's commands do
+  not write by themselves, but .NET can do more): .NET code reaches anything in the Sternik AD process, the window's directory
+  session and its credentials included. Turning it on keeps the session and its variables (the functions defined before in ConstrainedLanguage the
   PowerShell engine itself drops);
 - it adds no command: the list above is the same. A job that .NET code puts into the session (the engine's own
   `ForEach-Object -Parallel -AsJob`, reached through .NET) is stopped with its command like any other (if the engine is just
@@ -375,7 +382,7 @@ password box stops the command, as anywhere in the command line, and what you ty
   and the switch wait. The variables, functions, aliases and script blocks of the trusted mode go with the old session, so none
   of them goes on running in FullLanguage in a window that says ConstrainedLanguage; the window says so in the output, and the
   history of commands and the output stay. When the new session cannot be started, the window is not left in the trusted mode:
-  it says *PowerShell could not be started* and runs no more commands (chapter 11);
+  it says *PowerShell could not be started* and runs no more commands (chapter 12);
 - what the trusted mode's .NET code changed **outside the session** stays until the program closes – also in other PowerShell
   windows and in a new one: a thread or a timer it started, and a member that `Add-Member` added to a .NET type or object of the
   whole process (for example `[string] | Add-Member -MemberType ScriptMethod …`, or the same on the culture of `Get-Culture`) – a
@@ -463,13 +470,63 @@ that the policy is on. Security systems (EDR) may report *a PowerShell engine in
 process is `AdMng.exe` – and the two `__PSScriptPolicyTest_` files it writes into `%TEMP%` and deletes at once (chapter 6), as
 every PowerShell does; tell the security team (SOC) in advance.
 
-## 9. What the window does not do yet
+## 9. Changing objects: the pending plan (stage R2a)
 
-- **No writes (stage R2).** There is no `Set-`, `New-`, `Remove-`, `Move-`, `Rename-`, `Add-`, `Enable-`, `Disable-`,
-  `Unlock-` or `Reset-` command for Sternik AD yet, and no `AD:` drive. A test checks that the list of commands holds
-  nothing but reads. To change an object use the program's windows (properties, the bulk editor, the wizards): preview,
-  validation, audit and rollback work there. R2 will add commands that put operations into a **pending change plan** with
-  its own panel (the empty place under the output), shown in the same preview and executed only after you confirm.
+The commands that change objects **write nothing to the directory**. Each adds operations to the window's **pending change
+plan**: one per window, in memory only. You execute the plan in its preview, like the changes of the bulk editor.
+
+| Command | What it adds to the plan | Example |
+|---|---|---|
+| `Set-AdmObject` | Changes of attributes: `-DisplayName`, `-Description`, the `-Add`, `-Remove`, `-Replace` hashtables and the `-Clear` list | `Set-AdmObject jan.kowalski -Description 'Kraków' -Replace @{ department = 'IT' }` |
+| `Enable-AdmAccount`, `Disable-AdmAccount` | Enabling or disabling an account | `Get-AdmUser -Department 'Księgowość' \| Disable-AdmAccount` |
+| `Unlock-AdmAccount` | Unlocking an account | `Unlock-AdmAccount zaneta.szymanska` |
+| `Add-AdmGroupMember`, `Remove-AdmGroupMember` | Adding to a group or removing from it | `Add-AdmGroupMember GG_IT -Members anna.nowak,jan.kowalski` |
+| `Move-AdmObject` | A move into a container | `Move-AdmObject jan.kowalski -TargetPath 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test'` |
+| `Rename-AdmObject` | A new name for one object | `Rename-AdmObject jan.kowalski -NewName 'Jan Kowalski-Nowak'` |
+| `Remove-AdmObject` | Deleting an object (with `-Recursive` with what it holds) | `Remove-AdmObject 'OU=Stare,OU=Firma,DC=contoso,DC=test' -Recursive` |
+| `Show-AdmPlan` | Nothing: writes the whole plan with values read now | `Show-AdmPlan` |
+| `Clear-AdmPlan` | Empties the plan | `Clear-AdmPlan` |
+| `Invoke-AdmPlan` | Executes nothing: opens the preview of the plan | `Invoke-AdmPlan` |
+
+**What a changing command does.** It finds the objects by identity (like the read commands, but it **never picks one of
+several matches**), also from the pipeline by the property `DistinguishedName`. It plans only those objects with fresh values
+from the domain controller: an object with an error (missing rights, a protected object, a group that does not exist) is
+refused with the reason, warnings are written, and an object with nothing to change does not go into the plan. The result is
+the rows *object, change, before, after*. `-WhatIf` adds nothing, `-Confirm` asks for each object. One command takes at most
+5,000 objects, and the plan holds as many. A stopped command (**Stop**, Ctrl+C) adds nothing. A later command replaces an
+earlier one that lost its sense (a second move, rename or enabling of an account); a delete is not combined with other changes
+of the same object. An object that the plan deletes, moves or renames must not be needed by another object of the plan (as
+manager, group or target container): then make two plans. `Set-AdmObject` refuses secret attributes, and the commands do not
+cover passwords or creating objects – those are later stages.
+
+**The panel of the plan** under the output appears when the plan holds something:
+
+- the number of changes and objects (*Pending plan: 3 changes, 2 objects.*) and the reminder that nothing is written before
+  *Execute* in the preview;
+- **notes**: how many objects the plan deletes and moves, and how many objects' changes will not run;
+- the **list of objects** with their changes; a warning or error mark (the reason in the tool tip) shows what the last planning
+  of these changes said. **Enter** or a double-click opens the properties of the object, and the right-click menu also has
+  *Copy the distinguished name*;
+- **Preview…** and **Clear plan** (without a question; it writes nothing).
+
+**Preview and execution.** *Preview…* (or `Invoke-AdmPlan`) plans the **whole plan again** with fresh values; for a large plan
+the panel shows how far it is, and the button is then *Cancel*. The same change preview opens as elsewhere: rows *before →
+after*, errors and warnings, a tab with the equivalent PowerShell script. When the plan deletes or moves objects, or changes
+more of them than the threshold of *Settings → Changes → Ask for confirmation above (objects)* (25 by default), *Execute* asks
+you to type the number of objects. In this preview **Enter does not execute the plan** (*Execute* is not the default button):
+`Invoke-AdmPlan` can open it while you are typing. Objects run one by one, and an error on one does not stop the others. Then
+come the results and *Undo*, the session log and the PowerShell history – as with every change. After the preview closes, the
+**objects that succeeded leave the plan**; failed, cancelled and refused ones stay (*Undo* does not put them back).
+
+The plan is not saved and does not move between windows. Closing the window with a plan asks before discarding it; closing
+the connection window discards it without asking. After the session of the connection ended, *Preview…* is disabled.
+
+## 10. What the window does not do yet
+
+- **No creating of objects and no passwords (the rest of R2).** There is no `New-AdmUser`, `New-AdmGroup` or
+  `Reset-AdmPassword`; one object cannot be taken out of the plan (there is *Clear plan*), and a command of the PowerShell
+  history cannot be copied into the window. There is no `AD:` drive. Create objects and set passwords in the program's
+  windows.
 - **No RSAT modules (stage R3).** `Import-Module ActiveDirectory` and `GroupPolicy` are refused, `Get-ADUser` and the other
   `…-AD…` commands do not exist in the window. Use `Get-AdmUser` and its relatives; R3 will add the modules, pointed at the
   window's domain controller, and translate their write commands into the change plan.
@@ -484,7 +541,7 @@ every PowerShell does; tell the security team (SOC) in advance.
 - `LockedOut` is the domain controller's own flag when it returns one, and otherwise "has a lockout time"; the list of
   accounts in the program also applies the domain's lockout duration.
 
-## 10. Keyboard
+## 11. Keyboard
 
 | Where | Key | What it does |
 |---|---|---|
@@ -500,13 +557,15 @@ every PowerShell does; tell the security team (SOC) in advance.
 | Output area | **Ctrl+C** | Copies the selected lines (nothing selected: stops the command) |
 | | **Enter** | Opens the first distinguished name of the selected line |
 | | **Esc** | Back to the command line |
+| Plan list | **Enter**, double click | Opens the properties of the selected object |
+| | **Esc** | Back to the command line |
 | Grid window | **Enter**, double click | Opens the object |
 | | **Ctrl+C** | Copies the selected rows |
 
 The editor colours the command as you type it: commands, parameters, variables, strings, numbers, keywords and comments
 (the colours follow the light, dark and High Contrast themes; in High Contrast they merge into the text colour).
 
-## 11. When something does not work
+## 12. When something does not work
 
 | What you see | What to check |
 |---|---|
@@ -518,6 +577,8 @@ The editor colours the command as you type it: commands, parameters, variables, 
 | *The LDAP filter is not valid* | The syntax of `-LdapFilter` or `-Filter`: balanced parentheses, `(attribute=value)`. |
 | Nothing is returned | Check the filter and `-SearchBase`; with several filter parameters all of them must match. A missing search base is an error that names it. |
 | *Only core types are supported in this language mode* | See chapter 7: use `New-Object PSObject -Property`, or turn the trusted mode on. |
+| *Method invocation is supported only on core types…* after `[adsi]`, `[wmiclass]` or `[cimsession]` | In the default mode these objects do not change the directory. Use the `…-Adm…` commands (chapter 9), which add changes to the plan. |
+| A changing command added nothing to the plan | An error in the output says why (no such object, several matches, planning refused it, a conflict with another object of the plan), or a warning says there is nothing to change. |
 | *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | The window has a fixed list of commands (chapter 7). The message says what to use instead – for a file, `Export-AdmList` or `Start-Transcript -Path` (chapter 5). |
 | The distinguished names end with `…` | Use `Format-List`, a wider window, or `Select-Object -ExpandProperty DistinguishedName`. |
 | The trusted mode switch is disabled | Its tool tip says why: a command is running, PowerShell is starting, is turning the trusted mode off or could not be started, this installation has no engine, the session of the connection ended, or the system enforces ConstrainedLanguage (WDAC, AppLocker). |
@@ -527,9 +588,9 @@ The editor colours the command as you type it: commands, parameters, variables, 
 | *The file … exists. Nothing was written; use -Force* / *No file was chosen: nothing was written.* | `Export-AdmList` replaces a file only with `-Force`, and writes nothing without a path or a file chosen in *Save As*. |
 | `Get-Help` shows no examples | The file `AdMng.PowerShell.dll-Help.xml` beside `AdMng.exe` was removed. Restore it from the package. |
 
-## 12. Limitations and pilot
+## 13. Limitations and pilot
 
-**Nobody has seen the window on a screen yet.** The engine, the commands and the window's model are covered by automated tests
+**Nobody has seen the window on a screen yet**, the panel of the plan included. The engine, the commands and the window's model are covered by automated tests
 on Linux and Windows, and the real window runs over the real engine and a fake directory in the Windows tests, but the
 pilot on Windows has to confirm:
 
@@ -541,9 +602,12 @@ pilot on Windows has to confirm:
   and the rules of which one wins come from the engine's own code and the documented templates), the engine's own warning 4104 for a
   suspicious command without such a policy (shown by a test of the engine, not yet seen in a Windows event log), and the engine under
   **WDAC / AppLocker**;
-- the commands against a **real Windows Server AD** (the tests ran over a fake directory and a Samba domain controller).
+- the commands against a **real Windows Server AD** (the tests ran over a fake directory and a Samba domain controller),
+  including the rights the domain controller reports against what it then refuses (protection from deletion, limits on moving);
+- that in the default mode no ADSI or WMI object writes to a real domain (tests and the smoke test of the published program on
+  Windows check it, on a machine without a domain).
 
-The scenarios for the pilot are in [PILOT.md, chapter 3.7](PILOT.md#37-powershell-window-r1).
+The scenarios for the pilot are in [PILOT.md, chapter 3.7](PILOT.md#37-powershell-window-r1-r2a).
 
 Other limits: PowerShell 7.6 makes `AdMng.exe` about 38 MB larger, and every PowerShell security update means a new
 Sternik AD release. A script in the trusted mode that uses `System.Data.SqlClient` does not find `sni.dll` (the package is not

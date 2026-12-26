@@ -27604,6 +27604,9 @@ Type {2} to confirm.</value>
   <data name="PowerShell.Welcome.Help" xml:space="preserve">
     <value>Get-Command *-Adm* lists Sternik AD's commands, Get-Help &lt;command&gt; describes one. Shift+Enter adds a line, Ctrl+C stops a running command, Ctrl+L clears this window. The guide: docs/en/POWERSHELL.md.</value>
   </data>
+  <data name="PowerShell.Welcome.Plan" xml:space="preserve">
+    <value>Commands that change objects (Set-AdmObject, Disable-AdmAccount, Remove-AdmObject and the others) only add to the pending plan shown below the output; nothing is written before Execute in its preview.</value>
+  </data>
   <data name="PowerShell.Welcome.Lockdown" xml:space="preserve">
     <value>A system policy (WDAC or AppLocker) enforces ConstrainedLanguage mode: the trusted mode is not available in this window.</value>
   </data>
@@ -30855,6 +30858,81 @@ Type {2} to confirm.</value>
   </data>
   <data name="PendingPlan.Discard" xml:space="preserve">
     <value>{0} The plan is not saved: closing the window discards it. Close the window?</value>
+  </data>
+  <data name="PendingPlan.Preview" xml:space="preserve">
+    <value>Preview…</value>
+  </data>
+  <data name="PendingPlan.Preview.Tip" xml:space="preserve">
+    <value>Plans every change again with fresh values and shows the preview. Nothing is written before Execute in the preview.</value>
+  </data>
+  <data name="PendingPlan.Clear" xml:space="preserve">
+    <value>Clear plan</value>
+  </data>
+  <data name="PendingPlan.Clear.Tip" xml:space="preserve">
+    <value>Empties the plan. Nothing is written.</value>
+  </data>
+  <data name="PendingPlan.Note" xml:space="preserve">
+    <value>Nothing is written to the directory until Execute in the preview.</value>
+  </data>
+  <data name="PendingPlan.List.Name" xml:space="preserve">
+    <value>Objects of the pending plan</value>
+  </data>
+  <data name="PendingPlan.Column.Object" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="PendingPlan.Column.Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="PendingPlan.Op.Set" xml:space="preserve">
+    <value>Set {0}</value>
+  </data>
+  <data name="PendingPlan.Op.AddValues" xml:space="preserve">
+    <value>Add values to {0}</value>
+  </data>
+  <data name="PendingPlan.Op.RemoveValues" xml:space="preserve">
+    <value>Remove values from {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Clear" xml:space="preserve">
+    <value>Clear {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Enable" xml:space="preserve">
+    <value>Enable account</value>
+  </data>
+  <data name="PendingPlan.Op.Disable" xml:space="preserve">
+    <value>Disable account</value>
+  </data>
+  <data name="PendingPlan.Op.Unlock" xml:space="preserve">
+    <value>Unlock account</value>
+  </data>
+  <data name="PendingPlan.Op.AddToGroup" xml:space="preserve">
+    <value>Add to group {0}</value>
+  </data>
+  <data name="PendingPlan.Op.RemoveFromGroup" xml:space="preserve">
+    <value>Remove from group {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Move" xml:space="preserve">
+    <value>Move to {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Rename" xml:space="preserve">
+    <value>Rename to {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="PendingPlan.Op.DeleteSubtree" xml:space="preserve">
+    <value>Delete with everything inside</value>
+  </data>
+  <data name="PendingPlan.Op.Other" xml:space="preserve">
+    <value>Another change</value>
+  </data>
+  <data name="PendingPlan.Warning.Delete" xml:space="preserve">
+    <value>The plan deletes {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.Move" xml:space="preserve">
+    <value>The plan moves {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.WillNotRun" xml:space="preserve">
+    <value>Will not run: {0}. The preview shows why.</value>
   </data>
   <!-- Roadmap R2 – PowerShell pending plan : end -->
   <!-- Roadmap phase 3 – copy user : begin -->

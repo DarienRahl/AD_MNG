@@ -78,7 +78,7 @@ public sealed partial class ProductNameTests
 
     /// <summary>
     /// What the window refuses, by every guard and every part of the host that can say it here: each message names "the Sternik AD
-    /// PowerShell window" (the guide quotes it, chapter 11). Two messages no session here can show are checked as texts in
+    /// PowerShell window" (the guide quotes it, chapter 12). Two messages no session here can show are checked as texts in
     /// <see cref="NoStringOfTheEngine_NamesTheProgramByAnOldName"/>: the script file guard's (the engine asks an authorization
     /// manager on Windows only; SessionCommandsTests) and the replacement commands' outside a session of the window.
     /// </summary>

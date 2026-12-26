@@ -62,7 +62,7 @@ and messages to users. A separate service, **Sternik Watchdog**, records every c
   <tr>
     <td width="33%" valign="top"><b>👥 Accounts from Excel</b><br>Paste a sheet from HR: users, contacts, groups or computers named by rules with a counter (kd201…), every row checked before anything is written, one trial account first, undo.</td>
     <td width="33%" valign="top"><b>🏛 Certificate Services</b><br>A read-only view of the forest's PKI: CAs, templates and who can really enroll, health like pkiview.msc, an ESC security review, strong mapping readiness.</td>
-    <td width="33%" valign="top"><b>⌨ PowerShell window</b><br>PowerShell 7 next to the connection window: read commands on the same DC and account, results in a grid, no history on disk.</td>
+    <td width="33%" valign="top"><b>⌨ PowerShell window</b><br>PowerShell 7 next to the connection window: read commands on the same DC and account, changes collected in a plan you preview, no history on disk.</td>
   </tr>
 </table>
 
@@ -254,10 +254,11 @@ Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-)
 - ⌨ **PowerShell window** – *Tools → PowerShell…* (Ctrl+Shift+P): a PowerShell 7 command line built into the program, next
   to the connection window, with Sternik AD's own read commands (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember -Recursive`, `Search-AdmObject` …) that use the window's session – the same domain controller and
-  account, every value escaped, results as ordinary objects that open in a grid and link to the object. Reads only for
-  now: ConstrainedLanguage by default (a trusted mode on request), a fixed list of commands without background jobs and
+  account, every value escaped, results as ordinary objects that open in a grid and link to the object. Commands that change
+  objects (`Set-AdmObject`, `Disable-AdmAccount`, group members, move, rename, delete) only add to a pending change plan,
+  which is previewed and executed from its panel: ConstrainedLanguage by default (a trusted mode on request), a fixed list of commands without background jobs and
   without file writers except the exports the operator asks for (`Export-AdmList`, `Start-Transcript -Path`), no profiles,
-  no history on disk, a plain note when a Group Policy records PowerShell. Writes through the change plan and the RSAT modules are the next stages.
+  no history on disk, a plain note when a Group Policy records PowerShell. Creating objects and passwords in the plan and the RSAT modules are the next stages.
 
 Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](docs/en/POWERSHELL.md).
 
@@ -479,7 +480,7 @@ flowchart TB
 | E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – reader and, from E2, the account lockout source and failed logons: implemented, awaiting a pilot on Windows Server AD) |
 | P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` files and a password for each person – instead of scripts (`.sig` files follow later); issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA: ⬜ the next bigger release, before V3 (the owner's decision of 15 December 2026); P2b, P3, P4b, P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
-| R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
+| R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands, and the first part of R2 – changes of existing objects through a pending plan: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); rest of R2, R3: ⬜) |
 | V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – in 1.0.0, not seen on a screen yet (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
 
@@ -3031,8 +3032,8 @@ the write commands (Sternik AD's and the translated commands of the `ActiveDirec
 pending change plan, which the operator looks at in the preview and executes – with audit, rollback and PowerShell
 history; the window rejects the other RSAT write commands. The installed RSAT `ActiveDirectory` and `GroupPolicy`
 modules connect to the window's DC by default (`ActiveDirectory` also with the window's credentials). A parallel track;
-**R1 is built** (the window and the read commands; nothing of it has been seen on a screen yet, see the stage list), R2 and R3
-are planned. It uses the change pipeline (phase 2), multiple connections at once (a separate
+**R1 is built** (the window and the read commands) and so is the **first part of R2** (changes of existing objects through a
+pending plan); nothing of it has been seen on a screen yet, see the stage list. The rest of R2 and R3 are planned. It uses the change pipeline (phase 2), multiple connections at once (a separate
 window per connection) and list export; it shares the embedded PowerShell with Track C. Decisions of the owner:
 [ADR-0010](docs/en/adr/0010-powershell-window-embedded-engine.md); the design of R1:
 [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md).
@@ -3240,9 +3241,12 @@ stages</summary>
   `AdMng.exe` start the engine, but **nobody has seen the window on a screen yet** and nothing ran against a Windows Server
   AD or a real Group Policy; user guide: [POWERSHELL.md](docs/en/POWERSHELL.md); as-built note:
   [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md#12-r1-as-built).
-- **R2** – writes through the change plan: Sternik AD's write commands adding operations to the pending plan, the
+- 🟡 **R2** – writes through the change plan: Sternik AD's write commands adding operations to the pending plan, the
   pending plan panel with preview and execution through the pipeline (audit, rollback, PowerShell history), copying
-  commands from the pipeline history into the window.
+  commands from the pipeline history into the window. **Built:** `Set-AdmObject`, enable, disable and unlock accounts, group
+  members, move, rename, delete, `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan`, the panel and the preview; **not yet:**
+  creating objects, passwords, taking one object out of the plan, copying from the history. Design:
+  [dev/r2-powershell-writes.md](docs/dev/r2-powershell-writes.md).
 - **R3** – RSAT modules: `ActiveDirectory` and `GroupPolicy` pointed by default at the window's DC (`ActiveDirectory`
   also with the window's credentials), the `AD:` drive on the window's DC read-only, translation of the recognized RSAT
   write commands into the change plan and a refusal with an explanation for the others; code snippets saved in the
@@ -3658,7 +3662,7 @@ simplifications in what already works.
   engine, the commands and the window. The pilot will check the coloured text, the completion list, screen readers,
   real Group Policy logging, WDAC/AppLocker and a real Windows Server AD. There are no write commands and no RSAT
   modules yet (R2, R3). PowerShell 7.6 makes `AdMng.exe` about 38 MB larger
-  ([POWERSHELL.md, chapter 12](docs/en/POWERSHELL.md#12-limitations-and-pilot)).
+  ([POWERSHELL.md, chapter 13](docs/en/POWERSHELL.md#13-limitations-and-pilot)).
 - **Interface renewal (V1, V2) – checked by tests, not by eye.** Nobody has yet looked at the status line, the action
   buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen, or
   heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). Stopping finishes

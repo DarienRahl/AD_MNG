@@ -206,4 +206,46 @@ forest. The preview opened from the window has not been seen on a screen (that c
    Presentation tests. No change in `src/AdMng.App`. **Done** (`Changes/PendingPlan*.cs`, `IPendingPlanDialogs`,
    `Localization/L.PendingPlan.cs`; tests in `AdMng.Presentation.Tests/PowerShell`).
 3. **App** (later): the panel of the plan in the PowerShell window, the preview window as `IPendingPlanDialogs`, the
-   user guide and release note, and the removal of the test that keeps `src/AdMng.App` without a plan host.
+   user guide and release note, and the removal of the test that keeps `src/AdMng.App` without a plan host. **Done**
+   (section 12).
+
+## 12. As built: the App stage
+
+The write commands are on in the shipped program: `AppHost` registers `DialogService` as `IPendingPlanDialogs` (scoped), and
+`PowerShellSessionFactory` hands `PowerShellSessionRequest.PlanHost` to the engine.
+
+**Guards checked before turning them on.** No command of the window writes to the directory except through the plan and the
+preview's *Execute*: the engine's commands get only a `ReadOnlyDirectoryReader` and the `IPowerShellPlanHost` (`Changes`,
+`PlanAsync`, `Describe`, `RequestPreview` – none executes), the script cannot reach either object in ConstrainedLanguage, the
+file writers, jobs, modules, `Invoke-Expression` and remote sessions are not in the session, and *Execute* is pressed by the
+operator only. **One gap of R1 was found and closed:** on Windows the engine counts `DirectoryEntry` (`[adsi]`),
+`DirectorySearcher`, `ManagementClass`, `ManagementObject`, `ManagementObjectSearcher` and `CimSession` as core types, so a
+script of the default mode could write to AD with `SetInfo()` or WMI's LDAP provider, with the operator's Windows identity
+and no plan. `Guards/ConstrainedTypeGuard` takes these types off `System.Management.Automation.CoreTypes` once per process,
+before the first runspace (after the type accelerators, which the engine makes from the same list, exist, so the trusted
+mode keeps the names). ConstrainedLanguage then refuses every method call and property set on such an object, however it was
+made (cast, `-as`, parameter type, `ForEach-Object -MemberName`, `.ForEach()`, script method), and `New-Object` and `::new`
+refuse to make one. The cast itself (`[adsi]'LDAP://…'`) still makes the object, because the engine converts text to these
+types through cached conversions that do not ask; a property **read** of it then binds with the operator's identity (a read
+outside the session, not a write). The guard fails closed: without the engine's list no session starts
+(`ConstrainedTypeGuardTests` fail first on a new engine version). The trusted mode and console programs still write around the
+plan, as the guide and the trusted mode's question say.
+
+**The panel** (`PowerShellWindow`, bound to `PendingPlanViewModel`): the summary, *Preview…* (an `ActionButton`, its Cancel
+while the plan is made), *Clear plan*, the note that nothing is written before *Execute*, `PlanningText`, the warnings and the
+list of objects. New on the view model: `Items` (`PendingPlanItem`: icon, name, DN, the changes in words without attribute
+values, the state and note of the last planning of exactly these operations) and `Warnings` (objects deleted, objects moved,
+objects whose changes will not run). A row's planning is remembered from the engine's `PlanAsync` and from the preview, keyed
+by the operation instances; the panel reads nothing itself. **Enter** or a double-click opens the object. Refreshes of many
+changes in a row are coalesced.
+
+**Added to what this note said.** The preview of this plan has no default button (`ChangePlanPreviewRequest.ExecuteByEnter`):
+`Invoke-AdmPlan` can open it while the operator types, and one Enter would otherwise execute a small plan. The preview is
+owned by the window the operator works in (the shared `ShowPlanPreviewAsync`), not always by the PowerShell window. The
+welcome of a window with a plan says that the write commands only add to it. No command palette entry: the entry points are
+the panel's button and `Invoke-AdmPlan`.
+
+**Tests.** `AdMng.Presentation.Tests/PowerShell/PendingPlanTests` (rows, warnings, staleness, the welcome, Execute not
+default), `AdMng.PowerShell.Tests/ConstrainedTypeGuardTests` (the ADSI and WMI cases skip off Windows),
+`AdMng.App.UiTests/PowerShell/PendingPlanUiTests` and `SmokeTest.PowerShell` (the write commands and the refusals in the
+published program). **Not verified:** the Windows-only tests have not run yet; nobody has seen the panel on a screen.

@@ -166,6 +166,7 @@ public sealed class HostTests
         typeof(Presentation.Correspondence.ICorrespondenceDialogs),
         typeof(Presentation.Correspondence.ICorrespondenceLauncher),
         typeof(Presentation.PowerShell.IPowerShellWindowActions),
+        typeof(Presentation.Changes.IPendingPlanDialogs),
     ];
 
     [Fact]
