@@ -222,14 +222,16 @@ Details: [Track K](#track-k--computers-and-group-policy-gpo--k1k7-), [docs/en/CO
 
 ### 🏛 Certificate Services (AD CS)
 
-- 🏛 **A read-only overview of the forest's PKI** – the *Public Key Services* node in the tree: enterprise CAs, trusted
-  CAs and NTAuth, CRLs and health in the style of `pkiview.msc`, the LDAPS certificates of the domain controllers;
-  certificate templates with their flags decoded and who can really enroll (with the account count); an ESC1–5, 9,
-  13–15 and 17 security review with the Certipy and Locksmith equivalents; a readiness report for strong certificate
-  mapping (KB5014754) and NTAuth; the *Published Certificates*, *Name Mappings* and *Key Credentials* tabs on accounts.
-  All from LDAP through the window's controller – apart from a TLS handshake (no bind, no data) with the LDAPS ports of
-  each domain controller and, when you ask for it, the HTTP URL check – without connecting to the certification
-  authority; nothing is changed or written to disk, and the program never shows key material (`userPKCS12` …).
+- 🏛 **A read-only overview of the forest's PKI** – pages of the *Certificates* window, which the *Public Key Services*
+  node in the tree, the *Tools → Certificate Services (AD CS)* menu and the command palette open: enterprise CAs,
+  trusted CAs and NTAuth, CRLs and health in the style of `pkiview.msc`, the LDAPS certificates of the domain
+  controllers; certificate templates with their flags decoded and who can really enroll (with the account count); an
+  ESC1–5, 9, 13–15 and 17 security review with the Certipy and Locksmith equivalents; a readiness report for strong
+  certificate mapping (KB5014754) and NTAuth; the *Published Certificates*, *Name Mappings* and *Key Credentials* tabs
+  on accounts. All from LDAP through the window's controller – apart from a TLS handshake (no bind, no data) with the
+  LDAPS ports of each domain controller and, when you ask for it, the HTTP URL check. These pages do not connect to the
+  certification authority, change nothing and write nothing to disk, and the program never shows key material
+  (`userPKCS12` …).
 
 Details: [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-),
 [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md).
@@ -296,12 +298,19 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   results that the operator explicitly asks for. The card windows – *Assign cards* and *Find card owner* – keep card
   numbers, photos, answers and their history in memory only, their settings keep only your choices, and card numbers
   reach a file only when you export the list yourself (*Export the list…*). An export of the settings holds your choices
-  only – never a password, a trusted certificate or directory data.
+  only – never a password, a trusted certificate or directory data. The *Certificates* window writes the `.pfx` and
+  `.sig` key files of the people it issues certificates to only in the folder you choose (folder and file names from the
+  account, earlier files as `.bak` copies) – with no issuance journal, inventory or ownership marker; it reads the
+  history live from the CA database. Those people's keys exist only in memory until they are encrypted into the files
+  and never reach the Windows certificate store; the passwords are only on screen (masked, *Show*, *Copy* through the
+  secure clipboard, a QR code for a text message drawn in memory) – never in a file, an e-mail, a report or a log.
 - 🔑 **Different credentials** – sign in with the current Windows account or another one (helpdesk, administrator);
   Kerberos with signing and encryption, LDAPS or StartTLS; the whole session works with one domain controller, which
   can be changed while you work (**"Change Domain Controller..."** – a list of DCs with site, GC and RODC, without
   re-entering the password, open tabs stay). The UI shows what a given account can and cannot change
-  (`allowedAttributesEffective`) and highlights privileged accounts.
+  (`allowedAttributesEffective`) and highlights privileged accounts. The *Certificates* window also connects to the
+  certification authority you choose (DCOM/RPC with packet privacy, in this version with the Windows account) – never to
+  the CertEnroll enrollment policy or to AIA, CDP and OCSP URLs.
 - 🕵 **No telemetry, no automatic updates** – the only connections to the internet are downloading browser ADMX
   templates and – in the PKI overview, when the forest's certificates name such URLs – checking the AIA, CDP and OCSP
   URLs, both only when you ask for it; see the [privacy policy](#privacy-policy).
@@ -3950,12 +3959,12 @@ This program will not transfer any information to other networked systems unless
 or the person installing or operating it.
 
 Sternik AD connects only to the domain controllers and servers the operator specifies (LDAP, WinRM, event logs, the
-Sternik Watchdog service, mail). It has only two connections to the internet, both at the operator's explicit request:
-downloading the ADMX templates of the Edge, Chrome and Firefox browsers (*Update templates…*) and – when the AIA, CDP or
-OCSP URLs in the forest's certificates name servers on the internet – *Check HTTP URLs* in the PKI overview (without
-credentials). The program has no telemetry and no automatic updates, and the HTML message preview does not fetch remote
-images or other resources. Sternik Watchdog sends notifications only to the channels configured by the service
-administrator.
+Sternik Watchdog service, mail, the certification authority over DCOM). It has only two connections to the internet,
+both at the operator's explicit request: downloading the ADMX templates of the Edge, Chrome and Firefox browsers
+(*Update templates…*) and – when the AIA, CDP or OCSP URLs in the forest's certificates name servers on the internet –
+*Check HTTP URLs* in the PKI overview (without credentials). The program has no telemetry and no automatic updates, and
+the HTML message preview does not fetch remote images or other resources. Sternik Watchdog sends notifications only to
+the channels configured by the service administrator.
 
 ---
 

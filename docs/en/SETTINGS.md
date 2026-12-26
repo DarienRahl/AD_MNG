@@ -229,9 +229,20 @@ computer review* has the button *Open computer review*. Details: [COMPUTERS.md, 
 | **Public Key Services in the tree** | the public key services node under the domain; the same as *View → Public Key Services in the tree* | on |
 | **Certificate expiry warning (days)** | DC LDAPS, key recovery agent and published certificates expiring within this many days are marked | 1–3650, 30 |
 | **CA certificate expiry warning (days)** | the same for the certificates of certification authorities – renewing a CA has to be planned | 1–3650, 180 |
+| **Key file root folder** | the folder where the *Certificates* window writes the people's `.pfx` and `.sig` files (a sub-folder per person) and which the *In the folder* page scans; a local path or a network share | none – the *Issue for many people…* wizard asks on the first run |
+| **Signing certificate template** | the name (`cn`) of the template used last; the wizard offers it next time | none |
+| **Enrollment agent certificate** | the thumbprint of the enrollment agent certificate chosen last; the wizard chooses it if it still fits | none |
+| **Generated password length** | the length of the random passwords of the `.pfx` and `.sig` files | 12–64, 12 |
+| **Force a password change at first use** | the default of the run's switch: the flag `00` instead of `01` in the `.sig` file – the signing application asks for a new password | off |
+
+The certificate expiry warning also applies to the *In the directory*, *In the folder*, *In the CA database* and
+*Checks* pages of the *Certificates* window. The last five settings are the defaults of the *Issue for many people…*
+wizard – every run can change them; the `.pfx` encryption (AES-256 or 3DES) is chosen for every run, not in the
+settings. The root folder and the agent certificate depend on the computer and the operator, so an export of the
+settings leaves them out (chapter 14).
 
 A saved tree setting applies at once to the tree of every window. Guides: [GROUP-POLICY.md](GROUP-POLICY.md) and
-[CERTIFICATES.md](CERTIFICATES.md).
+[CERTIFICATES.md](CERTIFICATES.md) (the issuance settings: chapters 9 and 17).
 
 ## 10. Watchdog
 
@@ -389,9 +400,10 @@ cancel your changes first.* Two boxes decide what else goes into the file:
 
 The file holds your choices only – including distinguished names of containers (for example the pinned container of
 chapter 2 or the expected containers of computers) and the names of attributes you chose in the settings. **Never:**
-passwords (the SMTP password included), trusted certificates and confirmations, the Watchdog service address, views and
-filters (they have their own export), templates, naming profiles, the lists of given names and titles, remembered state
-or directory data, card numbers or photos. The file's name holds no computer or user name.
+passwords (the SMTP password included), trusted certificates and confirmations, the Watchdog service address, the key
+file root folder and the enrollment agent certificate, views and filters (they have their own export), templates, naming
+profiles, the lists of given names and titles, remembered state or directory data, card numbers or photos. The file's
+name holds no computer or user name.
 
 ## 15. What is kept where
 
@@ -401,9 +413,11 @@ or directory data, card numbers or photos. The file's name holds no computer or 
 | images of message templates | `%APPDATA%\AdMng\message-images` | images the operator put into templates |
 | the "already sent" journal of Correspondence | `%APPDATA%\AdMng\correspondence\` | address hashes, send times and subjects – [CORRESPONDENCE.md, chapter 11](CORRESPONDENCE.md#11-what-is-saved-to-disk-and-what-is-not) |
 | settings export | the place you choose | preferences and configuration (chapter 14) |
+| certificate key files | the root folder you choose in the *Certificates* window | the people's encrypted `.pfx` and `.sig` files and their `.bak_<time>` copies – your export, not settings ([CERTIFICATES.md, chapter 18](CERTIFICATES.md#18-key-files)) |
 
 **Not saved:** values from the directory, search results, card numbers, scans, photos, the numbers of *Saved data* (they
 are counted from the settings while the window is open), connection passwords and the SMTP password (in the window's
+memory only), the key file passwords, private keys and QR codes of the *Certificates* window (in the connection window's
 memory only). The file `settings.json` is shared by all windows of the program; the writes of several windows do not
 overwrite one another.
 
@@ -418,4 +432,5 @@ overwrite one another.
   domain.
 - **Going back to an earlier version:** an older version does not know the new settings (among others *When the program
   starts*, *Notifications*, *Open after connecting*, the time limits, *Expiring within (days)*, the CSV separators and
-  encoding) – when it saves its settings, they return to their defaults.
+  encoding, and the five certificate issuance settings of chapter 9) – when it saves its settings, they return to their
+  defaults.

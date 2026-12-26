@@ -222,14 +222,16 @@ Szczegóły: [ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), [
 
 ### 🏛 Usługi certyfikatów (AD CS)
 
-- 🏛 **Przegląd PKI lasu tylko do odczytu** – węzeł *Usługi kluczy publicznych* w drzewie: urzędy przedsiębiorstwa,
+- 🏛 **Przegląd PKI lasu tylko do odczytu** – strony okna *Certyfikaty*, które otwierają węzeł *Usługi kluczy
+  publicznych* w drzewie, menu *Narzędzia → Usługi certyfikatów (AD CS)* i paleta poleceń: urzędy przedsiębiorstwa,
   zaufane urzędy i NTAuth, listy CRL i zdrowie w stylu `pkiview.msc`, certyfikaty LDAPS kontrolerów domeny; szablony
   certyfikatów z odczytanymi flagami i tym, kto naprawdę może się zarejestrować (z liczbą kont); przegląd
   bezpieczeństwa ESC1–5, 9, 13–15 i 17 z odpowiednikami w Certipy i Locksmith; raport gotowości na silne mapowanie
   certyfikatów (KB5014754) i NTAuth; karty *Opublikowane certyfikaty*, *Mapowania nazw* i *Poświadczenia kluczy* na
   kontach. Wszystko z LDAP przez kontroler okna – poza samym uzgodnieniem TLS (bez logowania i bez danych) z portami
-  LDAPS każdego kontrolera domeny i sprawdzeniem adresów HTTP na żądanie – bez połączenia z urzędem certyfikacji;
-  nic nie jest zmieniane ani zapisywane na dysku, a materiału klucza (`userPKCS12` …) program nie pokazuje nigdzie.
+  LDAPS każdego kontrolera domeny i sprawdzeniem adresów HTTP na żądanie. Te strony nie łączą się z urzędem
+  certyfikacji, niczego nie zmieniają i niczego nie zapisują na dysku, a materiału klucza (`userPKCS12` …) program nie
+  pokazuje nigdzie.
 
 Szczegóły: [ścieżka P](#ścieżka-p--urząd-certyfikacji-ad-cs-i-certyfikaty--p1-),
 [docs/CERTYFIKATY.md](docs/CERTYFIKATY.md).
@@ -296,12 +298,19 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   operator wyraźnie poprosi. Okna z kartami – *Przypisywanie kart* i *Wyszukiwanie właściciela karty* – trzymają numery
   kart, zdjęcia, odpowiedzi i ich historię tylko w pamięci, ich ustawienia zapamiętują wyłącznie wybory, a numery kart
   trafiają do pliku tylko wtedy, gdy sam wyeksportujesz listę (*Eksportuj listę…*). Eksport ustawień zawiera tylko Twoje
-  wybory – nigdy hasła, zaufanego certyfikatu ani danych katalogu.
+  wybory – nigdy hasła, zaufanego certyfikatu ani danych katalogu. Okno *Certyfikaty* zapisuje pliki kluczy `.pfx` i
+  `.sig` osób, którym wystawia certyfikaty, tylko w folderze, który wskażesz (nazwy folderów i plików z konta,
+  wcześniejsze pliki jako kopie `.bak`) – bez dziennika wystawień, spisu i znacznika właściciela; historię czyta na żywo
+  z bazy urzędu. Klucze tych osób istnieją tylko w pamięci, dopóki nie zostaną zaszyfrowane w plikach, i nie trafiają do
+  magazynu certyfikatów Windows; hasła są tylko na ekranie (zakryte, *Pokaż*, *Kopiuj* bezpiecznym schowkiem, kod QR do
+  SMS rysowany w pamięci) – nigdy w pliku, e-mailu, raporcie ani dzienniku.
 - 🔑 **Różne poświadczenia** – logowanie bieżącym kontem Windows albo innym (helpdesk, administrator); Kerberos z
   podpisywaniem i szyfrowaniem, LDAPS lub StartTLS; cała sesja pracuje z jednym kontrolerem domeny, który można zmienić
   w trakcie pracy (**„Zmień kontroler domeny…”** – lista DC z lokacją, GC i RODC, bez ponownego wpisywania hasła, otwarte
   karty zostają). Interfejs pokazuje, co dane konto może zmienić, a czego nie (`allowedAttributesEffective`), i wyróżnia
-  konta uprzywilejowane.
+  konta uprzywilejowane. Okno *Certyfikaty* łączy się też z urzędem certyfikacji, który wybierzesz (DCOM/RPC z
+  szyfrowaniem pakietów, w tej wersji kontem Windows) – nigdy z zasadami rejestracji CertEnroll ani z adresami AIA, CDP
+  i OCSP.
 - 🕵 **Bez telemetrii i automatycznych aktualizacji** – jedyne połączenia z internetem to pobranie szablonów ADMX
   przeglądarek i – w przeglądzie PKI, gdy certyfikaty lasu wskazują takie adresy – sprawdzenie adresów AIA, CDP i OCSP,
   oba tylko wtedy, gdy sam o to poprosisz; zob. [politykę prywatności](#privacy-policy).
@@ -3857,14 +3866,14 @@ Role w zespole (team roles):
 This program will not transfer any information to other networked systems unless specifically requested by the user
 or the person installing or operating it.
 
-Program nie przesyła żadnych informacji do innych systemów w sieci, chyba że wyraźnie zażąda tego użytkownik albo
-osoba, która go instaluje lub obsługuje. Sternik AD łączy się wyłącznie z kontrolerami domeny i serwerami wskazanymi
-przez operatora (LDAP, WinRM, dzienniki zdarzeń, usługa Sternik Watchdog, poczta). Połączenia z internetem są tylko
-dwa i oba na wyraźne polecenie operatora: pobranie szablonów ADMX przeglądarek Edge, Chrome i Firefox (*Zaktualizuj
-szablony*) oraz – gdy adresy AIA, CDP lub OCSP w certyfikatach lasu wskazują serwery w internecie – *Sprawdź adresy
-HTTP* w przeglądzie PKI (bez poświadczeń). Program nie ma telemetrii ani automatycznych aktualizacji, a podgląd
-wiadomości HTML nie pobiera zdalnych obrazów ani innych zasobów. Sternik Watchdog wysyła powiadomienia tylko do kanałów
-skonfigurowanych przez administratora usługi.
+Program nie przesyła żadnych informacji do innych systemów w sieci, chyba że wyraźnie zażąda tego użytkownik albo osoba,
+która go instaluje lub obsługuje. Sternik AD łączy się wyłącznie z kontrolerami domeny i serwerami wskazanymi przez
+operatora (LDAP, WinRM, dzienniki zdarzeń, usługa Sternik Watchdog, poczta, urząd certyfikacji przez DCOM). Połączenia z
+internetem są tylko dwa i oba na wyraźne polecenie operatora: pobranie szablonów ADMX przeglądarek Edge, Chrome i
+Firefox (*Zaktualizuj szablony*) oraz – gdy adresy AIA, CDP lub OCSP w certyfikatach lasu wskazują serwery w internecie
+– *Sprawdź adresy HTTP* w przeglądzie PKI (bez poświadczeń). Program nie ma telemetrii ani automatycznych aktualizacji,
+a podgląd wiadomości HTML nie pobiera zdalnych obrazów ani innych zasobów. Sternik Watchdog wysyła powiadomienia tylko
+do kanałów skonfigurowanych przez administratora usługi.
 
 ---
 

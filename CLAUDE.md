@@ -22,11 +22,17 @@ Code, comments, commit messages and these notes are in English.
    diagnostic logs WITHOUT directory values, files the operator explicitly exports, and the Korespondencja journal (U5,
    `<settings>/correspondence/`: keyed hashes of recipient addresses (for mailbox owner queries: of the address together
    with the mailbox's address or DN) – HMAC-SHA-256 with a per-user key protected by DPAPI – send times and the subjects
-   as typed, its key, lock file and `journal-<date>.old` backups; no address, name or other directory value). Outlook
-   gets images and attachments as temp files that are deleted once the item is saved (operator content, never directory
-   values). The Microsoft Store edition (MSIX) writes the same files; where Windows puts them was measured in M3
-   (`docs/dev/microsoft-store.md` F1, F2): into the real `%APPDATA%\AdMng` when that folder exists (the zip edition ran
-   first; it stays after uninstall), else into the package's private
+   as typed, its key, lock file and `journal-<date>.old` backups; no address, name or other directory value). The key
+   files of certificates issued on behalf of others are such an operator export (P2a, ADR-0012: one `.pfx` and one
+   `.sig` per person in the folder the operator chose, folder and file names derived from the account; renaming an
+   earlier file to `*.bak_<time>.*` is part of that export) – nothing else about them: no ownership marker (an old
+   `_owner.txt` is read, never written), issuance journal or inventory (the history is read live from the CA database,
+   the folder is scanned live); the run report only when the operator saves it, never with a password. Settings may
+   hold the default key-file folder, the last template's name and the thumbprint of the operator's enrollment-agent
+   certificate. Outlook gets images and attachments as temp files that are deleted once the item is saved (operator
+   content, never directory values). The Microsoft Store edition (MSIX) writes the same files; where Windows puts them
+   was measured in M3 (`docs/dev/microsoft-store.md` F1, F2): into the real `%APPDATA%\AdMng` when that folder exists
+   (the zip edition ran first; it stays after uninstall), else into the package's private
    `%LOCALAPPDATA%\Packages\<family>\LocalCache\Roaming\AdMng`, which the program sees under the real path and the
    uninstall removes; its `%TEMP%` is the real one. Whether the Store edition gets a settings folder of its own is the
    owner's Q8.
@@ -44,9 +50,15 @@ Code, comments, commit messages and these notes are in English.
    `AdMng.Watchdog.Client`, `.Contracts`, `.Core` (outside the service host), Presentation and App stay under the strict
    rule – the WPF process never persists watchdog data.
 2. **Never persist or log passwords.** `PlannedChange.Password`, `ResetPasswordOperation.FixedPassword` and credentials
-   stay in memory; override `ToString()` on anything that carries them. **Only exceptions:** (a) Sternik Watchdog
-   channel credentials (SMTP password, OAuth client secrets, Teams/webhook URLs, webhook signing keys) are persisted
-   solely through `ISecretStore` (ASP.NET Core Data Protection; on Linux the key ring is encrypted with the 32-byte key
+   stay in memory; override `ToString()` on anything that carries them. The generated or typed passwords of `.pfx` /
+   `.sig` files and the private keys the program generates for certificates it issues on behalf of others (P2a,
+   ADR-0012) stay in memory too: a key only until it is sealed into its files (buffers zeroed, never imported into a
+   Windows key store – PKCS#12 is read through `Pkcs12Info` or with `EphemeralKeySet`); a generated password is shown
+   masked with Show and Copy (`SetSecret`) and as an on-screen QR code rendered in memory, a typed one is never shown
+   back (it stays in `PlannedChange.Password`, like a reset password), and neither ever reaches a file, a child process,
+   the audit, the plan's PowerShell equivalent or a log. **Only exceptions:** (a) Sternik Watchdog channel credentials
+   (SMTP password, OAuth client secrets, Teams/webhook URLs, webhook signing keys) are persisted solely through
+   `ISecretStore` (ASP.NET Core Data Protection; on Linux the key ring is encrypted with the 32-byte key
    of the systemd encrypted credential `/etc/admng-watchdog/credentials/dp-key.cred` – TPM2 + host key or host key – the
    0.2.0 Windows service used DPAPI-NG to the gMSA), bound to their destination host; they are write-only through the
    API and never appear in the config JSON, logs, exceptions or `ToString()`; (b) the Kerberos keys (never the password)
@@ -55,24 +67,37 @@ Code, comments, commit messages and these notes are in English.
    buffer of that tool, and the TGT cache of the service is the tmpfs `/run/admng-watchdog`.
 3. **Escape everything.** Build filters with `AdMng.Core.Ldap.LdapFilter`, DNs with `DistinguishedName`
    (`EscapeValue`, `Child`, `WithParent`). Never concatenate user input into filters/DNs.
-4. **One DC per session.** All reads and writes of an `IDirectorySession` go to the same DC. The only network paths
-   outside the session are the two of P1 (`docs/dev/p-certificate-services.md`, decision 1): the TLS handshake probe of
-   the window's domain controllers (handshake only – no bind, no data, no downloads) and the HTTP check of AIA/CDP
-   addresses, which runs only when the operator presses its button and sends no credentials to the target.
+4. **One DC per session.** All reads and writes of an `IDirectorySession` go to the same DC (a forest-wide lookup goes
+   to the global catalog port of that DC). The only network paths outside the session are these:
+   - the two of P1 (`docs/dev/p-certificate-services.md`, decision 1): the TLS handshake probe of the window's domain
+     controllers (handshake only – no bind, no data, no downloads) and the HTTP check of AIA/CDP addresses, which runs
+     only when the operator presses its button and sends no credentials to the target;
+   - K1 CIM/WinRM and ping (`AdMng.Remote`), E MS-EVEN6 (`AdMng.EventLogs`), U1 SMTP (`AdMng.Mail`), U5 Outlook COM
+     (`AdMng.Outlook`), the ADMX downloads the operator asks for (K3) and the Watchdog API (`AdMng.Watchdog.Client`);
+   - DCOM/RPC to the host of the CA the operator chose (P2a + P4a, ADR-0012, `AdMng.CertificateAuthority`): MS-WCCE
+     (submit, retrieve) and MS-CSRA (views, roles, enrollment-agent restrictions, approve, deny, revoke, unrevoke, CRL
+     publication) with packet privacy – never the CertEnroll enrollment policy and never AIA/CDP/OCSP downloads (chains
+     and CRLs come from AD).
 5. **Every write goes through the change-plan pipeline** (`IChangePlanner`/`ChangePlan` → `IBatchExecutor`),
    also single-object edits from property pages, so preview, validation, audit and rollback work everywhere.
+   Certification-authority operations are plan actions too (`IssueCertificate`, approve, deny, revoke, unrevoke, CRL
+   publication); file operations on key files without a directory or CA write are not.
 6. **UI never blocks.** All directory calls are async with `CancellationToken`; long lists stream/virtualize.
 
 ## Layout
 
 | Project | Target | Purpose |
 |---|---|---|
-| `src/AdMng.Core` | net10.0 | DN/filter primitives, AD flags & converters, object/schema model, contracts (`Directory/`, `Batch/`, `Templates/`, `Csv/`, `Formatting/`, `Audit/`) and their pure implementations; `Pki/` – the read-only AD CS model of P1 (`docs/dev/p-certificate-services.md`): PKI snapshot reader, certificate/CRL parsers, template flags and periods, enrollment rights evaluator, health rules, ESC analyzer, mapping and key credential parsers, the DC TLS probe contract (`Pki/Tls/`); `PowerShell/` – the contracts between the PowerShell window's view model and its engine (`IPowerShellSession`, output items, completion, syntax spans, language mode; no PowerShell types) |
+| `src/AdMng.Core` | net10.0 | DN/filter primitives, AD flags & converters, object/schema model, contracts (`Directory/`, `Batch/`, `Templates/`, `Csv/`, `Formatting/`, `Audit/`) and their pure implementations; `Pki/` – the read-only AD CS model of P1 (`docs/dev/p-certificate-services.md`): PKI snapshot reader, certificate/CRL parsers, template flags and periods, enrollment rights evaluator, health rules, ESC analyzer, mapping and key credential parsers, the DC TLS probe contract (`Pki/Tls/`); the P2a + P4a parts of `Pki/` (`docs/dev/p-certificate-services.md` 3): `Pki/KeyFiles/` (the `.sig` container and its OpenSSL `enc` encryption, key file names, folder ownership, key-file passwords, the EOBO PKCS#10 builder, the SMS QR payload, the file store and writer contracts), `Pki/Ca/` (the CA client contracts – `ICertificateAuthorityClient`, sessions, dispositions, roles, views, errors –, the CA action planner, the requester resolver), `Pki/Issuance/` (the issuer contract, enrollment agents and their choice, the issuance planner, the people reader) and `Pki/Inventory/` (the rows, readers and rules of *W katalogu*, *W folderze* and *Kontrole*), plus `SigningTemplateFit`, `EnrollmentAgentRestrictionCheck` and `CrlRevocationIndex`; `PowerShell/` – the contracts between the PowerShell window's view model and its engine (`IPowerShellSession`, output items, completion, syntax spans, language mode; no PowerShell types) |
 | `src/AdMng.Directory` | net10.0 | S.DS.P implementation of `IDirectoryConnector`/`IDirectorySession`; the DC LDAPS handshake probe (`Pki/SslStreamTlsProbe.cs`: TLS handshake only on 636/3269 – no LDAP bind, no client certificate, no application data, no chain downloads) |
 | `src/AdMng.Presentation` | net10.0 | View models (CommunityToolkit.Mvvm), UI service interfaces, localization (resx en + pl), settings. **No WPF types.** |
 | `src/AdMng.App` | net10.0-windows | WPF views (XAML), Generic Host/DI, Windows-only services |
 | `src/AdMng.Remote` | net10.0 | Remote actions on computers (K1): CIM over WinRM (`Microsoft.Management.Infrastructure`, Kerberos with the window's credentials, never stored), ping, local tools (mstsc, Computer Management, Event Viewer); used by the App only, never shipped in the Watchdog package |
 | `tests/AdMng.Remote.Tests` | net10.0 | Remote action tests (CIM mapping, error classification, host name checks, command lines) |
+| `src/AdMng.Pki` | net10.0 | Key files and issuance of P2a (`docs/dev/p-certificate-services.md` 3, ADR-0012): the EOBO CMS (`SignedCms`), the PKCS#12 of the key files (`Pkcs12Builder` / `Pkcs12Info`, never loaded into a key store), the issuer (key → request → CMS → submit → seal → files), the root folder's file store and writer, the reader of the operator's enrollment-agent certificates; managed .NET, builds and tests on Linux, only the reader's hardware-key check is Windows-only (`CertGetCertificateContextProperty`, P/Invoke); a project of its own so that the Watchdog (which references `AdMng.Core`) never gets `System.Security.Cryptography.Pkcs`; used by the App only |
+| `tests/AdMng.Pki.Tests` | net10.0 | Key file and issuance tests: CMS and PKCS#12 read back, the issuer and the executor against the fake CA and file store, the `openssl` interop of the `.sig` format (`Interop/make-sig.sh`, skipped without `openssl`; CI job `key-files`), a source test that no PKCS#12 reaches a key store, `KeyStoreFootprintTests` (Windows) |
+| `src/AdMng.CertificateAuthority` | net10.0 | The CA client of P4a (ADR-0012): MS-WCCE and MS-CSRA over DCOM/RPC with packet privacy – `certcli` / `certadm` by late binding (no `COMReference`) on an STA worker with a COM message filter, under the Windows account until the lab picks the credential transport; fixed call time-out 2 min, dispose bound 5 s; HRESULT → `CaErrorKind`; Windows only at run time, used by the App only, never shipped in the Watchdog package |
+| `tests/AdMng.CertificateAuthority.Tests` | net10.0 | CA client tests against a CLR fake of the COM objects (classification, column and disposition mapping, worker, queue rules, restrictions parser); `Lab/` – against a real CA (`ADMNG_TEST_CA_*`, skipped without them; CI job `ca-lab`: a throwaway standalone root CA on the Windows runner) |
 | `src/AdMng.PowerShell` | net10.0 | The PowerShell window's engine (track R, `docs/dev/r1-powershell-window.md`, ADR-0010): the embedded PowerShell 7 (`Microsoft.PowerShell.SDK`), one runspace per window with a custom host, ConstrainedLanguage by default, the program's `…-Adm…` commands (read commands only in R1), command guards, completion, syntax and the history policy; sets the engine's environment before its first use so that it writes no file of its own (observed on Linux; on Windows the engine's AppLocker check writes the two `__PSScriptPolicyTest_*` files to `%TEMP%` and deletes them at once, once per process – no directory data); used by the App only (every consumer imports `PowerShellEngineConsumer.props`), never shipped in the Watchdog package; view models reach it through `AdMng.Core/PowerShell` |
 | `tests/AdMng.PowerShell.Tests` | net10.0 | Engine tests against the real PowerShell engine, on Linux and Windows: session and streaming, host routing, language mode, guards, environment, the "no files" test (a child process: `tests/AdMng.PowerShell.Probe`, which names the folders of its engine; the test asserts it watches each: on Linux all lie in the child's redirected folders, on Windows it also compares the PowerShell folders of the user's profile before and after – that part passes in the Windows CI), the command list, completion, history policy; `Lab/` – the read commands against the lab DC over the real session of `AdMng.Directory` (skipped without `ADMNG_TEST_LDAP_*`) |
 | `src/AdMng.EventLogs` | net10.0 | Event log reader (track E, `docs/dev/e-event-logs.md`): computers over MS-EVEN6 (`EventLogSession`, Kerberos with the window's credentials, never stored; FQDN only), `.evtx` files the operator chose; structured query, streamed batches, coverage, messages on demand, error classification; Windows only at run time, used by the App only |
@@ -108,6 +133,10 @@ and `docs/WATCHDOG-LINUX.md` (deployment), in Polish, with English versions in `
 dotnet build AdMng.slnx                      # whole solution, works on Linux too (EnableWindowsTargeting)
 dotnet test tests/AdMng.Core.Tests
 dotnet test tests/AdMng.Presentation.Tests
+# certificates (P2a + P4a): key files, issuance and the openssl interop of the .sig format (CI job "key-files"; the
+# interop tests skip without openssl)
+dotnet test tests/AdMng.Pki.Tests
+dotnet test tests/AdMng.Core.Tests --filter "FullyQualifiedName~AdMng.Core.Tests.Pki"
 # integration tests against the Samba lab (see tools/testlab/README.md)
 export ADMNG_TEST_LDAP_SERVER=127.0.0.1 ADMNG_TEST_LDAP_USER='Administrator@contoso.test' ADMNG_TEST_LDAP_PASSWORD='P@ssw0rd!2026'
 dotnet test tests/AdMng.Directory.IntegrationTests
@@ -146,6 +175,11 @@ tools/packaging/test-msix-install.ps1 -Package (Get-ChildItem artifacts/msix/*.m
 # the owner's validation candidate (D30; needs the Store identity): 1.0.65535, never a release's version
 tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -ValidationCandidate 1 -OutputFolder artifacts/msix-validation
 tools/packaging/AdMng.Packaging.Tests.ps1
+# the CA client against a real CA (Windows; CI job "ca-lab" installs a throwaway standalone root CA on the runner); an
+# enterprise lab CA (docs/CERTYFIKATY.md 24) sets ADMNG_TEST_CA_TEMPLATE and ADMNG_TEST_CA_AGENT_THUMBPRINT instead of
+# ADMNG_TEST_CA_STANDALONE; the tests skip without ADMNG_TEST_CA_CONFIG
+$env:ADMNG_TEST_CA_CONFIG = "$env:COMPUTERNAME\<CA name>"; $env:ADMNG_TEST_CA_STANDALONE = '1'
+dotnet test tests/AdMng.CertificateAuthority.Tests
 ```
 
 The WPF app cannot run on Linux; it is compiled here and tested on Windows CI

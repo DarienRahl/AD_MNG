@@ -3,21 +3,92 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji) -->
+Wersja {{VERSION}} programu **Sternik AD** przynosi osobne, duże okno **Certyfikaty**. Zbiera ono cztery dokumenty
+przeglądu PKI z wersji 0.15.0, pokazuje certyfikaty opublikowane na kontach, pliki kluczy w folderze i bazę urzędu
+certyfikacji, a przede wszystkim **wystawia certyfikaty do podpisu dokumentów dla wielu osób naraz** – w imieniu każdej
+z nich, przez certyfikat agenta rejestracji operatora, z kluczem tylko w pamięci, w plikach `.pfx` i `.sig` z osobnym
+hasłem dla każdej osoby – zamiast skryptów, którymi zespół IT robił to dotąd (bez Cygwina i bez OpenSSL). Okno
+**pracuje też z samym urzędem**: widoki bazy z filtrami po stronie urzędu, zatwierdzanie i odrzucanie żądań, odwołanie,
+cofnięcie wstrzymania i publikacja listy CRL – każda akcja przez plan zmian z podglądem i dziennikiem sesji. Poza tym
+wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział *Inne zmiany*).
 
-> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server; po pilotażu nadaj ramce inny tytuł albo ją usuń -->
+> **Przed pilotażem ({{VERSION}}).** Okno *Certyfikaty* przeszło testy jednostkowe, testy modeli widoku na fałszywym
+> katalogu i fałszywym urzędzie certyfikacji, testy zgodności plików `.sig` i `.pfx` z OpenSSL na Linuksie, testy
+> klienta urzędu na samodzielnym urzędzie zainstalowanym w CI na Windows (zatwierdzanie, odrzucanie, odwołanie,
+> wstrzymanie i jego cofnięcie, publikacja listy CRL, widoki bazy) oraz testy interfejsu na Windows. **W domenie z
+> urzędem przedsiębiorstwa nie było jeszcze uruchamiane:** wystawiania w imieniu innych osób przez agenta rejestracji,
+> ograniczeń agentów rejestracji, importu plików `.pfx` w Windows i otwarcia plików `.sig` w programie do podpisu
+> organizacji nikt jeszcze nie sprawdził na prawdziwym urzędzie. Potwierdzą to laboratorium
+> ([CERTYFIKATY.md, rozdział 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#24-laboratorium--domena-testowa-windows))
+> i scenariusze P9–P23 pilotażu.
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
 
 {{DOWNLOADS}}
 
-## Nowe: <!-- TODO: nazwa funkcji -->
+## Nowe: okno Certyfikaty i certyfikaty do podpisu dla wielu osób
 
-<!-- TODO: **Gdzie:** wejścia w interfejsie, potem lista najważniejszych możliwości i link do instrukcji w docs/ (z tagiem v{{VERSION}}) -->
+**Gdzie:** węzeł *Usługi kluczy publicznych* w drzewie, *Narzędzia → Usługi certyfikatów (AD CS)*, paleta poleceń
+(`pki.window`, `pki.issue` …) i *Wystaw certyfikaty…* w menu kontekstowym użytkowników, grup i jednostek
+organizacyjnych.
+
+- **Jedno okno na okno połączenia** ze stronami *Start*, *Usługi kluczy publicznych*, *Szablony certyfikatów*,
+  *Przegląd bezpieczeństwa AD CS*, *Gotowość na silne mapowanie i NTAuth*, *W katalogu*, *W folderze*, *W bazie
+  urzędu*, *Wystaw dla wielu osób…*, *Utwórz .sig z pliku .pfx…* i *Kontrole*. Cztery dokumenty przeglądu PKI nie
+  otwierają się już jako karty okna głównego, tylko jako strony tego okna, i działają jak dotąd.
+- **Wystaw dla wielu osób…** – kreator: osoby z zaznaczenia, grupy, jednostki organizacyjnej albo listy adresów e-mail
+  (szukanych jak w skryptach w `mail`, UPN i `proxyAddresses` w całym lesie), urząd i szablon z AD z objaśnieniem, czego
+  szablon wymaga (podpis agenta, eksport klucza, RSA) i z ostrzeżeniami (podmiot w żądaniu, ustalenia ESC, zatwierdzenie
+  menedżera), certyfikat agenta z magazynu Windows albo z karty inteligentnej, podgląd planu sprawdzający wszystko przed
+  pierwszym wywołaniem urzędu i wyniki. Dane osoby pochodzą z jej konta w AD; klucz powstaje tylko w pamięci i nigdy nie
+  trafia do magazynu certyfikatów Windows.
+- **Pliki jak w skryptach:** podfolder z loginem osoby, pliki `<pierwsza litera imienia><nazwisko>.pfx` i `.sig` bez
+  polskich znaków, wcześniejsze pliki jako `.bak_<data>_<godzina>`. Plik `.pfx` jest szyfrowany AES-256 (3DES tylko na
+  życzenie, dla Windows Server 2016 i starej Javy), plik `.sig` – bajt w bajt jak skrypt zespołu IT. Program sprawdza,
+  czy istniejący folder należy do tej osoby (SID z certyfikatu w pliku `.sig`, stary `_owner.txt` tylko do odczytu), a
+  przy ponownym wystawieniu od razu odwołuje poprzedni certyfikat (*zastąpiony*).
+- **Hasła** – losowe, bez znaków łatwych do pomylenia, od 12 znaków, jedno na osobę: zakryte, z *Pokaż*, *Kopiuj*
+  (schowek z pominięciem historii, czyszczony po minucie) i kodem QR z gotowym SMS-em rysowanym w pamięci. Przy jednej
+  osobie można wpisać własne (od 12 znaków), którego program ponownie nie pokazuje. Żadne hasło nie trafia do pliku,
+  e-maila, raportu ani dziennika.
+- **Żądania oczekujące** na zatwierdzenie menedżera: klucz czeka w pamięci okna połączenia, a *Odbierz* zapisuje pliki
+  po zatwierdzeniu; *Rozłącz* pyta i proponuje odrzucenie takich żądań.
+- **W katalogu** – certyfikaty opublikowane na kontach domeny albo jednostki organizacyjnej ze stanem i odwołaniem z
+  list CRL w AD; **W folderze** – pliki kluczy czytane na żywo, bez pliku spisu, z właścicielem sprawdzonym w AD;
+  **Utwórz .sig z pliku .pfx…** – plik `.sig` z istniejącego `.pfx` bez nowego certyfikatu; **Kontrole** – wygasające
+  certyfikaty, ważne certyfikaty wyłączonych kont, poprzednie certyfikaty, których nikt nie odwołał, kopie `.bak`.
+- **Nic z katalogu na dysku poza plikami kluczy:** bez dziennika wystawień, spisu i znacznika właściciela – historię
+  program czyta na żywo z bazy urzędu; raport przebiegu (bez haseł) tylko na żądanie.
+- **Ustawienia:** pięć nowych w *Ustawienia → Zasady grupy i certyfikaty → Certyfikaty* (folder główny, szablon,
+  certyfikat agenta, długość hasła, flaga pliku `.sig`).
+- Przygotowanie urzędu (szablony, certyfikaty agentów, ograniczenia, role) dla zespołu, który administruje AD CS:
+  [CERTYFIKATY.md, rozdział 23](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#23-przygotowanie-urzędu--dla-zespołu-który-administruje-ad-cs);
+  instrukcja: [CERTYFIKATY.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md), decyzja:
+  [ADR-0012](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/adr/0012-okno-certyfikaty-klucze-i-urzad.md).
+
+## Nowe: praca z urzędem certyfikacji
+
+**Gdzie:** okno *Certyfikaty* → *W bazie urzędu* (paleta: `pki.caDatabase`).
+
+- **Widoki** *Wystawione*, *Oczekujące*, *Nieudane* i *Odwołane* z filtrami po stronie urzędu (szablon, wnioskujący,
+  *wygasa w ciągu N dni*, data wysłania, identyfikator żądania), czytane strumieniowo – także baza ze 100 000 wierszy
+  nie blokuje okna. Przy wystawieniu w imieniu baza pokazuje osobę jako wnioskującego, a agenta jako wywołującego, więc
+  historia obejmuje też certyfikaty zrobione skryptami.
+- **Akcje:** zatwierdzenie i odrzucenie żądania, odwołanie z powodem (od teraz albo od wybranej chwili), cofnięcie
+  wstrzymania i publikacja listy CRL – każda jako plan zmian z podglądem, odpowiednikiem `certutil` i dziennikiem sesji;
+  program pyta urząd o Twoje role i włącza tylko dozwolone akcje.
+- **Połączenie:** DCOM/RPC z szyfrowaniem pakietów do urzędu, który wybierzesz – w tej wersji kontem Windows operatora
+  (okno połączone innym kontem mówi, którego konta Windows by użyło, i niczego nie wysyła). Na komputerze bez `certadm`
+  (składnika narzędzi urzędu certyfikacji; czy przychodzi tylko z RSAT, potwierdzi laboratorium) program wystawia
+  certyfikaty, ale nie czyta ról ani bazy i nie wykonuje akcji urzędnika. Opis:
+  [CERTYFIKATY.md, rozdziały 15 i 16](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#15-połączenie-z-urzędem-certyfikacji).
 
 ## Inne zmiany
 
+- **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
+  wystawiania – P2b, a odczyt konfiguracji urzędu – P4b. Komunikaty przeglądu PKI, które mówiły o etapie P4, mówią teraz
+  o etapie P4b.
 - **Lista bardzo dużego kontenera (lista wirtualna) na kontrolerach domeny Windows Server.** W kontenerze z tysiącami
   obiektów (np. kilka tysięcy studentów jednego wydziału) wiersze przełączały się między nazwami a „Ładowanie…”, a osoba
   wybrana z podpowiedzi szybkiego wyszukiwania nie była zaznaczana. Kontroler domeny Active Directory podaje pozycję
@@ -48,12 +119,27 @@
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
 - **Sternik Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
-- **Powrót do {{PREVIOUS}}:** bez ograniczeń (starsza wersja pomija nowe ustawienia).
+- **Powrót do {{PREVIOUS}}:** bez ograniczeń, ale starsza wersja nie zna pięciu ustawień wystawiania certyfikatów – gdy
+  zapisze swoje ustawienia, wracają one do wartości domyślnych. Pliki kluczy zapisane w folderze głównym zostają, a
+  klucze żądań, które jeszcze czekają, giną razem z oknem połączenia – przed powrotem odbierz albo odrzuć te żądania.
 
 ## Znane ograniczenia
 
-<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
+- **Urząd tylko z kontem Windows.** Wywołania urzędu certyfikacji działają tylko w oknie połączonym bieżącym kontem
+  Windows; połączenie z poświadczeniami okna przyjdzie po sprawdzeniu w laboratorium. Każde wywołanie ma 2 minuty, a
+  zamknięcie sesji urzędu – 5 sekund.
+- **Wystawianie w imieniu nie było uruchamiane na prawdziwym urzędzie przedsiębiorstwa** – urząd w CI jest samodzielny,
+  bez szablonów. Nie wiadomo jeszcze, czyje prawo *Rejestruj* urząd sprawdza (agenta czy osoby), które konto uznaje za
+  agenta przy ograniczeniach agentów rejestracji i czy program do podpisu organizacji otwiera pliki `.sig` programu –
+  lista w [CERTYFIKATY.md, rozdział 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#24-laboratorium--domena-testowa-windows).
+- **Tylko klucze RSA**; szablon z innym algorytmem jest nieobsługiwany. Plik `.sig` z natury formatu słabo chroni klucz
+  (jeden skrót SHA-256 na próbę hasła) – chronią go hasło od 12 znaków i uprawnienia folderu głównego.
+- **Klucze żądań oczekujących są tylko w pamięci okna połączenia** – rozłączenie i zamknięcie okna połączenia je usuwa.
+- **W katalogu** w dużej domenie może trwać długo (atrybuty certyfikatów nie są indeksowane); odwołanie program zna
+  tylko z list CRL opublikowanych w AD i z bazy urzędu.
+- **Okna *Certyfikaty* nikt jeszcze nie oglądał na ekranie** – sprawdzają je testy interfejsu na Windows; wygląd w
+  motywach i przy skalowaniu sprawdzi pilotaż.
 - Listy wirtualnej po tej poprawce nie sprawdzono jeszcze na prawdziwym kontrolerze domeny Windows Server – tylko na
   modelach takiego kontrolera w testach i na kontrolerze Samba. Kontroler, który ustawia porcje wierszy (po 200) tylko
   w przybliżeniu, może na styku dwóch porcji pokazać jeden obiekt dwa razy albo go pominąć. Gdy kontroler zaczyna porcje
@@ -70,8 +156,28 @@
 
 ## Co dalej
 
-<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
+Następny jest **szkielet strony** (V3: nagłówek strony, karta paska narzędzi, pasek listy), potem **powłoka** (V4:
+pasek tytułu z wyszukiwaniem, obszary, strona startowa) i **DNS i DHCP** (ścieżka N); okno *Certyfikaty* dostanie nowy
+wygląd w etapie V6 razem z innymi dużymi oknami. Równolegle laboratorium etapu P2a + P4a w osobnej domenie testowej
+Windows i pilotaż według listy kontrolnej
+[PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md) – także scenariuszy P9–P23.
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} adds ...", links to docs/en with the tag v{{VERSION}} -->
+Sternik AD {{VERSION}} adds the **Certificates** window: the four PKI overview documents move into it as pages, and
+it shows the certificates published on accounts (*In the directory*, with the revocation from the CRLs in AD), the key
+files of a folder (*In the folder*, read live) and the CA database (*In the CA database*). **Issue for many people…**
+issues document-signing certificates on behalf of many people at once through the operator's enrollment agent
+certificate, with the key in memory only, into `.pfx` (AES-256, 3DES on request) and `.sig` files named as the IT
+team's scripts named them, with a random password per person shown masked with *Show*, *Copy* and an on-screen QR code
+for a text message – replacing those scripts without Cygwin or OpenSSL. It checks the folder's owner, revokes the
+previous certificate on a re-issue and holds the keys of pending requests in memory until *Retrieve*. The CA actions –
+approve, deny, revoke, unrevoke, publish a CRL – are change plan actions with a preview and the session log; the CA is
+called over DCOM with the Windows account in this version. Nothing from the directory reaches the disk except the key
+files the operator asks for: no issuance journal, inventory or ownership marker
+([CERTIFICATES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md), [ADR-0012](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/adr/0012-certificates-window-keys-and-ca.md)). Tested
+by unit and view-model tests against a fake directory and a fake CA, OpenSSL interop tests on Linux, CA client tests
+against a standalone CA in the Windows CI and Windows UI tests; not yet run against an enterprise CA – the lab
+([CERTIFICATES.md, chapter 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain)) and the pilot scenarios
+P9–P23 will confirm it. The release also fixes the list of a very large container on Windows Server domain controllers,
+the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.
