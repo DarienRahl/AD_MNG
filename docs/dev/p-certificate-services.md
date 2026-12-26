@@ -3023,3 +3023,26 @@ the folder and checks pages, the start page, the shell's commands, the settings 
 asserts that only a listed set of resource texts names a `.sig`, and re-issues over the scripts' files and reads the
 folder and the checks again; the existing `.sig` tests run with the switch on
 (`CertificatesHarness`).
+
+#### 3.14.3 Wave 3 – item E (App)
+
+* **The window.** `CertificatesWindow` with every page and the wizard; the four P1 documents are pages of it.
+  `PkiNavigator` (`src/AdMng.App/Pki`) is registered, so every PKI entry point opens the window; the P1 tab path
+  (`OpenPkiDocument`, `PkiDocuments`, the fallback branches, the main window's P1 templates) is gone. *Wystaw
+  certyfikaty…* is in the *Action* menu, the list's context menu and an OU's tree menu. *Narzędzia* keeps the four P1
+  items; *Start* (`pki.window`) is in the command palette and the window's page list (a menu item is a product decision).
+* **The tree.** A PKI node opens a separate window that takes the keyboard, so a right click only selects (the menu's
+  *Otwórz* opens), the arrow keys only move through the nodes (*Enter* opens) and a click selects the node silently and
+  opens the window after the click has ended (WPF's `TreeView` would take the keyboard back).
+  `NavigationTreeViewModel.IsBrowsingByKeyboard` carries the difference.
+* **Identity.** The window follows the connection across sessions, so it shows the current identity itself
+  (`ConnectionChrome.Banner`) instead of the snapshot other tool windows get.
+* **Close guard.** The connection window asks `IIssuanceSession.ConfirmCloseAsync` with the other questions and calls
+  `Clear()` only after every question has allowed the close.
+* **Folder pickers** check their start folder off the UI thread and wait two seconds at most (a key-file root can be an
+  unreachable share).
+* **QR.** `QRCoder` 1.9.0 (`QRCodeGenerator` / `QRCodeData` only), drawn into a frozen image in memory.
+* **Open.** The CA database page opens on the first CA of the directory when the request names none (in a two-tier PKI
+  that is often the root). The `.sig` page, ticks and row actions have no views (3.14.2). The UI tests, the smoke test
+  and the appearance in both themes are verified by the Windows CI only; the README pictures 36–39 change with the
+  window (CI job `readme-screenshots`).
