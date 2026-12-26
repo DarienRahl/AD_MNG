@@ -5,6 +5,7 @@ using System.Resources;
 using System.Text.RegularExpressions;
 using AdMng.App.Services;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 
 namespace AdMng.App.UiTests;
 
@@ -202,8 +203,14 @@ public sealed partial class XamlSourceTests
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
         // The palette and the descriptor lists of the feature partials (ShellViewModel.GroupPolicy.cs, ...) it spreads in.
+        // An id is written as a literal, or as a constant of PkiPageIds (the Certificates window and its navigator share them).
+        var pageIds = typeof(PkiPageIds).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral)
+            .ToDictionary(f => f.Name, f => (string)f.GetRawConstantValue()!, StringComparer.Ordinal);
         var ids = System.IO.Directory.EnumerateFiles(Path.Combine(SourceDirectory(), "..", "AdMng.Presentation", "Shell"), "ShellViewModel*.cs")
-            .SelectMany(file => DescriptorId().Matches(File.ReadAllText(file)).Select(m => m.Groups["id"].Value))
+            .Select(File.ReadAllText)
+            .SelectMany(text => DescriptorId().Matches(text).Select(m => m.Groups["id"].Value)
+                .Concat(PageIdDescriptor().Matches(text).Select(m => pageIds[m.Groups["name"].Value])))
             .ToHashSet(StringComparer.Ordinal);
         var used = XamlFiles()
             .SelectMany(file => CommandId().Matches(File.ReadAllText(file)).Select(m => (File: Path.GetFileName(file), Id: m.Groups["id"].Value)))
@@ -738,6 +745,9 @@ public sealed partial class XamlSourceTests
 
     [GeneratedRegex(@"new\(""(?<id>[a-zA-Z.]+)""")]
     private static partial Regex DescriptorId();
+
+    [GeneratedRegex(@"new\(PkiPageIds\.(?<name>[A-Za-z]+)\b")]
+    private static partial Regex PageIdDescriptor();
 
     /// <summary>{StaticResource Key} / {DynamicResource Key} with a plain key (not {x:Type ...} or {x:Static ...}).</summary>
     [GeneratedRegex(@"\{(?<kind>StaticResource|DynamicResource)\s+(?:ResourceKey=)?(?<key>[^\s{}=,]+)\s*\}")]
