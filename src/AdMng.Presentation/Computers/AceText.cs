@@ -6,6 +6,25 @@ using AdMng.Presentation.Localization;
 namespace AdMng.Presentation.Computers;
 
 /// <summary>
+/// What an object type is used for in one right of an ACE. It decides which of the directory's names a GUID has: the GUID of
+/// the <c>member</c> attribute is also that of the validated write <em>add or remove self as member</em>.
+/// </summary>
+public enum AceObjectTypeUse
+{
+    /// <summary>Control access: an extended right.</summary>
+    ExtendedRight,
+
+    /// <summary>Read or write property: an attribute or a property set.</summary>
+    Property,
+
+    /// <summary>Self (validated write).</summary>
+    ValidatedWrite,
+
+    /// <summary>Create or delete child objects: a class.</summary>
+    ChildClass,
+}
+
+/// <summary>
 /// Localized text of one ACE of a <see cref="Core.Batch.ChangeAction.ModifySecurity"/> step for the preview: allow/deny,
 /// the rights (known extended rights, validated writes and property sets by name, others by their schema name or GUID)
 /// and the inheritance. The trustee is shown in its own column.
@@ -76,12 +95,21 @@ public static class AceText
     }
 
     /// <summary>The rights of the mask, separated by commas.</summary>
-    public static string Rights(AceSpec ace, ILocalizer localizer)
+    /// <param name="ace">The entry.</param>
+    /// <param name="localizer">The UI language.</param>
+    /// <param name="objectTypeName">
+    /// Optional names of the object types (the Security view of an object): what a GUID is called for one use, or null when it
+    /// is not known. With it, create and delete child objects name the class. Without it the well-known names of
+    /// <see cref="SecurityDescriptorSummary.KnownRightName"/> and the GUID are used and child objects are not told apart.
+    /// </param>
+    public static string Rights(AceSpec ace, ILocalizer localizer, Func<Guid, AceObjectTypeUse, string?>? objectTypeName = null)
     {
         ArgumentNullException.ThrowIfNull(ace);
         ArgumentNullException.ThrowIfNull(localizer);
         var mask = ace.Mask;
-        if ((mask & FullControl) == FullControl || (mask & 0x10000000) != 0)
+
+        // An object ACE limits the rights to its object type: the full mask then is not full control of the object.
+        if (ace.ObjectType is null && ((mask & FullControl) == FullControl || (mask & 0x10000000) != 0))
         {
             return localizer[L.Computers.AclRightFullControl];
         }
@@ -106,7 +134,6 @@ public static class AceText
             mask &= ~GenericWrite;
         }
 
-        var target = ace.ObjectType is { } type ? SecurityDescriptorSummary.KnownRightName(type) ?? type.ToString("D") : null;
         foreach (var (bit, key, keyOf) in Bits)
         {
             if ((mask & bit) == 0)
@@ -114,7 +141,7 @@ public static class AceText
                 continue;
             }
 
-            parts.Add(target is not null && keyOf is not null ? localizer.Format(keyOf, target) : localizer[key]);
+            parts.Add(Right(ace.ObjectType, bit, key, keyOf, localizer, objectTypeName));
             mask &= ~bit;
         }
 
@@ -124,5 +151,43 @@ public static class AceText
         }
 
         return string.Join(", ", parts);
+    }
+
+    /// <summary>One right of the mask, with the object type when the right takes one.</summary>
+    private static string Right(
+        Guid? objectType,
+        int bit,
+        string key,
+        string? keyOf,
+        ILocalizer localizer,
+        Func<Guid, AceObjectTypeUse, string?>? objectTypeName)
+    {
+        if (objectType is not { } type)
+        {
+            return localizer[key];
+        }
+
+        if (keyOf is null)
+        {
+            // Create and delete child name the class only for a caller that can name it.
+            if (objectTypeName is null || bit is not (0x01 or 0x02))
+            {
+                return localizer[key];
+            }
+
+            return localizer.Format(
+                bit == 0x01 ? L.SecurityView.RightCreateChildOf : L.SecurityView.RightDeleteChildOf,
+                objectTypeName(type, AceObjectTypeUse.ChildClass) ?? type.ToString("D"));
+        }
+
+        var use = bit switch
+        {
+            0x100 => AceObjectTypeUse.ExtendedRight,
+            0x08 => AceObjectTypeUse.ValidatedWrite,
+            _ => AceObjectTypeUse.Property,
+        };
+        return localizer.Format(
+            keyOf,
+            objectTypeName?.Invoke(type, use) ?? SecurityDescriptorSummary.KnownRightName(type) ?? type.ToString("D"));
     }
 }

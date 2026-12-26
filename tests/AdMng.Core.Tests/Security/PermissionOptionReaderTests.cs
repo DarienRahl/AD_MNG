@@ -62,6 +62,8 @@ public class PermissionOptionReaderTests
         var group = readings[2];
         Assert.Equal(PermissionOptionValue.Off, group.ManagerCanUpdateMembership);
         Assert.Equal(("Jan Kowalski", _company.JanKowalski), (group.ManagerName, group.ManagerDn));
+        Assert.Equal(Session.Snapshot(_company.JanKowalski)!.ObjectSid, group.ManagerSid);
+        Assert.Null(user.ManagerSid);
         Assert.Equal(PermissionOptionReason.NoManager, readings[3].ManagerCanUpdateMembership.Reason);
         Assert.Null(readings[3].ManagerName);
 

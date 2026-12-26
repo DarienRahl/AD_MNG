@@ -33002,4 +33002,360 @@ Type the group name ({0}) to confirm.</value>
     <value>Reason</value>
   </data>
   <!-- Roadmap phase 3 – group sync : end -->
+  <!-- Roadmap phase 5 – security view : begin -->
+  <data name="SecurityView.Page" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="SecurityView.Explanation" xml:space="preserve">
+    <value>Read only. A mark is about one entry: it does not say what a person can do in the end.</value>
+  </data>
+  <data name="SecurityView.Reading.Names" xml:space="preserve">
+    <value>Reading the names of the principals…</value>
+  </data>
+  <data name="SecurityView.Reading.Sources" xml:space="preserve">
+    <value>Looking for the objects the inherited entries come from…</value>
+  </data>
+  <data name="SecurityView.Summary" xml:space="preserve">
+    <value>Entries: {0}</value>
+  </data>
+  <data name="SecurityView.SummaryFiltered" xml:space="preserve">
+    <value>Entries shown: {0} of {1}</value>
+  </data>
+  <data name="SecurityView.Inheritance.Enabled" xml:space="preserve">
+    <value>Permissions are inherited from the parent</value>
+  </data>
+  <data name="SecurityView.Inheritance.Disabled" xml:space="preserve">
+    <value>Inheritance from the parent is disabled</value>
+  </data>
+  <data name="SecurityView.Column.ObjectDn" xml:space="preserve">
+    <value>Object (distinguished name)</value>
+  </data>
+  <data name="SecurityView.Column.Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="SecurityView.Column.OwnerSid" xml:space="preserve">
+    <value>Owner SID</value>
+  </data>
+  <data name="SecurityView.Column.InheritanceDisabled" xml:space="preserve">
+    <value>Inheritance disabled</value>
+  </data>
+  <data name="SecurityView.Column.Principal" xml:space="preserve">
+    <value>Principal</value>
+  </data>
+  <data name="SecurityView.Column.Sid" xml:space="preserve">
+    <value>SID</value>
+  </data>
+  <data name="SecurityView.Column.Access" xml:space="preserve">
+    <value>Allow or deny</value>
+  </data>
+  <data name="SecurityView.Column.Rights" xml:space="preserve">
+    <value>Rights</value>
+  </data>
+  <data name="SecurityView.Column.Mask" xml:space="preserve">
+    <value>Access mask</value>
+  </data>
+  <data name="SecurityView.Column.ObjectType" xml:space="preserve">
+    <value>Object type (GUID)</value>
+  </data>
+  <data name="SecurityView.Column.AppliesTo" xml:space="preserve">
+    <value>Applies to</value>
+  </data>
+  <data name="SecurityView.Column.Inherited" xml:space="preserve">
+    <value>Inherited</value>
+  </data>
+  <data name="SecurityView.Column.InheritedFrom" xml:space="preserve">
+    <value>Inherited from</value>
+  </data>
+  <data name="SecurityView.Column.Risk" xml:space="preserve">
+    <value>Risk</value>
+  </data>
+  <data name="SecurityView.Column.Setting" xml:space="preserve">
+    <value>Setting</value>
+  </data>
+  <data name="SecurityView.Filter.Prompt" xml:space="preserve">
+    <value>Filter by principal or right</value>
+  </data>
+  <data name="SecurityView.Filter.ShowInherited" xml:space="preserve">
+    <value>Show inherited entries</value>
+  </data>
+  <data name="SecurityView.Filter.RiskyOnly" xml:space="preserve">
+    <value>Only risky entries</value>
+  </data>
+  <data name="SecurityView.Filter.GroupByPrincipal" xml:space="preserve">
+    <value>Group by principal</value>
+  </data>
+  <data name="SecurityView.Filter.PrincipalAll" xml:space="preserve">
+    <value>All principals</value>
+  </data>
+  <data name="SecurityView.Filter.AccessAll" xml:space="preserve">
+    <value>Allow and deny</value>
+  </data>
+  <data name="SecurityView.Filter.AccessAllow" xml:space="preserve">
+    <value>Allow only</value>
+  </data>
+  <data name="SecurityView.Filter.AccessDeny" xml:space="preserve">
+    <value>Deny only</value>
+  </data>
+  <data name="SecurityView.Access.Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="SecurityView.Access.Deny" xml:space="preserve">
+    <value>Deny</value>
+  </data>
+  <data name="SecurityView.Access.Other" xml:space="preserve">
+    <value>Other (type {0})</value>
+  </data>
+  <data name="SecurityView.Access.Conditional" xml:space="preserve">
+    <value>{0} (conditional)</value>
+  </data>
+  <data name="SecurityView.Group.Summary" xml:space="preserve">
+    <value>Allow: {0}, deny: {1}</value>
+  </data>
+  <data name="SecurityView.Scope.This" xml:space="preserve">
+    <value>This object only</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndAll" xml:space="preserve">
+    <value>This object and all descendant objects</value>
+  </data>
+  <data name="SecurityView.Scope.All" xml:space="preserve">
+    <value>All descendant objects</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndChildren" xml:space="preserve">
+    <value>This object and child objects</value>
+  </data>
+  <data name="SecurityView.Scope.Children" xml:space="preserve">
+    <value>Child objects only</value>
+  </data>
+  <data name="SecurityView.Scope.Nothing" xml:space="preserve">
+    <value>No object</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndAllOf" xml:space="preserve">
+    <value>This object and descendant {0} objects</value>
+  </data>
+  <data name="SecurityView.Scope.AllOf" xml:space="preserve">
+    <value>Descendant {0} objects</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndChildrenOf" xml:space="preserve">
+    <value>This object and child {0} objects</value>
+  </data>
+  <data name="SecurityView.Scope.ChildrenOf" xml:space="preserve">
+    <value>Child {0} objects</value>
+  </data>
+  <data name="SecurityView.Source.Unknown" xml:space="preserve">
+    <value>Source not determined</value>
+  </data>
+  <data name="SecurityView.Quoted" xml:space="preserve">
+    <value>“{0}”</value>
+  </data>
+  <data name="SecurityView.ClassObjectType" xml:space="preserve">
+    <value>(class {0})</value>
+  </data>
+  <data name="SecurityView.Right.CreateChildOf" xml:space="preserve">
+    <value>create {0} objects</value>
+  </data>
+  <data name="SecurityView.Right.DeleteChildOf" xml:space="preserve">
+    <value>delete {0} objects</value>
+  </data>
+  <data name="SecurityView.Risk.High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="SecurityView.Risk.Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="SecurityView.Risk.Text" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="SecurityView.Reason.FullControl" xml:space="preserve">
+    <value>full control</value>
+  </data>
+  <data name="SecurityView.Reason.ChangePermissions" xml:space="preserve">
+    <value>may change the permissions</value>
+  </data>
+  <data name="SecurityView.Reason.ChangeOwner" xml:space="preserve">
+    <value>may take ownership</value>
+  </data>
+  <data name="SecurityView.Reason.ResetPassword" xml:space="preserve">
+    <value>may reset passwords</value>
+  </data>
+  <data name="SecurityView.Reason.Replication" xml:space="preserve">
+    <value>has a directory replication right</value>
+  </data>
+  <data name="SecurityView.Reason.AllExtendedRights" xml:space="preserve">
+    <value>has all extended rights</value>
+  </data>
+  <data name="SecurityView.Reason.WriteAllProperties" xml:space="preserve">
+    <value>may write all properties</value>
+  </data>
+  <data name="SecurityView.Reason.SensitiveAttribute" xml:space="preserve">
+    <value>may change {0}</value>
+  </data>
+  <data name="SecurityView.Reason.CreateOrDeleteChildren" xml:space="preserve">
+    <value>may create or delete child objects</value>
+  </data>
+  <data name="SecurityView.Reason.DeleteSubtree" xml:space="preserve">
+    <value>may delete the subtree</value>
+  </data>
+  <data name="SecurityView.Reason.Delete" xml:space="preserve">
+    <value>may delete the object</value>
+  </data>
+  <data name="SecurityView.Reason.WriteProperty" xml:space="preserve">
+    <value>may write a property</value>
+  </data>
+  <data name="SecurityView.Reason.ValidatedWrite" xml:space="preserve">
+    <value>may do a validated write</value>
+  </data>
+  <data name="SecurityView.Reason.BroadOwner" xml:space="preserve">
+    <value>the owner is a group that nearly everybody belongs to</value>
+  </data>
+  <data name="SecurityView.Setting.ProtectChildren" xml:space="preserve">
+    <value>Protect child objects from accidental deletion</value>
+  </data>
+  <data name="SecurityView.Note.NotFound" xml:space="preserve">
+    <value>The object no longer exists.</value>
+  </data>
+  <data name="SecurityView.Note.NotReadable" xml:space="preserve">
+    <value>The permissions could not be read. The account may lack the right to read them.</value>
+  </data>
+  <data name="SecurityView.Note.Malformed" xml:space="preserve">
+    <value>The security descriptor of the object cannot be read: it is damaged or not understood.</value>
+  </data>
+  <data name="SecurityView.Note.NoDacl" xml:space="preserve">
+    <value>No access list came back: either none is set, so everyone has full access, or it was not returned.</value>
+  </data>
+  <data name="SecurityView.Note.EmptyDacl" xml:space="preserve">
+    <value>The access list is empty: nobody is given a right.</value>
+  </data>
+  <data name="SecurityView.Note.DomainNames" xml:space="preserve">
+    <value>The names of some principals could not be read; they are shown as SIDs.</value>
+  </data>
+  <data name="SecurityView.Note.CatalogNames" xml:space="preserve">
+    <value>The global catalog could not be read: principals of other domains are shown as SIDs.</value>
+  </data>
+  <data name="SecurityView.Note.Sources" xml:space="preserve">
+    <value>The objects the inherited entries come from could not be read: {0}</value>
+  </data>
+  <data name="SecurityView.Note.Incomplete" xml:space="preserve">
+    <value>The read was stopped: names and sources may be missing.</value>
+  </data>
+  <data name="SecurityView.Trustee.CreatorGroup" xml:space="preserve">
+    <value>CREATOR GROUP</value>
+  </data>
+  <data name="SecurityView.Trustee.OwnerRights" xml:space="preserve">
+    <value>OWNER RIGHTS</value>
+  </data>
+  <data name="SecurityView.Trustee.Network" xml:space="preserve">
+    <value>NETWORK</value>
+  </data>
+  <data name="SecurityView.Trustee.Interactive" xml:space="preserve">
+    <value>INTERACTIVE</value>
+  </data>
+  <data name="SecurityView.Trustee.Service" xml:space="preserve">
+    <value>SERVICE</value>
+  </data>
+  <data name="SecurityView.Trustee.Anonymous" xml:space="preserve">
+    <value>ANONYMOUS LOGON</value>
+  </data>
+  <data name="SecurityView.Trustee.RemoteInteractive" xml:space="preserve">
+    <value>REMOTE INTERACTIVE LOGON</value>
+  </data>
+  <data name="SecurityView.Trustee.ThisOrganization" xml:space="preserve">
+    <value>This Organization</value>
+  </data>
+  <data name="SecurityView.Trustee.LocalService" xml:space="preserve">
+    <value>LOCAL SERVICE</value>
+  </data>
+  <data name="SecurityView.Trustee.NetworkService" xml:space="preserve">
+    <value>NETWORK SERVICE</value>
+  </data>
+  <data name="SecurityView.Trustee.OtherOrganization" xml:space="preserve">
+    <value>Other Organization</value>
+  </data>
+  <data name="SecurityView.Name.ResetPassword" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="SecurityView.Name.ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="SecurityView.Name.SendAs" xml:space="preserve">
+    <value>Send as</value>
+  </data>
+  <data name="SecurityView.Name.ReceiveAs" xml:space="preserve">
+    <value>Receive as</value>
+  </data>
+  <data name="SecurityView.Name.SendTo" xml:space="preserve">
+    <value>Send to</value>
+  </data>
+  <data name="SecurityView.Name.GetChanges" xml:space="preserve">
+    <value>Replicating directory changes</value>
+  </data>
+  <data name="SecurityView.Name.GetChangesAll" xml:space="preserve">
+    <value>Replicating all directory changes</value>
+  </data>
+  <data name="SecurityView.Name.GetChangesInFilteredSet" xml:space="preserve">
+    <value>Replicating directory changes in a filtered set</value>
+  </data>
+  <data name="SecurityView.Name.ReplicationSynchronize" xml:space="preserve">
+    <value>Replication synchronisation</value>
+  </data>
+  <data name="SecurityView.Name.ReplicationTopology" xml:space="preserve">
+    <value>Manage replication topology</value>
+  </data>
+  <data name="SecurityView.Name.ReanimateTombstones" xml:space="preserve">
+    <value>Reanimate deleted objects</value>
+  </data>
+  <data name="SecurityView.Name.Enroll" xml:space="preserve">
+    <value>Enroll</value>
+  </data>
+  <data name="SecurityView.Name.AutoEnroll" xml:space="preserve">
+    <value>Autoenroll</value>
+  </data>
+  <data name="SecurityView.Name.ApplyGroupPolicy" xml:space="preserve">
+    <value>Apply group policy</value>
+  </data>
+  <data name="SecurityView.Name.UnexpirePassword" xml:space="preserve">
+    <value>Unexpire password</value>
+  </data>
+  <data name="SecurityView.Name.ValidatedSpn" xml:space="preserve">
+    <value>Service principal name</value>
+  </data>
+  <data name="SecurityView.Name.ValidatedDnsHostName" xml:space="preserve">
+    <value>DNS host name</value>
+  </data>
+  <data name="SecurityView.Name.SelfMembership" xml:space="preserve">
+    <value>Add or remove self as member</value>
+  </data>
+  <data name="SecurityView.Name.AccountRestrictions" xml:space="preserve">
+    <value>Account restrictions</value>
+  </data>
+  <data name="SecurityView.Name.Membership" xml:space="preserve">
+    <value>Group membership</value>
+  </data>
+  <data name="SecurityView.Name.GeneralInformation" xml:space="preserve">
+    <value>General information</value>
+  </data>
+  <data name="SecurityView.Name.PersonalInformation" xml:space="preserve">
+    <value>Personal information</value>
+  </data>
+  <data name="SecurityView.Name.PublicInformation" xml:space="preserve">
+    <value>Public information</value>
+  </data>
+  <data name="SecurityView.Name.LogonInformation" xml:space="preserve">
+    <value>Logon information</value>
+  </data>
+  <data name="SecurityView.Name.WebInformation" xml:space="preserve">
+    <value>Web information</value>
+  </data>
+  <data name="SecurityView.Name.EmailInformation" xml:space="preserve">
+    <value>E-mail information</value>
+  </data>
+  <data name="SecurityView.Name.RemoteAccessInformation" xml:space="preserve">
+    <value>Remote access information</value>
+  </data>
+  <data name="SecurityView.Export" xml:space="preserve">
+    <value>Export permissions to CSV</value>
+  </data>
+  <data name="SecurityView.Export.FileTitle" xml:space="preserve">
+    <value>Permissions of {0}</value>
+  </data>
+  <!-- Roadmap phase 5 – security view : end -->
 </root>

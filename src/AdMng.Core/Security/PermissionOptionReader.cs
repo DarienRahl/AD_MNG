@@ -121,6 +121,7 @@ public sealed class PermissionOptionReader
             ManagerCanUpdateMembership = State(PermissionOption.ManagerCanUpdateMembership),
             ManagerDn = managerDn,
             ManagerName = manager?.GetString(Attr.Name),
+            ManagerSid = manager?.ObjectSid,
             CanWriteDacl = DaclReads.CanWriteDacl(current),
             CanWriteParentDacl = head || (parentAces is not null
                 && (PermissionOptionRules.ForParent(PermissionOption.ProtectFromDeletion, enabled: true).All(r => PermissionOptionRules.IsSatisfied(parentAces, r))

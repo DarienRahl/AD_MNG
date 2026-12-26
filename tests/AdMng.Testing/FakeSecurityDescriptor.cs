@@ -58,7 +58,17 @@ public static class FakeSecurityDescriptor
     /// stay as in <paramref name="stored"/> (null = the object had no descriptor). Null when a descriptor is malformed or
     /// a named part is missing from <paramref name="written"/>.
     /// </summary>
-    public static byte[]? Merge(byte[]? stored, byte[] written, SecurityDescriptorRights flags)
+    public static byte[]? Merge(byte[]? stored, byte[] written, SecurityDescriptorRights flags) =>
+        Combine(stored, written, flags, requireNamedParts: true);
+
+    /// <summary>
+    /// What a search with the SD flags control returns: the named parts of <paramref name="stored"/>, a part the object does
+    /// not have left out (a descriptor without a DACL comes back without one). Null when the descriptor is malformed.
+    /// </summary>
+    public static byte[]? Select(byte[] stored, SecurityDescriptorRights parts) =>
+        Combine(null, stored, parts, requireNamedParts: false);
+
+    private static byte[]? Combine(byte[]? stored, byte[] written, SecurityDescriptorRights flags, bool requireNamedParts)
     {
         ArgumentNullException.ThrowIfNull(written);
         if (!TrySplit(written, out var newParts) || (stored is not null && !TrySplit(stored, out _)))
@@ -72,7 +82,8 @@ public static class FakeSecurityDescriptor
         var group = Pick(SecurityDescriptorRights.Group).Group;
         var daclSource = Pick(SecurityDescriptorRights.Dacl);
         var saclSource = Pick(SecurityDescriptorRights.Sacl);
-        if ((flags.HasFlag(SecurityDescriptorRights.Owner) && owner is null) || (flags.HasFlag(SecurityDescriptorRights.Dacl) && daclSource.Dacl is null))
+        if (requireNamedParts
+            && ((flags.HasFlag(SecurityDescriptorRights.Owner) && owner is null) || (flags.HasFlag(SecurityDescriptorRights.Dacl) && daclSource.Dacl is null)))
         {
             return null;
         }
@@ -146,7 +157,7 @@ public static class FakeSecurityDescriptor
     private static byte[] EncodeAce(FakeAce ace)
     {
         var sid = AdConvert.SidToBytes(ace.Sid);
-        var isObject = ace.Type is FakeAce.AccessAllowedObject or FakeAce.AccessDeniedObject;
+        var isObject = ace.Type is FakeAce.AccessAllowedObject or FakeAce.AccessDeniedObject or 0x0B or 0x0C; // also the callback object types
         var size = 8 + sid.Length;
         if (isObject)
         {

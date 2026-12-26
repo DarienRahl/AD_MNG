@@ -33002,4 +33002,360 @@ Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
     <value>Powód</value>
   </data>
   <!-- Roadmap phase 3 – group sync : end -->
+  <!-- Roadmap phase 5 – security view : begin -->
+  <data name="SecurityView.Page" xml:space="preserve">
+    <value>Zabezpieczenia</value>
+  </data>
+  <data name="SecurityView.Explanation" xml:space="preserve">
+    <value>Tylko do odczytu. Oznaczenie dotyczy pojedynczego wpisu: nie mówi, co dana osoba może ostatecznie zrobić.</value>
+  </data>
+  <data name="SecurityView.Reading.Names" xml:space="preserve">
+    <value>Odczytywanie nazw podmiotów zabezpieczeń…</value>
+  </data>
+  <data name="SecurityView.Reading.Sources" xml:space="preserve">
+    <value>Szukanie obiektów, z których pochodzą wpisy dziedziczone…</value>
+  </data>
+  <data name="SecurityView.Summary" xml:space="preserve">
+    <value>Wpisy: {0}</value>
+  </data>
+  <data name="SecurityView.SummaryFiltered" xml:space="preserve">
+    <value>Pokazane wpisy: {0} z {1}</value>
+  </data>
+  <data name="SecurityView.Inheritance.Enabled" xml:space="preserve">
+    <value>Uprawnienia są dziedziczone z obiektu nadrzędnego</value>
+  </data>
+  <data name="SecurityView.Inheritance.Disabled" xml:space="preserve">
+    <value>Dziedziczenie z obiektu nadrzędnego jest wyłączone</value>
+  </data>
+  <data name="SecurityView.Column.ObjectDn" xml:space="preserve">
+    <value>Obiekt (nazwa wyróżniająca)</value>
+  </data>
+  <data name="SecurityView.Column.Owner" xml:space="preserve">
+    <value>Właściciel</value>
+  </data>
+  <data name="SecurityView.Column.OwnerSid" xml:space="preserve">
+    <value>Identyfikator SID właściciela</value>
+  </data>
+  <data name="SecurityView.Column.InheritanceDisabled" xml:space="preserve">
+    <value>Dziedziczenie wyłączone</value>
+  </data>
+  <data name="SecurityView.Column.Principal" xml:space="preserve">
+    <value>Podmiot zabezpieczeń</value>
+  </data>
+  <data name="SecurityView.Column.Sid" xml:space="preserve">
+    <value>Identyfikator SID</value>
+  </data>
+  <data name="SecurityView.Column.Access" xml:space="preserve">
+    <value>Zezwalaj lub odmawiaj</value>
+  </data>
+  <data name="SecurityView.Column.Rights" xml:space="preserve">
+    <value>Uprawnienia</value>
+  </data>
+  <data name="SecurityView.Column.Mask" xml:space="preserve">
+    <value>Maska dostępu</value>
+  </data>
+  <data name="SecurityView.Column.ObjectType" xml:space="preserve">
+    <value>Typ obiektu (GUID)</value>
+  </data>
+  <data name="SecurityView.Column.AppliesTo" xml:space="preserve">
+    <value>Dotyczy</value>
+  </data>
+  <data name="SecurityView.Column.Inherited" xml:space="preserve">
+    <value>Dziedziczony</value>
+  </data>
+  <data name="SecurityView.Column.InheritedFrom" xml:space="preserve">
+    <value>Dziedziczony z</value>
+  </data>
+  <data name="SecurityView.Column.Risk" xml:space="preserve">
+    <value>Ryzyko</value>
+  </data>
+  <data name="SecurityView.Column.Setting" xml:space="preserve">
+    <value>Ustawienie</value>
+  </data>
+  <data name="SecurityView.Filter.Prompt" xml:space="preserve">
+    <value>Filtruj według podmiotu lub uprawnienia</value>
+  </data>
+  <data name="SecurityView.Filter.ShowInherited" xml:space="preserve">
+    <value>Pokaż wpisy dziedziczone</value>
+  </data>
+  <data name="SecurityView.Filter.RiskyOnly" xml:space="preserve">
+    <value>Tylko ryzykowne wpisy</value>
+  </data>
+  <data name="SecurityView.Filter.GroupByPrincipal" xml:space="preserve">
+    <value>Grupuj według podmiotu</value>
+  </data>
+  <data name="SecurityView.Filter.PrincipalAll" xml:space="preserve">
+    <value>Wszystkie podmioty</value>
+  </data>
+  <data name="SecurityView.Filter.AccessAll" xml:space="preserve">
+    <value>Zezwalaj i odmawiaj</value>
+  </data>
+  <data name="SecurityView.Filter.AccessAllow" xml:space="preserve">
+    <value>Tylko zezwolenia</value>
+  </data>
+  <data name="SecurityView.Filter.AccessDeny" xml:space="preserve">
+    <value>Tylko odmowy</value>
+  </data>
+  <data name="SecurityView.Access.Allow" xml:space="preserve">
+    <value>Zezwalaj</value>
+  </data>
+  <data name="SecurityView.Access.Deny" xml:space="preserve">
+    <value>Odmawiaj</value>
+  </data>
+  <data name="SecurityView.Access.Other" xml:space="preserve">
+    <value>Inny (typ {0})</value>
+  </data>
+  <data name="SecurityView.Access.Conditional" xml:space="preserve">
+    <value>{0} (warunkowo)</value>
+  </data>
+  <data name="SecurityView.Group.Summary" xml:space="preserve">
+    <value>Zezwalaj: {0}, odmawiaj: {1}</value>
+  </data>
+  <data name="SecurityView.Scope.This" xml:space="preserve">
+    <value>Tylko ten obiekt</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndAll" xml:space="preserve">
+    <value>Ten obiekt i wszystkie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.All" xml:space="preserve">
+    <value>Wszystkie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndChildren" xml:space="preserve">
+    <value>Ten obiekt i bezpośrednie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.Children" xml:space="preserve">
+    <value>Tylko bezpośrednie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.Nothing" xml:space="preserve">
+    <value>Żaden obiekt</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndAllOf" xml:space="preserve">
+    <value>Ten obiekt i obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Scope.AllOf" xml:space="preserve">
+    <value>Obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndChildrenOf" xml:space="preserve">
+    <value>Ten obiekt i bezpośrednie obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Scope.ChildrenOf" xml:space="preserve">
+    <value>Bezpośrednie obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Source.Unknown" xml:space="preserve">
+    <value>Nie ustalono źródła</value>
+  </data>
+  <data name="SecurityView.Quoted" xml:space="preserve">
+    <value>„{0}”</value>
+  </data>
+  <data name="SecurityView.ClassObjectType" xml:space="preserve">
+    <value>(klasa {0})</value>
+  </data>
+  <data name="SecurityView.Right.CreateChildOf" xml:space="preserve">
+    <value>tworzenie obiektów klasy {0}</value>
+  </data>
+  <data name="SecurityView.Right.DeleteChildOf" xml:space="preserve">
+    <value>usuwanie obiektów klasy {0}</value>
+  </data>
+  <data name="SecurityView.Risk.High" xml:space="preserve">
+    <value>Wysokie</value>
+  </data>
+  <data name="SecurityView.Risk.Warning" xml:space="preserve">
+    <value>Ostrzeżenie</value>
+  </data>
+  <data name="SecurityView.Risk.Text" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="SecurityView.Reason.FullControl" xml:space="preserve">
+    <value>pełna kontrola</value>
+  </data>
+  <data name="SecurityView.Reason.ChangePermissions" xml:space="preserve">
+    <value>może zmieniać uprawnienia</value>
+  </data>
+  <data name="SecurityView.Reason.ChangeOwner" xml:space="preserve">
+    <value>może przejąć własność</value>
+  </data>
+  <data name="SecurityView.Reason.ResetPassword" xml:space="preserve">
+    <value>może resetować hasła</value>
+  </data>
+  <data name="SecurityView.Reason.Replication" xml:space="preserve">
+    <value>ma prawo replikacji katalogu</value>
+  </data>
+  <data name="SecurityView.Reason.AllExtendedRights" xml:space="preserve">
+    <value>ma wszystkie prawa rozszerzone</value>
+  </data>
+  <data name="SecurityView.Reason.WriteAllProperties" xml:space="preserve">
+    <value>może zapisywać wszystkie właściwości</value>
+  </data>
+  <data name="SecurityView.Reason.SensitiveAttribute" xml:space="preserve">
+    <value>może zmieniać właściwość {0}</value>
+  </data>
+  <data name="SecurityView.Reason.CreateOrDeleteChildren" xml:space="preserve">
+    <value>może tworzyć lub usuwać obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Reason.DeleteSubtree" xml:space="preserve">
+    <value>może usunąć poddrzewo</value>
+  </data>
+  <data name="SecurityView.Reason.Delete" xml:space="preserve">
+    <value>może usunąć obiekt</value>
+  </data>
+  <data name="SecurityView.Reason.WriteProperty" xml:space="preserve">
+    <value>może zapisywać właściwość</value>
+  </data>
+  <data name="SecurityView.Reason.ValidatedWrite" xml:space="preserve">
+    <value>może wykonać sprawdzony zapis</value>
+  </data>
+  <data name="SecurityView.Reason.BroadOwner" xml:space="preserve">
+    <value>właścicielem jest grupa, do której należą prawie wszyscy</value>
+  </data>
+  <data name="SecurityView.Setting.ProtectChildren" xml:space="preserve">
+    <value>Chroń obiekty podrzędne przed przypadkowym usunięciem</value>
+  </data>
+  <data name="SecurityView.Note.NotFound" xml:space="preserve">
+    <value>Tego obiektu już nie ma.</value>
+  </data>
+  <data name="SecurityView.Note.NotReadable" xml:space="preserve">
+    <value>Nie można odczytać uprawnień. Konto może nie mieć prawa do ich odczytu.</value>
+  </data>
+  <data name="SecurityView.Note.Malformed" xml:space="preserve">
+    <value>Nie można odczytać deskryptora zabezpieczeń obiektu: jest uszkodzony lub ma nieznaną postać.</value>
+  </data>
+  <data name="SecurityView.Note.NoDacl" xml:space="preserve">
+    <value>Nie otrzymano listy dostępu: albo nie jest ustawiona i każdy ma pełną kontrolę, albo nie została zwrócona.</value>
+  </data>
+  <data name="SecurityView.Note.EmptyDacl" xml:space="preserve">
+    <value>Lista dostępu jest pusta: nikomu nie przyznaje praw.</value>
+  </data>
+  <data name="SecurityView.Note.DomainNames" xml:space="preserve">
+    <value>Nie udało się odczytać nazw części podmiotów; pokazano ich identyfikatory SID.</value>
+  </data>
+  <data name="SecurityView.Note.CatalogNames" xml:space="preserve">
+    <value>Nie udało się odczytać wykazu globalnego: podmioty z innych domen pokazano jako identyfikatory SID.</value>
+  </data>
+  <data name="SecurityView.Note.Sources" xml:space="preserve">
+    <value>Nie udało się odczytać obiektów, z których pochodzą wpisy dziedziczone: {0}</value>
+  </data>
+  <data name="SecurityView.Note.Incomplete" xml:space="preserve">
+    <value>Odczyt zatrzymano: może brakować nazw i źródeł.</value>
+  </data>
+  <data name="SecurityView.Trustee.CreatorGroup" xml:space="preserve">
+    <value>TWÓRCA-GRUPA</value>
+  </data>
+  <data name="SecurityView.Trustee.OwnerRights" xml:space="preserve">
+    <value>PRAWA WŁAŚCICIELA</value>
+  </data>
+  <data name="SecurityView.Trustee.Network" xml:space="preserve">
+    <value>SIEĆ</value>
+  </data>
+  <data name="SecurityView.Trustee.Interactive" xml:space="preserve">
+    <value>INTERAKTYWNE</value>
+  </data>
+  <data name="SecurityView.Trustee.Service" xml:space="preserve">
+    <value>USŁUGA</value>
+  </data>
+  <data name="SecurityView.Trustee.Anonymous" xml:space="preserve">
+    <value>LOGOWANIE ANONIMOWE</value>
+  </data>
+  <data name="SecurityView.Trustee.RemoteInteractive" xml:space="preserve">
+    <value>ZDALNE LOGOWANIE INTERAKTYWNE</value>
+  </data>
+  <data name="SecurityView.Trustee.ThisOrganization" xml:space="preserve">
+    <value>Ta organizacja</value>
+  </data>
+  <data name="SecurityView.Trustee.LocalService" xml:space="preserve">
+    <value>USŁUGA LOKALNA</value>
+  </data>
+  <data name="SecurityView.Trustee.NetworkService" xml:space="preserve">
+    <value>USŁUGA SIECIOWA</value>
+  </data>
+  <data name="SecurityView.Trustee.OtherOrganization" xml:space="preserve">
+    <value>Inna organizacja</value>
+  </data>
+  <data name="SecurityView.Name.ResetPassword" xml:space="preserve">
+    <value>Resetowanie hasła</value>
+  </data>
+  <data name="SecurityView.Name.ChangePassword" xml:space="preserve">
+    <value>Zmiana hasła</value>
+  </data>
+  <data name="SecurityView.Name.SendAs" xml:space="preserve">
+    <value>Wysyłanie jako</value>
+  </data>
+  <data name="SecurityView.Name.ReceiveAs" xml:space="preserve">
+    <value>Odbieranie jako</value>
+  </data>
+  <data name="SecurityView.Name.SendTo" xml:space="preserve">
+    <value>Wysyłanie do</value>
+  </data>
+  <data name="SecurityView.Name.GetChanges" xml:space="preserve">
+    <value>Replikowanie zmian katalogu</value>
+  </data>
+  <data name="SecurityView.Name.GetChangesAll" xml:space="preserve">
+    <value>Replikowanie wszystkich zmian katalogu</value>
+  </data>
+  <data name="SecurityView.Name.GetChangesInFilteredSet" xml:space="preserve">
+    <value>Replikowanie zmian katalogu w filtrowanym zestawie</value>
+  </data>
+  <data name="SecurityView.Name.ReplicationSynchronize" xml:space="preserve">
+    <value>Synchronizowanie replikacji</value>
+  </data>
+  <data name="SecurityView.Name.ReplicationTopology" xml:space="preserve">
+    <value>Zarządzanie topologią replikacji</value>
+  </data>
+  <data name="SecurityView.Name.ReanimateTombstones" xml:space="preserve">
+    <value>Przywracanie usuniętych obiektów</value>
+  </data>
+  <data name="SecurityView.Name.Enroll" xml:space="preserve">
+    <value>Rejestrowanie</value>
+  </data>
+  <data name="SecurityView.Name.AutoEnroll" xml:space="preserve">
+    <value>Automatyczne rejestrowanie</value>
+  </data>
+  <data name="SecurityView.Name.ApplyGroupPolicy" xml:space="preserve">
+    <value>Stosowanie zasad grupy</value>
+  </data>
+  <data name="SecurityView.Name.UnexpirePassword" xml:space="preserve">
+    <value>Cofnięcie wygaśnięcia hasła</value>
+  </data>
+  <data name="SecurityView.Name.ValidatedSpn" xml:space="preserve">
+    <value>Główna nazwa usługi</value>
+  </data>
+  <data name="SecurityView.Name.ValidatedDnsHostName" xml:space="preserve">
+    <value>Nazwa hosta DNS</value>
+  </data>
+  <data name="SecurityView.Name.SelfMembership" xml:space="preserve">
+    <value>Dodawanie lub usuwanie siebie jako członka</value>
+  </data>
+  <data name="SecurityView.Name.AccountRestrictions" xml:space="preserve">
+    <value>Ograniczenia konta</value>
+  </data>
+  <data name="SecurityView.Name.Membership" xml:space="preserve">
+    <value>Członkostwo w grupie</value>
+  </data>
+  <data name="SecurityView.Name.GeneralInformation" xml:space="preserve">
+    <value>Informacje ogólne</value>
+  </data>
+  <data name="SecurityView.Name.PersonalInformation" xml:space="preserve">
+    <value>Informacje osobiste</value>
+  </data>
+  <data name="SecurityView.Name.PublicInformation" xml:space="preserve">
+    <value>Informacje publiczne</value>
+  </data>
+  <data name="SecurityView.Name.LogonInformation" xml:space="preserve">
+    <value>Informacje o logowaniu</value>
+  </data>
+  <data name="SecurityView.Name.WebInformation" xml:space="preserve">
+    <value>Informacje sieci Web</value>
+  </data>
+  <data name="SecurityView.Name.EmailInformation" xml:space="preserve">
+    <value>Informacje o poczcie e-mail</value>
+  </data>
+  <data name="SecurityView.Name.RemoteAccessInformation" xml:space="preserve">
+    <value>Informacje o dostępie zdalnym</value>
+  </data>
+  <data name="SecurityView.Export" xml:space="preserve">
+    <value>Eksportuj uprawnienia do pliku CSV</value>
+  </data>
+  <data name="SecurityView.Export.FileTitle" xml:space="preserve">
+    <value>Uprawnienia – {0}</value>
+  </data>
+  <!-- Roadmap phase 5 – security view : end -->
 </root>
