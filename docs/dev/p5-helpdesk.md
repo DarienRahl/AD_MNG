@@ -193,3 +193,20 @@ Only a real Windows domain can confirm:
 2. **Presentation**, with tests: section 4, the strings (`en` and `pl`, one block marked
    `Roadmap phase 5 – history, LAPS, BitLocker, password policy`), the localization keys, and the paragraph in
    `docs/releases/NEXT.md` only if something becomes visible (nothing does in this stage).
+
+## 9. App views, as built
+
+- `PropertyPageFactory` adds the pages: *History* to every kind (before the Attribute Editor, after *Object*), *LAPS* and
+  *BitLocker* to computers, *Password policy* to users and `inetOrgPerson`. A page reads only when its tab is first shown;
+  the sheet's main read gets no new attribute from them. A computer of a domain without LAPS still has the tab, which says
+  that the schema has none.
+- Views: templates for the four pages in `PropertiesWindow.xaml`; `AdMng.App/Helpdesk/` holds `SecretValueView` (masked
+  value, *Show*/*Hide* and *Copy password*; a text block, so that it cannot be selected and copied past the protected
+  clipboard), `BitLockerKeyView`, `PolicySettingsView`, `BitLockerSearchWindow` and `PasswordPoliciesWindow`.
+- Commands: `tools.bitlockerSearch` and `tools.passwordPolicies` (category Tools, no shortcut, enabled when connected) in
+  the *Tools* menu, the command palette and the context menu of the domain node; `IDialogService` and `ToolWindows` open
+  one window of each per connection window. No command opens a page of the sheet.
+- LAPS encrypted values stay "encrypted": no `ILapsPasswordDecryptor` is registered (decision 1 of section 7 is open).
+- Tests: `HelpdeskEntryPointTests` (pages per object kind, commands, factory), `HelpdeskUiTests` (Windows; the pages over
+  the fake directory, masking until *Show*, the two windows, no binding errors), the smoke test renders both windows
+  disconnected. The views have not been seen on a screen yet.

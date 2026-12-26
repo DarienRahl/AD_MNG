@@ -165,6 +165,10 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task ShowCardOwnerAsync() => Inner.ShowCardOwnerAsync();
 
+    public Task ShowBitLockerSearchAsync() => Inner.ShowBitLockerSearchAsync();
+
+    public Task ShowPasswordPoliciesAsync() => Inner.ShowPasswordPoliciesAsync();
+
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null) => Inner.ShowPowerShellGridAsync(table, closed);
 
     public Task ShowProblemReportAsync() => Inner.ShowProblemReportAsync();

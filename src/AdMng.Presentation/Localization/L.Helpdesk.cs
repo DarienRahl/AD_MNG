@@ -13,6 +13,10 @@ public static partial class L
         public const string BitLockerPage = "Helpdesk.Page.BitLocker";
         public const string PasswordPolicyPage = "Helpdesk.Page.PasswordPolicy";
 
+        /// <summary>The menu, palette and context menu commands of the two windows.</summary>
+        public const string BitLockerSearchCommand = "Helpdesk.Command.BitLockerSearch";
+        public const string PoliciesCommand = "Helpdesk.Command.PasswordPolicies";
+
         public const string HistoryExplanation = "Helpdesk.History.Explanation";
         public const string HistoryNotAvailable = "Helpdesk.History.NotAvailable";
 

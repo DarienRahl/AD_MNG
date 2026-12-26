@@ -109,6 +109,7 @@ public sealed partial class ShellViewModel
             new("tools.recycleBin", L.Commands.RecycleBin, tools, "Ctrl+Shift+R", ShowRecycleBinCommand),
             new("tools.powershell", L.Commands.PowerShell, tools, "Ctrl+Shift+P", ShowPowerShellCommand),
             .. CardOwnerCommandDescriptors(),
+            .. HelpdeskCommandDescriptors(),
             new("tools.accountReview", L.Commands.AccountReview, tools, string.Empty, ShowAccountReviewCommand),
             new("tools.savedFilters", L.Commands.SavedFilters, tools, string.Empty, ShowSavedFiltersCommand),
             new("tools.watchdog", L.Commands.Watchdog, tools, "Ctrl+Shift+A", ShowWatchdogCommand),

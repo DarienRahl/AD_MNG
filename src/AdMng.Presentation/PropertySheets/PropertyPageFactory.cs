@@ -68,6 +68,8 @@ internal static class PropertyPageFactory
             ];
             AddEmailPage(pages, obj, mail);
             pages.Add(ObjectPage());
+            pages.Add(new Helpdesk.PasswordPolicyPageViewModel(context));
+            pages.Add(HistoryPage());
             pages.Add(new AttributeEditorPageViewModel(context));
             return pages;
         }
@@ -89,6 +91,7 @@ internal static class PropertyPageFactory
             ];
             AddEmailPage(pages, obj, mail);
             pages.Add(ObjectPage());
+            pages.Add(HistoryPage());
             pages.Add(new AttributeEditorPageViewModel(context));
             return pages;
         }
@@ -117,6 +120,9 @@ internal static class PropertyPageFactory
             Page(L.Pages.Location, Section(null, Text(Attr.Location))),
             ManagedByPage(),
             ObjectPage(),
+            new Helpdesk.LapsPageViewModel(context),
+            new Helpdesk.BitLockerPageViewModel(context),
+            HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
 
@@ -133,6 +139,7 @@ internal static class PropertyPageFactory
             new MemberOfPageViewModel(context),
             ManagedByPage(),
             ObjectPage(),
+            HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
 
@@ -143,6 +150,7 @@ internal static class PropertyPageFactory
                 Text(Attr.PostalCode), Country())),
             ManagedByPage(),
             ObjectPage(),
+            HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
 
@@ -150,8 +158,15 @@ internal static class PropertyPageFactory
         [
             Page(L.Pages.General, Section(null, Text(Attr.Description))),
             ObjectPage(),
+            HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
+
+        /// <summary>
+        /// The History tab (docs/dev/p5-helpdesk.md): the replication metadata, for every object. It reads only when it is
+        /// first shown, as the other helpdesk pages do (LAPS and BitLocker of a computer, the password policy of a user).
+        /// </summary>
+        private Helpdesk.ObjectHistoryPageViewModel HistoryPage() => new(context);
 
         private FieldsPageViewModel AddressPage() =>
             Page(L.Pages.Address, Section(null,

@@ -250,6 +250,7 @@ internal static partial class SmokeTest
         RenderObjectDialogs(windows, services.GetRequiredService<IDialogViewModelFactory>());
         await RenderToolWindowsAsync(services, windows).ConfigureAwait(true); // C2b
         await RenderCorrespondenceAsync(services, windows, localizer).ConfigureAwait(true);
+        await RenderHelpdeskAsync(main, services).ConfigureAwait(true);
 
         await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
         main.Shell.CommandPalette.CloseCommand.Execute(null);

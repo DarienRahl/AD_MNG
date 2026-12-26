@@ -1,0 +1,119 @@
+<!--
+  "Tools → Find BitLocker recovery key…" (BitLockerSearchViewModel, modeless, one per connection window; design note
+  docs/dev/p5-helpdesk.md): the operator types the first 8 characters of the key ID or the whole ID, the domain is searched
+  (no password is read) and each result shows its computer. A recovery password is read on "Show" or "Copy" only, masked,
+  and dropped on a new search, when the window closes and when the session ends.
+  Feedback (track V): one status line at the top (PageStatus) says what is searched and how much was found, and that the
+  window has no session; the Search button is the Cancel of the search.
+-->
+<Window x:Class="AdMng.App.Helpdesk.BitLockerSearchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:h="clr-namespace:AdMng.App.Helpdesk"
+        xmlns:hd="clr-namespace:AdMng.Presentation.Helpdesk;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="640"
+        Height="640"
+        MinWidth="520"
+        MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- The window's commands for the buttons inside the results. -->
+    <c:BindingProxy x:Key="SearchProxy" Data="{Binding}" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+  </Window.Resources>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <Button x:Name="CloseButton"
+              HorizontalAlignment="Right"
+              Command="{Binding CloseCommand}"
+              Content="{l:Tr Common.Close}"
+              IsCancel="True"
+              Style="{StaticResource Ad.DialogButton}" />
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <StackPanel Margin="16,8,16,8" DockPanel.Dock="Top">
+      <TextBlock Margin="0,0,0,4" Text="{l:Tr Helpdesk.BitLocker.SearchLabel}" />
+      <DockPanel>
+        <c:ActionButton x:Name="SearchButton"
+                        Margin="8,0,0,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding SearchCommand}"
+                        Content="{l:Tr Helpdesk.BitLocker.SearchButton}"
+                        DockPanel.Dock="Right"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="True"
+                        IsRunning="{Binding SearchCommand.IsRunning, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentActionButton}" />
+        <TextBox x:Name="KeyIdBox"
+                 AutomationProperties.Name="{l:Tr Helpdesk.BitLocker.SearchLabel}"
+                 FontFamily="{StaticResource Ad.Font.Mono}"
+                 Text="{Binding KeyIdText, UpdateSourceTrigger=PropertyChanged}" />
+      </DockPanel>
+      <ContentControl x:Name="InputErrorNote"
+                      Margin="0,6,0,0"
+                      Style="{StaticResource Ad.Note.Error}"
+                      Visibility="{Binding InputError, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock AutomationProperties.LiveSetting="Polite"
+                   Text="{Binding InputError, Mode=OneWay}"
+                   TextWrapping="Wrap" />
+      </ContentControl>
+      <ContentControl x:Name="TruncatedNote"
+                      Margin="0,6,0,0"
+                      Style="{StaticResource Ad.Note.Attention}"
+                      Visibility="{Binding TruncatedNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock Text="{Binding TruncatedNote, Mode=OneWay}" TextWrapping="Wrap" />
+      </ContentControl>
+    </StackPanel>
+
+    <ScrollViewer Margin="16,0,16,8"
+                  Focusable="False"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <ItemsControl x:Name="ResultList"
+                    AutomationProperties.Name="{l:Tr Helpdesk.BitLocker.SearchTitle}"
+                    Focusable="False"
+                    Grid.IsSharedSizeScope="True"
+                    ItemsSource="{Binding Results, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type hd:BitLockerKeyRowViewModel}">
+            <Border Margin="0,0,0,8" Style="{StaticResource Ad.Card}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,6">
+                  <Button x:Name="OpenComputerButton"
+                          Padding="10,3"
+                          Command="{Binding Data.OpenComputerCommand, Source={StaticResource SearchProxy}}"
+                          CommandParameter="{Binding}"
+                          Content="{l:Tr Helpdesk.BitLocker.OpenComputer}"
+                          DockPanel.Dock="Right" />
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Margin="0,0,8,0"
+                               Style="{StaticResource Ad.SecondaryText}"
+                               Text="{l:Tr Helpdesk.BitLocker.Computer}" />
+                    <TextBlock x:Name="ComputerName"
+                               FontWeight="SemiBold"
+                               Text="{Binding ComputerName, Mode=OneWay}"
+                               ToolTip="{Binding ComputerDn, Mode=OneWay}" />
+                  </StackPanel>
+                </DockPanel>
+                <h:BitLockerKeyView />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

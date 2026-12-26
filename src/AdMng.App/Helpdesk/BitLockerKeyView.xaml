@@ -1,0 +1,85 @@
+<!--
+  One BitLocker recovery key (BitLockerKeyRowViewModel) on the computer's BitLocker tab and in the key search window: the
+  key ID with its copy button, when it was saved, the volume, and the recovery password (read only on "Show" or "Copy").
+  The labels share one column among the keys of a list (Grid.IsSharedSizeScope on the list).
+-->
+<UserControl x:Class="AdMng.App.Helpdesk.BitLockerKeyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:h="clr-namespace:AdMng.App.Helpdesk"
+             Focusable="False"
+             IsTabStop="False">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" SharedSizeGroup="BitLockerLabel" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Margin="0,4,12,4"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{l:Tr Helpdesk.BitLocker.KeyId}" />
+    <DockPanel Grid.Column="1">
+      <Button x:Name="CopyKeyIdButton"
+              Command="{Binding CopyKeyIdCommand}"
+              DockPanel.Dock="Right"
+              Style="{StaticResource Ad.CopyButton}"
+              Tag="{l:Tr Helpdesk.BitLocker.KeyId}" />
+      <TextBox x:Name="KeyIdText"
+               VerticalAlignment="Center"
+               AutomationProperties.Name="{l:Tr Helpdesk.BitLocker.KeyId}"
+               FontFamily="{StaticResource Ad.Font.Mono}"
+               Style="{StaticResource Ad.SelectableText}"
+               Text="{Binding KeyId, Mode=OneWay}" />
+    </DockPanel>
+
+    <TextBlock Grid.Row="1"
+               Margin="0,4,12,4"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{l:Tr Helpdesk.BitLocker.Created}" />
+    <TextBlock Grid.Row="1"
+               Grid.Column="1"
+               VerticalAlignment="Center"
+               Text="{Binding CreatedText, Mode=OneWay}" />
+
+    <TextBlock Grid.Row="2"
+               Margin="0,4,12,4"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{l:Tr Helpdesk.BitLocker.VolumeId}" />
+    <TextBox Grid.Row="2"
+             Grid.Column="1"
+             VerticalAlignment="Center"
+             AutomationProperties.Name="{l:Tr Helpdesk.BitLocker.VolumeId}"
+             FontFamily="{StaticResource Ad.Font.Mono}"
+             Style="{StaticResource Ad.SelectableText}"
+             Text="{Binding VolumeId, Mode=OneWay}" />
+
+    <TextBlock Grid.Row="3"
+               Margin="0,4,12,4"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{l:Tr Helpdesk.BitLocker.Password}" />
+    <h:SecretValueView x:Name="Password"
+                       Grid.Row="3"
+                       Grid.Column="1"
+                       Margin="0,2"
+                       DataContext="{Binding Password, Mode=OneWay}" />
+
+    <ContentControl x:Name="KeyNote"
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    Margin="0,4,0,0"
+                    Style="{StaticResource Ad.Note.Attention}"
+                    Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+      <TextBlock AutomationProperties.LiveSetting="Polite"
+                 Text="{Binding Note, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+    </ContentControl>
+  </Grid>
+</UserControl>

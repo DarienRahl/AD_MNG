@@ -74,6 +74,18 @@ public interface IDialogViewModelFactory
     /// </summary>
     BatchEditing.Cards.CardOwnerLookupViewModel CreateCardOwnerLookup();
 
+    /// <summary>
+    /// For <see cref="IDialogService.ShowBitLockerSearchAsync"/> (modeless): the search for a BitLocker recovery key by
+    /// its ID in the current session's domain (docs/dev/p5-helpdesk.md).
+    /// </summary>
+    Helpdesk.BitLockerSearchViewModel CreateBitLockerSearch();
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowPasswordPoliciesAsync"/> (modeless): the domain password policy and the
+    /// fine-grained ones (docs/dev/p5-helpdesk.md).
+    /// </summary>
+    Helpdesk.PasswordPoliciesViewModel CreatePasswordPolicies();
+
     /// <summary>The grid of <c>Out-AdmGrid</c> (track R, stage R1; modeless, one per call) over the objects the command made into a table.</summary>
     PowerShell.PowerShellGridViewModel CreatePowerShellGrid(Core.PowerShell.PowerShellGridTable table);
 
@@ -197,6 +209,10 @@ public sealed class DialogViewModelFactory(
     public PowerShell.PowerShellGridViewModel CreatePowerShellGrid(Core.PowerShell.PowerShellGridTable table) => new(services, engines.Csv, table);
 
     public RecycleBinViewModel CreateRecycleBin() => new(services);
+
+    public Helpdesk.BitLockerSearchViewModel CreateBitLockerSearch() => new(services);
+
+    public Helpdesk.PasswordPoliciesViewModel CreatePasswordPolicies() => new(services);
 
     public AccountReview.AccountReviewViewModel CreateAccountReview() =>
         new(services, views, engines.Csv, _domainControllers, messages, _filters, _grantSources) { EventLogs = eventLogs };

@@ -218,6 +218,10 @@ public static class AppHost
         // ---- AD Recycle Bin (opened through ToolWindows) ----
         services.AddWindow<RecycleBinViewModel, RecycleBinWindow>();
 
+        // ---- Helpdesk, phase 5 (docs/dev/p5-helpdesk.md; opened through ToolWindows, one of each per connection window) ----
+        services.AddWindow<Presentation.Helpdesk.BitLockerSearchViewModel, Helpdesk.BitLockerSearchWindow>();
+        services.AddWindow<Presentation.Helpdesk.PasswordPoliciesViewModel, Helpdesk.PasswordPoliciesWindow>();
+
         // ---- Certyfikaty, P2a + P4a (docs/dev/p-certificate-services.md 3.4; opened through ToolWindows, one per connection window) ----
         services.AddWindow<Presentation.Pki.Certificates.CertificatesViewModel, Views.Pki.CertificatesWindow>();
 

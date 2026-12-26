@@ -315,7 +315,7 @@ Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u
   templates and – in the PKI overview, when the forest's certificates name such URLs – checking the AIA, CDP and OCSP
   URLs, both only when you ask for it; see the [privacy policy](#privacy-policy).
 
-What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user"): see
+What is still missing (among others an ACL editor, "Copy user"): see
 [known limitations](#known-limitations).
 
 ### Sternik AD vs. ADUC
@@ -468,7 +468,7 @@ flowchart TB
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
 | 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
-| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
+| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker and password policy views: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
 | W | Sternik Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in Sternik AD | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
@@ -898,10 +898,10 @@ DCs, change history, LAPS and BitLocker.
   ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
   *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-), E2); ⬜ the bad
   password count on the account review lists.
-- History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
+- 🟡 History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
 - ✅ Live list refresh through LDAP change notifications (a separate connection to the same DC, only the changed objects
   are refreshed); ⬜ fallback USN polling when the DC refuses notifications.
-- Windows LAPS (read/decrypt for authorized users, "expire now"), BitLocker recovery keys, TPM,
+- 🟡 Windows LAPS (read, "expire now"; decrypting encrypted passwords is ⬜), BitLocker recovery keys (TPM is ⬜),
   fine-grained password policies (FGPP) and the user's resultant policy.
 
 </details>
@@ -3524,7 +3524,9 @@ simplifications in what already works.
   before – the DN; Ctrl+Shift+C copies the DNs of the selected objects. In the virtual list (VLV) only the loaded
   selected rows are copied ("Loading…" rows are skipped, and a message says how many there were), and the whole
   container cannot be selected – use Find or a saved view for that.
-- **LAPS and BitLocker** – no tabs; LAPS passwords are treated as confidential attributes (masked in the log).
+- **History, LAPS, BitLocker and password policy** – built, not yet verified on Windows Server AD. Encrypted Windows
+  LAPS passwords are not decrypted (shown as encrypted); LAPS passwords are confidential attributes (masked in the log).
+  Guide: [HELPDESK.md](docs/en/HELPDESK.md).
 - **Computers (K1) – remote actions not verified on Windows.** CIM over WinRM (Kerberos only, the window's credentials),
   restart with a message (`Win32ShutdownTracker`), launching *Computer Management* and *Event Viewer* with another
   account (`runas /netonly`) and the KB5020276 rules for prestaged accounts will only be confirmed by the pilot; until
@@ -3915,6 +3917,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
+| 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |

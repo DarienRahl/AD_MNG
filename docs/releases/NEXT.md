@@ -92,6 +92,25 @@ organizacyjnych.
   certyfikaty, ale nie czyta ról ani bazy i nie wykonuje akcji urzędnika. Opis:
   [CERTYFIKATY.md, rozdziały 15 i 16](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#15-połączenie-z-urzędem-certyfikacji).
 
+## Nowe: historia zmian, LAPS, BitLocker i zasady haseł
+
+**Gdzie:** karty *Historia*, *LAPS*, *BitLocker* i *Zasady haseł* we właściwościach obiektu, *Narzędzia → Znajdź klucz
+odzyskiwania BitLocker…* i *Narzędzia → Zasady haseł…* (także w palecie poleceń i w menu kontekstowym węzła domeny).
+
+- **Historia obiektu:** kiedy i na którym kontrolerze domeny zmieniono każdy atrybut i każdą wartość połączoną (członków,
+  kierownika), także członków usuniętych. Active Directory nie przechowuje poprzednich wartości ani autora – karta to
+  mówi.
+- **LAPS:** czas wygaśnięcia hasła (Windows LAPS i starszego LAPS), hasło dopiero po *Pokaż* albo *Kopiuj hasło* i
+  *Wygaś teraz* przez plan zmian. Zaszyfrowanych haseł Windows LAPS program jeszcze nie odszyfrowuje (mówi, że są
+  zaszyfrowane).
+- **BitLocker:** klucze odzyskiwania komputera i wyszukiwanie po pierwszych 8 znakach identyfikatora klucza z ekranu
+  odzyskiwania w całej domenie.
+- **Zasady haseł:** zasady obowiązujące konto użytkownika (domeny albo szczegółowe) oraz okno z zasadami domeny,
+  szczegółowymi zasadami haseł i tym, kogo dotyczą.
+- Hasła są zakryte, czytane tylko na żądanie, kopiowane z pominięciem historii schowka i usuwane z niego po minucie; nie
+  trafiają do dzienników ani raportów.
+- Instrukcja: [HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md).
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -165,6 +184,10 @@ organizacyjnych.
   wieloma innymi obiektami. Wiersz stanu mówi wtedy, dlaczego, i podpowiada pole *Filtruj tę listę* albo sortowanie
   według nazwy.
 
+- **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
+  nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
+  6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#6-ograniczenia-i-pilotaż)).
+
 ## Co dalej
 
 Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty* zacznie je tworzyć. Następny jest
@@ -194,5 +217,9 @@ Tested by unit and view-model tests against a fake directory and a fake CA, Open
 tests against a standalone CA in the Windows CI and Windows UI tests; not yet run against an enterprise CA – the lab
 ([CERTIFICATES.md, chapter
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
-and the pilot scenarios P9–P23 will confirm it. The release also fixes the list of a very large container on Windows
+and the pilot scenarios P9–P23 will confirm it. It also adds **History**, **LAPS**, **BitLocker** and **Password
+policy** tabs to the property sheets, a BitLocker recovery key search by key ID and a password policies window (read only
+apart from *Expire now*, which goes through the change plan; secrets masked, read on demand and copied through the
+protected clipboard; encrypted Windows LAPS passwords are not decrypted yet; not yet run against a Windows domain –
+[HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md)). The release also fixes the list of a very large container on Windows
 Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.

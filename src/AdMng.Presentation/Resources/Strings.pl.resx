@@ -30168,6 +30168,12 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="Helpdesk.Page.PasswordPolicy" xml:space="preserve">
     <value>Zasady haseł</value>
   </data>
+  <data name="Helpdesk.Command.BitLockerSearch" xml:space="preserve">
+    <value>Znajdź klucz odzyskiwania BitLocker…</value>
+  </data>
+  <data name="Helpdesk.Command.PasswordPolicies" xml:space="preserve">
+    <value>Zasady haseł…</value>
+  </data>
   <data name="Helpdesk.History.Explanation" xml:space="preserve">
     <value>Active Directory przechowuje tylko informację, kiedy każdy atrybut i wartość połączona były ostatnio zapisane, w której wersji i na którym kontrolerze domeny. Nie przechowuje poprzednich wartości ani autora zmiany.</value>
   </data>

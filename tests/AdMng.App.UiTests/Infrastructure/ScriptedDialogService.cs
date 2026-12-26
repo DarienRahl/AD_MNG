@@ -90,6 +90,10 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowCardOwnerAsync() => Task.CompletedTask;
 
+    public Task ShowBitLockerSearchAsync() => Task.CompletedTask;
+
+    public Task ShowPasswordPoliciesAsync() => Task.CompletedTask;
+
     public List<AdMng.Core.PowerShell.PowerShellGridTable> PowerShellGrids { get; } = [];
 
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null)

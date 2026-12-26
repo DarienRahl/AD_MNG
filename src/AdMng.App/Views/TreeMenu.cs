@@ -39,6 +39,7 @@ internal static class TreeMenu
                 items.Add(NewMenu(shell, container));
                 AddGroupPolicyItems(items, shell, container);
                 AddCertificateItems(items, shell, container);
+                AddHelpdeskItems(items, shell, container);
                 items.Add(new Separator());
                 if (container.IsPinnedEntry)
                 {
@@ -153,6 +154,22 @@ internal static class TreeMenu
 
         items.Add(new Separator());
         items.Add(Item(L.CertificatesWindow.IssueForObjectsCommand, shell.IssueCertificatesCommand, container.Dn));
+    }
+
+    /// <summary>
+    /// The helpdesk windows of the domain node (docs/dev/p5-helpdesk.md): the password policies and the search for a
+    /// BitLocker recovery key.
+    /// </summary>
+    private static void AddHelpdeskItems(List<Control> items, ShellViewModel shell, ContainerNodeViewModel container)
+    {
+        if (container is not { Kind: ObjectKind.Domain, IsPinnedEntry: false })
+        {
+            return;
+        }
+
+        items.Add(new Separator());
+        items.Add(CommandItem("tools.passwordPolicies", shell));
+        items.Add(CommandItem("tools.bitlockerSearch", shell));
     }
 
     /// <summary>A GPO node: Stan GPO, Kopia zapasowa…, Kopiuj, Zmień nazwę, Usuń, Porównaj z…, Historia w Watchdogu.</summary>

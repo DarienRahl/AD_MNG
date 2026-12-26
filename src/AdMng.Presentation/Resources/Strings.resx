@@ -30168,6 +30168,12 @@ Type {2} to confirm.</value>
   <data name="Helpdesk.Page.PasswordPolicy" xml:space="preserve">
     <value>Password policy</value>
   </data>
+  <data name="Helpdesk.Command.BitLockerSearch" xml:space="preserve">
+    <value>Find BitLocker recovery key…</value>
+  </data>
+  <data name="Helpdesk.Command.PasswordPolicies" xml:space="preserve">
+    <value>Password policies…</value>
+  </data>
   <data name="Helpdesk.History.Explanation" xml:space="preserve">
     <value>Active Directory keeps only when each attribute and linked value was last written, in which version and on which domain controller. It keeps no old values and no author.</value>
   </data>

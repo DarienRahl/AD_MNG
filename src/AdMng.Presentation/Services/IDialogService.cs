@@ -78,6 +78,18 @@ public interface IDialogService
     Task ShowCardOwnerAsync();
 
     /// <summary>
+    /// "Tools → Find BitLocker recovery key…" (design note docs/dev/p5-helpdesk.md): the search of the domain by key ID
+    /// (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowBitLockerSearchAsync();
+
+    /// <summary>
+    /// "Tools → Password policies…" (design note docs/dev/p5-helpdesk.md): the domain policy and the fine-grained
+    /// policies of the connected domain (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowPasswordPoliciesAsync();
+
+    /// <summary>
     /// The grid of <c>Out-AdmGrid</c> (track R, stage R1): the objects of a pipeline as rows that can be sorted, filtered, copied,
     /// exported and opened in the program (modeless, a new window for every call, like <c>Out-GridView</c>).
     /// </summary>
