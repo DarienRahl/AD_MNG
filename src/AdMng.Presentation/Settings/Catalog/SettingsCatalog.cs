@@ -402,6 +402,19 @@ public static class SettingsCatalog
             (s, v) => s.Pki.CertificateExpiryWarningDays = v, section: certificates, keywords: true));
         cards.Add(Pref(c, "pki.caCertificateExpiry", "pki.caCertificateExpiryWarningDays", s => s.Pki.CaCertificateExpiryWarningDays,
             (s, v) => s.Pki.CaCertificateExpiryWarningDays = v, section: certificates, keywords: true));
+
+        // P2a (docs/dev/p-certificate-services.md 3.4, 3.12): the folder and the agent certificate are this computer's and this
+        // operator's (remembered state: never reset, never exported); the template is the organisation's configuration.
+        cards.Add(Value(c, "pki.keyFileRoot", ["pki.keyFileRoot"], SettingKind.State, s => s.Pki.KeyFileRoot, (s, v) => s.Pki.KeyFileRoot = v,
+            section: certificates, keywords: true));
+        cards.Add(Config(c, "pki.signingTemplate", "pki.signingTemplate", s => s.Pki.SigningTemplate, (s, v) => s.Pki.SigningTemplate = v,
+            section: certificates, keywords: true));
+        cards.Add(Value(c, "pki.enrollmentAgent", ["pki.enrollmentAgentThumbprint"], SettingKind.State, s => s.Pki.EnrollmentAgentThumbprint,
+            (s, v) => s.Pki.EnrollmentAgentThumbprint = v, section: certificates, keywords: true));
+        cards.Add(Pref(c, "pki.keyFilePasswordLength", "pki.keyFilePassphraseLength", s => s.Pki.KeyFilePassphraseLength,
+            (s, v) => s.Pki.KeyFilePassphraseLength = v, section: certificates, keywords: true));
+        cards.Add(Pref(c, "pki.sigForcePasswordChange", "pki.sigForceChangeAtFirstUse", s => s.Pki.SigForceChangeAtFirstUse,
+            (s, v) => s.Pki.SigForceChangeAtFirstUse = v, section: certificates, keywords: true));
     }
 
     // ---- 10. Watchdog --------------------------------------------------------------------------------------------

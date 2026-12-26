@@ -83,6 +83,16 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<QuickFilterKind>().Select(DisplayNames.ChipKey));
         keys.AddRange(Enum.GetValues<BuiltInViewKind>().Select(DisplayNames.BuiltInViewKey));
 
+        // P2a + P4a (docs/dev/p-certificate-services.md 3.13 item C): the issue codes of the issuance and CA planners, the CA errors,
+        // roles, client states, reasons, views, dispositions and plan titles, the outcome states and failures, the issue arguments,
+        // the certificate states and the window's pages and commands.
+        keys.AddRange(Core.Pki.Issuance.KeyFileIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.Pki.Ca.CaIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(L.CertificatesIssue.AllKeys());
+        keys.AddRange(L.CertificatesCa.AllKeys());
+        keys.AddRange(L.CertificatesInventory.AllKeys());
+        keys.AddRange(L.CertificatesWindow.AllKeys());
+
         var en = Neutral;
         var pl = PolishEntries;
         Assert.Equal([], keys.Where(k => !en.ContainsKey(k)));

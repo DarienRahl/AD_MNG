@@ -164,6 +164,42 @@ public sealed class PkiTreeAndShellTests
         Assert.Null(shell.OpenPkiDocument(new PkiDocumentRequest(PkiDocumentKind.Overview)));
     }
 
+    /// <summary>
+    /// P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.13 item C): with a navigator that can show the <i>Certyfikaty</i> window,
+    /// the node and the <c>pki.*</c> commands open the window on their page instead of a tab; with the fallback the tabs above stay.
+    /// </summary>
+    [Fact]
+    public async Task WithACertificatesWindow_TheNodeAndTheCommandsOpenItsPages_AndNoTab()
+    {
+        var h = await PkiHarness.CreateAsync();
+        var navigator = new RecordingNavigator();
+        using var shell = new ShellViewModel(
+            h.B2.Lists,
+            new NavigationTreeViewModel(h.B2.Sessions, h.B2.Settings, h.B2.Localizer, h.B2.Dispatcher, h.B2.Errors, h.B2.Views, h.B2.Changes, pki: h.Factory),
+            h.B2.Activities,
+            h.B2.Coordinator,
+            h.B2.Views,
+            h.B2.Dialogs,
+            h.B2.Files,
+            h.B2.Clipboard,
+            h.B2.Notifications,
+            new Core.Csv.CsvCodec(),
+            h.B2.Regional,
+            pkiNavigator: navigator);
+        await shell.InitializeAsync();
+
+        shell.Tree.PkiNode!.Children[1].IsSelected = true;
+        shell.OpenPkiReadinessCommand.Execute(null);
+        h.Services.RequestDocument(new PkiDocumentRequest(PkiDocumentKind.Overview) { CaDn = h.Sample.RootCa });
+
+        Assert.Equal(
+            [Presentation.Pki.Certificates.PkiPageKind.SecurityReview, Presentation.Pki.Certificates.PkiPageKind.Readiness, Presentation.Pki.Certificates.PkiPageKind.Overview],
+            navigator.Requests.Select(r => r.Kind));
+        Assert.Equal(h.Sample.RootCa, navigator.Requests[^1].CaDn);
+        Assert.Empty(shell.PkiDocuments);
+        Assert.Null(shell.ActivePki());
+    }
+
     [Fact]
     public async Task Disconnected_TheOpenCommandsWait_ButTheToggleWorks()
     {
@@ -175,5 +211,15 @@ public sealed class PkiTreeAndShellTests
 
         Assert.False(shell.OpenPkiTemplatesCommand.CanExecute(null));
         Assert.True(shell.TogglePkiNodesCommand.CanExecute(null));
+    }
+
+    /// <summary>A navigator that can show the window and records the pages it was asked to open.</summary>
+    private sealed class RecordingNavigator : Presentation.Pki.Certificates.IPkiNavigator
+    {
+        public List<Presentation.Pki.Certificates.PkiPageRequest> Requests { get; } = [];
+
+        public bool CanOpen => true;
+
+        public void Open(Presentation.Pki.Certificates.PkiPageRequest request) => Requests.Add(request);
     }
 }

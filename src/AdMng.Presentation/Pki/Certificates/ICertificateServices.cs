@@ -25,6 +25,12 @@ public interface IIssuanceService
     /// <summary>The address lookup is forest-wide (the session DC is a GC); false: the window's domain only (the step says so).</summary>
     bool IsForestWideLookup { get; }
 
+    /// <summary>The host can plan and run an issuance (the App's issuer, key-file store and agent store are there).</summary>
+    bool CanIssue { get; }
+
+    /// <summary>The host can read and write key files (<i>Utwórz .sig z pliku .pfx…</i>).</summary>
+    bool CanWriteKeyFiles { get; }
+
     /// <summary>The accounts of DNs (the main window's selection; users only).</summary>
     Task<IReadOnlyList<KeyFilePerson>> ReadPeopleAsync(IReadOnlyList<string> distinguishedNames, CancellationToken cancellationToken);
 
@@ -39,6 +45,12 @@ public interface IIssuanceService
 
     /// <summary>The operator's enrollment-agent certificates (step <i>Agent</i>), the automatic choice first when there is one.</summary>
     Task<IReadOnlyList<EnrollmentAgentCandidate>> GetAgentsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="GetAgentsAsync"/> with the automatic choice named (<see cref="EnrollmentAgentSelection.Choose"/>; null when none or
+    /// several match – the picker then asks), so that the step does not take the first candidate for a choice.
+    /// </summary>
+    Task<EnrollmentAgentList> ListAgentsAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// The plan of a run (reads the person folders live and the CA's enrollment-agent restrictions once; passes
@@ -85,11 +97,31 @@ public interface IIssuanceService
     /// </summary>
     Task<ChangePlan?> PlanPreviousRevocationAsync(KeyFileIssuance issuance, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Whom the folder of a <c>.pfx</c> belongs to for <paramref name="person"/> (<see cref="KeyFileOwner"/>, the rule of an
+    /// issuance: an existing <c>.sig</c> or <c>_owner.txt</c> names the owner), read live through the key-file store;
+    /// <see cref="KeyFileOwnerVerdict.NoProof"/> when the host cannot read folders.
+    /// </summary>
+    Task<KeyFileOwnerResult> CheckPfxFolderAsync(string pfxPath, KeyFilePerson person, CancellationToken cancellationToken);
+
     /// <summary>Reads a <c>.pfx</c> with its password (<i>Utwórz .sig z pliku .pfx…</i>); the caller disposes the content.</summary>
     Task<PfxContent> ReadPfxAsync(string path, KeyFilePassword password, CancellationToken cancellationToken);
 
-    /// <summary>Writes the <c>.sig</c> (and, when asked, a new <c>.pfx</c>) of a read <c>.pfx</c> next to it.</summary>
+    /// <summary>
+    /// Writes the <c>.sig</c> (and, when asked, a new <c>.pfx</c>) of a read <c>.pfx</c> next to it. A generated password of a
+    /// successful write is handed to the <see cref="IIssuanceSession"/> (<c>IIssuanceSession.Hold</c>, a copy), so that a
+    /// window that closes meanwhile does not lose it and the close guard sees it.
+    /// </summary>
     Task<KeyFileWriteOutcome> WriteSigFromPfxAsync(PfxContent pfx, SigFromPfxRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>The operator's agent certificates and the automatic choice among them (<see cref="IIssuanceService.ListAgentsAsync"/>).</summary>
+/// <param name="Candidates">Every candidate, the chosen one first.</param>
+/// <param name="Chosen">The automatic choice (the remembered or the matching one), null when the picker must ask.</param>
+public sealed record EnrollmentAgentList(IReadOnlyList<EnrollmentAgentCandidate> Candidates, EnrollmentAgentCandidate? Chosen)
+{
+    /// <summary>Counts and flags only.</summary>
+    public override string ToString() => $"{nameof(EnrollmentAgentList)}({Candidates.Count} candidates, chosen {Chosen is not null})";
 }
 
 /// <summary>
@@ -123,6 +155,12 @@ public interface ICertificateInventoryService
 {
     /// <summary>The last rows of <i>W katalogu</i>, null before a read.</summary>
     IReadOnlyList<DirectoryCertificateRow>? DirectoryRows { get; }
+
+    /// <summary>The container <see cref="DirectoryRows"/> were read from; null for the whole domain (and before a read).</summary>
+    string? DirectoryBaseDn { get; }
+
+    /// <summary>The host has a key-file store: <see cref="ScanFolderAsync"/> can run.</summary>
+    bool CanScanFolders { get; }
 
     /// <summary>The last rows of <i>W folderze</i>, null before a scan.</summary>
     IReadOnlyList<FolderKeyFileRow>? FolderRows { get; }

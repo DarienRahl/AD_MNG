@@ -81,7 +81,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         Correspondence.ICorrespondenceLauncher? correspondence = null,
         EventLogs.EventLogServices? eventLogs = null,
         Func<Readiness.ReadinessDocumentViewModel>? readinessFactory = null,
-        IObjectLocator? locator = null)
+        IObjectLocator? locator = null,
+        Pki.Certificates.IPkiNavigator? pkiNavigator = null,
+        Pki.Certificates.IIssuanceSession? issuance = null)
     {
         _lists = lists ?? throw new ArgumentNullException(nameof(lists));
         Tree = tree ?? throw new ArgumentNullException(nameof(tree));
@@ -103,6 +105,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         _correspondence = correspondence;
         _eventLogs = eventLogs;
         _readinessFactory = readinessFactory;
+
+        // P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.12): the connection's Certyfikaty window and issuance state.
+        _pkiNavigator = pkiNavigator;
+        _issuance = issuance;
         _searchDebouncer = new Debouncer(lists.Time, SearchDelay);
         _detailsDebouncer = new Debouncer(lists.Time, DetailsDelay);
         CommandPalette = new CommandPaletteViewModel(lists.Localizer);

@@ -22,7 +22,7 @@ public sealed class PkiSecurityReviewTests
 {
     private static readonly PkiDocumentRequest Request = new(PkiDocumentKind.SecurityReview);
 
-    private const string AssumesCaEnroll = "Zakłada, że urząd nadaje Użytkownikom uwierzytelnionym prawo „Rejestruj” (zabezpieczenia urzędu – etap P4)";
+    private const string AssumesCaEnroll = "Zakłada, że urząd nadaje Użytkownikom uwierzytelnionym prawo „Rejestruj” (zabezpieczenia urzędu – etap P4b)";
 
     private static Task<PkiSecurityReviewDocumentViewModel> OpenAsync(PkiHarness h, PkiDocumentRequest? request = null) =>
         h.OpenAsync<PkiSecurityReviewDocumentViewModel>(request ?? Request);

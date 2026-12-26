@@ -3,6 +3,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Formatting;
 using AdMng.Core.Ldap;
+using AdMng.Core.Pki.Ca;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Computers;
 using AdMng.Presentation.Dialogs;
@@ -211,7 +212,10 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
         var failed = result.Changes.FirstOrDefault(c => !c.Succeeded);
         if (failed is not null)
         {
-            message = errors.TranslateFailure(failed.ErrorKind, failed.ErrorMessage);
+            // A CA step (P2a + P4a, docs/dev/p-certificate-services.md 3.5) says what the CA or the issuance did, never its raw text.
+            message = failed.CertificateAuthority is not null || failed.Change.CertificateAuthority is not null
+                ? errors.TranslateCaFailure(failed)
+                : errors.TranslateFailure(failed.ErrorKind, failed.ErrorMessage);
         }
         else if (result.Status == ObjectResultStatus.Skipped)
         {
@@ -341,6 +345,12 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                 case ChangeAction.SyncGpoFolderSecurity or ChangeAction.SetGpoFolderSecurity:
                     Add(action, localizer[L.PlanPreview.FolderSecurity], string.Empty, string.Empty, change.Issues, isChange: true);
                     break;
+                case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl
+                    when change.CertificateAuthority is { } ca:
+                    var (subject, before, after) = CertificateAuthorityCells(change, ca);
+                    Add(action, subject, before, after, change.Issues, isChange: true);
+                    break;
                 default:
                     Add(action, string.Empty, string.Empty, string.Empty, change.Issues, isChange: true);
                     break;
@@ -349,6 +359,61 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
 
         return rows;
     }
+
+    /// <summary>
+    /// The cells of a CA step (P2a + P4a, docs/dev/p-certificate-services.md 3.5): what it acts on – the request or the serial, the
+    /// CRL, or the new certificate's template – with the requester and the CA's configuration string; the disposition before and
+    /// after (the revocation reason and its effective time; the key files of an issuance and how their password is made – a typed
+    /// one is never shown). The object column names the person (or the CA's enrollment service); the step's issues say what cannot
+    /// be undone.
+    /// </summary>
+    private (string Subject, string Before, string After) CertificateAuthorityCells(PlannedChange change, CertificateAuthorityChange ca)
+    {
+        string Join(params string?[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        string Disposition(CaRowDisposition disposition) => localizer[L.CertificatesCa.DispositionKey(disposition)];
+        var before = ca.PlannedDisposition is { } planned ? Disposition(planned) : string.Empty;
+        switch (change.Action)
+        {
+            case ChangeAction.IssueCertificate:
+                var issuance = ca.Issuance;
+                var template = ca.TemplateCn ?? issuance?.Template.Cn;
+                var files = issuance is null
+                    ? string.Empty
+                    : string.Join("; ", new[] { issuance.Layout.PfxFileName, issuance.WriteSig ? issuance.Layout.SigFileName : null }.OfType<string>()
+                        .Select(f => issuance.Layout.FolderName + "/" + f));
+                var password = localizer[change.Password is null ? L.CertificatesIssue.PreviewGeneratedPassword : L.CertificatesIssue.PreviewTypedPassword];
+                return (Join(localizer.Format(L.CertificatesIssue.PreviewTemplateOnCa, template ?? string.Empty, ca.Ca.ConfigString), ca.RequesterName ?? issuance?.Person.RequesterName),
+                    string.Empty, Join(localizer[L.CertificatesIssue.PreviewNewCertificate], files, password));
+            case ChangeAction.ApproveCertificateRequest:
+                return (Join(localizer.Format(L.CertificatesCa.PreviewRequest, ca.RequestId ?? 0), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, Disposition(CaRowDisposition.Issued));
+            case ChangeAction.DenyCertificateRequest:
+                return (Join(localizer.Format(L.CertificatesCa.PreviewRequest, ca.RequestId ?? 0), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, Disposition(CaRowDisposition.Denied));
+            case ChangeAction.RevokeCertificate:
+                var reason = localizer[L.CertificatesCa.ReasonKey(ca.Reason ?? CaRevocationReason.Unspecified)];
+                var revoked = ca.EffectiveAt is { } effective
+                    ? localizer.Format(L.CertificatesCa.PreviewRevokedFrom, reason, LocalTime(effective))
+                    : localizer.Format(L.CertificatesCa.PreviewRevoked, reason);
+                return (Join(localizer.Format(L.CertificatesCa.PreviewCertificate, ca.SerialNumber ?? string.Empty), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, revoked);
+            case ChangeAction.UnrevokeCertificate:
+                return (Join(localizer.Format(L.CertificatesCa.PreviewCertificate, ca.SerialNumber ?? string.Empty), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, Disposition(CaRowDisposition.Issued));
+            default:
+                var crl = ca.Crl switch
+                {
+                    CaCrlPublish.Delta => L.CertificatesCa.PreviewCrlDelta,
+                    CaCrlPublish.Base | CaCrlPublish.Delta => L.CertificatesCa.PreviewCrlBaseAndDelta,
+                    _ => L.CertificatesCa.PreviewCrlBase,
+                };
+                return (Join(localizer[L.CertificatesCa.PreviewCrl], ca.Ca.ConfigString), string.Empty, localizer[crl]);
+        }
+    }
+
+    /// <summary>A time in the operator's local time (UTC without a clock), as the preview shows times.</summary>
+    private string LocalTime(DateTimeOffset value) =>
+        (time is null ? value.ToUniversalTime() : TimeZoneInfo.ConvertTime(value, time.LocalTimeZone)).ToString("g", localizer.Culture);
 
     /// <summary>
     /// The values of a preview cell. For an existing object (<paramref name="existing"/>) an absent logonHours is shown as

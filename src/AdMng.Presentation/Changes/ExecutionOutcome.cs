@@ -1,4 +1,5 @@
 using AdMng.Core.Batch;
+using AdMng.Core.Pki.Issuance;
 using AdMng.Presentation.Correspondence;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
@@ -10,7 +11,8 @@ namespace AdMng.Presentation.Changes;
 /// and of the connection's report of a run whose window closed (<see cref="ChangeCoordinator"/>; the owner's decision D-A) -
 /// one text for both, so the notification says exactly what the line would have said.
 /// </summary>
-/// <param name="Kind">Done (every object changed), attention (stopped, or some objects failed) or error (nothing changed).</param>
+/// <param name="Kind">Done (every object changed), attention (stopped, some objects failed, or a CA issued a certificate although
+/// no object was changed completely) or error (nothing changed).</param>
 /// <param name="Message">What happened, how many, in which domain, and what can be done next.</param>
 /// <param name="Log">The value-free copy for the diagnostic log (message key and numbers).</param>
 internal readonly record struct ExecutionOutcome(PageStatusKind Kind, string Message, PageStatusLog Log)
@@ -56,6 +58,18 @@ internal readonly record struct ExecutionOutcome(PageStatusKind Kind, string Mes
             return new(
                 PageStatusKind.Attention,
                 PageStatusText.Failure(localizer.Format(L.ChangeStatus.ExecutedPartly, title, domain), counts, next),
+                new PageStatusLog(L.ChangeStatus.ExecutedPartly, changed, failed));
+        }
+
+        // A CA step that failed after the CA issued (key files not written), or whose answer never came, changed something: the
+        // operator has to look, so this is not "nothing was changed".
+        if (result.Objects.SelectMany(o => o.Changes)
+            .Any(c => c.CertificateAuthority?.Issuance is { Status: IssuanceStatus.FilesNotWritten } or { MayHaveIssued: true }))
+        {
+            return new(
+                PageStatusKind.Attention,
+                PageStatusText.Failure(
+                    localizer.Format(L.ChangeStatus.ExecutedPartly, title, domain), localizer.Format(L.CertificatesIssue.IssuedNotCompleted, failed), next),
                 new PageStatusLog(L.ChangeStatus.ExecutedPartly, changed, failed));
         }
 

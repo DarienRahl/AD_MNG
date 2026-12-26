@@ -1,7 +1,33 @@
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
+using AdMng.Core.Pki.KeyFiles;
 
 namespace AdMng.Presentation.Pki.Certificates;
+
+/// <summary>
+/// A generated password of <i>Utwórz .sig z pliku .pfx…</i> (3.3) that the <see cref="IIssuanceSession"/> keeps until the
+/// operator has shown or copied it, in memory only (rule 2). <see cref="ToString"/> prints flags only.
+/// </summary>
+public sealed class HeldKeyFilePassword
+{
+    internal HeldKeyFilePassword(KeyFilePassword password, string sigPath)
+    {
+        Password = password;
+        SigPath = sigPath;
+    }
+
+    /// <summary>The password (the session owns it and clears it).</summary>
+    public KeyFilePassword Password { get; }
+
+    /// <summary>The <c>.sig</c> it opens.</summary>
+    public string SigPath { get; }
+
+    /// <summary>It was shown or copied.</summary>
+    public bool IsHandedOut { get; internal set; }
+
+    /// <summary>Flags only (never the password or the path).</summary>
+    public override string ToString() => $"{nameof(HeldKeyFilePassword)}(handed out {IsHandedOut}, cleared {Password.IsCleared})";
+}
 
 /// <summary>
 /// The issuance state of one connection window (docs/dev/p-certificate-services.md 3.3, 3.4, 3.7; scoped, implementation
@@ -18,7 +44,7 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// <para><b>Who calls what.</b> Only the scoped <see cref="IIssuanceService"/> hands outcomes over – <see cref="Add"/> after a
 /// run (<see cref="IIssuanceService.ExecuteAsync"/>), <see cref="Complete"/> after <i>Odbierz</i>, <see cref="Replace"/> after
 /// <i>Zapisz ponownie…</i> – whatever happened to the window meanwhile, so a window that closed (also with <i>Zamknij i
-/// kontynuuj w tle</i>) never loses a password or a key. The window calls <see cref="MarkHandedOut"/>,
+/// kontynuuj w tle</i>) never loses a password or a key. The window calls <see cref="MarkHandedOut(IssuanceOutcome)"/>,
 /// <see cref="Drop"/>, <see cref="Release"/> and <see cref="ClearPasswords"/>.</para>
 /// <para><b>Close guard and session change.</b> The connection window and the shell's <i>Rozłącz</i> ask while
 /// <see cref="NeedsCloseConfirmation"/> (the <c>ToolWindows.HasUnsavedGeneratedPasswords</c> pattern; one question of C's,
@@ -45,6 +71,12 @@ public interface IIssuanceSession
     bool HasUnhandedPasswords { get; }
 
     /// <summary>
+    /// The generated passwords of <i>Utwórz .sig z pliku .pfx…</i>, oldest first (the outcomes of issuance keep their own): they
+    /// count for the close guard like the passwords of <see cref="Outcomes"/> and are cleared with them.
+    /// </summary>
+    IReadOnlyList<HeldKeyFilePassword> HeldPasswords { get; }
+
+    /// <summary>
     /// Keys are held: of pending requests (<see cref="Pending"/>) or of issued certificates whose files were not written (a
     /// <see cref="IssuanceStatus.FilesNotWritten"/> row with its <see cref="IssuanceOutcome.HeldKey"/>) – closing drops a key whose
     /// certificate is, or may become, issued.
@@ -68,6 +100,34 @@ public interface IIssuanceSession
 
     /// <summary><i>Pokaż</i> or <i>Kopiuj</i> handed the outcome's password out (it no longer holds the close guard).</summary>
     void MarkHandedOut(IssuanceOutcome outcome);
+
+    /// <summary><i>Pokaż</i> or <i>Kopiuj</i> handed a held password out (<see cref="HeldPasswords"/>).</summary>
+    void MarkHandedOut(HeldKeyFilePassword held);
+
+    /// <summary>
+    /// Takes ownership of <paramref name="password"/>, the generated password of the <c>.sig</c> written at
+    /// <paramref name="sigPath"/>. Null – the password is cleared – when the window is disconnected or the session disposed.
+    /// </summary>
+    HeldKeyFilePassword? Hold(KeyFilePassword password, string sigPath);
+
+    /// <summary>The pending request the row holds, null when it holds none (any more).</summary>
+    PendingIssuance? PendingOf(IssuanceOutcome outcome);
+
+    /// <summary>The row's pending request was given up (<see cref="Drop"/> or a denial): the row stays and says so.</summary>
+    bool IsDropped(IssuanceOutcome outcome);
+
+    /// <summary>
+    /// The row is issued but the certificate it replaces (<see cref="KeyFileIssuance.Previous"/>) has not been revoked: after
+    /// <i>Odbierz</i> or <i>Zapisz ponownie…</i> (the plan's <c>AfterIssuance</c> step did not run), or after a run whose
+    /// revocation step failed.
+    /// </summary>
+    bool OwesPreviousRevocation(IssuanceOutcome outcome);
+
+    /// <summary>Notes that the previous certificate of the row still has to be revoked (<see cref="OwesPreviousRevocation"/>).</summary>
+    void MarkPreviousRevocationOwed(IssuanceOutcome outcome);
+
+    /// <summary>The previous certificate was revoked, or there is nothing left to revoke.</summary>
+    void SettlePreviousRevocation(IssuanceOutcome outcome);
 
     /// <summary>Whether the outcome's password was handed out.</summary>
     bool IsHandedOut(IssuanceOutcome outcome);
@@ -110,4 +170,16 @@ public interface IIssuanceSession
     /// session itself on a session change, see the type's summary).
     /// </summary>
     void Clear();
+
+    /// <summary>
+    /// C's close question (item C, added in wave 2): while <see cref="NeedsCloseConfirmation"/> asks
+    /// (<see cref="IssuanceCloseQuestion"/>) and answers whether closing may go on; true at once when nothing would be lost. Only
+    /// <see cref="IssuanceCloseReason.Disconnect"/> and <see cref="IssuanceCloseReason.CloseConnectionWindow"/> wait first for the
+    /// hand-over of a run that was stopped; the <i>Certyfikaty</i> window's reminder never waits. For <see cref="IssuanceCloseReason.Disconnect"/> and
+    /// <see cref="IssuanceCloseReason.CloseConnectionWindow"/> it offers <i>Odrzuć te żądania</i> for the held pending requests the CA
+    /// can still deny (never one it already issued – <see cref="PendingIssuance.IssuedNotRetrieved"/>): their deny plan runs through
+    /// the change coordinator before the answer. The caller calls <see cref="Clear"/> after a true answer to those two; the
+    /// <i>Certyfikaty</i> window's reminder clears nothing. Must be called on the UI thread.
+    /// </summary>
+    Task<bool> ConfirmCloseAsync(IssuanceCloseReason reason);
 }

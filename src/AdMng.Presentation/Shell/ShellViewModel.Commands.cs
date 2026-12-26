@@ -767,6 +767,19 @@ public sealed partial class ShellViewModel
             await _activities.CancelRunningAsync().ConfigureAwait(true);
         }
 
+        // P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.12): generated passwords neither shown nor copied, and held keys
+        // (pending requests, files not written), are asked about first – with "Odrzuć te żądania", whose deny plan runs while the
+        // session is still open – and then dropped, so that nothing of this session reaches the next one.
+        if (_issuance is { } issuance)
+        {
+            if (!await issuance.ConfirmCloseAsync(Pki.Certificates.IssuanceCloseReason.Disconnect).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            issuance.Clear();
+        }
+
         await Sessions.DisconnectAsync().ConfigureAwait(true);
         await _dialogs.ShowConnectAsync().ConfigureAwait(true);
     }

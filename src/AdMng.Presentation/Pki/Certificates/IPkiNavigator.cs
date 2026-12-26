@@ -77,8 +77,24 @@ public sealed record PkiPageRequest(PkiPageKind Kind)
     /// </summary>
     public DateTimeOffset? SubmittedFrom { get; init; }
 
-    /// <summary>The folder of <i>W folderze</i> (else the <c>KeyFileRoot</c> setting) or the <c>.pfx</c> of <i>Utwórz .sig</i>.</summary>
+    /// <summary>
+    /// The folder of <i>W folderze</i> (else the <c>KeyFileRoot</c> setting; a path below the page's root folder selects that
+    /// file or person folder instead) or the <c>.pfx</c> of <i>Utwórz .sig</i>.
+    /// </summary>
     public string? Path { get; init; }
+
+    /// <summary>
+    /// The certificate the CA database page selects (<i>Odwołaj…</i> of <i>Kontrole</i>) or <i>W katalogu</i> selects (a row of
+    /// <i>Kontrole</i>), its serial number.
+    /// </summary>
+    public string? SerialNumber { get; init; }
+
+    /// <summary>
+    /// <i>Odwołaj…</i> of <i>Kontrole</i> (3.6): the CA database page opens its revocation of the certificate it selects
+    /// (<see cref="RequestId"/>, else <see cref="SerialNumber"/>, on the CA of <see cref="CaDn"/>) with this reason offered first –
+    /// nothing is revoked before the operator confirms it in the preview (rule 5). Null: no action.
+    /// </summary>
+    public CaRevocationReason? Revoke { get; init; }
 
     /// <summary>The page of a P1 document request (the tree node, <i>Otwórz szablon/urząd</i> inside the window).</summary>
     public static PkiPageRequest From(PkiDocumentRequest request)

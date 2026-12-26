@@ -21198,10 +21198,10 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>No enterprise CA publishes the template (exploitable once it is published)</value>
   </data>
   <data name="PkiEsc.Note.AssumesCaEnroll" xml:space="preserve">
-    <value>Assumes the CA grants Enroll to Authenticated Users (the CA's own security is read in stage P4)</value>
+    <value>Assumes the CA grants Enroll to Authenticated Users (the CA's own security is read in stage P4b)</value>
   </data>
   <data name="PkiEsc.Note.PendingCaPatch" xml:space="preserve">
-    <value>Depends on the CA's November 2024 update (checked in stage P4)</value>
+    <value>Depends on the CA's November 2024 update (checked in stage P4b)</value>
   </data>
   <data name="PkiEsc.Note.ApprovalRequired" xml:space="preserve">
     <value>Manager approval or an authorized signature is required – one level lower</value>
@@ -21707,7 +21707,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>the presented certificate cannot be read</value>
   </data>
   <data name="Pki.KdcNote" xml:space="preserve">
-    <value>KDC certificate: from the certificates published on the DC object in AD (the KDC's own store is checked in stage P4).</value>
+    <value>KDC certificate: from the certificates published on the DC object in AD (the KDC's own store is checked in stage P4b).</value>
   </data>
   <data name="Pki.ChainStatus" xml:space="preserve">
     <value>Chain status: {0}</value>
@@ -22314,7 +22314,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>There is no AD CS in this forest – nothing to review.</value>
   </data>
   <data name="PkiEsc.ScopeNote" xml:space="preserve">
-    <value>Reads the templates, the PKI objects and the accounts over LDAP (ESC1–5, 9, 13, 14, 15, 17) and changes nothing. Assumes every CA grants Enroll to Authenticated Users; the CA's own settings (ESC6, 7, 8, 10, 11, 16) are checked in stage P4.</value>
+    <value>Reads the templates, the PKI objects and the accounts over LDAP (ESC1–5, 9, 13, 14, 15, 17) and changes nothing. Assumes every CA grants Enroll to Authenticated Users; the CA's own settings (ESC6, 7, 8, 10, 11, 16) are checked in stage P4b.</value>
   </data>
   <data name="PkiEsc.NoteNotEvaluated" xml:space="preserve">
     <value>Not evaluated: {0}.</value>
@@ -22748,7 +22748,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>KDC certificates (published on the domain controller objects)</value>
   </data>
   <data name="PkiReady.Kdc.Description" xml:space="preserve">
-    <value>An indicator from the certificates in userCertificate of each domain controller; the KDC's own certificate store is read in stage P4.</value>
+    <value>An indicator from the certificates in userCertificate of each domain controller; the KDC's own certificate store is read in stage P4b.</value>
   </data>
   <data name="PkiReady.Kdc.NoDc" xml:space="preserve">
     <value>No domain controller was found.</value>
@@ -23059,6 +23059,1835 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <!-- P2a + P4a contract – change actions (3.12): end -->
   <!-- P2a + P4a Certificates window, issuance, CA database, inventory and checks (3.4–3.6, item C): begin -->
+  <data name="CertWindow.Title" xml:space="preserve">
+    <value>Certificates</value>
+  </data>
+  <data name="CertWindow.Command.IssueForObjects" xml:space="preserve">
+    <value>Issue certificates…</value>
+  </data>
+  <data name="CertWindow.Command.IssueForObjectsDisabled" xml:space="preserve">
+    <value>Select at least one user, group or organizational unit</value>
+  </data>
+  <data name="CertWindow.Unavailable" xml:space="preserve">
+    <value>The Certificates window is not available here</value>
+  </data>
+  <data name="CertWindow.Close.Title" xml:space="preserve">
+    <value>Close Certificates</value>
+  </data>
+  <data name="CertWindow.Close.Reminder" xml:space="preserve">
+    <value>Closing the window loses nothing: the results, passwords and keys stay with this connection, and the window shows them when it is opened again.</value>
+  </data>
+  <data name="CertWindow.Close.Confirm" xml:space="preserve">
+    <value>Close the window?</value>
+  </data>
+  <data name="CertWindow.Settings.KeyFileRootNone" xml:space="preserve">
+    <value>Not chosen – the first issuance asks for it</value>
+  </data>
+  <data name="CertWindow.Settings.SigningTemplateNone" xml:space="preserve">
+    <value>None yet – the template of the next issuance is remembered</value>
+  </data>
+  <data name="CertWindow.Settings.AgentNone" xml:space="preserve">
+    <value>Chosen automatically by your e-mail address, else from the list</value>
+  </data>
+  <data name="CertWindow.Settings.AgentThumbprint" xml:space="preserve">
+    <value>Thumbprint {0}</value>
+  </data>
+  <data name="CertWindow.Settings.ForgetAgent" xml:space="preserve">
+    <value>Forget</value>
+  </data>
+  <data name="CertWindow.Settings.Hint" xml:space="preserve">
+    <value>Issuance on behalf of others writes a .pfx and a .sig file per person into the key files folder. The folder and the agent certificate are remembered on this computer only and never travel in an exported settings file. Generated passwords have at least 12 characters.</value>
+  </data>
+  <data name="CertWindow.Page.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="CertWindow.Page.Overview" xml:space="preserve">
+    <value>Public Key Services</value>
+  </data>
+  <data name="CertWindow.Page.Templates" xml:space="preserve">
+    <value>Certificate Templates</value>
+  </data>
+  <data name="CertWindow.Page.SecurityReview" xml:space="preserve">
+    <value>AD CS security review</value>
+  </data>
+  <data name="CertWindow.Page.Readiness" xml:space="preserve">
+    <value>Strong mapping and NTAuth readiness</value>
+  </data>
+  <data name="CertWindow.Page.InDirectory" xml:space="preserve">
+    <value>In the directory</value>
+  </data>
+  <data name="CertWindow.Page.InFolder" xml:space="preserve">
+    <value>In the folder</value>
+  </data>
+  <data name="CertWindow.Page.CaDatabase" xml:space="preserve">
+    <value>In the CA database</value>
+  </data>
+  <data name="CertWindow.Page.Issue" xml:space="preserve">
+    <value>Issue for many people…</value>
+  </data>
+  <data name="CertWindow.Page.SigFromPfx" xml:space="preserve">
+    <value>Create .sig from a .pfx file…</value>
+  </data>
+  <data name="CertWindow.Page.Checks" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="CertWindow.Command.Start" xml:space="preserve">
+    <value>Certificates…</value>
+  </data>
+  <data name="CertWindow.Command.InDirectory" xml:space="preserve">
+    <value>Certificates in the directory…</value>
+  </data>
+  <data name="CertWindow.Command.InFolder" xml:space="preserve">
+    <value>Key files in the folder…</value>
+  </data>
+  <data name="CertWindow.Command.CaDatabase" xml:space="preserve">
+    <value>Certification authority database…</value>
+  </data>
+  <data name="CertWindow.Command.Issue" xml:space="preserve">
+    <value>Issue certificates for many people…</value>
+  </data>
+  <data name="CertWindow.Command.SigFromPfx" xml:space="preserve">
+    <value>Create .sig from a .pfx file…</value>
+  </data>
+  <data name="CertWindow.Command.Checks" xml:space="preserve">
+    <value>Certificate checks…</value>
+  </data>
+  <data name="CertIssue.PlanTitle" xml:space="preserve">
+    <value>Issue signing certificates</value>
+  </data>
+  <data name="CertIssue.FriendlyNamePrefix" xml:space="preserve">
+    <value>EOBO - </value>
+  </data>
+  <data name="CertIssue.PreviousRevocationTitle" xml:space="preserve">
+    <value>Revoke the previous certificate</value>
+  </data>
+  <data name="CertIssue.IssuedNotRetrieved" xml:space="preserve">
+    <value>Issued – not retrieved</value>
+  </data>
+  <data name="CertIssue.KeyFilesNotWritten" xml:space="preserve">
+    <value>The certificate was issued, but its key files were not written.</value>
+  </data>
+  <data name="CertIssue.KeyFilesNotWrittenBecause" xml:space="preserve">
+    <value>The certificate was issued, but its key files were not written: {0}.</value>
+  </data>
+  <data name="CertIssue.KeyFilesOwnerMismatch" xml:space="preserve">
+    <value>The certificate was issued, but its key files were not written: the folder now belongs to another person.</value>
+  </data>
+  <data name="CertIssue.MayHaveIssued" xml:space="preserve">
+    <value>No answer to the request: the certification authority may have issued the certificate. Check in the CA database.</value>
+  </data>
+  <data name="CertIssue.NotAfterIssuance" xml:space="preserve">
+    <value>Not attempted: the new certificate was not issued.</value>
+  </data>
+  <data name="CertIssue.Deferred" xml:space="preserve">
+    <value>Waits until the pending request is retrieved.</value>
+  </data>
+  <data name="CertIssue.Close.ConnectionTitle" xml:space="preserve">
+    <value>Close the window</value>
+  </data>
+  <data name="CertIssue.Close.UnhandedPasswords" xml:space="preserve">
+    <value>Passwords of key files neither shown nor copied: {0}. They are lost when you go on.</value>
+  </data>
+  <data name="CertIssue.Close.Pending" xml:space="preserve">
+    <value>Requests waiting for approval whose keys exist only in the program's memory: {0}. A certificate issued later for a lost key is useless – deny these requests, or revoke their certificates later.</value>
+  </data>
+  <data name="CertIssue.Close.IssuedNotRetrieved" xml:space="preserve">
+    <value>Requests the certification authority has issued but whose certificates were not retrieved: {0}. They cannot be denied – revoke their certificates in the CA database.</value>
+  </data>
+  <data name="CertIssue.Close.FilesNotWritten" xml:space="preserve">
+    <value>Issued certificates whose key files were not written: {0}. Their keys are lost – revoke these certificates.</value>
+  </data>
+  <data name="CertIssue.Close.ConfirmDisconnect" xml:space="preserve">
+    <value>Disconnect anyway? The passwords and keys are removed from memory.</value>
+  </data>
+  <data name="CertIssue.Close.ConfirmConnection" xml:space="preserve">
+    <value>Close the window anyway? The passwords and keys are removed from memory.</value>
+  </data>
+  <data name="CertIssue.Close.DenyAlternative" xml:space="preserve">
+    <value>Deny these requests</value>
+  </data>
+  <data name="CertIssue.Close.DenyPlanTitle" xml:space="preserve">
+    <value>Deny the requests with lost keys</value>
+  </data>
+  <data name="CertIssue.Close.DenyFailed" xml:space="preserve">
+    <value>{0} of {1} requests could not be denied. Their keys stay in memory: try again, or deny them in the CA database.</value>
+  </data>
+  <data name="CertIssue.Preview.NewCertificate" xml:space="preserve">
+    <value>New certificate</value>
+  </data>
+  <data name="CertIssue.Preview.TemplateOnCa" xml:space="preserve">
+    <value>Template {0} on {1}</value>
+  </data>
+  <data name="CertIssue.Preview.TypedPassword" xml:space="preserve">
+    <value>password typed</value>
+  </data>
+  <data name="CertIssue.Preview.GeneratedPassword" xml:space="preserve">
+    <value>password generated</value>
+  </data>
+  <data name="CertIssue.Status.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="CertIssue.Status.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="CertIssue.Status.Denied" xml:space="preserve">
+    <value>Denied</value>
+  </data>
+  <data name="CertIssue.Status.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="CertIssue.Status.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="CertIssue.Status.FilesNotWritten" xml:space="preserve">
+    <value>Files not written</value>
+  </data>
+  <data name="CertIssue.Failure.RequesterUnknown" xml:space="preserve">
+    <value>The request was not sent: the NetBIOS name of the person's domain is not known.</value>
+  </data>
+  <data name="CertIssue.Failure.AgentNotFound" xml:space="preserve">
+    <value>The request was not sent: the enrollment agent certificate is no longer in your certificate store.</value>
+  </data>
+  <data name="CertIssue.Failure.AgentKeyUnusable" xml:space="preserve">
+    <value>The request was not sent: the key of the enrollment agent certificate could not sign it (a missing smart card, a refused or cancelled PIN).</value>
+  </data>
+  <data name="CertIssue.Failure.RequestNotBuilt" xml:space="preserve">
+    <value>The request was not sent: the key or the request could not be built.</value>
+  </data>
+  <data name="CertIssue.Failure.CertificateUnusable" xml:space="preserve">
+    <value>The certification authority returned a certificate that is not of the generated key; no key files were written.</value>
+  </data>
+  <data name="CertIssue.Blocker.SchemaVersion" xml:space="preserve">
+    <value>it is a version 1 template (schema 2 or later is needed)</value>
+  </data>
+  <data name="CertIssue.Blocker.AuthorizedSignatures" xml:space="preserve">
+    <value>it does not require exactly one authorized signature</value>
+  </data>
+  <data name="CertIssue.Blocker.NoRequestAgentPolicy" xml:space="preserve">
+    <value>its authorized signature does not require the Certificate Request Agent application policy</value>
+  </data>
+  <data name="CertIssue.Blocker.KeyNotExportable" xml:space="preserve">
+    <value>the private key is not exportable</value>
+  </data>
+  <data name="CertIssue.Blocker.NotRsa" xml:space="preserve">
+    <value>its key algorithm is not RSA – not supported in this version</value>
+  </data>
+  <data name="CertIssue.Blocker.NotPublished" xml:space="preserve">
+    <value>the certification authority does not publish it</value>
+  </data>
+  <data name="CertIssue.PathProblem.Empty" xml:space="preserve">
+    <value>the name is empty</value>
+  </data>
+  <data name="CertIssue.PathProblem.ReservedName" xml:space="preserve">
+    <value>it is a reserved device name</value>
+  </data>
+  <data name="CertIssue.PathProblem.TrailingDotOrSpace" xml:space="preserve">
+    <value>it ends with a dot or a space</value>
+  </data>
+  <data name="CertIssue.PathProblem.InvalidCharacters" xml:space="preserve">
+    <value>it has characters a file name cannot have</value>
+  </data>
+  <data name="CertIssue.PathProblem.TooLong" xml:space="preserve">
+    <value>the path is too long</value>
+  </data>
+  <data name="CertIssue.PasswordProblem.TooShort" xml:space="preserve">
+    <value>it is shorter than 12 characters</value>
+  </data>
+  <data name="CertIssue.PasswordProblem.TooLong" xml:space="preserve">
+    <value>it is longer than 64 characters</value>
+  </data>
+  <data name="CertIssue.PasswordProblem.NotPrintableAscii" xml:space="preserve">
+    <value>only printable ASCII characters without spaces are allowed</value>
+  </data>
+  <data name="CertIssue.PasswordProblem.SeveralPeople" xml:space="preserve">
+    <value>a typed password is only for an issuance for one person</value>
+  </data>
+  <data name="CertIssue.AgentProblem.NotYetValid" xml:space="preserve">
+    <value>it is not valid yet</value>
+  </data>
+  <data name="CertIssue.AgentProblem.Expired" xml:space="preserve">
+    <value>it has expired</value>
+  </data>
+  <data name="CertIssue.AgentProblem.Untrusted" xml:space="preserve">
+    <value>its chain does not lead to a certification authority in AD</value>
+  </data>
+  <data name="CertIssue.AgentProblem.Revoked" xml:space="preserve">
+    <value>it is revoked</value>
+  </data>
+  <data name="CertIssue.AgentProblem.NeedsElevation" xml:space="preserve">
+    <value>its key in the computer store needs the program run as administrator</value>
+  </data>
+  <data name="CertIssue.KeyFileError.NotFound" xml:space="preserve">
+    <value>the file or folder does not exist</value>
+  </data>
+  <data name="CertIssue.KeyFileError.AlreadyExists" xml:space="preserve">
+    <value>the file already exists</value>
+  </data>
+  <data name="CertIssue.KeyFileError.AccessDenied" xml:space="preserve">
+    <value>access was denied</value>
+  </data>
+  <data name="CertIssue.KeyFileError.Locked" xml:space="preserve">
+    <value>the file is open in another program</value>
+  </data>
+  <data name="CertIssue.KeyFileError.PathTooLong" xml:space="preserve">
+    <value>the path is too long</value>
+  </data>
+  <data name="CertIssue.KeyFileError.InvalidName" xml:space="preserve">
+    <value>the name is not valid</value>
+  </data>
+  <data name="CertIssue.KeyFileError.TooLarge" xml:space="preserve">
+    <value>the file is too large to be a key file</value>
+  </data>
+  <data name="CertIssue.KeyFileError.Io" xml:space="preserve">
+    <value>the disk or the share failed</value>
+  </data>
+  <data name="CertIssue.KeyFileError.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="Issue.KeyFileTemplateNotUsable" xml:space="preserve">
+    <value>The template cannot be used for issuance on behalf of others: {0}.</value>
+  </data>
+  <data name="Issue.KeyFileSubjectSuppliedInRequest" xml:space="preserve">
+    <value>The subject is supplied in the request: anyone with Enroll on this template can get a signing certificate in any name.</value>
+  </data>
+  <data name="Issue.KeyFileManagerApproval" xml:space="preserve">
+    <value>The template needs CA certificate manager approval: the request waits until an officer approves it, and its key exists only in memory until then.</value>
+  </data>
+  <data name="Issue.KeyFileKeyEncipherment" xml:space="preserve">
+    <value>The template's key usage includes key encipherment: a certificate published to AD lets Outlook encrypt mail to a key the person may lose – a signature-only key is recommended.</value>
+  </data>
+  <data name="Issue.KeyFileNoSigningEku" xml:space="preserve">
+    <value>The template has neither Document Signing nor Secure Email.</value>
+  </data>
+  <data name="Issue.KeyFileTemplateFinding" xml:space="preserve">
+    <value>The template has a finding of the AD CS security review: {0}.</value>
+  </data>
+  <data name="Issue.KeyFileAgentRestricted" xml:space="preserve">
+    <value>The enrollment agent restrictions of the certification authority exclude this person for this template.</value>
+  </data>
+  <data name="Issue.KeyFileAgentRestrictionsNotChecked" xml:space="preserve">
+    <value>The enrollment agent restrictions were not checked; the certification authority decides.</value>
+  </data>
+  <data name="Issue.KeyFileNoAgentRestrictions" xml:space="preserve">
+    <value>The certification authority has no enrollment agent restrictions: an agent may enroll on behalf of anyone.</value>
+  </data>
+  <data name="Issue.KeyFileOwnerMismatch" xml:space="preserve">
+    <value>The person's folder belongs to another account.</value>
+  </data>
+  <data name="Issue.KeyFileOwnerUnconfirmed" xml:space="preserve">
+    <value>The folder's owner cannot be confirmed (files without a .sig or an old marker); tick the row to write into it.</value>
+  </data>
+  <data name="Issue.KeyFileInvalidName" xml:space="preserve">
+    <value>A folder or file name derived from the account cannot be used: {0}.</value>
+  </data>
+  <data name="Issue.KeyFileReplacesFiles" xml:space="preserve">
+    <value>The existing key files are renamed to .bak_&lt;time&gt; copies.</value>
+  </data>
+  <data name="Issue.KeyFileRevokesPrevious" xml:space="preserve">
+    <value>The previous certificate is revoked as superseded once the new one is issued and its files are written.</value>
+  </data>
+  <data name="Issue.KeyFilePreviousNotRevocable" xml:space="preserve">
+    <value>The previous certificate cannot be revoked from here: its certification authority is not in the forest's PKI.</value>
+  </data>
+  <data name="Issue.KeyFileSigKeepsPrevious" xml:space="preserve">
+    <value>The issuance writes no .sig: the folder's .sig stays as it is, and its certificate is not revoked.</value>
+  </data>
+  <data name="Issue.KeyFileAccountDisabled" xml:space="preserve">
+    <value>The account is disabled.</value>
+  </data>
+  <data name="Issue.KeyFileNoMailOrUpn" xml:space="preserve">
+    <value>The account has neither an e-mail address nor a user principal name.</value>
+  </data>
+  <data name="Issue.KeyFileTier0Account" xml:space="preserve">
+    <value>A Tier 0 account: AdminSDHolder protects it, so the certificate is not published to AD.</value>
+  </data>
+  <data name="Issue.KeyFileOtherDomain" xml:space="preserve">
+    <value>An account of another domain of the forest ({0}).</value>
+  </data>
+  <data name="Issue.KeyFileNoNetBiosName" xml:space="preserve">
+    <value>The NetBIOS name of the account's domain is not known, so the request cannot name the person.</value>
+  </data>
+  <data name="Issue.KeyFileTripleDes" xml:space="preserve">
+    <value>The .pfx is written with 3DES and SHA-1 for old software (Windows Server 2016, old Java and macOS).</value>
+  </data>
+  <data name="Issue.KeyFileAgentNotFound" xml:space="preserve">
+    <value>The enrollment agent certificate is no longer in your certificate store.</value>
+  </data>
+  <data name="Issue.KeyFileAgentNotUsable" xml:space="preserve">
+    <value>The enrollment agent certificate cannot sign the requests: {0}.</value>
+  </data>
+  <data name="Issue.KeyFileTypedPasswordRefused" xml:space="preserve">
+    <value>The typed password cannot be used: {0}.</value>
+  </data>
+  <data name="Issue.KeyFileFolderUnreadable" xml:space="preserve">
+    <value>The person's folder could not be read, so its owner is not known: {0}.</value>
+  </data>
+  <data name="Issue.CaRoleMissing" xml:space="preserve">
+    <value>You do not have the role this needs on the certification authority: {0}.</value>
+  </data>
+  <data name="Issue.CaUnavailable" xml:space="preserve">
+    <value>The certification authority cannot be reached from this window ({0}); nothing is sent.</value>
+  </data>
+  <data name="Issue.CaNotPending" xml:space="preserve">
+    <value>The request is not pending any more.</value>
+  </data>
+  <data name="Issue.CaNotIssued" xml:space="preserve">
+    <value>The certificate is not issued (it may be revoked already).</value>
+  </data>
+  <data name="Issue.CaNotOnHold" xml:space="preserve">
+    <value>The certificate is not on hold.</value>
+  </data>
+  <data name="Issue.CaRequesterUnresolved" xml:space="preserve">
+    <value>The requester does not resolve to an account; the step is recorded under the certification authority.</value>
+  </data>
+  <data name="CertCa.Error.Unreachable" xml:space="preserve">
+    <value>The certification authority does not answer.</value>
+  </data>
+  <data name="CertCa.Error.AccessDenied" xml:space="preserve">
+    <value>The certification authority denied access.</value>
+  </data>
+  <data name="CertCa.Error.NotOfficer" xml:space="preserve">
+    <value>You are not a certificate manager of this certification authority, or its certificate manager restrictions exclude this requester.</value>
+  </data>
+  <data name="CertCa.Error.RestrictedOfficer" xml:space="preserve">
+    <value>The enrollment agent restrictions of the certification authority do not let this agent issue this template for this person.</value>
+  </data>
+  <data name="CertCa.Error.DeniedByPolicy" xml:space="preserve">
+    <value>The certification authority denied the request.</value>
+  </data>
+  <data name="CertCa.Error.TemplateNotAvailable" xml:space="preserve">
+    <value>The certification authority does not issue this template.</value>
+  </data>
+  <data name="CertCa.Error.NotFound" xml:space="preserve">
+    <value>The request or certificate is not in the database of the certification authority.</value>
+  </data>
+  <data name="CertCa.Error.CaError" xml:space="preserve">
+    <value>The certification authority reported an error.</value>
+  </data>
+  <data name="CertCa.Error.Timeout" xml:space="preserve">
+    <value>The certification authority did not answer in time.</value>
+  </data>
+  <data name="CertCa.Error.Cancelled" xml:space="preserve">
+    <value>Cancelled – the certification authority may still have processed the request.</value>
+  </data>
+  <data name="CertCa.Error.NotSupported" xml:space="preserve">
+    <value>The certification authority cannot be reached from this connection.</value>
+  </data>
+  <data name="CertCa.ErrorWithCode" xml:space="preserve">
+    <value>{0} (code {1})</value>
+  </data>
+  <data name="CertCa.NeedsWindowsAccountNamed" xml:space="preserve">
+    <value>The certification authority can be used only with the Windows account {0}, the account the program runs as; this window is connected with another account.</value>
+  </data>
+  <data name="CertCa.Role.Administrator" xml:space="preserve">
+    <value>Manage CA</value>
+  </data>
+  <data name="CertCa.Role.Officer" xml:space="preserve">
+    <value>Issue and Manage Certificates</value>
+  </data>
+  <data name="CertCa.Role.Auditor" xml:space="preserve">
+    <value>Auditor</value>
+  </data>
+  <data name="CertCa.Role.Operator" xml:space="preserve">
+    <value>Backup operator</value>
+  </data>
+  <data name="CertCa.Role.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="CertCa.Role.Enroll" xml:space="preserve">
+    <value>Request Certificates</value>
+  </data>
+  <data name="CertCa.ClientState.Available" xml:space="preserve">
+    <value>available</value>
+  </data>
+  <data name="CertCa.ClientState.NeedsWindowsAccount" xml:space="preserve">
+    <value>only with the Windows account the program runs as</value>
+  </data>
+  <data name="CertCa.ClientState.NoWindowsLogon" xml:space="preserve">
+    <value>the window is connected with a simple bind, without a Windows logon</value>
+  </data>
+  <data name="CertCa.ClientState.NotSupported" xml:space="preserve">
+    <value>not possible on this computer</value>
+  </data>
+  <data name="CertCa.Reason.Unspecified" xml:space="preserve">
+    <value>Unspecified</value>
+  </data>
+  <data name="CertCa.Reason.KeyCompromise" xml:space="preserve">
+    <value>Key compromise</value>
+  </data>
+  <data name="CertCa.Reason.CaCompromise" xml:space="preserve">
+    <value>CA compromise</value>
+  </data>
+  <data name="CertCa.Reason.AffiliationChanged" xml:space="preserve">
+    <value>Affiliation changed</value>
+  </data>
+  <data name="CertCa.Reason.Superseded" xml:space="preserve">
+    <value>Superseded</value>
+  </data>
+  <data name="CertCa.Reason.CessationOfOperation" xml:space="preserve">
+    <value>Cessation of operation</value>
+  </data>
+  <data name="CertCa.Reason.CertificateHold" xml:space="preserve">
+    <value>Certificate hold</value>
+  </data>
+  <data name="CertCa.Reason.RemoveFromCrl" xml:space="preserve">
+    <value>Remove from CRL</value>
+  </data>
+  <data name="CertCa.Reason.PrivilegeWithdrawn" xml:space="preserve">
+    <value>Privilege withdrawn</value>
+  </data>
+  <data name="CertCa.Reason.AaCompromise" xml:space="preserve">
+    <value>AA compromise</value>
+  </data>
+  <data name="CertCa.View.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="CertCa.View.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="CertCa.View.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="CertCa.View.Revoked" xml:space="preserve">
+    <value>Revoked</value>
+  </data>
+  <data name="CertCa.Disposition.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="CertCa.Disposition.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="CertCa.Disposition.CaCertificate" xml:space="preserve">
+    <value>CA certificate</value>
+  </data>
+  <data name="CertCa.Disposition.CaCertificateChain" xml:space="preserve">
+    <value>CA certificate chain</value>
+  </data>
+  <data name="CertCa.Disposition.KraCertificate" xml:space="preserve">
+    <value>Key recovery agent certificate</value>
+  </data>
+  <data name="CertCa.Disposition.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="CertCa.Disposition.Revoked" xml:space="preserve">
+    <value>Revoked</value>
+  </data>
+  <data name="CertCa.Disposition.Error" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="CertCa.Disposition.Denied" xml:space="preserve">
+    <value>Denied</value>
+  </data>
+  <data name="CertCa.Title.ApproveCertificateRequest" xml:space="preserve">
+    <value>Approve requests</value>
+  </data>
+  <data name="CertCa.Title.DenyCertificateRequest" xml:space="preserve">
+    <value>Deny requests</value>
+  </data>
+  <data name="CertCa.Title.RevokeCertificate" xml:space="preserve">
+    <value>Revoke certificates</value>
+  </data>
+  <data name="CertCa.Title.UnrevokeCertificate" xml:space="preserve">
+    <value>Unrevoke certificates</value>
+  </data>
+  <data name="CertCa.Title.PublishCrl" xml:space="preserve">
+    <value>Publish a CRL</value>
+  </data>
+  <data name="CertCa.Preview.Request" xml:space="preserve">
+    <value>Request {0}</value>
+  </data>
+  <data name="CertCa.Preview.Certificate" xml:space="preserve">
+    <value>Certificate {0}</value>
+  </data>
+  <data name="CertCa.Preview.Crl" xml:space="preserve">
+    <value>CRL</value>
+  </data>
+  <data name="CertCa.Preview.Revoked" xml:space="preserve">
+    <value>Revoked ({0})</value>
+  </data>
+  <data name="CertCa.Preview.RevokedFrom" xml:space="preserve">
+    <value>Revoked ({0}) from {1}</value>
+  </data>
+  <data name="CertCa.Preview.CrlBase" xml:space="preserve">
+    <value>Base CRL published</value>
+  </data>
+  <data name="CertCa.Preview.CrlDelta" xml:space="preserve">
+    <value>Delta CRL published</value>
+  </data>
+  <data name="CertCa.Preview.CrlBaseAndDelta" xml:space="preserve">
+    <value>Base and delta CRL published</value>
+  </data>
+  <data name="CertInventory.State.NotYetValid" xml:space="preserve">
+    <value>Not yet valid</value>
+  </data>
+  <data name="CertInventory.State.Valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="CertInventory.State.Expiring" xml:space="preserve">
+    <value>Expiring</value>
+  </data>
+  <data name="CertInventory.State.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="CertInventory.State.Revoked" xml:space="preserve">
+    <value>Revoked</value>
+  </data>
+  <data name="CertInventory.State.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="CertInventory.Revocation.NotRevoked" xml:space="preserve">
+    <value>Not revoked</value>
+  </data>
+  <data name="CertInventory.Revocation.Revoked" xml:space="preserve">
+    <value>Revoked</value>
+  </data>
+  <data name="CertInventory.Revocation.Unknown" xml:space="preserve">
+    <value>Not known whether revoked</value>
+  </data>
+  <data name="Settings.Card.pki.keyFileRoot.Title" xml:space="preserve">
+    <value>Key files folder</value>
+  </data>
+  <data name="Settings.Card.pki.keyFileRoot.Description" xml:space="preserve">
+    <value>The root folder of the .pfx and .sig files issued on behalf of others: one sub-folder per person. Remembered on this computer only.</value>
+  </data>
+  <data name="Settings.Card.pki.keyFileRoot.Keywords" xml:space="preserve">
+    <value>pfx, sig, root folder, key files, EOBO</value>
+  </data>
+  <data name="Settings.Card.pki.signingTemplate.Title" xml:space="preserve">
+    <value>Signing certificate template</value>
+  </data>
+  <data name="Settings.Card.pki.signingTemplate.Description" xml:space="preserve">
+    <value>The template of the last issuance on behalf of others; the wizard selects it again.</value>
+  </data>
+  <data name="Settings.Card.pki.signingTemplate.Keywords" xml:space="preserve">
+    <value>template, EOBO, signature, document signing</value>
+  </data>
+  <data name="Settings.Card.pki.enrollmentAgent.Title" xml:space="preserve">
+    <value>Enrollment agent certificate</value>
+  </data>
+  <data name="Settings.Card.pki.enrollmentAgent.Description" xml:space="preserve">
+    <value>The agent certificate you chose last; without it the program chooses the one with your e-mail address. Remembered on this computer only.</value>
+  </data>
+  <data name="Settings.Card.pki.enrollmentAgent.Keywords" xml:space="preserve">
+    <value>Certificate Request Agent, thumbprint, smart card</value>
+  </data>
+  <data name="Settings.Card.pki.keyFilePasswordLength.Title" xml:space="preserve">
+    <value>Length of generated key file passwords</value>
+  </data>
+  <data name="Settings.Card.pki.keyFilePasswordLength.Description" xml:space="preserve">
+    <value>12 to 64 characters; one random password per person protects both the .pfx and the .sig.</value>
+  </data>
+  <data name="Settings.Card.pki.keyFilePasswordLength.Keywords" xml:space="preserve">
+    <value>password, pfx, sig, length</value>
+  </data>
+  <data name="Settings.Card.pki.sigForcePasswordChange.Title" xml:space="preserve">
+    <value>Force a password change at first use</value>
+  </data>
+  <data name="Settings.Card.pki.sigForcePasswordChange.Description" xml:space="preserve">
+    <value>The default of the switch of each issuance: the signing application asks for a new password when the .sig is first used (flag 00).</value>
+  </data>
+  <data name="Settings.Card.pki.sigForcePasswordChange.Keywords" xml:space="preserve">
+    <value>sig, flag, password change</value>
+  </data>
+  <data name="CertWindow.TitleDomain" xml:space="preserve">
+    <value>Certificates – {0}</value>
+  </data>
+  <data name="CertWindow.Status.PageStopped" xml:space="preserve">
+    <value>{0} was stopped: the page may not show everything. Press “{1}” to read it again.</value>
+  </data>
+  <data name="CertWindow.Description.Start" xml:space="preserve">
+    <value>The certification authorities, pending and expiring certificates, the checks and your enrollment agent certificate.</value>
+  </data>
+  <data name="CertWindow.Description.Overview" xml:space="preserve">
+    <value>The AD CS objects of the forest: certification authorities, trust stores, CRLs and their health.</value>
+  </data>
+  <data name="CertWindow.Description.Templates" xml:space="preserve">
+    <value>The certificate templates, their settings and who may enroll.</value>
+  </data>
+  <data name="CertWindow.Description.SecurityReview" xml:space="preserve">
+    <value>AD CS settings that let an attacker raise their privileges (ESC).</value>
+  </data>
+  <data name="CertWindow.Description.Readiness" xml:space="preserve">
+    <value>Whether certificate logons are ready for strong mapping and NTAuth.</value>
+  </data>
+  <data name="CertWindow.Description.InDirectory" xml:space="preserve">
+    <value>Certificates published on accounts (userCertificate, userSMIMECertificate), with their state from the CRLs in AD.</value>
+  </data>
+  <data name="CertWindow.Description.InFolder" xml:space="preserve">
+    <value>The .pfx and .sig key files of the root folder, read live, with their owners in AD.</value>
+  </data>
+  <data name="CertWindow.Description.CaDatabase" xml:space="preserve">
+    <value>The issued, pending, failed and revoked requests of a certification authority, and its actions.</value>
+  </data>
+  <data name="CertWindow.Description.Issue" xml:space="preserve">
+    <value>Signing certificates for many people at once, as .pfx and .sig key files.</value>
+  </data>
+  <data name="CertWindow.Description.SigFromPfx" xml:space="preserve">
+    <value>A .sig file built from an existing .pfx file, without a new certificate.</value>
+  </data>
+  <data name="CertWindow.Description.Checks" xml:space="preserve">
+    <value>Expiring certificates, valid certificates of disabled accounts, folders of other people and more – each with its page.</value>
+  </data>
+  <data name="CertWindow.Start.Authorities" xml:space="preserve">
+    <value>Certification authorities</value>
+  </data>
+  <data name="CertWindow.Start.NoAuthorities" xml:space="preserve">
+    <value>The forest has no enterprise certification authority.</value>
+  </data>
+  <data name="CertWindow.Start.Roles" xml:space="preserve">
+    <value>Your roles: {0}</value>
+  </data>
+  <data name="CertWindow.Start.NoRoles" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="CertWindow.Start.RolesFailed" xml:space="preserve">
+    <value>Your roles could not be read: {0}</value>
+  </data>
+  <data name="CertWindow.Start.Pending" xml:space="preserve">
+    <value>Pending requests: {0}</value>
+  </data>
+  <data name="CertWindow.Start.Expiring" xml:space="preserve">
+    <value>Expiring within {0} days</value>
+  </data>
+  <data name="CertWindow.Start.NotRead" xml:space="preserve">
+    <value>not read yet</value>
+  </data>
+  <data name="CertWindow.Start.Agent" xml:space="preserve">
+    <value>Enrollment agent certificate</value>
+  </data>
+  <data name="CertWindow.Start.AgentNone" xml:space="preserve">
+    <value>Your certificate stores hold no enrollment agent certificate.</value>
+  </data>
+  <data name="CertWindow.Start.AgentUnavailable" xml:space="preserve">
+    <value>The enrollment agent certificates cannot be read here.</value>
+  </data>
+  <data name="CertWindow.Start.AgentRow" xml:space="preserve">
+    <value>{0} – valid until {1} ({2})</value>
+  </data>
+  <data name="CertWindow.Start.AgentChosen" xml:space="preserve">
+    <value>chosen automatically</value>
+  </data>
+  <data name="CertWindow.Start.Summary" xml:space="preserve">
+    <value>Certification authorities: {0}, pending requests: {1}</value>
+  </data>
+  <data name="CertInventory.Column.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="CertInventory.Column.Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="CertInventory.Column.Template" xml:space="preserve">
+    <value>Template</value>
+  </data>
+  <data name="CertInventory.Column.Issuer" xml:space="preserve">
+    <value>Issuer</value>
+  </data>
+  <data name="CertInventory.Column.Serial" xml:space="preserve">
+    <value>Serial number</value>
+  </data>
+  <data name="CertInventory.Column.ValidFrom" xml:space="preserve">
+    <value>Valid from</value>
+  </data>
+  <data name="CertInventory.Column.ValidTo" xml:space="preserve">
+    <value>Valid to</value>
+  </data>
+  <data name="CertInventory.Column.DaysLeft" xml:space="preserve">
+    <value>Days left</value>
+  </data>
+  <data name="CertInventory.Column.Purpose" xml:space="preserve">
+    <value>Purpose</value>
+  </data>
+  <data name="CertInventory.Column.Thumbprint" xml:space="preserve">
+    <value>Thumbprint</value>
+  </data>
+  <data name="CertInventory.Column.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="CertInventory.Column.Revocation" xml:space="preserve">
+    <value>Revocation</value>
+  </data>
+  <data name="CertInventory.Column.Source" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="CertInventory.Column.Person" xml:space="preserve">
+    <value>Person</value>
+  </data>
+  <data name="CertInventory.Column.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="CertInventory.Column.Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="CertInventory.Column.Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="CertInventory.Column.Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="CertInventory.Column.Backups" xml:space="preserve">
+    <value>.bak copies</value>
+  </data>
+  <data name="CertInventory.Column.Severity" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="CertInventory.Column.Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="CertInventory.Column.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="CertInventory.Column.Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="CertInventory.OnlyProblems" xml:space="preserve">
+    <value>Only problems</value>
+  </data>
+  <data name="CertInventory.AllStates" xml:space="preserve">
+    <value>All states</value>
+  </data>
+  <data name="CertInventory.StateTotal" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="CertInventory.Threshold" xml:space="preserve">
+    <value>“Expiring” means within {0} days (Settings).</value>
+  </data>
+  <data name="CertInventory.Shown" xml:space="preserve">
+    <value>{0} of {1} shown</value>
+  </data>
+  <data name="CertInventory.AccountDisabled" xml:space="preserve">
+    <value>Account disabled</value>
+  </data>
+  <data name="CertInventory.RevokedOn" xml:space="preserve">
+    <value>Revoked {0} ({1})</value>
+  </data>
+  <data name="CertInventory.RevocationUnknownBecause" xml:space="preserve">
+    <value>Unknown whether revoked ({0})</value>
+  </data>
+  <data name="CertInventory.Unreadable" xml:space="preserve">
+    <value>Unreadable</value>
+  </data>
+  <data name="CertInventory.OpenAccount" xml:space="preserve">
+    <value>Open account</value>
+  </data>
+  <data name="CertInventory.ShowHistory" xml:space="preserve">
+    <value>History in the CA database</value>
+  </data>
+  <data name="CertInventory.HistoryNotAvailable" xml:space="preserve">
+    <value>The history in the CA database is available for user accounts only.</value>
+  </data>
+  <data name="CertInventory.Reissue" xml:space="preserve">
+    <value>Issue again…</value>
+  </data>
+  <data name="CertInventory.UnknownReason.NoCrl" xml:space="preserve">
+    <value>no CRL in AD</value>
+  </data>
+  <data name="CertInventory.UnknownReason.Stale" xml:space="preserve">
+    <value>the CRL is out of date</value>
+  </data>
+  <data name="CertInventory.UnknownReason.BadSignature" xml:space="preserve">
+    <value>the CRL's signature does not verify</value>
+  </data>
+  <data name="CertInventory.UnknownReason.MissingDelta" xml:space="preserve">
+    <value>the delta CRL is missing</value>
+  </data>
+  <data name="CertInventory.UnknownReason.UnknownIssuer" xml:space="preserve">
+    <value>the issuer is not a CA in AD</value>
+  </data>
+  <data name="CertInventory.Directory.FilterHint" xml:space="preserve">
+    <value>Filter by account, subject, serial number or thumbprint</value>
+  </data>
+  <data name="CertInventory.Directory.Summary" xml:space="preserve">
+    <value>Certificates: {0} on accounts: {1}</value>
+  </data>
+  <data name="CertInventory.Directory.Stage" xml:space="preserve">
+    <value>certificates: {0}</value>
+  </data>
+  <data name="CertInventory.Directory.ScopeDomain" xml:space="preserve">
+    <value>The whole domain {0}</value>
+  </data>
+  <data name="CertInventory.Directory.ScopeContainer" xml:space="preserve">
+    <value>Container: {0}</value>
+  </data>
+  <data name="CertInventory.Directory.ChooseScope" xml:space="preserve">
+    <value>Choose a container…</value>
+  </data>
+  <data name="CertInventory.Directory.WholeDomain" xml:space="preserve">
+    <value>Whole domain</value>
+  </data>
+  <data name="CertInventory.Directory.AlsoInSmime" xml:space="preserve">
+    <value>also in userSMIMECertificate</value>
+  </data>
+  <data name="CertInventory.Folder.FilterHint" xml:space="preserve">
+    <value>Filter by person, file or e-mail</value>
+  </data>
+  <data name="CertInventory.Folder.Root" xml:space="preserve">
+    <value>Folder: {0}</value>
+  </data>
+  <data name="CertInventory.Folder.RootFromSettings" xml:space="preserve">
+    <value>the folder of the settings</value>
+  </data>
+  <data name="CertInventory.Folder.Choose" xml:space="preserve">
+    <value>Choose a folder…</value>
+  </data>
+  <data name="CertInventory.Folder.PickTitle" xml:space="preserve">
+    <value>Folder of the key files</value>
+  </data>
+  <data name="CertInventory.Folder.UseSettings" xml:space="preserve">
+    <value>Folder of the settings</value>
+  </data>
+  <data name="CertInventory.Folder.ShowBackups" xml:space="preserve">
+    <value>Show .bak copies</value>
+  </data>
+  <data name="CertInventory.Folder.NoRoot" xml:space="preserve">
+    <value>No key-file folder is chosen. Choose a folder to see its key files.</value>
+  </data>
+  <data name="CertInventory.Folder.NoStore" xml:space="preserve">
+    <value>Key files cannot be read in this window.</value>
+  </data>
+  <data name="CertInventory.Folder.Summary" xml:space="preserve">
+    <value>Files: {0} in person folders: {1}</value>
+  </data>
+  <data name="CertInventory.Folder.Stage" xml:space="preserve">
+    <value>files: {0}</value>
+  </data>
+  <data name="CertInventory.Folder.SigUnreadable" xml:space="preserve">
+    <value>Unreadable .sig file</value>
+  </data>
+  <data name="CertInventory.Folder.SigUnknownHeader" xml:space="preserve">
+    <value>Unknown header</value>
+  </data>
+  <data name="CertInventory.Folder.Backups" xml:space="preserve">
+    <value>{0} (oldest {1})</value>
+  </data>
+  <data name="CertInventory.Folder.OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="CertInventory.Folder.OpenFolderFailed" xml:space="preserve">
+    <value>The folder could not be shown.</value>
+  </data>
+  <data name="CertInventory.Folder.CreateSig" xml:space="preserve">
+    <value>Create .sig…</value>
+  </data>
+  <data name="CertInventory.Owner.Matches" xml:space="preserve">
+    <value>Matches</value>
+  </data>
+  <data name="CertInventory.Owner.OtherPerson" xml:space="preserve">
+    <value>Another person</value>
+  </data>
+  <data name="CertInventory.Owner.AccountDisabled" xml:space="preserve">
+    <value>Account disabled</value>
+  </data>
+  <data name="CertInventory.Owner.NoAccount" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="CertInventory.Owner.NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="CertInventory.Kind.Current" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="CertInventory.Kind.Backup" xml:space="preserve">
+    <value>.bak copy</value>
+  </data>
+  <data name="CertInventory.Kind.OlderCopy" xml:space="preserve">
+    <value>Older copy</value>
+  </data>
+  <data name="CertInventory.Kind.PfxWithoutSig" xml:space="preserve">
+    <value>Unknown – no .sig</value>
+  </data>
+  <data name="CertInventory.Checks.FilterHint" xml:space="preserve">
+    <value>Filter the checks</value>
+  </data>
+  <data name="CertInventory.Checks.Counts" xml:space="preserve">
+    <value>Errors: {0}, warnings: {1}, notes: {2}</value>
+  </data>
+  <data name="CertInventory.Checks.None" xml:space="preserve">
+    <value>No check found anything.</value>
+  </data>
+  <data name="CertInventory.Checks.Missing" xml:space="preserve">
+    <value>Not checked: {0}. “{1}” reads them first.</value>
+  </data>
+  <data name="CertInventory.Checks.OtherContainers" xml:space="preserve">
+    <value>{0} (only the container {1} was read)</value>
+  </data>
+  <data name="CertInventory.Checks.All" xml:space="preserve">
+    <value>Check everything</value>
+  </data>
+  <data name="CertInventory.Checks.Run" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="CertInventory.Checks.StageDirectory" xml:space="preserve">
+    <value>reading the certificates in the directory: {0}</value>
+  </data>
+  <data name="CertInventory.Checks.StageFolder" xml:space="preserve">
+    <value>reading the folder: {0}</value>
+  </data>
+  <data name="CertInventory.Checks.StageRules" xml:space="preserve">
+    <value>reading the CA databases and checking</value>
+  </data>
+  <data name="CertInventory.Checks.AllSeverities" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="CertInventory.Checks.GoTo" xml:space="preserve">
+    <value>Go to the page</value>
+  </data>
+  <data name="CertInventory.Checks.Revoke" xml:space="preserve">
+    <value>Revoke…</value>
+  </data>
+  <data name="CertInventory.Checks.DetailCa" xml:space="preserve">
+    <value>CA {0}</value>
+  </data>
+  <data name="CertInventory.Checks.DetailRequest" xml:space="preserve">
+    <value>request {0}</value>
+  </data>
+  <data name="CertInventory.Checks.DetailSerial" xml:space="preserve">
+    <value>serial number {0}</value>
+  </data>
+  <data name="CertInventory.Checks.DetailTemplate" xml:space="preserve">
+    <value>template {0}</value>
+  </data>
+  <data name="CertInventory.Checks.DetailFinding" xml:space="preserve">
+    <value>finding {0}</value>
+  </data>
+  <data name="CertInventory.Checks.DetailCount" xml:space="preserve">
+    <value>count: {0}</value>
+  </data>
+  <data name="CertInventory.Checks.DetailWaiting" xml:space="preserve">
+    <value>waiting for {0} days</value>
+  </data>
+  <data name="CertInventory.Checks.DetailOldest" xml:space="preserve">
+    <value>the oldest is {0} days old</value>
+  </data>
+  <data name="CertInventory.Checks.DetailNextUpdate" xml:space="preserve">
+    <value>next update in {0} days</value>
+  </data>
+  <data name="CertInventory.Check.ExpiringInDirectory" xml:space="preserve">
+    <value>Expiring certificate in the directory</value>
+  </data>
+  <data name="CertInventory.Check.ExpiringInFolder" xml:space="preserve">
+    <value>Expiring certificate in the folder</value>
+  </data>
+  <data name="CertInventory.Check.ExpiringInCaDatabase" xml:space="preserve">
+    <value>Expiring certificate in the CA database</value>
+  </data>
+  <data name="CertInventory.Check.ValidOnDisabledAccount" xml:space="preserve">
+    <value>Valid certificate of a disabled account</value>
+  </data>
+  <data name="CertInventory.Check.RequesterWithoutAccount" xml:space="preserve">
+    <value>Valid certificate whose requester has no account</value>
+  </data>
+  <data name="CertInventory.Check.SeveralValidSigningCertificates" xml:space="preserve">
+    <value>Several valid signing certificates of one person</value>
+  </data>
+  <data name="CertInventory.Check.FolderOfAnotherPerson" xml:space="preserve">
+    <value>Folder of another person</value>
+  </data>
+  <data name="CertInventory.Check.UnreadableSig" xml:space="preserve">
+    <value>Unreadable .sig file</value>
+  </data>
+  <data name="CertInventory.Check.PfxWithoutSig" xml:space="preserve">
+    <value>.pfx file without a .sig file</value>
+  </data>
+  <data name="CertInventory.Check.BackupCopies" xml:space="preserve">
+    <value>.bak copies</value>
+  </data>
+  <data name="CertInventory.Check.SigningTemplateSubjectInRequest" xml:space="preserve">
+    <value>Signing template with the subject supplied in the request</value>
+  </data>
+  <data name="CertInventory.Check.AgentTemplateWithoutApproval" xml:space="preserve">
+    <value>Enrollment agent template without manager approval</value>
+  </data>
+  <data name="CertInventory.Check.AgentCertificateExpiring" xml:space="preserve">
+    <value>Your enrollment agent certificate expires</value>
+  </data>
+  <data name="CertInventory.Check.PendingRequests" xml:space="preserve">
+    <value>Pending request</value>
+  </data>
+  <data name="CertInventory.Check.CrlNearNextUpdate" xml:space="preserve">
+    <value>CRL close to its next update</value>
+  </data>
+  <data name="CertWindow.Start.Reach" xml:space="preserve">
+    <value>Certification authority: {0}</value>
+  </data>
+  <data name="CertCa.Page.AllRequests" xml:space="preserve">
+    <value>All requests</value>
+  </data>
+  <data name="CertCa.Page.AllTemplates" xml:space="preserve">
+    <value>All templates</value>
+  </data>
+  <data name="CertCa.Page.Summary" xml:space="preserve">
+    <value>Requests: {0}</value>
+  </data>
+  <data name="CertCa.Page.Stage" xml:space="preserve">
+    <value>requests: {0}</value>
+  </data>
+  <data name="CertCa.Page.NoReadRole" xml:space="preserve">
+    <value>Your roles on this certification authority do not allow reading its database: {0}</value>
+  </data>
+  <data name="CertCa.Page.NotFound" xml:space="preserve">
+    <value>The named request is not in this view of the CA database.</value>
+  </data>
+  <data name="CertCa.ConfirmExecute" xml:space="preserve">
+    <value>Requests and certificates concerned on the certification authority: {0} ({1}, domain {3}).
+Approvals, denials and revocations for a final reason cannot be undone.
+Type {2} to confirm.</value>
+  </data>
+  <data name="CertCa.Page.SelectAuthority" xml:space="preserve">
+    <value>Choose a certification authority.</value>
+  </data>
+  <data name="CertCa.Page.RolesNotRead" xml:space="preserve">
+    <value>Your roles on this certification authority were not read.</value>
+  </data>
+  <data name="CertCa.Page.NeedsRole" xml:space="preserve">
+    <value>Needs the role: {0}</value>
+  </data>
+  <data name="CertCa.Page.SelectPending" xml:space="preserve">
+    <value>Select a pending request.</value>
+  </data>
+  <data name="CertCa.Page.SelectIssued" xml:space="preserve">
+    <value>Select an issued certificate or one on hold.</value>
+  </data>
+  <data name="CertCa.Page.SelectOnHold" xml:space="preserve">
+    <value>Select a certificate on hold.</value>
+  </data>
+  <data name="CertCa.Page.Retrieved" xml:space="preserve">
+    <value>Certificates retrieved and their files written: {0}</value>
+  </data>
+  <data name="CertCa.Page.RetrieveFailed" xml:space="preserve">
+    <value>The certificate of request {0} was not retrieved: {1}</value>
+  </data>
+  <data name="CertCa.Page.NoCertificate" xml:space="preserve">
+    <value>The CA returned no certificate for this request.</value>
+  </data>
+  <data name="CertCa.Page.ActionFailed" xml:space="preserve">
+    <value>The action on the certification authority failed</value>
+  </data>
+  <data name="CertCa.Filter.BadRequestId" xml:space="preserve">
+    <value>The request ID is a number above zero.</value>
+  </data>
+  <data name="CertCa.Filter.BadDays" xml:space="preserve">
+    <value>The number of days is a number from 0 to 36500.</value>
+  </data>
+  <data name="CertCa.Filter.BadDates" xml:space="preserve">
+    <value>The first date is after the last one.</value>
+  </data>
+  <data name="CertCa.Revocation.Title" xml:space="preserve">
+    <value>Certificates to revoke: {0}</value>
+  </data>
+  <data name="CertCa.Revocation.BadTime" xml:space="preserve">
+    <value>Enter a date and a time as HH:mm.</value>
+  </data>
+  <data name="CertCa.Revocation.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="CertCa.Revocation.Now" xml:space="preserve">
+    <value>From now</value>
+  </data>
+  <data name="CertCa.Revocation.Later" xml:space="preserve">
+    <value>From a chosen time</value>
+  </data>
+  <data name="CertCa.Revocation.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="CertCa.Revocation.Time" xml:space="preserve">
+    <value>Time (HH:mm)</value>
+  </data>
+  <data name="CertCa.Column.RequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="CertCa.Column.Disposition" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="CertCa.Column.Submitted" xml:space="preserve">
+    <value>Submitted</value>
+  </data>
+  <data name="CertCa.Column.Resolved" xml:space="preserve">
+    <value>Resolved</value>
+  </data>
+  <data name="CertCa.Column.Requester" xml:space="preserve">
+    <value>Requester</value>
+  </data>
+  <data name="CertCa.Column.Caller" xml:space="preserve">
+    <value>Caller (agent)</value>
+  </data>
+  <data name="CertCa.Column.StatusCode" xml:space="preserve">
+    <value>Status code</value>
+  </data>
+  <data name="CertCa.Column.Message" xml:space="preserve">
+    <value>CA message</value>
+  </data>
+  <data name="CertCa.Column.Revoked" xml:space="preserve">
+    <value>Revoked</value>
+  </data>
+  <data name="CertCa.Column.RevokedEffective" xml:space="preserve">
+    <value>Revocation effective</value>
+  </data>
+  <data name="CertCa.Column.RevokedReason" xml:space="preserve">
+    <value>Revocation reason</value>
+  </data>
+  <data name="CertCa.Column.CommonName" xml:space="preserve">
+    <value>Common name</value>
+  </data>
+  <data name="CertCa.Label.Authority" xml:space="preserve">
+    <value>Certification authority</value>
+  </data>
+  <data name="CertCa.Label.View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="CertCa.Label.Requester" xml:space="preserve">
+    <value>Requester</value>
+  </data>
+  <data name="CertCa.Label.RequesterHint" xml:space="preserve">
+    <value>DOMAIN\name</value>
+  </data>
+  <data name="CertCa.Label.Template" xml:space="preserve">
+    <value>Template</value>
+  </data>
+  <data name="CertCa.Label.ExpiresInDays" xml:space="preserve">
+    <value>Expires within (days)</value>
+  </data>
+  <data name="CertCa.Label.SubmittedFrom" xml:space="preserve">
+    <value>Submitted from</value>
+  </data>
+  <data name="CertCa.Label.SubmittedTo" xml:space="preserve">
+    <value>Submitted to</value>
+  </data>
+  <data name="CertCa.Label.RequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="CertCa.Label.SerialNumber" xml:space="preserve">
+    <value>Serial number</value>
+  </data>
+  <data name="CertCa.Label.FilterHint" xml:space="preserve">
+    <value>Filter by requester, name, serial number or request ID</value>
+  </data>
+  <data name="CertCa.Command.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="CertCa.Command.Clear" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="CertCa.Command.Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="CertCa.Command.Deny" xml:space="preserve">
+    <value>Deny</value>
+  </data>
+  <data name="CertCa.Command.Revoke" xml:space="preserve">
+    <value>Revoke…</value>
+  </data>
+  <data name="CertCa.Command.Unrevoke" xml:space="preserve">
+    <value>Release the hold</value>
+  </data>
+  <data name="CertCa.Command.PublishCrl" xml:space="preserve">
+    <value>Publish the CRL</value>
+  </data>
+  <data name="CertCa.Command.PublishDeltaCrl" xml:space="preserve">
+    <value>Publish the delta CRL</value>
+  </data>
+  <data name="CertCa.Command.ShowCertificate" xml:space="preserve">
+    <value>Show the certificate</value>
+  </data>
+  <data name="CertCa.Command.Continue" xml:space="preserve">
+    <value>Continue…</value>
+  </data>
+  <data name="CertIssue.NotAvailable" xml:space="preserve">
+    <value>Certificates cannot be issued from this computer.</value>
+  </data>
+  <data name="CertIssue.Stage.Templates" xml:space="preserve">
+    <value>reading the certificate templates</value>
+  </data>
+  <data name="CertIssue.Stage.Agents" xml:space="preserve">
+    <value>looking for enrollment agent certificates</value>
+  </data>
+  <data name="CertIssue.Stage.People" xml:space="preserve">
+    <value>accounts read: {0}</value>
+  </data>
+  <data name="CertIssue.People.Summary" xml:space="preserve">
+    <value>People: {0}</value>
+  </data>
+  <data name="CertIssue.People.ScopeForest" xml:space="preserve">
+    <value>Addresses are searched in the whole forest (global catalog of this domain controller).</value>
+  </data>
+  <data name="CertIssue.People.ScopeDomain" xml:space="preserve">
+    <value>Addresses are searched in the domain {0} only.</value>
+  </data>
+  <data name="CertIssue.People.AddressAmbiguous" xml:space="preserve">
+    <value>Several accounts have this address – choose one.</value>
+  </data>
+  <data name="CertIssue.People.AddressInvalid" xml:space="preserve">
+    <value>This is not an e-mail address.</value>
+  </data>
+  <data name="CertIssue.People.AddressNotFound" xml:space="preserve">
+    <value>No account has this address.</value>
+  </data>
+  <data name="CertIssue.People.Adding" xml:space="preserve">
+    <value>Adding people</value>
+  </data>
+  <data name="CertIssue.People.SkippedNotUsers" xml:space="preserve">
+    <value>Objects that are not people and were not added: {0}.</value>
+  </data>
+  <data name="CertIssue.People.NoteDisabled" xml:space="preserve">
+    <value>account disabled</value>
+  </data>
+  <data name="CertIssue.People.NoteNoAddress" xml:space="preserve">
+    <value>no e-mail address</value>
+  </data>
+  <data name="CertIssue.People.NoteTier0" xml:space="preserve">
+    <value>privileged account</value>
+  </data>
+  <data name="CertIssue.People.NoteNoDomain" xml:space="preserve">
+    <value>domain name unknown</value>
+  </data>
+  <data name="CertIssue.People.AddressMatch" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="CertIssue.Files.PickRootTitle" xml:space="preserve">
+    <value>Choose the folder for the key files</value>
+  </data>
+  <data name="CertIssue.Files.EncryptionAes" xml:space="preserve">
+    <value>AES-256 and SHA-256</value>
+  </data>
+  <data name="CertIssue.Files.EncryptionTripleDes" xml:space="preserve">
+    <value>3DES and SHA-1 (for old programs)</value>
+  </data>
+  <data name="CertIssue.Files.ThreeDesWarning" xml:space="preserve">
+    <value>3DES and SHA-1 are weak: use them only for a program that cannot open AES files.</value>
+  </data>
+  <data name="CertIssue.Files.RootMissing" xml:space="preserve">
+    <value>Enter the full path of a folder (a network share, for example) or choose it with Browse.</value>
+  </data>
+  <data name="CertIssue.Files.GeneratedPasswords" xml:space="preserve">
+    <value>A random password of {0} characters for every person.</value>
+  </data>
+  <data name="CertIssue.Files.LayoutMore" xml:space="preserve">
+    <value>… and {0} more.</value>
+  </data>
+  <data name="CertIssue.Files.PasswordMismatch" xml:space="preserve">
+    <value>The two passwords differ.</value>
+  </data>
+  <data name="CertIssue.Template.NoPublishingAuthority" xml:space="preserve">
+    <value>No certification authority publishes this template.</value>
+  </data>
+  <data name="CertIssue.Template.NoSelectableTemplate" xml:space="preserve">
+    <value>No template published by a certification authority can be used to issue on behalf of others.</value>
+  </data>
+  <data name="CertIssue.Template.Blocked" xml:space="preserve">
+    <value>Cannot be used: {0}.</value>
+  </data>
+  <data name="CertIssue.Agent.None" xml:space="preserve">
+    <value>No enrollment agent certificate with a private key was found in your certificate stores.</value>
+  </data>
+  <data name="CertIssue.Agent.NoneUsable" xml:space="preserve">
+    <value>None of the enrollment agent certificates can sign the requests now.</value>
+  </data>
+  <data name="CertIssue.Agent.Pick" xml:space="preserve">
+    <value>Choose the enrollment agent certificate.</value>
+  </data>
+  <data name="CertIssue.Agent.Remembered" xml:space="preserve">
+    <value>The certificate you used last time.</value>
+  </data>
+  <data name="CertIssue.Agent.Matched" xml:space="preserve">
+    <value>The certificate matches your account.</value>
+  </data>
+  <data name="CertIssue.Agent.HardwareKey" xml:space="preserve">
+    <value>The key is on a smart card or token – Windows may ask for its PIN.</value>
+  </data>
+  <data name="CertIssue.Agent.NeedsElevation" xml:space="preserve">
+    <value>Using the key needs the program run as administrator.</value>
+  </data>
+  <data name="CertIssue.Agent.Store.CurrentUser" xml:space="preserve">
+    <value>Your certificates</value>
+  </data>
+  <data name="CertIssue.Agent.Store.LocalMachine" xml:space="preserve">
+    <value>Computer certificates</value>
+  </data>
+  <data name="CertIssue.Agent.Validity.Valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="CertIssue.Agent.Validity.NotYetValid" xml:space="preserve">
+    <value>Not yet valid</value>
+  </data>
+  <data name="CertIssue.Agent.Validity.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="CertIssue.Agent.Chain.Trusted" xml:space="preserve">
+    <value>Chain to a CA of the domain</value>
+  </data>
+  <data name="CertIssue.Agent.Chain.Untrusted" xml:space="preserve">
+    <value>Not issued by a CA of the domain</value>
+  </data>
+  <data name="CertIssue.Agent.Chain.NotChecked" xml:space="preserve">
+    <value>Chain not checked</value>
+  </data>
+  <data name="CertIssue.Period" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="CertIssue.Step.People" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="CertIssue.Step.Template" xml:space="preserve">
+    <value>CA and template</value>
+  </data>
+  <data name="CertIssue.Step.Agent" xml:space="preserve">
+    <value>Agent</value>
+  </data>
+  <data name="CertIssue.Step.Files" xml:space="preserve">
+    <value>Files and passwords</value>
+  </data>
+  <data name="CertIssue.Step.Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="CertIssue.Step.Results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="CertIssue.TemplateWarning.SubjectSuppliedInRequest" xml:space="preserve">
+    <value>The subject is supplied in the request.</value>
+  </data>
+  <data name="CertIssue.TemplateWarning.ManagerApproval" xml:space="preserve">
+    <value>Requests wait for a certificate manager's approval.</value>
+  </data>
+  <data name="CertIssue.TemplateWarning.KeyEncipherment" xml:space="preserve">
+    <value>The key can also encrypt (key encipherment).</value>
+  </data>
+  <data name="CertIssue.TemplateWarning.NoSigningEku" xml:space="preserve">
+    <value>Neither Document Signing nor Secure Email.</value>
+  </data>
+  <data name="CertIssue.TemplateWarning.EscFindings" xml:space="preserve">
+    <value>The AD CS security review has findings for this template.</value>
+  </data>
+  <data name="CertIssue.TypedPassword.TooShort" xml:space="preserve">
+    <value>The password is shorter than 12 characters.</value>
+  </data>
+  <data name="CertIssue.TypedPassword.TooLong" xml:space="preserve">
+    <value>The password is longer than 64 characters.</value>
+  </data>
+  <data name="CertIssue.TypedPassword.NotPrintableAscii" xml:space="preserve">
+    <value>Only letters without Polish diacritics, digits and printable symbols, without spaces, are allowed.</value>
+  </data>
+  <data name="CertIssue.Preview.Planning" xml:space="preserve">
+    <value>Preparing the preview</value>
+  </data>
+  <data name="CertIssue.Preview.Summary" xml:space="preserve">
+    <value>To issue: {0}; with errors: {1}; excluded: {2}</value>
+  </data>
+  <data name="CertIssue.Preview.Run" xml:space="preserve">
+    <value>Issue ({0})</value>
+  </data>
+  <data name="CertIssue.Preview.RestrictionsExclude" xml:space="preserve">
+    <value>The enrollment agent restrictions of the CA do not allow {0} of the people.</value>
+  </data>
+  <data name="CertIssue.Preview.RestrictionsNotChecked" xml:space="preserve">
+    <value>The enrollment agent restrictions of the CA could not be checked.</value>
+  </data>
+  <data name="CertIssue.Preview.RestrictionsNone" xml:space="preserve">
+    <value>The CA has no enrollment agent restrictions.</value>
+  </data>
+  <data name="CertIssue.Preview.RestrictionsAllow" xml:space="preserve">
+    <value>The enrollment agent restrictions of the CA allow every person.</value>
+  </data>
+  <data name="CertIssue.Preview.ScriptCopied" xml:space="preserve">
+    <value>The script was copied.</value>
+  </data>
+  <data name="CertIssue.Preview.OutOfDate" xml:space="preserve">
+    <value>The preview does not match the boxes: nothing can be run until it is made again.</value>
+  </data>
+  <data name="CertIssue.Preview.Replan" xml:space="preserve">
+    <value>Make the preview again</value>
+  </data>
+  <data name="CertIssue.Preview.CaFieldsFromRequest" xml:space="preserve">
+    <value>The CA takes the subject and the alternative names from the request.</value>
+  </data>
+  <data name="CertIssue.Preview.CaFieldsFromAd" xml:space="preserve">
+    <value>The CA builds the subject and the alternative names from the person’s data in Active Directory; they replace those of the request.</value>
+  </data>
+  <data name="CertIssue.Preview.CaFieldsSid" xml:space="preserve">
+    <value>It also adds an extension with the account’s security identifier (SID).</value>
+  </data>
+  <data name="CertIssue.Run.IssuedNotCompleted" xml:space="preserve">
+    <value>the certification authority issued a certificate, or may have, but not every step was completed; failed: {0:N0}</value>
+  </data>
+  <data name="CertIssue.RequestNotHeld" xml:space="preserve">
+    <value>The request is no longer held, or its certificate is being retrieved already.</value>
+  </data>
+  <data name="CertIssue.KeyNotHeld" xml:space="preserve">
+    <value>The key is no longer held, or its files are being written already.</value>
+  </data>
+  <data name="CertIssue.Results.Summary" xml:space="preserve">
+    <value>Issued: {0}; pending: {1}; not issued: {2}</value>
+  </data>
+  <data name="CertIssue.Results.WithoutFiles" xml:space="preserve">
+    <value>issued without key files: {0}</value>
+  </data>
+  <data name="CertIssue.Results.Skipped" xml:space="preserve">
+    <value>People of the preview not issued for: {0}.</value>
+  </data>
+  <data name="CertIssue.Results.RowDropped" xml:space="preserve">
+    <value>Denied or given up</value>
+  </data>
+  <data name="CertIssue.Results.RowDroppedHint" xml:space="preserve">
+    <value>The request's key was discarded. Issue again for this person.</value>
+  </data>
+  <data name="CertIssue.Results.RowGivenUp" xml:space="preserve">
+    <value>The key was discarded, so the certificate cannot be used. Revoke it and issue again.</value>
+  </data>
+  <data name="CertIssue.Results.RowPreviousOwed" xml:space="preserve">
+    <value>The person's previous certificate is still to be revoked.</value>
+  </data>
+  <data name="CertIssue.Results.RowFilesWithBackups" xml:space="preserve">
+    <value>{0} (earlier files kept: {1})</value>
+  </data>
+  <data name="CertIssue.Results.PasswordCleared" xml:space="preserve">
+    <value>cleared</value>
+  </data>
+  <data name="CertIssue.Results.PasswordTyped" xml:space="preserve">
+    <value>the typed password</value>
+  </data>
+  <data name="CertIssue.Results.PasswordCopied" xml:space="preserve">
+    <value>Password copied</value>
+  </data>
+  <data name="CertIssue.Results.Retrieving" xml:space="preserve">
+    <value>Retrieving the certificate</value>
+  </data>
+  <data name="CertIssue.Results.Retrieved" xml:space="preserve">
+    <value>The certificate was retrieved and its files written.</value>
+  </data>
+  <data name="CertIssue.Results.StillPending" xml:space="preserve">
+    <value>The request is still waiting for approval.</value>
+  </data>
+  <data name="CertIssue.Results.Writing" xml:space="preserve">
+    <value>Writing the key files</value>
+  </data>
+  <data name="CertIssue.Results.Rewritten" xml:space="preserve">
+    <value>The key files were written.</value>
+  </data>
+  <data name="CertIssue.Results.GiveUpTitle" xml:space="preserve">
+    <value>Discard the key?</value>
+  </data>
+  <data name="CertIssue.Results.GiveUpMessage" xml:space="preserve">
+    <value>The key of this certificate exists only in memory. Without it the certificate cannot be used: you will have to revoke it and issue a new one.</value>
+  </data>
+  <data name="CertIssue.Results.PreparingRevocation" xml:space="preserve">
+    <value>Preparing the revocation of the previous certificate</value>
+  </data>
+  <data name="CertIssue.Results.RevokeNothing" xml:space="preserve">
+    <value>There is no previous certificate to revoke.</value>
+  </data>
+  <data name="CertIssue.Sms.NumberInvalid" xml:space="preserve">
+    <value>Enter a phone number: digits, optionally starting with +.</value>
+  </data>
+  <data name="CertIssue.Sms.Text" xml:space="preserve">
+    <value>Password of your signing certificate file: {0}</value>
+  </data>
+  <data name="CertIssue.Sms.TooLong" xml:space="preserve">
+    <value>The text does not fit into one SMS.</value>
+  </data>
+  <data name="CertIssue.Report.Title" xml:space="preserve">
+    <value>Save the report</value>
+  </data>
+  <data name="CertIssue.Column.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CertIssue.Column.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="CertIssue.Column.Status" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="CertIssue.Column.RequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="CertIssue.Column.Serial" xml:space="preserve">
+    <value>Serial number</value>
+  </data>
+  <data name="CertIssue.Column.Validity" xml:space="preserve">
+    <value>Validity</value>
+  </data>
+  <data name="CertIssue.Column.Files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="CertIssue.Column.Message" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="CertIssue.Column.Person" xml:space="preserve">
+    <value>Person</value>
+  </data>
+  <data name="CertIssue.Column.Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="CertIssue.Column.Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="CertIssue.Column.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="CertIssue.Sig.NotAvailable" xml:space="preserve">
+    <value>Key files cannot be written from this computer.</value>
+  </data>
+  <data name="CertIssue.Sig.PickTitle" xml:space="preserve">
+    <value>Choose the .pfx file</value>
+  </data>
+  <data name="CertIssue.Sig.PasswordNotOpenable" xml:space="preserve">
+    <value>This program opens only .pfx files protected with a password of 12 to 64 printable characters without spaces or diacritics.</value>
+  </data>
+  <data name="CertIssue.Sig.Reading" xml:space="preserve">
+    <value>Opening the .pfx file</value>
+  </data>
+  <data name="CertIssue.Sig.Writing" xml:space="preserve">
+    <value>Writing the .sig file</value>
+  </data>
+  <data name="CertIssue.Sig.Written" xml:space="preserve">
+    <value>The files were written.</value>
+  </data>
+  <data name="CertIssue.Sig.Expired" xml:space="preserve">
+    <value>The certificate has expired.</value>
+  </data>
+  <data name="CertIssue.Sig.NotYetValid" xml:space="preserve">
+    <value>The certificate is not valid yet.</value>
+  </data>
+  <data name="CertIssue.Sig.AccountNotFound" xml:space="preserve">
+    <value>No account has the certificate's address.</value>
+  </data>
+  <data name="CertIssue.Sig.OwnerMatches" xml:space="preserve">
+    <value>The folder's files belong to this person.</value>
+  </data>
+  <data name="CertIssue.Sig.OwnerEmpty" xml:space="preserve">
+    <value>The folder holds no earlier files.</value>
+  </data>
+  <data name="CertIssue.Sig.OwnerMismatch" xml:space="preserve">
+    <value>The folder belongs to another person: nothing will be written there.</value>
+  </data>
+  <data name="CertIssue.Sig.OwnerNoProof" xml:space="preserve">
+    <value>The folder holds files, but nothing shows whose they are. Check it before you write.</value>
+  </data>
+  <data name="CertIssue.Sig.ResultWritten" xml:space="preserve">
+    <value>Written: {0}</value>
+  </data>
+  <data name="CertIssue.Sig.ResultBackups" xml:space="preserve">
+    <value>Earlier files renamed: {0}</value>
+  </data>
+  <data name="CertIssue.Sig.PfxKeepsPassword" xml:space="preserve">
+    <value>The .pfx file keeps its own password.</value>
+  </data>
+  <data name="CertIssue.Sig.Password.KeepPfxPassword" xml:space="preserve">
+    <value>The password of the .pfx file</value>
+  </data>
+  <data name="CertIssue.Sig.Password.Generate" xml:space="preserve">
+    <value>A new random password</value>
+  </data>
+  <data name="CertIssue.Sig.Password.Typed" xml:space="preserve">
+    <value>A password I type</value>
+  </data>
+  <data name="CertIssue.PfxStatus.Ok" xml:space="preserve">
+    <value>The file has no certificate with a private key that can be used.</value>
+  </data>
+  <data name="CertIssue.PfxStatus.WrongPassword" xml:space="preserve">
+    <value>The password is wrong.</value>
+  </data>
+  <data name="CertIssue.PfxStatus.NoKey" xml:space="preserve">
+    <value>The file has no private key.</value>
+  </data>
+  <data name="CertIssue.PfxStatus.NoCertificate" xml:space="preserve">
+    <value>The file has no certificate.</value>
+  </data>
+  <data name="CertIssue.PfxStatus.KeyMismatch" xml:space="preserve">
+    <value>The private key does not belong to the certificate.</value>
+  </data>
+  <data name="CertIssue.PfxStatus.UnsupportedKey" xml:space="preserve">
+    <value>Only RSA keys are supported.</value>
+  </data>
+  <data name="CertIssue.PfxStatus.Unreadable" xml:space="preserve">
+    <value>The file is damaged or is not a .pfx file.</value>
+  </data>
+  <data name="CertIssue.Command.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="CertIssue.Command.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="CertIssue.Command.ShowResults" xml:space="preserve">
+    <value>Show results</value>
+  </data>
+  <data name="CertIssue.Command.AddObjects" xml:space="preserve">
+    <value>Add people, groups or containers…</value>
+  </data>
+  <data name="CertIssue.Command.AddAddresses" xml:space="preserve">
+    <value>Add addresses</value>
+  </data>
+  <data name="CertIssue.Command.RemovePerson" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="CertIssue.Command.ClearPeople" xml:space="preserve">
+    <value>Clear the list</value>
+  </data>
+  <data name="CertIssue.Command.DismissProblem" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="CertIssue.Command.ChooseMatch" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="CertIssue.Command.BrowseRoot" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="CertIssue.Command.CopyScript" xml:space="preserve">
+    <value>Copy the PowerShell script</value>
+  </data>
+  <data name="CertIssue.Command.Run" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="CertIssue.Command.Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="CertIssue.Command.RunInBackground" xml:space="preserve">
+    <value>Close and continue in the background</value>
+  </data>
+  <data name="CertIssue.Command.ShowPassword" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="CertIssue.Command.HidePassword" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="CertIssue.Command.CopyPassword" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CertIssue.Command.ClearPasswords" xml:space="preserve">
+    <value>Clear passwords</value>
+  </data>
+  <data name="CertIssue.Command.Retrieve" xml:space="preserve">
+    <value>Retrieve</value>
+  </data>
+  <data name="CertIssue.Command.WriteAgain" xml:space="preserve">
+    <value>Write again…</value>
+  </data>
+  <data name="CertIssue.Command.GiveUp" xml:space="preserve">
+    <value>Discard the key</value>
+  </data>
+  <data name="CertIssue.Command.RevokeNew" xml:space="preserve">
+    <value>Revoke this certificate…</value>
+  </data>
+  <data name="CertIssue.Command.CheckInCa" xml:space="preserve">
+    <value>Check in the CA database</value>
+  </data>
+  <data name="CertIssue.Command.RevokePrevious" xml:space="preserve">
+    <value>Revoke the previous certificate…</value>
+  </data>
+  <data name="CertIssue.Command.ShowSms" xml:space="preserve">
+    <value>QR code with SMS</value>
+  </data>
+  <data name="CertIssue.Command.HideSms" xml:space="preserve">
+    <value>Hide the QR code</value>
+  </data>
+  <data name="CertIssue.Command.ShowFolder" xml:space="preserve">
+    <value>Open the folder</value>
+  </data>
+  <data name="CertIssue.Command.SaveReport" xml:space="preserve">
+    <value>Save the report…</value>
+  </data>
+  <data name="CertIssue.Command.NewIssuance" xml:space="preserve">
+    <value>Issue more</value>
+  </data>
+  <data name="CertIssue.Command.ChoosePfx" xml:space="preserve">
+    <value>Choose the .pfx file…</value>
+  </data>
+  <data name="CertIssue.Command.ReadPfx" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="CertIssue.Command.WriteSig" xml:space="preserve">
+    <value>Create the .sig file</value>
+  </data>
+  <data name="CertIssue.Command.NextPfx" xml:space="preserve">
+    <value>Next file</value>
+  </data>
+  <data name="CertIssue.Label.Addresses" xml:space="preserve">
+    <value>E-mail addresses or logon names with @, one per line</value>
+  </data>
+  <data name="CertIssue.Label.Authority" xml:space="preserve">
+    <value>Certification authority</value>
+  </data>
+  <data name="CertIssue.Label.Template" xml:space="preserve">
+    <value>Certificate template</value>
+  </data>
+  <data name="CertIssue.Label.Agent" xml:space="preserve">
+    <value>Enrollment agent certificate</value>
+  </data>
+  <data name="CertIssue.Label.RootFolder" xml:space="preserve">
+    <value>Folder for the key files</value>
+  </data>
+  <data name="CertIssue.Label.Encryption" xml:space="preserve">
+    <value>Encryption of the .pfx file</value>
+  </data>
+  <data name="CertIssue.Label.WriteSig" xml:space="preserve">
+    <value>Also write the .sig file</value>
+  </data>
+  <data name="CertIssue.Label.ForcePasswordChange" xml:space="preserve">
+    <value>The .sig file asks for a new password at first use</value>
+  </data>
+  <data name="CertIssue.Label.UseTypedPassword" xml:space="preserve">
+    <value>My own password instead of a random one</value>
+  </data>
+  <data name="CertIssue.Label.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="CertIssue.Label.RepeatPassword" xml:space="preserve">
+    <value>Repeat the password</value>
+  </data>
+  <data name="CertIssue.Label.SmsNumber" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="CertIssue.Label.SmsHint" xml:space="preserve">
+    <value>Scan the code with the phone that sends the SMS. The number and the text stay only on this screen.</value>
+  </data>
+  <data name="CertIssue.Label.Restrictions" xml:space="preserve">
+    <value>Enrollment agent restrictions</value>
+  </data>
+  <data name="CertIssue.Label.ConfirmOwner" xml:space="preserve">
+    <value>I checked whose files are in this folder</value>
+  </data>
+  <data name="CertIssue.Label.RevokePrevious" xml:space="preserve">
+    <value>Revoke the previous certificate</value>
+  </data>
+  <data name="CertIssue.Label.PfxFile" xml:space="preserve">
+    <value>.pfx file</value>
+  </data>
+  <data name="CertIssue.Label.PfxPassword" xml:space="preserve">
+    <value>Password of the .pfx file</value>
+  </data>
+  <data name="CertIssue.Label.NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="CertIssue.Label.PasswordChoice" xml:space="preserve">
+    <value>Password of the .sig file</value>
+  </data>
+  <data name="CertIssue.Label.WritePfx" xml:space="preserve">
+    <value>Also write a new .pfx file with this password</value>
+  </data>
+  <data name="CertIssue.Label.HeldPasswords" xml:space="preserve">
+    <value>Generated passwords</value>
+  </data>
+  <data name="CertIssue.Label.Subject" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CertIssue.Label.Validity" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="CertIssue.Label.Serial" xml:space="preserve">
+    <value>Serial number</value>
+  </data>
+  <data name="CertIssue.Label.Issuer" xml:space="preserve">
+    <value>Issued by</value>
+  </data>
+  <data name="CertIssue.Label.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="CertIssue.Label.Owner" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="CertIssue.People.SummaryTicked" xml:space="preserve">
+    <value>People: {0}; ticked: {1}</value>
+  </data>
+  <data name="CertIssue.Template.Details" xml:space="preserve">
+    <value>Validity: {0}; key: {1}</value>
+  </data>
   <!-- P2a + P4a Certificates window, issuance, CA database, inventory and checks (3.4–3.6, item C): end -->
   <!-- F3 contract – bulk creation shared names (2.9): begin -->
   <data name="BulkCreate.Command" xml:space="preserve">

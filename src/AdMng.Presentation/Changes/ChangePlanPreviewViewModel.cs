@@ -404,7 +404,10 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         {
             var row = builder.BuildResult(o);
             var failed = o.Changes.FirstOrDefault(c => !c.Succeeded);
-            return failed is null ? row : new ResultRowViewModel(o, row.StatusText, TranslateFailure(Localizer, Errors, failed.ErrorKind, failed.ErrorMessage));
+            // A CA step keeps the row's message (what the CA or the issuance did), not the directory's text of its error kind.
+            return failed is null || failed.CertificateAuthority is not null || failed.Change.CertificateAuthority is not null
+                ? row
+                : new ResultRowViewModel(o, row.StatusText, TranslateFailure(Localizer, Errors, failed.ErrorKind, failed.ErrorMessage));
         })];
 
         // How it ended, in numbers, is the line's (ExecutionStatus): the window does not say it a second time.
