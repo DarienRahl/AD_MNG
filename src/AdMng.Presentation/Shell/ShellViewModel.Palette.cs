@@ -59,6 +59,7 @@ public sealed partial class ShellViewModel
             new("copyAs.path", L.Copy.CanonicalPath, L.Copy.Category, string.Empty, CopyAsCommand) { Parameter = CopyFormat.CanonicalPath },
             new("copyAs.guid", L.Copy.Guid, L.Copy.Category, string.Empty, CopyAsCommand) { Parameter = CopyFormat.ObjectGuid },
             new("copyAs.sid", L.Copy.Sid, L.Copy.Category, string.Empty, CopyAsCommand) { Parameter = CopyFormat.ObjectSid },
+            .. MailAddressesCommandDescriptors(),
             .. ExtractionCommandDescriptors(),
             new("object.watchdogHistory", L.Commands.WatchdogHistory, obj, string.Empty, ShowWatchdogHistoryCommand),
             new("object.compareWithConnection", L.Commands.CompareWithConnection, obj, string.Empty, CompareWithConnectionCommand)

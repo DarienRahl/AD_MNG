@@ -251,6 +251,31 @@ public sealed class DnsReviewDocumentTests
     }
 
     [Fact]
+    public async Task TheViewsProperties_FollowTheSelectionAndTheLanguage()
+    {
+        var harness = await DnsHarness.CreateForReviewAsync();
+        using var document = await harness.OpenReviewAsync();
+        var changed = new List<string?>();
+        document.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.False(document.HasSelection);
+        Assert.Equal("Open account", document.OpenText);
+
+        document.SelectedRow = Row(document, DnsFindingCodes.DnsAdminsMembers);
+        Assert.True(document.HasSelection);
+        Assert.Equal("Open group", document.OpenText);
+        Assert.Contains(nameof(DnsReviewDocumentViewModel.HasSelection), changed);
+        Assert.Contains(nameof(DnsReviewDocumentViewModel.OpenText), changed);
+
+        document.SelectedRow = null;
+        Assert.Equal("Open account", document.OpenText);
+        changed.Clear();
+        harness.B2.Localizer.SetCulture(Polish);
+        Assert.Equal("Otwórz konto", document.OpenText);
+        Assert.Contains(nameof(DnsReviewDocumentViewModel.OpenText), changed);
+    }
+
+    [Fact]
     public async Task Copy_PutsTheDetailsWithHeadingsOnTheClipboard()
     {
         var harness = await DnsHarness.CreateForReviewAsync();

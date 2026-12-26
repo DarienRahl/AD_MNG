@@ -304,6 +304,16 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(CopyUserResult);
     }
 
+    /// <summary>What the mail addresses window was opened with, in the order of the calls.</summary>
+    public List<Presentation.MailAddresses.MailAddressesStart> MailStarts { get; } = [];
+
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
+    {
+        MailStarts.Add(start);
+        Shown.Add("mailAddresses");
+        return Task.CompletedTask;
+    }
+
     /// <summary>Where "Extract values" was opened from, in the order of the calls.</summary>
     public List<Presentation.Extraction.ExtractValuesStart> ExtractionStarts { get; } = [];
 

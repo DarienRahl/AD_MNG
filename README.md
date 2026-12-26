@@ -116,7 +116,10 @@ flowchart LR
   ready-made quick filters (locked out, disabled, inactive > N days, password never expires…), export/import of views
   for the team.
 - 📧 **Mail (Exchange)** – the *E-mail Addresses* page: `proxyAddresses` with exactly one primary SMTP address, `mail`,
-  `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk.
+  `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk, and
+  *E-mail addresses…* changes the addresses of many users, groups and contacts at once (add an alias, set the primary
+  address, remove a domain's aliases, hide), with a uniqueness check across the forest and a change plan – see
+  [docs/en/E-MAIL.md](docs/en/E-MAIL.md).
 - 💳 **Assigning RFID cards** – *Assign cards…* (*Action* menu, list context menu) for the selected users: scan one
   MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's
   serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
@@ -3949,6 +3952,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🐧 [Sternik Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
 | 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
+| 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members) |

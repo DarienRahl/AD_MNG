@@ -92,6 +92,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
 
+    public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);
+
     public Task ShowFindAsync(string? startDn) => Inner.ShowFindAsync(startDn);
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;

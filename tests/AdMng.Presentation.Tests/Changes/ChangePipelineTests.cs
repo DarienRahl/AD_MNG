@@ -678,6 +678,8 @@ public class ChangePipelineTests
 
         public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => inner.ShowExtractValuesAsync(start);
 
+        public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => inner.ShowMailAddressesAsync(start);
+
         public Task ShowFindAsync(string? startDn) => inner.ShowFindAsync(startDn);
 
         public Task ShowSessionLogAsync() => inner.ShowSessionLogAsync();

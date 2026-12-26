@@ -73,6 +73,13 @@ public interface IDialogService
     /// </summary>
     Task ShowExtractValuesAsync(Extraction.ExtractValuesStart start);
 
+    /// <summary>
+    /// "Mail addresses" (modal; docs/dev/p3-mail-addresses.md): the addresses of the recipients of
+    /// <paramref name="start"/> and one change of them through a change plan. Completes when the window closed; the lists
+    /// follow the change notification of what was written.
+    /// </summary>
+    Task ShowMailAddressesAsync(MailAddresses.MailAddressesStart start);
+
     /// <summary>Opens the Find dialog (modeless) starting in <paramref name="startDn"/> (null = entire domain).</summary>
     Task ShowFindAsync(string? startDn);
 

@@ -4,7 +4,7 @@ namespace AdMng.Presentation.DnsZones;
 
 /// <summary>
 /// Creates the DNS documents of one connection window (scoped, docs/dev/n-dns-dhcp.md 5.2): the zone list, the records
-/// documents and the security review (N1b; nothing opens it yet). <see cref="Matches"/> tells the shell whether an open tab is the document a request names: one tab per zone,
+/// documents and the security review (N1b). <see cref="Matches"/> tells the shell whether an open tab is the document a request names: one tab per zone,
 /// and one search tab per window that takes another search through <see cref="DnsRecordsDocumentViewModel.ApplyAsync"/>.
 /// </summary>
 public sealed class DnsViewModelFactory(DnsZonesServices services)

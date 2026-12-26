@@ -11,9 +11,10 @@ każdej osoby – zamiast skryptów, którymi zespół IT robił to dotąd (bez 
 programu do podpisu to wydanie nie tworzy** – przyjdą w późniejszym. Okno
 **pracuje też z samym urzędem**: widoki bazy z filtrami po stronie urzędu, zatwierdzanie i odrzucanie żądań, odwołanie,
 cofnięcie wstrzymania i publikacja listy CRL – każda akcja przez plan zmian z podglądem i dziennikiem sesji. Nowe są
-też: strefy i rekordy DNS (tylko do odczytu), zmiany z okna PowerShell przez plan zmian, kopiowanie użytkownika,
-wyciąganie wartości z wielu obiektów, historia zmian, LAPS, BitLocker i zasady haseł oraz opcje uprawnień (rozdziały
-*Nowe: …*). Poza tym wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział
+też: strefy i rekordy DNS z przeglądem bezpieczeństwa (tylko do odczytu), zmiany z okna PowerShell przez plan zmian,
+kopiowanie użytkownika,
+wyciąganie wartości z wielu obiektów, historia zmian, LAPS, BitLocker i zasady haseł, opcje uprawnień oraz adresy
+e-mail wielu odbiorców (rozdziały *Nowe: …*). Poza tym wersja poprawia listę bardzo dużego kontenera na kontrolerach domeny Windows Server (rozdział
 *Inne zmiany*).
 
 > **Przed pilotażem ({{VERSION}}).** Okno *Certyfikaty* przeszło testy jednostkowe, testy modeli widoku na fałszywym
@@ -116,6 +117,22 @@ organizacyjnych.
   stref warunkowego przesyłania dalej, sygnatur czasowych i rekordów DNSSEC na prawdziwej domenie Windows potwierdzi
   pilotaż. Kart DNS nikt jeszcze nie oglądał na ekranie – sprawdzają je testy interfejsu na Windows.
 
+## Nowe: przegląd bezpieczeństwa DNS
+
+**Gdzie:** *Narzędzia → Przegląd bezpieczeństwa DNS…* i paleta poleceń (`tools.dnsReview`).
+
+- **Co sprawdza** (przez LDAP z kontrolera domeny okna, niczego nie zmieniając): kto może tworzyć i zmieniać rekordy
+  stref (uprawnienia i właściciel), brakujące albo odpowiadające adresem rekordy `*` i `wpad`, niezabezpieczone
+  aktualizacje dynamiczne, nieaktualne rekordy w strefach bez przedawniania oraz członków grup `DnsAdmins`
+  i `DnsUpdateProxy`.
+- **Wynik:** uwagi od najpoważniejszych z filtrami po wadze, strefie i tekście, a przy każdej: co znaleziono, dlaczego to
+  ważne i co zrobić. Z uwagi otworzysz rekordy strefy i właściwości konta lub grupy, skopiujesz szczegóły i zapiszesz
+  listę do CSV. To, czego nie dało się sprawdzić, przegląd wymienia i nie uznaje za bezpieczne.
+- **Ograniczenia:** ustawień przechowywanych tylko na serwerze DNS (lista zablokowanych zapytań, transfery stref,
+  oczyszczanie, wtyczki) przegląd nie czyta i niczego nie naprawia. Na domenie Windows nikt go jeszcze nie uruchamiał, a
+  widoku nikt nie oglądał na ekranie. Instrukcja:
+  [DNS.md, rozdział 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md#7-przegląd-bezpieczeństwa-dns).
+
 ## Nowe: zmiany z okna PowerShell przez plan zmian
 
 **Gdzie:** okno *PowerShell* (*Narzędzia → PowerShell…*, **Ctrl+Shift+P**, paleta poleceń `tools.powershell`).
@@ -209,6 +226,23 @@ i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnie�
   robi to w swoim oknie). Nie sprawdzono jeszcze na Windows Server AD.
 - Instrukcja: [HELPDESK.md, rozdział
   5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#5-opcje-uprawnień).
+
+## Nowe: adresy e-mail wielu odbiorców (*Adresy e-mail…*)
+
+**Gdzie:** menu kontekstowe listy obiektów i kontenera w drzewie (*Adresy e-mail…*, a dla jednej grupy także *Adresy
+e-mail członków…*), *Akcja* i paleta poleceń (`object.mailAddresses`, `object.memberMailAddresses`) – dla użytkowników,
+grup i kontaktów z zaznaczenia, jednostki organizacyjnej albo grupy.
+
+- **Widok adresów przed zmianą:** adres główny, `mail`, liczba aliasów i uwagi (brak adresu, brak albo kilka adresów
+  głównych, `mail` inny niż główny), informacje dla Exchange; każdego odbiorcę można odznaczyć.
+- **Jedno działanie dla wielu:** dodanie aliasu, ustawienie adresu głównego (według wzorca z polskimi literami
+  zamienionymi na łacińskie), usunięcie aliasów domeny, wyrównanie `mail`, ukrycie na listach adresów i pokazanie.
+- **Sprawdzane przed zapisem:** poprawność i to, czy adresu nie ma już inny obiekt w domenie albo w całym lesie (wykaz
+  globalny); po zmianie zostaje dokładnie jeden adres `SMTP:`, inne wartości `proxyAddresses` zostają bez zmian.
+- **Przez plan zmian:** podgląd i odpowiednik PowerShell w tym samym oknie, wykonanie, wyniki i *Cofnij*. Tylko atrybuty
+  AD – bez połączeń z serwerem Exchange; zasada adresów e-mail Exchange może te adresy później nadpisać.
+- Instrukcja: [E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/E-MAIL.md).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows z Exchange.
 
 ## Inne zmiany
 
@@ -330,7 +364,12 @@ tests against a standalone CA in the Windows CI and Windows UI tests; not yet ru
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
 and the pilot scenarios P9–P23 will confirm it. A new *DNS zones* tab (*Tools → DNS zones…*) reads the Active Directory-integrated DNS zones and their records over LDAP,
 read-only, with a search across all zones, stale and deleted records and a CSV export
-([DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md)). In the PowerShell window the commands
+([DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md)). A *DNS security review*
+(*Tools → DNS security review…*) reports, over LDAP and read-only, who can create and change zone records, missing or
+answering `*` and `wpad` records, nonsecure dynamic updates, stale records with aging off and the members of `DnsAdmins`
+and `DnsUpdateProxy`, each finding with what to do ([chapter
+7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md#7-dns-security-review); not yet run against a
+Windows domain). In the PowerShell window the commands
 that change objects (`Set-AdmObject`, `Disable-AdmAccount`, group members, move, rename, delete) now add to a pending change
 plan shown in a panel, previewed and executed like every other change (Enter does not execute it), and the default mode no
 longer lets ADSI, WMI or CIM session objects change the directory around the plan
@@ -351,6 +390,12 @@ the schema marks as copied, the account options, paths and group memberships, na
 generated password, previewed and executed as a change plan in the same window
 ([CREATING-ACCOUNTS.md, chapter
 13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy)).
+
+It also adds *E-mail addresses…* for the users, groups and contacts of a selection, an OU or a group (context menus,
+*Action*, command palette): the addresses and what is inconsistent in them, then one action for all of them – add an
+alias, set the primary address by a pattern, remove a domain's aliases, align `mail`, hide from the address lists – with
+a uniqueness check across the forest, a preview and *Undo*; AD attributes only, no Exchange server
+([E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/E-MAIL.md)).
 
 It also adds **History**, **LAPS**, **BitLocker** and **Password
 policy** tabs to the property sheets, a BitLocker recovery key search by key ID and a password policies window (read only

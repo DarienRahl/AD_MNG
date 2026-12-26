@@ -58,9 +58,15 @@ public sealed partial class DnsReviewDocumentViewModel : DnsDocumentBase
 
     /// <summary>The finding whose details are shown.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectionText))]
+    [NotifyPropertyChangedFor(nameof(SelectionText), nameof(HasSelection), nameof(OpenText))]
     [NotifyCanExecuteChangedFor(nameof(ShowRecordsCommand), nameof(OpenAccountCommand), nameof(CopyCommand))]
     public partial DnsReviewRowViewModel? SelectedRow { get; set; }
+
+    /// <summary>A finding is selected: its details are shown.</summary>
+    public bool HasSelection => SelectedRow is not null;
+
+    /// <summary>"Open group" for a selected group finding, else "Open account" (also without a selection).</summary>
+    public string OpenText => SelectedRow?.OpenText ?? Localizer[L.DnsReview.OpenAccount];
 
     /// <summary>One chip per severity with its count; checking one shows that severity only.</summary>
     [ObservableProperty]
@@ -345,6 +351,7 @@ public sealed partial class DnsReviewDocumentViewModel : DnsDocumentBase
     protected override void OnCultureChanged()
     {
         OnPropertyChanged(nameof(ScopeNote));
+        OnPropertyChanged(nameof(OpenText));
         if (_review is null)
         {
             BuildZoneOptions();

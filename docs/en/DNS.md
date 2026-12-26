@@ -10,6 +10,7 @@ controller. **It changes nothing** – make changes as before in the *DNS* conso
 
 - *Tools → DNS zones…* or the command palette (Ctrl+K). The command is enabled in a connected window and opens one
   *DNS zones* tab per connection window (using it again selects the tab).
+- *Tools → DNS security review…* opens the review tab in the same way (section 7).
 - The account needs to be able to read the DNS partitions and zones. What it may not read, the program says above the
   list or in the status line.
 
@@ -60,7 +61,39 @@ read or the domain controller lacks a DNS partition, the status line says that t
   stage. After a stop what was read stays, and the status line says so.
 - A language switch rewrites the texts without reading again.
 
-## 7. What this stage does not cover
+## 7. DNS security review
 
-Changes to zones and records, DNS server settings, DHCP, the DNS security review and a *DNS* node in the tree. What the
-program reads and how it decodes the records is in the [design note](../dev/n-dns-dhcp.md).
+*Tools → DNS security review…* (also in the command palette) opens one tab per connection window and at once checks the
+zones stored in Active Directory, reading over LDAP from the window's domain controller. **It changes nothing** – every
+finding says what to do in the DNS console or in the directory.
+
+It checks:
+
+- who may create and change records: the permissions and owner of the zones and the permissions of the records,
+- `*` and `wpad` protection records that are missing or answer with an address,
+- zones with nonsecure dynamic updates,
+- zones with aging off that hold dynamic records which look stale (no enabled, active computer account has the name; the
+  activity threshold is *Settings → Lists and export → Inactive after (days)*),
+- the members of `DnsAdmins` and `DnsUpdateProxy`.
+
+The view:
+
+- Findings are ordered most severe first. The buttons above the list (*Critical*, *High* …) narrow it to one severity
+  (pressing again shows all), the *Zone* list and the *Filter findings* box (Ctrl+F, Esc) narrow it further, and *Clear
+  filters* shows everything.
+- Beside the list are the details of the selected finding: what was found, why it matters, what to do, the accounts and
+  groups with their rights, the members of a group, example records and notes. *Open* next to an account of the domain
+  shows its properties.
+- *Show records* opens the records tab of the zone, *Open account* or *Open group* shows the properties, *Copy* (Ctrl+C)
+  copies the details as text and *Export CSV…* writes the findings shown to a file you choose.
+- *Check again* (F5) checks everything anew. While it checks, that button is *Cancel*: a stopped check shows no results.
+
+What the review could not check it says in a note above the list, and it never counts that as safe. It does not read
+settings held only on the DNS server (global query block list, zone transfers, scavenging, plug-ins). The rules are in the
+[design note](../dev/n1b-dns-security.md). The review is tested against the fake
+directory; nobody has run it against a Windows domain yet.
+
+## 8. What this stage does not cover
+
+Changes to zones and records, DNS server settings, DHCP and a *DNS* node in the tree. What the program reads and how it
+decodes the records is in the [design note](../dev/n-dns-dhcp.md).

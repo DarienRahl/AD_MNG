@@ -12,6 +12,9 @@ public static partial class L
     {
         public const string Title = "DnsReview.Title";
 
+        /// <summary>The menu and command palette entry.</summary>
+        public const string Command = "DnsReview.Command";
+
         /// <summary>The title of the run on the status line.</summary>
         public const string Checking = "DnsReview.Status.Checking";
 
@@ -62,6 +65,9 @@ public static partial class L
 
         public const string Copied = "DnsReview.Copied";
 
+        /// <summary>The button next to a listed account or member.</summary>
+        public const string OpenLine = "DnsReview.OpenLine";
+
         // ---- Columns and headings ------------------------------------------------------------------------------------------
 
         public const string ColumnSeverity = "DnsReview.Column.Severity";
@@ -89,6 +95,14 @@ public static partial class L
         public const string ColumnNotes = "DnsReview.Column.Notes";
 
         public const string ColumnCode = "DnsReview.Column.Code";
+
+        /// <summary>The list column that holds the zone (and record) or the group of a finding.</summary>
+        public const string ColumnObject = "DnsReview.Column.Object";
+
+        /// <summary>The heading of the details beside the list, and what it says without a selection.</summary>
+        public const string DetailsHeading = "DnsReview.DetailsHeading";
+
+        public const string DetailsEmpty = "DnsReview.DetailsEmpty";
 
         // ---- Lines of the details ------------------------------------------------------------------------------------------
 

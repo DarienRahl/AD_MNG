@@ -68,6 +68,10 @@ public sealed partial class MailRecipientRow : ObservableObject
     [ObservableProperty]
     public partial string FindingsText { get; private set; } = string.Empty;
 
+    /// <summary>What Exchange says about the recipient: hidden from the address lists, under an email address policy; empty without any.</summary>
+    [ObservableProperty]
+    public partial string MarksText { get; private set; } = string.Empty;
+
     /// <summary>The next plan takes the recipient.</summary>
     [ObservableProperty]
     public partial bool IsIncluded { get; set; } = true;
@@ -100,6 +104,19 @@ public sealed partial class MailRecipientRow : ObservableObject
         }
 
         FindingsText = string.Join(", ", findings);
+
+        var marks = new List<string>(2);
+        if (IsHidden)
+        {
+            marks.Add(localizer[L.MailAddresses.MarkHidden]);
+        }
+
+        if (PolicyApplies)
+        {
+            marks.Add(localizer[L.MailAddresses.MarkPolicy]);
+        }
+
+        MarksText = string.Join(", ", marks);
     }
 
     partial void OnIsIncludedChanged(bool value) => _includedChanged(this);

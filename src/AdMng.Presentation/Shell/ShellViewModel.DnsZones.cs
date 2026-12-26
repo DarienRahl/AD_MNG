@@ -7,9 +7,10 @@ using CommunityToolkit.Mvvm.Input;
 namespace AdMng.Presentation.Shell;
 
 /// <summary>
-/// DNS in the main window (Track N, stage N1, docs/dev/n-dns-dhcp.md 5.3): <i>Narzędzia → Strefy DNS…</i> and the palette
-/// entry <c>tools.dns</c> open the zone list (one tab per connection window) or select it when it is open; a zone or a record
-/// search asked for there opens a records tab - one per zone, and one search tab that takes the next search.
+/// DNS in the main window (Track N, docs/dev/n-dns-dhcp.md 5.3 and n1b-dns-security.md): <i>Narzędzia → Strefy DNS…</i> and
+/// the palette entry <c>tools.dns</c> open the zone list (one tab per connection window) or select it when it is open; a zone
+/// or a record search asked for there opens a records tab - one per zone, and one search tab that takes the next search.
+/// <i>Przegląd bezpieczeństwa DNS…</i> (<c>tools.dnsReview</c>) opens the security review (one tab per connection window).
 /// </summary>
 public sealed partial class ShellViewModel
 {
@@ -22,11 +23,12 @@ public sealed partial class ShellViewModel
     /// <summary>The open DNS tabs.</summary>
     public IEnumerable<DnsDocumentBase> DnsDocuments => Documents.OfType<DnsDocumentBase>();
 
-    private IRelayCommand[] DnsStateCommands => _dnsStateCommands ??= [ShowDnsZonesCommand];
+    private IRelayCommand[] DnsStateCommands => _dnsStateCommands ??= [ShowDnsZonesCommand, ShowDnsReviewCommand];
 
     private IEnumerable<CommandDescriptor> DnsCommandDescriptors() =>
     [
         new("tools.dns", L.DnsZones.Command, L.CommandCategories.Tools, string.Empty, ShowDnsZonesCommand),
+        new("tools.dnsReview", L.DnsReview.Command, L.CommandCategories.Tools, string.Empty, ShowDnsReviewCommand),
     ];
 
     /// <summary>Opens the zone list (or selects it); null when the window has no DNS services.</summary>
@@ -41,6 +43,29 @@ public sealed partial class ShellViewModel
         if (document is null)
         {
             document = factory.CreateZones();
+            Documents.Add(document);
+            document.LoadAsync().Forget();
+        }
+
+        SelectedTab = document;
+        return document;
+    }
+
+    /// <summary>
+    /// Opens the DNS security review (or selects it): the check starts when the tab is opened; null when the window has no DNS
+    /// services.
+    /// </summary>
+    public DnsReviewDocumentViewModel? OpenDnsReview()
+    {
+        if (_dns is not { } factory || _disposed)
+        {
+            return null;
+        }
+
+        var document = Documents.OfType<DnsReviewDocumentViewModel>().FirstOrDefault();
+        if (document is null)
+        {
+            document = factory.CreateReview();
             Documents.Add(document);
             document.LoadAsync().Forget();
         }
@@ -101,6 +126,10 @@ public sealed partial class ShellViewModel
     /// <summary>"Strefy DNS…".</summary>
     [RelayCommand(CanExecute = nameof(CanUseDns))]
     private void ShowDnsZones() => OpenDnsZones();
+
+    /// <summary>"Przegląd bezpieczeństwa DNS…".</summary>
+    [RelayCommand(CanExecute = nameof(CanUseDns))]
+    private void ShowDnsReview() => OpenDnsReview();
 
     private bool CanUseDns() => _dns is not null && Sessions.Current is not null;
 }

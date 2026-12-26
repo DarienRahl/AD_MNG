@@ -32,9 +32,8 @@ The stage does:
   preview, execution and undo. The actions are the four above, plus *Hide from address lists* and *Show* (the existing
   `SetValuesOperation`, offered when the schema has `msExchHideFromAddressLists`).
 
-The stage defers:
+The stage defers (the App view, menus, the palette, the user guide and the `NEXT.md` paragraph came with chapter 14):
 
-- Everything visible: the App view, menus, the palette, user documents, the `NEXT.md` paragraph.
 - Turning the address checks on for the E-mail tab, the batch editor and CSV import. It changes what the operator sees
   there, so it comes with the views (question 3).
 - The new operations in the batch editor's *Add operation* menu.
@@ -167,7 +166,7 @@ The findings carry the values their texts name as arguments: the address (`MailA
 
 - `MailAddressesStart(Source, Types)` (`ForSelection`, `ForContainer`, `ForGroup`; kinds other than users, groups and
   contacts are left out). `MailAddressesViewModel : WindowViewModelBase, IHasPageStatus`, created by
-  `IDialogViewModelFactory.CreateMailAddresses(start)`. Nothing calls it yet.
+  `IDialogViewModelFactory.CreateMailAddresses(start)`. The App opens it (chapter 14).
 - Two steps, as *Copy user* has: `Details` and `Preview`.
   - Details: the rows (`MailRecipientRow`: name, kind, primary, `mail`, alias count, hidden, under a policy, findings, and a
     box that leaves the recipient out of the plan), totals in the status line, the action (`MailAction`: `AddAlias`,
@@ -234,3 +233,25 @@ Only a real Windows domain (and Exchange) can confirm:
 the resx blocks, `CreateMailAddresses` in `Dialogs/DialogViewModelFactory.cs`, `PropertySheets/ProxyAddressesField.cs`,
 `tests/AdMng.Presentation.Tests/MailAddresses/`, the harness's `mailSchema` and the issue codes in
 `Localization/LocalizationTests.cs`. Chapters 2, 9–11. No file of `AdMng.App`.
+
+## 14. As built: the views
+
+- `AdMng.App/Views/MailAddressesWindow` (modal, 1200 × 760) hosts the view model as *Copy user* does: the Details step
+  (the fields of the action, the notes about the check and Exchange and the error on the left; the recipients in a
+  `ListView` with a box per row on the right, an `EmptyState` for a source without recipients) and the Preview step over
+  `ChangePlanPreviewBody`. The domain is an editable combo box without text search, so a typed domain is never completed
+  to one of the list; the view model keeps the typed text when the choices are replaced. *Execute* is not the default
+  button. F5 reads again.
+- Entry points: `object.mailAddresses` (list context menu, *Action* menu, palette, context menu of every container of the
+  tree) and `object.memberMailAddresses` (one group selected; list context menu, *Action* menu, palette); no shortcut. A
+  single selected container stands for itself with its sub-OUs, a selection with users, groups or contacts is the list of
+  its objects (other kinds are counted as not included), with nothing selected it is the container the list shows. Rows of
+  a virtual list still loading are left out with a warning; a selection of only such rows is no source (the command is
+  disabled), and the members command needs the group to be the only row selected. In the menus the two commands stand
+  after *Permission options…*, so *Assign cards…* stays directly after the batch editor.
+  `IDialogService.ShowMailAddressesAsync` shows the window; the lists follow the change notification of the executor, so
+  the shell refreshes nothing itself.
+- The rows got `MarksText` (hidden from the address lists, under an email address policy), the view model `EmptyText`.
+- User guide: [docs/E-MAIL.md](../E-MAIL.md) and [docs/en/E-MAIL.md](../en/E-MAIL.md) (the same file name in both).
+- Tests: `MailAddressesCommandTests` (Presentation), `MailAddressesWindowTests` (WPF, Windows CI), `XamlSourceTests`
+  list, smoke test.

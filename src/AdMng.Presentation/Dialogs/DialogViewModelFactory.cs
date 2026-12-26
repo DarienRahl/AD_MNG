@@ -135,8 +135,8 @@ public interface IDialogViewModelFactory
     Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start);
 
     /// <summary>
-    /// The mail addresses of a selection, an OU or a group, and bulk work on them (docs/dev/p3-mail-addresses.md 9). Nothing
-    /// shows the window yet.
+    /// For <see cref="IDialogService.ShowMailAddressesAsync"/> (modal): the mail addresses of a selection, an OU or a group,
+    /// and bulk work on them (docs/dev/p3-mail-addresses.md 9).
     /// </summary>
     MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
 }

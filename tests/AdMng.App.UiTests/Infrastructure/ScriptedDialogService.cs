@@ -86,6 +86,8 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Task.CompletedTask;
 
+    public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Task.CompletedTask;
+
     public Task ShowFindAsync(string? startDn) => Task.CompletedTask;
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;

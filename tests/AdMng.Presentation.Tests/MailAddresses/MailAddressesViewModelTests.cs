@@ -637,6 +637,66 @@ public sealed class MailAddressesViewModelTests
         Assert.Empty(window.Rows);
     }
 
+    // ---- What the view relies on -----------------------------------------------------------------------------
+
+    [Fact]
+    public async Task TheTypedDomain_Stays_WhenTheChoicesAreReplaced()
+    {
+        var bed = await MailAddressesTestBed.CreateAsync();
+        using var window = bed.Create(MailAddressesStart.ForContainer(bed.ItOu));
+        Choose(window, MailAction.AddAlias, "nowa.example");
+
+        // An editable combo box clears its text, and writes that back, when its items are replaced.
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MailAddressesViewModel.DomainChoices))
+            {
+                window.Domain = string.Empty;
+            }
+        };
+        await window.InitializeAsync();
+
+        Assert.NotEmpty(window.DomainChoices);
+        Assert.Equal("nowa.example", window.Domain);
+
+        bed.Harness.Localizer.SetCulture(Polish);
+        Assert.Equal("nowa.example", window.Domain);
+    }
+
+    [Fact]
+    public async Task ASourceWithoutRecipients_SaysSo_OnceItWasRead()
+    {
+        var bed = await MailAddressesTestBed.CreateAsync();
+        using var window = bed.Create(MailAddressesStart.ForContainer(bed.Harness.Company.ComputersOu));
+        Assert.Empty(window.EmptyText);
+
+        await window.InitializeAsync();
+
+        Assert.Empty(window.Rows);
+        Assert.Equal("There are no users, groups or contacts here.", window.EmptyText);
+        bed.Harness.Localizer.SetCulture(Polish);
+        Assert.Equal("Nie ma tu użytkowników, grup ani kontaktów.", window.EmptyText);
+
+        using var other = await bed.OpenAsync();
+        Assert.Empty(other.EmptyText);
+    }
+
+    [Fact]
+    public async Task ARow_SaysWhatExchangeSaysAboutIt_InBothLanguages()
+    {
+        var bed = await MailAddressesTestBed.CreateAsync();
+        bed.Session.SetValues(bed.Jan, Attr.HideFromAddressLists, ["TRUE"]);
+        bed.Session.SetValues(bed.Jan, MailAddressRules.RecipientDisplayTypeAttribute, [1073741824]);
+        using var window = await bed.OpenAsync();
+        var jan = MailAddressesTestBed.Row(window, "Jan Kowalski");
+
+        Assert.Equal("Hidden from address lists, Email address policy", jan.MarksText);
+        Assert.Empty(MailAddressesTestBed.Row(window, "Łukasz Wiśniewski").MarksText);
+
+        bed.Harness.Localizer.SetCulture(Polish);
+        Assert.Equal("Poza listami adresów, Zasada adresów e-mail", jan.MarksText);
+    }
+
     // ---- Privacy ---------------------------------------------------------------------------------------------
 
     [Fact]

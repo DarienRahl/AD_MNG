@@ -92,6 +92,38 @@ public static partial class L
 
         public const string NothingToChange = "MailAddresses.NothingToChange";
 
+        // The commands of the shell (object.mailAddresses, object.memberMailAddresses) and what their menus say.
+        public const string Command = "MailAddresses.Command";
+        public const string MembersCommand = "MailAddresses.MembersCommand";
+        public const string MembersMenuCommand = "MailAddresses.MembersMenuCommand";
+
+        /// <summary>– {0} the number of rows of a virtual list that were still loading.</summary>
+        public const string SkippedLoading = "MailAddresses.SkippedLoading";
+
+        // The window (MailAddressesWindow).
+        public const string ViewSectionAction = "MailAddresses.View.SectionAction";
+        public const string ViewSectionRecipients = "MailAddresses.View.SectionRecipients";
+        public const string ViewAction = "MailAddresses.View.Action";
+        public const string ViewDomain = "MailAddresses.View.Domain";
+        public const string ViewLocalPart = "MailAddresses.View.LocalPart";
+
+        /// <summary>Read as a composite format string (the braces of the pattern are doubled in the resources).</summary>
+        public const string ViewLocalPartHint = "MailAddresses.View.LocalPartHint";
+
+        public const string ViewKeepOld = "MailAddresses.View.KeepOld";
+        public const string ViewNoRecipients = "MailAddresses.View.NoRecipients";
+
+        // The columns of the recipients and what the last one says.
+        public const string ColumnInclude = "MailAddresses.Column.Include";
+        public const string ColumnPrimary = "MailAddresses.Column.Primary";
+        public const string ColumnMail = "MailAddresses.Column.Mail";
+        public const string ColumnAliases = "MailAddresses.Column.Aliases";
+        public const string ColumnKind = "MailAddresses.Column.Kind";
+        public const string ColumnFindings = "MailAddresses.Column.Findings";
+        public const string ColumnExchange = "MailAddresses.Column.Exchange";
+        public const string MarkHidden = "MailAddresses.Mark.Hidden";
+        public const string MarkPolicy = "MailAddresses.Mark.Policy";
+
         // The titles of the change ({0} the domain).
         public const string TitleAddAlias = "MailAddresses.ChangeTitle.AddAlias";
         public const string TitleSetPrimary = "MailAddresses.ChangeTitle.SetPrimary";

@@ -10,6 +10,7 @@ okna. **Niczego nie zmienia** – zmiany robisz jak dotąd w konsoli *DNS* (`dns
 
 - *Narzędzia → Strefy DNS…* albo paleta poleceń (Ctrl+K). Polecenie jest aktywne w połączonym oknie i otwiera jedną
   kartę *Strefy DNS* na okno połączenia (kolejne użycie ją wybiera).
+- *Narzędzia → Przegląd bezpieczeństwa DNS…* otwiera tak samo kartę przeglądu (rozdział 7).
 - Konto musi móc czytać partycje i strefy DNS. Czego nie może czytać, program mówi nad listą albo w wierszu stanu.
 
 ## 2. Lista stref
@@ -61,7 +62,39 @@ mówi, że wyniki mogą być niepełne.
   jakim etapie jest odczyt. Po zatrzymaniu zostaje to, co już wczytane, i wiersz stanu to mówi.
 - Zmiana języka przepisuje teksty bez ponownego odczytu.
 
-## 7. Czego ten etap nie obejmuje
+## 7. Przegląd bezpieczeństwa DNS
 
-Zmian w strefach i rekordach, ustawień serwerów DNS, DHCP, przeglądu bezpieczeństwa DNS ani węzła *DNS* w drzewie.
+*Narzędzia → Przegląd bezpieczeństwa DNS…* (także paleta poleceń) otwiera jedną kartę na okno połączenia i od razu
+sprawdza strefy zapisane w Active Directory, czytając przez LDAP z kontrolera domeny okna. **Niczego nie zmienia** –
+każda uwaga mówi, co zrobić w konsoli DNS lub w katalogu.
+
+Sprawdzane są:
+
+- kto może tworzyć i zmieniać rekordy: uprawnienia i właściciel stref oraz uprawnienia rekordów,
+- brakujące rekordy ochronne `*` i `wpad` albo takie, które zwracają adres,
+- strefy z niezabezpieczonymi aktualizacjami dynamicznymi,
+- strefy z wyłączonym przedawnianiem, w których są rekordy dynamiczne wyglądające na nieaktualne (żadne włączone i
+  aktywne konto komputera nie ma tej nazwy; próg aktywności z *Ustawienia → Listy i eksport → Nieaktywne po (dniach)*),
+- członkowie grup `DnsAdmins` i `DnsUpdateProxy`.
+
+Widok:
+
+- Uwagi są ułożone od najpoważniejszych. Przyciski nad listą (*Krytyczne*, *Wysokie* …) zawężają ją do jednej wagi
+  (kolejne kliknięcie pokazuje wszystkie), lista *Strefa* i pole *Filtruj uwagi* (Ctrl+F, Esc) zawężają dalej, a
+  *Wyczyść filtry* pokazuje wszystko.
+- Obok listy są szczegóły zaznaczonej uwagi: co znaleziono, dlaczego to ważne, co zrobić, konta i grupy z prawami,
+  członkowie grupy, przykłady rekordów i zastrzeżenia. *Otwórz* przy koncie z domeny pokazuje jego właściwości.
+- *Pokaż rekordy* otwiera kartę rekordów strefy, *Otwórz konto* albo *Otwórz grupę* pokazuje właściwości, *Kopiuj*
+  (Ctrl+C) kopiuje szczegóły jako tekst, a *Eksportuj CSV…* zapisuje pokazane uwagi do wskazanego pliku.
+- *Sprawdź ponownie* (F5) sprawdza wszystko od nowa. W czasie sprawdzania ten przycisk to *Anuluj*: zatrzymane
+  sprawdzanie nie pokazuje wyników.
+
+Czego przegląd nie może sprawdzić, mówi w uwadze nad listą – takie miejsce nie jest uznawane za bezpieczne. Ustawień
+przechowywanych tylko na serwerze DNS (globalna lista zablokowanych zapytań, transfery stref, oczyszczanie, wtyczki)
+przegląd nie czyta. Reguły są w [notatce projektowej](dev/n1b-dns-security.md). Przegląd sprawdzają testy na
+fałszywym katalogu; na domenie Windows nikt go jeszcze nie uruchamiał.
+
+## 8. Czego ten etap nie obejmuje
+
+Zmian w strefach i rekordach, ustawień serwerów DNS, DHCP ani węzła *DNS* w drzewie.
 Ustalenia o tym, co program czyta i jak dekoduje rekordy, są w [notatce projektowej](dev/n-dns-dhcp.md).

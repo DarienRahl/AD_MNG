@@ -433,6 +433,8 @@
         <MenuItem b:CommandMenu.Id="object.assignCards" />
         <MenuItem b:CommandMenu.Id="object.issueCertificates" />
         <MenuItem b:CommandMenu.Id="object.permissionOptions" />
+        <MenuItem b:CommandMenu.Id="object.mailAddresses" />
+        <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
         <Separator />
         <MenuItem b:CommandMenu.Id="object.copyRows" />
         <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />
@@ -538,6 +540,7 @@
         <MenuItem b:CommandMenu.Id="events.failedLogons" />
         <MenuItem b:CommandMenu.Id="tools.readiness" />
         <MenuItem b:CommandMenu.Id="tools.dns" />
+        <MenuItem b:CommandMenu.Id="tools.dnsReview" />
         <!-- P1 PKI menu (W5): the pki.* items -->
         <MenuItem x:Name="PkiMenu" Header="{l:Tr Pki.MenuHeader}">
           <MenuItem b:CommandMenu.Id="pki.overview" />
@@ -1122,12 +1125,15 @@
             <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">
               <rdv:ReadinessView />
             </DataTemplate>
-            <!-- DNS zones and records (track N): the zone list, the records of a zone or of a search. -->
+            <!-- DNS zones and records (track N): the zone list, the records of a zone or of a search, the security review. -->
             <DataTemplate DataType="{x:Type dnsz:DnsZonesDocumentViewModel}">
               <dnsv:DnsZonesView />
             </DataTemplate>
             <DataTemplate DataType="{x:Type dnsz:DnsRecordsDocumentViewModel}">
               <dnsv:DnsRecordsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type dnsz:DnsReviewDocumentViewModel}">
+              <dnsv:DnsReviewView />
             </DataTemplate>
           </ItemsControl.Resources>
         </ItemsControl>

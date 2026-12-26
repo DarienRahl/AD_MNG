@@ -31561,6 +31561,69 @@ Type {2} to confirm.</value>
   <data name="MailAddresses.ChangeTitle.Show" xml:space="preserve">
     <value>Show in address lists</value>
   </data>
+  <data name="MailAddresses.Command" xml:space="preserve">
+    <value>E-mail addresses...</value>
+  </data>
+  <data name="MailAddresses.MembersCommand" xml:space="preserve">
+    <value>E-mail addresses of group members...</value>
+  </data>
+  <data name="MailAddresses.MembersMenuCommand" xml:space="preserve">
+    <value>E-mail addresses of members...</value>
+  </data>
+  <data name="MailAddresses.SkippedLoading" xml:space="preserve">
+    <value>Rows still loading were not included: {0}. For a whole container, use its menu in the tree.</value>
+  </data>
+  <data name="MailAddresses.View.SectionAction" xml:space="preserve">
+    <value>What to change</value>
+  </data>
+  <data name="MailAddresses.View.SectionRecipients" xml:space="preserve">
+    <value>Recipients</value>
+  </data>
+  <data name="MailAddresses.View.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="MailAddresses.View.Domain" xml:space="preserve">
+    <value>Domain</value>
+  </data>
+  <data name="MailAddresses.View.LocalPart" xml:space="preserve">
+    <value>Part before @ (pattern)</value>
+  </data>
+  <data name="MailAddresses.View.LocalPartHint" xml:space="preserve">
+    <value>Empty keeps the current part. Example: {{givenName|nodiacritics|lower}}.{{sn|nodiacritics|lower}}</value>
+  </data>
+  <data name="MailAddresses.View.KeepOld" xml:space="preserve">
+    <value>Keep the old address as an alias</value>
+  </data>
+  <data name="MailAddresses.View.NoRecipients" xml:space="preserve">
+    <value>There are no users, groups or contacts here.</value>
+  </data>
+  <data name="MailAddresses.Column.Include" xml:space="preserve">
+    <value>Include</value>
+  </data>
+  <data name="MailAddresses.Column.Primary" xml:space="preserve">
+    <value>Primary address</value>
+  </data>
+  <data name="MailAddresses.Column.Mail" xml:space="preserve">
+    <value>mail</value>
+  </data>
+  <data name="MailAddresses.Column.Aliases" xml:space="preserve">
+    <value>Aliases</value>
+  </data>
+  <data name="MailAddresses.Column.Kind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="MailAddresses.Column.Findings" xml:space="preserve">
+    <value>Findings</value>
+  </data>
+  <data name="MailAddresses.Column.Exchange" xml:space="preserve">
+    <value>Exchange</value>
+  </data>
+  <data name="MailAddresses.Mark.Hidden" xml:space="preserve">
+    <value>Hidden from address lists</value>
+  </data>
+  <data name="MailAddresses.Mark.Policy" xml:space="preserve">
+    <value>Email address policy</value>
+  </data>
   <data name="Issue.MailPrimaryCount" xml:space="preserve">
     <value>proxyAddresses must have exactly one primary SMTP address (SMTP:).</value>
   </data>
@@ -32000,6 +32063,21 @@ Type {2} to confirm.</value>
   </data>
   <data name="DnsFinding.DnsUpdateProxyMembers.Recommendation" xml:space="preserve">
     <value>Give the DHCP servers a dedicated account without other rights for dynamic updates (DHCP console, IPv4 properties, Advanced, Credentials) instead of this group, and never put a domain controller in it.</value>
+  </data>
+  <data name="DnsReview.Command" xml:space="preserve">
+    <value>DNS security review…</value>
+  </data>
+  <data name="DnsReview.Column.Object" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="DnsReview.DetailsHeading" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="DnsReview.DetailsEmpty" xml:space="preserve">
+    <value>Select a finding to see why it matters and what to do.</value>
+  </data>
+  <data name="DnsReview.OpenLine" xml:space="preserve">
+    <value>Open</value>
   </data>
   <!-- Roadmap N1b – DNS security review : end -->
   <!-- Roadmap phase 3 – paste a list : begin -->

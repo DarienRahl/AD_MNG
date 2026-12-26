@@ -518,7 +518,7 @@ internal static partial class SmokeTest
 
     /// <summary>
     /// C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Copy user, Extract values (of a
-    /// container and of a selection), Find and Change Domain Controller.
+    /// container and of a selection), Mail addresses (of an OU and of the members of a group), Find and Change Domain Controller.
     /// </summary>
     private static void RenderObjectDialogs(IWindowService windows, IDialogViewModelFactory factory)
     {
@@ -537,6 +537,8 @@ internal static partial class SmokeTest
             factory.CreateCopyUser(User),
             factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForContainer(Parent)),
             factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForSelection([User])),
+            factory.CreateMailAddresses(Presentation.MailAddresses.MailAddressesStart.ForContainer(Parent)),
+            factory.CreateMailAddresses(Presentation.MailAddresses.MailAddressesStart.ForGroup("CN=GG_IT," + Parent)),
             factory.CreateFind(null),
             factory.CreateChangeDomainController(),
         ];

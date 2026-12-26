@@ -9,8 +9,9 @@ using AdMng.Testing;
 namespace AdMng.Presentation.Tests.DnsZones;
 
 /// <summary>
-/// The DNS entry points of the main window (Track N, stage N1, docs/dev/n-dns-dhcp.md 5.3): <c>tools.dns</c>, one tab for
-/// the zone list, a records tab per zone and one search tab, and what the tabs say without a session.
+/// The DNS entry points of the main window (Track N, stages N1 and N1b, docs/dev/n-dns-dhcp.md 5.3): <c>tools.dns</c>, one
+/// tab for the zone list, a records tab per zone and one search tab; <c>tools.dnsReview</c>, one tab for the security review;
+/// and what the tabs say without a session.
 /// </summary>
 public sealed class DnsShellTests
 {
@@ -91,6 +92,40 @@ public sealed class DnsShellTests
     }
 
     [Fact]
+    public async Task ToolsDnsReview_NeedsAConnection_ThenChecksInOneTab_WhoseRecordsOpenInTheShell()
+    {
+        var builder = new FakeDirectoryBuilder();
+        builder.AddSampleCompany();
+        builder.AddSampleDnsReview();
+        await using var host = new ConnectionScopeHost(domains: [builder.Build()]);
+        await using var window = host.CreateConnection();
+        var shell = window.Get<ShellViewModel>();
+
+        Assert.False(shell.ShowDnsReviewCommand.CanExecute(null));
+        var descriptor = shell.CommandPalette.Find("tools.dnsReview")!;
+        Assert.Same(shell.ShowDnsReviewCommand, descriptor.Command);
+        Assert.Equal(string.Empty, descriptor.Shortcut);
+
+        await window.ConnectAsync();
+        await shell.InitializeAsync();
+        await B2Harness.WaitUntilAsync(() => shell.ShowDnsReviewCommand.CanExecute(null));
+        shell.ShowDnsReviewCommand.Execute(null);
+        var review = Assert.IsType<DnsReviewDocumentViewModel>(shell.SelectedTab);
+        await B2Harness.WaitUntilAsync(() => !review.IsLoading && review.Rows.Count > 0);
+
+        // A second use of the command selects the tab; the check is not run again.
+        shell.ShowDnsReviewCommand.Execute(null);
+        Assert.Same(review, shell.SelectedTab);
+        Assert.Single(shell.DnsDocuments);
+        Assert.Contains(review.Status, shell.StatusParts);
+
+        review.SelectedRow = review.Rows.First(r => r.CanShowRecords);
+        review.ShowRecordsCommand.Execute(null);
+        var records = Assert.IsType<DnsRecordsDocumentViewModel>(shell.SelectedTab);
+        Assert.Equal(review.SelectedRow!.ZoneDn, records.Request.ZoneDn);
+    }
+
+    [Fact]
     public async Task WithoutASession_TheTabsSayNotConnected_AndClosingTheWindowStopsTheRequests()
     {
         await using var host = CreateHost(out var sample);
@@ -101,8 +136,9 @@ public sealed class DnsShellTests
         var zones = shell.OpenDnsZones()!;
         var records = shell.OpenDnsRecords(DnsRecordsRequest.ForZone(sample.ForwardZone, "contoso.test"))!;
         var search = shell.OpenDnsRecords(DnsRecordsRequest.ForSearch(new DnsSearchQuery { Text = "crm" }))!;
+        var review = shell.OpenDnsReview()!;
 
-        Assert.All(new DnsDocumentBase[] { zones, records, search }, document => Assert.True(document.HasError));
+        Assert.All(new DnsDocumentBase[] { zones, records, search, review }, document => Assert.True(document.HasError));
         Assert.Empty(records.Rows);
 
         await window.DisposeAsync();

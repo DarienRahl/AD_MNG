@@ -21,7 +21,8 @@ finding has a severity, a sentence about what was found, why it matters and what
 
 ### 1.2 What it leaves for later
 
-- The App view, its entry point and user documents (with a paragraph in `NEXT.md`): after the Certificates window.
+- The App view, its entry point and user documents (with a paragraph in `NEXT.md`): after the Certificates window – built
+  since, see section 9.
 - *Fix…* for a finding (N2, through the change plan).
 - Other LDAP checks of the roadmap: DC locator records, dangling CNAMEs and delegations, SPNs without a record,
   records deleted by the server, zones in `CN=System`, zone scope containers, DHCP (N4).
@@ -162,7 +163,7 @@ N1a readers gain **internal** overloads only: the SD parts to ask for, and an in
 | `DnsReviewRows` | pure: result → localized rows and "not checked" lines (at most 10 of one kind, the rest counted); takes the DNs of the conditional forwarders (no records to show) and the example limit |
 | `DnsReviewText` | resource keys per code (`DnsFinding.<Code>.Title`, `.Message`, `.Explanation`, `.Recommendation`), the argument count per code, right, note, category and notice names, `AllKeys()` |
 | `L.DnsReview` | keys of the view model |
-| `DnsViewModelFactory.CreateReview()` | the only registration change; nothing calls it yet |
+| `DnsViewModelFactory.CreateReview()` | the only registration change; the shell calls it (section 9) |
 
 `DnsDocumentBase` gains virtual texts for the title of the run, a failed run, a stopped run and the run-again action, so the
 review says "Checking DNS security" and "Check again"; the zone and records documents are unchanged.
@@ -217,3 +218,22 @@ Neither blocks the build. The defaults are used until answered.
 block in each of `Strings.resx` and `Strings.pl.resx` between the comments `Roadmap N1b – DNS security review : begin`
 and `: end`, tests in `tests/AdMng.Presentation.Tests/DnsZones/`. It uses the Core types of part 1 and changes them
 only where a test shows a fault.
+
+## 9. As built – the views
+
+**Entry points.** *Narzędzia → Przegląd bezpieczeństwa DNS…* (`tools.dnsReview`, under *Strefy DNS…*, also in the command
+palette; no shortcut; needs a connection): `ShellViewModel.DnsZones.cs` keeps one review tab per window (`OpenDnsReview`);
+it checks at once and selects the tab on a second use. *Pokaż rekordy* opens the records tab through
+`DnsZonesServices.DocumentRequested`.
+
+**View** (`src/AdMng.App/DnsZones/DnsReviewView.xaml`): the layout of *Przegląd bezpieczeństwa AD CS* – header with *Sprawdź
+ponownie* (while it runs, its *Anuluj* is `StopCommand`) and CSV, status line, scope note and "not checked" notes, severity
+chips, zone filter and search, the virtualized list (flat, most severe first) and the details beside it with *Otwórz* per
+account or member of the domain, *Pokaż rekordy*, *Otwórz konto / grupę* and *Kopiuj* (also the context menu and Ctrl+C).
+The severity dot and text styles moved to `src/AdMng.App/Pki/SeverityResources.xaml`, shared with the AD CS review.
+The view model got `HasSelection` and `OpenText`.
+
+**Tests.** `DnsShellTests` and `DnsReviewDocumentTests` (entry point and the two properties), `DnsReviewUiTests` (Windows
+CI), the smoke test (`SmokeTest.DnsZones.cs`, disconnected). Guide: [DNS.md](../DNS.md#7-przegląd-bezpieczeństwa-dns),
+English [en/DNS.md](../en/DNS.md#7-dns-security-review). Nothing has been seen on a screen; section 6 lists what only a
+Windows domain can confirm.

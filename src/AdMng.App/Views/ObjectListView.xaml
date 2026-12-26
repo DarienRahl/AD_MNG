@@ -265,6 +265,9 @@
             <MenuItem b:CommandMenu.Id="object.assignCards" />
             <MenuItem b:CommandMenu.Id="object.issueCertificates" />
             <MenuItem b:CommandMenu.Id="object.permissionOptions" />
+            <!-- Addresses of users, groups and contacts (the selection, an OU or the members of a group), changed in one plan. -->
+            <MenuItem b:CommandMenu.Id="object.mailAddresses" />
+            <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
             <Separator />
             <MenuItem b:CommandMenu.Id="object.copyRows" />
             <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />

@@ -290,6 +290,17 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return created;
     }
 
+    /// <summary>"Mail addresses" (modal; docs/dev/p3-mail-addresses.md 9): the window plans and executes its own change.</summary>
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateMailAddresses(start));
+            return true;
+        });
+    }
+
     // ---- Extract values (docs/dev/p4-extract-values.md; modeless, one per call) ----
     public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
     {

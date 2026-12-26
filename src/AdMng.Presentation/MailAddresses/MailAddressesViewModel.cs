@@ -125,6 +125,10 @@ public sealed partial class MailAddressesViewModel : WindowViewModelBase, IHasPa
     [ObservableProperty]
     public partial string Totals { get; private set; } = string.Empty;
 
+    /// <summary>What the list says when the source was read whole and holds no recipient; empty otherwise.</summary>
+    [ObservableProperty]
+    public partial string EmptyText { get; private set; } = string.Empty;
+
     // ---- What to do ------------------------------------------------------------------------------------------
 
     /// <summary>The actions; <em>Hide</em> and <em>Show</em> only when the schema has <c>msExchHideFromAddressLists</c>.</summary>
@@ -572,6 +576,8 @@ public sealed partial class MailAddressesViewModel : WindowViewModelBase, IHasPa
             }
         }
 
+        // An editable combo box may clear its text - and write that back - when its items are replaced: the typed domain stays.
+        var typed = Domain;
         DomainChoices =
         [
             .. counts
@@ -580,12 +586,13 @@ public sealed partial class MailAddressesViewModel : WindowViewModelBase, IHasPa
                 .Select(c => new MailDomainChoice(c.Key, c.Value, Localizer.Format(L.MailAddresses.DomainChoice, c.Key, c.Value))),
         ];
 
-        // An editable combo box may clear its text when its items are replaced.
+        Domain = typed;
         OnPropertyChanged(nameof(Domain));
     }
 
     private void UpdateTotals()
     {
+        EmptyText = IsComplete && Rows.Count == 0 ? Localizer[L.MailAddresses.ViewNoRecipients] : string.Empty;
         if (!IsComplete)
         {
             Totals = string.Empty;

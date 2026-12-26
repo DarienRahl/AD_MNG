@@ -31561,6 +31561,69 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="MailAddresses.ChangeTitle.Show" xml:space="preserve">
     <value>Pokazanie na listach adresów</value>
   </data>
+  <data name="MailAddresses.Command" xml:space="preserve">
+    <value>Adresy e-mail...</value>
+  </data>
+  <data name="MailAddresses.MembersCommand" xml:space="preserve">
+    <value>Adresy e-mail członków grupy...</value>
+  </data>
+  <data name="MailAddresses.MembersMenuCommand" xml:space="preserve">
+    <value>Adresy e-mail członków...</value>
+  </data>
+  <data name="MailAddresses.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}. Aby objąć cały kontener, użyj jego menu w drzewie.</value>
+  </data>
+  <data name="MailAddresses.View.SectionAction" xml:space="preserve">
+    <value>Co zmienić</value>
+  </data>
+  <data name="MailAddresses.View.SectionRecipients" xml:space="preserve">
+    <value>Odbiorcy</value>
+  </data>
+  <data name="MailAddresses.View.Action" xml:space="preserve">
+    <value>Działanie</value>
+  </data>
+  <data name="MailAddresses.View.Domain" xml:space="preserve">
+    <value>Domena</value>
+  </data>
+  <data name="MailAddresses.View.LocalPart" xml:space="preserve">
+    <value>Część przed @ (wzorzec)</value>
+  </data>
+  <data name="MailAddresses.View.LocalPartHint" xml:space="preserve">
+    <value>Puste pole zostawia obecną część. Przykład: {{givenName|nodiacritics|lower}}.{{sn|nodiacritics|lower}}</value>
+  </data>
+  <data name="MailAddresses.View.KeepOld" xml:space="preserve">
+    <value>Zachowaj dotychczasowy adres jako alias</value>
+  </data>
+  <data name="MailAddresses.View.NoRecipients" xml:space="preserve">
+    <value>Nie ma tu użytkowników, grup ani kontaktów.</value>
+  </data>
+  <data name="MailAddresses.Column.Include" xml:space="preserve">
+    <value>Uwzględnij</value>
+  </data>
+  <data name="MailAddresses.Column.Primary" xml:space="preserve">
+    <value>Adres główny</value>
+  </data>
+  <data name="MailAddresses.Column.Mail" xml:space="preserve">
+    <value>Atrybut mail</value>
+  </data>
+  <data name="MailAddresses.Column.Aliases" xml:space="preserve">
+    <value>Aliasy</value>
+  </data>
+  <data name="MailAddresses.Column.Kind" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="MailAddresses.Column.Findings" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="MailAddresses.Column.Exchange" xml:space="preserve">
+    <value>Exchange</value>
+  </data>
+  <data name="MailAddresses.Mark.Hidden" xml:space="preserve">
+    <value>Poza listami adresów</value>
+  </data>
+  <data name="MailAddresses.Mark.Policy" xml:space="preserve">
+    <value>Zasada adresów e-mail</value>
+  </data>
   <data name="Issue.MailPrimaryCount" xml:space="preserve">
     <value>proxyAddresses musi mieć dokładnie jeden adres główny SMTP (SMTP:).</value>
   </data>
@@ -32000,6 +32063,21 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="DnsFinding.DnsUpdateProxyMembers.Recommendation" xml:space="preserve">
     <value>Zamiast tej grupy ustaw na serwerach DHCP dedykowane konto bez innych uprawnień do aktualizacji dynamicznych (konsola DHCP, właściwości IPv4, Zaawansowane, Poświadczenia); nigdy nie dodawaj do tej grupy kontrolera domeny.</value>
+  </data>
+  <data name="DnsReview.Command" xml:space="preserve">
+    <value>Przegląd bezpieczeństwa DNS…</value>
+  </data>
+  <data name="DnsReview.Column.Object" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="DnsReview.DetailsHeading" xml:space="preserve">
+    <value>Szczegóły</value>
+  </data>
+  <data name="DnsReview.DetailsEmpty" xml:space="preserve">
+    <value>Zaznacz uwagę, aby zobaczyć, dlaczego jest istotna i co zrobić.</value>
+  </data>
+  <data name="DnsReview.OpenLine" xml:space="preserve">
+    <value>Otwórz</value>
   </data>
   <!-- Roadmap N1b – DNS security review : end -->
   <!-- Roadmap phase 3 – paste a list : begin -->
