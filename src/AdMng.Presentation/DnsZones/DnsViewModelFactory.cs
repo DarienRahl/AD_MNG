@@ -3,8 +3,8 @@ using AdMng.Presentation.Shell;
 namespace AdMng.Presentation.DnsZones;
 
 /// <summary>
-/// Creates the DNS documents of one connection window (scoped, docs/dev/n-dns-dhcp.md 5.2): the zone list and the records
-/// documents. <see cref="Matches"/> tells the shell whether an open tab is the document a request names: one tab per zone,
+/// Creates the DNS documents of one connection window (scoped, docs/dev/n-dns-dhcp.md 5.2): the zone list, the records
+/// documents and the security review (N1b; nothing opens it yet). <see cref="Matches"/> tells the shell whether an open tab is the document a request names: one tab per zone,
 /// and one search tab per window that takes another search through <see cref="DnsRecordsDocumentViewModel.ApplyAsync"/>.
 /// </summary>
 public sealed class DnsViewModelFactory(DnsZonesServices services)
@@ -21,6 +21,9 @@ public sealed class DnsViewModelFactory(DnsZonesServices services)
         ArgumentNullException.ThrowIfNull(request);
         return new DnsRecordsDocumentViewModel(Services, request);
     }
+
+    /// <summary>A new DNS security review (not loaded yet; docs/dev/n1b-dns-security.md 4.2).</summary>
+    public DnsReviewDocumentViewModel CreateReview() => new(Services);
 
     /// <summary>The open tab <paramref name="document"/> is where <paramref name="request"/> belongs.</summary>
     public static bool Matches(IShellDocument document, DnsRecordsRequest request)

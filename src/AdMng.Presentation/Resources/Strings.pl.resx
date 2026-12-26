@@ -31601,4 +31601,405 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Odbiorcę obejmuje zasada adresów e-mail, która może nadpisać zmianę.</value>
   </data>
   <!-- Roadmap phase 3 – mail addresses : end -->
+  <!-- Roadmap N1b – DNS security review : begin -->
+  <data name="DnsReview.Title" xml:space="preserve">
+    <value>Przegląd bezpieczeństwa DNS</value>
+  </data>
+  <data name="DnsReview.Status.Checking" xml:space="preserve">
+    <value>Sprawdzanie zabezpieczeń DNS</value>
+  </data>
+  <data name="DnsReview.Status.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zabezpieczeń DNS</value>
+  </data>
+  <data name="DnsReview.Status.Stopped" xml:space="preserve">
+    <value>{0} zatrzymano: nie ma wyników. Wybierz „{1}”, aby uruchomić je ponownie.</value>
+  </data>
+  <data name="DnsReview.Status.StageZones" xml:space="preserve">
+    <value>strefy i ich uprawnienia</value>
+  </data>
+  <data name="DnsReview.Status.StagePrincipals" xml:space="preserve">
+    <value>konta i grupy</value>
+  </data>
+  <data name="DnsReview.Status.StageComputers" xml:space="preserve">
+    <value>konta komputerów</value>
+  </data>
+  <data name="DnsReview.Status.StageRecords" xml:space="preserve">
+    <value>rekordy: strefy {0} z {1}, rekordy {2}</value>
+  </data>
+  <data name="DnsReview.Status.StageGroups" xml:space="preserve">
+    <value>członkowie grup DnsAdmins i DnsUpdateProxy</value>
+  </data>
+  <data name="DnsReview.CheckAgain" xml:space="preserve">
+    <value>Sprawdź ponownie</value>
+  </data>
+  <data name="DnsReview.ScopeNote" xml:space="preserve">
+    <value>Odczytuje przez LDAP z kontrolera domeny tego okna uprawnienia stref i rekordów, ustawienia aktualizacji dynamicznych i przedawniania, rekordy oraz członków grup DnsAdmins i DnsUpdateProxy i niczego nie zmienia. Ustawień przechowywanych tylko na serwerze DNS (globalna lista zablokowanych zapytań, transfery stref, oczyszczanie, wtyczki) nie sprawdza.</value>
+  </data>
+  <data name="DnsReview.Summary" xml:space="preserve">
+    <value>Uwagi: {0} · strefy: {1} · rekordy: {2}</value>
+  </data>
+  <data name="DnsReview.AllZones" xml:space="preserve">
+    <value>Wszystkie strefy</value>
+  </data>
+  <data name="DnsReview.FilterPlaceholder" xml:space="preserve">
+    <value>Filtruj uwagi</value>
+  </data>
+  <data name="DnsReview.NoFindings" xml:space="preserve">
+    <value>W tym, co sprawdzono, nie ma uwag.</value>
+  </data>
+  <data name="DnsReview.NoFindingsWithNotes" xml:space="preserve">
+    <value>Brak uwag, ale części nie sprawdzono – zobacz zastrzeżenia.</value>
+  </data>
+  <data name="DnsReview.NoMatches" xml:space="preserve">
+    <value>Żadna uwaga nie pasuje do filtrów.</value>
+  </data>
+  <data name="DnsReview.FileName" xml:space="preserve">
+    <value>Przegląd bezpieczeństwa DNS – {0}</value>
+  </data>
+  <data name="DnsReview.ShowRecords" xml:space="preserve">
+    <value>Pokaż rekordy</value>
+  </data>
+  <data name="DnsReview.OpenAccount" xml:space="preserve">
+    <value>Otwórz konto</value>
+  </data>
+  <data name="DnsReview.OpenGroup" xml:space="preserve">
+    <value>Otwórz grupę</value>
+  </data>
+  <data name="DnsReview.Copied" xml:space="preserve">
+    <value>Skopiowano uwagę do schowka.</value>
+  </data>
+  <data name="DnsReview.Column.Severity" xml:space="preserve">
+    <value>Ważność</value>
+  </data>
+  <data name="DnsReview.Column.Category" xml:space="preserve">
+    <value>Obszar</value>
+  </data>
+  <data name="DnsReview.Column.Zone" xml:space="preserve">
+    <value>Strefa</value>
+  </data>
+  <data name="DnsReview.Column.Record" xml:space="preserve">
+    <value>Rekord</value>
+  </data>
+  <data name="DnsReview.Column.Finding" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="DnsReview.Column.Message" xml:space="preserve">
+    <value>Co znaleziono</value>
+  </data>
+  <data name="DnsReview.Column.Explanation" xml:space="preserve">
+    <value>Dlaczego to ważne</value>
+  </data>
+  <data name="DnsReview.Column.Recommendation" xml:space="preserve">
+    <value>Co zrobić</value>
+  </data>
+  <data name="DnsReview.Column.Accounts" xml:space="preserve">
+    <value>Konta i grupy</value>
+  </data>
+  <data name="DnsReview.Column.Members" xml:space="preserve">
+    <value>Członkowie</value>
+  </data>
+  <data name="DnsReview.Column.Examples" xml:space="preserve">
+    <value>Przykłady</value>
+  </data>
+  <data name="DnsReview.Column.Notes" xml:space="preserve">
+    <value>Zastrzeżenia</value>
+  </data>
+  <data name="DnsReview.Column.Code" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="DnsReview.More" xml:space="preserve">
+    <value>i jeszcze {0}</value>
+  </data>
+  <data name="DnsReview.FirstNames" xml:space="preserve">
+    <value>Pokazano tylko pierwsze nazwy: {0}.</value>
+  </data>
+  <data name="DnsReview.Owner" xml:space="preserve">
+    <value>właściciel</value>
+  </data>
+  <data name="DnsReview.OtherDomain" xml:space="preserve">
+    <value>inna domena</value>
+  </data>
+  <data name="DnsReview.Member.Disabled" xml:space="preserve">
+    <value>konto wyłączone</value>
+  </data>
+  <data name="DnsReview.Member.DomainController" xml:space="preserve">
+    <value>kontroler domeny</value>
+  </data>
+  <data name="DnsReview.Member.Tier0" xml:space="preserve">
+    <value>Tier 0 także przez inną grupę</value>
+  </data>
+  <data name="DnsReview.Member.Broad" xml:space="preserve">
+    <value>szeroka grupa, pokazana zamiast członków</value>
+  </data>
+  <data name="DnsReview.Member.OtherDomain" xml:space="preserve">
+    <value>z innej domeny, typu i członków nie odczytano</value>
+  </data>
+  <data name="DnsReview.Member.Path" xml:space="preserve">
+    <value>przez {0}</value>
+  </data>
+  <data name="DnsReview.NoteMore" xml:space="preserve">
+    <value>Więcej takich zastrzeżeń: {0}</value>
+  </data>
+  <data name="DnsReview.PartitionNoServer" xml:space="preserve">
+    <value>Kontroler domeny nie przechowuje partycji DNS {0}; jej stref nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Category.Permissions" xml:space="preserve">
+    <value>Uprawnienia</value>
+  </data>
+  <data name="DnsReview.Category.ProtectionRecords" xml:space="preserve">
+    <value>Rekordy ochronne</value>
+  </data>
+  <data name="DnsReview.Category.DynamicUpdates" xml:space="preserve">
+    <value>Aktualizacje dynamiczne</value>
+  </data>
+  <data name="DnsReview.Category.Aging" xml:space="preserve">
+    <value>Przedawnianie</value>
+  </data>
+  <data name="DnsReview.Category.Groups" xml:space="preserve">
+    <value>Grupy DNS</value>
+  </data>
+  <data name="DnsReview.Right.CreateRecords" xml:space="preserve">
+    <value>Tworzenie rekordów</value>
+  </data>
+  <data name="DnsReview.Right.Delete" xml:space="preserve">
+    <value>Usuwanie</value>
+  </data>
+  <data name="DnsReview.Right.WriteProperties" xml:space="preserve">
+    <value>Zapis rekordów i ustawień</value>
+  </data>
+  <data name="DnsReview.Right.WriteOwner" xml:space="preserve">
+    <value>Zmiana właściciela</value>
+  </data>
+  <data name="DnsReview.Right.WriteDacl" xml:space="preserve">
+    <value>Zmiana uprawnień</value>
+  </data>
+  <data name="DnsReview.Right.FullControl" xml:space="preserve">
+    <value>Pełna kontrola</value>
+  </data>
+  <data name="DnsReview.Note.FactorySetting" xml:space="preserve">
+    <value>To ustawienie fabryczne strefy przechowywanej w usłudze Active Directory.</value>
+  </data>
+  <data name="DnsReview.Note.AppliesToRecords" xml:space="preserve">
+    <value>Uprawnienia dziedziczą także rekordy strefy.</value>
+  </data>
+  <data name="DnsReview.Note.OtherDomain" xml:space="preserve">
+    <value>Konta z innej domeny nie są tu nazwane (na przykład DnsAdmins domeny głównej lasu).</value>
+  </data>
+  <data name="DnsReview.Note.QueryBlockListMayBlock" xml:space="preserve">
+    <value>Globalna lista zablokowanych zapytań serwera DNS może już blokować wpad; nie da się jej odczytać przez LDAP.</value>
+  </data>
+  <data name="DnsReview.Notice.PartitionNotHeld" xml:space="preserve">
+    <value>Kontroler domeny nie przechowuje partycji DNS {0}; jej stref nie sprawdzono. Przechowują ją: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.PartitionAccessDenied" xml:space="preserve">
+    <value>Konto nie ma prawa odczytu partycji DNS {0}; jej stref nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.CustomPartitionNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać partycji {0}; nie wiadomo, czy są w niej strefy DNS.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneAclNotRead" xml:space="preserve">
+    <value>Strefa {0}: nie udało się odczytać uprawnień; nie sprawdzono, kto może ją zmieniać.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneOwnerNotRead" xml:space="preserve">
+    <value>Strefa {0}: nie udało się odczytać właściciela.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneRecordsNotRead" xml:space="preserve">
+    <value>Strefa {0}: nie udało się odczytać rekordów lub żadnego nie widać; rekordów nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordAclNotRead" xml:space="preserve">
+    <value>Strefa {0}: rekordy, których uprawnień nie udało się odczytać: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordsWithoutData" xml:space="preserve">
+    <value>Strefa {0}: nazwy bez odczytanych rekordów: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordsTruncated" xml:space="preserve">
+    <value>Strefa {0}: nazwy, które mają więcej rekordów, niż odczytano: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.ProtectionRecordNotChecked" xml:space="preserve">
+    <value>Strefa {0}: rekord {1} istnieje, ale nie udało się odczytać jego danych; nie sprawdzono go.</value>
+  </data>
+  <data name="DnsReview.Notice.DynamicUpdateNotKnown" xml:space="preserve">
+    <value>Strefa {0}: w katalogu nie ma ustawienia aktualizacji dynamicznych; tego nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.ForestDomainsNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać domen lasu: nazwy z domen podrzędnych mogą zostać uznane za nieaktualne.</value>
+  </data>
+  <data name="DnsReview.Notice.DomainSidNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać identyfikatora zabezpieczeń domeny: część kont może nie zostać rozpoznana jako Tier 0.</value>
+  </data>
+  <data name="DnsReview.Notice.ComputersNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać kont komputerów: nie szukano nieaktualnych rekordów w strefach z wyłączonym przedawnianiem.</value>
+  </data>
+  <data name="DnsReview.Notice.NamesOutsideDomainNotJudged" xml:space="preserve">
+    <value>Strefa {0}: nie oceniano rekordów wskazujących hosty spoza tej domeny: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.TrusteesNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać kont wymienionych w uprawnieniach: może zostać zgłoszone konto z grupy Tier 0.</value>
+  </data>
+  <data name="DnsReview.Notice.DnsAdminsNotFound" xml:space="preserve">
+    <value>Nie znaleziono grupy DnsAdmins lub nie udało się jej odczytać; jej członków nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.DnsUpdateProxyNotFound" xml:space="preserve">
+    <value>Nie znaleziono grupy DnsUpdateProxy lub nie udało się jej odczytać; jej członków nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.GroupMembersNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać członków grupy {0}.</value>
+  </data>
+  <data name="DnsReview.Notice.OtherDomainMembersNotExpanded" xml:space="preserve">
+    <value>Grupa {0} ma członków z innych domen lasu ({1}): pokazano tylko ich nazwy; nie sprawdzono, czym są i kogo zawierają.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Title" xml:space="preserve">
+    <value>Dozwolone są niezabezpieczone aktualizacje dynamiczne</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Message" xml:space="preserve">
+    <value>Strefa {0} przyjmuje aktualizacje dynamiczne od dowolnego komputera, bez uwierzytelnienia.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Explanation" xml:space="preserve">
+    <value>Każdy, kto ma dostęp do serwera DNS, może dodawać, zmieniać i usuwać rekordy bez logowania. Nazwę serwera można skierować na inny komputer, który będzie wtedy przyjmował połączenia i uwierzytelnienia.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS otwórz właściwości strefy, kartę Ogólne, i ustaw aktualizacje dynamiczne na „Tylko zabezpieczone”. Najpierw sprawdź, czy urządzenia, które same rejestrują nazwę bez konta w domenie (niektóre drukarki i urządzenia sieciowe), dostaną rekordy w inny sposób, na przykład przez DHCP.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Title" xml:space="preserve">
+    <value>Konta mogą tworzyć nowe rekordy</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Message" xml:space="preserve">
+    <value>W strefie {0} szerokie grupy mogą tworzyć nowe rekordy.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Explanation" xml:space="preserve">
+    <value>Tak komputery rejestrują własne nazwy. To samo prawo pozwala dowolnemu kontu dodać rekord, którego nikt jeszcze nie używa: w strefie wyszukiwania do przodu na przykład brakujący rekord * lub wpad, który skieruje klientów na wybrany komputer, a w strefie wyszukiwania wstecznego fałszywą nazwę dla wolnego adresu.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Recommendation" xml:space="preserve">
+    <value>Przy zabezpieczonych aktualizacjach dynamicznych nie trzeba nic zmieniać. Upewnij się, że żaden rekord nie jest otwarty dla szerokich grup, a strefa wyszukiwania do przodu ma rekordy * i wpad. Prawo odbieraj tylko wtedy, gdy komputery same nie rejestrują swoich rekordów (rekordy są statyczne lub rejestruje je DHCP), i najpierw to przetestuj.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Title" xml:space="preserve">
+    <value>Szeroka grupa może zmieniać strefę</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Message" xml:space="preserve">
+    <value>Szeroka grupa może zmieniać lub usuwać strefę {0} albo jej rekordy, lub każdy może w niej tworzyć rekordy.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Explanation" xml:space="preserve">
+    <value>Każdy członek takiej grupy może zmieniać lub usuwać rekordy, a nawet całą strefę, i przekierowywać nazwy używane do logowania i dostępu do usług. Mając pełną kontrolę albo prawo zmiany uprawnień lub właściciela, może też nadać sobie każde inne prawo.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS otwórz właściwości strefy, kartę Zabezpieczenia, i odbierz te prawa szerokim grupom. Delegowaną administrację przydziel dedykowanej grupie.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Title" xml:space="preserve">
+    <value>Delegowane prawa do strefy</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Message" xml:space="preserve">
+    <value>Konta lub grupy spoza Tier 0 mają prawa do strefy {0}.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Message.OtherDomain" xml:space="preserve">
+    <value>Prawa do strefy {0} mają konta lub grupy z innej domeny, których nie udało się rozpoznać.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Explanation" xml:space="preserve">
+    <value>Kto ma takie prawo, może przekierowywać nazwy tej strefy. Delegowanie bywa zamierzone (operatorzy DNS, usługa), ale każde z tych kont jest wtedy tak wrażliwe jak sama strefa.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Recommendation" xml:space="preserve">
+    <value>Sprawdź, czy każde delegowanie jest zamierzone i nadal potrzebne; pozostałe usuń we właściwościach strefy, na karcie Zabezpieczenia, a konta, które zostają, chroń.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Title" xml:space="preserve">
+    <value>Nieoczekiwany właściciel strefy</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Message" xml:space="preserve">
+    <value>Właścicielem strefy {0} jest {1} – konto lub grupa spoza Tier 0.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Message.OtherDomain" xml:space="preserve">
+    <value>Właściciel strefy {0} ({1}) pochodzi z innej domeny; nie udało się go rozpoznać.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Explanation" xml:space="preserve">
+    <value>Właściciel zawsze może zmienić uprawnienia obiektu, więc panuje nad strefą nawet bez żadnego wpisu na liście dostępu.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Recommendation" xml:space="preserve">
+    <value>Ustaw właściciela na grupę Administratorzy domeny lub Administratorzy przedsiębiorstwa: właściwości strefy, karta Zabezpieczenia, Zaawansowane, Właściciel.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Title" xml:space="preserve">
+    <value>Rekordy, które może zmieniać szeroka grupa</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Message" xml:space="preserve">
+    <value>Rekordy w strefie {0}, które może zmieniać szeroka grupa: {1}.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Explanation" xml:space="preserve">
+    <value>Rekord z własnym wpisem dla szerokiej grupy może zmienić każde konto z tej grupy: nazwę można skierować na inny komputer.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS włącz Widok, Zaawansowane, otwórz każdy rekord, kartę Zabezpieczenia, i odbierz prawa szerokiej grupie; konto, które rejestruje rekord, zachowuje swoje prawa.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Title" xml:space="preserve">
+    <value>Wrażliwy rekord można zmienić</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Message" xml:space="preserve">
+    <value>Konta spoza Tier 0 mogą zmieniać rekord {1} strefy {0}.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Message.OtherDomain" xml:space="preserve">
+    <value>Rekord {1} strefy {0} mogą zmieniać konta z innej domeny, których nie udało się rozpoznać.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Explanation" xml:space="preserve">
+    <value>Rekord wieloznaczny (*), wpad i wierzchołek strefy (@) decydują, dokąd trafiają klienci dla nieistniejących nazw, przy wykrywaniu serwera proxy i dla nazwy samej strefy. Kto je zmieni, przekierowuje naraz wielu klientów.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS włącz Widok, Zaawansowane, otwórz rekord, kartę Zabezpieczenia, i usuń wymienione prawa.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Title" xml:space="preserve">
+    <value>Brak rekordu ochronnego</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Message" xml:space="preserve">
+    <value>W strefie {0} nie ma rekordu {1}.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Explanation" xml:space="preserve">
+    <value>Gdy brakuje rekordu * lub wpad, konto, które może tworzyć rekordy, może go dodać i odpowiadać na zapytania o nieistniejące nazwy albo o serwer proxy.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Recommendation" xml:space="preserve">
+    <value>Dodaj ten rekord jako statyczny, należący do administratora, na przykład typu TXT, który nie daje klientom adresu. Najpierw przetestuj go tam, gdzie klienci używają listy przyrostków DNS. Jeśli korzystasz z automatycznego wykrywania serwera proxy, skieruj wpad na swój serwer konfiguracji.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Title" xml:space="preserve">
+    <value>Rekord ochronny odpowiada klientom</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Message" xml:space="preserve">
+    <value>Rekord {1} strefy {0} odpowiada klientom ({2}).</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Explanation" xml:space="preserve">
+    <value>Rekord * odpowiada na każdą nazwę, której nie ma w strefie, a wpad na wykrywanie serwera proxy: klienci wysyłają tam swój ruch, czasem także poświadczenia.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Recommendation" xml:space="preserve">
+    <value>Sprawdź, czy cel jest zamierzony i pod Twoją kontrolą. Jeśli nie, usuń rekord i dodaj w jego miejsce statyczny rekord TXT należący do administratora.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Title" xml:space="preserve">
+    <value>Nieaktualne rekordy przy wyłączonym przedawnianiu</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Message" xml:space="preserve">
+    <value>W strefie {0} przedawnianie jest wyłączone; rekordy dynamiczne, które wyglądają na nieaktualne: {1}.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Explanation" xml:space="preserve">
+    <value>Przy wyłączonym przedawnianiu serwer nie usuwa starych rekordów. Adres usuniętego lub nieaktywnego komputera może dostać inne urządzenie, więc połączenia po nazwie trafią do niewłaściwego komputera. Przy wyłączonym przedawnianiu sygnatury czasowe nie są odświeżane, dlatego rekordy oceniono na podstawie kont komputerów.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Recommendation" xml:space="preserve">
+    <value>Sprawdź wymienione rekordy i usuń nieużywane. Potem włącz przedawnianie we właściwościach strefy (karta Ogólne, Przedawnianie) i oczyszczanie na jednym serwerze DNS; system Windows czeka jeden okres odświeżania, zanim cokolwiek usunie.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Title" xml:space="preserve">
+    <value>Grupa DnsAdmins ma członków</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Message" xml:space="preserve">
+    <value>Grupa {0} ma członków: {1}.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Explanation" xml:space="preserve">
+    <value>Członkowie zarządzają każdą strefą domeny i usługą DNS na kontrolerach domeny, co jest znaną drogą do uzyskania na nich wyższych uprawnień. Traktuj tę grupę jak Tier 0.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Recommendation" xml:space="preserve">
+    <value>Usuń członków, którzy tego nie potrzebują, używaj oddzielnych kont administracyjnych i deleguj pojedyncze strefy, zamiast dodawać konta do grupy DnsAdmins.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Title" xml:space="preserve">
+    <value>Grupa DnsUpdateProxy ma członków</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Message" xml:space="preserve">
+    <value>Grupa {0} ma członków: {1}.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Explanation" xml:space="preserve">
+    <value>Rekordy rejestrowane przez członka tej grupy nie są chronione: pierwsze konto, które taki rekord zmieni, staje się jego właścicielem. Gdy w grupie jest kontroler domeny lub szeroka grupa, ważne rekordy pozostają otwarte.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Recommendation" xml:space="preserve">
+    <value>Zamiast tej grupy ustaw na serwerach DHCP dedykowane konto bez innych uprawnień do aktualizacji dynamicznych (konsola DHCP, właściwości IPv4, Zaawansowane, Poświadczenia); nigdy nie dodawaj do tej grupy kontrolera domeny.</value>
+  </data>
+  <!-- Roadmap N1b – DNS security review : end -->
 </root>

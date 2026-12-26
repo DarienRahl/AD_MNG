@@ -31601,4 +31601,405 @@ Type {2} to confirm.</value>
     <value>An email address policy covers the recipient and may overwrite the change.</value>
   </data>
   <!-- Roadmap phase 3 – mail addresses : end -->
+  <!-- Roadmap N1b – DNS security review : begin -->
+  <data name="DnsReview.Title" xml:space="preserve">
+    <value>DNS security review</value>
+  </data>
+  <data name="DnsReview.Status.Checking" xml:space="preserve">
+    <value>Checking DNS security</value>
+  </data>
+  <data name="DnsReview.Status.CheckFailed" xml:space="preserve">
+    <value>Could not check DNS security</value>
+  </data>
+  <data name="DnsReview.Status.Stopped" xml:space="preserve">
+    <value>{0} was stopped: there are no results. Press “{1}” to run it again.</value>
+  </data>
+  <data name="DnsReview.Status.StageZones" xml:space="preserve">
+    <value>zones and their permissions</value>
+  </data>
+  <data name="DnsReview.Status.StagePrincipals" xml:space="preserve">
+    <value>accounts and groups</value>
+  </data>
+  <data name="DnsReview.Status.StageComputers" xml:space="preserve">
+    <value>computer accounts</value>
+  </data>
+  <data name="DnsReview.Status.StageRecords" xml:space="preserve">
+    <value>records: zones {0} of {1}, records {2}</value>
+  </data>
+  <data name="DnsReview.Status.StageGroups" xml:space="preserve">
+    <value>members of DnsAdmins and DnsUpdateProxy</value>
+  </data>
+  <data name="DnsReview.CheckAgain" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="DnsReview.ScopeNote" xml:space="preserve">
+    <value>Reads the permissions of zones and records, the dynamic update and aging settings, the records and the members of DnsAdmins and DnsUpdateProxy over LDAP from this window’s domain controller, and changes nothing. Settings that only the DNS server holds (global query block list, zone transfers, scavenging, plug-ins) are not checked.</value>
+  </data>
+  <data name="DnsReview.Summary" xml:space="preserve">
+    <value>Findings: {0} · zones: {1} · records: {2}</value>
+  </data>
+  <data name="DnsReview.AllZones" xml:space="preserve">
+    <value>All zones</value>
+  </data>
+  <data name="DnsReview.FilterPlaceholder" xml:space="preserve">
+    <value>Filter findings</value>
+  </data>
+  <data name="DnsReview.NoFindings" xml:space="preserve">
+    <value>No findings in what was checked.</value>
+  </data>
+  <data name="DnsReview.NoFindingsWithNotes" xml:space="preserve">
+    <value>No findings, but some things were not checked – see the notes.</value>
+  </data>
+  <data name="DnsReview.NoMatches" xml:space="preserve">
+    <value>No finding matches the filters.</value>
+  </data>
+  <data name="DnsReview.FileName" xml:space="preserve">
+    <value>DNS security review – {0}</value>
+  </data>
+  <data name="DnsReview.ShowRecords" xml:space="preserve">
+    <value>Show records</value>
+  </data>
+  <data name="DnsReview.OpenAccount" xml:space="preserve">
+    <value>Open account</value>
+  </data>
+  <data name="DnsReview.OpenGroup" xml:space="preserve">
+    <value>Open group</value>
+  </data>
+  <data name="DnsReview.Copied" xml:space="preserve">
+    <value>Finding copied to the clipboard.</value>
+  </data>
+  <data name="DnsReview.Column.Severity" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="DnsReview.Column.Category" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="DnsReview.Column.Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="DnsReview.Column.Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="DnsReview.Column.Finding" xml:space="preserve">
+    <value>Finding</value>
+  </data>
+  <data name="DnsReview.Column.Message" xml:space="preserve">
+    <value>What was found</value>
+  </data>
+  <data name="DnsReview.Column.Explanation" xml:space="preserve">
+    <value>Why it matters</value>
+  </data>
+  <data name="DnsReview.Column.Recommendation" xml:space="preserve">
+    <value>What to do</value>
+  </data>
+  <data name="DnsReview.Column.Accounts" xml:space="preserve">
+    <value>Accounts and groups</value>
+  </data>
+  <data name="DnsReview.Column.Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="DnsReview.Column.Examples" xml:space="preserve">
+    <value>Examples</value>
+  </data>
+  <data name="DnsReview.Column.Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="DnsReview.Column.Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="DnsReview.More" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="DnsReview.FirstNames" xml:space="preserve">
+    <value>Only the first {0} names are listed.</value>
+  </data>
+  <data name="DnsReview.Owner" xml:space="preserve">
+    <value>owner</value>
+  </data>
+  <data name="DnsReview.OtherDomain" xml:space="preserve">
+    <value>another domain</value>
+  </data>
+  <data name="DnsReview.Member.Disabled" xml:space="preserve">
+    <value>disabled account</value>
+  </data>
+  <data name="DnsReview.Member.DomainController" xml:space="preserve">
+    <value>domain controller</value>
+  </data>
+  <data name="DnsReview.Member.Tier0" xml:space="preserve">
+    <value>Tier 0 through another group too</value>
+  </data>
+  <data name="DnsReview.Member.Broad" xml:space="preserve">
+    <value>broad group, listed instead of its members</value>
+  </data>
+  <data name="DnsReview.Member.OtherDomain" xml:space="preserve">
+    <value>member of another domain, type and members not read</value>
+  </data>
+  <data name="DnsReview.Member.Path" xml:space="preserve">
+    <value>through {0}</value>
+  </data>
+  <data name="DnsReview.NoteMore" xml:space="preserve">
+    <value>More notes of this kind: {0}</value>
+  </data>
+  <data name="DnsReview.PartitionNoServer" xml:space="preserve">
+    <value>The domain controller does not hold the DNS partition {0}; its zones were not checked.</value>
+  </data>
+  <data name="DnsReview.Category.Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="DnsReview.Category.ProtectionRecords" xml:space="preserve">
+    <value>Protection records</value>
+  </data>
+  <data name="DnsReview.Category.DynamicUpdates" xml:space="preserve">
+    <value>Dynamic updates</value>
+  </data>
+  <data name="DnsReview.Category.Aging" xml:space="preserve">
+    <value>Aging</value>
+  </data>
+  <data name="DnsReview.Category.Groups" xml:space="preserve">
+    <value>DNS groups</value>
+  </data>
+  <data name="DnsReview.Right.CreateRecords" xml:space="preserve">
+    <value>Create records</value>
+  </data>
+  <data name="DnsReview.Right.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DnsReview.Right.WriteProperties" xml:space="preserve">
+    <value>Write records and settings</value>
+  </data>
+  <data name="DnsReview.Right.WriteOwner" xml:space="preserve">
+    <value>Change the owner</value>
+  </data>
+  <data name="DnsReview.Right.WriteDacl" xml:space="preserve">
+    <value>Change the permissions</value>
+  </data>
+  <data name="DnsReview.Right.FullControl" xml:space="preserve">
+    <value>Full control</value>
+  </data>
+  <data name="DnsReview.Note.FactorySetting" xml:space="preserve">
+    <value>This is the factory setting of a zone kept in Active Directory.</value>
+  </data>
+  <data name="DnsReview.Note.AppliesToRecords" xml:space="preserve">
+    <value>The rights also reach the records of the zone (inheritance).</value>
+  </data>
+  <data name="DnsReview.Note.OtherDomain" xml:space="preserve">
+    <value>An account of another domain is not named here (for example DnsAdmins of the forest root domain).</value>
+  </data>
+  <data name="DnsReview.Note.QueryBlockListMayBlock" xml:space="preserve">
+    <value>The DNS server’s global query block list may already block wpad; it cannot be read over LDAP.</value>
+  </data>
+  <data name="DnsReview.Notice.PartitionNotHeld" xml:space="preserve">
+    <value>The domain controller does not hold the DNS partition {0}; its zones were not checked. Held by: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.PartitionAccessDenied" xml:space="preserve">
+    <value>The account may not read the DNS partition {0}; its zones were not checked.</value>
+  </data>
+  <data name="DnsReview.Notice.CustomPartitionNotRead" xml:space="preserve">
+    <value>The partition {0} could not be read; whether it holds DNS zones is not known.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneAclNotRead" xml:space="preserve">
+    <value>Zone {0}: its permissions could not be read; who may change it was not checked.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneOwnerNotRead" xml:space="preserve">
+    <value>Zone {0}: its owner could not be read.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneRecordsNotRead" xml:space="preserve">
+    <value>Zone {0}: its records could not be listed, or none are visible; the record checks were not done.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordAclNotRead" xml:space="preserve">
+    <value>Zone {0}: records whose permissions could not be read: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordsWithoutData" xml:space="preserve">
+    <value>Zone {0}: names without readable records: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordsTruncated" xml:space="preserve">
+    <value>Zone {0}: names with more records than were read: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.ProtectionRecordNotChecked" xml:space="preserve">
+    <value>Zone {0}: the record {1} exists but its data could not be read; it was not checked.</value>
+  </data>
+  <data name="DnsReview.Notice.DynamicUpdateNotKnown" xml:space="preserve">
+    <value>Zone {0}: it has no dynamic update setting in the directory; this was not checked.</value>
+  </data>
+  <data name="DnsReview.Notice.ForestDomainsNotRead" xml:space="preserve">
+    <value>The domains of the forest could not be listed: names of child domains may be reported as stale.</value>
+  </data>
+  <data name="DnsReview.Notice.DomainSidNotRead" xml:space="preserve">
+    <value>The security identifier of the domain could not be read: some accounts may not be recognised as Tier 0.</value>
+  </data>
+  <data name="DnsReview.Notice.ComputersNotRead" xml:space="preserve">
+    <value>The computer accounts could not be read: stale records in zones with aging off were not looked for.</value>
+  </data>
+  <data name="DnsReview.Notice.NamesOutsideDomainNotJudged" xml:space="preserve">
+    <value>Zone {0}: records naming hosts outside this domain were not judged: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.TrusteesNotRead" xml:space="preserve">
+    <value>The accounts named in permissions could not be looked up: an account of a Tier 0 group may be reported.</value>
+  </data>
+  <data name="DnsReview.Notice.DnsAdminsNotFound" xml:space="preserve">
+    <value>The group DnsAdmins was not found or could not be read; its members were not checked.</value>
+  </data>
+  <data name="DnsReview.Notice.DnsUpdateProxyNotFound" xml:space="preserve">
+    <value>The group DnsUpdateProxy was not found or could not be read; its members were not checked.</value>
+  </data>
+  <data name="DnsReview.Notice.GroupMembersNotRead" xml:space="preserve">
+    <value>The members of the group {0} could not be read.</value>
+  </data>
+  <data name="DnsReview.Notice.OtherDomainMembersNotExpanded" xml:space="preserve">
+    <value>The group {0} has members from other domains of the forest ({1}): only their names are listed; what they are and whom they contain was not checked.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Title" xml:space="preserve">
+    <value>Nonsecure dynamic updates are allowed</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Message" xml:space="preserve">
+    <value>The zone {0} accepts dynamic updates from any computer, without authentication.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Explanation" xml:space="preserve">
+    <value>Anyone who reaches a DNS server can add, change or delete records without signing in. The name of a server can be pointed at another computer, which then receives its connections and sign-ins.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Recommendation" xml:space="preserve">
+    <value>In the DNS console, open the zone properties, tab General, and set Dynamic updates to Secure only. First check that devices which register their own names without a domain account (some printers or network devices) get their records another way, for example through DHCP.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Title" xml:space="preserve">
+    <value>Accounts can create new records</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Message" xml:space="preserve">
+    <value>In the zone {0} broad groups may create new records.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Explanation" xml:space="preserve">
+    <value>This is how computers register their own names. The same right lets any account add a record nobody uses yet: in a forward zone for example a missing * or wpad record that sends clients to a computer of its choice, in a reverse zone a false name for an unused address.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Recommendation" xml:space="preserve">
+    <value>No change is needed for secure dynamic updates. Make sure no record is open to broad groups and that a forward zone has * and wpad records. Remove the right only if computers do not register their own records (the records are static, or DHCP registers them), and test it first.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Title" xml:space="preserve">
+    <value>A broad group can change the zone</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Message" xml:space="preserve">
+    <value>A broad group may change or delete the zone {0} or its records, or anyone may create records in it.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Explanation" xml:space="preserve">
+    <value>Anyone in such a group can change or remove records, or the whole zone, and redirect names used to sign in and to reach services. With full control, or the right to change the permissions or the owner, it can also give itself any other right.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Recommendation" xml:space="preserve">
+    <value>In the DNS console, open the zone properties, tab Security, and remove these rights from the broad groups. Give delegated administration to a dedicated group.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Title" xml:space="preserve">
+    <value>Rights are delegated on the zone</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Message" xml:space="preserve">
+    <value>Accounts or groups outside Tier 0 have rights to the zone {0}.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Message.OtherDomain" xml:space="preserve">
+    <value>Accounts or groups of another domain, which could not be identified, have rights to the zone {0}.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Explanation" xml:space="preserve">
+    <value>Whoever holds such a right can redirect names of this zone. A delegation can be intended (DNS operators, a service), but each of these accounts is then as sensitive as the zone.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Recommendation" xml:space="preserve">
+    <value>Check that each delegation is intended and still needed; remove the others in the zone properties, tab Security, and protect the accounts that stay.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Title" xml:space="preserve">
+    <value>The zone has an unexpected owner</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Message" xml:space="preserve">
+    <value>The owner of the zone {0} is {1}, which is not Tier 0.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Message.OtherDomain" xml:space="preserve">
+    <value>The owner of the zone {0} is {1}, an account of another domain that could not be identified.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Explanation" xml:space="preserve">
+    <value>The owner can always change the permissions of an object, so it controls the zone even without any entry in the access list.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Recommendation" xml:space="preserve">
+    <value>Make Domain Admins or Enterprise Admins the owner: zone properties, tab Security, Advanced, Owner.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Title" xml:space="preserve">
+    <value>Records a broad group can change</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Message" xml:space="preserve">
+    <value>Records in the zone {0} that a broad group can change: {1}.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Explanation" xml:space="preserve">
+    <value>A record with its own entry for a broad group can be changed by every account of that group: the name can be pointed at another computer.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Recommendation" xml:space="preserve">
+    <value>In the DNS console, turn on View, Advanced, open each record, tab Security, and remove the rights of the broad group; the account that registers the record keeps its own rights.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Title" xml:space="preserve">
+    <value>A sensitive record can be changed</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Message" xml:space="preserve">
+    <value>Accounts outside Tier 0 may change the record {1} of the zone {0}.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Message.OtherDomain" xml:space="preserve">
+    <value>Accounts of another domain, which could not be identified, may change the record {1} of the zone {0}.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Explanation" xml:space="preserve">
+    <value>The wildcard (*), wpad and the zone apex (@) decide where clients go for names that do not exist, for proxy discovery and for the name of the zone itself. Whoever changes them redirects many clients at once.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Recommendation" xml:space="preserve">
+    <value>In the DNS console, turn on View, Advanced, open the record, tab Security, and remove the listed rights.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Title" xml:space="preserve">
+    <value>A protection record is missing</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Message" xml:space="preserve">
+    <value>The zone {0} has no {1} record.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Explanation" xml:space="preserve">
+    <value>Without a * or wpad record, an account that may create records can add one and answer the queries for names that do not exist, or for proxy discovery.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Recommendation" xml:space="preserve">
+    <value>Add the record as a static record owned by an administrator, for example a TXT record that gives clients no address. Test it first where clients use a DNS suffix search list. If you use automatic proxy discovery, point wpad at your configuration server instead.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Title" xml:space="preserve">
+    <value>A protection record answers clients</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Message" xml:space="preserve">
+    <value>The record {1} of the zone {0} answers clients ({2}).</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Explanation" xml:space="preserve">
+    <value>The record * answers every name that does not exist in the zone and wpad answers proxy discovery: clients send their traffic, sometimes their credentials, to that target.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Recommendation" xml:space="preserve">
+    <value>Check that the target is intended and under your control. If not, delete the record and add a static TXT record owned by an administrator in its place.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Title" xml:space="preserve">
+    <value>Records look stale and aging is off</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Message" xml:space="preserve">
+    <value>Aging is off in the zone {0}; dynamic records that look stale: {1}.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Explanation" xml:space="preserve">
+    <value>With aging off the server never removes old records. The address of a removed or inactive computer can go to another device, so connections by name reach the wrong computer. Time stamps are not refreshed with aging off, so the records were judged by the computer accounts.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Recommendation" xml:space="preserve">
+    <value>Check the listed records and delete those no longer used. Then turn on aging in the zone properties (tab General, Aging) and scavenging on one DNS server; Windows waits one refresh interval before it removes anything.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Title" xml:space="preserve">
+    <value>DnsAdmins has members</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Message" xml:space="preserve">
+    <value>The group {0} has members: {1}.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Explanation" xml:space="preserve">
+    <value>Members manage every zone of the domain and the DNS service of the domain controllers, a known way to gain higher rights there. Treat the group as Tier 0.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Recommendation" xml:space="preserve">
+    <value>Remove the members who do not need it, use separate administrative accounts, and delegate single zones instead of adding accounts to DnsAdmins.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Title" xml:space="preserve">
+    <value>DnsUpdateProxy has members</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Message" xml:space="preserve">
+    <value>The group {0} has members: {1}.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Explanation" xml:space="preserve">
+    <value>Records registered by a member are not protected: the first account that changes one becomes its owner. With a domain controller or a broad group in it, important records stay open.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Recommendation" xml:space="preserve">
+    <value>Give the DHCP servers a dedicated account without other rights for dynamic updates (DHCP console, IPv4 properties, Advanced, Credentials) instead of this group, and never put a domain controller in it.</value>
+  </data>
+  <!-- Roadmap N1b – DNS security review : end -->
 </root>

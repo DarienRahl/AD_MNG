@@ -1,4 +1,5 @@
 using System.Globalization;
+using AdMng.Core.Security;
 
 namespace AdMng.Core.DnsZones;
 
@@ -25,6 +26,12 @@ public sealed record DnsNode
 
     /// <summary>The owner SID of the node, when the account may read it.</summary>
     public string? OwnerSid { get; init; }
+
+    /// <summary>
+    /// The DACL entries of the node when the caller asked for them (the security review); null when they were not asked for
+    /// or no DACL came back, which never counts as "no rights".
+    /// </summary>
+    internal IReadOnlyList<SecurityDescriptorAce>? Aces { get; init; }
 
     /// <summary>The number of records only (no directory data).</summary>
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"DnsNode({Records.Count} records)");

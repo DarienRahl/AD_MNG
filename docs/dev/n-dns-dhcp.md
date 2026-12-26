@@ -23,6 +23,7 @@ All reads go over LDAP to the window's domain controller.
 - **N1b**: DNS security review from LDAP (ACLs of zones and nodes through the U4 engine, `*` and `wpad` records,
   nonsecure updates, DnsAdmins, DnsUpdateProxy), U4b delegations in DNS zones, the DC locator check, records of a
   computer and the jump from a record to its computer, reverse zones against the K1 subnets, showing the zone ACL.
+  The security review is designed in [n1b-dns-security.md](n1b-dns-security.md).
 - **Views**: built after the Certificates window (section 10), except the "DNS" tree node, an icon of its own and a
   saved column layout.
 - **N2 and later**: every write, DNS server calls (RPC, CIM), DHCP.

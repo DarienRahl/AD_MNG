@@ -27,6 +27,28 @@ public static partial class FakeSchema
 
         Allow(classes, "crossRef", ["nCName", "msDS-NC-Replica-Locations"]);
         classes.Add(Class("dnsZone", "top", schemaNc, "Dns-Zone", ["dNSProperty"]));
+
+        // The real schemaIDGUIDs of the base schema (the same in every forest), so that access entries can name them.
+        SetClassGuid(classes, "dnsZone", new("e0fa1e8b-9b45-11d0-afdd-00c04fd930c9"));
+        SetClassGuid(classes, "dnsNode", new("e0fa1e8c-9b45-11d0-afdd-00c04fd930c9"));
+        SetAttributeGuid(attributes, "dnsRecord", new("e0fa1e69-9b45-11d0-afdd-00c04fd930c9"));
+        SetAttributeGuid(attributes, "dNSProperty", new("675a15fe-3b70-11d2-90cc-00c04fd91ab1"));
+        SetAttributeGuid(attributes, "dNSTombstoned", new("d5eb2eb7-be4e-463b-a214-634a44d7392e"));
+    }
+
+    private static void SetClassGuid(List<ClassDefinition> classes, string name, Guid guid)
+    {
+        var index = classes.FindIndex(c => c.LdapName == name);
+        classes[index] = classes[index] with { SchemaIdGuid = guid };
+    }
+
+    private static void SetAttributeGuid(List<AttributeDefinition> attributes, string name, Guid guid)
+    {
+        var index = attributes.FindIndex(a => a.LdapName == name);
+        if (index >= 0)
+        {
+            attributes[index] = attributes[index] with { SchemaIdGuid = guid };
+        }
     }
 
     private static void Allow(List<ClassDefinition> classes, string name, IReadOnlyList<string> attributes)
