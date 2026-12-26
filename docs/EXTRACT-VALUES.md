@@ -19,7 +19,7 @@ albo zapisuje do pliku. Niczego w katalogu nie zmienia. Projekt techniczny:
 Bez zaznaczenia źródłem jest pokazywany zapisany widok, a w innym przypadku bieżący kontener (pokazywany na liście albo
 zaznaczony w drzewie, inaczej domena). Każde wywołanie otwiera osobne okno; źródło można w nim zmienić. Zaznaczone na
 liście wiersze, które jeszcze się wczytują (bardzo duży kontener), nie wchodzą do zaznaczenia – program o tym powie;
-wtedy lepiej wybrać jako źródło cały kontener.
+wtedy lepiej wybrać jako źródło cały kontener. Gdy zaznaczone są tylko takie wiersze, polecenie jest niedostępne.
 
 ## 2. Źródło, typy i warunki
 

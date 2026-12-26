@@ -19,7 +19,7 @@ or saves them to a file. It changes nothing in the directory. Technical design:
 With nothing selected the source is the saved view shown, otherwise the current container (the one shown in the list or
 selected in the tree, else the domain). Every call opens a window of its own; the source can be changed there. Selected
 rows of a very large container that are still loading are not part of the selection – the program says so; then choose
-the whole container as the source.
+the whole container as the source. When only such rows are selected, the command is not available.
 
 ## 2. Source, types and conditions
 

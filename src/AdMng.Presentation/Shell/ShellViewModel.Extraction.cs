@@ -15,9 +15,12 @@ public sealed partial class ShellViewModel
 {
     private IRelayCommand[] ExtractionStateCommands => [ExtractValuesCommand, ExtractMemberValuesCommand];
 
-    private bool CanExtractValues() => IsConnected;
+    // A selection of only "Loading…" rows holds no object, and it is not "nothing selected" either.
+    private bool CanExtractValues(object? target) => IsConnected
+        && (target is string or ViewNodeViewModel || CurrentSelection.Count > 0 || SelectedRowsStillLoading() == 0);
 
-    private bool CanExtractMemberValues() => IsConnected && CurrentSelection is [{ Kind: ObjectKind.Group }];
+    private bool CanExtractMemberValues() =>
+        IsConnected && CurrentSelection is [{ Kind: ObjectKind.Group }] && SelectedRowsStillLoading() == 0;
 
     /// <summary>
     /// <em>Wyciągnij wartości…</em>: the window with the source of the place it was asked for. <paramref name="target"/> is the
@@ -39,7 +42,10 @@ public sealed partial class ShellViewModel
             ViewNodeViewModel { SavedView: { } view } => ExtractValuesStart.ForSavedView(view.Id),
             _ => ExtractionStartHere(session),
         };
-        await _dialogs.ShowExtractValuesAsync(start).ConfigureAwait(true);
+        if (start is not null)
+        {
+            await _dialogs.ShowExtractValuesAsync(start).ConfigureAwait(true);
+        }
     }
 
     /// <summary><em>Wyciągnij wartości członków…</em>: the members of the one group selected.</summary>
@@ -48,16 +54,21 @@ public sealed partial class ShellViewModel
         ? _dialogs.ShowExtractValuesAsync(ExtractValuesStart.ForGroup(row.Dn))
         : Task.CompletedTask;
 
-    private ExtractValuesStart ExtractionStartHere(IDirectorySession session)
+    private ExtractValuesStart? ExtractionStartHere(IDirectorySession session)
     {
+        var loading = SelectedRowsStillLoading();
         switch (CurrentSelection)
         {
-            case [{ IsContainer: true } container]:
+            case [{ IsContainer: true } container] when loading == 0:
                 return ExtractValuesStart.ForContainer(container.Dn);
 
             case { Count: > 0 }:
-                WarnAboutRowsStillLoading();
+                WarnAboutRowsStillLoading(loading);
                 return ExtractValuesStart.ForSelection(OrderedSelection().Select(r => r.Dn));
+
+            // Only rows still loading are selected: the place they are in was not asked for.
+            case [] when loading > 0:
+                return null;
         }
 
         if (SelectedDocument?.Location is { Kind: ListLocationKind.View, ViewId: { } id } && _views.FindView(id) is not null)
@@ -68,15 +79,26 @@ public sealed partial class ShellViewModel
         return ExtractValuesStart.ForContainer(CurrentContainerDn ?? session.Info.DefaultNamingContext);
     }
 
+    // The rows of the view's selection that a virtual list has not read yet. CurrentSelection leaves them out: their
+    // objects are not known, so they cannot be part of a source or a list of recipients.
+    private int SelectedRowsStillLoading()
+    {
+        if (SelectedDocument is not { IsVirtual: true } document)
+        {
+            return 0;
+        }
+
+        return document.SelectedItems is { Count: > 0 } items
+            ? items.OfType<ObjectRowViewModel>().Count(r => r.IsPlaceholder)
+            : document.SelectedItem is { IsPlaceholder: true } ? 1 : 0;
+    }
+
     /// <summary>
     /// A virtual list selects rows it has not read yet; their objects are not known and so are not part of the source. The
     /// window shows how many objects it has, and this says why that can be fewer than the rows selected.
     /// </summary>
-    private void WarnAboutRowsStillLoading()
+    private void WarnAboutRowsStillLoading(int loading)
     {
-        var loading = SelectedDocument is { IsVirtual: true, SelectedItems: { } items }
-            ? items.OfType<ObjectRowViewModel>().Count(r => r.IsPlaceholder)
-            : 0;
         if (loading > 0)
         {
             _notifications.Show(NotificationSeverity.Warning, Localizer.Format(L.Extraction.SkippedLoading, loading));

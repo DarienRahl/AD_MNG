@@ -29,20 +29,6 @@ public sealed partial class ShellViewModel
     private bool CanShowMemberMailAddresses() =>
         IsConnected && CurrentSelection is [{ Kind: ObjectKind.Group }] && SelectedRowsStillLoading() == 0;
 
-    // The rows of the view's selection that a virtual list has not read yet. CurrentSelection leaves them out: their
-    // objects are not known, so they cannot be part of a list of recipients.
-    private int SelectedRowsStillLoading()
-    {
-        if (SelectedDocument is not { IsVirtual: true } document)
-        {
-            return 0;
-        }
-
-        return document.SelectedItems is { Count: > 0 } items
-            ? items.OfType<ObjectRowViewModel>().Count(r => r.IsPlaceholder)
-            : document.SelectedItem is { IsPlaceholder: true } ? 1 : 0;
-    }
-
     // The container whose contents the current tab shows; a search, a view or a document has none.
     private string? ShownContainerDn =>
         SelectedDocument?.Location is { Kind: ListLocationKind.Container } location ? location.BaseDn : null;
