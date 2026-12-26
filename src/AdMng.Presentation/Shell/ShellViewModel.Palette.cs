@@ -42,8 +42,10 @@ public sealed partial class ShellViewModel
             new("object.unlock", L.Commands.Unlock, obj, string.Empty, UnlockCommand),
             new("object.resetPassword", L.Commands.ResetPassword, obj, string.Empty, ResetPasswordCommand),
             .. CopyUserCommandDescriptors(),
+            .. SurnameCommandDescriptors(),
             new("object.sendMessage", L.UserMessages.Command, obj, string.Empty, SendMessageCommand),
             new("object.addToGroup", L.Commands.AddToGroup, obj, string.Empty, AddToGroupCommand),
+            .. CopyMembershipsCommandDescriptors(),
             new("object.batchEdit", L.Commands.BatchEdit, obj, "Ctrl+Shift+B", BatchEditCommand),
             .. CardsCommandDescriptors(),
             .. PermissionCommandDescriptors(),
@@ -61,6 +63,7 @@ public sealed partial class ShellViewModel
             new("copyAs.guid", L.Copy.Guid, L.Copy.Category, string.Empty, CopyAsCommand) { Parameter = CopyFormat.ObjectGuid },
             new("copyAs.sid", L.Copy.Sid, L.Copy.Category, string.Empty, CopyAsCommand) { Parameter = CopyFormat.ObjectSid },
             .. MailAddressesCommandDescriptors(),
+            .. UpnSuffixCommandDescriptors(),
             .. ExtractionCommandDescriptors(),
             new("object.watchdogHistory", L.Commands.WatchdogHistory, obj, string.Empty, ShowWatchdogHistoryCommand),
             new("object.compareWithConnection", L.Commands.CompareWithConnection, obj, string.Empty, CompareWithConnectionCommand)

@@ -90,6 +90,12 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task<string?> ShowCopyUserAsync(string templateDn) => Inner.ShowCopyUserAsync(templateDn);
 
+    public Task ShowSurnameChangeAsync(string distinguishedName) => Inner.ShowSurnameChangeAsync(distinguishedName);
+
+    public Task ShowCopyMembershipsAsync(string sourceDn) => Inner.ShowCopyMembershipsAsync(sourceDn);
+
+    public Task ShowUpnSuffixChangeAsync(AdMng.Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
+
     public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
 
     public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);

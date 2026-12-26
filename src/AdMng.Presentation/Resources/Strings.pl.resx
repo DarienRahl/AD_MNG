@@ -32434,6 +32434,9 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="Wizards.Scope.Forest" xml:space="preserve">
     <value>Nowe nazwy logowania i adresy są sprawdzane w całym lesie (wykaz globalny na {0}).</value>
   </data>
+  <data name="Wizards.Surname.Command" xml:space="preserve">
+    <value>Zmień nazwisko...</value>
+  </data>
   <data name="Wizards.Surname.Title" xml:space="preserve">
     <value>Zmiana nazwiska</value>
   </data>
@@ -32487,6 +32490,48 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="Wizards.Surname.UpnNeedsAt" xml:space="preserve">
     <value>Wpisz nazwę logowania w postaci nazwa@sufiks.</value>
+  </data>
+  <data name="Wizards.Surname.View.SectionNewName" xml:space="preserve">
+    <value>Nowe imię i nazwisko</value>
+  </data>
+  <data name="Wizards.Surname.View.NewSurname" xml:space="preserve">
+    <value>Nowe nazwisko</value>
+  </data>
+  <data name="Wizards.Surname.View.NewGivenName" xml:space="preserve">
+    <value>Nowe imię</value>
+  </data>
+  <data name="Wizards.Surname.View.EmptyKeeps" xml:space="preserve">
+    <value>Puste pole pozostawia obecne imię lub nazwisko.</value>
+  </data>
+  <data name="Wizards.Surname.View.Mode" xml:space="preserve">
+    <value>Sposób proponowania wartości</value>
+  </data>
+  <data name="Wizards.Surname.View.KeepOldAddress" xml:space="preserve">
+    <value>Zachowaj stary adres jako alias</value>
+  </data>
+  <data name="Wizards.Surname.View.SectionValues" xml:space="preserve">
+    <value>Wartości konta</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnWrite" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnValue" xml:space="preserve">
+    <value>Wartość</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnCurrent" xml:space="preserve">
+    <value>Obecnie</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnNew" xml:space="preserve">
+    <value>Nowa wartość</value>
+  </data>
+  <data name="Wizards.Surname.View.WriteName" xml:space="preserve">
+    <value>Zapisz: {0}</value>
+  </data>
+  <data name="Wizards.Surname.View.CurrentName" xml:space="preserve">
+    <value>Obecna wartość: {0}</value>
+  </data>
+  <data name="Wizards.Surname.View.NewName" xml:space="preserve">
+    <value>Nowa wartość: {0}</value>
   </data>
   <data name="Wizards.Upn.Title" xml:space="preserve">
     <value>Zmiana sufiksu UPN</value>
@@ -32569,6 +32614,72 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="Wizards.Upn.State.Krbtgt" xml:space="preserve">
     <value>krbtgt: pominięte</value>
   </data>
+  <data name="Wizards.Upn.Command" xml:space="preserve">
+    <value>Zmień sufiks UPN...</value>
+  </data>
+  <data name="Wizards.Upn.MembersCommand" xml:space="preserve">
+    <value>Zmień sufiks UPN członków grupy...</value>
+  </data>
+  <data name="Wizards.Upn.MembersMenuCommand" xml:space="preserve">
+    <value>Zmień sufiks UPN członków...</value>
+  </data>
+  <data name="Wizards.Upn.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}. Aby objąć cały kontener, użyj jego menu w drzewie.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Selection" xml:space="preserve">
+    <value>Źródło: zaznaczenie, obiekty: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Subtree" xml:space="preserve">
+    <value>Źródło: {0} wraz z jednostkami podrzędnymi.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Level" xml:space="preserve">
+    <value>Źródło: {0}, bez jednostek podrzędnych.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Group" xml:space="preserve">
+    <value>Źródło: członkowie grupy {0}, także przez grupy zagnieżdżone.</value>
+  </data>
+  <data name="Wizards.Upn.Source.GroupDirect" xml:space="preserve">
+    <value>Źródło: bezpośredni członkowie grupy {0}.</value>
+  </data>
+  <data name="Wizards.Upn.NoAccounts" xml:space="preserve">
+    <value>Nie ma tu kont użytkowników ani inetOrgPerson do zmiany.</value>
+  </data>
+  <data name="Wizards.Upn.View.SectionSuffix" xml:space="preserve">
+    <value>Nowy sufiks</value>
+  </data>
+  <data name="Wizards.Upn.View.NewSuffix" xml:space="preserve">
+    <value>Nowy sufiks UPN</value>
+  </data>
+  <data name="Wizards.Upn.View.FromSuffix" xml:space="preserve">
+    <value>Zmieniaj tylko sufiks</value>
+  </data>
+  <data name="Wizards.Upn.View.SectionAccounts" xml:space="preserve">
+    <value>Konta</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnChange" xml:space="preserve">
+    <value>Zmień</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnCurrent" xml:space="preserve">
+    <value>Obecna nazwa logowania</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnNew" xml:space="preserve">
+    <value>Nowa nazwa logowania</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnState" xml:space="preserve">
+    <value>Co się stanie</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnNote" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="Wizards.Upn.View.ChangeName" xml:space="preserve">
+    <value>Zmień nazwę logowania: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.Command" xml:space="preserve">
+    <value>Kopiuj członkostwa...</value>
+  </data>
   <data name="Wizards.Memberships.Title" xml:space="preserve">
     <value>Kopiowanie członkostw</value>
   </data>
@@ -32607,6 +32718,45 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="Wizards.Memberships.NoGroups" xml:space="preserve">
     <value>Konto nie należy do żadnej grupy, którą można skopiować.</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionSource" xml:space="preserve">
+    <value>Konto źródłowe</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionTargets" xml:space="preserve">
+    <value>Konta do dodania</value>
+  </data>
+  <data name="Wizards.Memberships.View.AddTargets" xml:space="preserve">
+    <value>Dodaj konta...</value>
+  </data>
+  <data name="Wizards.Memberships.View.NoTargets" xml:space="preserve">
+    <value>Nie wybrano jeszcze żadnego konta.</value>
+  </data>
+  <data name="Wizards.Memberships.View.RemoveName" xml:space="preserve">
+    <value>Usuń z listy: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionGroups" xml:space="preserve">
+    <value>Grupy konta źródłowego</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionNotCopied" xml:space="preserve">
+    <value>Nie są kopiowane</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnGroup" xml:space="preserve">
+    <value>Grupa</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnMembership" xml:space="preserve">
+    <value>Członkostwo</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnNote" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnType" xml:space="preserve">
+    <value>Typ</value>
   </data>
   <!-- P3 wizards : end -->
   <!-- Roadmap phase 3 – group sync : begin -->

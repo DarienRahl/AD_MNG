@@ -1,0 +1,289 @@
+<!--
+  "UPN suffix change" (UpnSuffixViewModel, modal; docs/dev/p3-wizards.md 4, 9): a new logon name suffix for the users and
+  inetOrgPerson of a selection, an OU or a group. Two steps in one window. Details: on the left where the accounts come
+  from, the new suffix (typed, or picked from the forest's UPN suffixes and domain names, with the number of accounts that
+  have it) and the suffix to change from, then how far new logon names are checked, what may depend on the old one and
+  what is wrong; on the right one row per account - a box, the current and the new logon name, what the change does with
+  it (changed, skipped, protected, conflict), what to know about it and where it is.
+  Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody) - rows, PowerShell, results,
+  Undo - executed like every plan (rule 5). Execute is not the default button: Enter was just used to check a change of
+  many accounts.
+  Feedback (track V): one status line at the top (PageStatus) - reading the accounts (with Stop), checking the changes (with
+  Stop), why the list is incomplete, the totals at rest; while the plan is shown it is the preview's. "Next" and "Execute"
+  are action buttons: while what they started runs they are its Cancel. Nothing of the accounts is kept when the window
+  closes.
+-->
+<Window x:Class="AdMng.App.Views.UpnSuffixWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        xmlns:wizards="clr-namespace:AdMng.Presentation.Wizards;assembly=AdMng.Presentation"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1240"
+        Height="760"
+        MinWidth="960"
+        MinHeight="560"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadAgainCommand}" />
+  </Window.InputBindings>
+
+  <Window.Resources>
+    <!-- A combo box whose items are replaced (another language) reports no selection for a moment. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <Style x:Key="AccountRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <!-- "Cancel" while the fields are shown, "Close" while the plan is shown. -->
+    <Style x:Key="CancelOrCloseButton" TargetType="Button" BasedOn="{StaticResource Ad.DialogButton}">
+      <Setter Property="Content" Value="{l:Tr Common.Cancel}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPreviewStep, Mode=OneWay}" Value="True">
+          <Setter Property="Content" Value="{l:Tr Common.Close}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Next" (the check of the changes) and "Execute" are action buttons: while what they started runs, the same
+      button is its Cancel. The close button of the window is one for both steps, and asks like the title bar's.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="BackButton"
+                Command="{Binding BackCommand}"
+                Content="{l:Tr Common.Back}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <c:ActionButton x:Name="NextButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding NextCommand}"
+                        Content="{l:Tr Common.Next}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="{Binding IsDetailsStep, Mode=OneWay}"
+                        IsRunning="{Binding IsBusy, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentDialogActionButton}"
+                        Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <StackPanel DataContext="{Binding Preview}" Orientation="Horizontal">
+            <c:ActionButton x:Name="ExecuteButton"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding ExecuteCommand}"
+                            Content="{l:Tr PlanPreview.Execute}"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
+                            Style="{StaticResource Ad.AccentDialogActionButton}"
+                            Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <Button x:Name="UndoButton"
+                    Command="{Binding UndoCommand}"
+                    Content="{l:Tr PlanPreview.Undo}"
+                    Style="{StaticResource Ad.DialogButton}"
+                    Visibility="{Binding IsResultsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                Style="{StaticResource CancelOrCloseButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <!-- ===== Details ===== -->
+      <Grid x:Name="DetailsPanel" Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="340" MinWidth="300" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer x:Name="FieldsScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="24,8,16,16">
+            <TextBlock x:Name="SourceNote" Margin="0,0,0,12" Text="{Binding SourceText, Mode=OneWay}" TextWrapping="Wrap" />
+
+            <StackPanel x:Name="Inputs" IsEnabled="{Binding CanEdit, Mode=OneWay}">
+              <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Wizards.Upn.View.SectionSuffix}" />
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Wizards.Upn.View.NewSuffix}" />
+              <!-- Typed text is not completed to a suffix of the list: a new suffix may be the start of one of them. -->
+              <ComboBox x:Name="NewSuffixBox"
+                        AutomationProperties.Name="{l:Tr Wizards.Upn.View.NewSuffix}"
+                        IsEditable="True"
+                        IsTextSearchEnabled="False"
+                        ItemsSource="{Binding SuffixChoices, Mode=OneWay}"
+                        Text="{Binding NewSuffix, UpdateSourceTrigger=PropertyChanged}"
+                        TextSearch.TextPath="Suffix">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type wizards:UpnSuffixChoice}">
+                    <TextBlock Text="{Binding Label, Mode=OneWay}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Wizards.Upn.View.FromSuffix}" />
+              <ComboBox x:Name="FromSuffixBox"
+                        AutomationProperties.Name="{l:Tr Wizards.Upn.View.FromSuffix}"
+                        DisplayMemberPath="Label"
+                        ItemsSource="{Binding FromChoices, Mode=OneWay}"
+                        SelectedValue="{Binding FromSuffix, Converter={StaticResource KeepOnNull}}"
+                        SelectedValuePath="Suffix" />
+            </StackPanel>
+
+            <!-- What the window says about the change: readable also while the fields are locked. -->
+            <ContentControl x:Name="ErrorNote"
+                            Margin="0,8,0,0"
+                            Style="{StaticResource Ad.Note.Error}"
+                            Visibility="{Binding Error, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock x:Name="ErrorText" AutomationProperties.LiveSetting="Assertive" Text="{Binding Error, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <ContentControl x:Name="SuffixNote"
+                            Margin="0,16,0,0"
+                            Style="{StaticResource Ad.Note.Attention}"
+                            Visibility="{Binding SuffixNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding SuffixNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <ContentControl x:Name="ScopeNote"
+                            Margin="0,16,0,0"
+                            Style="{StaticResource Ad.Note.Info}"
+                            Visibility="{Binding ScopeNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding ScopeNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <ContentControl x:Name="DependencyNote" Margin="0,8,0,0" Style="{StaticResource Ad.Note.Attention}">
+              <TextBlock Text="{Binding DependencyNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- The accounts and what becomes of their logon names -->
+        <DockPanel Grid.Column="1" Margin="0,8,16,16">
+          <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+            <c:ProgressRing x:Name="ReadingRing"
+                            VerticalAlignment="Center"
+                            DockPanel.Dock="Right"
+                            IsActive="{Binding IsLoading, Mode=OneWay}"
+                            Size="14"
+                            Visibility="{Binding IsLoading, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Wizards.Upn.View.SectionAccounts}" />
+          </DockPanel>
+          <Grid>
+            <ListView x:Name="AccountsList"
+                      AutomationProperties.Name="{l:Tr Wizards.Upn.View.SectionAccounts}"
+                      IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                      ItemContainerStyle="{StaticResource AccountRow}"
+                      ItemsSource="{Binding Rows, Mode=OneWay}">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="62" Header="{l:Tr Wizards.Upn.View.ColumnChange}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <CheckBox x:Name="ApplyBox"
+                                  MinWidth="0"
+                                  IsChecked="{Binding IsIncluded}"
+                                  IsEnabled="{Binding CanInclude, Mode=OneWay}">
+                          <AutomationProperties.Name>
+                            <MultiBinding Converter="{StaticResource Ad.Format}">
+                              <l:TrBinding Key="Wizards.Upn.View.ChangeName" />
+                              <Binding Mode="OneWay" Path="Name" />
+                            </MultiBinding>
+                          </AutomationProperties.Name>
+                        </CheckBox>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="170" Header="{l:Tr Common.Name}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DistinguishedName, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="220" Header="{l:Tr Wizards.Upn.View.ColumnCurrent}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <TextBlock Text="{Binding CurrentUpn, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentUpn, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="220" Header="{l:Tr Wizards.Upn.View.ColumnNew}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <TextBlock Text="{Binding NewUpn, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NewUpn, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="190" Header="{l:Tr Wizards.Upn.View.ColumnState}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <TextBlock Width="175" Text="{Binding StateText, Mode=OneWay}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="230" Header="{l:Tr Wizards.Upn.View.ColumnNote}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <TextBlock Width="215" Text="{Binding Note, Mode=OneWay}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="200" Header="{l:Tr Wizards.Upn.View.ColumnLocation}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type wizards:UpnAccountRow}">
+                        <TextBlock Text="{Binding Path, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <!-- A source that was read and holds no user or inetOrgPerson. -->
+            <c:EmptyState x:Name="NoAccounts"
+                          FocusTarget="{Binding ElementName=AccountsList}"
+                          Icon="{x:Static icons:ObjectIcon.User}"
+                          Message="{Binding EmptyText, Mode=OneWay}" />
+          </Grid>
+        </DockPanel>
+      </Grid>
+
+      <!-- ===== Preview: the change plan, executed here ===== -->
+      <DockPanel x:Name="PreviewPanel" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="ChangeTitleText"
+                   Margin="16,12,16,0"
+                   DataContext="{Binding Preview}"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{Binding ChangeTitle, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis" />
+        <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

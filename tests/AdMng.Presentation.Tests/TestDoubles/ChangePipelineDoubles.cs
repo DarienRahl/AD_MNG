@@ -304,6 +304,28 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(CopyUserResult);
     }
 
+    public Task ShowSurnameChangeAsync(string distinguishedName)
+    {
+        Shown.Add($"surname:{distinguishedName}");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn)
+    {
+        Shown.Add($"memberships:{sourceDn}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>What the UPN suffix change was opened with, in the order of the calls.</summary>
+    public List<Presentation.Wizards.UpnSuffixStart> UpnStarts { get; } = [];
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start)
+    {
+        UpnStarts.Add(start);
+        Shown.Add("upnSuffix");
+        return Task.CompletedTask;
+    }
+
     /// <summary>What the mail addresses window was opened with, in the order of the calls.</summary>
     public List<Presentation.MailAddresses.MailAddressesStart> MailStarts { get; } = [];
 

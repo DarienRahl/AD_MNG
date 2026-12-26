@@ -7,6 +7,7 @@ using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -31,6 +32,7 @@ public sealed partial class UpnSuffixViewModel : PlanWizardViewModel
     private readonly UpnSuffixStart _start;
 
     private IReadOnlyList<string> _forestSuffixes = [];
+    private bool _replacingChoices;
     private int _includedCount;
     private int _notIncluded;
 
@@ -48,6 +50,22 @@ public sealed partial class UpnSuffixViewModel : PlanWizardViewModel
     public override bool IsReady => Session is not null;
 
     public BulkObservableCollection<UpnAccountRow> Rows { get; } = [];
+
+    /// <summary>Where the accounts come from: the selection, a container or a group.</summary>
+    public string SourceText => _start.Source switch
+    {
+        ExtractionSource.Objects list => Localizer.Format(L.Wizards.UpnSourceSelection, list.DistinguishedNames.Count),
+        ExtractionSource.Query query => Localizer.Format(
+            query.Scope == SearchScope.OneLevel ? L.Wizards.UpnSourceLevel : L.Wizards.UpnSourceSubtree,
+            AddressResolver.ToDisplayPath(query.BaseDn)),
+        ExtractionSource.GroupMembers members => Localizer.Format(
+            members.Nested ? L.Wizards.UpnSourceGroup : L.Wizards.UpnSourceGroupDirect, GroupName(members.GroupDn)),
+        _ => string.Empty,
+    };
+
+    /// <summary>What the list says when the source was read whole and holds no account; empty otherwise.</summary>
+    [ObservableProperty]
+    public partial string EmptyText { get; private set; } = string.Empty;
 
     /// <summary>The whole source was read: only then can a plan be made.</summary>
     [ObservableProperty]
@@ -225,6 +243,11 @@ public sealed partial class UpnSuffixViewModel : PlanWizardViewModel
 
     partial void OnNewSuffixChanged(string value)
     {
+        if (_replacingChoices)
+        {
+            return;
+        }
+
         var suffix = UpnSuffixRules.Normalize(value);
         Error = suffix.Length > 0 && !UpnSuffixRules.IsValidSuffix(suffix)
             ? Localizer.Format(L.Wizards.UpnSuffixInvalid, suffix)
@@ -234,6 +257,11 @@ public sealed partial class UpnSuffixViewModel : PlanWizardViewModel
 
     partial void OnFromSuffixChanged(string value)
     {
+        if (_replacingChoices)
+        {
+            return;
+        }
+
         // A combo box whose items were replaced may give null back.
         if (value is null)
         {
@@ -291,6 +319,7 @@ public sealed partial class UpnSuffixViewModel : PlanWizardViewModel
 
         SuffixNote = SuffixNote is null ? null : Localizer[L.Wizards.UpnSuffixesNotRead];
         OnPropertyChanged(nameof(DependencyNote));
+        OnPropertyChanged(nameof(SourceText));
         UpdateChoices();
         UpdateTotals();
         UpdateScopeNote();
@@ -308,27 +337,46 @@ public sealed partial class UpnSuffixViewModel : PlanWizardViewModel
             }
         }
 
-        SuffixChoices = [.. _forestSuffixes.Select(s => Choice(s, counts.GetValueOrDefault(s)))];
-        FromChoices =
-        [
-            new UpnSuffixChoice(string.Empty, IsComplete ? Rows.Count : 0, Localizer[L.Wizards.UpnAnySuffix]),
-            .. counts.OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.OrdinalIgnoreCase).Select(c => Choice(c.Key, c.Value)),
-        ];
+        // A combo box whose items are replaced loses its selection, and an editable one then reports an empty text: that
+        // is not a choice of the operator, so what was chosen is put back and nothing is evaluated from the empty one.
+        var newSuffix = NewSuffix;
+        var fromSuffix = FromSuffix;
+        _replacingChoices = true;
+        try
+        {
+            SuffixChoices = [.. _forestSuffixes.Select(s => Choice(s, counts.GetValueOrDefault(s)))];
+            FromChoices =
+            [
+                new UpnSuffixChoice(string.Empty, IsComplete ? Rows.Count : 0, Localizer[L.Wizards.UpnAnySuffix]),
+                .. counts.OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.OrdinalIgnoreCase).Select(c => Choice(c.Key, c.Value)),
+            ];
+            NewSuffix = newSuffix;
+            FromSuffix = fromSuffix;
+        }
+        finally
+        {
+            _replacingChoices = false;
+        }
+
         if (FromSuffix.Length > 0 && IsComplete && !counts.ContainsKey(FromSuffix))
         {
             FromSuffix = string.Empty;
         }
 
-        // A combo box may lose its selection or text when its items are replaced: it reads the values again.
+        // The combo boxes read the values again: a selection lost with the replaced items is made again.
         OnPropertyChanged(nameof(NewSuffix));
         OnPropertyChanged(nameof(FromSuffix));
     }
+
+    private static string GroupName(string distinguishedName) =>
+        Core.Ldap.DistinguishedName.TryParse(distinguishedName, out var dn) && !dn.IsRoot ? dn.Name : distinguishedName;
 
     private UpnSuffixChoice Choice(string suffix, int accounts) =>
         new(suffix, accounts, Localizer.Format(L.Wizards.UpnSuffixChoice, suffix, accounts));
 
     private void UpdateTotals()
     {
+        EmptyText = IsComplete && Rows.Count == 0 ? Localizer[L.Wizards.UpnNoAccounts] : string.Empty;
         if (!IsComplete)
         {
             Totals = string.Empty;

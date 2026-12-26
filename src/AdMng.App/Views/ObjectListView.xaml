@@ -237,7 +237,9 @@
             </MenuItem>
             <Separator />
             <MenuItem b:CommandMenu.Id="object.copyUser" />
+            <MenuItem b:CommandMenu.Id="object.changeSurname" />
             <MenuItem b:CommandMenu.Id="object.addToGroup" />
+            <MenuItem b:CommandMenu.Id="object.copyMemberships" />
             <MenuItem b:CommandMenu.Id="object.disable" />
             <MenuItem b:CommandMenu.Id="object.enable" />
             <MenuItem b:CommandMenu.Id="object.unlock" />
@@ -268,6 +270,9 @@
             <!-- Addresses of users, groups and contacts (the selection, an OU or the members of a group), changed in one plan. -->
             <MenuItem b:CommandMenu.Id="object.mailAddresses" />
             <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
+            <!-- The logon name suffix of many accounts (the selection, an OU or the members of a group), changed in one plan. -->
+            <MenuItem b:CommandMenu.Id="object.changeUpnSuffix" />
+            <MenuItem b:CommandMenu.Id="object.changeMemberUpnSuffix" />
             <MenuItem b:CommandMenu.Id="object.addToBasket" />
             <Separator />
             <MenuItem b:CommandMenu.Id="object.copyRows" />

@@ -60,6 +60,7 @@ public sealed partial class ShellViewModel
         .. BulkCreateStateCommands,
         .. CardsStateCommands,
         .. CopyUserStateCommands,
+        .. WizardStateCommands,
         .. ExtractionStateCommands,
         .. MailAddressesStateCommands,
         .. HelpdeskStateCommands,

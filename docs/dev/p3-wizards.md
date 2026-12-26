@@ -23,6 +23,8 @@ values as taken.
 The stage does Core and view models for the three operations. Nothing visible: no App view, menu, palette command, tree
 node, window registration, settings card, user document or `NEXT.md` paragraph.
 
+Later parts added the three windows with their entry points (chapter 14).
+
 Deferred, besides the views:
 
 - Surname change of contacts and of several people at once. `mailNickname`, SIP and X.500 addresses, `targetAddress`.
@@ -194,9 +196,11 @@ surname change and the suffix change (copying memberships checks no uniqueness).
   is never one), `MembershipGroupRow`s with check boxes and the number of targets already in the group, the groups not
   copied. The chosen targets are kept across a failed read.
 
-`IDialogViewModelFactory` gets `CreateSurnameChange`, `CreateUpnSuffixChange`, `CreateCopyMemberships`. Nothing calls them
-yet. Strings: `L.Wizards.cs`, `Issue.<code>` texts, one block *P3 wizards* in both resx files (the two *Copy user* texts of
+`IDialogViewModelFactory` gets `CreateSurnameChange`, `CreateUpnSuffixChange`, `CreateCopyMemberships`.
+
+Strings: `L.Wizards.cs`, `Issue.<code>` texts, one block *P3 wizards* in both resx files (the two *Copy user* texts of
 chapter 8 are reworded for both uses). The profile-to-rules mapping of *Copy user* is now `BulkCreateProfileStore.NamingRules`.
+The App side is chapter 14.
 
 ## 10. Secrets and privacy
 
@@ -234,3 +238,35 @@ membership copy), `Batch/Operations.cs`, `Batch/Execution.cs`, `Batch/ChangePlan
 the factory methods, registrations of the stateless services, the profile-to-rules mapping of *Copy user* moved to
 `BulkCreateProfileStore`, `tests/AdMng.Presentation.Tests/Wizards/`, `ConnectionLifetimes.cs`, `LocalizationTests.cs`, a row
 in `docs/dev/README.md`. Chapters 9–11. No file of `AdMng.App`.
+
+## 14. As built – the windows (App)
+
+**Windows.** `SurnameChangeWindow`, `UpnSuffixWindow` and `CopyMembershipsWindow` (`AdMng.App/Views`) are modal windows of
+the connection, registered with `AddWindow`, opened by `IDialogService.ShowSurnameChangeAsync` /
+`ShowUpnSuffixChangeAsync` / `ShowCopyMembershipsAsync`. Each has the two steps of chapter 9 in one window, one status
+line, the preview in `ChangePlanPreviewBody` and no default *Execute* button. F5 reads again. All three are in the smoke
+test and have UI tests (Windows CI only); the view models and commands are tested on Linux.
+
+**Entry points** (none has a shortcut; a selected row still loading counts for the one-account commands):
+
+| Command | Menus | Enabled |
+|---|---|---|
+| `object.changeSurname` | list context menu, *Action*, palette | one user or inetOrgPerson |
+| `object.copyMemberships` | list context menu, *Action*, palette | one user, inetOrgPerson or computer |
+| `object.changeUpnSuffix` | list context menu, *Action*, palette, tree container menu | a selection with a user; one container; nothing selected in a shown container |
+| `object.changeMemberUpnSuffix` | list context menu, *Action*, palette | one group |
+
+**The UPN suffix change.** The source follows `UpnSuffixStart`: the tree's container and a single container row are
+`ForContainer` (with sub-OUs), a selection with users is `ForSelection` (all selected rows, so that others show as *not
+included*), a selected group's members are `ForGroup` (nested), with nothing selected the shown container. Rows still
+loading are left out with a warning. A **saved view and a search result are not a source**: `UpnSuffixStart` has no LDAP
+filter, and a view's base without its filter would change accounts that the view does not show. Their rows can be selected.
+A future entry point needs an extra filter in `UpnSuffixStart` and in `UpnAccountReader`.
+
+The view model gained `SourceText` (where the accounts come from), `EmptyText` (a source without accounts) and a guard: a
+combo box whose items are replaced (a read, another language) loses its selection, and an editable one then reports an empty
+text to its binding. While the choices are replaced, that is ignored and the chosen suffix and filter are put back, so that
+neither the boxes the operator set nor the suffix are lost.
+
+**Not verified.** The windows were never seen on screen; only the Windows CI runs their tests. Nothing was tried on a
+Windows Server domain.

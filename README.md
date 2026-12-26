@@ -477,7 +477,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views and the permission options: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
@@ -808,7 +808,16 @@ owner of a card** in 1.0.0.
   from different OUs and hands them on to the batch editor, value extraction, messages, correspondence or the clipboard.
   Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
   [docs/en/PASTE-LIST.md](docs/en/PASTE-LIST.md), design: [docs/dev/p3-paste-list.md](docs/dev/p3-paste-list.md).
-- ⬜ The rest of the phase (scope below): spreadsheet editor, wizards, full mail support, membership synchronization.
+- 🟡 **Surname change, UPN suffix change and copying memberships** (*Change surname…* on one user, *Change UPN
+  suffix…* on a selection, an OU or a group, *Copy memberships…* on one user or computer; context menus, *Action* menu and
+  command palette): the new surname proposes the display name, the object name, the logon names and the address, keeping
+  the account's format or by the naming rules; the suffix change shows each account's old and new logon name and skips,
+  protects or flags those it should; *Copy memberships* only adds the accounts you choose to the source's groups. All go
+  through the change plan with a preview and *Undo*. Verified with tests on a fake directory; not yet on a Windows Server
+  domain controller. Guide: [docs/en/WIZARDS.md](docs/en/WIZARDS.md), design:
+  [docs/dev/p3-wizards.md](docs/dev/p3-wizards.md).
+- ⬜ The rest of the phase (scope below): spreadsheet editor, the other wizards, full mail support, membership
+  synchronization.
 
 #### Phase scope
 
@@ -825,8 +834,9 @@ owner of a card** in 1.0.0.
 - Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
 - 🟡 Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID) – see
   *Implementation status*.
-- Wizards: inactive accounts and computers (disable → describe → move → delete later), surname change (sn, displayName,
-  cn, UPN, mail, primary SMTP address), UPN suffix migration, copying memberships A → B.
+- 🟡 Surname change (sn, displayName, cn, UPN, mail, primary SMTP address), UPN suffix change of many accounts and
+  copying memberships A → B – see *Implementation status*.
+- Wizards: inactive accounts and computers (disable → describe → move → delete later).
 - **Mail / Exchange (priority):** full `proxyAddresses` support (exactly one primary `SMTP:`, uniqueness across the whole
   forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL; bulk operations on
   addresses (e.g. adding an alias in a new domain for a whole department).
@@ -3959,6 +3969,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
 | 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
+| 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, and *Copy memberships…* from one account to others: what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
 | 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |

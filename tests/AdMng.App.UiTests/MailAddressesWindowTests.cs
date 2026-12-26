@@ -239,14 +239,17 @@ public sealed class MailAddressesWindowTests
         Assert.Equal(shell.Tree.DomainNode!.Dn, tree.CommandParameter);
         Assert.True(tree.Command.CanExecute(tree.CommandParameter));
 
+        var opened = false;
         var drive = UiWait.DriveModalAsync<MailAddressesWindow>(async window =>
         {
+            opened = true;
             await UiWait.InitializedAsync(window.Initialization);
             Assert.Equal(["Jan Kowalski"], window.ViewModel.Rows.Select(r => r.Name));
             window.Close();
         });
         await shell.ShowMailAddressesCommand.ExecuteAsync(null);
         await drive;
+        Assert.True(opened);
         context.AssertHealthy();
     });
 

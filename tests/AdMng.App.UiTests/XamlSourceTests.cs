@@ -112,6 +112,7 @@ public sealed partial class XamlSourceTests
         "Views/CompareObjectsWindow.xaml",
         "Views/ConnectWindow.xaml",
         "Views/ContainerPickerWindow.xaml",
+        "Views/CopyMembershipsWindow.xaml",
         "Views/CopyUserWindow.xaml",
         "Views/ExtractValuesWindow.xaml",
         "Views/FilterEditorWindow.xaml",
@@ -133,6 +134,8 @@ public sealed partial class XamlSourceTests
         "Views/SavedViewEditorWindow.xaml",
         "Views/SessionLogWindow.xaml",
         "Views/SettingsWindow.xaml",
+        "Views/SurnameChangeWindow.xaml",
+        "Views/UpnSuffixWindow.xaml",
         "Views/UserMessagesWindow.xaml",
         "Views/Watchdog/WatchdogView.xaml",
     ];

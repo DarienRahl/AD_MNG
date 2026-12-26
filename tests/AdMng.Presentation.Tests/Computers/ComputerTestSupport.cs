@@ -159,6 +159,12 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task<string?> ShowCopyUserAsync(string templateDn) => Inner.ShowCopyUserAsync(templateDn);
 
+    public Task ShowSurnameChangeAsync(string distinguishedName) => Inner.ShowSurnameChangeAsync(distinguishedName);
+
+    public Task ShowCopyMembershipsAsync(string sourceDn) => Inner.ShowCopyMembershipsAsync(sourceDn);
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
+
     public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
 
     public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);

@@ -264,6 +264,28 @@ grup i kontaktów z zaznaczenia, jednostki organizacyjnej albo grupy.
 - Instrukcja: [E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/E-MAIL.md).
 - Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows z Exchange.
 
+## Nowe: zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw (*Zmień nazwisko…*, *Zmień sufiks UPN…*, *Kopiuj członkostwa…*)
+
+**Gdzie:** menu kontekstowe listy obiektów, *Akcja* i paleta poleceń (`object.changeSurname`, `object.changeUpnSuffix`,
+`object.changeMemberUpnSuffix`, `object.copyMemberships`). Zmiana nazwiska dotyczy jednego zaznaczonego użytkownika,
+kopiowanie członkostw – jednego użytkownika lub komputera, a zmiana sufiksu UPN – zaznaczonych użytkowników, jednostki
+organizacyjnej (także z menu w drzewie) albo członków grupy.
+
+- **Zmiana nazwiska** w jednym oknie: nowe nazwisko (i opcjonalnie imię) podpowiada nazwę wyświetlaną, nazwę obiektu,
+  nazwy logowania i adres e-mail – w formacie konta (`a.kowalska` → `a.nowak`) albo według reguł nazw. Każdą wartość
+  można zmienić lub pominąć, stary adres zostaje jako alias, a nazwa logowania sprzed systemu Windows 2000 jest domyślnie
+  odznaczona.
+- **Zmiana sufiksu UPN** dla wielu kont naraz: lista kont z obecną i nową nazwą logowania, sufiks wpisany albo wybrany z
+  domen i sufiksów UPN lasu, opcjonalnie tylko z jednego obecnego sufiksu. Konta bez nazwy logowania, z nazwą usługi,
+  `krbtgt` i te z już nowym sufiksem są pomijane, konta chronione i konflikty nazw – odznaczone, a o karcie inteligentnej,
+  nazwach SPN i kontach wyłączonych okno mówi przy wierszu. Unikalność nowych nazw sprawdzana jest w całym lesie. Zmienia
+  tylko `userPrincipalName`; zapisane widoki nie są źródłem (zaznacz ich wiersze).
+- **Kopiowanie członkostw** z jednego konta na wiele: grupy źródła z polami wyboru (uprzywilejowane odznaczone), liczba
+  kont, które już w nich są, i konta docelowe z wyboru obiektów. Tylko dodaje – nic nie jest usuwane.
+- **Przez plan zmian** z podglądem, odpowiednikiem PowerShell i *Cofnij* w tym samym oknie; *Enter* nie wykonuje planu.
+- Instrukcja: [WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows.
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -394,6 +416,12 @@ that change objects (`Set-AdmObject`, `Disable-AdmAccount`, group members, move,
 plan shown in a panel, previewed and executed like every other change (Enter does not execute it), and the default mode no
 longer lets ADSI, WMI or CIM session objects change the directory around the plan
 ([POWERSHELL.md, chapter 9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/POWERSHELL.md#9-changing-objects-the-pending-plan-stage-r2a)).
+*Change surname…* proposes a user's new names, logon names and e-mail address (keeping the account's format or by the
+naming rules), *Change UPN suffix…* changes the logon name suffix of the users of a selection, an OU or a group (to a
+domain or UPN suffix of the forest, skipping or flagging the accounts it should and checking the new names across the
+forest), and *Copy memberships…* adds other accounts to the groups of one, adding only; all preview, execute and undo
+through the change plan ([WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md); not yet
+run against a Windows domain).
 The release also fixes the list of a very large container on Windows
 Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11. Lists of
 more than 1500 values (the members of a very large group) could be read as empty, in the program and in Sternik

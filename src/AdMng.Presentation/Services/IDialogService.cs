@@ -68,6 +68,27 @@ public interface IDialogService
     Task<string?> ShowCopyUserAsync(string templateDn);
 
     /// <summary>
+    /// "Surname change" (modal; docs/dev/p3-wizards.md 3, 9): the window reads the user or inetOrgPerson at
+    /// <paramref name="distinguishedName"/> itself and writes through its change plan. Completes when the window closed; the
+    /// lists follow the change notification of what was written.
+    /// </summary>
+    Task ShowSurnameChangeAsync(string distinguishedName);
+
+    /// <summary>
+    /// "Copy memberships" (modal; docs/dev/p3-wizards.md 5, 9): adds other accounts to the groups of the user, inetOrgPerson
+    /// or computer at <paramref name="sourceDn"/>; the accounts are chosen in the window, which writes through its change
+    /// plan. Completes when the window closed.
+    /// </summary>
+    Task ShowCopyMembershipsAsync(string sourceDn);
+
+    /// <summary>
+    /// "UPN suffix change" (modal; docs/dev/p3-wizards.md 4, 9): the logon name suffix of the users and inetOrgPerson of
+    /// <paramref name="start"/> (a selection, a container or a group); the window reads them itself and writes through its
+    /// change plan. Completes when the window closed.
+    /// </summary>
+    Task ShowUpnSuffixChangeAsync(Wizards.UpnSuffixStart start);
+
+    /// <summary>
     /// "Extract values" (modeless, one window per call; docs/dev/p4-extract-values.md): values from many objects, with the
     /// source of <paramref name="start"/> preset.
     /// </summary>

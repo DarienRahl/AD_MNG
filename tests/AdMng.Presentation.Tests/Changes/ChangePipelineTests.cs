@@ -676,6 +676,12 @@ public class ChangePipelineTests
 
         public Task<string?> ShowCopyUserAsync(string templateDn) => inner.ShowCopyUserAsync(templateDn);
 
+        public Task ShowSurnameChangeAsync(string distinguishedName) => inner.ShowSurnameChangeAsync(distinguishedName);
+
+        public Task ShowCopyMembershipsAsync(string sourceDn) => inner.ShowCopyMembershipsAsync(sourceDn);
+
+        public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => inner.ShowUpnSuffixChangeAsync(start);
+
         public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => inner.ShowExtractValuesAsync(start);
 
         public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => inner.ShowMailAddressesAsync(start);

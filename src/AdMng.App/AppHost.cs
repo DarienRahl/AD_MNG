@@ -205,6 +205,9 @@ public static class AppHost
         services.AddWindow<Presentation.CopyUser.CopyUserViewModel, CopyUserWindow>();
         services.AddWindow<Presentation.Extraction.ExtractValuesViewModel, ExtractValuesWindow>();
         services.AddWindow<Presentation.MailAddresses.MailAddressesViewModel, MailAddressesWindow>();
+        services.AddWindow<Presentation.Wizards.SurnameChangeViewModel, SurnameChangeWindow>();
+        services.AddWindow<Presentation.Wizards.CopyMembershipsViewModel, CopyMembershipsWindow>();
+        services.AddWindow<Presentation.Wizards.UpnSuffixViewModel, UpnSuffixWindow>();
         services.AddWindow<ResetPasswordViewModel, ResetPasswordWindow>();
         services.AddWindow<ObjectPickerViewModel, ObjectPickerWindow>();
         services.AddWindow<ContainerPickerViewModel, ContainerPickerWindow>();

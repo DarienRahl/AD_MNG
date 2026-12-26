@@ -290,6 +290,37 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return created;
     }
 
+    // ---- Guided operations (docs/dev/p3-wizards.md 9; modal): each window plans and executes its own change. ----
+    public Task ShowSurnameChangeAsync(string distinguishedName)
+    {
+        ArgumentNullException.ThrowIfNull(distinguishedName);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateSurnameChange(distinguishedName));
+            return true;
+        });
+    }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn)
+    {
+        ArgumentNullException.ThrowIfNull(sourceDn);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateCopyMemberships(sourceDn));
+            return true;
+        });
+    }
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateUpnSuffixChange(start));
+            return true;
+        });
+    }
+
     /// <summary>"Mail addresses" (modal; docs/dev/p3-mail-addresses.md 9): the window plans and executes its own change.</summary>
     public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
     {

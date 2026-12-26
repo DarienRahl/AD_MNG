@@ -200,6 +200,78 @@ public sealed class UpnSuffixViewModelTests
     }
 
     [Fact]
+    public async Task TheSource_IsSaid_AndASourceWithoutAccountsSaysSo()
+    {
+        var bed = await WizardTestBed.CreateAsync();
+        var ou = AddAccounts(bed);
+        var empty = bed.Builder.AddOu("Pusta", bed.Company.CompanyOu);
+
+        using var container = await bed.OpenSuffixAsync(UpnSuffixStart.ForContainer(ou));
+        using var level = await bed.OpenSuffixAsync(UpnSuffixStart.ForContainer(ou, SearchScope.OneLevel));
+        using var selection = await bed.OpenSuffixAsync(UpnSuffixStart.ForSelection([bed.Anna, bed.Company.Computer1]));
+        using var group = await bed.OpenSuffixAsync(UpnSuffixStart.ForGroup(bed.Company.GroupIt));
+        using var direct = await bed.OpenSuffixAsync(UpnSuffixStart.ForGroup(bed.Company.GroupIt, nested: false));
+        using var nothing = await bed.OpenSuffixAsync(UpnSuffixStart.ForContainer(empty));
+
+        Assert.Equal("Source: contoso.test/Firma/UPN, with sub-OUs.", container.SourceText);
+        Assert.Equal("Source: contoso.test/Firma/UPN, without sub-OUs.", level.SourceText);
+        Assert.Equal("Source: the selection, objects: 2.", selection.SourceText);
+        Assert.Equal("Source: members of GG_IT, also through nested groups.", group.SourceText);
+        Assert.Equal("Source: direct members of GG_IT.", direct.SourceText);
+        Assert.Empty(container.EmptyText);
+        Assert.True(nothing.IsComplete);
+        Assert.Empty(nothing.Rows);
+        Assert.Equal("There is no user or inetOrgPerson account to change.", nothing.EmptyText);
+        Assert.False(nothing.NextCommand.CanExecute(null));
+
+        bed.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
+
+        Assert.Equal("Źródło: contoso.test/Firma/UPN wraz z jednostkami podrzędnymi.", container.SourceText);
+        Assert.Equal("Nie ma tu kont użytkowników ani inetOrgPerson do zmiany.", nothing.EmptyText);
+    }
+
+    /// <summary>
+    /// A combo box whose items are replaced loses its selection, and an editable one then reports an empty text to the view
+    /// model. That is not a choice of the operator: what was chosen, and the boxes set for it, stay.
+    /// </summary>
+    [Fact]
+    public async Task ReplacedChoices_ThatReportAnEmptyText_LoseNeitherTheSuffixNorTheBoxes()
+    {
+        var bed = await WizardTestBed.CreateAsync();
+        var ou = AddAccounts(bed);
+        using var window = await bed.OpenSuffixAsync(UpnSuffixStart.ForContainer(ou));
+        window.NewSuffix = Suffix;
+        window.FromSuffix = "old.example";
+        Row(window, "Zofia Żak").IsIncluded = false;
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UpnSuffixViewModel.SuffixChoices))
+            {
+                window.NewSuffix = string.Empty;
+            }
+
+            if (e.PropertyName == nameof(UpnSuffixViewModel.FromChoices))
+            {
+                window.FromSuffix = null!;
+            }
+        };
+
+        // Another language replaces the items of both boxes.
+        bed.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
+
+        Assert.Equal(Suffix, window.NewSuffix);
+        Assert.Equal("old.example", window.FromSuffix);
+        Assert.Equal(UpnAccountState.WillChange, Row(window, "Ola Lis").State);
+        Assert.Equal(UpnAccountState.WillChange, Row(window, "Zofia Żak").State);
+        Assert.False(Row(window, "Zofia Żak").IsIncluded);
+        Assert.Equal(1, window.IncludedCount);
+
+        // And an operator's own empty text still counts.
+        window.NewSuffix = string.Empty;
+        Assert.All(window.Rows, r => Assert.Null(r.State));
+    }
+
+    [Fact]
     public async Task ASelectionOfAList_CountsWhatIsNotAUser()
     {
         var bed = await WizardTestBed.CreateAsync();

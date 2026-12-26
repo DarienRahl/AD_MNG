@@ -153,20 +153,22 @@ public sealed partial class CopyMembershipsViewModel : PlanWizardViewModel
 
     private bool CanPickTargets() => CanEdit && !IsLoading;
 
+    // An object, not a row: a list view hands a removed row's button its "disconnected item" placeholder as the parameter,
+    // which a typed command refuses with an exception.
     [RelayCommand(CanExecute = nameof(CanRemoveTarget))]
-    private void RemoveTarget(MembershipTargetRow? row)
+    private void RemoveTarget(object? row)
     {
-        if (row is null || !Targets.Remove(row))
+        if (row is not MembershipTargetRow target || !Targets.Remove(target))
         {
             return;
         }
 
-        _targetDns.RemoveAll(dn => DistinguishedName.AreEqual(dn, row.DistinguishedName));
+        _targetDns.RemoveAll(dn => DistinguishedName.AreEqual(dn, target.DistinguishedName));
         Error = null;
         Recount();
     }
 
-    private bool CanRemoveTarget(MembershipTargetRow? row) => CanEdit && !IsLoading;
+    private bool CanRemoveTarget(object? row) => CanEdit && !IsLoading;
 
     // ---- Reading ---------------------------------------------------------------------------------------------
 

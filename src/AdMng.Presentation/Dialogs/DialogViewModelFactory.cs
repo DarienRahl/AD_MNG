@@ -148,17 +148,21 @@ public interface IDialogViewModelFactory
     MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
 
     /// <summary>
-    /// The surname change of the user at <paramref name="distinguishedName"/> (docs/dev/p3-wizards.md 9). Nothing shows the
-    /// window yet.
+    /// For <see cref="IDialogService.ShowSurnameChangeAsync"/> (modal): the surname change of the user at
+    /// <paramref name="distinguishedName"/> (docs/dev/p3-wizards.md 9).
     /// </summary>
     Wizards.SurnameChangeViewModel CreateSurnameChange(string distinguishedName);
 
-    /// <summary>The UPN suffix change of many accounts (docs/dev/p3-wizards.md 9). Nothing shows the window yet.</summary>
+    /// <summary>
+    /// For <see cref="IDialogService.ShowUpnSuffixChangeAsync"/> (modal): the UPN suffix change of the accounts of a
+    /// selection, a container or a group (docs/dev/p3-wizards.md 9).
+    /// </summary>
     Wizards.UpnSuffixViewModel CreateUpnSuffixChange(Wizards.UpnSuffixStart start);
 
     /// <summary>
-    /// Copying the memberships of the account at <paramref name="sourceDn"/> to <paramref name="targetDns"/> (more can be
-    /// picked in the window; docs/dev/p3-wizards.md 9). Nothing shows the window yet.
+    /// For <see cref="IDialogService.ShowCopyMembershipsAsync"/> (modal): copying the memberships of the account at
+    /// <paramref name="sourceDn"/> to <paramref name="targetDns"/> (more can be picked in the window;
+    /// docs/dev/p3-wizards.md 9).
     /// </summary>
     Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null);
 }
