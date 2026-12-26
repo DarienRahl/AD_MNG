@@ -32609,4 +32609,184 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Konto nie należy do żadnej grupy, którą można skopiować.</value>
   </data>
   <!-- P3 wizards : end -->
+  <!-- Roadmap phase 3 – group sync : begin -->
+  <data name="GroupSync.Title" xml:space="preserve">
+    <value>Synchronizacja członków grupy</value>
+  </data>
+  <data name="GroupSync.NotChosen" xml:space="preserve">
+    <value>(nie wybrano)</value>
+  </data>
+  <data name="GroupSync.ReadingGroup" xml:space="preserve">
+    <value>Odczytywanie grupy…</value>
+  </data>
+  <data name="GroupSync.ReadGroupStopped" xml:space="preserve">
+    <value>Zatrzymano. Grupy nie odczytano.</value>
+  </data>
+  <data name="GroupSync.ReadGroupFailed" xml:space="preserve">
+    <value>Nie udało się odczytać grupy</value>
+  </data>
+  <data name="GroupSync.NotAGroup" xml:space="preserve">
+    <value>To nie jest grupa tej domeny. Wybierz grupę.</value>
+  </data>
+  <data name="GroupSync.Source.List" xml:space="preserve">
+    <value>Wklejona lista lub plik</value>
+  </data>
+  <data name="GroupSync.Source.Container" xml:space="preserve">
+    <value>Zapytanie: kontener lub jednostka organizacyjna</value>
+  </data>
+  <data name="GroupSync.Source.SavedView" xml:space="preserve">
+    <value>Zapytanie: zapisany widok</value>
+  </data>
+  <data name="GroupSync.Comparing" xml:space="preserve">
+    <value>Porównywanie…</value>
+  </data>
+  <data name="GroupSync.ReadingMembers" xml:space="preserve">
+    <value>Odczytywanie członków grupy…</value>
+  </data>
+  <data name="GroupSync.ReadingQuery" xml:space="preserve">
+    <value>Odczytywanie wyników zapytania…</value>
+  </data>
+  <data name="GroupSync.CompareStopped" xml:space="preserve">
+    <value>Zatrzymano. Niczego nie porównano.</value>
+  </data>
+  <data name="GroupSync.CompareFailed" xml:space="preserve">
+    <value>Nie udało się porównać</value>
+  </data>
+  <data name="GroupSync.ChangedWhileComparing" xml:space="preserve">
+    <value>Wybory zmieniły się w trakcie porównywania. Porównaj jeszcze raz.</value>
+  </data>
+  <data name="GroupSync.Refused.OtherDomain" xml:space="preserve">
+    <value>Baza wyszukiwania nie należy do domeny tego okna.</value>
+  </data>
+  <data name="GroupSync.Refused.SecretCondition" xml:space="preserve">
+    <value>Warunek odczytuje atrybut tajny lub poufny, więc nie można wykonać tego wyszukiwania.</value>
+  </data>
+  <data name="GroupSync.NothingToAddOrRemove" xml:space="preserve">
+    <value>Nie ma czego dodać ani usunąć.</value>
+  </data>
+  <data name="GroupSync.Result.Add" xml:space="preserve">
+    <value>Do dodania</value>
+  </data>
+  <data name="GroupSync.Result.Remove" xml:space="preserve">
+    <value>Spoza źródła</value>
+  </data>
+  <data name="GroupSync.Result.Keep" xml:space="preserve">
+    <value>Zostaje</value>
+  </data>
+  <data name="GroupSync.Result.LeftAlone" xml:space="preserve">
+    <value>Pozostawiany bez zmian</value>
+  </data>
+  <data name="GroupSync.Result.Unresolved" xml:space="preserve">
+    <value>Nierozpoznany</value>
+  </data>
+  <data name="GroupSync.Filter.All" xml:space="preserve">
+    <value>Wszystkie</value>
+  </data>
+  <data name="GroupSync.Filter.Choice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="GroupSync.Reason.PrimaryGroup" xml:space="preserve">
+    <value>Grupa podstawowa (nie ma jej w atrybucie member)</value>
+  </data>
+  <data name="GroupSync.Reason.ThroughPrimaryGroup" xml:space="preserve">
+    <value>Członek przez grupę podstawową</value>
+  </data>
+  <data name="GroupSync.Reason.OtherDomain" xml:space="preserve">
+    <value>Inna domena</value>
+  </data>
+  <data name="GroupSync.Reason.ForeignSecurityPrincipal" xml:space="preserve">
+    <value>Obcy podmiot zabezpieczeń</value>
+  </data>
+  <data name="GroupSync.Reason.Unreadable" xml:space="preserve">
+    <value>Nie można odczytać</value>
+  </data>
+  <data name="GroupSync.Reason.TypeNotSelected" xml:space="preserve">
+    <value>Jego typu nie wybrano</value>
+  </data>
+  <data name="GroupSync.Reason.Protected" xml:space="preserve">
+    <value>Konto chronione – nigdy nie jest usuwane</value>
+  </data>
+  <data name="GroupSync.Reason.AmbiguousCandidate" xml:space="preserve">
+    <value>Pasuje do niejednoznacznego wpisu listy</value>
+  </data>
+  <data name="GroupSync.Summary" xml:space="preserve">
+    <value>Do dodania: {0}. Zostaje: {1}. Spoza źródła: {2}. Pozostawiane bez zmian: {3}.</value>
+  </data>
+  <data name="GroupSync.Summary.Unresolved" xml:space="preserve">
+    <value>Nierozpoznane wpisy: {0}.</value>
+  </data>
+  <data name="GroupSync.Gap.Ambiguous" xml:space="preserve">
+    <value>Niejednoznaczne, niczego nie wybrano: {0}.</value>
+  </data>
+  <data name="GroupSync.Gap.HiddenCandidates" xml:space="preserve">
+    <value>Wpis pasuje do większej liczby obiektów, niż jest na liście (najwyżej {0}).</value>
+  </data>
+  <data name="GroupSync.RemoveMissing" xml:space="preserve">
+    <value>Usuń członków spoza źródła ({0})</value>
+  </data>
+  <data name="GroupSync.Blocked.Incomplete" xml:space="preserve">
+    <value>Usuwanie jest zablokowane: lista nie została wyszukana do końca, więc nie wiadomo, kto ma być w grupie.</value>
+  </data>
+  <data name="GroupSync.Blocked.Empty" xml:space="preserve">
+    <value>Usuwanie jest zablokowane: źródło nie dało żadnego obiektu.</value>
+  </data>
+  <data name="GroupSync.Blocked.HiddenCandidates" xml:space="preserve">
+    <value>Usuwanie jest zablokowane: wpis pasuje do większej liczby obiektów, niż jest na liście, więc nie można ochronić wszystkich kandydatów.</value>
+  </data>
+  <data name="GroupSync.NeedsAcknowledgement" xml:space="preserve">
+    <value>Nie wszystkie wpisy rozpoznano lub części listy pominięto. Członkowie, których dotyczą, zostaliby usunięci.</value>
+  </data>
+  <data name="GroupSync.Acknowledge" xml:space="preserve">
+    <value>Rozumiem: nierozpoznanych wpisów: {0}, pominiętych części listy: {1}. Członkowie, których dotyczą, zostaną usunięci.</value>
+  </data>
+  <data name="GroupSync.RemovesAll" xml:space="preserve">
+    <value>Usunięcie zabierze z grupy wszystkich członków wybranych typów.</value>
+  </data>
+  <data name="GroupSync.Privileged.Direct" xml:space="preserve">
+    <value>{0} to grupa uprzywilejowana: zmiana jej członków zmienia uprawnienia administracyjne.</value>
+  </data>
+  <data name="GroupSync.Privileged.Through" xml:space="preserve">
+    <value>Grupa {0} należy do grupy uprzywilejowanej {1}: jej członkowie mają uprawnienia tej grupy.</value>
+  </data>
+  <data name="GroupSync.Privileged.AdminCount" xml:space="preserve">
+    <value>Grupa {0} jest chroniona tak jak grupy administracyjne (adminCount = 1).</value>
+  </data>
+  <data name="GroupSync.Sensitive.Direct" xml:space="preserve">
+    <value>Grupa {0} daje podwyższone uprawnienia w domenie.</value>
+  </data>
+  <data name="GroupSync.Sensitive.Through" xml:space="preserve">
+    <value>Grupa {0} należy do grupy {1}, która daje podwyższone uprawnienia.</value>
+  </data>
+  <data name="GroupSync.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="GroupSync.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian… {0}</value>
+  </data>
+  <data name="GroupSync.CheckStopped" xml:space="preserve">
+    <value>Zatrzymano. Niczego nie zmieniono.</value>
+  </data>
+  <data name="GroupSync.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zmian</value>
+  </data>
+  <data name="GroupSync.ChangedWhileChecking" xml:space="preserve">
+    <value>Wybory zmieniły się w trakcie sprawdzania zmian. Porównaj jeszcze raz.</value>
+  </data>
+  <data name="GroupSync.NothingToChange" xml:space="preserve">
+    <value>Nie ma nic do zmiany.</value>
+  </data>
+  <data name="GroupSync.PlanTitle" xml:space="preserve">
+    <value>Synchronizacja członków grupy {0}</value>
+  </data>
+  <data name="GroupSync.Confirm" xml:space="preserve">
+    <value>Zmienią się członkowie grupy {0} w domenie {3}: dodanych {1}, usuniętych {2}.
+Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
+  </data>
+  <data name="GroupSync.Note.RemovalsOff" xml:space="preserve">
+    <value>Członkowie spoza źródła zostają w grupie: {0}.</value>
+  </data>
+  <data name="GroupSync.Note.Gaps" xml:space="preserve">
+    <value>Usuwanie mimo nierozpoznanych wpisów: {0} i pominiętych części listy: {1}.</value>
+  </data>
+  <!-- Roadmap phase 3 – group sync : end -->
 </root>

@@ -14,6 +14,19 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AdMng.Presentation.PasteList;
 
+/// <summary>Whether a lookup of the rows shown ran (a window that hosts the list compares only what was looked up).</summary>
+internal enum PasteListLookupState
+{
+    /// <summary>No lookup of these rows: a new list, other options, or none yet.</summary>
+    NotRun,
+
+    /// <summary>A lookup was stopped or failed: some rows may have no result.</summary>
+    Incomplete,
+
+    /// <summary>A lookup ran to the end.</summary>
+    Completed,
+}
+
 /// <summary>
 /// "Paste a list" (docs/dev/p3-paste-list.md 8): a text or a file of logon names, UPNs, e-mail addresses, employee IDs,
 /// names or DNs; for a table the column (or every cell); what the list holds and the object types; <em>Find</em> looks the
@@ -70,6 +83,17 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         UpdateNotes();
         UpdateLasting();
     }
+
+    // ---- For a window that hosts the list (group synchronisation) ------------------------------------------------
+
+    /// <summary>Raised on the UI thread when the rows, their results or the chosen candidates changed.</summary>
+    internal event EventHandler? ResultsChanged;
+
+    /// <summary>The list as it was read last, with what was left out of it; null before the first read.</summary>
+    internal ListEntries? ReadEntries => _entries;
+
+    /// <summary>Whether a lookup of the rows shown ran, and whether it ran to the end.</summary>
+    internal PasteListLookupState LookupState { get; private set; }
 
     public override string WindowTitle => Localizer[L.PasteList.Title];
 
@@ -173,6 +197,12 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
     /// <summary>A file is being read that will replace the list: <em>Find</em> waits for it.</summary>
     private bool IsFileComing => _fileReplaces == _inputVersion;
 
+    /// <summary>
+    /// The list shown is about to be replaced (it is being read, or a file is being loaded), so what was looked up must not be
+    /// acted on. A window that hosts the list hears of a change through <c>PropertyChanged</c>.
+    /// </summary>
+    internal bool IsBeingReplaced => IsReading || IsFileComing;
+
     /// <summary>Counts only: no entry, name, DN or file name.</summary>
     public override string ToString() => $"Paste a list ({Rows.Count} rows, {(IsFinding ? "finding" : "idle")})";
 
@@ -214,6 +244,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         var version = _inputVersion;
         var load = ++_fileLoads;
         _fileReplaces = version;
+        OnPropertyChanged(nameof(IsBeingReplaced));
         NotifyCommands();
         try
         {
@@ -267,6 +298,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
             if (load == _fileLoads)
             {
                 _fileReplaces = null;
+                OnPropertyChanged(nameof(IsBeingReplaced));
                 NotifyCommands();
             }
         }
@@ -495,17 +527,20 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
     private void ReplaceRows(IReadOnlyList<ListEntry> entries)
     {
         _generation++;
+        LookupState = PasteListLookupState.NotRun;
         _firstRowById.Clear();
         Rows.ReplaceAll(entries.Select((e, i) => new PasteListRowViewModel(i + 1, e, Localizer, OnChoiceChanged)).ToList());
         OnPropertyChanged(nameof(EmptyMessage));
         UpdateTotals();
         NotifyCommands();
+        ResultsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Every row is <em>not checked</em> again.</summary>
     private void ResetResults()
     {
         _generation++;
+        LookupState = PasteListLookupState.NotRun;
         _firstRowById.Clear();
         foreach (var row in Rows)
         {
@@ -514,6 +549,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
 
         UpdateTotals();
         NotifyCommands();
+        ResultsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateTotals()
@@ -569,7 +605,11 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         }
     }
 
-    private void OnChoiceChanged() => AddToBasketCommand.NotifyCanExecuteChanged();
+    private void OnChoiceChanged()
+    {
+        AddToBasketCommand.NotifyCanExecuteChanged();
+        ResultsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     // ---- Find -----------------------------------------------------------------------------------------------------
 
@@ -603,11 +643,13 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         using var finding = Status.Begin(
             Localizer.Format(L.PasteList.Finding, entries.Length), new PageStatusLog(L.PasteList.Finding, entries.Length));
         var token = finding.Token;
+        var completed = false;
         IsFinding = true;
         try
         {
             await Task.Run(() => StreamAsync(session, entries, options, byEntry, generation, finding, token), token).ConfigureAwait(true);
             token.ThrowIfCancellationRequested();
+            completed = true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && (token.IsCancellationRequested || IsSessionEnded))
         {
@@ -631,8 +673,19 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         }
         finally
         {
+            // Not for a lookup whose rows are gone: a new list or other options have reset the state.
+            var current = generation == _generation && !IsDisposed;
+            if (current)
+            {
+                LookupState = completed ? PasteListLookupState.Completed : PasteListLookupState.Incomplete;
+            }
+
             IsFinding = false;
             UpdateTotals();
+            if (current)
+            {
+                ResultsChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
     }
 
@@ -800,6 +853,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
             _reading.Cancel();
             Status.Operation?.Dispose();
             _basket.Changed -= OnBasketChanged;
+            ResultsChanged = null;
 
             // The entries and what was found live only as long as the window.
             _generation++;
@@ -844,6 +898,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
     partial void OnIsReadingChanged(bool value)
     {
         OnPropertyChanged(nameof(EmptyMessage));
+        OnPropertyChanged(nameof(IsBeingReplaced));
         NotifyCommands();
     }
 }

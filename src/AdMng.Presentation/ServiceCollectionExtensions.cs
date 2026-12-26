@@ -18,6 +18,7 @@ using AdMng.Presentation.Errors;
 using AdMng.Presentation.EventLogs;
 using AdMng.Presentation.Extraction;
 using AdMng.Presentation.GroupPolicy;
+using AdMng.Presentation.GroupSync;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
@@ -82,6 +83,9 @@ public static class ServiceCollectionExtensions
 
         // Paste a list and the basket of objects (docs/dev/p3-paste-list.md 8): the window's basket service and view models.
         services.AddAdMngPasteList();
+
+        // Group membership synchronisation (docs/dev/p3-group-sync.md 11): the window's view model; nothing shows it yet.
+        services.AddAdMngGroupSync();
 
         // AD CS (P1, docs/dev/p-certificate-services.md 2.5): the window's PKI cache, services and documents.
         services.AddAdMngPki();
