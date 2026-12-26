@@ -1,4 +1,5 @@
 using AdMng.Core.PasteList;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -16,6 +17,9 @@ public sealed class BasketRowViewModel : ObservableObject
     }
 
     public BasketItem Item { get; }
+
+    /// <summary>The picture of the object (the lock state is not read, and a group counts as a security group).</summary>
+    public ObjectIcon Icon => ObjectIcons.For(Item.Kind, Item.IsDisabled, locked: false);
 
     public string Name => Item.Name;
 

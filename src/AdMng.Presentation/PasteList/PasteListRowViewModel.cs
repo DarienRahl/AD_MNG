@@ -1,5 +1,6 @@
 using AdMng.Core.PasteList;
 using AdMng.Core.Schema;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -56,6 +57,9 @@ public sealed partial class PasteListCandidateViewModel : ObservableObject
 
     public BasketItem Item { get; }
 
+    /// <summary>The picture of the object (the lock state is not read, and a group counts as a security group).</summary>
+    public ObjectIcon Icon => ObjectIcons.For(Item.Kind, Item.IsDisabled, locked: false);
+
     /// <summary>The LDAP names of the attributes that matched the entry.</summary>
     public IReadOnlyList<string> MatchedAttributes { get; }
 
@@ -93,11 +97,25 @@ public sealed partial class PasteListCandidateViewModel : ObservableObject
 
     public string SameObjectText => SameAsRow is { } row ? _localizer.Format(L.PasteList.SameAsRow, row) : string.Empty;
 
+    /// <summary>
+    /// What a screen reader says for the check box of the candidate: what tells namesakes apart – the name, the type, the
+    /// logon name (else the UPN or the address), a disabled account and the location.
+    /// </summary>
+    public string AccessibleName => string.Join(", ", new[]
+    {
+        Name,
+        TypeText,
+        LogonName.Length > 0 ? LogonName : Upn.Length > 0 ? Upn : Mail,
+        IsDisabled ? _localizer[L.PasteList.DisabledAccount] : string.Empty,
+        Location,
+    }.Where(text => text.Length > 0));
+
     internal void RefreshTexts()
     {
         OnPropertyChanged(nameof(TypeText));
         OnPropertyChanged(nameof(MatchedByText));
         OnPropertyChanged(nameof(SameObjectText));
+        OnPropertyChanged(nameof(AccessibleName));
     }
 
     partial void OnIsCheckedChanged(bool value) => _checkedChanged?.Invoke();

@@ -312,6 +312,19 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
+    // ---- Paste a list and the basket (docs/dev/p3-paste-list.md; modeless, one of each per connection window) ----
+    public Task ShowPasteListAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowPasteList();
+        return true;
+    });
+
+    public Task ShowBasketAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowBasket();
+        return true;
+    });
+
     public Task ShowFindAsync(string? startDn) => OnUiThreadAsync(() =>
     {
         ShowWindowModeless(Factory.CreateFind(startDn), singletonKey: null);

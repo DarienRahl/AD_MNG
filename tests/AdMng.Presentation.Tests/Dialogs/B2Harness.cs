@@ -203,7 +203,11 @@ internal sealed class B2Harness
     /// <summary>The main window's view model over the same services (real engines, fake directory).</summary>
     /// <param name="locator">The connection's <em>Show in the tree</em> (docs/dev/phase3-card-lookup.md L9); none by default.</param>
     /// <param name="connection">The window's connection (its lifetime); none by default.</param>
-    public ShellViewModel CreateShell(IObjectLocator? locator = null, Presentation.Connections.ConnectionContext? connection = null) => new(
+    /// <param name="basket">The window's basket ("Add to basket"); none by default, so those commands are off.</param>
+    public ShellViewModel CreateShell(
+        IObjectLocator? locator = null,
+        Presentation.Connections.ConnectionContext? connection = null,
+        Presentation.PasteList.BasketService? basket = null) => new(
         Lists,
         new NavigationTreeViewModel(Sessions, Settings, Localizer, Dispatcher, Errors, Views, Changes),
         Activities,
@@ -216,7 +220,8 @@ internal sealed class B2Harness
         new CsvCodec(),
         Regional,
         connection: connection,
-        locator: locator);
+        locator: locator,
+        basket: basket);
 
     /// <summary>
     /// The operator disconnects and connects again - to <paramref name="next"/>, a new session (e.g. another identity

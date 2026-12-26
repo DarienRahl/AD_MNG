@@ -80,6 +80,10 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
 
+    /// <summary>The sentence of an empty basket; empty while it has objects or the window has no session.</summary>
+    public string EmptyMessage =>
+        Items.Count == 0 && !IsSessionEnded && Session is not null && !IsDisposed ? Localizer[L.PasteList.Basket.EmptyHint] : string.Empty;
+
     /// <summary>The list's selection (set by the view); call <see cref="NotifySelectionChanged"/> when it changes.</summary>
     public IList? SelectedItems
     {
@@ -96,6 +100,9 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
 
     /// <summary>Correspondence is shown only when the host has it.</summary>
     public bool IsCorrespondenceAvailable => _correspondence is not null;
+
+    /// <summary>The basket can be copied now (the "Copy as" button of the window).</summary>
+    public bool IsCopyAvailable => CanHandOffAll();
 
     /// <summary>The mail addresses window can be opened: the basket has users, groups or contacts.</summary>
     public bool CanOpenMailAddresses => CanHandOff(MailAddressesStart.Recipients);
@@ -172,7 +179,7 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
 
     /// <summary>
     /// Reads the objects again and gives the mail addresses window's start for the users, groups and contacts; null when
-    /// there is nothing to open (the window says why). The host opens the window.
+    /// there is nothing to open (the window says why).
     /// </summary>
     public async Task<MailAddressesStart?> PrepareMailAddressesAsync()
     {
@@ -184,6 +191,18 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
         return await PassAsync(MailAddressesStart.Recipients).ConfigureAwait(true) is { } dns
             ? MailAddressesStart.ForSelection(dns)
             : null;
+    }
+
+    private bool CanShowMailAddresses() => CanOpenMailAddresses;
+
+    /// <summary><em>Mail addresses…</em>: the users, groups and contacts.</summary>
+    [RelayCommand(CanExecute = nameof(CanShowMailAddresses))]
+    private async Task ShowMailAddressesAsync()
+    {
+        if (await PrepareMailAddressesAsync().ConfigureAwait(true) is { } start)
+        {
+            await Services.Dialogs.ShowMailAddressesAsync(start).ConfigureAwait(true);
+        }
     }
 
     private bool CanSendMessage() => _messages is not null && CanHandOff(MessageKinds);
@@ -375,6 +394,16 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
         }
     }
 
+    // ---- The window ------------------------------------------------------------------------------------------------
+
+    /// <summary><em>Paste a list…</em>: the window that adds more (an open one is activated).</summary>
+    [RelayCommand]
+    private Task ShowPasteListAsync() => Services.Dialogs.ShowPasteListAsync();
+
+    /// <summary>The window's Close button and Esc.</summary>
+    [RelayCommand]
+    private Task CloseAsync() => CloseByOperatorAsync(false);
+
     // ---- State ------------------------------------------------------------------------------------------------------
 
     private void OnBasketChanged(object? sender, EventArgs e)
@@ -389,6 +418,7 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
     {
         // A window of an ended session shows nothing: the basket may belong to the next connection by now.
         Items.ReplaceAll(IsSessionEnded || Session is null ? [] : _basket.Items.Select(i => new BasketRowViewModel(i, Localizer)).ToList());
+        OnPropertyChanged(nameof(EmptyMessage));
         UpdateSummary();
         NotifyCommands();
     }
@@ -427,6 +457,7 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
             row.RefreshTexts();
         }
 
+        OnPropertyChanged(nameof(EmptyMessage));
         UpdateSummary();
         UpdateLasting();
     }
@@ -453,11 +484,13 @@ public sealed partial class BasketViewModel : WindowViewModelBase, IHasPageStatu
         ClearCommand.NotifyCanExecuteChanged();
         EditInBatchCommand.NotifyCanExecuteChanged();
         ExtractValuesCommand.NotifyCanExecuteChanged();
+        ShowMailAddressesCommand.NotifyCanExecuteChanged();
         SendMessageCommand.NotifyCanExecuteChanged();
         ShowCorrespondenceCommand.NotifyCanExecuteChanged();
         CopyCommand.NotifyCanExecuteChanged();
         CopyTableCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanOpenMailAddresses));
+        OnPropertyChanged(nameof(IsCopyAvailable));
     }
 
     partial void OnIsBusyChanged(bool value) => NotifyCommands();

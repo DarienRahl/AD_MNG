@@ -219,6 +219,10 @@ public static class AppHost
         services.AddWindow<SettingsViewModel, SettingsWindow>();
         // ---- end C2b ----
 
+        // ---- Paste a list and the basket, phase 3 (docs/dev/p3-paste-list.md; opened through ToolWindows, one of each per connection window) ----
+        services.AddWindow<Presentation.PasteList.PasteListViewModel, PasteListWindow>();
+        services.AddWindow<Presentation.PasteList.BasketViewModel, BasketWindow>();
+
         // ---- AD Recycle Bin (opened through ToolWindows) ----
         services.AddWindow<RecycleBinViewModel, RecycleBinWindow>();
 

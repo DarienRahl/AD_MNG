@@ -49,6 +49,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     private readonly ConnectionContext? _connection;
     private readonly Comparison.IObjectComparisonLauncher? _comparison;
     private readonly Correspondence.ICorrespondenceLauncher? _correspondence;
+    private readonly PasteList.BasketService? _basket;
     private readonly EventLogs.EventLogServices? _eventLogs;
     private readonly Func<Readiness.ReadinessDocumentViewModel>? _readinessFactory;
     private ObjectListViewModel? _observedDocument;
@@ -85,7 +86,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         Pki.Certificates.IPkiNavigator? pkiNavigator = null,
         Pki.Certificates.IIssuanceSession? issuance = null,
         Pki.Certificates.CertificateFeatures? certificateFeatures = null,
-        DnsZones.DnsViewModelFactory? dns = null)
+        DnsZones.DnsViewModelFactory? dns = null,
+        PasteList.BasketService? basket = null)
     {
         _lists = lists ?? throw new ArgumentNullException(nameof(lists));
         Tree = tree ?? throw new ArgumentNullException(nameof(tree));
@@ -105,6 +107,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         _connection = connection;
         _comparison = comparison;
         _correspondence = correspondence;
+        _basket = basket;
         _eventLogs = eventLogs;
         _readinessFactory = readinessFactory;
         _dns = dns;
@@ -685,6 +688,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         _searchDebouncer.Cancel();
         _detailsDebouncer.Cancel();
         CopyAsCommand.Cancel();
+        AddToBasketCommand.Cancel();
         ObserveDocument(null);
         ObserveTab(null);
         foreach (var document in Documents)
@@ -1012,8 +1016,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
     private void OnSessionChanged(object? sender, EventArgs e) => _ = _lists.Dispatcher.RunAsync(() =>
     {
-        // A "Copy as" read of the previous session's objects is abandoned (its list goes away).
+        // A "Copy as" or "Add to basket" read of the previous session's objects is abandoned (its list goes away).
         CopyAsCommand.Cancel();
+        AddToBasketCommand.Cancel();
         RaiseHeaderChanged();
         if (Sessions.Current is { } session && !ReferenceEquals(session, _initializedFor))
         {

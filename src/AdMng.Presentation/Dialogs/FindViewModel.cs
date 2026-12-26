@@ -1,14 +1,18 @@
 using System.Collections.ObjectModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
+using AdMng.Core.Extraction;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
+using AdMng.Core.PasteList;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.PasteList;
 using AdMng.Presentation.Services;
+using AdMng.Presentation.Session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -129,9 +133,12 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     // What the bindings were last told of ShowFilterChips (settings renewal N6).
     private bool _showFilterChipsTold;
 
-    public FindViewModel(DialogServices services, string? startDn)
+    private readonly BasketService? _basket;
+
+    public FindViewModel(DialogServices services, string? startDn, BasketService? basket = null)
         : base(services)
     {
+        _basket = basket;
         Kinds = [.. Enum.GetValues<FindKind>().Select(k => new Option<FindKind>(k, Localizer[DisplayNames.FindKindKey(k)]))];
         Kind = Kinds[0];
         Operators = [.. Enum.GetValues<FindOperator>().Select(o => new Option<FindOperator>(o, Localizer[DisplayNames.FindOperatorKey(o)]))];
@@ -140,6 +147,7 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
         SearchBaseDn = startDn;
         Results = services.Lists.CreateList(() => Session);
         Results.NothingLoadedText = Localizer[L.FindStatus.Hint];
+        Results.SelectionChanged += (_, _) => AddToBasketCommand.NotifyCanExecuteChanged();
         Conditions.CollectionChanged += (_, _) => RegenerateFilter();
         RegenerateFilter();
         _showFilterChipsTold = ShowFilterChips;
@@ -300,9 +308,58 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     private bool IsSessionActive(ObjectRowViewModel? row) => !IsSessionEnded;
 
+    /// <summary>"Add to basket" is offered only when the host has a basket.</summary>
+    public bool IsBasketAvailable => _basket is not null;
+
+    private bool CanAddToBasket() => _basket is not null && !IsSessionEnded && Session is not null
+        && Results.Selection.Any(r => BasketItem.TypeOf(r.Kind) != ExtractionObjectTypes.None);
+
+    /// <summary>
+    /// <em>Add to basket</em> of the selected results (docs/dev/p3-paste-list.md 6), in the order of the list; the status line
+    /// says how many were added and what was not.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAddToBasket))]
+    private async Task AddToBasketAsync(CancellationToken cancellationToken)
+    {
+        if (_basket is not { } basket || !CanAddToBasket())
+        {
+            return;
+        }
+
+        // The order of the list. The results of a search are never a virtual list, so no row is still "Loading…".
+        var selected = Results.Selection.ToHashSet();
+        var dns = Results.Items.Where(selected.Contains).Select(r => r.Dn).ToList();
+        try
+        {
+            var outcome = await basket.AddAsync(dns, cancellationToken).ConfigureAwait(true);
+            if (IsDisposed || IsSessionEnded)
+            {
+                return;
+            }
+
+            var (message, attention) = BasketFeedback.Added(Localizer, outcome, loading: 0);
+            var log = new PageStatusLog(L.PasteList.Added, outcome.Result.Added);
+            Status.Show(attention ? PageStatus.Attention(message, log) : PageStatus.Done(message, log));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or SessionEndedException)
+        {
+            // The window closed or its session ended meanwhile.
+        }
+        catch (Exception ex) when (ex is DirectoryException or ObjectDisposedException)
+        {
+            if (!cancellationToken.IsCancellationRequested && !IsDisposed && !IsSessionEnded)
+            {
+                Status.Show(PageStatus.Error(
+                    PageStatusText.Failure(Localizer[L.PasteList.AddFailed], Errors.Translate(ex)), new PageStatusLog(L.PasteList.AddFailed)));
+            }
+        }
+    }
+
     /// <remarks>The results of the ended session stay visible, but are neither refreshed nor opened.</remarks>
     protected override void OnSessionEnded()
     {
+        AddToBasketCommand.Cancel();
+        AddToBasketCommand.NotifyCanExecuteChanged();
         Results.CancelLoad();
         Results.Dispose();
         ShowSessionEnded();
@@ -362,6 +419,7 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     {
         if (disposing)
         {
+            AddToBasketCommand.Cancel();
             Services.Settings.Changed -= OnSettingsChanged;
             foreach (var condition in Conditions)
             {

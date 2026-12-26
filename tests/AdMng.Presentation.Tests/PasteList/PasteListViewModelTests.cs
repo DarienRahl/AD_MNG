@@ -327,6 +327,10 @@ public sealed class PasteListViewModelTests
         var ambiguous = window.Rows[1];
         Assert.Equal([bed.Jan, namesake], ambiguous.Candidates.Select(c => c.Item.DistinguishedName).Order(StringComparer.Ordinal));
         Assert.All(ambiguous.Candidates, c => Assert.False(c.IsChecked));
+        // The accessible names of the check boxes tell the namesakes apart.
+        Assert.Equal(
+            ["Jan Kowalski, User, jan.kowalski, contoso.test/Firma/Pracownicy/IT", "Jan Kowalski, User, jan.kowalski2, contoso.test/Firma/Poczta"],
+            ambiguous.Candidates.Select(c => c.AccessibleName).Order(StringComparer.Ordinal));
         Assert.Equal(2, ambiguous.TotalCount);
         Assert.Equal(string.Empty, ambiguous.CandidatesNote);
         Assert.Equal("Several matches", ambiguous.StatusText);
@@ -347,6 +351,7 @@ public sealed class PasteListViewModelTests
 
         Assert.Equal([PasteListRowState.Found, PasteListRowState.NotFound], States(window));
         Assert.True(window.Rows[0].Match!.IsDisabled);
+        Assert.Contains(", zbigniew.kazmierczak, Disabled, ", window.Rows[0].Match!.AccessibleName, StringComparison.Ordinal);
 
         // A change of an option drops the results.
         window.Content = ListContent.Automatic;
@@ -545,11 +550,16 @@ public sealed class PasteListViewModelTests
         using var window = await bed.TypeAsync("login\tdział\njan.kowalski\tIT\njan.kowalski\tIT");
         await PasteListTestBed.FindAsync(window);
         Assert.Equal("Found", window.Rows[0].StatusText);
+        var match = window.Rows[0].Match!;
+        var changed = new List<string?>();
+        match.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         bed.Harness.Localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
 
         Assert.Equal("Wklej listę", window.WindowTitle);
         Assert.Equal("Znaleziony", window.Rows[0].StatusText);
+        Assert.Contains(nameof(PasteListCandidateViewModel.AccessibleName), changed);
+        Assert.StartsWith("Jan Kowalski, Użytkownik, jan.kowalski, ", match.AccessibleName, StringComparison.Ordinal);
         Assert.Equal("2 razy", window.Rows[0].RepeatText);
         Assert.Equal("Wpisy: 1. Znalezione: 1.", window.Totals);
         Assert.Equal("Wszystkie komórki", window.ColumnChoices[0].Text);

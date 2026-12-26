@@ -51,7 +51,7 @@ public sealed class ExtractValuesWindowTests
         Assert.Same(line, Assert.Single(UiWait.Descendants<StatusLine>(window)));
         Assert.Same(viewModel.Status.Current, line.Status);
         Assert.Same(viewModel.Status.CloseCommand, line.CloseCommand);
-        Assert.Equal("Extract values", window.Title);
+        Assert.Equal("Extract values – contoso.test", window.Title);
 
         // The source is the container; only its fields are shown.
         Assert.Equal(ExtractionSourceKind.Container, window.SourceKindBox.SelectedValue);
@@ -201,7 +201,7 @@ public sealed class ExtractValuesWindowTests
         {
             await appearance.SetLanguageCommand.ExecuteAsync("pl");
             await UiTestSupport.WaitForIdleAsync(rounds: 4);
-            Assert.Equal("Wyciągnij wartości", window.Title);
+            Assert.Equal("Wyciągnij wartości – contoso.test", window.Title);
             Assert.Equal(ExtractionSourceKind.SavedView, window.SourceKindBox.SelectedValue);
             Assert.Equal("sales", window.SavedViewBox.SelectedValue);
             Assert.Equal(ExtractionFormatKind.Table, window.FormatBox.SelectedValue);

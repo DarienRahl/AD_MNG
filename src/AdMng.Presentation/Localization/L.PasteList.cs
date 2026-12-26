@@ -110,6 +110,49 @@ public static partial class L
         /// <summary>What the confirmation of "Copy not found" names.</summary>
         public const string NotFoundLabel = "PasteList.NotFoundLabel";
 
+        // Entry points and "Add to basket" (lists, search results and the paste list window).
+
+        /// <summary><em>Wklej listę…</em>: the command that opens the window.</summary>
+        public const string Command = "PasteList.Command";
+
+        /// <summary><em>Dodaj do koszyka</em>: the command of lists and search results and the button of the window.</summary>
+        public const string AddToBasketCommand = "PasteList.AddToBasket";
+
+        /// <summary>Why <em>Add to basket</em> is off: the selection holds nothing it can take.</summary>
+        public const string NothingSelected = "PasteList.NothingSelected";
+
+        /// <summary>Objects of a selection that the basket refused – {0} their number.</summary>
+        public const string Refused = "PasteList.Refused";
+
+        /// <summary>Objects of a selection that no longer exist – {0} their number.</summary>
+        public const string Missing = "PasteList.Missing";
+
+        /// <summary>Rows of a virtual list that were still loading – {0} their number.</summary>
+        public const string SkippedLoading = "PasteList.SkippedLoading";
+
+        public const string AddFailed = "PasteList.AddFailed";
+
+        // The window.
+        public const string ListLabel = "PasteList.View.ListLabel";
+        public const string ListHint = "PasteList.View.ListHint";
+        public const string Paste = "PasteList.View.Paste";
+        public const string LoadFile = "PasteList.View.LoadFile";
+        public const string ColumnLabel = "PasteList.View.Column";
+        public const string HeaderRow = "PasteList.View.HeaderRow";
+        public const string ContentLabel = "PasteList.View.Content";
+        public const string TypesLabel = "PasteList.View.Types";
+        public const string CopyNotFound = "PasteList.View.CopyNotFound";
+
+        /// <summary>– {0} the number of objects in the basket.</summary>
+        public const string OpenBasket = "PasteList.View.OpenBasket";
+
+        public const string EmptyHint = "PasteList.View.EmptyHint";
+        public const string ColumnNumber = "PasteList.View.ColumnNumber";
+        public const string ColumnEntry = "PasteList.View.ColumnEntry";
+        public const string ColumnStatus = "PasteList.View.ColumnStatus";
+        public const string ColumnObject = "PasteList.View.ColumnObject";
+        public const string DisabledAccount = "PasteList.View.DisabledAccount";
+
         /// <summary>The basket window (docs/dev/p3-paste-list.md 6).</summary>
         public static class Basket
         {
@@ -137,6 +180,13 @@ public static partial class L
             public const string Gone = "PasteList.Basket.Gone";
             public const string NothingToPass = "PasteList.Basket.NothingToPass";
             public const string ColumnDisabled = "PasteList.Basket.ColumnDisabled";
+
+            /// <summary><em>Koszyk…</em>: the command that opens the window.</summary>
+            public const string Command = "PasteList.Basket.Command";
+
+            public const string EmptyHint = "PasteList.Basket.EmptyHint";
+            public const string ColumnDepartment = "PasteList.Basket.ColumnDepartment";
+            public const string ColumnEmployeeId = "PasteList.Basket.ColumnEmployeeId";
         }
     }
 }

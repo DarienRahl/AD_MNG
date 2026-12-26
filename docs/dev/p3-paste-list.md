@@ -139,16 +139,15 @@ of another domain must never be taken for one here.
 |---|---|---|
 | Batch editor | `ShowBatchEditorAsync(new BatchEditorRequest(dns) { Title })` | all |
 | Extract values | `ShowExtractValuesAsync(ExtractValuesStart.ForSelection(dns))` | all |
-| Mail addresses | the view model returns `MailAddressesStart.ForSelection(dns)`; the App stage opens the window | users, groups, contacts |
+| Mail addresses | `ShowMailAddressesAsync(MailAddressesStart.ForSelection(dns))` | users, groups, contacts |
 | Message to users | `IUserMessageLauncher.ShowComposerAsync(dns, null)`, off when not registered | users |
 | Correspondence | `ICorrespondenceLauncher.ShowCorrespondenceAsync(new CorrespondenceRequest(dns))`, off when not registered | users, contacts |
 | Copy | name, logon name, UPN, e-mail, DN (`ObjectCopyFormats`), or the rows as a table | all |
 
 A command passes only its kinds and says how many items it left out and how many are gone. It is off when the basket has
 no object of its kinds. Stop and a failed read pass nothing on. When every object is gone, *Copy* leaves the clipboard
-as it was. *Mail addresses* is a method
-(`PrepareMailAddressesAsync`, with `CanOpenMailAddresses`), not a command: it has nobody to open the window yet. Writes
-still go through the change plan of the target window (rule 5). `IDialogService` does not change.
+as it was. Writes still go through the change plan of the target window (rule 5). The hand-offs need no new
+`IDialogService` member (section 13 adds the two that open the windows).
 
 ## 7. Core contracts – `AdMng.Core/PasteList/`
 
@@ -229,3 +228,19 @@ DNs and kinds after a refresh; localization and lifetime tests stay green.
 2. Do lists hold people from other domains of the forest? They could be shown (global catalog), but not edited from this
    window. Now: the window's domain only.
 3. For the App stage: the basket as its own window, or as a panel of the main window? Proposed: its own window.
+
+## 13. App stage (as built)
+
+- Two modeless windows, one of each per connection window (`ToolWindows.PasteList.cs`): `PasteListWindow` and
+  `BasketWindow` (the basket as its own window, question 3), opened from *Tools* and the palette (`tools.pasteList`,
+  `tools.basket`; no shortcuts). `IDialogService` got `ShowPasteListAsync` and `ShowBasketAsync`; the factory
+  `CreatePasteList` and `CreateBasket` (the view models are not resolved from the scope: a transient would be kept by it).
+- *Add to basket* (`object.addToBasket`) is in the list's context menu, the *Action* menu and the palette, and in the context
+  menu of the *Find* results. The toast (status line in *Find*) counts what was added, already there, refused, gone and
+  still loading (`BasketFeedback`). The command is off when the selection has no user, computer, group or contact, and the
+  disabled menu item says so. "Still loading" counts the "Loading…" rows in the view's selection (`Selection` leaves them
+  out); the results of *Find* are never a virtual list.
+- The basket's *E-mail addresses* button (`ShowMailAddressesCommand`) opens the mail addresses window with the users,
+  groups and contacts read again (`PrepareMailAddressesAsync`).
+- UI tests: `PasteListWindowTests`; the smoke test renders both windows disconnected.
+

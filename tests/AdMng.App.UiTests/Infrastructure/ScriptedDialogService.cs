@@ -100,6 +100,10 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowPasswordPoliciesAsync() => Task.CompletedTask;
 
+    public Task ShowPasteListAsync() => Task.CompletedTask;
+
+    public Task ShowBasketAsync() => Task.CompletedTask;
+
     public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Task.CompletedTask;
 
     public List<AdMng.Core.PowerShell.PowerShellGridTable> PowerShellGrids { get; } = [];

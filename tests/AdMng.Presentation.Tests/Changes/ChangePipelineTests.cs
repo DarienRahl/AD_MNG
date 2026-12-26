@@ -692,6 +692,10 @@ public class ChangePipelineTests
 
         public Task ShowPasswordPoliciesAsync() => inner.ShowPasswordPoliciesAsync();
 
+        public Task ShowPasteListAsync() => inner.ShowPasteListAsync();
+
+        public Task ShowBasketAsync() => inner.ShowBasketAsync();
+
         public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => inner.ShowPermissionOptionsAsync(distinguishedNames);
 
         public Task ShowPowerShellGridAsync(Core.PowerShell.PowerShellGridTable table, Action? closed = null) => inner.ShowPowerShellGridAsync(table, closed);

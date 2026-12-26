@@ -477,7 +477,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views and the permission options: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
@@ -802,8 +802,13 @@ owner of a card** in 1.0.0.
   domain controller. Guide:
   [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy), design:
   [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
-- ⬜ The rest of the phase (scope below): spreadsheet editor, basket, wizards, full mail support, membership
-  synchronization.
+- 🟡 **Pasting a list and the basket of objects** (*Tools → Paste a list…* and *Tools → Basket…*, *Add to basket* on
+  lists and search results): logon names, UPNs, e-mail addresses, employee IDs, display names or DNs, pasted or loaded
+  from `.txt`, `.csv` or `.xlsx`, are looked up in the window's domain; a basket collects the objects found and objects
+  from different OUs and hands them on to the batch editor, value extraction, messages, correspondence or the clipboard.
+  Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
+  [docs/en/PASTE-LIST.md](docs/en/PASTE-LIST.md), design: [docs/dev/p3-paste-list.md](docs/dev/p3-paste-list.md).
+- ⬜ The rest of the phase (scope below): spreadsheet editor, wizards, full mail support, membership synchronization.
 
 #### Phase scope
 
@@ -818,7 +823,8 @@ owner of a card** in 1.0.0.
 - 🟡 "Copy user" (attributes copyable according to the schema + memberships) – one account at a time (*Copy…*, see
   *Implementation status*).
 - Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
-- Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID).
+- 🟡 Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID) – see
+  *Implementation status*.
 - Wizards: inactive accounts and computers (disable → describe → move → delete later), surname change (sn, displayName,
   cn, UPN, mail, primary SMTP address), UPN suffix migration, copying memberships A → B.
 - **Mail / Exchange (priority):** full `proxyAddresses` support (exactly one primary `SMTP:`, uniqueness across the whole
@@ -3953,6 +3959,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
 | 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
+| 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members) |

@@ -80,6 +80,18 @@ public interface IDialogService
     /// </summary>
     Task ShowMailAddressesAsync(MailAddresses.MailAddressesStart start);
 
+    /// <summary>
+    /// "Tools → Paste a list…" (docs/dev/p3-paste-list.md): the window that looks a pasted list or a file up and adds what
+    /// was found to the basket (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowPasteListAsync();
+
+    /// <summary>
+    /// "Tools → Basket…" (docs/dev/p3-paste-list.md 6): the basket of this connection window (modeless, one per connection
+    /// window; an open one is activated).
+    /// </summary>
+    Task ShowBasketAsync();
+
     /// <summary>Opens the Find dialog (modeless) starting in <paramref name="startDn"/> (null = entire domain).</summary>
     Task ShowFindAsync(string? startDn);
 

@@ -191,6 +191,26 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
 - Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
   Server.
 
+## Nowe: wklejona lista i koszyk obiektów (*Wklej listę…*, *Koszyk…*)
+
+**Gdzie:** *Narzędzia → Wklej listę…* i *Narzędzia → Koszyk…* (także paleta poleceń: `tools.pasteList`, `tools.basket`) oraz
+*Dodaj do koszyka* (`object.addToBasket`) w menu kontekstowym listy, w menu *Akcja* i w wynikach okna *Znajdź*.
+
+- **Wklej listę:** nazwy logowania, UPN, adresy e-mail, identyfikatory pracowników, nazwy wyświetlane albo DN – wklejone,
+  wpisane albo z pliku `.txt`, `.csv` lub `.xlsx`; dla tabeli wybiera się kolumnę (kolumny z nagłówkiem hasła nie są
+  czytane). Każdy wpis dostaje stan: znaleziony, kilka pasujących (wybiera osoba obsługująca), nieznaleziony,
+  nieprawidłowy, z innej domeny. Nieznalezione można skopiować.
+- **Koszyk:** użytkownicy, komputery, grupy i kontakty z różnych miejsc, bez powtórzeń; stąd do *Edycji zbiorczej*, okna
+  *Wyciągnij wartości*, *Adresy e-mail*, wiadomości, *Korespondencji* i schowka. Przed przekazaniem obiekty są czytane
+  ponownie.
+- **Dodaj do koszyka:** działa, gdy w zaznaczeniu są użytkownicy, komputery, grupy lub kontakty (w oknie głównym wyszarzona
+  pozycja menu mówi, co zaznaczyć). Komunikat mówi, ile obiektów dodano i ile nie (np. jednostki organizacyjne, wiersze
+  jeszcze wczytywane); w katalogu nic się nie zmienia.
+- Lista, wyniki i koszyk są tylko w pamięci; katalog zmieniają dopiero otwarte okna przez plan zmian.
+- Instrukcja: [PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PASTE-LIST.md).
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie na kontrolerze domeny Windows
+  Server.
+
 ## Nowe: historia zmian, LAPS, BitLocker i zasady haseł
 
 **Gdzie:** karty *Historia*, *LAPS*, *BitLocker* i *Zasady haseł* we właściwościach obiektu, *Narzędzia → Znajdź klucz
@@ -407,3 +427,11 @@ membership list* – as check boxes of the properties, a *Permission options…*
 of the bulk editor, all through the change plan (not yet run against a Windows domain;
 [HELPDESK.md, chapter
 5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#5-permission-options)).
+
+It also adds *Paste a list…* and a *Basket* (*Tools*, command palette, *Add to basket* on lists and Find results, which
+says how many objects were added and how many were not): logon
+names, UPNs, e-mail addresses, employee IDs, names or DNs – pasted, typed or loaded from a text, CSV or Excel file – are
+looked up in the domain with every entry's state shown, and users, computers, groups and contacts collected from several
+places are handed to the batch editor, the extraction window, messages, correspondence and the clipboard; everything stays
+in memory ([PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PASTE-LIST.md); not yet run
+against a Windows domain).

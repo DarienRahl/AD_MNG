@@ -435,6 +435,7 @@
         <MenuItem b:CommandMenu.Id="object.permissionOptions" />
         <MenuItem b:CommandMenu.Id="object.mailAddresses" />
         <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
+        <MenuItem b:CommandMenu.Id="object.addToBasket" />
         <Separator />
         <MenuItem b:CommandMenu.Id="object.copyRows" />
         <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />
@@ -527,6 +528,8 @@
         <MenuItem b:CommandMenu.Id="nav.address" />
         <MenuItem b:CommandMenu.Id="object.batchEdit" />
         <MenuItem b:CommandMenu.Id="tools.importCsv" />
+        <MenuItem b:CommandMenu.Id="tools.pasteList" />
+        <MenuItem b:CommandMenu.Id="tools.basket" />
         <Separator />
         <MenuItem b:CommandMenu.Id="tools.recycleBin" />
         <MenuItem b:CommandMenu.Id="tools.accountReview" />

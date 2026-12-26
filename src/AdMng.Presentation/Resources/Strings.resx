@@ -32288,5 +32288,86 @@ Type {2} to confirm.</value>
   <data name="PasteList.Basket.ColumnDisabled" xml:space="preserve">
     <value>Disabled</value>
   </data>
+  <data name="PasteList.Command" xml:space="preserve">
+    <value>Paste a list…</value>
+  </data>
+  <data name="PasteList.AddToBasket" xml:space="preserve">
+    <value>Add to basket</value>
+  </data>
+  <data name="PasteList.NothingSelected" xml:space="preserve">
+    <value>Select users, computers, groups or contacts</value>
+  </data>
+  <data name="PasteList.Refused" xml:space="preserve">
+    <value>Not added, not a user, computer, group or contact: {0}.</value>
+  </data>
+  <data name="PasteList.Missing" xml:space="preserve">
+    <value>No longer found: {0}.</value>
+  </data>
+  <data name="PasteList.SkippedLoading" xml:space="preserve">
+    <value>Rows still loading were not added: {0}.</value>
+  </data>
+  <data name="PasteList.AddFailed" xml:space="preserve">
+    <value>Could not add to the basket</value>
+  </data>
+  <data name="PasteList.View.ListLabel" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="PasteList.View.ListHint" xml:space="preserve">
+    <value>Logon names, UPNs, e-mail addresses, employee IDs, names or DNs: one per line, or columns copied from Excel.</value>
+  </data>
+  <data name="PasteList.View.Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PasteList.View.LoadFile" xml:space="preserve">
+    <value>Load file…</value>
+  </data>
+  <data name="PasteList.View.Column" xml:space="preserve">
+    <value>Column with the entries</value>
+  </data>
+  <data name="PasteList.View.HeaderRow" xml:space="preserve">
+    <value>The first line is a header</value>
+  </data>
+  <data name="PasteList.View.Content" xml:space="preserve">
+    <value>The list holds</value>
+  </data>
+  <data name="PasteList.View.Types" xml:space="preserve">
+    <value>Look for</value>
+  </data>
+  <data name="PasteList.View.CopyNotFound" xml:space="preserve">
+    <value>Copy not found</value>
+  </data>
+  <data name="PasteList.View.OpenBasket" xml:space="preserve">
+    <value>Basket ({0})…</value>
+  </data>
+  <data name="PasteList.View.EmptyHint" xml:space="preserve">
+    <value>Paste a list or load a file. Its entries appear here.</value>
+  </data>
+  <data name="PasteList.View.ColumnNumber" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="PasteList.View.ColumnEntry" xml:space="preserve">
+    <value>Entry</value>
+  </data>
+  <data name="PasteList.View.ColumnStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="PasteList.View.ColumnObject" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="PasteList.View.DisabledAccount" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="PasteList.Basket.Command" xml:space="preserve">
+    <value>Basket…</value>
+  </data>
+  <data name="PasteList.Basket.EmptyHint" xml:space="preserve">
+    <value>The basket is empty. Add objects from a list or search results (Add to basket), or paste a list.</value>
+  </data>
+  <data name="PasteList.Basket.ColumnDepartment" xml:space="preserve">
+    <value>Department</value>
+  </data>
+  <data name="PasteList.Basket.ColumnEmployeeId" xml:space="preserve">
+    <value>Employee ID</value>
+  </data>
   <!-- Roadmap phase 3 – paste a list : end -->
 </root>

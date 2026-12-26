@@ -134,6 +134,12 @@ public interface IDialogViewModelFactory
     /// </summary>
     Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start);
 
+    /// <summary>For <see cref="IDialogService.ShowPasteListAsync"/> (modeless, one window): paste a list or load a file.</summary>
+    PasteList.PasteListViewModel CreatePasteList();
+
+    /// <summary>For <see cref="IDialogService.ShowBasketAsync"/> (modeless, one window): the basket of the connection window.</summary>
+    PasteList.BasketViewModel CreateBasket();
+
     /// <summary>
     /// For <see cref="IDialogService.ShowMailAddressesAsync"/> (modal): the mail addresses of a selection, an OU or a group,
     /// and bulk work on them (docs/dev/p3-mail-addresses.md 9).
@@ -180,7 +186,9 @@ public sealed class DialogViewModelFactory(
     IUserCopyPlanner? copyPlanner = null,
     PasswordGenerator? passwords = null,
     Pki.Certificates.CertificateFeatures? certificateFeatures = null,
-    Extraction.ExtractionRecipeLibrary? extractionRecipes = null) : IDialogViewModelFactory
+    Extraction.ExtractionRecipeLibrary? extractionRecipes = null,
+    PasteList.BasketService? basket = null,
+    Correspondence.ICorrespondenceLauncher? correspondence = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
@@ -205,7 +213,7 @@ public sealed class DialogViewModelFactory(
 
     public NewObjectViewModel CreateNewObject(ObjectKind kind, string parentDn) => new(services, engines.Templates, kind, parentDn);
 
-    public FindViewModel CreateFind(string? startDn) => new(services, startDn);
+    public FindViewModel CreateFind(string? startDn) => new(services, startDn, basket);
 
     public ObjectPickerViewModel CreateObjectPicker(IDirectorySession session, IReadOnlyList<ObjectKind> kinds, bool multiSelect) =>
         new(services, session, kinds, multiSelect);
@@ -258,6 +266,12 @@ public sealed class DialogViewModelFactory(
 
     public Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start) =>
         new(services, _extractionRecipes, views, _filters, engines.Csv, auditLog, start);
+
+    public PasteList.PasteListViewModel CreatePasteList() => new(services, Basket);
+
+    public PasteList.BasketViewModel CreateBasket() => new(services, Basket, messages, correspondence);
+
+    private PasteList.BasketService Basket => basket ?? throw new InvalidOperationException("The basket is not registered.");
 
     public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
         new(services, engines, connector, start);

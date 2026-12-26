@@ -150,6 +150,12 @@ public sealed class BasketViewModelTests
         var source = Assert.IsType<ExtractionSource.Objects>(start!.Source);
         Assert.Equal([bed.Jan, contact, bed.Company.GroupIt], source.DistinguishedNames);
         Assert.Equal("Passed on: 3. Left out, this takes other object types: 1.", window.Status.Current.Message);
+
+        // The window's button opens the mail addresses window with the same objects.
+        Assert.True(window.ShowMailAddressesCommand.CanExecute(null));
+        await window.ShowMailAddressesCommand.ExecuteAsync(null);
+        var opened = Assert.IsType<ExtractionSource.Objects>(Assert.Single(bed.Harness.Dialogs.MailStarts).Source);
+        Assert.Equal([bed.Jan, contact, bed.Company.GroupIt], opened.DistinguishedNames);
     }
 
     [Fact]

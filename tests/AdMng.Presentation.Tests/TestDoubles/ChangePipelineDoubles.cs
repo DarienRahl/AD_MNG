@@ -360,6 +360,18 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    public Task ShowPasteListAsync()
+    {
+        Shown.Add("pasteList");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowBasketAsync()
+    {
+        Shown.Add("basket");
+        return Task.CompletedTask;
+    }
+
     /// <summary>The objects each "Permission options…" window was asked for.</summary>
     public List<IReadOnlyList<string>> PermissionOptionRequests { get; } = [];
 

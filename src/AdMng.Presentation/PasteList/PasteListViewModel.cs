@@ -158,6 +158,12 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
     /// <summary>The number of objects in the basket of this connection window.</summary>
     public int BasketCount => _basket.Count;
 
+    /// <summary>"Basket (3)…": the button that opens the basket window.</summary>
+    public string BasketText => Localizer.Format(L.PasteList.OpenBasket, BasketCount);
+
+    /// <summary>The sentence of an empty list of rows; empty while there are rows or the list is being read.</summary>
+    public string EmptyMessage => Rows.Count == 0 && !IsReading && !IsDisposed ? Localizer[L.PasteList.EmptyHint] : string.Empty;
+
     /// <summary>The background read of the list (tests await it).</summary>
     internal Task PendingRead { get; private set; } = Task.CompletedTask;
 
@@ -491,6 +497,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         _generation++;
         _firstRowById.Clear();
         Rows.ReplaceAll(entries.Select((e, i) => new PasteListRowViewModel(i + 1, e, Localizer, OnChoiceChanged)).ToList());
+        OnPropertyChanged(nameof(EmptyMessage));
         UpdateTotals();
         NotifyCommands();
     }
@@ -742,6 +749,16 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
             Services.Clipboard, Services.Notifications, Localizer, values, 0, Environment.NewLine, Localizer[L.PasteList.NotFoundLabel]);
     }
 
+    // ---- The window ------------------------------------------------------------------------------------------------
+
+    /// <summary><em>Basket</em>: the basket window of this connection (an open one is activated).</summary>
+    [RelayCommand]
+    private Task ShowBasketAsync() => Services.Dialogs.ShowBasketAsync();
+
+    /// <summary>The window's Close button and Esc.</summary>
+    [RelayCommand]
+    private Task CloseAsync() => CloseByOperatorAsync(false);
+
     // ---- State ----------------------------------------------------------------------------------------------------
 
     protected override void OnSessionEnded()
@@ -769,6 +786,8 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         }
 
         OnPropertyChanged(nameof(FileNote));
+        OnPropertyChanged(nameof(BasketText));
+        OnPropertyChanged(nameof(EmptyMessage));
         UpdateNotes();
         UpdateTotals();
         UpdateLasting();
@@ -797,7 +816,11 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         base.Dispose(disposing);
     }
 
-    private void OnBasketChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(BasketCount));
+    private void OnBasketChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(BasketCount));
+        OnPropertyChanged(nameof(BasketText));
+    }
 
     /// <summary>The state of the window that lasts: its session ended, or there is none.</summary>
     private void UpdateLasting() => Status.SetLasting(
@@ -818,5 +841,9 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         NotifyCommands();
     }
 
-    partial void OnIsReadingChanged(bool value) => NotifyCommands();
+    partial void OnIsReadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(EmptyMessage));
+        NotifyCommands();
+    }
 }
