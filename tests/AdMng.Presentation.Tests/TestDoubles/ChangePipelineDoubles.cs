@@ -382,6 +382,16 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    /// <summary>The group each "Synchronise group members" window was asked for (null: none chosen yet).</summary>
+    public List<string?> GroupSyncRequests { get; } = [];
+
+    public Task ShowGroupSyncAsync(string? groupDn)
+    {
+        GroupSyncRequests.Add(groupDn);
+        Shown.Add("groupSync");
+        return Task.CompletedTask;
+    }
+
     public Task ShowPasteListAsync()
     {
         Shown.Add("pasteList");

@@ -117,6 +117,7 @@ public sealed partial class XamlSourceTests
         "Views/ExtractValuesWindow.xaml",
         "Views/FilterEditorWindow.xaml",
         "Views/FindWindow.xaml",
+        "Views/GroupSyncWindow.xaml",
         "Views/MailAddressesWindow.xaml",
         "Views/NewObjectWindow.xaml",
         "Views/ObjectListView.xaml",
@@ -154,7 +155,8 @@ public sealed partial class XamlSourceTests
     /// correspondence window: a read-only report and a prompt for text - they start no operation. The body of the change plan
     /// preview, hosted by the preview window and by "Copy user": the line of the window says how the plan is executed. The card step and its settings
     /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
-    /// summary and its reads in that window's one line; what stays in the step are notes.)
+    /// summary and its reads in that window's one line; what stays in the step are notes. The body of the pasted list, hosted
+    /// by "Paste a list" and "Synchronise group members": the line of the window says what the list does.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
     /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
@@ -180,6 +182,7 @@ public sealed partial class XamlSourceTests
         "PowerShell/PowerShellEditor.xaml",
         "Views/ChangePlanPreviewBody.xaml",
         "Views/LogonHoursWindow.xaml",
+        "Views/PasteListBody.xaml",
         "Views/Watchdog/WatchdogCertificateTrustWindow.xaml",
         "Views/Watchdog/WatchdogChannelEditorView.xaml",
         "Views/Watchdog/WatchdogChannelsView.xaml",

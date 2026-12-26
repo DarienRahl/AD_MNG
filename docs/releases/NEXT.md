@@ -286,6 +286,21 @@ organizacyjnej (także z menu w drzewie) albo członków grupy.
 - Instrukcja: [WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md).
 - Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows.
 
+## Nowe: synchronizacja członków grupy (*Synchronizuj członków…*)
+
+**Gdzie:** menu kontekstowe jednej grupy i menu *Akcja* (*Synchronizuj członków…*, `object.syncMembers`), *Narzędzia →
+Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i paleta poleceń.
+
+- **Źródło:** wklejona lista lub plik (jak w oknie *Wklej listę*) albo zapytanie – kontener z filtrem LDAP lub zapisanymi
+  filtrami, albo zapisany widok; do wyboru typy obiektów.
+- **Porównanie:** kto będzie dodany, kto jest spoza źródła, kto zostaje, kogo okno zostawia bez zmian i dlaczego, czego z
+  listy nie rozpoznano. Usuwanie jest wyłączone, dopóki nie zostanie wybrane, przy nierozpoznanych wpisach wymaga
+  potwierdzenia, a bywa zablokowane. Przy grupie uprzywilejowanej okno ostrzega i przed wykonaniem prosi o nazwę grupy.
+- **Tylko różnica, przez plan zmian:** po jednym kroku na każdego członka, z podglądem, odpowiednikiem w PowerShellu i
+  *Cofnij*; atrybutu `member` program nigdy nie nadpisuje.
+- Instrukcja: [GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/GROUP-SYNC.md).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -463,3 +478,9 @@ looked up in the domain with every entry's state shown, and users, computers, gr
 places are handed to the batch editor, the extraction window, messages, correspondence and the clipboard; everything stays
 in memory ([PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/PASTE-LIST.md); not yet run
 against a Windows domain).
+
+It also adds *Synchronise group members* (context menu of a group, *Action*, *Tools*, command palette): a group is
+compared with a pasted list, a file or a query, members are added and – only if chosen – removed as single steps of a
+change plan with preview and undo, with a warning and a typed group name for privileged groups
+([GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-SYNC.md); not yet run against a
+Windows domain).

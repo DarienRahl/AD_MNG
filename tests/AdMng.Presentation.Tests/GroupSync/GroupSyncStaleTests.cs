@@ -262,6 +262,58 @@ public sealed class GroupSyncStaleTests
         Assert.Equal([false, true], told);
     }
 
+    [Fact]
+    public async Task TheSource_CannotBeChanged_WhileTheListIsLookedUp()
+    {
+        using var bed = await GroupSyncTestBed.CreateAsync();
+        using var window = await bed.OpenAsync();
+        window.List.Text = "malgorzata.wojcik";
+        await window.List.PendingRead;
+        Assert.True(window.CanChangeSource);
+        var told = new List<bool>();
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(GroupSyncViewModel.CanChangeSource))
+            {
+                told.Add(window.CanChangeSource);
+            }
+        };
+        var (reached, release) = (Signal(), Signal());
+        bed.HoldSearch(1, reached, release);
+
+        var find = window.List.FindCommand.ExecuteAsync(null);
+        await reached.Task.WaitAsync(Token);
+
+        // The lookup and its Stop stay on the line, because the source that would take them off cannot be chosen.
+        Assert.False(window.CanChangeSource);
+        Assert.True(window.Status.Current.IsWorking);
+
+        release.SetResult();
+        await find;
+
+        Assert.True(window.CanChangeSource);
+        Assert.Equal([false, true], told);
+    }
+
+    [Fact]
+    public async Task TheSource_CannotBeChanged_WhileAFileIsRead()
+    {
+        using var bed = await GroupSyncTestBed.CreateAsync();
+        using var window = await bed.OpenAsync();
+        using var file = new HeldFile(bed, window, "grazyna.dabrowska");
+
+        var load = window.List.LoadFileCommand.ExecuteAsync(null);
+        await file.Reached;
+
+        Assert.False(window.CanChangeSource);
+        Assert.True(window.Status.Current.IsWorking);
+
+        file.Release();
+        await load;
+
+        Assert.True(window.CanChangeSource);
+    }
+
     private static TaskCompletionSource Signal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>A text file the next <em>Load file…</em> opens, whose read waits until it is released.</summary>

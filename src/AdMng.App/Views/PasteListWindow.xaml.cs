@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using AdMng.App.Infrastructure;
 using AdMng.App.Services;
 using AdMng.Presentation.PasteList;
@@ -30,4 +31,29 @@ public partial class PasteListWindow : Window, IDialogResultWindow
 
     /// <summary>Completes when the view model finished loading (nothing is read: the operator pastes).</summary>
     public Task Initialization => _lifecycle.Initialization;
+
+    // The parts of the list, which live in the body shared with "Synchronise group members" (tests).
+    internal TextBox ListText => Body.ListText;
+
+    internal ListView RowsList => Body.RowsList;
+
+    internal Button PasteButton => Body.PasteButton;
+
+    internal Button LoadFileButton => Body.LoadFileButton;
+
+    internal StackPanel TablePanel => Body.TablePanel;
+
+    internal ComboBox ColumnBox => Body.ColumnBox;
+
+    internal CheckBox HeaderBox => Body.HeaderBox;
+
+    internal ComboBox ContentBox => Body.ContentBox;
+
+    internal CheckBox ComputersBox => Body.ComputersBox;
+
+    internal Controls.EmptyState RowsEmptyState => Body.RowsEmptyState;
+
+    internal ContentControl NotesHost => Body.NotesHost;
+
+    internal TextBlock FileNoteText => Body.FileNoteText;
 }

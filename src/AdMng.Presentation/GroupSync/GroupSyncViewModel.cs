@@ -102,6 +102,7 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
 
         List.PropertyChanged += OnListPropertyChanged;
         List.ResultsChanged += OnListResultsChanged;
+        List.Status.PropertyChanged += OnListStatusChanged;
         _views.Changed += OnLibraryChanged;
         _filters.Changed += OnLibraryChanged;
         UpdateLasting();
@@ -110,11 +111,19 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
 
     public override string WindowTitle => Localizer[L.GroupSync.Title];
 
+    /// <summary>
+    /// The group the window starts with (<em>Synchronise members…</em> of a group); null: the operator chooses one.
+    /// </summary>
+    public string? StartGroupDn { get; init; }
+
+    /// <summary>Reads the group the window was opened for, if any.</summary>
+    public override Task InitializeAsync() => StartGroupDn is { } dn ? SelectGroupAsync(dn) : Task.CompletedTask;
+
     /// <summary>What the window says in its one status line (see the remarks of the class).</summary>
     public PageStatusHolder Status { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSetupStep), nameof(IsComparisonStep), nameof(IsPreviewStep), nameof(CanEdit), nameof(CanChangeTypes))]
+    [NotifyPropertyChangedFor(nameof(IsSetupStep), nameof(IsComparisonStep), nameof(IsPreviewStep), nameof(CanEdit), nameof(CanChangeTypes), nameof(CanChangeSource))]
     public partial GroupSyncStep Step { get; private set; }
 
     public bool IsSetupStep => Step == GroupSyncStep.Setup;
@@ -137,7 +146,10 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
 
     public bool IsBusy => IsReadingGroup || IsComparing || IsPlanning;
 
-    /// <summary>The choices of the Setup and Comparison steps can be changed; the type boxes follow <see cref="CanChangeTypes"/>.</summary>
+    /// <summary>
+    /// The choices of the Setup and Comparison steps can be changed; the type boxes follow <see cref="CanChangeTypes"/> and
+    /// the source <see cref="CanChangeSource"/>.
+    /// </summary>
     public bool CanEdit => !IsComparing && !IsPlanning && !IsSessionEnded && Session is not null && Step != GroupSyncStep.Preview;
 
     /// <summary>
@@ -145,6 +157,12 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
     /// throw that lookup away.
     /// </summary>
     public bool CanChangeTypes => CanEdit && !List.IsFinding;
+
+    /// <summary>
+    /// The source can be changed: as <see cref="CanEdit"/>, but not while the list is looked up or a file is read. The status
+    /// line is the list's only while the list is shown, so another source would leave that work with no progress and no Stop.
+    /// </summary>
+    public bool CanChangeSource => CanEdit && !List.Status.IsWorking;
 
     // The group ------------------------------------------------------------------------------------------------------
 
@@ -266,6 +284,14 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
     public override string ToString() => $"GroupSyncViewModel({Step}, {SourceKind}, {_allRows.Count} rows)";
 
     // Commands -------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The list has no lookup of its rows yet: <em>Find</em> is what comes next on the Setup step (and what Enter does there).
+    /// </summary>
+    public bool IsFindNext => IsSetupStep && IsListSource && List.LookupState == PasteListLookupState.NotRun;
+
+    /// <summary><em>Compare</em> is what comes next on the Setup step (and what Enter does there).</summary>
+    public bool IsCompareNext => IsSetupStep && !IsFindNext;
 
     private bool CanPick() => CanEdit;
 
@@ -475,6 +501,14 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
         }
     }
 
+    private void OnListStatusChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PageStatusHolder.IsWorking))
+        {
+            OnPropertyChanged(nameof(CanChangeSource));
+        }
+    }
+
     private void OnListResultsChanged(object? sender, EventArgs e)
     {
         if (IsListSource)
@@ -599,12 +633,15 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
         OnPropertyChanged(nameof(IsBusy));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanChangeTypes));
+        OnPropertyChanged(nameof(CanChangeSource));
         OnPropertyChanged(nameof(CanRemoveMissing));
         NotifyCommands();
     }
 
     private void NotifyCommands()
     {
+        OnPropertyChanged(nameof(IsFindNext));
+        OnPropertyChanged(nameof(IsCompareNext));
         PickGroupCommand.NotifyCanExecuteChanged();
         PickContainerCommand.NotifyCanExecuteChanged();
         CompareCommand.NotifyCanExecuteChanged();
@@ -649,6 +686,7 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
         UpdateLasting();
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanChangeTypes));
+        OnPropertyChanged(nameof(CanChangeSource));
         NotifyCommands();
     }
 
@@ -681,6 +719,7 @@ public sealed partial class GroupSyncViewModel : WindowViewModelBase, IHasPageSt
             ClosePreview();
             List.PropertyChanged -= OnListPropertyChanged;
             List.ResultsChanged -= OnListResultsChanged;
+            List.Status.PropertyChanged -= OnListStatusChanged;
             List.Dispose();
             _views.Changed -= OnLibraryChanged;
             _filters.Changed -= OnLibraryChanged;

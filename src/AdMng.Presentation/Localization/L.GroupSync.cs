@@ -8,6 +8,15 @@ public static partial class L
         /// <summary>The window.</summary>
         public const string Title = "GroupSync.Title";
 
+        /// <summary>The command of a group: menus and palette (<c>object.syncMembers</c>).</summary>
+        public const string Command = "GroupSync.Command";
+
+        /// <summary>The command of the Tools menu, without a group (<c>tools.groupSync</c>).</summary>
+        public const string ToolsCommand = "GroupSync.ToolsCommand";
+
+        /// <summary>Why the list of rows is empty.</summary>
+        public const string NoRows = "GroupSync.NoRows";
+
         public const string NotChosen = "GroupSync.NotChosen";
 
         // The group.

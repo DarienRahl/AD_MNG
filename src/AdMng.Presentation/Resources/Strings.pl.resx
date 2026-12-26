@@ -32354,6 +32354,9 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PasteList.View.ColumnObject" xml:space="preserve">
     <value>Obiekt</value>
   </data>
+  <data name="PasteList.View.Rows" xml:space="preserve">
+    <value>Wpisy listy</value>
+  </data>
   <data name="PasteList.View.DisabledAccount" xml:space="preserve">
     <value>Konto wyłączone</value>
   </data>
@@ -32937,6 +32940,63 @@ Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
   </data>
   <data name="GroupSync.Note.Gaps" xml:space="preserve">
     <value>Usuwanie mimo nierozpoznanych wpisów: {0} i pominiętych części listy: {1}.</value>
+  </data>
+  <data name="GroupSync.Command" xml:space="preserve">
+    <value>Synchronizuj członków…</value>
+  </data>
+  <data name="GroupSync.ToolsCommand" xml:space="preserve">
+    <value>Synchronizacja członków grupy…</value>
+  </data>
+  <data name="GroupSync.NoRows" xml:space="preserve">
+    <value>Brak wierszy dla tego wyboru.</value>
+  </data>
+  <data name="GroupSync.View.SectionGroup" xml:space="preserve">
+    <value>Grupa</value>
+  </data>
+  <data name="GroupSync.View.ChooseGroup" xml:space="preserve">
+    <value>Wybierz grupę…</value>
+  </data>
+  <data name="GroupSync.View.SectionSource" xml:space="preserve">
+    <value>Kto ma być członkiem</value>
+  </data>
+  <data name="GroupSync.View.Source" xml:space="preserve">
+    <value>Źródło</value>
+  </data>
+  <data name="GroupSync.View.Types" xml:space="preserve">
+    <value>Typy obiektów</value>
+  </data>
+  <data name="GroupSync.View.Container" xml:space="preserve">
+    <value>Kontener</value>
+  </data>
+  <data name="GroupSync.View.ChooseContainer" xml:space="preserve">
+    <value>Wybierz…</value>
+  </data>
+  <data name="GroupSync.View.Filter" xml:space="preserve">
+    <value>Filtr LDAP (opcjonalnie)</value>
+  </data>
+  <data name="GroupSync.View.QueryHint" xml:space="preserve">
+    <value>Porównaj odczytuje członków grupy i wynik zapytania. Niczego nie zapisuje.</value>
+  </data>
+  <data name="GroupSync.View.Compare" xml:space="preserve">
+    <value>Porównaj</value>
+  </data>
+  <data name="GroupSync.View.CompareHint" xml:space="preserve">
+    <value>Wybierz grupę i źródło. Listę trzeba najpierw wyszukać przyciskiem Znajdź.</value>
+  </data>
+  <data name="GroupSync.View.Show" xml:space="preserve">
+    <value>Pokaż</value>
+  </data>
+  <data name="GroupSync.View.Comparison" xml:space="preserve">
+    <value>Porównanie</value>
+  </data>
+  <data name="GroupSync.View.SectionRemoval" xml:space="preserve">
+    <value>Usuwanie członków</value>
+  </data>
+  <data name="GroupSync.Column.Result" xml:space="preserve">
+    <value>Wynik</value>
+  </data>
+  <data name="GroupSync.Column.Reason" xml:space="preserve">
+    <value>Powód</value>
   </data>
   <!-- Roadmap phase 3 – group sync : end -->
 </root>

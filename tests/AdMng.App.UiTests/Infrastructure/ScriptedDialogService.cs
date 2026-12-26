@@ -106,6 +106,8 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowPasswordPoliciesAsync() => Task.CompletedTask;
 
+    public Task ShowGroupSyncAsync(string? groupDn) => Task.CompletedTask;
+
     public Task ShowPasteListAsync() => Task.CompletedTask;
 
     public Task ShowBasketAsync() => Task.CompletedTask;

@@ -32354,6 +32354,9 @@ Type {2} to confirm.</value>
   <data name="PasteList.View.ColumnObject" xml:space="preserve">
     <value>Object</value>
   </data>
+  <data name="PasteList.View.Rows" xml:space="preserve">
+    <value>Entries of the list</value>
+  </data>
   <data name="PasteList.View.DisabledAccount" xml:space="preserve">
     <value>Disabled</value>
   </data>
@@ -32937,6 +32940,63 @@ Type the group name ({0}) to confirm.</value>
   </data>
   <data name="GroupSync.Note.Gaps" xml:space="preserve">
     <value>Removing although there are unresolved entries: {0}, and parts of the list left out: {1}.</value>
+  </data>
+  <data name="GroupSync.Command" xml:space="preserve">
+    <value>Synchronise members…</value>
+  </data>
+  <data name="GroupSync.ToolsCommand" xml:space="preserve">
+    <value>Synchronise group members…</value>
+  </data>
+  <data name="GroupSync.NoRows" xml:space="preserve">
+    <value>No rows for this choice.</value>
+  </data>
+  <data name="GroupSync.View.SectionGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="GroupSync.View.ChooseGroup" xml:space="preserve">
+    <value>Choose group…</value>
+  </data>
+  <data name="GroupSync.View.SectionSource" xml:space="preserve">
+    <value>Who should be a member</value>
+  </data>
+  <data name="GroupSync.View.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="GroupSync.View.Types" xml:space="preserve">
+    <value>Object types</value>
+  </data>
+  <data name="GroupSync.View.Container" xml:space="preserve">
+    <value>Container</value>
+  </data>
+  <data name="GroupSync.View.ChooseContainer" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="GroupSync.View.Filter" xml:space="preserve">
+    <value>LDAP filter (optional)</value>
+  </data>
+  <data name="GroupSync.View.QueryHint" xml:space="preserve">
+    <value>Compare reads the members of the group and the result of the query. Nothing is written.</value>
+  </data>
+  <data name="GroupSync.View.Compare" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+  <data name="GroupSync.View.CompareHint" xml:space="preserve">
+    <value>Choose a group and a source. A list is looked up with Find first.</value>
+  </data>
+  <data name="GroupSync.View.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="GroupSync.View.Comparison" xml:space="preserve">
+    <value>Comparison</value>
+  </data>
+  <data name="GroupSync.View.SectionRemoval" xml:space="preserve">
+    <value>Removing members</value>
+  </data>
+  <data name="GroupSync.Column.Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="GroupSync.Column.Reason" xml:space="preserve">
+    <value>Reason</value>
   </data>
   <!-- Roadmap phase 3 – group sync : end -->
 </root>

@@ -410,6 +410,7 @@
         <MenuItem b:CommandMenu.Id="object.changeSurname" />
         <MenuItem b:CommandMenu.Id="object.addToGroup" />
         <MenuItem b:CommandMenu.Id="object.copyMemberships" />
+        <MenuItem b:CommandMenu.Id="object.syncMembers" />
         <MenuItem b:CommandMenu.Id="object.disable" />
         <MenuItem b:CommandMenu.Id="object.enable" />
         <MenuItem b:CommandMenu.Id="object.unlock" />
@@ -534,6 +535,7 @@
         <MenuItem b:CommandMenu.Id="tools.importCsv" />
         <MenuItem b:CommandMenu.Id="tools.pasteList" />
         <MenuItem b:CommandMenu.Id="tools.basket" />
+        <MenuItem b:CommandMenu.Id="tools.groupSync" />
         <Separator />
         <MenuItem b:CommandMenu.Id="tools.recycleBin" />
         <MenuItem b:CommandMenu.Id="tools.accountReview" />

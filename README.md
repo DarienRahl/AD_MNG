@@ -816,8 +816,12 @@ owner of a card** in 1.0.0.
   through the change plan with a preview and *Undo*. Verified with tests on a fake directory; not yet on a Windows Server
   domain controller. Guide: [docs/en/WIZARDS.md](docs/en/WIZARDS.md), design:
   [docs/dev/p3-wizards.md](docs/dev/p3-wizards.md).
-- ⬜ The rest of the phase (scope below): spreadsheet editor, the other wizards, full mail support, membership
-  synchronization.
+- 🟡 **Group membership synchronization** (*Synchronise members…* on one group, or *Tools → Synchronise group
+  members…*): the direct members compared with a pasted list, a file or a query; members added and, only if chosen,
+  removed as single steps of a change plan with preview and *Undo*, a warning and a typed group name for privileged
+  groups. Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
+  [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md), design: [docs/dev/p3-group-sync.md](docs/dev/p3-group-sync.md).
+- ⬜ The rest of the phase (scope below): spreadsheet editor, the other wizards, full mail support.
 
 #### Phase scope
 
@@ -840,7 +844,8 @@ owner of a card** in 1.0.0.
 - **Mail / Exchange (priority):** full `proxyAddresses` support (exactly one primary `SMTP:`, uniqueness across the whole
   forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL; bulk operations on
   addresses (e.g. adding an alias in a new domain for a whole department).
-- Group membership synchronization from a query or CSV (incremental, never by overwriting `member`).
+- 🟡 Group membership synchronization from a query or CSV (incremental, never by overwriting `member`) – see
+  *Implementation status*.
 
 </details>
 
@@ -3971,6 +3976,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
 | 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, and *Copy memberships…* from one account to others: what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
 | 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |
+| 🔁 [Synchronising group members](docs/en/GROUP-SYNC.md) | the *Synchronise group members* window: the group and the source (a list, a container or a saved view), the comparison and why members are left alone, removing and privileged groups, preview and undo, privacy, limits and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members) |

@@ -343,6 +343,13 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
+    // ---- Synchronise group members (docs/dev/p3-group-sync.md; modal: the window plans and executes its own change) ----
+    public Task ShowGroupSyncAsync(string? groupDn) => OnUiThreadAsync(() =>
+    {
+        ShowWindowModal(Factory.CreateGroupSync(groupDn));
+        return true;
+    });
+
     // ---- Paste a list and the basket (docs/dev/p3-paste-list.md; modeless, one of each per connection window) ----
     public Task ShowPasteListAsync() => OnUiThreadAsync(() =>
     {

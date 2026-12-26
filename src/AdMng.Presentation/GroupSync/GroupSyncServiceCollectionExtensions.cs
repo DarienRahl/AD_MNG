@@ -8,7 +8,8 @@ public static class GroupSyncServiceCollectionExtensions
 {
     /// <summary>
     /// The view model of the window (one per window). It needs the window's basket service (the list it hosts), so
-    /// "Paste a list" is registered before it. Nothing shows it yet: no command, menu or factory method opens it.
+    /// "Paste a list" is registered before it. The window is created through
+    /// <see cref="Dialogs.IDialogViewModelFactory.CreateGroupSync"/>.
     /// </summary>
     public static IServiceCollection AddAdMngGroupSync(this IServiceCollection services)
     {

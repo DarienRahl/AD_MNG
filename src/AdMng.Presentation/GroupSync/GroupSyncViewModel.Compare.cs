@@ -34,11 +34,33 @@ public sealed partial class GroupSyncViewModel
     public BulkObservableCollection<GroupSyncRowViewModel> Rows { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedResultFilter))]
     public partial IReadOnlyList<Option<GroupSyncRowResult?>> ResultFilters { get; private set; } = [];
 
     /// <summary>The result the rows are limited to; null: all.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedResultFilter))]
     public partial GroupSyncRowResult? ResultFilter { get; set; }
+
+    /// <summary>
+    /// The item of <see cref="ResultFilters"/> that is <see cref="ResultFilter"/>, for a combo box: the "All" item holds a
+    /// null value, which a selected value cannot tell from "nothing selected".
+    /// </summary>
+    public Option<GroupSyncRowResult?>? SelectedResultFilter
+    {
+        get => ResultFilters.FirstOrDefault(o => o.Value == ResultFilter);
+        set
+        {
+            // While the items are replaced the combo box has no selection for a moment.
+            if (value is not null)
+            {
+                ResultFilter = value.Value;
+            }
+        }
+    }
+
+    /// <summary>Why the list of rows is empty; empty while there are rows or no comparison.</summary>
+    public string RowsEmptyMessage => HasComparison && Rows.Count == 0 ? Localizer[L.GroupSync.NoRows] : string.Empty;
 
     /// <summary>A comparison is shown.</summary>
     public bool HasComparison => _comparison is not null;
@@ -450,6 +472,7 @@ public sealed partial class GroupSyncViewModel
         OnPropertyChanged(nameof(AcknowledgeText));
         OnPropertyChanged(nameof(RemovalNote));
         OnPropertyChanged(nameof(RemovesAllWarning));
+        OnPropertyChanged(nameof(RowsEmptyMessage));
     }
 
     private void RefreshComparisonTexts()
@@ -487,8 +510,11 @@ public sealed partial class GroupSyncViewModel
         }
     }
 
-    private void ApplyFilter() =>
+    private void ApplyFilter()
+    {
         Rows.ReplaceAll(ResultFilter is { } result ? _allRows.Where(r => r.Result == result) : _allRows);
+        OnPropertyChanged(nameof(RowsEmptyMessage));
+    }
 
     private sealed record SourcesRead(
         GroupSyncTarget Target, IReadOnlyList<GroupSyncMember> Members, IReadOnlyList<BasketItem> Objects)

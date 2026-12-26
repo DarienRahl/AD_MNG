@@ -698,6 +698,8 @@ public class ChangePipelineTests
 
         public Task ShowPasswordPoliciesAsync() => inner.ShowPasswordPoliciesAsync();
 
+        public Task ShowGroupSyncAsync(string? groupDn) => inner.ShowGroupSyncAsync(groupDn);
+
         public Task ShowPasteListAsync() => inner.ShowPasteListAsync();
 
         public Task ShowBasketAsync() => inner.ShowBasketAsync();

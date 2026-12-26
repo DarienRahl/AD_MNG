@@ -814,8 +814,13 @@ właściciela karty** – do 1.0.0.
   do grup konta źródłowego. Wszystkie przez plan zmian z podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu;
   jeszcze nie na kontrolerze domeny Windows Server. Instrukcja: [docs/WIZARDS.md](docs/WIZARDS.md), projekt:
   [docs/dev/p3-wizards.md](docs/dev/p3-wizards.md).
-- ⬜ Pozostała część fazy (zakres poniżej): edytor arkuszowy, pozostałe kreatory, pełna obsługa poczty, synchronizacja
-  członkostwa.
+- 🟡 **Synchronizacja członkostwa grupy** (*Synchronizuj członków…* na jednej grupie albo *Narzędzia →
+  Synchronizacja członków grupy…*): bezpośredni członkowie porównani z wklejoną listą, plikiem lub zapytaniem;
+  dodawanie i – tylko na życzenie – usuwanie jako osobne kroki planu zmian z podglądem i *Cofnij*, przy grupach
+  uprzywilejowanych ostrzeżenie i wpisanie nazwy grupy. Sprawdzone testami na fałszywym katalogu; jeszcze nie na
+  kontrolerze domeny Windows Server. Instrukcja: [docs/GROUP-SYNC.md](docs/GROUP-SYNC.md), projekt:
+  [docs/dev/p3-group-sync.md](docs/dev/p3-group-sync.md).
+- ⬜ Pozostała część fazy (zakres poniżej): edytor arkuszowy, pozostałe kreatory, pełna obsługa poczty.
 
 #### Zakres fazy
 
@@ -838,7 +843,8 @@ właściciela karty** – do 1.0.0.
 - **Poczta / Exchange (priorytet):** pełna obsługa `proxyAddresses` (dokładnie jeden główny `SMTP:`, unikalność w całym lesie
   przez GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, ukrycie w GAL; operacje zbiorcze na adresach
   (np. dodanie aliasu w nowej domenie dla całego działu).
-- Synchronizacja członkostwa grupy z zapytania lub CSV (różnicowo, nigdy przez nadpisanie `member`).
+- 🟡 Synchronizacja członkostwa grupy z zapytania lub CSV (różnicowo, nigdy przez nadpisanie `member`) – zob.
+  *Stan realizacji*.
 
 </details>
 
@@ -3881,6 +3887,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 📧 [Adresy e-mail](docs/E-MAIL.md) | okno *Adresy e-mail*: odbiorcy z zaznaczenia, jednostki organizacyjnej albo grupy z uwagami, działania dla wielu naraz, sprawdzenie w całym lesie, plan zmian i cofnięcie, Exchange i Microsoft 365, ograniczenia i pilotaż |
 | 🪄 [Operacje z przewodnikiem](docs/WIZARDS.md) | *Zmień nazwisko…* dla jednego użytkownika, *Zmień sufiks UPN…* dla kont z zaznaczenia, jednostki organizacyjnej lub grupy i *Kopiuj członkostwa…* z jednego konta na inne: co jest proponowane i pomijane, pola, konta i grupy, podgląd i cofnięcie, uprawnienia, ograniczenia i pilotaż |
 | 🧺 [Wklejona lista i koszyk](docs/PASTE-LIST.md) | okno *Wklej listę* i koszyk obiektów: co może zawierać lista, wyszukiwanie, wybór spośród kilku pasujących, koszyk i jego czynności, *Dodaj do koszyka* na listach i w wynikach wyszukiwania, prywatność, ograniczenia i pilotaż |
+| 🔁 [Synchronizacja członków grupy](docs/GROUP-SYNC.md) | okno *Synchronizacja członków grupy*: grupa i źródło (lista, kontener albo zapisany widok), porównanie i powody pozostawiania członków, usuwanie i grupy uprzywilejowane, podgląd i cofnięcie, prywatność, ograniczenia i pilotaż |
 | 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
 | 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny, opcje uprawnień (ochrona przed usunięciem, zmiana hasła, aktualizacja listy przez menedżera) |

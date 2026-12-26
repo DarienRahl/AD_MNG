@@ -102,6 +102,14 @@ public interface IDialogService
     Task ShowMailAddressesAsync(MailAddresses.MailAddressesStart start);
 
     /// <summary>
+    /// "Synchronise group members" (modal; docs/dev/p3-group-sync.md): the difference between the members of a group and a
+    /// list or a query, executed as a change plan in the window. <paramref name="groupDn"/>: the group to start with, null
+    /// when the operator chooses it in the window. Completes when the window closed; the lists follow the change notification
+    /// of what was written.
+    /// </summary>
+    Task ShowGroupSyncAsync(string? groupDn);
+
+    /// <summary>
     /// "Tools → Paste a list…" (docs/dev/p3-paste-list.md): the window that looks a pasted list or a file up and adds what
     /// was found to the basket (modeless, one per connection window; an open one is activated).
     /// </summary>

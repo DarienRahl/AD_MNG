@@ -148,6 +148,12 @@ public interface IDialogViewModelFactory
     MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
 
     /// <summary>
+    /// For <see cref="IDialogService.ShowGroupSyncAsync"/> (modal): make the members of a group match a list or a query
+    /// (docs/dev/p3-group-sync.md). <paramref name="groupDn"/>: the group to start with, null when the operator chooses it.
+    /// </summary>
+    GroupSync.GroupSyncViewModel CreateGroupSync(string? groupDn = null);
+
+    /// <summary>
     /// For <see cref="IDialogService.ShowSurnameChangeAsync"/> (modal): the surname change of the user at
     /// <paramref name="distinguishedName"/> (docs/dev/p3-wizards.md 9).
     /// </summary>
@@ -298,6 +304,9 @@ public sealed class DialogViewModelFactory(
 
     public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
         new(services, engines, connector, start);
+
+    public GroupSync.GroupSyncViewModel CreateGroupSync(string? groupDn = null) =>
+        new(services, engines, views, _filters, Basket) { StartGroupDn = groupDn };
 
     public Wizards.SurnameChangeViewModel CreateSurnameChange(string distinguishedName) =>
         new(services, engines, nameChange ?? new NameChangePlanner(engines.Planner), connector, distinguishedName);

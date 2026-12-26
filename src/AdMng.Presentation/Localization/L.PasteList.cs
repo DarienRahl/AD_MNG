@@ -151,6 +151,9 @@ public static partial class L
         public const string ColumnEntry = "PasteList.View.ColumnEntry";
         public const string ColumnStatus = "PasteList.View.ColumnStatus";
         public const string ColumnObject = "PasteList.View.ColumnObject";
+
+        /// <summary>The name a screen reader says for the rows (the list is shared with "Synchronise group members").</summary>
+        public const string RowsName = "PasteList.View.Rows";
         public const string DisabledAccount = "PasteList.View.DisabledAccount";
 
         /// <summary>The basket window (docs/dev/p3-paste-list.md 6).</summary>

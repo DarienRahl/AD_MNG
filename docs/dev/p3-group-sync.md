@@ -21,7 +21,8 @@ compared set; other domains of the forest (global catalog), adding foreign secur
 synchronisations; a report export of the comparison; changing primary groups; a check of group scope rules before the
 plan (the DC refuses those).
 
-No `docs/releases/NEXT.md` paragraph: the user sees nothing yet.
+No `docs/releases/NEXT.md` paragraph in stage 1: the user saw nothing yet. The App stage added the window ("As built (App)",
+section 11) and its paragraph.
 
 ## 2. Seams to reuse (do not invent new ones)
 
@@ -170,6 +171,8 @@ Every type that holds a value or a DN overrides `ToString()` with kinds and coun
   list it goes when a read of it or a file load starts, not when the new list arrives, and neither comparing nor planning is
   possible until then.
 - `CanChangeTypes` enables the type boxes: `CanEdit`, but not while the list is looked up.
+- `CanChangeSource` enables the source box: `CanEdit`, but not while the list is looked up or a file is read, whose
+  progress and Stop are on the list's status line.
 - The list child is its own `PasteListViewModel` instance, disposed with the window. While the list is shown the status
   line is the child's (`Status.Front`). Add to it only what is needed, without restructuring (its views are built on
   another branch): the `ListEntries` that were read, and whether a lookup ran and ran to the end.
@@ -197,6 +200,21 @@ Every type that holds a value or a DN overrides `ToString()` with kinds and coun
 - Comparing reads the group again (its privilege may have changed). A saved view or filter that the comparison used and that
   changes drops it.
 - Typed confirmation: the group's `name`.
+
+### As built (App)
+
+- `GroupSyncWindow` (modal, one per call) through `IDialogViewModelFactory.CreateGroupSync(groupDn)` and
+  `IDialogService.ShowGroupSyncAsync(groupDn)`. Commands `object.syncMembers` (*Synchronise members…*, one group; context
+  menu of the list, *Action* and palette) and `tools.groupSync` (*Synchronise group members…*, *Tools* and palette, no
+  group). No shortcut.
+- A window opened for a group reads it in `InitializeAsync` (`GroupSyncViewModel.StartGroupDn`).
+- The list source is `PasteListBody`, the list of the *Paste a list* window factored out into a user control; its type
+  boxes are hidden (`ShowTypes`), because the window has one choice of types for both sources.
+- *Enter* is *Find* until the list was looked up, then *Compare* (`IsFindNext`, `IsCompareNext`); on the comparison it is
+  *Next*; on the plan no button is the default.
+- The result filter is bound through `SelectedResultFilter`: the "All" item holds a null value.
+- The window's counts are the status line at rest; `RowsEmptyMessage` says why a filtered list is empty.
+- User guide: `docs/GROUP-SYNC.md` and `docs/en/GROUP-SYNC.md`; release note in `docs/releases/NEXT.md`.
 
 ## 12. Secrets and privacy
 

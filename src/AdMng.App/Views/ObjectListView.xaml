@@ -240,6 +240,8 @@
             <MenuItem b:CommandMenu.Id="object.changeSurname" />
             <MenuItem b:CommandMenu.Id="object.addToGroup" />
             <MenuItem b:CommandMenu.Id="object.copyMemberships" />
+            <!-- The members of the one group selected, made equal to a list or a query (changed in one plan). -->
+            <MenuItem b:CommandMenu.Id="object.syncMembers" />
             <MenuItem b:CommandMenu.Id="object.disable" />
             <MenuItem b:CommandMenu.Id="object.enable" />
             <MenuItem b:CommandMenu.Id="object.unlock" />

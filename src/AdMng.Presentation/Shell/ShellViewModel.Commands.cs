@@ -66,6 +66,7 @@ public sealed partial class ShellViewModel
         .. HelpdeskStateCommands,
         .. PermissionStateCommands,
         .. BasketStateCommands,
+        .. GroupSyncStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>
