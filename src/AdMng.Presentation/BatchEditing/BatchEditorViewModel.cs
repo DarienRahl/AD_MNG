@@ -942,7 +942,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         var dns = failed.Where(o => !o.Plan.ForChildrenOnly).Select(o => o.FinalDn).ToList();
         var retried = dns.Select(DnKey.For).ToHashSet(StringComparer.Ordinal);
         var entryDns = failed
-            .Where(o => o.Plan.ParentProtection is not null && !o.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.ModifySecurity))
+            .Where(o => o.Plan.ParentProtection is not null && !o.Changes.Any(c => c.Succeeded && c.Change.IsParentEntry))
             .SelectMany(o => o.Plan.ParentProtection!.Children)
             .Where(child => retried.Add(DnKey.For(child)))
             .ToList();
@@ -1222,10 +1222,13 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>
     /// Identifies what a step did, so that a retry can leave it out: one key per attribute of a modify step, the group
-    /// of a membership step, the action otherwise (an object has at most one reset, rename and move).
+    /// of a membership step, the action otherwise (an object has at most one reset, rename, move and security step of its
+    /// own). The entry of a container has no key: it is planned only while its DACL lacks it, so it is never left out, and it
+    /// says nothing about the container's own security step.
     /// </summary>
     private static IEnumerable<string> StepKeys(PlannedChange change) => change.Action switch
     {
+        ChangeAction.ModifySecurity when change.IsParentEntry => [],
         ChangeAction.Modify => change.Attributes.Select(a => AttributeStepKey(a.Attribute)),
         ChangeAction.AddMember or ChangeAction.RemoveMember => [$"{change.Action}:{DnKey.For(change.TargetDn ?? string.Empty)}"],
         _ => [change.Action.ToString()],
@@ -1241,7 +1244,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         {
             if (change.Action != ChangeAction.Modify)
             {
-                if (!StepKeys(change).All(done.Contains))
+                if (change.IsParentEntry || !StepKeys(change).All(done.Contains))
                 {
                     changes.Add(change);
                 }
@@ -1264,12 +1267,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             }
         }
 
-        // Without the security step there is no entry left in it.
-        return plan with
-        {
-            Changes = changes,
-            ParentProtection = changes.Any(c => c.Action == ChangeAction.ModifySecurity) ? plan.ParentProtection : null,
-        };
+        return plan with { Changes = changes };
     }
 
     /// <summary>

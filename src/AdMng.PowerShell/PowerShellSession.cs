@@ -959,6 +959,9 @@ public sealed class PowerShellSession : IPowerShellSession
         var ps = SmaPowerShell.Create();
         ps.Runspace = engine.Runspace;
         ps.AddScript(script, useLocalScope: false);
+
+        // A script the history would not take (a plain-text secret, or a text it cannot judge): no error of it quotes a line (ErrorText).
+        var hidesSource = !PowerShellHistoryPolicy.ShouldRemember(script);
         var output = new PSDataCollection<PSObject>();
         if (objects)
         {
@@ -977,14 +980,14 @@ public sealed class PowerShellSession : IPowerShellSession
             // its -Transcript is bound to false: a parameter bound here is never taken from $PSDefaultParameterValues, where one allowed
             // line ('Out-Default:Transcript' = $true) would otherwise send the output of Out-Default to the transcript only.
             ps.Commands.Commands[0].MergeMyResults(PipelineResultTypes.Error, PipelineResultTypes.Output);
-            ps.AddCommand(new CmdletInfo(WindowOutputCommand.Name, typeof(WindowOutputCommand)));
+            ps.AddCommand(new CmdletInfo(WindowOutputCommand.Name, typeof(WindowOutputCommand))).AddParameter("HideSource", hidesSource);
             ps.AddCommand(engine.OutDefault).AddParameter("Transcript", false);
 
             // Nothing is expected here; whatever still reaches the pipeline's own error stream is shown rather than lost.
             ps.Streams.Error.DataAdded += (_, e) => sink.Post(new PowerShellTextItem(PowerShellStream.Error, ps.Streams.Error[e.Index].ToString() + "\n"));
         }
 
-        var run = new ActiveRun(engine, ps, channel, stop, sink);
+        var run = new ActiveRun(engine, ps, channel, stop, sink) { HidesSource = hidesSource };
         lock (_sync)
         {
             _run = run;
@@ -1037,7 +1040,7 @@ public sealed class PowerShellSession : IPowerShellSession
             {
                 state = PowerShellRunState.Failed;
                 hadErrors = true;
-                run.Sink.Post(new PowerShellTextItem(PowerShellStream.Error, ErrorText.Describe(error) + "\n"));
+                run.Sink.Post(new PowerShellTextItem(PowerShellStream.Error, ErrorText.Describe(error, quoteScript: !run.HidesSource) + "\n"));
             }
         }
         else if (stopped || run.Ps.InvocationStateInfo.State == PSInvocationState.Stopped)
@@ -1297,6 +1300,9 @@ public sealed class PowerShellSession : IPowerShellSession
         public CancellationTokenSource Stop { get; }
 
         public OutputSink Sink { get; }
+
+        /// <summary>The script carries a plain-text secret: the text of its terminating error quotes no line.</summary>
+        public bool HidesSource { get; init; }
 
         /// <summary>Set (to 1) by the first stop request.</summary>
         public int StopRequested;

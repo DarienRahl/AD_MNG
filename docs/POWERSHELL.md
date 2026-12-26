@@ -276,7 +276,8 @@ zaczyna w folderze, z którego uruchomiono program.
   konsolowego spoza tych nazw ani nazwy spoza listy (np. polskiej: `$haslo = 'tekst'` zostaje zapamiętany). Wpisany wiersz zostaje
   też w obszarze wyników, dopóki go nie wyczyścisz albo nie zamkniesz okna – z hasłem, które filtr rozpoznał, zastąpionym przez
   `***` (polecenie działa z hasłem, jak je wpisano) – a zasady grupy albo sam PowerShell mogą go zarejestrować (rozdział 8), więc nie wpisuj hasła do
-  polecenia w ogóle. Hasło, o które prosi `Read-Host -AsSecureString` albo parametr obowiązkowy, wpisuje się w polu hasła i
+  polecenia w ogóle. Błąd polecenia z rozpoznanym hasłem okno pokazuje bez miejsca w skrypcie (silnik zacytowałby tam cały
+  wiersz, z hasłem); komunikat, który sam powtarza wartość (np. nieudana konwersja), nie jest maskowany. Hasło, o które prosi `Read-Host -AsSecureString` albo parametr obowiązkowy, wpisuje się w polu hasła i
   nigdy nie jest pokazywane.
 - **Program nie zapisuje niczego więcej.** PSReadLine nie jest ładowany (nie ma pliku historii), żaden profil nie jest
   uruchamiany (`$PROFILE` nigdy nie jest ładowany), telemetria i kanał diagnostyczny silnika są wyłączone, automatyczne

@@ -74,6 +74,39 @@ public sealed class PermissionOptionContainerTests
         Assert.Equal(PermissionOptionState.On, await ProtectionAsync(harness, jan));
     }
 
+    /// <summary>A change of the container that keeps failing does not keep the entry of its objects from being written.</summary>
+    [Fact]
+    public async Task Retry_AfterAnotherChangeOfAContainerFailed_TheEntryIsThere_AndItsOwnProtectionIsStillPlanned()
+    {
+        var harness = await PermissionHarness.CreateAsync();
+        var (jan, ou) = (harness.Company.JanKowalski, harness.Company.ItOu);
+        var editor = await OpenAsync(harness, [ou, jan], new SetValuesOperation(Attr.Description, ["notatka"]));
+        var refused = 2;
+        harness.Session.BeforeOperation = operation =>
+        {
+            if (operation.DistinguishedName == ou && operation.Modifications.Any(m => m.Attribute == Attr.Description) && refused-- > 0)
+            {
+                throw new DirectoryException(DirectoryErrorKind.AccessDenied, "The description of the container is refused.");
+            }
+        };
+
+        await editor.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.True(harness.HasEntry(ou, Everyone, DeleteChild));
+        Assert.Equal(PermissionOptionState.On, await ProtectionAsync(harness, jan));
+
+        // The second attempt is refused too: the container's own protection is still to do, and still planned.
+        await editor.RetryFailedCommand.ExecuteAsync(null);
+        await editor.ExecuteCommand.ExecuteAsync(null);
+        Assert.Equal(PermissionOptionState.Off, await ProtectionAsync(harness, ou));
+        await editor.RetryFailedCommand.ExecuteAsync(null);
+        await editor.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal(["notatka"], harness.Session.GetValues(ou, Attr.Description));
+        Assert.Equal(PermissionOptionState.On, await ProtectionAsync(harness, ou));
+        Assert.Equal(PermissionOptionState.On, await ProtectionAsync(harness, jan));
+    }
+
     [Fact]
     public async Task Retry_AsksOnlyForTheObjectsThatWereIncluded()
     {

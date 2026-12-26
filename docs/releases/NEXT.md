@@ -109,6 +109,15 @@ organizacyjnych.
   obiektu nie kończy się też bez wyniku, gdy kontroler domeny w międzyczasie zapomniał tę listę (np. po otwarciu kilku
   innych dużych list). Gdy obiektu nie ma na liście, wiersz stanu mówi o tym i podpowiada pole *Filtruj tę listę* albo
   *Odśwież*; gdy odczyt się nie powiódł, pokazuje błąd odczytu.
+- **Lista bardzo wielu wartości mogła zostać odczytana jako pusta.** Gdy atrybut ma więcej niż 1500 wartości (np.
+  `member` bardzo dużej grupy), kontroler domeny Active Directory oddaje je porcjami, a obok nich pusty wpis o tej samej
+  nazwie. Sternik AD i usługa Sternik Watchdog potrafiły zachować tylko ten pusty wpis i traktowały np. taką grupę jak
+  grupę bez członków; czy tak się stało, zależało od uruchomienia programu. Teraz wartości nie giną i są doczytywane do
+  końca.
+- **Okno PowerShell: błąd nie pokazuje hasła z wpisanego wiersza.** Wiersz z hasłem jawnym tekstem okno pokazywało już
+  z `***`, ale błąd silnika (od drugiego wiersza skryptu albo po `$ErrorActionPreference = 'Stop'`) cytował ten wiersz
+  w całości, razem z hasłem. Teraz błąd polecenia z rozpoznanym hasłem pojawia się bez miejsca w skrypcie. Do historii
+  poleceń taki wiersz nie trafiał i program nie zapisywał go na dysk.
 - **Okno PowerShell: aktualizacja bezpieczeństwa silnika.** Wbudowany PowerShell 7 ma teraz wersję 7.6.11 (było 7.6.10).
   Ta wersja przynosi poprawioną bibliotekę .NET `System.Net.Http.WinHttpHandler` (luka GHSA-8965-ccpx-x224, waga
   umiarkowana). Okno działa tak samo jak wcześniej.
@@ -120,13 +129,15 @@ organizacyjnych.
 
 ## Sternik Watchdog {{VERSION}}
 
-- Bez zmian w działaniu usługi i bez migracji bazy.
+- Bez migracji bazy. Członkowie bardzo dużej obserwowanej grupy (ponad 1500) są odczytywani w całości (rozdział *Inne
+  zmiany*). Jeśli usługa zapisała wcześniej taką grupę jako pustą, przy następnym jej odczycie może raz zgłosić jej
+  członków jako dodanych.
 
 ## Aktualizacja z {{PREVIOUS}}
 
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
-- **Sternik Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
-  `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
+- **Sternik Watchdog:** aktualizacja jest potrzebna, jeśli usługa obserwuje grupy z ponad 1500 członkami (wyżej), w
+  innym przypadku nie; pakiet {{VERSION}} instaluje `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
 - **Powrót do {{PREVIOUS}}:** bez ograniczeń, ale starsza wersja nie zna czterech ustawień wystawiania certyfikatów –
   gdy zapisze swoje ustawienia, wracają one do wartości domyślnych. Pliki kluczy zapisane w folderze głównym zostają, a
   klucze żądań, które jeszcze czekają, giną razem z oknem połączenia – przed powrotem odbierz albo odrzuć te żądania.
@@ -195,4 +206,7 @@ tests against a standalone CA in the Windows CI and Windows UI tests; not yet ru
 ([CERTIFICATES.md, chapter
 24](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#24-the-lab--a-windows-test-domain))
 and the pilot scenarios P9–P23 will confirm it. The release also fixes the list of a very large container on Windows
-Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.
+Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11. Lists of
+more than 1500 values (the members of a very large group) could be read as empty, in the program and in Sternik
+Watchdog; they are now read in full (the service may once report the members of such a watched group as added). An error
+in the PowerShell window no longer quotes a typed line that holds a password.

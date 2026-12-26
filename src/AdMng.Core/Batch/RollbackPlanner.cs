@@ -1,7 +1,6 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
-using AdMng.Core.Security;
 
 namespace AdMng.Core.Batch;
 
@@ -151,7 +150,7 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
                     break;
                 case ChangeAction.ModifySecurity when change.Acl is { IsEmpty: false } acl:
                     // The inverse of what changed the DACL at execution (Executed).
-                    steps.Add(new PlannedChange { Action = ChangeAction.ModifySecurity, Acl = acl.Inverse() });
+                    steps.Add(new PlannedChange { Action = ChangeAction.ModifySecurity, Acl = acl.Inverse(), IsParentEntry = change.IsParentEntry });
                     break;
                 case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
                     or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
@@ -241,33 +240,13 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
     };
 
     /// <summary>
-    /// The parent entry of the inverse step: what it takes out or puts back of the entry the plan added or took out. Null when
-    /// it holds none (the entry was not written, or was there already).
+    /// The protection of the inverse: its entry step takes out or puts back what the plan's added or took out. Null when the
+    /// rollback has no such step (the entry was not written, or was there already).
     /// </summary>
-    private static ParentProtection? Inverse(ParentProtection? protection, List<PlannedChange> steps)
-    {
-        if (protection is null
-            || steps.FirstOrDefault(s => s.Action == ChangeAction.ModifySecurity) is not { Acl: { } acl } step
-            || protection.EntryStep.Acl is not { } entry)
-        {
-            return null;
-        }
-
-        bool IsEntry(AceSpec ace) => entry.Added.Any(ace.SameAce) || entry.Removed.Any(ace.SameAce);
-        var entryPart = acl with { Added = [.. acl.Added.Where(IsEntry)], Removed = [.. acl.Removed.Where(IsEntry)] };
-        if (entryPart.IsEmpty)
-        {
-            return null;
-        }
-
-        var own = acl with { Added = [.. acl.Added.Where(a => !IsEntry(a))], Removed = [.. acl.Removed.Where(a => !IsEntry(a))] };
-        return new ParentProtection
-        {
-            Children = protection.Children,
-            EntryStep = step with { Acl = entryPart },
-            OwnStep = own.IsEmpty ? null : step with { Acl = own },
-        };
-    }
+    private static ParentProtection? Inverse(ParentProtection? protection, List<PlannedChange> steps) =>
+        protection is not null && steps.FirstOrDefault(s => s.IsParentEntry) is { } entry
+            ? new ParentProtection { Children = protection.Children, EntryStep = entry }
+            : null;
 
     private static string DnAfter(string dn, PlannedChange change)
     {

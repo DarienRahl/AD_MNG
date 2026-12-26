@@ -105,19 +105,46 @@ public class PermissionOptionPipelineTests
     }
 
     [Fact]
-    public async Task Protect_AParentThatIsATargetTooGetsOneStepWithBothEntries()
+    public async Task Protect_AParentThatIsATargetTooWritesTheEntryOfItsChildrenFirst_ThenItsOwn()
     {
-        var plan = await PlanAsync([_company.ItOu, _company.JanKowalski], Protect());
+        var plan = await PlanAsync([_company.ItOu, _company.JanKowalski], new SetValuesOperation(Attr.Description, ["notatka"]), Protect());
 
         Assert.Equal([_company.EmployeesOu, _company.ItOu, _company.JanKowalski], plan.Objects.Select(o => o.DistinguishedName));
-        var both = StepOf(PlanOf(plan, _company.ItOu));
-        Assert.Equal([0x10040, 0x2], both.Acl!.Added.Select(a => a.Mask));
-        Assert.Equal(2, both.AceRequirements.Count);
+        var container = PlanOf(plan, _company.ItOu);
+        Assert.Equal(
+            [ChangeAction.ModifySecurity, ChangeAction.Modify, ChangeAction.ModifySecurity], container.Changes.Select(c => c.Action));
+        Assert.Same(container.ParentProtection!.EntryStep, container.Changes[0]);
+        Assert.Equal([true, false, false], container.Changes.Select(c => c.IsParentEntry));
+        Assert.Equal(0x2, Assert.Single(container.Changes[0].Acl!.Added).Mask);
+        Assert.Equal(0x10040, Assert.Single(container.Changes[2].Acl!.Added).Mask);
 
         await ExecuteAsync(plan);
 
-        Assert.Single(Session.Writes, w => w.DistinguishedName == _company.ItOu);
+        // Two writes one after the other, the second from the DACL the first left.
+        Assert.Equal(2, Session.Writes.Count(w => w.DistinguishedName == _company.ItOu && w.Modifications[0].Attribute == Attr.NtSecurityDescriptor));
+        Assert.True(DeniesChildDelete(_company.ItOu));
         Assert.Equal(PermissionOptionValue.On, (await ReadAsync(_company.ItOu)).ProtectFromDeletion);
+        Assert.Equal(PermissionOptionValue.On, (await ReadAsync(_company.JanKowalski)).ProtectFromDeletion);
+    }
+
+    [Fact]
+    public async Task Protect_AContainerWhoseOtherChangeFailsStillWritesTheEntryOfItsChildren()
+    {
+        var plan = await PlanAsync([_company.ItOu, _company.JanKowalski], new SetValuesOperation(Attr.Description, ["notatka"]), Protect());
+        Session.BeforeOperation = operation =>
+        {
+            if (operation.DistinguishedName == _company.ItOu && operation.Modifications.Any(m => m.Attribute == Attr.Description))
+            {
+                throw new DirectoryException(DirectoryErrorKind.AccessDenied, "The description of the container is refused.");
+            }
+        };
+
+        var result = await ExecuteAsync(plan);
+
+        var container = Assert.Single(result.Objects, o => o.Plan.DistinguishedName == _company.ItOu);
+        Assert.Equal(ObjectResultStatus.PartiallySucceeded, container.Status);
+        Assert.Equal([true, false], container.Changes.Select(c => c.Succeeded));
+        Assert.True(DeniesChildDelete(_company.ItOu));
         Assert.Equal(PermissionOptionValue.On, (await ReadAsync(_company.JanKowalski)).ProtectFromDeletion);
     }
 
@@ -583,7 +610,7 @@ public class PermissionOptionPipelineTests
         Assert.False(plan.Objects[1].ForChildrenOnly);
         Assert.Equal([_company.JanKowalski], plan.Objects[1].ParentProtection!.Children);
         Assert.Equal(0x2, Assert.Single(plan.Objects[1].ParentProtection!.EntryStep.Acl!.Added).Mask);
-        Assert.Equal(0x10040, Assert.Single(plan.Objects[1].ParentProtection!.OwnStep!.Acl!.Added).Mask);
+        Assert.Equal(0x10040, Assert.Single(plan.Objects[1].WithoutParentEntry()!.Changes).Acl!.Added[0].Mask);
         Assert.Null(plan.Objects[2].ParentProtection);
     }
 
@@ -685,6 +712,24 @@ public class PermissionOptionPipelineTests
         Assert.Equal(PermissionOptionState.Off, await ProtectionAsync(_company.ItOu));
         Assert.True(DeniesChildDelete(_company.ItOu));
         Assert.Equal(PermissionOptionState.On, await ProtectionAsync(_company.JanKowalski));
+    }
+
+    [Fact]
+    public async Task Rollback_OfAContainerThatIsATargetTakesItsEntryOutLast()
+    {
+        var result = await ExecuteAsync(await PlanAsync([_company.ItOu, _company.JanKowalski], new SetValuesOperation(Attr.Description, ["notatka"]), Protect()));
+
+        var rollback = new RollbackPlanner().CreateRollbackPlan(result);
+
+        var container = PlanOf(rollback, _company.ItOu);
+        Assert.Equal([false, false, true], container.Changes.Select(c => c.IsParentEntry));
+        Assert.Same(container.ParentProtection!.EntryStep, container.Changes[2]);
+        Assert.True(container.ParentProtection.RemovesEntry);
+        Assert.Equal([ChangeAction.ModifySecurity, ChangeAction.Modify], container.WithoutParentEntry()!.Changes.Select(c => c.Action));
+        await ExecuteAsync(rollback);
+        Assert.False(DeniesChildDelete(_company.ItOu));
+        Assert.Equal(PermissionOptionState.Off, await ProtectionAsync(_company.ItOu));
+        Assert.Empty(Session.GetValues(_company.ItOu, Attr.Description));
     }
 
     [Fact]

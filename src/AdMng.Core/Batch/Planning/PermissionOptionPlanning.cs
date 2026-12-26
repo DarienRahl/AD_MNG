@@ -6,10 +6,11 @@ namespace AdMng.Core.Batch.Planning;
 
 /// <summary>
 /// Plans <see cref="SetPermissionOptionOperation"/> (docs/dev/p5-acl.md section 4): one DACL step per object, computed from
-/// the DACL read now, and - for protecting from deletion - one per parent container, merged into the parent's own step when
-/// the parent is a target too (two writes to one DACL at once would lose one). An option that cannot apply to an object is
-/// an error when the request holds no other option that can, else a warning: the other options of the request are still
-/// written (a computer in "protect + cannot change password" is protected).
+/// the DACL read now, and - for protecting from deletion - one per parent container, a step of its own that runs first (when
+/// the parent is a target too, its steps run one after another and each reads the DACL, so no write loses another; a change
+/// of the parent that fails does not take the entry with it). An option that cannot apply to an object is an error when the
+/// request holds no other option that can, else a warning: the other options of the request are still written (a computer in
+/// "protect + cannot change password" is protected).
 /// </summary>
 internal static class PermissionOptionPlanning
 {
@@ -188,14 +189,12 @@ internal static class PermissionOptionPlanning
                 Downgrade(parent.Issues);
             }
 
-            parent.OwnStep = parent.SecurityStep;
             parent.EntryStep = new StepDraft(ChangeAction.ModifySecurity)
             {
                 Acl = PermissionOptionRules.Delta(dacl, requirements),
                 AceRequirements = requirements,
+                IsParentEntry = true,
             };
-            IReadOnlyList<AceRequirement> all = [.. parent.OwnStep?.AceRequirements ?? [], .. requirements];
-            parent.SecurityStep = new StepDraft(ChangeAction.ModifySecurity) { Acl = PermissionOptionRules.Delta(dacl, all), AceRequirements = all };
             parent.ProtectedChildren = [.. children.Select(c => c.DistinguishedName)];
             containers.Add(parent);
             foreach (var child in children)

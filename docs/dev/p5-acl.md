@@ -119,8 +119,11 @@ Reused: `ChangeAction.ModifySecurity`, `AclChange`, `AceSpec`, `DaclEditor`, `Se
 
 Plan rules:
 
-- One plan object per DN. The parent's ACE is a plan object of the parent, one per parent. When the parent is also a
-  target, both deltas go into one step: two writes to one DACL at once would lose one.
+- One plan object per DN. The parent's ACE is a plan object of the parent, one per parent, and a step of its own
+  (`PlannedChange.IsParentEntry`), the first step of that object. When the parent is also a target, its own security step
+  stays separate and comes after its attribute changes: the steps of one object run one after another and each reads the
+  DACL again, so no write loses the other, and another change of the parent that fails does not keep the entry from being
+  written (with one merged step it did, and the children stayed partly protected, also after *Retry failed*).
 - The plan objects that get a parent's ACE come first, a container before the ones below it (also a parent that is a
   target): a stopped run never leaves a child protected without its parent. A parent write that fails at run time does not
   stop its children; the results show it, and the children read as partly protected.
@@ -128,14 +131,16 @@ Plan rules:
   with errors, blocks its children: the object ACE alone does not protect (the right *Delete child* on the parent is
   enough to delete). A parent's "cannot apply" findings (a domain head selected with the OU below it) do not block: it
   still takes the entry, and the findings are warnings.
-- Each such plan object says so (`ObjectPlan.ParentProtection`: the children it serves and the security step split into
-  that entry and the rest; `ForChildrenOnly` when it is no target). So:
+- Each such plan object says so (`ObjectPlan.ParentProtection`: the children it serves and the entry step;
+  `ForChildrenOnly` when it is no target). So:
   - the preview ties the entry to its children: it is not excluded by itself and goes when all of them are excluded; a
     parent that is a target has its own changes as a second block that can be excluded without losing the entry;
   - *Retry failed* never passes such a container as a target: the children of an entry that was not written are planned
     again, those that did not fail only for the parent's entry (`BatchRequest.ParentEntryDns`);
-  - an undo takes the entries out after the protection below them (reverse order). The entry stays when the protection of
-    one of the children could not be removed (the executor skips it) and, in the preview, when one of them is excluded.
+  - an undo takes the entries out after the protection below them (reverse order, so the entry is also the last step of its
+    object). The entry stays when the protection of one of the children could not be removed (the executor skips it) and, in
+    the preview, when one of them is excluded. A retry never leaves the entry step out as done and never takes it for the
+    container's own security step: the planner adds it only while the DACL lacks it.
 - `managedBy` changed in the same request as the manager option: the new manager gets (or loses) the ACE, and the old
   manager loses it. A `managedBy` change without the option in the request does not touch the DACL (the sheet sends the
   option when the manager changes and the box is ticked). A manager who cannot be read (the replaced one, or the current

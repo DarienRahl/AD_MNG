@@ -126,4 +126,22 @@ public class AdConvertTests
         Assert.False(updated.IsDisabled);
         Assert.True(obj.IsDisabled);
     }
+
+    /// <summary>
+    /// AD answers an attribute past MaxValRange twice: the plain name with no value and the ranged one, in no fixed order
+    /// (the entry's attributes are a hash table).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DirectoryObject_KeepsTheValuesOfARangedAttribute_NextToItsEmptyPlainAnswer(bool rangedFirst)
+    {
+        var ranged = new AttributeValues("member;range=0-1", ["CN=a,DC=x", "CN=b,DC=x"]);
+        var plain = new AttributeValues("member", []);
+
+        var obj = new DirectoryObject("CN=GG,DC=x", rangedFirst ? [ranged, plain] : [plain, ranged]);
+
+        Assert.Equal(2, obj.GetStrings("member").Count);
+        Assert.Equal("member;range=0-1", obj.Attributes["member"].Name);
+    }
 }

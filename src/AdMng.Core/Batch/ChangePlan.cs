@@ -505,6 +505,12 @@ public sealed record PlannedChange
     /// </summary>
     public IReadOnlyList<Security.AceRequirement> AceRequirements { get; init; } = [];
 
+    /// <summary>
+    /// The <see cref="ChangeAction.ModifySecurity"/> step that writes only the entry of a container which protects objects below
+    /// it (<see cref="ParentProtection.EntryStep"/>).
+    /// </summary>
+    public bool IsParentEntry { get; init; }
+
     /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>).</summary>
     public CertificateAuthorityChange? CertificateAuthority { get; init; }
 
@@ -522,20 +528,21 @@ public sealed record PlannedChange
 
 /// <summary>
 /// The entry of a container that protects objects below it from deletion (the deny of Delete all child objects,
-/// docs/dev/p5-acl.md): the objects it serves, and the container's security step split into that entry and the rest. The
-/// preview follows the check boxes of those objects, a retry plans them again, and an undo takes the entry out only after
-/// their protection.
+/// docs/dev/p5-acl.md): the objects it serves, and the step of the container that writes the entry. It is a step of its own,
+/// apart from a security step of the container's own. The preview follows the check boxes of those objects, a retry plans
+/// them again, and an undo takes the entry out only after their protection.
 /// </summary>
 public sealed record ParentProtection
 {
     /// <summary>The DNs of the objects whose protection the entry serves.</summary>
     public required IReadOnlyList<string> Children { get; init; }
 
-    /// <summary>The security step that writes the entry and nothing else.</summary>
+    /// <summary>
+    /// The security step that writes the entry and nothing else (<see cref="PlannedChange.IsParentEntry"/>), one of the
+    /// object's <see cref="ObjectPlan.Changes"/>. A plan puts it first, so that another change of the container that fails
+    /// does not leave the objects below it half protected; an undo takes it out last.
+    /// </summary>
     public required PlannedChange EntryStep { get; init; }
-
-    /// <summary>The container's own security step without the entry; null when it has none.</summary>
-    public PlannedChange? OwnStep { get; init; }
 
     /// <summary>The entry is taken out (an undo): only when the protection of every object it serves is gone.</summary>
     public bool RemovesEntry => EntryStep.Acl is { Added.Count: 0, Removed.Count: > 0 };
@@ -581,7 +588,7 @@ public sealed record ObjectPlan
     /// </summary>
     public bool ForChildrenOnly { get; init; }
 
-    /// <summary>Set when the security step of this object holds the entry that protects objects below it.</summary>
+    /// <summary>Set when a step of this object writes the entry that protects objects below it.</summary>
     public ParentProtection? ParentProtection { get; init; }
 
     /// <summary>Object level findings (not found, protected object...).</summary>
@@ -602,30 +609,12 @@ public sealed record ObjectPlan
     /// </summary>
     public ObjectPlan? WithoutParentEntry()
     {
-        if (ParentProtection is not { } protection)
+        if (ParentProtection is null)
         {
             return this;
         }
 
-        if (ForChildrenOnly)
-        {
-            return null;
-        }
-
-        var changes = new List<PlannedChange>(Changes.Count);
-        foreach (var change in Changes)
-        {
-            if (change.Action != ChangeAction.ModifySecurity)
-            {
-                changes.Add(change);
-            }
-            else if (protection.OwnStep is { } own)
-            {
-                changes.Add(own);
-            }
-        }
-
-        return this with { Changes = changes, ParentProtection = null };
+        return ForChildrenOnly ? null : this with { Changes = [.. Changes.Where(c => !c.IsParentEntry)], ParentProtection = null };
     }
 
     /// <summary>
@@ -634,13 +623,7 @@ public sealed record ObjectPlan
     /// </summary>
     public ObjectPlan ParentEntryOnly() => ParentProtection is not { } protection
         ? this
-        : this with
-        {
-            Changes = [protection.EntryStep],
-            Issues = [],
-            ForChildrenOnly = true,
-            ParentProtection = protection with { OwnStep = null },
-        };
+        : this with { Changes = [protection.EntryStep], Issues = [], ForChildrenOnly = true };
 }
 
 /// <summary>

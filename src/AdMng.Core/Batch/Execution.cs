@@ -37,7 +37,8 @@ public interface IChangePlanner
     /// every change is validated against the schema and the operator's effective permissions.
     /// Steps per object are ordered: ResetPassword, Modify, AddMember/RemoveMember, ModifySecurity (permission options),
     /// Rename, Move (Delete alone). Protecting from deletion adds the parent containers as objects of the plan, before the
-    /// targets (merged into the parent's own steps when it is a target too).
+    /// targets: the entry a container gets is a ModifySecurity step of its own and its first one, also when the container is a
+    /// target too (<see cref="PlannedChange.IsParentEntry"/>).
     /// </summary>
     Task<ChangePlan> PlanAsync(
         IDirectorySession session,

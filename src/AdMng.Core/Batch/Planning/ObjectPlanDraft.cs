@@ -27,6 +27,9 @@ internal sealed class StepDraft
     /// <summary>What that step must reach (<see cref="PlannedChange.AceRequirements"/>).</summary>
     public IReadOnlyList<Security.AceRequirement> AceRequirements { get; init; } = [];
 
+    /// <summary><see cref="PlannedChange.IsParentEntry"/>.</summary>
+    public bool IsParentEntry { get; init; }
+
     public List<ValidationIssue> Issues { get; } = [];
 
     public PlannedChange Build() => new()
@@ -37,6 +40,7 @@ internal sealed class StepDraft
         DeleteSubtree = DeleteSubtree,
         Acl = Acl,
         AceRequirements = AceRequirements,
+        IsParentEntry = IsParentEntry,
         Issues = [.. Issues],
     };
 
@@ -89,7 +93,7 @@ internal sealed class ObjectPlanDraft
 
     public StepDraft? Delete { get; set; }
 
-    /// <summary>The DACL step of the permission options (and, on a parent container, of its children's protection).</summary>
+    /// <summary>The DACL step of the object's own permission options.</summary>
     public StepDraft? SecurityStep { get; set; }
 
     /// <summary>The object is protected, so its parent container needs the matching entry (checked after all objects).</summary>
@@ -104,11 +108,8 @@ internal sealed class ObjectPlanDraft
     /// <summary>The DNs of the objects whose protection the entry of this container serves.</summary>
     public IReadOnlyList<string> ProtectedChildren { get; set; } = [];
 
-    /// <summary>The step that writes only the entry for those objects.</summary>
+    /// <summary>The step that writes the entry for those objects, apart from <see cref="SecurityStep"/>.</summary>
     public StepDraft? EntryStep { get; set; }
-
-    /// <summary>The container's own security step without that entry.</summary>
-    public StepDraft? OwnStep { get; set; }
 
     /// <summary>Attribute changes computed by <see cref="FinalizeAttributes"/>.</summary>
     public IReadOnlyList<AttributeChange> AttributeChanges { get; private set; } = [];
@@ -160,6 +161,14 @@ internal sealed class ObjectPlanDraft
     {
         var changes = new List<PlannedChange>();
         var objectIssues = new List<ValidationIssue>(Issues);
+
+        // Before the container's other steps: one of them that fails does not keep the objects below it half protected.
+        var entry = EntryStep?.Build();
+        if (entry is not null)
+        {
+            changes.Add(entry);
+        }
+
         if (Delete is not null)
         {
             changes.Add(Delete.Build());
@@ -214,9 +223,7 @@ internal sealed class ObjectPlanDraft
             Changes = changes,
             Issues = objectIssues,
             ForChildrenOnly = ForChildrenOnly,
-            ParentProtection = EntryStep is null
-                ? null
-                : new ParentProtection { Children = ProtectedChildren, EntryStep = EntryStep.Build(), OwnStep = OwnStep?.Build() },
+            ParentProtection = entry is null ? null : new ParentProtection { Children = ProtectedChildren, EntryStep = entry },
         };
     }
 

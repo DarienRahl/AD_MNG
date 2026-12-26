@@ -602,6 +602,12 @@ write verb (`Set`, `New`, `Remove`, `Move`, `Rename`, `Add`, `Enable`, `Disable`
   line as the scrollback echoes it: each secret the rules found - the literal, the literal a variable was set to, the value after
   a console program's switch, the literals of a command with `-AsPlainText` and those piped into it - replaced by `***`; the
   command itself runs as typed.
+- An error must not show what the echo hid: the engine quotes the line of an error (its concise view from the second line of
+  a script on, the older views always, and the position of a terminating error). Where the script is not remembered, or the
+  quoted line alone is not (a line of an earlier run: a function it defined, `$Error`), the window writes the error without
+  its place (`ErrorText`; `Write-AdmWindowOutput` for the errors merged into the output, `FinishRun` for a terminating one; a
+  parse error keeps its messages only). A message that repeats a value by itself (a failed conversion) is not masked, and
+  asking for an error's properties (`$Error[0].InvocationInfo`) shows them as they are.
 - `PowerShellSyntax.Tokenize(input)` returns spans (`Start`, `Length`, `Kind`: command, parameter, variable, string, number,
   operator, comment, keyword, type, member) from the parser's tokens (`InputParser`), in order, never empty, with whitespace,
   brackets and bare arguments left out (kind `Other` is not listed); a text too long to parse has none. `IsComplete(input)` is

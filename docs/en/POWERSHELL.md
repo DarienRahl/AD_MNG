@@ -277,7 +277,9 @@ window starts in the folder the program was started in.
   console program outside these names or a name outside the list (a Polish one, for example: `$haslo = 'literal'` is
   remembered). The line you typed also stays in the output area until you clear it or close the window – with a password the
   filter recognised replaced by `***` (the command runs with the password as typed) – and Group Policy or PowerShell itself may record it (chapter 8),
-  so do not type a password into a command at all. A
+  so do not type a password into a command at all. An error of
+  a command with a recognised password is shown without its place in the script (the engine would quote the whole line
+  there, password included); a message that itself repeats a value (a failed conversion, for example) is not masked. A
   password asked for by `Read-Host -AsSecureString` or a mandatory parameter is typed into a password box and never shown.
 - **The program writes nothing else.** PSReadLine is not loaded (no history file), no profile is run (`$PROFILE` is never
   loaded), the engine's telemetry and diagnostics channel are off, module auto-loading and the module analysis cache are
