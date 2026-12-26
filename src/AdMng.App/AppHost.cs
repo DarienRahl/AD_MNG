@@ -222,6 +222,9 @@ public static class AppHost
         services.AddWindow<Presentation.Helpdesk.BitLockerSearchViewModel, Helpdesk.BitLockerSearchWindow>();
         services.AddWindow<Presentation.Helpdesk.PasswordPoliciesViewModel, Helpdesk.PasswordPoliciesWindow>();
 
+        // ---- Permission options of the selected objects, phase 5 (docs/dev/p5-acl.md; modeless, a window per call) ----
+        services.AddWindow<Presentation.Permissions.PermissionOptionsViewModel, Permissions.PermissionOptionsWindow>();
+
         // ---- Certyfikaty, P2a + P4a (docs/dev/p-certificate-services.md 3.4; opened through ToolWindows, one per connection window) ----
         services.AddWindow<Presentation.Pki.Certificates.CertificatesViewModel, Views.Pki.CertificatesWindow>();
 

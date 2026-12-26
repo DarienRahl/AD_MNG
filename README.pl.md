@@ -468,7 +468,7 @@ flowchart TB
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
 | 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
 | 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
-| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł: 🟡) |
+| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł oraz opcje uprawnień: 🟡) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
 | W | Sternik Watchdog – monitor zmian (ścieżka równoległa) | Usługa na Linuksie (Debian, systemd) wykrywająca zmiany w AD z ustaleniem wykonawcy i źródła (WEF), treść GPO, historia 3 lata, powiadomienia e-mail / raport dzienny / Teams / webhook, zakładka Watchdog w programie Sternik AD | 🟡 wersja zapoznawcza (pakiety Debian od 0.3.0), czeka na pilotaż na kontrolerach Windows Server |
@@ -551,8 +551,8 @@ logowanie Kerberos z wymuszonym podpisywaniem i channel binding, test „żadnyc
   trakcie sesji, „Godziny logowania”, kontenery dobrze znane po WKGUID, VLV na listach bardzo dużych OU) są gotowe;
   projekty: [kopiowanie](docs/dev/phase1-copy.md), [zmiana DC](docs/dev/phase1-changedc.md),
   [godziny logowania](docs/dev/phase1-logonhours.md), [WKGUID i VLV](docs/dev/phase1-navigation.md).
-- ➡ **Przeniesione do kolejnych faz:** „Kopiuj użytkownika” (faza 3), edycja pól opartych o ACL – na razie wyświetlane
-  tylko do odczytu (faza 5).
+- ➡ **Przeniesione do kolejnych faz:** „Kopiuj użytkownika” (faza 3), edycja pól opartych o ACL (faza 5; już zbudowana,
+  zob. niżej).
 - 🟡 **Do weryfikacji na Windows Server:** pilotaż, pomiar 100 000 obiektów, Kerberos z wymuszonym channel binding,
   test „żadnych danych na dysku”, wysoki kontrast i czytnik ekranu.
 
@@ -887,8 +887,10 @@ DC, historia zmian, LAPS i BitLocker.
 
 - Alternatywne poświadczenia bez trzymania hasła w pamięci (token `LogonUser` NEW_CREDENTIALS + impersonacja, weryfikacja
   WhoAmI), Kerberos-only z opcjonalnym NTLM, obsługa Protected Users, blokada sesji po bezczynności.
-- Pola oparte o ACL: „Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer może
-  aktualizować listę członków”; karta Zabezpieczenia (podgląd), znaczniki Tier 0.
+- 🟡 Pola oparte o ACL: „Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
+  może aktualizować listę członków” jako pola wyboru we właściwościach i *Opcje uprawnień…* dla wielu obiektów, przez
+  plan zmian ([HELPDESK.md, rozdział 5](docs/HELPDESK.md#5-opcje-uprawnień)); ⬜ karta Zabezpieczenia (podgląd),
+  znaczniki Tier 0.
 - 🟡 Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe): zbudowane jako przycisk
   *Sprawdź na wszystkich DC* na karcie *Konto* i *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
   ([U2](#u2--przegląd-stanu-kont-)), a z licznikiem błędnych haseł i czasem ostatniego błędnego hasła na każdym DC –
@@ -3425,7 +3427,9 @@ działa.
   „Zablokowane” wraca do strumienia. Odświeżenie na żywo czyta ponownie widoczne strony. Wyszukiwanie po wpisaniu działa
   po kolumnie sortowania (jak w książce telefonicznej).
 - **Pola oparte o ACL** („Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
-  może aktualizować listę członków”) są pokazywane tylko do odczytu; brak karty Zabezpieczenia.
+  może aktualizować listę członków”) są zbudowane, ale nie sprawdzono ich jeszcze na Windows Server AD; ochrona nie
+  obejmuje usunięcia całego poddrzewa, nowa jednostka organizacyjna nie jest chroniona automatycznie i nie ma karty
+  Zabezpieczenia ([HELPDESK.md](docs/HELPDESK.md#5-opcje-uprawnień)).
 - **Godziny logowania** są pokazywane w czasie lokalnym komputera operatora z **bieżącym** przesunięciem względem UTC –
   tak jak w ADUC. Kontroler domeny stosuje je w UTC, więc godziny wpisane zimą (UTC+1) latem (UTC+2) wyświetlają się i
   obowiązują o godzinę później (okno podaje użyte przesunięcie). Strefy z niepełną godziną (np. UTC+5:30) są zaokrąglane
@@ -3830,7 +3834,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |
 | 📨 [Korespondencja](docs/KORESPONDENCJA.md) | okno *Korespondencja (Outlook)*: odbiorcy z plików i z AD, pola, wiadomość, podgląd, wysyłka przez Outlooka, dziennik „już wysłane”, zapytania do właścicieli skrzynek, odpowiedzi, rozwiązywanie problemów, pilotaż |
-| 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny |
+| 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny, opcje uprawnień (ochrona przed usunięciem, zmiana hasła, aktualizacja listy przez menedżera) |
 | ⚙ [Ustawienia](docs/USTAWIENIA.md) | okno ustawień: jedenaście kategorii i każde ustawienie z wartością domyślną, wyszukiwanie, znaczniki i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i gdzie |
 | ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etap R1): otwieranie, polecenia odczytu Sternika AD z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, klawiatura, rozwiązywanie problemów, pilotaż |
 | ✅ [Pilotaż](docs/PILOTAZ.md) | lista kontrolna pilotażu na Windows Server AD: środowisko, sprawdzenie gotowości, scenariusze z narzędziem Microsoftu do porównania, zgłaszanie problemów, wyniki |

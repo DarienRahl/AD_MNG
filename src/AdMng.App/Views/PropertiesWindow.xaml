@@ -23,6 +23,7 @@
         xmlns:h="clr-namespace:AdMng.App.Helpdesk"
         xmlns:hd="clr-namespace:AdMng.Presentation.Helpdesk;assembly=AdMng.Presentation"
         xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:perm="clr-namespace:AdMng.Presentation.Permissions;assembly=AdMng.Presentation"
         xmlns:pk="clr-namespace:AdMng.Presentation.Pki;assembly=AdMng.Presentation"
         xmlns:ps="clr-namespace:AdMng.Presentation.PropertySheets;assembly=AdMng.Presentation"
         xmlns:shell="clr-namespace:AdMng.Presentation.Shell;assembly=AdMng.Presentation"
@@ -381,6 +382,35 @@
                   IsEnabled="{Binding IsEditable, Mode=OneWay}">
           <TextBlock Text="{Binding Label, Mode=OneWay}" TextWrapping="Wrap" />
         </CheckBox>
+      </ContentControl>
+    </DataTemplate>
+
+    <!--
+      One of ADUC's permission-based options (docs/dev/p5-acl.md): protect from accidental deletion (Object), user cannot
+      change password (Account), manager can update membership list (Managed By of a group). The box is empty while the
+      DACL is read and for a partly set option (then three-state), disabled where it cannot be changed (lock glyph and
+      reason), and says why it is not simply on or off under it.
+    -->
+    <DataTemplate DataType="{x:Type perm:PermissionOptionFieldViewModel}">
+      <ContentControl Focusable="False"
+                      IsTabStop="False"
+                      Tag="Check"
+                      Template="{StaticResource FieldChrome}">
+        <StackPanel>
+          <CheckBox x:Name="PermissionBox"
+                    AutomationProperties.Name="{Binding Label, Mode=OneWay}"
+                    IsChecked="{Binding IsChecked}"
+                    IsEnabled="{Binding IsEditable, Mode=OneWay}"
+                    IsThreeState="{Binding IsThreeState, Mode=OneWay}">
+            <TextBlock Text="{Binding Label, Mode=OneWay}" TextWrapping="Wrap" />
+          </CheckBox>
+          <TextBlock x:Name="PermissionNote"
+                     Margin="28,2,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding Note, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        </StackPanel>
       </ContentControl>
     </DataTemplate>
 

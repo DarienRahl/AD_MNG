@@ -14,36 +14,17 @@ namespace AdMng.Presentation.Tests.Permissions;
 /// </summary>
 public sealed class PermissionOptionSheetTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-    /// <summary>A sheet with one more page holding the box, as the property sheet will build it.</summary>
+    /// <summary>A sheet and its box of <paramref name="option"/>, on whichever tab the property sheet puts it.</summary>
     private static async Task<(PropertySheetViewModel Sheet, PermissionOptionFieldViewModel Box)> OpenAsync(
         PermissionHarness harness, string dn, PermissionOption option)
     {
         var sheet = harness.B2.Factory.CreatePropertySheet(dn);
         await sheet.InitializeAsync();
-        var context = sheet.Pages[0].Context;
-        var box = new PermissionOptionFieldViewModel(context, option);
-        var page = new FieldsPageViewModel(context, "Pages.Test", "Test", [new FieldSectionViewModel(null, [box])]);
-        sheet.Pages.Add(page);
-        var obj = await harness.ReadAsync(dn);
-        page.Load(obj);
-        await page.LoadDetailsAsync(obj, Ct);
+        var box = Assert.Single(
+            sheet.Pages.OfType<FieldsPageViewModel>().SelectMany(p => p.Fields).OfType<PermissionOptionFieldViewModel>(),
+            f => f.Option == option);
         harness.Session.ClearOperations();
         return (sheet, box);
-    }
-
-    /// <summary>
-    /// The sheet computes its state from all its pages when one of its own says something changed: a value is edited and
-    /// put back, so the page added by the test counts.
-    /// </summary>
-    private static void Notice(PropertySheetViewModel sheet)
-    {
-        var field = sheet.Pages.OfType<FieldsPageViewModel>().SelectMany(p => p.Fields).OfType<FieldViewModel>()
-            .First(f => f.IsEditable);
-        var value = field.Value;
-        field.Value = value + "x";
-        field.Value = value;
     }
 
     private static int Writes(PermissionHarness harness, string dn) =>
@@ -59,7 +40,6 @@ public sealed class PermissionOptionSheetTests
         sheet.ObjectChanged += (_, dn) => changed.Add(dn);
 
         box.IsChecked = true;
-        Notice(sheet);
         var applied = await sheet.ApplyChangesAsync();
 
         Assert.True(applied);
@@ -84,7 +64,6 @@ public sealed class PermissionOptionSheetTests
         harness.Session.SetPermissions(harness.Company.ItOu, new EffectivePermissions { IsKnown = true });
 
         box.IsChecked = true;
-        Notice(sheet);
         var applied = await sheet.ApplyChangesAsync();
 
         Assert.False(applied);
@@ -106,7 +85,6 @@ public sealed class PermissionOptionSheetTests
         Assert.Null(box.IsChecked);
 
         box.IsChecked = true;
-        Notice(sheet);
         var applied = await sheet.ApplyChangesAsync();
 
         Assert.True(applied);
@@ -124,7 +102,6 @@ public sealed class PermissionOptionSheetTests
         harness.Session.FailNext(FakeOperationKind.Modify, harness.Company.ItOu, DirectoryErrorKind.AccessDenied);
 
         box.IsChecked = true;
-        Notice(sheet);
         var applied = await sheet.ApplyChangesAsync();
 
         Assert.False(applied);

@@ -60,6 +60,12 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
     /// <summary>The box as read from the domain controller.</summary>
     public bool? OriginalChecked { get; private set; }
 
+    /// <summary>
+    /// The box has three states: an option that is only partly set starts empty, and clicking it goes through off and on
+    /// back to "as read". Every other option is a plain check box.
+    /// </summary>
+    public bool IsThreeState => _reading is not null && OriginalChecked is null;
+
     /// <summary>What the DACL says (null until it was read).</summary>
     public PermissionOptionValue? State => _reading?[Option];
 
@@ -165,6 +171,7 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
         OriginalChecked = null;
         IsChecked = null;
         Note = null;
+        OnPropertyChanged(nameof(IsThreeState));
         OnPropertyChanged(nameof(State));
     }
 
@@ -288,6 +295,7 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
             PermissionOptionState.Off or PermissionOptionState.NotApplicable => false,
             _ => null,
         };
+        OnPropertyChanged(nameof(IsThreeState));
         IsChecked = OriginalChecked;
         _adaptedTo = _manager?.OriginalValue;
         UpdateNote();

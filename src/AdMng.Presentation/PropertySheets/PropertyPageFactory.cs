@@ -1,7 +1,9 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Model;
+using AdMng.Core.Security;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Permissions;
 
 namespace AdMng.Presentation.PropertySheets;
 
@@ -137,7 +139,7 @@ internal static class PropertyPageFactory
                 Text(Attr.Info, multiline: true))),
             new MembersPageViewModel(context),
             new MemberOfPageViewModel(context),
-            ManagedByPage(),
+            ManagedByPage(managerCanUpdateMembership: true),
             ObjectPage(),
             HistoryPage(),
             new AttributeEditorPageViewModel(context),
@@ -197,6 +199,7 @@ internal static class PropertyPageFactory
                     unlock),
                 Section(Localizer[L.Labels.AccountOptions],
                     mustChange,
+                    Permission(PermissionOption.CannotChangePassword), // ADUC's order
                     Flag(UserAccountControl.DontExpirePassword),
                     Flag(UserAccountControl.EncryptedTextPasswordAllowed),
                     Flag(UserAccountControl.AccountDisable),
@@ -225,9 +228,23 @@ internal static class PropertyPageFactory
                 Known(Attr.Manager, () => new DnFieldViewModel(context, Attr.Manager, PersonKinds)),
                 Known(Attr.DirectReports, () => new ReferenceListFieldViewModel(context, Attr.DirectReports))));
 
-        private FieldsPageViewModel ManagedByPage() =>
-            Page(L.Pages.ManagedBy, Section(null,
-                Known(Attr.ManagedBy, () => new DnFieldViewModel(context, Attr.ManagedBy, ManagerKinds, showDetails: true))));
+        /// <remarks>
+        /// <paramref name="managerCanUpdateMembership"/>: a group's page has ADUC's "Manager can update membership list"
+        /// box under the manager; it follows the manager box (docs/dev/p5-acl.md).
+        /// </remarks>
+        private FieldsPageViewModel ManagedByPage(bool managerCanUpdateMembership = false)
+        {
+            var manager = Known(Attr.ManagedBy, () => new DnFieldViewModel(context, Attr.ManagedBy, ManagerKinds, showDetails: true));
+            return Page(L.Pages.ManagedBy, Section(null,
+                manager,
+                managerCanUpdateMembership && manager is not null
+                    ? Permission(PermissionOption.ManagerCanUpdateMembership, manager)
+                    : null));
+        }
+
+        /// <summary>One of ADUC's permission-based options as a check box of a page; it is read from the DACL by itself.</summary>
+        private PermissionOptionFieldViewModel Permission(PermissionOption option, DnFieldViewModel? manager = null) =>
+            new(context, option, manager);
 
         /// <remarks>
         /// <paramref name="mail"/> is the General page's E-mail field: both tabs show the same field, so a primary
@@ -276,7 +293,8 @@ internal static class PropertyPageFactory
                 Info(Attr.UsnChanged, Localizer[L.Labels.UsnCurrent], o => o.GetString(Attr.UsnChanged) ?? string.Empty, copy: true),
                 Info(Attr.ObjectGuid, context.Label(Attr.ObjectGuid), o => o.ObjectGuid?.ToString("D") ?? string.Empty, copy: true),
                 Info(Attr.ObjectSid, context.Label(Attr.ObjectSid), o => o.ObjectSid ?? string.Empty, copy: true),
-                Info(Attr.DistinguishedName, context.Label(Attr.DistinguishedName), o => o.DistinguishedName, copy: true)));
+                Info(Attr.DistinguishedName, context.Label(Attr.DistinguishedName), o => o.DistinguishedName, copy: true),
+                Permission(PermissionOption.ProtectFromDeletion))); // ADUC's Object tab ends with it
 
         private string Formatted(DirectoryObject obj, string attribute) =>
             obj.TryGet(attribute, out var values) ? context.Formatter.Format(attribute, values, context.Culture) : string.Empty;

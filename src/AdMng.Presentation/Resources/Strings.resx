@@ -31133,9 +31133,6 @@ Type {2} to confirm.</value>
   <data name="PermissionOptions.ObjectFinding" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
-  <data name="PermissionOptions.PresetOperation" xml:space="preserve">
-    <value>{0}: {1}</value>
-  </data>
   <data name="PermissionOptions.Right.ChangePassword" xml:space="preserve">
     <value>change password</value>
   </data>
@@ -31159,6 +31156,18 @@ Type {2} to confirm.</value>
   </data>
   <data name="PermissionOptions.PreviousManagerUnreadable" xml:space="preserve">
     <value>The previous manager cannot be read, so an entry that lets them update the list may remain.</value>
+  </data>
+  <data name="PermissionOptions.Command" xml:space="preserve">
+    <value>Permission options…</value>
+  </data>
+  <data name="PermissionOptions.Intro" xml:space="preserve">
+    <value>Choose what to do with each option. Nothing is written before Apply; for several objects you see the changes in a preview first.</value>
+  </data>
+  <data name="Operation.PermissionOption" xml:space="preserve">
+    <value>Permission option</value>
+  </data>
+  <data name="OperationHint.PermissionOption" xml:space="preserve">
+    <value>Turns one of the permission-based options on or off, as ADUC does. Objects it cannot apply to are reported in the preview.</value>
   </data>
   <!-- Roadmap phase 5 – permission-based options : end -->
 </root>

@@ -14,7 +14,7 @@ The three options of ADUC that are not attributes but entries (ACEs) in the DACL
 | *User cannot change password* | users and inetOrgPerson |
 | *Manager can update membership list* | groups |
 
-The stage builds Core and Presentation view models. Nothing is visible in the program yet.
+The stage builds Core and Presentation view models. Nothing is visible in the program yet; the views are section 11.
 
 It does:
 
@@ -244,4 +244,28 @@ Left for later:
 
 - The batch editor and the *Reset password* dialog do not refuse *must change at next logon* for an account that cannot
   change its password (only a request that also holds this option is checked).
-- The App views, `docs/releases/NEXT.md` and the product documents come with the views.
+
+## 11. As built: the views
+
+The second stage adds what section 1 deferred, except the *New object* dialog.
+
+- **Property sheets** (`PropertyPageFactory`): the box of *User cannot change password* is among the account options,
+  right after *User must change password at next logon* (users and `inetOrgPerson`); *Manager can update membership
+  list* is under the manager on the *Managed By* tab of groups; *Protect object from accidental deletion* ends the
+  *Object* tab of every object (the domain head shows it locked with the reason). `PermissionOptionFieldViewModel` got
+  `IsThreeState`: only a partly set option (or one that cannot be read) has a three-state box.
+- **Window for the selection** (`Permissions/PermissionOptionsWindow`): the command `object.permissionOptions`
+  (*Permission options…*, no shortcut) in the list's context menu, the *Action* menu and the palette, one modeless window
+  per call. The choice of an option is a drop-down (`PermissionOptionChoiceViewModel.SelectedChoice`).
+- **Batch editor**: an operation *Permission option* (`PermissionOptionEditorViewModel`: which option, on or off). It
+  replaces the `_presetOperations` / `PresetOperationTexts` of section 5: what *Apply* hands over is now an ordinary,
+  removable entry of the list of operations.
+- Guide: chapter 5 of [HELPDESK.md](../en/HELPDESK.md#5-permission-options).
+
+Left for later:
+
+- The two boxes of the *New object* dialog (ADUC ticks protection for a new OU): the create path does not plan
+  permission options.
+- A warning in the delete and move preview about protected objects, in particular inside a subtree that is deleted with
+  everything in it (section 8, decision 1).
+- `Set-ADObject -ProtectedFromAccidentalDeletion` in the export, the Security tab, Tier 0 badges.

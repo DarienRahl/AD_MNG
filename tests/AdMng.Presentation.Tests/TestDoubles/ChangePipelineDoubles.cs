@@ -331,6 +331,16 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    /// <summary>The objects each "Permission options…" window was asked for.</summary>
+    public List<IReadOnlyList<string>> PermissionOptionRequests { get; } = [];
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames)
+    {
+        Shown.Add("permissionOptions");
+        PermissionOptionRequests.Add(distinguishedNames);
+        return Task.CompletedTask;
+    }
+
     /// <summary>The tables the grids were asked to show.</summary>
     public List<AdMng.Core.PowerShell.PowerShellGridTable> PowerShellGrids { get; } = [];
 

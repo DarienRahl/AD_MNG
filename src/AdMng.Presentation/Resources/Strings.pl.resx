@@ -31133,9 +31133,6 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PermissionOptions.ObjectFinding" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
-  <data name="PermissionOptions.PresetOperation" xml:space="preserve">
-    <value>{0}: {1}</value>
-  </data>
   <data name="PermissionOptions.Right.ChangePassword" xml:space="preserve">
     <value>zmiana hasła</value>
   </data>
@@ -31159,6 +31156,18 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="PermissionOptions.PreviousManagerUnreadable" xml:space="preserve">
     <value>Nie można odczytać poprzedniego menedżera, więc wpis pozwalający mu aktualizować listę może pozostać.</value>
+  </data>
+  <data name="PermissionOptions.Command" xml:space="preserve">
+    <value>Opcje uprawnień…</value>
+  </data>
+  <data name="PermissionOptions.Intro" xml:space="preserve">
+    <value>Wybierz, co zrobić z każdą opcją. Nic nie jest zapisywane przed „Zastosuj”; przy kilku obiektach najpierw zobaczysz podgląd zmian.</value>
+  </data>
+  <data name="Operation.PermissionOption" xml:space="preserve">
+    <value>Opcja uprawnień</value>
+  </data>
+  <data name="OperationHint.PermissionOption" xml:space="preserve">
+    <value>Włącza albo wyłącza jedną z opcji uprawnień, jak ADUC. Obiekty, których opcja nie może dotyczyć, są zgłaszane w podglądzie.</value>
   </data>
   <!-- Roadmap phase 5 – permission-based options : end -->
 </root>

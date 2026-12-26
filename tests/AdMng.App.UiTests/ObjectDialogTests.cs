@@ -14,6 +14,7 @@ using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.Permissions;
 using AdMng.Presentation.PropertySheets;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,6 +35,7 @@ public sealed class ObjectDialogTests
         typeof(ExpiryFieldViewModel), typeof(DnFieldViewModel), typeof(ReferenceListFieldViewModel), typeof(CountryFieldViewModel),
         typeof(HomeFolderFieldViewModel), typeof(UpnFieldViewModel), typeof(WorkstationsFieldViewModel),
         typeof(EncryptionTypesFieldViewModel), typeof(ProxyAddressesFieldViewModel), typeof(LogonHoursFieldViewModel),
+        typeof(PermissionOptionFieldViewModel),
     ];
 
     // ---- Property sheets ----------------------------------------------------------------------------------------

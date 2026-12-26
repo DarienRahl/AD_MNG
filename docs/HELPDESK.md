@@ -1,8 +1,9 @@
-# Helpdesk: historia zmian, LAPS, BitLocker i zasady haseł
+# Helpdesk: historia zmian, LAPS, BitLocker, zasady haseł i opcje uprawnień
 
-Cztery widoki tylko do odczytu do codziennej obsługi użytkowników i jeden zapis (*Wygaś teraz*, przez plan zmian).
-Wszystko jest czytane na żywo z kontrolera domeny okna połączenia, trzymane w pamięci, dopóki jest na ekranie, i nigdy
-nie zapisywane na dysku. Projekt: [p5-helpdesk.md](dev/p5-helpdesk.md).
+Cztery widoki tylko do odczytu do codziennej obsługi użytkowników, jeden zapis (*Wygaś teraz*, przez plan zmian) oraz
+opcje uprawnień kont, grup i obiektów (rozdział 5, także przez plan zmian). Wszystko jest czytane na żywo z kontrolera
+domeny okna połączenia, trzymane w pamięci, dopóki jest na ekranie, i nigdy nie zapisywane na dysku. Projekt:
+[p5-helpdesk.md](dev/p5-helpdesk.md) i [p5-acl.md](dev/p5-acl.md).
 
 ## 1. Historia obiektu
 
@@ -81,7 +82,45 @@ Zasady haseł i blokady domeny oraz szczegółowe zasady haseł według pierwsze
 grupami, których dotyczą. Domyślnie szczegółowe zasady mogą czytać tylko Administratorzy domeny; inni widzą zdanie, że
 takich zasad nie ma albo że nie mają prawa ich odczytać. F5 (albo *Odśwież*) czyta ponownie.
 
-## 5. Hasła i prywatność
+## 5. Opcje uprawnień
+
+Trzy opcje z ADUC, które nie są atrybutami, tylko wpisami w uprawnieniach obiektu.
+
+| Opcja | Gdzie we właściwościach | Obiekty |
+|---|---|---|
+| *Chroń obiekt przed przypadkowym usunięciem* | karta *Obiekt* | każdy obiekt poza samą domeną |
+| *Użytkownik nie może zmienić hasła* | karta *Konto*, wśród opcji konta | użytkownicy i `inetOrgPerson` |
+| *Menedżer może aktualizować listę członków* | karta *Zarządzany przez* grupy, pod menedżerem | grupy z menedżerem |
+
+- Każde pole wyboru jest czytane z uprawnień przy otwarciu właściwości. Opcja ustawiona tylko częściowo ma puste pole
+  o trzech stanach z powodem pod nim (np. odmówiono tylko jednego z dwóch praw albo w kontenerze nadrzędnym brakuje
+  wpisu); kliknięcia prowadzą przez wyłączone i włączone z powrotem do stanu odczytanego. Gdy opcja nie dotyczy obiektu
+  albo konto nie ma prawa zmieniać uprawnień, pole jest zablokowane i mówi dlaczego.
+- *Zastosuj* przechodzi przez plan zmian: zmiana jest najpierw sprawdzana, a dziennik sesji zapisuje ją wraz z
+  odpowiednikiem w PowerShell.
+- Ochrona obiektu zmienia też kontener nadrzędny: dostaje wpis odmawiający usuwania obiektów podrzędnych. Wyłączenie
+  ochrony zostawia ten wpis, tak jak ADUC.
+- Zmiana albo usunięcie menedżera grupy przenosi uprawnienie: nowy menedżer je dostaje, a poprzedni traci.
+- Opcji *Użytkownik nie może zmienić hasła* nie można łączyć z *Użytkownik musi zmienić hasło przy następnym
+  logowaniu*.
+- **Ochrona nie obejmuje usunięcia całego poddrzewa.** Opcja *Usuń również całą zawartość kontenerów (usuwanie
+  drzewa)* usuwa też chronione obiekty w kontenerze, a program jeszcze o tym nie ostrzega.
+- Nowa jednostka organizacyjna nie jest chroniona automatycznie (ADUC zaznacza to pole w swoim oknie): zaznacz je potem
+  we właściwościach.
+
+### Kilka obiektów
+
+**Gdzie:** *Opcje uprawnień…* w menu kontekstowym listy, w menu *Akcja* albo w palecie poleceń (Ctrl+K), dla
+zaznaczonych obiektów. W edycji zbiorczej to samo robi operacja *Opcja uprawnień* (*Dodaj operację*).
+
+Okno czyta zaznaczone obiekty i dla każdej z trzech opcji pokazuje, ile z nich ma ją włączoną, wyłączoną albo
+ustawioną częściowo, ile nie da się odczytać i których nie dotyczy (z powodami). Dla każdej wybierz *Bez zmian*,
+*Włącz* albo *Wyłącz* i naciśnij *Zastosuj*. Przy kilku obiektach otwiera się edycja zbiorcza z podglądem planu zmian –
+każdy wpis, który zostanie dodany albo usunięty, także wpis w kontenerze nadrzędnym – i wykonuje go z wynikami,
+ponowieniem i cofnięciem, jak każdą zmianę zbiorczą. Jeden obiekt jest zapisywany od razu. Opcja, która nie może
+dotyczyć któregoś z obiektów, jest zgłaszana w podglądzie.
+
+## 6. Hasła i prywatność
 
 - Hasła LAPS i hasła odzyskiwania BitLocker są czytane tylko na Twoje żądanie, po jednym, i nie pojawiają się w
   dziennikach, wierszu stanu, powiadomieniach, dzienniku sesji, eksportach ani raportach o problemie.
@@ -93,7 +132,7 @@ takich zasad nie ma albo że nie mają prawa ich odczytać. F5 (albo *Odśwież*
   inspekcji).
 - Obowiązują uprawnienia Twojego konta. Hasła LAPS i klucze BitLocker to atrybuty poufne: odczytasz to, co Ci delegowano.
 
-## 6. Ograniczenia i pilotaż
+## 7. Ograniczenia i pilotaż
 
 W laboratorium testowym nie ma metadanych replikacji w formacie Windows ani schematu LAPS, więc dopiero domena Windows
 potwierdzi:
@@ -105,3 +144,6 @@ potwierdzi:
   odzyskiwania,
 - kto może czytać szczegółowe zasady haseł. Gdy kontroler domeny nie daje kontu bez tego prawa żadnej informacji, program
   nie ma skąd o tym wiedzieć i pokazuje zasady domeny: sprawdź to w pilotażu.
+- opcje uprawnień: czy ADUC pokazuje te same pola dla tego, co zapisuje program, także dla wpisów scalonych przez
+  Windows i opcji ustawionych częściowo, czy użytkownik, który nie może zmienić hasła, jest zatrzymany na ekranie
+  logowania Windows, co może zmienić konto z delegowanymi uprawnieniami, oraz wyeksportowany skrypt `Set-Acl`.

@@ -93,6 +93,7 @@ public sealed partial class XamlSourceTests
         "GroupPolicy/WmiFiltersView.xaml",
         "Helpdesk/BitLockerSearchWindow.xaml",
         "Helpdesk/PasswordPoliciesWindow.xaml",
+        "Permissions/PermissionOptionsWindow.xaml",
         "Pki/PkiOverviewView.xaml",
         "Pki/PkiReadinessView.xaml",
         "Pki/PkiSecurityReviewView.xaml",

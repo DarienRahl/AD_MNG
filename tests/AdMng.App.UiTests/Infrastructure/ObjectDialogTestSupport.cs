@@ -100,6 +100,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowPasswordPoliciesAsync() => Inner.ShowPasswordPoliciesAsync();
 
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Inner.ShowPermissionOptionsAsync(distinguishedNames);
+
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null) => Inner.ShowPowerShellGridAsync(table, closed);
 
     public Task ShowProblemReportAsync() => Inner.ShowProblemReportAsync();

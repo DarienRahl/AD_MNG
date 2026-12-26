@@ -32,7 +32,24 @@ public sealed partial class PermissionOptionChoiceViewModel : ObservableObject
 
     /// <summary>What Apply does (two-way).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedChoice))]
     public partial PermissionChoice Choice { get; set; }
+
+    /// <summary>
+    /// <see cref="Choice"/> as an entry of <see cref="Choices"/> (two-way, for a drop-down list). A list that is replaced
+    /// (the language changed) selects nothing for a moment: null is ignored, the choice stays.
+    /// </summary>
+    public Option<PermissionChoice>? SelectedChoice
+    {
+        get => Choices.FirstOrDefault(c => c.Value == Choice);
+        set
+        {
+            if (value is not null)
+            {
+                Choice = value.Value;
+            }
+        }
+    }
 
     /// <summary>False when no object of the selection can take the option (the choice is then "Leave unchanged").</summary>
     [ObservableProperty]
@@ -107,7 +124,7 @@ public sealed partial class PermissionOptionChoiceViewModel : ObservableObject
         Choices = CreateChoices();
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Choices));
-        OnPropertyChanged(nameof(Choice));
+        OnPropertyChanged(nameof(SelectedChoice));
         Refresh();
     }
 

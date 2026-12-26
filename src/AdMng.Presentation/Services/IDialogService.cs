@@ -90,6 +90,13 @@ public interface IDialogService
     Task ShowPasswordPoliciesAsync();
 
     /// <summary>
+    /// The permission options of several objects (docs/dev/p5-acl.md; modeless, a window per call): their state is read
+    /// and counted, one choice per option, and Apply changes them through the change plan - with the preview of the batch
+    /// editor for more than one object.
+    /// </summary>
+    Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames);
+
+    /// <summary>
     /// The grid of <c>Out-AdmGrid</c> (track R, stage R1): the objects of a pipeline as rows that can be sorted, filtered, copied,
     /// exported and opened in the program (modeless, a new window for every call, like <c>Out-GridView</c>).
     /// </summary>

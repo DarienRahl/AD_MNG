@@ -1,8 +1,9 @@
-# Helpdesk: history, LAPS, BitLocker and password policy
+# Helpdesk: history, LAPS, BitLocker, password policy and permission options
 
-Four read-only views for everyday support work, and one write (*Expire now*, through the change plan). Everything is
-read live from the domain controller of the connection window, kept in memory while it is shown and never written to
-disk. The design note is [p5-helpdesk.md](../dev/p5-helpdesk.md).
+Four read-only views for everyday support work, one write (*Expire now*, through the change plan) and the permission
+options of accounts, groups and objects (chapter 5, also through the change plan). Everything is read live from the
+domain controller of the connection window, kept in memory while it is shown and never written to disk. The design notes
+are [p5-helpdesk.md](../dev/p5-helpdesk.md) and [p5-acl.md](../dev/p5-acl.md).
 
 ## 1. History of an object
 
@@ -78,7 +79,44 @@ The domain password and lockout policy, and the fine-grained policies by precede
 groups they apply to. By default only Domain Admins can read the fine-grained ones; others see the sentence that there
 are none or that they may not read them. F5 (or *Refresh*) reads again.
 
-## 5. Secrets and privacy
+## 5. Permission options
+
+Three options of ADUC that are not attributes but entries in the permissions of an object.
+
+| Option | Where in the properties | Objects |
+|---|---|---|
+| *Protect object from accidental deletion* | *Object* tab | every object except the domain itself |
+| *User cannot change password* | *Account* tab, among the account options | users and `inetOrgPerson` |
+| *Manager can update membership list* | *Managed By* tab of a group, under the manager | groups with a manager |
+
+- Each box is read from the permissions when the properties open. An option that is only partly set shows an empty box
+  with three states and the reason under it (for example only one of the two rights is denied, or the parent container
+  has no entry); clicking goes through off and on back to what was read. Where an option does not apply, or your account
+  may not change the permissions, the box is locked and says why.
+- *Apply* goes through the change plan: it is checked first, and the session log records it with its PowerShell
+  equivalent.
+- Protecting an object changes its parent container too: an entry there denies deleting child objects. Turning
+  protection off leaves that entry, as ADUC does.
+- Changing or clearing the manager of a group moves the permission: the new manager gets it and the old one loses it.
+- *User cannot change password* cannot be combined with *User must change password at next logon*.
+- **Protection does not cover deleting a whole subtree.** *Also delete everything inside the containers (tree delete)*
+  removes protected objects inside the container as well, and the program does not warn about it yet.
+- A new organizational unit is not protected automatically (ADUC ticks the box in its dialog): tick it in the
+  properties afterwards.
+
+### Several objects
+
+**Where:** *Permission options…* in the context menu of the list, the *Action* menu or the command palette (Ctrl+K), for
+the selected objects. In the bulk editor the same is the operation *Permission option* (*Add operation*).
+
+The window reads the selected objects and shows, for each of the three options, how many have it on, off or partly set,
+cannot be read or are not applicable (with the reasons). Choose *Leave unchanged*, *Turn on* or *Turn off* for each and
+press *Apply*. For several objects the bulk editor opens with the preview of the change plan – every entry that will be
+added or removed, including the entry of a parent container – and executes it, with results, retry and undo, as any
+other bulk change. For one object it is written at once. An option that cannot apply to one of the objects is reported
+in the preview.
+
+## 6. Secrets and privacy
 
 - LAPS passwords and BitLocker recovery passwords are read only when you ask, one at a time, and never appear in logs,
   the status line, notifications, the session log, exports or problem reports.
@@ -91,7 +129,7 @@ are none or that they may not read them. F5 (or *Refresh*) reads again.
 - Your own account's rights apply. LAPS and BitLocker values are confidential attributes: what you may read is what has
   been delegated to you.
 
-## 6. Limitations and pilot
+## 7. Limitations and pilot
 
 The test lab has no Windows replication metadata and no LAPS schema, so only a Windows domain can confirm:
 
@@ -102,3 +140,6 @@ The test lab has no Windows replication metadata and no LAPS schema, so only a W
   password,
 - who can read fine-grained policies. If a domain controller gives an account that may not read them no information at
   all, the program cannot tell and shows the domain policy: check this in the pilot.
+- the permission options: that ADUC shows the same boxes for what the program writes, including entries Windows merged
+  and partly set options, that a user who cannot change the password is stopped at the Windows logon screen, what a
+  delegated account may change, and the exported `Set-Acl` script.

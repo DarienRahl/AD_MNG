@@ -111,6 +111,23 @@ odzyskiwania BitLocker…* i *Narzędzia → Zasady haseł…* (także w palecie
   trafiają do dzienników ani raportów.
 - Instrukcja: [HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md).
 
+## Nowe: opcje uprawnień – ochrona przed usunięciem, zmiana hasła, lista członków
+
+**Gdzie:** karty *Obiekt*, *Konto* i *Zarządzany przez* we właściwościach, *Opcje uprawnień…* w menu kontekstowym listy
+i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnień* w edycji zbiorczej.
+
+- **Trzy pola wyboru z ADUC**, czytane z uprawnień obiektu: *Chroń obiekt przed przypadkowym usunięciem*, *Użytkownik
+  nie może zmienić hasła* i *Menedżer może aktualizować listę członków* (idzie za menedżerem: nowy dostaje uprawnienie,
+  poprzedni je traci). Opcja ustawiona częściowo ma pole o trzech stanach z powodem, a tam, gdzie nie dotyczy albo nie
+  masz prawa zmieniać uprawnień, pole jest zablokowane i mówi dlaczego.
+- **Wiele obiektów naraz:** okno pokazuje, ile obiektów ma każdą opcję włączoną, wyłączoną, częściową albo nie do
+  odczytania, a *Zastosuj* otwiera podgląd planu zmian w edycji zbiorczej (także wpis w kontenerze nadrzędnym, który
+  dostaje chroniony obiekt), z wynikami, ponowieniem i cofnięciem.
+- Ochrona nie obejmuje usunięcia całego poddrzewa, a dla nowej jednostki organizacyjnej trzeba ją włączyć ręcznie (ADUC
+  robi to w swoim oknie). Nie sprawdzono jeszcze na Windows Server AD.
+- Instrukcja: [HELPDESK.md, rozdział
+  5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#5-opcje-uprawnień).
+
 ## Inne zmiany
 
 - **Etapy ścieżki P mają nowe nazwy:** wystawianie dla wielu osób i praca z urzędem to etap P2a + P4a, reszta
@@ -186,7 +203,7 @@ odzyskiwania BitLocker…* i *Narzędzia → Zasady haseł…* (także w palecie
 
 - **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
   nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
-  6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#6-ograniczenia-i-pilotaż)).
+  6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#7-ograniczenia-i-pilotaż)).
 
 ## Co dalej
 
@@ -221,5 +238,10 @@ and the pilot scenarios P9–P23 will confirm it. It also adds **History**, **LA
 policy** tabs to the property sheets, a BitLocker recovery key search by key ID and a password policies window (read only
 apart from *Expire now*, which goes through the change plan; secrets masked, read on demand and copied through the
 protected clipboard; encrypted Windows LAPS passwords are not decrypted yet; not yet run against a Windows domain –
-[HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md)). The release also fixes the list of a very large container on Windows
+[HELPDESK.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md)). It also adds ADUC's
+permission options – protection from accidental deletion, *User cannot change password* and *Manager can update
+membership list* – as check boxes of the properties, a *Permission options…* window for many objects and an operation
+of the bulk editor, all through the change plan (not yet run against a Windows domain;
+[HELPDESK.md, chapter
+5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#5-permission-options)). The release also fixes the list of a very large container on Windows
 Server domain controllers, the toolbar's *Copy as* menu and updates the PowerShell window's engine to 7.6.11.

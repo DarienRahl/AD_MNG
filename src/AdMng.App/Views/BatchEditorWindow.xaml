@@ -340,6 +340,23 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- One of ADUC's permission-based options (docs/dev/p5-acl.md): which one, and on or off. -->
+    <DataTemplate DataType="{x:Type batch:PermissionOptionEditorViewModel}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource EditorLabel}" Text="{l:Tr BatchUi.Option}" />
+        <ComboBox AutomationProperties.Name="{l:Tr BatchUi.Option}"
+                  DisplayMemberPath="Text"
+                  ItemsSource="{Binding Options, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedOption}" />
+        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+          <RadioButton Content="{l:Tr PermissionOptions.Choice.On}" IsChecked="{Binding Enable}" />
+          <RadioButton Margin="16,0,0,0"
+                       Content="{l:Tr PermissionOptions.Choice.Off}"
+                       IsChecked="{Binding Disable}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type batch:UnlockEditorViewModel}">
       <Border />
     </DataTemplate>

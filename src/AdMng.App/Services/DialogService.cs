@@ -301,6 +301,17 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return true;
     });
 
+    // ---- Permission options of the selected objects (docs/dev/p5-acl.md; modeless, a window per call) ----
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames)
+    {
+        ArgumentNullException.ThrowIfNull(distinguishedNames);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreatePermissionOptions(distinguishedNames), singletonKey: null);
+            return true;
+        });
+    }
+
     // ---- PowerShell, track R, stage R1 (modeless; the window is one per connection window, a grid is one per Out-AdmGrid) ----
     public Task ShowPowerShellAsync() => OnUiThreadAsync(() =>
     {
