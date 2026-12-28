@@ -50,7 +50,7 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 ## Gdzie jesteśmy
 
-Wersja **1.0.0**, dwudzieste wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
+Wersja **1.2.0**, dwudzieste drugie wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
 z pakietami Debiana (0.3.0), przegląd kont i wiadomości e-mail do użytkowników (0.4.0), uprawnienia kont i kilka domen
 w osobnych oknach (0.5.0), komputery i zasady grupy w drzewie (0.6.0), Korespondencja przez Outlooka (0.7.0, 0.9.1),
 edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0), ustawienia zabezpieczeń GPO (0.10.0),
@@ -61,7 +61,9 @@ nowych funkcji (0.16.1), przypisywanie kart RFID użytkownikom (0.17.0), a w wer
 zamiast nazwy przystawki Microsoftu, wyszukiwanie właściciela zeskanowanej karty (faza 3) i nowe okno ustawień (etap V5a
 odnowy interfejsu, [USTAWIENIA.md](USTAWIENIA.md)). Wersja 1.0.0 wychodzi przed pilotażem i przed podpisywaniem kodu –
 tak zdecydował właściciel 8 grudnia 2026; jedno i drugie to cele po wersji 1.0 (niżej). Wersja ze sklepu Microsoft Store
-pojawi się po wersji 1.0.0, w osobnym wydaniu.
+pojawi się po wersji 1.0.0, w osobnym wydaniu. Potem: 1.1.0 z oknem *Certyfikaty* (certyfikaty do podpisu dla wielu
+osób i praca z urzędem certyfikacji) i 1.2.0 ze strefami i rekordami DNS, kolejnymi kreatorami i narzędziami do wielu
+obiektów, raportami, historią z dzienników DC, naprawą szablonów certyfikatów i rzadszymi kartami właściwości.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
 Windows Server AD – są fazy 1 i 2, zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty z

@@ -51,7 +51,7 @@ The exact wording, with the few exceptions, is in the [developer notes](../../CL
 
 ## Where we are
 
-Version **1.0.0**, the twentieth release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux service
+Version **1.2.0**, the twenty-second release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux service
 with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and several
 domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through Outlook
 (0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO security settings
@@ -62,7 +62,9 @@ new features (0.16.1), assigning RFID cards to users (0.17.0), and in 1.0.0 wind
 of Microsoft's snap-in, finding the owner of a scanned card (phase 3) and the new settings window (stage V5a of the
 interface renewal, [SETTINGS.md](SETTINGS.md)). Version 1.0.0 comes before the pilot and before code signing – the owner
 decided so on 8 December 2026; both are goals after 1.0 (below). The Microsoft Store edition comes after 1.0.0, in
-a release of its own.
+a release of its own. Then 1.1.0 with the *Certificates* window (signing certificates for many people and work with the
+certification authority), and 1.2.0 with DNS zones and records, more wizards and tools for many objects, reports, the
+history from DC logs, repairs of certificate templates and the rarer property tabs.
 
 On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
 Server AD – are phases 1 and 2, creating multiple accounts, assigning RFID cards and finding the owner of a card from
