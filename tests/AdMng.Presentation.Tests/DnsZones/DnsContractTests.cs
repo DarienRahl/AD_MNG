@@ -26,7 +26,8 @@ public sealed class DnsContractTests
     public async Task RequestDocument_IsFalseWithoutAShell()
     {
         var harness = await DnsHarness.CreateAsync();
-        var services = new DnsZonesServices(harness.B2.Services, new Core.Csv.CsvCodec());
+        var services = new DnsZonesServices(
+            harness.B2.Services, new Core.Csv.CsvCodec(), harness.B2.Engines, harness.Dialogs, new Core.DnsZones.Changes.DnsRecordPlanner(harness.B2.Time));
 
         Assert.False(services.RequestDocument(DnsRecordsRequest.ForZone(harness.Sample.ForwardZone, "contoso.test")));
         Assert.Equal(CancellationToken.None, services.Lifetime);

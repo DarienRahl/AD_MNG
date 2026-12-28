@@ -91,6 +91,13 @@ public enum ChangeAction
     DeletePolicyDefinitionsFile,
 
     /// <summary>
+    /// DNS (track N, docs/dev/n2-dns-writes.md 4): add, change or delete <c>dnsRecord</c> values of the <c>dnsNode</c> at
+    /// <see cref="ObjectPlan.DistinguishedName"/> (<see cref="PlannedChange.Dns"/>): the node is added, or its values are
+    /// checked against those of the preview and then modified in one request. Stays before the CA actions.
+    /// </summary>
+    WriteDnsRecords,
+
+    /// <summary>
     /// CA (P2a, docs/dev/p-certificate-services.md 3.3, 3.5): issue a certificate on behalf of the object (a user) through an
     /// enrollment agent and write its key files – <see cref="PlannedChange.CertificateAuthority"/> with
     /// <see cref="CertificateAuthorityChange.Issuance"/>; a typed password in <see cref="PlannedChange.Password"/>. Not reversible
@@ -514,16 +521,23 @@ public sealed record PlannedChange
     /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>).</summary>
     public CertificateAuthorityChange? CertificateAuthority { get; init; }
 
+    /// <summary>The record values of <see cref="ChangeAction.WriteDnsRecords"/>.</summary>
+    public DnsRecordChange? Dns { get; init; }
+
     public IReadOnlyList<ValidationIssue> Issues { get; init; } = [];
 
     public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
 
-    /// <summary>Never print the password, nor SYSVOL content (paths and byte counts only), nor CA values (kinds only).</summary>
+    /// <summary>
+    /// Never print the password, nor SYSVOL content (paths and byte counts only), nor CA values (kinds only), nor DNS values
+    /// (counts only).
+    /// </summary>
     public override string ToString() =>
         $"{Action} target={TargetDn} attributes=[{string.Join(", ", Attributes.Select(a => a.Attribute))}]"
         + (Sysvol is null ? string.Empty : $" sysvol=[{Sysvol}]")
         + (GpoVersion is null ? string.Empty : $" version=[{GpoVersion}]")
-        + (CertificateAuthority is null ? string.Empty : $" ca=[{CertificateAuthority}]");
+        + (CertificateAuthority is null ? string.Empty : $" ca=[{CertificateAuthority}]")
+        + (Dns is null ? string.Empty : $" dns=[{Dns}]");
 }
 
 /// <summary>

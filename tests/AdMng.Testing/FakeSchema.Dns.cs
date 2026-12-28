@@ -19,7 +19,8 @@ public static partial class FakeSchema
             Def("msDS-NC-Replica-Locations", AttributeSyntax.DistinguishedName, single: false),
         ];
         attributes.AddRange(dnsAttributes.Where(added => !attributes.Exists(a => a.LdapName == added.LdapName)));
-        Allow(classes, "dnsNode", ["dnsRecord"]);
+        // "dc" is the RDN attribute of a dnsNode (mustContain in the real schema); an added node gets it from its DN.
+        Allow(classes, "dnsNode", ["dnsRecord", "dc"]);
         if (!classes.Exists(c => c.LdapName == "crossRef"))
         {
             classes.Add(Class("crossRef", "top", schemaNc, "Cross-Ref"));

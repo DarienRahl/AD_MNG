@@ -16,9 +16,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AdMng.App.UiTests.DnsZones;
 
 /// <summary>
-/// DNS zones and records (Track N, stage N1) in the main window over the sample zones of the in-memory directory: Narzędzia →
-/// Strefy DNS opens one tab; the zone list, its partition note, filter and search form; a zone opened by a double click and
-/// a search as records tabs (the zone column only for the search); filters, Ctrl+F and F5; binding-error free.
+/// DNS zones and records (Track N, stages N1 and N2) in the main window over the sample zones of the in-memory directory:
+/// Narzędzia → Strefy DNS opens one tab; the zone list, its partition note, filter and search form; a zone opened by a double
+/// click and a search as records tabs (the zone column only for the search); filters, Ctrl+F and F5; a record added, changed
+/// and deleted through the editor and the change plan preview; binding-error free.
 /// </summary>
 [Collection(UiTestCollection.Name)]
 public sealed class DnsUiTests
@@ -194,6 +195,177 @@ public sealed class DnsUiTests
         Assert.Same(zones, shell.SelectedTab);
         Assert.Single(shell.Documents.OfType<DnsZonesDocumentViewModel>());
         Assert.Equal(2, shell.Documents.OfType<DnsRecordsDocumentViewModel>().Count());
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task DnsRecords_AreAddedChangedAndDeleted_ThroughTheEditorAndThePreview() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync(language: "pl");
+        var sample = context.Directory.AddSampleDns();
+        await context.ConnectAsync();
+        var main = context.Services.GetRequiredService<MainWindow>();
+        UiTestSupport.ShowOffScreen(main);
+        var shell = main.Shell;
+        await shell.InitializeAsync();
+        var records = shell.OpenDnsRecords(DnsRecordsRequest.ForZone(sample.ForwardZone, "contoso.test"));
+        Assert.NotNull(records);
+        await UiWait.UntilAsync(() => !records.IsLoading && records.Rows.Count == 14, "the records of the zone");
+        await UiWait.UntilAsync(
+            () => UiWait.Descendants<DnsRecordsView>(main).Any(v => ReferenceEquals(v.DataContext, records)), "the records view");
+        await ShownAsync(main);
+        var view = RecordsViewOf(main, records);
+
+        // Nothing selected: a new record can be added; change and delete say why they are off.
+        Assert.Equal("Dodaj rekord…", view.AddRecordButton.Content);
+        Assert.Equal("Zmień…", view.ChangeRecordButton.Content);
+        Assert.Equal("Usuń…", view.DeleteRecordButton.Content);
+        Assert.True(view.AddRecordButton.IsEnabled);
+        Assert.False(view.ChangeRecordButton.IsEnabled);
+        Assert.False(view.DeleteRecordButton.IsEnabled);
+        Assert.Equal("Zaznacz rekord.", view.ChangeRecordButton.ToolTip);
+        Assert.True(ToolTipService.GetShowOnDisabled(view.ChangeRecordButton));
+        var keys = view.RecordsList.InputBindings.OfType<KeyBinding>().ToDictionary(b => b.Key, b => b.Command);
+        Assert.Same(records.ChangeRecordCommand, keys[Key.Return]);
+        Assert.Same(records.DeleteRecordCommand, keys[Key.Delete]);
+
+        // A record selected: the buttons and the context menu (same commands) are on; a deleted name turns two off.
+        view.RecordsList.SelectedItem = records.Rows.Single(r => r.Name == "poczta" && r.Type == DnsRecordType.A);
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        Assert.True(view.ChangeRecordButton.IsEnabled);
+        Assert.True(view.DeleteRecordButton.IsEnabled);
+        Assert.Null(view.ChangeRecordButton.ToolTip);
+        var menu = view.RecordsList.ContextMenu!;
+        menu.PlacementTarget = view.RecordsList;
+        menu.IsOpen = true;
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        Assert.Equal([view.AddRecordMenuItem, view.ChangeRecordMenuItem, view.DeleteRecordMenuItem], items);
+        Assert.Equal(["Dodaj rekord…", "Zmień…", "Usuń…"], items.Select(i => (string)i.Header));
+        Assert.Same(records.AddRecordCommand, view.AddRecordMenuItem.Command);
+        Assert.Same(records.ChangeRecordCommand, view.ChangeRecordMenuItem.Command);
+        Assert.Same(records.DeleteRecordCommand, view.DeleteRecordMenuItem.Command);
+        Assert.All(items, i => Assert.True(i.IsEnabled));
+        menu.IsOpen = false;
+
+        view.RecordsList.SelectedItem = records.Rows.Single(r => r.Name == "stary-serwer");
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        menu.IsOpen = true;
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        Assert.True(view.AddRecordMenuItem.IsEnabled);
+        Assert.False(view.ChangeRecordMenuItem.IsEnabled);
+        Assert.False(view.DeleteRecordMenuItem.IsEnabled);
+        Assert.Equal("Ten rekord jest usunięty.", view.DeleteRecordMenuItem.ToolTip);
+        menu.IsOpen = false;
+
+        // Add: the editor follows the type and checks while typed; its request is planned and previewed, then executed.
+        var editing = UiWait.DriveModalAsync<DnsRecordEditorWindow>(async window =>
+        {
+            Assert.StartsWith("Dodaj rekord DNS – contoso.test", window.Title, StringComparison.Ordinal);
+            Assert.False(window.OkButton.IsEnabled);
+            Assert.False(window.NameBox.IsReadOnly);
+            Assert.True(window.TypeBox.IsEnabled);
+            Assert.Equal(7, window.TypeBox.Items.Count);
+            Assert.Equal("3600", window.TtlBox.Text);
+            Assert.True(window.AddressPanel.IsVisible);
+            Assert.False(window.TargetPanel.IsVisible);
+            Assert.False(window.SrvPanel.IsVisible);
+            Assert.False(window.PreferencePanel.IsVisible);
+            Assert.False(window.StringsPanel.IsVisible);
+            Assert.False(window.SessionEndedNote.IsVisible);
+
+            window.TypeBox.SelectedItem = DnsRecordType.SRV;
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(window.SrvPanel.IsVisible);
+            Assert.True(window.TargetPanel.IsVisible);
+            Assert.False(window.AddressPanel.IsVisible);
+            Assert.True(window.PortErrorText.IsVisible);
+            window.TypeBox.SelectedItem = DnsRecordType.TXT;
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(window.StringsPanel.IsVisible);
+            Assert.True(window.StringsErrorText.IsVisible);
+            window.TypeBox.SelectedItem = DnsRecordType.A;
+
+            window.NameBox.Text = "sklep";
+            window.AddressBox.Text = "192.0.2";
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.True(window.AddressErrorText.IsVisible);
+            Assert.False(window.OkButton.IsEnabled);
+            window.AddressBox.Text = "192.0.2.60";
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            Assert.False(window.AddressErrorText.IsVisible);
+            Assert.False(window.NameErrorText.IsVisible);
+            Assert.Equal("sklep.contoso.test", window.FullNameText.Text);
+            Assert.True(window.OkButton.IsEnabled);
+            ControlHost.Press(window.OkButton);
+            await UiWait.UntilAsync(() => !window.IsVisible, "the editor closed");
+        });
+        var adding = UiWait.DriveModalAsync<ChangePlanPreviewWindow>(async window =>
+        {
+            await UiWait.UntilAsync(() => window.RowsList.Items.Count == 2, "the rows of the new record");
+            Assert.Equal(3, window.NotesList.Items.Count);
+            window.PreviewTabs.SelectedItem = window.PowerShellTab;
+            await UiTestSupport.WaitForIdleAsync();
+            Assert.Contains("Add-DnsServerResourceRecordA", window.PowerShellBox.Text, StringComparison.Ordinal);
+            ControlHost.Press(window.ExecuteButton);
+            await UiWait.UntilAsync(() => window.ViewModel.IsResultsStep, "the record added");
+            ControlHost.Press(window.CloseButton);
+            await UiWait.UntilAsync(() => !window.IsVisible, "the preview closed");
+        });
+        ControlHost.Press(view.AddRecordButton);
+        await editing;
+        await adding;
+        await UiWait.UntilAsync(() => !records.IsChanging && !records.IsLoading && records.Rows.Count == 15, "the zone read again");
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        var added = records.Rows.Single(r => r.Name == "sklep");
+        Assert.Equal("192.0.2.60", added.DataText);
+        Assert.Same(added, records.SelectedRow);
+        Assert.Same(added, view.RecordsList.SelectedItem);
+
+        // A double click opens the editor to change (name and type fixed); Cancel changes nothing.
+        var cancelling = UiWait.DriveModalAsync<DnsRecordEditorWindow>(async window =>
+        {
+            Assert.StartsWith("Zmień rekord DNS – contoso.test", window.Title, StringComparison.Ordinal);
+            Assert.True(window.NameBox.IsReadOnly);
+            Assert.False(window.TypeBox.IsEnabled);
+            Assert.Equal("sklep", window.NameBox.Text);
+            Assert.Equal("192.0.2.60", window.AddressBox.Text);
+            Assert.True(window.OkButton.IsEnabled);
+            ControlHost.Press(window.CancelButton);
+            await UiWait.UntilAsync(() => !window.IsVisible, "the editor closed");
+        });
+        view.RecordsList.ScrollIntoView(added);
+        DoubleClick(view.RecordsList, added);
+        await cancelling;
+        await UiWait.UntilAsync(() => !records.IsChanging, "the change was cancelled");
+        Assert.Equal("192.0.2.60", records.Rows.Single(r => r.Name == "sklep").DataText);
+
+        // Delete (the header button): the preview asks for the full name before it executes.
+        view.RecordsList.SelectedItem = records.Rows.Single(r => r.Name == "sklep");
+        await UiTestSupport.WaitForIdleAsync(rounds: 3);
+        var deleting = UiWait.DriveModalAsync<ChangePlanPreviewWindow>(async window =>
+        {
+            await UiWait.UntilAsync(() => window.RowsList.Items.Count > 0, "the rows of the deletion");
+            var confirming = UiWait.DriveModalAsync<MessageDialogWindow>(async dialog =>
+            {
+                Assert.Contains("sklep.contoso.test", dialog.MessageText.Text, StringComparison.Ordinal);
+                Assert.False(dialog.ConfirmButton.IsEnabled);
+                dialog.TypedInput.Text = "sklep.contoso.test";
+                await UiTestSupport.WaitForIdleAsync(rounds: 2);
+                Assert.True(dialog.ConfirmButton.IsEnabled);
+                ControlHost.Press(dialog.ConfirmButton);
+                await UiWait.UntilAsync(() => !dialog.IsVisible, "confirmed");
+            });
+            ControlHost.Press(window.ExecuteButton);
+            await confirming;
+            await UiWait.UntilAsync(() => window.ViewModel.IsResultsStep, "the record deleted");
+            ControlHost.Press(window.CloseButton);
+            await UiWait.UntilAsync(() => !window.IsVisible, "the preview closed");
+        });
+        ControlHost.Press(view.DeleteRecordButton);
+        await deleting;
+        await UiWait.UntilAsync(
+            () => !records.IsChanging && !records.IsLoading && records.Rows.Any(r => r.Name == "sklep" && r.IsDeleted), "the deletion read");
         context.AssertHealthy();
     });
 

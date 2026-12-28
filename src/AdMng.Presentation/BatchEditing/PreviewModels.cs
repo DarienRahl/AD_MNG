@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
+using AdMng.Core.DnsZones;
 using AdMng.Core.Formatting;
 using AdMng.Core.Ldap;
 using AdMng.Core.Pki.Ca;
@@ -465,6 +466,15 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                     var (subject, before, after) = CertificateAuthorityCells(change, ca);
                     Add(action, subject, before, after, change.Issues, isChange: true);
                     break;
+                case ChangeAction.WriteDnsRecords when change.Dns is { } dns:
+                    var dnsIssues = change.Issues;
+                    foreach (var (dnsAttribute, dnsBefore, dnsAfter) in DnsCells(dns))
+                    {
+                        Add(action, dnsAttribute, dnsBefore, dnsAfter, dnsIssues, isChange: true);
+                        dnsIssues = [];
+                    }
+
+                    break;
                 default:
                     Add(action, string.Empty, string.Empty, string.Empty, change.Issues, isChange: true);
                     break;
@@ -523,6 +533,49 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                 };
                 return (Join(localizer[L.CertificatesCa.PreviewCrl], ca.Ca.ConfigString), string.Empty, localizer[crl]);
         }
+    }
+
+    /// <summary>
+    /// The cells of a DNS step (docs/dev/n2-dns-writes.md 6): the records removed and added, paired in order (a change is one
+    /// row, before → after), then the state of the name when it changes (new, deleted, in use). The tombstone value itself is
+    /// no row: the state says what it means.
+    /// </summary>
+    private IEnumerable<(string Attribute, string Before, string After)> DnsCells(DnsRecordChange dns)
+    {
+        var removed = dns.Removed.Select(value => DnsRecordParser.Parse(value.Span)).ToList();
+        var added = dns.Added.Select(value => DnsRecordParser.Parse(value.Span)).ToList();
+        var oldRecords = removed.Where(record => record.Type != DnsRecordType.Tombstone).ToList();
+        var newRecords = added.Where(record => record.Type != DnsRecordType.Tombstone).ToList();
+        for (var i = 0; i < Math.Max(oldRecords.Count, newRecords.Count); i++)
+        {
+            var before = i < oldRecords.Count ? oldRecords[i] : null;
+            var after = i < newRecords.Count ? newRecords[i] : null;
+            yield return (localizer.Format(L.DnsZones.PreviewRecord, (after ?? before)!.TypeName), DnsValue(before), DnsValue(after));
+        }
+
+        var wasDeleted = dns.TombstonedBefore == true || (removed.Count > 0 && oldRecords.Count == 0);
+        var isDeleted = dns.TombstonedAfter == true || (added.Count > 0 && newRecords.Count == 0);
+        if (dns.CreatesNode || wasDeleted != isDeleted)
+        {
+            yield return (
+                localizer[L.DnsZones.PreviewName],
+                dns.CreatesNode ? string.Empty : localizer[wasDeleted ? L.DnsZones.PreviewNameDeleted : L.DnsZones.PreviewNameInUse],
+                localizer[dns.CreatesNode ? L.DnsZones.PreviewNameNew : isDeleted ? L.DnsZones.PreviewNameDeleted : L.DnsZones.PreviewNameInUse]);
+        }
+    }
+
+    /// <summary>"192.0.2.10 · TTL 3600 s · static"; empty without a record.</summary>
+    private string DnsValue(DnsRecord? record)
+    {
+        if (record is null)
+        {
+            return string.Empty;
+        }
+
+        var age = record.Timestamp is { } stamp
+            ? localizer.Format(L.DnsZones.PreviewDynamic, LocalTime(stamp))
+            : localizer[L.DnsZones.Static];
+        return localizer.Format(L.DnsZones.PreviewValue, record.Data.Text, record.TtlSeconds.ToString(localizer.Culture), age);
     }
 
     /// <summary>A time in the operator's local time (UTC without a clock), as the preview shows times.</summary>

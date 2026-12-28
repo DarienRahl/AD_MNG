@@ -1,10 +1,12 @@
 **English** · [Polski](../DNS.md)
 
-# DNS zones and records (read-only)
+# DNS zones and records
 
 Sternik AD shows the DNS zones and records stored in Active Directory, read live over LDAP from the window's domain
-controller. **It changes nothing** – make changes as before in the *DNS* console (`dnsmgmt.msc`) or with `dnscmd` and
-`Add-DnsServerResourceRecord…`. The program does not connect to a DNS server: it reads only what the directory holds.
+controller, and can add, change and delete records of primary zones – always through a change plan with preview and undo
+(section 8). It **does not change** zones or server settings – do that as before in the *DNS* console (`dnsmgmt.msc`) or
+with `dnscmd` and `*-DnsServer*`. The program does not connect to a DNS server: it reads and writes only what the directory
+holds.
 
 ## 1. Where it is and what it needs
 
@@ -13,6 +15,8 @@ controller. **It changes nothing** – make changes as before in the *DNS* conso
 - *Tools → DNS security review…* opens the review tab in the same way (section 7).
 - The account needs to be able to read the DNS partitions and zones. What it may not read, the program says above the
   list or in the status line.
+- To change records (section 8) the account needs the right in the directory to create `dnsNode` objects in the zone and to
+  write `dnsRecord` – who has it depends on the permissions of the zone. The preview says what is missing.
 
 ## 2. The zone list
 
@@ -36,6 +40,7 @@ tab. A conditional forwarder has no records, so it does not open.
 - The filters narrow what was already read and read nothing: text (name, data, type, owner – Ctrl+F), IP address (a
   whole address shows the records that point at it, also PTR; a part of an address, the A and AAAA records that contain
   it), type, *Stale only* and *Deleted only*.
+- *Add record…*, *Change…* and *Delete…* change records (section 8).
 
 ## 4. Searching records in all zones
 
@@ -93,7 +98,43 @@ settings held only on the DNS server (global query block list, zone transfers, s
 [design note](../dev/n1b-dns-security.md). The review is tested against the fake
 directory; nobody has run it against a Windows domain yet.
 
-## 8. What this stage does not cover
+## 8. Changing records
 
-Changes to zones and records, DNS server settings, DHCP and a *DNS* node in the tree. What the program reads and how it
-decodes the records is in the [design note](../dev/n-dns-dhcp.md).
+On a records tab you can add, change and delete **one record** of type A, AAAA, CNAME, PTR, TXT, MX or SRV in a forward or
+reverse primary zone stored in Active Directory. Nothing reaches the directory without a change plan: first the preview,
+then *Execute*.
+
+- *Add record…*, *Change…* and *Delete…* are above the list and in its context menu; Enter and a double click also open
+  *Change*, and the Delete key *Delete*. A record is added on a zone's tab; change and delete also work on search results.
+  A button that is off says in its tool tip why.
+- The record window: the name relative to the zone (empty or `@` is the zone itself; in a reverse zone also an IP address),
+  the type, the data and the TTL (proposed: the minimum TTL of the SOA record). The fields are checked while you type. A
+  change keeps the name and the type; a record that cannot be written back exactly can only be deleted.
+- The preview shows the data before and after, the warnings and the PowerShell commands (`Add-DnsServerResourceRecord…`,
+  `Remove-DnsServerResourceRecord`, `dnscmd` for a TXT record of several strings). Treat them as a reference: they talk to
+  the DNS service, while the program writes over LDAP. After the execution there are the results, *Undo* and an entry in the
+  session log (the log can be exported to CSV).
+- **The full name has to be typed** for every deletion and for names the domain depends on: the zone itself (`@`), the
+  domain controller locator records (`_msdcs`, `_sites`, `_ldap`, `_kerberos`, `_kpasswd`, `_gc`, `gc`, `DomainDnsZones`,
+  `ForestDnsZones`) and the host names of domain controllers. NS and SOA records and other types cannot be changed or
+  deleted here.
+- Warnings: a record with a time stamp or a name that belongs to a computer or a managed service account (the client may
+  register it again), `*` and `wpad`, A or AAAA in a reverse zone and PTR in a forward zone, a target of one label. Notes:
+  a dynamic record becomes static; a new name in a zone with secure updates only belongs to your account, so a computer of
+  that name cannot update it.
+- Only the `dnsRecord` and `dNSTombstoned` attributes of a `dnsNode` are written – never a zone, a permission or an owner.
+  An added or changed record is static (scavenging does not remove it). Deleting the last record of a name leaves a
+  tombstone, as the DNS server does. When the name changed after the preview was made, nothing is written. *Undo* puts the
+  old bytes back; undoing the addition of a new name leaves a tombstone.
+- The zone serial (the SOA record) **is not raised**: secondary servers receive the change only after it grows. DNS servers
+  see the change after replication and at their next directory poll (3 minutes by default).
+- The writes are covered by tests against the fake directory and the Samba lab. **Nobody has run them against a Windows DNS
+  server**: only a pilot will confirm that the server takes the changes without a zone reload, what happens with serial
+  numbers, tombstones, aging, secure updates and permissions, and that the PowerShell commands work. Details are in the
+  [design note](../dev/n2-dns-writes.md).
+
+## 9. What this stage does not cover
+
+Changes to zones (create, delete, properties, permissions), NS, SOA and other record types, a PTR record made together with
+an A record, raising the serial number, many records at once, DNS server settings, DHCP and a *DNS* node in the tree. What
+the program reads and how it decodes the records is in the [design note](../dev/n-dns-dhcp.md).

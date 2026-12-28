@@ -163,7 +163,8 @@ public sealed partial class XamlSourceTests
     /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
     /// summary and its reads in that window's one line; what stays in the step are notes. The body of the pasted list, hosted
     /// by "Paste a list" and "Synchronise group members": the line of the window says what the list does. The Security tab of
-    /// the property sheets: the sheet's line says its read, its count and Stop, as for the other tabs.)
+    /// the property sheets: the sheet's line says its read, its count and Stop, as for the other tabs. The DNS record
+    /// editor hands its request to the records tab, which plans, previews and says how it went.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
     /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
@@ -181,6 +182,7 @@ public sealed partial class XamlSourceTests
         "Controls/HtmlPreviewView.xaml",
         "Correspondence/ReportWindow.xaml",
         "Correspondence/TextPromptWindow.xaml",
+        "DnsZones/DnsRecordEditorWindow.xaml",
         "GroupPolicy/GpoCopySettingsWindow.xaml",
         "GroupPolicy/GroupPolicyHealthPanel.xaml",
         "GroupPolicy/GroupPolicyNotes.xaml",

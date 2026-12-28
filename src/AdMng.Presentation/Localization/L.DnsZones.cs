@@ -229,6 +229,147 @@ public static partial class L
 
         public const string NoRecordsMatch = "DnsZones.NoRecordsMatch";
 
+        // ---- Record changes (stage N2, docs/dev/n2-dns-writes.md 6) ------------------------------------------------------
+
+        public const string AddRecordCommand = "DnsZones.AddRecordCommand";
+
+        public const string ChangeRecordCommand = "DnsZones.ChangeRecordCommand";
+
+        public const string DeleteRecordCommand = "DnsZones.DeleteRecordCommand";
+
+        // Why one of the three is off.
+        public const string ChangeWhileReading = "DnsZones.Change.WhileReading";
+
+        public const string ChangeBusy = "DnsZones.Change.Busy";
+
+        public const string ChangeOpenZone = "DnsZones.Change.OpenZone";
+
+        public const string ChangeZoneNotRead = "DnsZones.Change.ZoneNotRead";
+
+        public const string ChangeZoneNotEditable = "DnsZones.Change.ZoneNotEditable";
+
+        public const string ChangeSelectRecord = "DnsZones.Change.SelectRecord";
+
+        public const string ChangeRecordDeleted = "DnsZones.Change.RecordDeleted";
+
+        public const string ChangeTruncated = "DnsZones.Change.Truncated";
+
+        /// <summary>{0} = the record type.</summary>
+        public const string ChangeTypeNotEditable = "DnsZones.Change.TypeNotEditable";
+
+        public const string ChangeNotDecoded = "DnsZones.Change.NotDecoded";
+
+        /// <summary>{0} = the full name, {1} = the record type: the title of the change.</summary>
+        public const string AddTitle = "DnsZones.Change.AddTitle";
+
+        /// <summary>{0} = the full name, {1} = the record type.</summary>
+        public const string ChangeTitle = "DnsZones.Change.ChangeTitle";
+
+        /// <summary>{0} = the full name, {1} = the record type.</summary>
+        public const string DeleteTitle = "DnsZones.Change.DeleteTitle";
+
+        /// <summary>{0} = the title of the change.</summary>
+        public const string Preparing = "DnsZones.Change.Preparing";
+
+        public const string PreparingStopped = "DnsZones.Change.PreparingStopped";
+
+        /// <summary>{0} = the title of the change.</summary>
+        public const string PrepareFailed = "DnsZones.Change.PrepareFailed";
+
+        /// <summary>{0} = the domain controller (preview note).</summary>
+        public const string NoteWrittenTo = "DnsZones.Change.NoteWrittenTo";
+
+        public const string NotePolling = "DnsZones.Change.NotePolling";
+
+        public const string NoteSerial = "DnsZones.Change.NoteSerial";
+
+        /// <summary>{0} = the full name, {1} = the domain: the message of the typed confirmation.</summary>
+        public const string ConfirmRecord = "DnsZones.Change.ConfirmRecord";
+
+        // The rows of the change plan preview.
+
+        /// <summary>{0} = the record type.</summary>
+        public const string PreviewRecord = "DnsZones.Change.PreviewRecord";
+
+        /// <summary>{0} = the data, {1} = the TTL in seconds, {2} = static or dynamic.</summary>
+        public const string PreviewValue = "DnsZones.Change.PreviewValue";
+
+        /// <summary>{0} = the time stamp of a dynamic record.</summary>
+        public const string PreviewDynamic = "DnsZones.Change.PreviewDynamic";
+
+        public const string PreviewName = "DnsZones.Change.PreviewName";
+
+        public const string PreviewNameNew = "DnsZones.Change.PreviewNameNew";
+
+        public const string PreviewNameInUse = "DnsZones.Change.PreviewNameInUse";
+
+        public const string PreviewNameDeleted = "DnsZones.Change.PreviewNameDeleted";
+
+        // The record editor.
+
+        /// <summary>{0} = the zone name (window title).</summary>
+        public const string EditorAddTitle = "DnsZones.Editor.AddTitle";
+
+        /// <summary>{0} = the zone name (window title).</summary>
+        public const string EditorChangeTitle = "DnsZones.Editor.ChangeTitle";
+
+        public const string EditorName = "DnsZones.Editor.Name";
+
+        public const string EditorNameHint = "DnsZones.Editor.NameHint";
+
+        public const string EditorNameHintReverse = "DnsZones.Editor.NameHintReverse";
+
+        public const string EditorFullName = "DnsZones.Editor.FullName";
+
+        public const string EditorType = "DnsZones.Editor.Type";
+
+        public const string EditorIPv4 = "DnsZones.Editor.IPv4";
+
+        public const string EditorIPv6 = "DnsZones.Editor.IPv6";
+
+        public const string EditorTargetCname = "DnsZones.Editor.TargetCname";
+
+        public const string EditorTargetPtr = "DnsZones.Editor.TargetPtr";
+
+        public const string EditorTargetMx = "DnsZones.Editor.TargetMx";
+
+        public const string EditorTargetSrv = "DnsZones.Editor.TargetSrv";
+
+        public const string EditorPreference = "DnsZones.Editor.Preference";
+
+        public const string EditorPriority = "DnsZones.Editor.Priority";
+
+        public const string EditorWeight = "DnsZones.Editor.Weight";
+
+        public const string EditorPort = "DnsZones.Editor.Port";
+
+        public const string EditorStrings = "DnsZones.Editor.Strings";
+
+        public const string EditorTtl = "DnsZones.Editor.Ttl";
+
+        public const string EditorTtlHint = "DnsZones.Editor.TtlHint";
+
+        /// <summary>The button that opens the preview of the change.</summary>
+        public const string EditorPreviewButton = "DnsZones.Editor.PreviewButton";
+
+        public const string EditorNameInvalid = "DnsZones.Editor.NameInvalid";
+
+        public const string EditorIPv4Invalid = "DnsZones.Editor.IPv4Invalid";
+
+        public const string EditorIPv6Invalid = "DnsZones.Editor.IPv6Invalid";
+
+        public const string EditorTargetInvalid = "DnsZones.Editor.TargetInvalid";
+
+        public const string EditorTargetInvalidSrv = "DnsZones.Editor.TargetInvalidSrv";
+
+        public const string EditorNumberInvalid = "DnsZones.Editor.NumberInvalid";
+
+        public const string EditorTtlInvalid = "DnsZones.Editor.TtlInvalid";
+
+        public const string EditorStringsRequired = "DnsZones.Editor.StringsRequired";
+
+        public const string EditorStringsInvalid = "DnsZones.Editor.StringsInvalid";
+
         /// <summary>{0} names.</summary>
         public const string TruncatedNote = "DnsZones.TruncatedNote";
 

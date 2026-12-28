@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using AdMng.App.GroupPolicy;
 using AdMng.Presentation.DnsZones;
 
@@ -12,6 +13,22 @@ public partial class DnsRecordsView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+    }
+
+    /// <summary>A double click on a record changes it (nothing for a row that cannot be changed).</summary>
+    private void OnRowDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left
+            && sender is ListViewItem { DataContext: DnsRecordRowViewModel row }
+            && DataContext is DnsRecordsDocumentViewModel document)
+        {
+            document.SelectedRow = row;
+            if (document.ChangeRecordCommand.CanExecute(null))
+            {
+                document.ChangeRecordCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
     }
 
     /// <summary>The zone column is for search results only: in one zone it would repeat the title on every row.</summary>

@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.Globalization;
 using AdMng.Core.Csv;
+using AdMng.Core.DnsZones.Changes;
 using AdMng.Presentation.DnsZones;
 using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Testing;
@@ -20,7 +21,7 @@ internal sealed class DnsHarness
         ReviewSample = review ? b2.Builder.AddSampleDnsReview() : null;
         Sample = ReviewSample?.Dns ?? b2.Builder.AddSampleDns();
         b2.Time.SetUtcNow(FakeDirectoryBuilder.DnsSampleNow);
-        Services = new DnsZonesServices(b2.Services, new CsvCodec());
+        Services = new DnsZonesServices(b2.Services, new CsvCodec(), b2.Engines, Dialogs, new DnsRecordPlanner(b2.Time));
         Factory = new DnsViewModelFactory(Services);
         Services.DocumentRequested += (_, request) => Requests.Add(request);
     }
@@ -35,6 +36,9 @@ internal sealed class DnsHarness
     public DnsZonesServices Services { get; }
 
     public DnsViewModelFactory Factory { get; }
+
+    /// <summary>The record editor and the change plan preview, with scripted answers.</summary>
+    public ScriptedDnsDialogs Dialogs { get; } = new();
 
     /// <summary>The records documents the views asked for.</summary>
     public List<DnsRecordsRequest> Requests { get; } = [];

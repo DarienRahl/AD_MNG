@@ -26,7 +26,8 @@ All reads go over LDAP to the window's domain controller.
   The security review is designed in [n1b-dns-security.md](n1b-dns-security.md).
 - **Views**: built after the Certificates window (section 10), except the "DNS" tree node, an icon of its own and a
   saved column layout.
-- **N2 and later**: every write, DNS server calls (RPC, CIM), DHCP.
+- **N2 and later**: every write, DNS server calls (RPC, CIM), DHCP. Record changes are designed in
+  [n2-dns-writes.md](n2-dns-writes.md).
 - Deleted zones and nodes (AD Recycle Bin, phase 4). Zone scopes.
 
 ## 2. What is read

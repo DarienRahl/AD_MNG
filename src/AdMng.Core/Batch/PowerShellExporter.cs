@@ -117,7 +117,7 @@ public sealed class PowerShellExporter : IPowerShellExporter
             Line(sb, "# Values of secret attributes are not included; the script prompts for each of them.");
         }
 
-        if (!NativeToolsOnly(plan))
+        if (!NeedsNoDirectoryModule(plan))
         {
             Line(sb, "#Requires -Modules ActiveDirectory");
         }
@@ -141,14 +141,15 @@ public sealed class PowerShellExporter : IPowerShellExporter
 
     /// <summary>
     /// Every object that runs is written as native-tool commands only (an empty <see cref="PowerShellCommand.Module"/>: the CA
-    /// plans of docs/dev/p-certificate-services.md 3.5) – the script needs no ActiveDirectory module. A plan with nothing to run
-    /// keeps the header as before.
+    /// plans of docs/dev/p-certificate-services.md 3.5) or as <c>DnsServer</c> cmdlets (docs/dev/n2-dns-writes.md 4) – the
+    /// script needs no ActiveDirectory module. A plan with nothing to run keeps the header as before.
     /// </summary>
-    private static bool NativeToolsOnly(ChangePlan plan)
+    private static bool NeedsNoDirectoryModule(ChangePlan plan)
     {
         var running = plan.Objects.Where(o => !o.HasErrors && !o.IsNoOp).ToList();
         return running.Count > 0
-            && running.All(o => o.PowerShell is { } equivalent && equivalent.Commands.All(c => c.Module.Length == 0));
+            && running.All(o => o.PowerShell is { } equivalent
+                && equivalent.Commands.All(c => c.Module.Length == 0 || c.Module == DnsZones.Changes.DnsPowerShell.Module));
     }
 
     private static void WriteIssues(StringBuilder sb, IEnumerable<ValidationIssue> issues)
@@ -202,6 +203,9 @@ public sealed class PowerShellExporter : IPowerShellExporter
                 break;
             case ChangeAction.ModifySecurity:
                 WriteModifySecurity(sb, change, server);
+                break;
+            case ChangeAction.WriteDnsRecords:
+                Line(sb, "# DNS records written over LDAP; no equivalent command in this plan.");
                 break;
         }
     }

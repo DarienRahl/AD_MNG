@@ -14,7 +14,7 @@ namespace AdMng.Core.Batch;
 /// deletions, restores from the AD Recycle Bin (deleting the object again is not an undo to offer automatically) and unlocks. Restoring "must change password" uses pwdLastSet=-1 (the password age restarts now), which
 /// is reported as a warning too. After a successful password reset pwdLastSet is never restored: the administrator-set
 /// password stays (it cannot be undone), so "must change password at next logon" must stay as well.
-/// A created object is rolled back by deleting it.
+/// A created object is rolled back by deleting it, except a DNS name: its new record is replaced by a tombstone.
 /// </remarks>
 public sealed partial class RollbackPlanner : IRollbackPlanner
 {
@@ -29,7 +29,8 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
             var succeeded = objectResult.Changes.Where(c => c.Succeeded).Select(Executed).ToList();
             if (succeeded.Count > 0)
             {
-                objects.Add(WithoutReferencesTo(CreateObjectRollback(objectResult, succeeded), deleted));
+                var rollback = WithoutReferencesTo(CreateObjectRollback(objectResult, succeeded, result.FinishedAt), deleted);
+                objects.Add(WithDnsPowerShell(rollback, result.Server));
             }
         }
 
@@ -63,7 +64,7 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
             ? result.Change with { Acl = (result.Change.Acl ?? applied) with { Added = applied.Added, Removed = applied.Removed } }
             : result.Change;
 
-    private static ObjectPlan CreateObjectRollback(ObjectResult objectResult, IReadOnlyList<PlannedChange> succeeded)
+    private static ObjectPlan CreateObjectRollback(ObjectResult objectResult, IReadOnlyList<PlannedChange> succeeded, DateTimeOffset finishedAt)
     {
         var plan = objectResult.Plan;
         var issues = new List<ValidationIssue>();
@@ -156,6 +157,9 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
                     or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
                     // What the CA answered (the serial of the issued certificate, the request ID) is on the step's result.
                     InvertCertificateAuthority(change, objectResult.Changes.FirstOrDefault(c => ReferenceEquals(c.Change, change))?.CertificateAuthority, steps, issues);
+                    break;
+                case ChangeAction.WriteDnsRecords when change.Dns is { } dns:
+                    InvertDns(plan, dns, finishedAt, steps, issues);
                     break;
             }
         }

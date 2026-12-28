@@ -34782,4 +34782,249 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Kontom i grupom Tier 0 program nigdy nie odbiera praw.</value>
   </data>
   <!-- Track P – remediation : end -->
+  <!-- Track N – DNS writes : begin -->
+  <data name="ChangeAction.WriteDnsRecords" xml:space="preserve">
+    <value>Zmiana rekordów DNS</value>
+  </data>
+  <data name="DnsZones.AddRecordCommand" xml:space="preserve">
+    <value>Dodaj rekord…</value>
+  </data>
+  <data name="DnsZones.ChangeRecordCommand" xml:space="preserve">
+    <value>Zmień…</value>
+  </data>
+  <data name="DnsZones.DeleteRecordCommand" xml:space="preserve">
+    <value>Usuń…</value>
+  </data>
+  <data name="DnsZones.Change.WhileReading" xml:space="preserve">
+    <value>Poczekaj, aż rekordy zostaną wczytane.</value>
+  </data>
+  <data name="DnsZones.Change.Busy" xml:space="preserve">
+    <value>Trwa przygotowywanie lub przegląd innej zmiany.</value>
+  </data>
+  <data name="DnsZones.Change.OpenZone" xml:space="preserve">
+    <value>Aby dodać rekord, otwórz rekordy jego strefy.</value>
+  </data>
+  <data name="DnsZones.Change.ZoneNotRead" xml:space="preserve">
+    <value>Strefa nie została wczytana. Wybierz „Odśwież”.</value>
+  </data>
+  <data name="DnsZones.Change.ZoneNotEditable" xml:space="preserve">
+    <value>Rekordy można zmieniać tylko w podstawowej strefie wyszukiwania do przodu lub wstecznego przechowywanej w usłudze Active Directory.</value>
+  </data>
+  <data name="DnsZones.Change.SelectRecord" xml:space="preserve">
+    <value>Zaznacz rekord.</value>
+  </data>
+  <data name="DnsZones.Change.RecordDeleted" xml:space="preserve">
+    <value>Ten rekord jest usunięty.</value>
+  </data>
+  <data name="DnsZones.Change.Truncated" xml:space="preserve">
+    <value>Nie wczytano wszystkich rekordów tej nazwy, więc nie można ich zmieniać.</value>
+  </data>
+  <data name="DnsZones.Change.TypeNotEditable" xml:space="preserve">
+    <value>Rekordów typu {0} nie można tu zmieniać ani usuwać.</value>
+  </data>
+  <data name="DnsZones.Change.NotDecoded" xml:space="preserve">
+    <value>Tego rekordu nie da się zapisać ponownie bez zmian. Usuń go i dodaj od nowa.</value>
+  </data>
+  <data name="DnsZones.Change.AddTitle" xml:space="preserve">
+    <value>Dodanie rekordu DNS {0} ({1})</value>
+  </data>
+  <data name="DnsZones.Change.ChangeTitle" xml:space="preserve">
+    <value>Zmiana rekordu DNS {0} ({1})</value>
+  </data>
+  <data name="DnsZones.Change.DeleteTitle" xml:space="preserve">
+    <value>Usunięcie rekordu DNS {0} ({1})</value>
+  </data>
+  <data name="DnsZones.Change.Preparing" xml:space="preserve">
+    <value>Przygotowywanie: „{0}”…</value>
+  </data>
+  <data name="DnsZones.Change.PreparingStopped" xml:space="preserve">
+    <value>Zatrzymano. Niczego nie zmieniono.</value>
+  </data>
+  <data name="DnsZones.Change.PrepareFailed" xml:space="preserve">
+    <value>Nie udało się przygotować: „{0}”</value>
+  </data>
+  <data name="DnsZones.Change.NoteWrittenTo" xml:space="preserve">
+    <value>Zmiana zostanie zapisana na kontrolerze domeny {0}.</value>
+  </data>
+  <data name="DnsZones.Change.NotePolling" xml:space="preserve">
+    <value>Serwery DNS pokażą ją po replikacji, przy następnym odczycie katalogu (domyślnie co 3 minuty).</value>
+  </data>
+  <data name="DnsZones.Change.NoteSerial" xml:space="preserve">
+    <value>Numer seryjny strefy nie jest zwiększany: serwery pomocnicze pobiorą zmianę dopiero, gdy wzrośnie.</value>
+  </data>
+  <data name="DnsZones.Change.ConfirmRecord" xml:space="preserve">
+    <value>Ta operacja usuwa rekord albo zmienia nazwę, od której zależą usługi domeny lub komputery: {0} (domena {1}).</value>
+  </data>
+  <data name="DnsZones.Change.PreviewRecord" xml:space="preserve">
+    <value>Rekord {0}</value>
+  </data>
+  <data name="DnsZones.Change.PreviewValue" xml:space="preserve">
+    <value>{0} · TTL {1} s · {2}</value>
+  </data>
+  <data name="DnsZones.Change.PreviewDynamic" xml:space="preserve">
+    <value>dynamiczny, {0}</value>
+  </data>
+  <data name="DnsZones.Change.PreviewName" xml:space="preserve">
+    <value>Nazwa</value>
+  </data>
+  <data name="DnsZones.Change.PreviewNameNew" xml:space="preserve">
+    <value>nowa nazwa</value>
+  </data>
+  <data name="DnsZones.Change.PreviewNameInUse" xml:space="preserve">
+    <value>w użyciu</value>
+  </data>
+  <data name="DnsZones.Change.PreviewNameDeleted" xml:space="preserve">
+    <value>usunięta</value>
+  </data>
+  <data name="DnsZones.Editor.AddTitle" xml:space="preserve">
+    <value>Dodaj rekord DNS – {0}</value>
+  </data>
+  <data name="DnsZones.Editor.ChangeTitle" xml:space="preserve">
+    <value>Zmień rekord DNS – {0}</value>
+  </data>
+  <data name="DnsZones.Editor.Name" xml:space="preserve">
+    <value>Nazwa</value>
+  </data>
+  <data name="DnsZones.Editor.NameHint" xml:space="preserve">
+    <value>Względem strefy. Puste pole lub @ oznacza samą strefę.</value>
+  </data>
+  <data name="DnsZones.Editor.NameHintReverse" xml:space="preserve">
+    <value>Względem strefy albo adres IP. Puste pole lub @ oznacza samą strefę.</value>
+  </data>
+  <data name="DnsZones.Editor.FullName" xml:space="preserve">
+    <value>Pełna nazwa</value>
+  </data>
+  <data name="DnsZones.Editor.Type" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="DnsZones.Editor.IPv4" xml:space="preserve">
+    <value>Adres IPv4</value>
+  </data>
+  <data name="DnsZones.Editor.IPv6" xml:space="preserve">
+    <value>Adres IPv6</value>
+  </data>
+  <data name="DnsZones.Editor.TargetCname" xml:space="preserve">
+    <value>Pełna nazwa hosta docelowego</value>
+  </data>
+  <data name="DnsZones.Editor.TargetPtr" xml:space="preserve">
+    <value>Nazwa hosta (pełna)</value>
+  </data>
+  <data name="DnsZones.Editor.TargetMx" xml:space="preserve">
+    <value>Serwer poczty (pełna nazwa)</value>
+  </data>
+  <data name="DnsZones.Editor.TargetSrv" xml:space="preserve">
+    <value>Host docelowy (sama kropka: brak usługi)</value>
+  </data>
+  <data name="DnsZones.Editor.Preference" xml:space="preserve">
+    <value>Preferencja</value>
+  </data>
+  <data name="DnsZones.Editor.Priority" xml:space="preserve">
+    <value>Priorytet</value>
+  </data>
+  <data name="DnsZones.Editor.Weight" xml:space="preserve">
+    <value>Waga</value>
+  </data>
+  <data name="DnsZones.Editor.Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="DnsZones.Editor.Strings" xml:space="preserve">
+    <value>Tekst (jeden ciąg w wierszu)</value>
+  </data>
+  <data name="DnsZones.Editor.Ttl" xml:space="preserve">
+    <value>TTL (w sekundach)</value>
+  </data>
+  <data name="DnsZones.Editor.TtlHint" xml:space="preserve">
+    <value>Puste pole: minimalny TTL strefy (przy zmianie zostaje dotychczasowy TTL).</value>
+  </data>
+  <data name="DnsZones.Editor.PreviewButton" xml:space="preserve">
+    <value>Podgląd zmiany…</value>
+  </data>
+  <data name="DnsZones.Editor.NameInvalid" xml:space="preserve">
+    <value>To nie jest nazwa w tej strefie: w każdej części litery, cyfry, - i _ (bez - na początku i na końcu), najwyżej 63 bajty na część i 253 łącznie; * tylko jako cała pierwsza część.</value>
+  </data>
+  <data name="DnsZones.Editor.IPv4Invalid" xml:space="preserve">
+    <value>Podaj adres IPv4 z czterech liczb, na przykład 192.0.2.10.</value>
+  </data>
+  <data name="DnsZones.Editor.IPv6Invalid" xml:space="preserve">
+    <value>Podaj adres IPv6 bez indeksu strefy, na przykład 2001:db8::10.</value>
+  </data>
+  <data name="DnsZones.Editor.TargetInvalid" xml:space="preserve">
+    <value>Podaj pełną nazwę hosta, na przykład serwer.contoso.test (nie adres IP).</value>
+  </data>
+  <data name="DnsZones.Editor.TargetInvalidSrv" xml:space="preserve">
+    <value>Podaj pełną nazwę hosta (nie adres IP) albo samą kropkę, gdy nie ma usługi.</value>
+  </data>
+  <data name="DnsZones.Editor.NumberInvalid" xml:space="preserve">
+    <value>Podaj liczbę całkowitą od 0 do 65535.</value>
+  </data>
+  <data name="DnsZones.Editor.TtlInvalid" xml:space="preserve">
+    <value>Podaj liczbę sekund od 0 do 2147483647 albo zostaw pole puste.</value>
+  </data>
+  <data name="DnsZones.Editor.StringsRequired" xml:space="preserve">
+    <value>Podaj tekst.</value>
+  </data>
+  <data name="DnsZones.Editor.StringsInvalid" xml:space="preserve">
+    <value>Każdy wiersz może mieć najwyżej 255 bajtów bez znaków sterujących, a całość 65535 bajtów.</value>
+  </data>
+  <data name="Issue.DnsZoneNotEditable" xml:space="preserve">
+    <value>Strefa nie jest podstawową strefą wyszukiwania do przodu ani wstecznego przechowywaną w usłudze Active Directory.</value>
+  </data>
+  <data name="Issue.DnsTypeNotEditable" xml:space="preserve">
+    <value>Rekordów typu {0} nie można tu zmieniać ani usuwać, a zmiana nie może zamienić rekordu w inny typ.</value>
+  </data>
+  <data name="Issue.DnsNameInvalid" xml:space="preserve">
+    <value>Nazwa {0} nie jest tu poprawna albo ma ją obiekt innego rodzaju.</value>
+  </data>
+  <data name="Issue.DnsDataInvalid" xml:space="preserve">
+    <value>Dane rekordu {0} są niepoprawne albo rekordu nie da się zapisać ponownie bez zmian (można go tylko usunąć).</value>
+  </data>
+  <data name="Issue.DnsTtlInvalid" xml:space="preserve">
+    <value>TTL jest niepoprawny.</value>
+  </data>
+  <data name="Issue.DnsCnameConflict" xml:space="preserve">
+    <value>Rekord CNAME nie może istnieć obok innych rekordów tej nazwy.</value>
+  </data>
+  <data name="Issue.DnsCnameAtApex" xml:space="preserve">
+    <value>Sama strefa nie może mieć rekordu CNAME.</value>
+  </data>
+  <data name="Issue.DnsDuplicateRecord" xml:space="preserve">
+    <value>Ta nazwa ma już taki rekord.</value>
+  </data>
+  <data name="Issue.DnsRecordGone" xml:space="preserve">
+    <value>Tego rekordu już nie ma: w międzyczasie został zmieniony lub usunięty.</value>
+  </data>
+  <data name="Issue.DnsNodeTruncated" xml:space="preserve">
+    <value>Ta nazwa ma więcej rekordów, niż można wczytać naraz, więc nie można ich zmieniać.</value>
+  </data>
+  <data name="Issue.DnsSoaNotReadable" xml:space="preserve">
+    <value>Nie można odczytać rekordu SOA strefy, więc nie można dodawać ani zmieniać rekordów.</value>
+  </data>
+  <data name="Issue.DnsApexRecord" xml:space="preserve">
+    <value>{0} to sama strefa: jej rekordy decydują o działaniu strefy.</value>
+  </data>
+  <data name="Issue.DnsLocatorRecord" xml:space="preserve">
+    <value>Po nazwie {0} komputery znajdują kontrolery domeny: błędny rekord może uniemożliwić logowanie.</value>
+  </data>
+  <data name="Issue.DnsDomainControllerName" xml:space="preserve">
+    <value>{0} to nazwa kontrolera domeny.</value>
+  </data>
+  <data name="Issue.DnsClientRecord" xml:space="preserve">
+    <value>Rekord ma sygnaturę czasową albo nazwa należy do komputera lub konta usługi: klient może zarejestrować go ponownie lub nadpisać.</value>
+  </data>
+  <data name="Issue.DnsWildcardOrWpad" xml:space="preserve">
+    <value>Rekord * odpowiada na każdą nieznaną nazwę, a wpad wskazuje serwer proxy: upewnij się, że o to chodzi.</value>
+  </data>
+  <data name="Issue.DnsUnusualForZone" xml:space="preserve">
+    <value>Rekord tego typu jest nietypowy dla strefy tego rodzaju.</value>
+  </data>
+  <data name="Issue.DnsTargetSingleLabel" xml:space="preserve">
+    <value>Nazwa docelowa {0} ma tylko jedną część: czy nie brakuje domeny?</value>
+  </data>
+  <data name="Issue.DnsBecomesStatic" xml:space="preserve">
+    <value>Rekord stanie się statyczny: oczyszczanie go nie usunie.</value>
+  </data>
+  <data name="Issue.DnsNameOwnedByOperator" xml:space="preserve">
+    <value>Nowa nazwa będzie należeć do Twojego konta, więc komputer o tej nazwie nie będzie mógł jej aktualizować.</value>
+  </data>
+  <!-- Track N – DNS writes : end -->
 </root>

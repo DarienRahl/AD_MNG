@@ -641,6 +641,8 @@ public sealed partial class BatchExecutor : IBatchExecutor
                     return ToOutcome(change, await ConfirmRestoreAsync(restored, targetDn, objectPlan.ObjectGuid).ConfigureAwait(false), newDn: true);
                 case ChangeAction.ModifySecurity:
                     return await ModifySecurityAsync(change, dn).ConfigureAwait(false);
+                case ChangeAction.WriteDnsRecords:
+                    return await WriteDnsRecordsAsync(change, dn).ConfigureAwait(false);
                 default:
                     return Invalid(change, $"Unsupported action {change.Action}.");
             }
@@ -1051,6 +1053,13 @@ public sealed partial class BatchExecutor : IBatchExecutor
                 case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
                     or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
                     AuditCertificateAuthority(change, dn, outcome);
+                    break;
+                case ChangeAction.WriteDnsRecords:
+                    foreach (var (attribute, oldValue, newValue) in DnsAuditValues(change))
+                    {
+                        Record(change.Action, Entry(change.Action.ToString(), attribute, oldValue, newValue));
+                    }
+
                     break;
                 case ChangeAction.Modify or ChangeAction.Create:
                     if (change.Attributes.Count == 0)

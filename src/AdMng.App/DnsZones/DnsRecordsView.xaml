@@ -1,9 +1,11 @@
 <!--
-  The records of one DNS zone or the results of a record search (DnsRecordsDocumentViewModel, Track N, stage N1,
-  docs/dev/n-dns-dhcp.md 5.3). Header with Refresh (while the records are read, its Cancel) and the CSV export; the status line
-  (the stage with Stop, the summary, what a search missed, a stopped or failed read); the filters (text with Ctrl+F and Esc,
-  address, type, stale only, deleted only), which narrow what was read and read nothing; the virtualized list. The zone column
-  is shown only for search results. Read-only: nothing here writes.
+  The records of one DNS zone or the results of a record search (DnsRecordsDocumentViewModel, Track N, stages N1 and N2,
+  docs/dev/n-dns-dhcp.md 5.3 and n2-dns-writes.md 7). Header with Add record, Change, Delete, Refresh (while the records are
+  read, its Cancel) and the CSV export; the status line (the stage with Stop, the summary, what a search missed, a stopped or
+  failed read); the filters (text with Ctrl+F and Esc, address, type, stale only, deleted only), which narrow what was read and
+  read nothing; the virtualized list, whose context menu has the three commands too (Enter and a double click change, the
+  Delete key deletes). A command that is off says why in its tool tip. Every change goes through the change plan preview:
+  nothing here writes by itself. The zone column is shown only for search results.
 -->
 <UserControl x:Class="AdMng.App.DnsZones.DnsRecordsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -22,6 +24,7 @@
       <Setter Property="Margin" Value="0" />
       <Setter Property="Padding" Value="2,0" />
       <Setter Property="AutomationProperties.Name" Value="{Binding FullName, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
       <Style.Triggers>
         <!-- A name the DNS server deleted is dimmed; the State column says it in words. -->
         <DataTrigger Binding="{Binding IsDeleted, Mode=OneWay}" Value="True">
@@ -39,7 +42,7 @@
   </UserControl.Resources>
 
   <DockPanel Margin="8,6,8,8">
-    <!-- Header: the title, refresh, export -->
+    <!-- Header: the title, the record changes, refresh, export -->
     <Grid Margin="0,0,0,6" DockPanel.Dock="Top">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
@@ -56,6 +59,27 @@
                  TextTrimming="CharacterEllipsis"
                  ToolTip="{Binding Title, Mode=OneWay}" />
       <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+        <Button x:Name="AddRecordButton"
+                Margin="0,0,6,0"
+                AutomationProperties.HelpText="{Binding AddRecordDisabledReason, Mode=OneWay, TargetNullValue=''}"
+                Command="{Binding AddRecordCommand}"
+                Content="{l:Tr DnsZones.AddRecordCommand}"
+                ToolTip="{Binding AddRecordDisabledReason, Mode=OneWay}"
+                ToolTipService.ShowOnDisabled="True" />
+        <Button x:Name="ChangeRecordButton"
+                Margin="0,0,6,0"
+                AutomationProperties.HelpText="{Binding ChangeRecordDisabledReason, Mode=OneWay, TargetNullValue=''}"
+                Command="{Binding ChangeRecordCommand}"
+                Content="{l:Tr DnsZones.ChangeRecordCommand}"
+                ToolTip="{Binding ChangeRecordDisabledReason, Mode=OneWay}"
+                ToolTipService.ShowOnDisabled="True" />
+        <Button x:Name="DeleteRecordButton"
+                Margin="0,0,12,0"
+                AutomationProperties.HelpText="{Binding DeleteRecordDisabledReason, Mode=OneWay, TargetNullValue=''}"
+                Command="{Binding DeleteRecordCommand}"
+                Content="{l:Tr DnsZones.DeleteRecordCommand}"
+                ToolTip="{Binding DeleteRecordDisabledReason, Mode=OneWay}"
+                ToolTipService.ShowOnDisabled="True" />
         <c:ActionButton x:Name="RefreshButton"
                         Margin="0,0,12,0"
                         CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
@@ -140,6 +164,33 @@
                 SelectionMode="Single"
                 VirtualizingPanel.IsVirtualizing="True"
                 VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Return" Command="{Binding ChangeRecordCommand}" />
+          <KeyBinding Key="Delete" Command="{Binding DeleteRecordCommand}" />
+        </ListView.InputBindings>
+        <ListView.ContextMenu>
+          <ContextMenu>
+            <MenuItem x:Name="AddRecordMenuItem"
+                      Command="{Binding AddRecordCommand}"
+                      Header="{l:Tr DnsZones.AddRecordCommand}"
+                      ToolTip="{Binding AddRecordDisabledReason, Mode=OneWay}"
+                      ToolTipService.ShowOnDisabled="True" />
+            <Separator />
+            <MenuItem x:Name="ChangeRecordMenuItem"
+                      Command="{Binding ChangeRecordCommand}"
+                      FontWeight="SemiBold"
+                      Header="{l:Tr DnsZones.ChangeRecordCommand}"
+                      InputGestureText="Enter"
+                      ToolTip="{Binding ChangeRecordDisabledReason, Mode=OneWay}"
+                      ToolTipService.ShowOnDisabled="True" />
+            <MenuItem x:Name="DeleteRecordMenuItem"
+                      Command="{Binding DeleteRecordCommand}"
+                      Header="{l:Tr DnsZones.DeleteRecordCommand}"
+                      InputGestureText="Delete"
+                      ToolTip="{Binding DeleteRecordDisabledReason, Mode=OneWay}"
+                      ToolTipService.ShowOnDisabled="True" />
+          </ContextMenu>
+        </ListView.ContextMenu>
         <ListView.View>
           <GridView x:Name="RecordsGrid" AllowsColumnReorder="True">
             <GridViewColumn x:Name="ZoneColumn" Width="200" DisplayMemberBinding="{Binding ZoneName, Mode=OneWay}" Header="{l:Tr DnsZones.Column.Zone}" />

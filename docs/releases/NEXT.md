@@ -3,8 +3,8 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-Wersja {{VERSION}} programu **Sternik AD** dodaje: **strefy i rekordy DNS** z przeglądem bezpieczeństwa (tylko do
-odczytu), **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie wartości z wielu
+Wersja {{VERSION}} programu **Sternik AD** dodaje: **strefy i rekordy DNS** z przeglądem bezpieczeństwa i **zmianami
+rekordów przez plan zmian**, **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie wartości z wielu
 obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
 uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
 UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w folderach
@@ -19,7 +19,7 @@ w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC** o
 
 {{DOWNLOADS}}
 
-## Nowe: strefy i rekordy DNS (tylko do odczytu)
+## Nowe: strefy i rekordy DNS
 
 **Gdzie:** *Narzędzia → Strefy DNS…* i paleta poleceń (`tools.dns`).
 
@@ -33,8 +33,8 @@ w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC** o
 - **Wyszukiwanie we wszystkich strefach** po części nazwy, adresie IP lub typie – wyniki w jednej karcie wyszukiwania;
   wiersz stanu mówi, gdy którejś strefy lub partycji nie udało się przeszukać.
 - **Odczyt można zatrzymać** (*Anuluj* na miejscu *Odśwież*), F5 czyta od nowa, a *Eksportuj CSV…* zapisuje pokazane
-  wiersze do wskazanego pliku. Program niczego w DNS nie zmienia i nie łączy się z serwerem DNS; dane nie trafiają na
-  dysk poza tym plikiem. Węzła *DNS* w drzewie jeszcze nie ma. Instrukcja:
+  wiersze do wskazanego pliku. Przeglądanie niczego nie zmienia (zmiany rekordów opisuje rozdział niżej), a program nie
+  łączy się z serwerem DNS; dane nie trafiają na dysk poza tym plikiem. Węzła *DNS* w drzewie jeszcze nie ma. Instrukcja:
   [DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md).
 - **Ograniczenia:** odczyt sprawdzono na fałszywym katalogu i na laboratorium Samba, bez serwera DNS Windows – zapis
   stref warunkowego przesyłania dalej, sygnatur czasowych i rekordów DNSSEC na prawdziwej domenie Windows potwierdzi
@@ -55,6 +55,26 @@ w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC** o
   oczyszczanie, wtyczki) przegląd nie czyta i niczego nie naprawia. Na domenie Windows nikt go jeszcze nie uruchamiał, a
   widoku nikt nie oglądał na ekranie. Instrukcja:
   [DNS.md, rozdział 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md#7-przegląd-bezpieczeństwa-dns).
+
+## Nowe: zmiany rekordów DNS przez plan zmian
+
+**Gdzie:** karta rekordów strefy – *Dodaj rekord…*, *Zmień…*, *Usuń…* (także menu kontekstowe, Enter i podwójne
+kliknięcie dla *Zmień*, klawisz Delete).
+
+- **Co można:** dodać, zmienić i usunąć po jednym rekordzie A, AAAA, CNAME, PTR, TXT, MX lub SRV w podstawowej strefie
+  zapisanej w Active Directory. Okno rekordu sprawdza nazwę, dane i TTL w trakcie pisania; CNAME nie może stać obok
+  innych rekordów nazwy.
+- **Zawsze przez plan zmian:** podgląd przed i po z ostrzeżeniami i poleceniami PowerShell, *Wykonaj*, wpis w dzienniku
+  sesji i *Cofnij*. Każde usunięcie oraz nazwy, od których zależy domena (sama strefa, rekordy lokalizatora
+  kontrolerów domeny, nazwy kontrolerów), wymagają wpisania pełnej nazwy. Gdy nazwa zmieniła się po przygotowaniu
+  podglądu, nic nie jest zapisywane.
+- **Zapis przez LDAP** na kontrolerze domeny okna: tylko `dnsRecord` i `dNSTombstoned`. Dodany lub zmieniony rekord jest
+  statyczny, usunięcie ostatniego rekordu nazwy zostawia znacznik usunięcia, a numer seryjny strefy nie jest zwiększany
+  (serwery pomocnicze pobiorą zmianę dopiero, gdy wzrośnie).
+- **Ograniczenia:** sprawdzone testami na fałszywym katalogu i na laboratorium Samba; **z serwerem DNS Windows nikt tego
+  jeszcze nie próbował** – czy przyjmuje zmiany bez przeładowania strefy oraz numery seryjne, przedawnianie, znaczniki
+  usunięcia i polecenia PowerShell potwierdzi pilotaż. Widoków nikt nie oglądał na ekranie. Instrukcja:
+  [DNS.md, rozdział 8](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md#8-zmiany-rekordów).
 
 ## Nowe: zmiany z okna PowerShell przez plan zmian
 
@@ -373,6 +393,8 @@ polecenie menu listy.
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 - **Nowych kart, okien i paneli** opisanych w rozdziałach *Nowe: …* nikt jeszcze nie
   oglądał na ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
+- **Zmian rekordów DNS** nie próbowano jeszcze z serwerem DNS Windows; przed pierwszym użyciem w domenie warto
+  sprawdzić je na strefie testowej.
 - **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
   nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
   8](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#8-ograniczenia-i-pilotaż)).
@@ -387,16 +409,19 @@ Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty
 Sternik AD {{VERSION}} adds the features below; they are tested against a fake directory, not yet on a Windows domain.
 
 A new *DNS zones* tab (*Tools → DNS zones…*) reads the Active Directory-integrated DNS zones and their records over
-LDAP, read-only, with a search across all zones, stale and deleted records and a CSV export
+LDAP, with a search across all zones, stale and deleted records and a CSV export
 ([DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md)). A *DNS security review*
 (*Tools → DNS security review…*) reports, over LDAP and read-only, who can create and change zone records, missing or
 answering `*` and `wpad` records, nonsecure dynamic updates, stale records with aging off and the members of `DnsAdmins`
 and `DnsUpdateProxy`, each finding with what to do ([chapter
 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md#7-dns-security-review); not yet run against a
-Windows domain). In the PowerShell window the commands that change objects (`Set-AdmObject`, `Disable-AdmAccount`, group
-members, move, rename, delete) now add to a pending change plan shown in a panel, previewed and executed like every other
-change (Enter does not execute it), and the default mode no longer lets ADSI, WMI or CIM session objects change the
-directory around the plan
+Windows domain). On the records tabs, *Add record…*, *Change…* and *Delete…* write A, AAAA, CNAME, PTR, TXT, MX and SRV
+records of AD-integrated primary zones, always through the change plan with preview, undo and a typed full name for
+deletions and for names the domain depends on (not yet tried against a Windows DNS server;
+[chapter 8](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DNS.md#8-changing-records)). In the
+PowerShell window the commands that change objects (`Set-AdmObject`, `Disable-AdmAccount`, group members, move, rename,
+delete) now add to a pending change plan shown in a panel, previewed and executed like every other change (Enter does not
+execute it), and the default mode no longer lets ADSI, WMI or CIM session objects change the directory around the plan
 ([POWERSHELL.md, chapter 9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/POWERSHELL.md#9-changing-objects-the-pending-plan-stage-r2a)).
 
 *Copy…* for a user or inetOrgPerson account (menus and command palette) creates a new account with the attributes the

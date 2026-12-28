@@ -1,10 +1,12 @@
 [English](en/DNS.md) · **Polski**
 
-# Strefy i rekordy DNS (tylko do odczytu)
+# Strefy i rekordy DNS
 
 Sternik AD pokazuje strefy i rekordy DNS zapisane w Active Directory, czytane na żywo przez LDAP z kontrolera domeny
-okna. **Niczego nie zmienia** – zmiany robisz jak dotąd w konsoli *DNS* (`dnsmgmt.msc`) albo poleceniami `dnscmd` i
-`Add-DnsServerResourceRecord…`. Program nie łączy się z serwerem DNS: czyta tylko to, co jest w katalogu.
+okna, i pozwala dodawać, zmieniać i usuwać rekordy stref podstawowych – zawsze przez plan zmian z podglądem i cofnięciem
+(rozdział 8). Stref i ustawień serwerów **nie zmienia** – to robisz jak dotąd w konsoli *DNS* (`dnsmgmt.msc`) albo
+poleceniami `dnscmd` i `*-DnsServer*`. Program nie łączy się z serwerem DNS: czyta i zapisuje tylko to, co jest w
+katalogu.
 
 ## 1. Gdzie i co jest potrzebne
 
@@ -12,6 +14,8 @@ okna. **Niczego nie zmienia** – zmiany robisz jak dotąd w konsoli *DNS* (`dns
   kartę *Strefy DNS* na okno połączenia (kolejne użycie ją wybiera).
 - *Narzędzia → Przegląd bezpieczeństwa DNS…* otwiera tak samo kartę przeglądu (rozdział 7).
 - Konto musi móc czytać partycje i strefy DNS. Czego nie może czytać, program mówi nad listą albo w wierszu stanu.
+- Do zmian (rozdział 8) konto potrzebuje w katalogu prawa do tworzenia obiektów `dnsNode` w strefie i do zapisu
+  `dnsRecord` – kto je ma, zależy od uprawnień strefy. Czego brakuje, mówi podgląd zmiany.
 
 ## 2. Lista stref
 
@@ -36,6 +40,7 @@ swoją kartę. Strefa warunkowego przesyłania dalej nie ma rekordów, więc si�
 - Filtry działają na tym, co już wczytane, i niczego nie czytają: tekst (nazwa, dane, typ, właściciel – Ctrl+F),
   adres IP (pełny adres pokazuje rekordy, które na niego wskazują, także PTR; część adresu – rekordy A i AAAA, które ją
   zawierają), typ, *Tylko przedawnione* i *Tylko usunięte*.
+- *Dodaj rekord…*, *Zmień…* i *Usuń…* zmieniają rekordy (rozdział 8).
 
 ## 4. Wyszukiwanie rekordów we wszystkich strefach
 
@@ -94,7 +99,43 @@ przechowywanych tylko na serwerze DNS (globalna lista zablokowanych zapytań, tr
 przegląd nie czyta. Reguły są w [notatce projektowej](dev/n1b-dns-security.md). Przegląd sprawdzają testy na
 fałszywym katalogu; na domenie Windows nikt go jeszcze nie uruchamiał.
 
-## 8. Czego ten etap nie obejmuje
+## 8. Zmiany rekordów
 
-Zmian w strefach i rekordach, ustawień serwerów DNS, DHCP ani węzła *DNS* w drzewie.
-Ustalenia o tym, co program czyta i jak dekoduje rekordy, są w [notatce projektowej](dev/n-dns-dhcp.md).
+Na karcie rekordów można dodawać, zmieniać i usuwać **po jednym rekordzie** typu A, AAAA, CNAME, PTR, TXT, MX lub SRV w
+podstawowej strefie wyszukiwania do przodu lub wstecznego zapisanej w Active Directory. Nic nie trafia do katalogu bez
+planu zmian: najpierw podgląd, potem *Wykonaj*.
+
+- *Dodaj rekord…*, *Zmień…* i *Usuń…* są nad listą i w jej menu kontekstowym; *Zmień* otwiera także Enter i podwójne
+  kliknięcie, a *Usuń* klawisz Delete. Rekord dodaje się na karcie strefy; zmiana i usunięcie działają też na wynikach
+  wyszukiwania. Wyłączony przycisk mówi w podpowiedzi, dlaczego jest wyłączony.
+- Okno rekordu: nazwa względem strefy (puste pole lub `@` to sama strefa; w strefie wstecznej także adres IP), typ, dane
+  i TTL (proponowany: minimalny TTL z rekordu SOA). Pola są sprawdzane w trakcie pisania. Przy zmianie nazwa i typ są
+  stałe; rekord, którego nie da się zapisać ponownie bez zmian, można tylko usunąć.
+- Podgląd pokazuje dane przed i po, ostrzeżenia i polecenia PowerShell (`Add-DnsServerResourceRecord…`,
+  `Remove-DnsServerResourceRecord`, `dnscmd` dla rekordu TXT z kilkoma ciągami). Traktuj je jako odniesienie: one
+  rozmawiają z usługą DNS, a program zapisuje przez LDAP. Po wykonaniu są wyniki, *Cofnij* i wpis w dzienniku sesji
+  (dziennik można wyeksportować do CSV).
+- **Trzeba wpisać pełną nazwę** przy każdym usunięciu i przy nazwach, od których zależy domena: sama strefa (`@`),
+  rekordy lokalizatora kontrolerów domeny (`_msdcs`, `_sites`, `_ldap`, `_kerberos`, `_kpasswd`, `_gc`, `gc`,
+  `DomainDnsZones`, `ForestDnsZones`) i nazwy kontrolerów domeny. Rekordów NS i SOA ani innych typów nie można tu zmieniać
+  ani usuwać.
+- Ostrzeżenia: rekord z sygnaturą czasową albo nazwa należąca do komputera lub konta usługi (klient może zarejestrować go
+  ponownie), `*` i `wpad`, A lub AAAA w strefie wstecznej i PTR w strefie do przodu, jednoczęściowa nazwa docelowa.
+  Informacje: rekord dynamiczny stanie się statyczny; nowa nazwa w strefie z samymi bezpiecznymi aktualizacjami będzie
+  należeć do Twojego konta, więc komputer o tej nazwie nie będzie mógł jej aktualizować.
+- Zapisywane są tylko atrybuty `dnsRecord` i `dNSTombstoned` obiektu `dnsNode` – nigdy strefa, uprawnienia ani
+  właściciel. Dodany lub zmieniony rekord jest statyczny (oczyszczanie go nie usunie). Usunięcie ostatniego rekordu nazwy
+  zostawia znacznik usunięcia, jak robi to serwer DNS. Gdy nazwa zmieniła się po przygotowaniu podglądu, nic nie jest
+  zapisywane. *Cofnij* przywraca poprzednie bajty; cofnięcie dodania nowej nazwy zostawia znacznik usunięcia.
+- Numer seryjny strefy (rekord SOA) **nie jest zwiększany**: serwery pomocnicze pobiorą zmianę dopiero, gdy wzrośnie.
+  Serwery DNS widzą zmianę po replikacji i przy następnym odczycie katalogu (domyślnie co 3 minuty).
+- Zapisy sprawdzono testami na fałszywym katalogu i na laboratorium Samba. **Na serwerze DNS Windows nikt ich jeszcze nie
+  uruchamiał**: dopiero pilotaż potwierdzi, czy serwer przyjmuje zmiany bez przeładowania strefy, co dzieje się z numerami
+  seryjnymi, znacznikami usunięcia, przedawnianiem, bezpiecznymi aktualizacjami i uprawnieniami oraz czy działają
+  polecenia PowerShell. Szczegóły są w [notatce projektowej](dev/n2-dns-writes.md).
+
+## 9. Czego ten etap nie obejmuje
+
+Zmian w strefach (tworzenie, usuwanie, właściwości, uprawnienia), rekordów NS, SOA i innych typów, rekordu PTR tworzonego
+razem z rekordem A, zwiększania numeru seryjnego, wielu rekordów naraz, ustawień serwerów DNS, DHCP ani węzła *DNS* w
+drzewie. Ustalenia o tym, co program czyta i jak dekoduje rekordy, są w [notatce projektowej](dev/n-dns-dhcp.md).

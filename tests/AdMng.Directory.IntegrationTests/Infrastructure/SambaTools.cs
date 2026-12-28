@@ -46,8 +46,10 @@ internal sealed partial class SambaTools : IDisposable
         Assert.SkipUnless(File.Exists(SambaTool) && Python.Value is not null, "samba-tool is not usable (no Python with the samba module).");
     }
 
-    /// <summary><c>samba-tool dns &lt;verb&gt; &lt;lab&gt; …</c> over RPC as the administrator (track N lab tests).</summary>
-    public static async Task DnsAsync(string verb, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    /// <summary>
+    /// <c>samba-tool dns &lt;verb&gt; &lt;lab&gt; …</c> over RPC as the administrator (track N lab tests); returns its output.
+    /// </summary>
+    public static async Task<string> DnsAsync(string verb, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         var result = await RunAsync(
             Python.Value!,
@@ -55,6 +57,7 @@ internal sealed partial class SambaTools : IDisposable
             new Dictionary<string, string>(),
             cancellationToken);
         Assert.True(result.Exit == 0, $"samba-tool dns {verb} failed: " + result.Output + result.Error);
+        return result.Output;
     }
 
     /// <summary><c>samba-tool gpo create</c>; returns the GPO GUID.</summary>

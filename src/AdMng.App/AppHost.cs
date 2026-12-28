@@ -246,6 +246,9 @@ public static class AppHost
         // ---- Certyfikaty, P2a + P4a (docs/dev/p-certificate-services.md 3.4; opened through ToolWindows, one per connection window) ----
         services.AddWindow<Presentation.Pki.Certificates.CertificatesViewModel, Views.Pki.CertificatesWindow>();
 
+        // ---- DNS record changes, track N stage N2 (docs/dev/n2-dns-writes.md 7; opened by DialogService from the records tabs) ----
+        services.AddWindow<Presentation.DnsZones.DnsRecordEditorViewModel, DnsZones.DnsRecordEditorWindow>();
+
         // ---- Account review, README U2 and U4 (opened through ToolWindows) ----
         services.AddWindow<AccountReviewViewModel, AccountReviewWindow>();
 

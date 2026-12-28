@@ -28,6 +28,12 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     public string? ConfirmationMessage { get; init; }
 
     /// <summary>
+    /// The typed confirmation of the undo plan shown by <i>Undo</i> (given that plan; null: none). <see cref="ConfirmationText"/>
+    /// is asked for the plan given here only: an undo that deletes something (undoing an added DNS record) asks through this.
+    /// </summary>
+    public Func<ChangePlan, PlanConfirmation?>? UndoConfirmation { get; init; }
+
+    /// <summary>
     /// Enter presses Execute (the dialog's default button). False for a preview that a command can open while the operator is
     /// typing (the pending plan of the PowerShell window): then Execute is pressed with the mouse or after Tab.
     /// </summary>
@@ -38,6 +44,15 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     /// language (setting, before, after), shown above the rows. Empty for every other plan.
     /// </summary>
     public IReadOnlyList<GroupPolicySettingChange> SettingChanges { get; init; } = [];
+}
+
+/// <summary>A typed confirmation before a plan runs.</summary>
+/// <param name="Text">What the operator has to type (directory data: never logged).</param>
+/// <param name="Message">The localized question.</param>
+public sealed record PlanConfirmation(string Text, string Message)
+{
+    /// <summary>No directory data.</summary>
+    public override string ToString() => nameof(PlanConfirmation);
 }
 
 /// <summary>One setting an editor's save changes ("Zmiany ustawień" of the change plan preview).</summary>
@@ -239,12 +254,13 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
             return;
         }
 
-        if (!IsRollbackPreview && _request.ConfirmationText is { Length: > 0 } expected)
+        var confirmation = IsRollbackPreview
+            ? _request.UndoConfirmation?.Invoke(plan)
+            : _request.ConfirmationText is { Length: > 0 } expected ? new PlanConfirmation(expected, _request.ConfirmationMessage ?? ChangeTitle) : null;
+        if (confirmation is not null
+            && !await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, confirmation.Message, confirmation.Text).ConfigureAwait(true))
         {
-            if (!await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, _request.ConfirmationMessage ?? ChangeTitle, expected).ConfigureAwait(true))
-            {
-                return;
-            }
+            return;
         }
 
         // Executing is the operation of the window: the status line says how far the activity is, Stop - in the line

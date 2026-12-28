@@ -16,8 +16,8 @@ namespace AdMng.Presentation.DnsZones;
 /// <summary>
 /// The records of one DNS zone, or the results of a search over all zones (Track N, stage N1, docs/dev/n-dns-dhcp.md 5.2),
 /// streamed in batches into <see cref="Rows"/>. The search text, address, type, stale only and deleted only filters narrow
-/// what is shown; they read nothing. Read-only (rule 5), in memory only (rule 1): a new read, another search, a session
-/// change and closing the tab drop everything.
+/// what is shown; they read nothing. In memory only (rule 1): a new read, another search, a session change and closing the
+/// tab drop everything. Records are changed only through the change plan (rule 5, <c>.Changes.cs</c>).
 /// </summary>
 public sealed partial class DnsRecordsDocumentViewModel : DnsDocumentBase
 {
@@ -493,7 +493,11 @@ public sealed partial class DnsRecordsDocumentViewModel : DnsDocumentBase
         OnPropertyChanged(nameof(EmptyState));
     }
 
-    protected override void RefreshCommands() => ExportCsvCommand.NotifyCanExecuteChanged();
+    protected override void RefreshCommands()
+    {
+        ExportCsvCommand.NotifyCanExecuteChanged();
+        RefreshChangeCommands();
+    }
 
     protected override void ApplyFilters()
     {
@@ -516,6 +520,7 @@ public sealed partial class DnsRecordsDocumentViewModel : DnsDocumentBase
         RebuildTypeOptions();
         ApplyFilters();
         LoadedText = IsLoading || (_all.Count == 0 && !IsComplete) ? string.Empty : Summary();
+        RefreshChangeCommands();
     }
 
     partial void OnAddressTextChanged(string value) => ApplyFilters();

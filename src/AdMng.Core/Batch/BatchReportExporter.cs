@@ -1,5 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Csv;
+using AdMng.Core.DnsZones;
+using AdMng.Core.DnsZones.Changes;
 using AdMng.Core.Schema;
 
 namespace AdMng.Core.Batch;
@@ -200,6 +202,17 @@ public sealed class BatchReportExporter
                 yield return Row(includePasswords, status, name, dn, action, null, null, null, message,
                     passwordSet && objectPlan.Kind != Model.ObjectKind.Computer ? change.Password : null);
                 break;
+            case ChangeAction.WriteDnsRecords when change.Dns is { } dns:
+                // The records as readable text (removed -> added), never the bytes in hex.
+                yield return Row(includePasswords, status, name, dn, action, DnsAttributes.DnsRecord,
+                    DnsRecordText.Describe(dns.Removed), DnsRecordText.Describe(dns.Added), message, null);
+                if (dns.TombstonedBefore != dns.TombstonedAfter)
+                {
+                    yield return Row(includePasswords, status, name, dn, action, DnsAttributes.DnsTombstoned,
+                        Flag(dns.TombstonedBefore), Flag(dns.TombstonedAfter), message, null);
+                }
+
+                break;
             default:
                 yield return Row(includePasswords, status, name, dn, action, null, null, null, message, null);
                 break;
@@ -223,6 +236,8 @@ public sealed class BatchReportExporter
     }
 
     private static string JoinValues(IReadOnlyList<string> values) => string.Join("; ", values);
+
+    private static string? Flag(bool? value) => value is null ? null : value.Value ? "TRUE" : "FALSE";
 
     /// <summary>Whether secrets are written in plain text, and which attributes are secret.</summary>
     private readonly record struct Secrets(bool Include, ISchemaCatalog? Schema)
