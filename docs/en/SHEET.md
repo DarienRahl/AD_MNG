@@ -105,7 +105,7 @@ shows or reads passwords or secret attributes.
   countries or multi-valued attributes.
 - The sheet does not open a whole container, a group or the basket, does not add or remove rows, does not sort, filter or
   match pasted rows by a key, and does not save to a file (use *Copy* for Excel).
-- Verified with tests on a fake directory; the Windows UI tests are written but have not been run yet.
+- Verified with tests on a fake directory; and with UI tests on Windows.
   **Not yet tried on a Windows Server domain controller:** the controller's checks of permissions and value lengths, the
   rules of `sAMAccountName`, Exchange attributes, the error for a value changed during the write, reading 5,000 rows and
   pasting from Excel's clipboard on Windows.

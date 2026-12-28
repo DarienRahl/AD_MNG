@@ -91,7 +91,6 @@ czytany, nie kopiowany. Program nie czyta żadnych haseł. Schowek dostaje dane 
 
 - Tylko domena okna: bez katalogu globalnego i bez innych domen lasu.
 - Bez dopasowania przybliżonego (inicjały, zamienione imię i nazwisko, brak polskich znaków).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server; testy interfejsu na
-  Windows są napisane, ale jeszcze ich nie uruchomiono. Do sprawdzenia w pilotażu: czas dla tysięcy wpisów (zwłaszcza dla atrybutu bez indeksu), które teksty AD uznaje
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server; testy interfejsu przechodzą na Windows w CI. Do sprawdzenia w pilotażu: czas dla tysięcy wpisów (zwłaszcza dla atrybutu bez indeksu), które teksty AD uznaje
   za równe, konto delegowane (nieczytelne atrybuty dają *Nie znaleziono*) i to, co Excel i pole *Do* w Outlooku naprawdę
   kładą na schowek.

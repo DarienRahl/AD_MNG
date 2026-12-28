@@ -102,7 +102,6 @@ zapisywany. Klawisz F5 czyta od nowa.
   nie zgłasza błędu.
 - Nie sprawdzono jeszcze na domenie Windows Server: czasu odczytu grup o wielu tysiącach członków i przeglądu grup
   podstawowych w dużej domenie, czasu liczenia członków zagnieżdżonych w grupach wielkości *Użytkownicy domeny* oraz
-  zgodności liczb z ADUC i PowerShell. Okien nie oglądano jeszcze na ekranie, a ich testów interfejsu na Windows nie
-  uruchomiono.
+  zgodności liczb z ADUC i PowerShell. Okien nie oglądano jeszcze na ekranie.
 - W raporcie członkostwa do potwierdzenia zostaje też, jak kontroler domeny zwraca `memberOf` grup uniwersalnych i
   lokalnych domeny w lesie z kilkoma domenami.

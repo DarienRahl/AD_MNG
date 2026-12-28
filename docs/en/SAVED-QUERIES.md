@@ -123,5 +123,5 @@ passing them on. Diagnostic logs get no names, DNs or filters.
 - ADUC columns and MMC console files (`.msc`) are not read. There are no queries shared by a team yet.
 - An older version of the program does not know the folders: when it saves its settings, the folders are lost and the
   queries remain as ordinary views.
-- Tested against a fake directory; the Windows UI tests are written but not run yet. It has not been run on a Windows Server
+- Tested against a fake directory; the UI tests run on Windows. It has not been run on a Windows Server
   domain.

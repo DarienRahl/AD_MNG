@@ -13,8 +13,8 @@ z przeglądu AD CS**, **rzadsze karty właściwości** oraz **kwarantannę nieak
 …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
-> katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
-> z nich jeszcze nie uruchamiano.**
+> katalogu, a testy interfejsu przechodzą na Windows w CI. Nowych okien i kart nikt jeszcze nie oglądał na ekranie,
+> a **na domenie Windows Server żadnej z nich jeszcze nie uruchamiano.**
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -40,7 +40,7 @@ z przeglądu AD CS**, **rzadsze karty właściwości** oraz **kwarantannę nieak
   [DNS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DNS.md).
 - **Ograniczenia:** odczyt sprawdzono na fałszywym katalogu i na laboratorium Samba, bez serwera DNS Windows – zapis
   stref warunkowego przesyłania dalej, sygnatur czasowych i rekordów DNSSEC na prawdziwej domenie Windows potwierdzi
-  pilotaż. Kart DNS nikt jeszcze nie oglądał na ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
+  pilotaż. Kart DNS nikt jeszcze nie oglądał na ekranie.
 
 ## Nowe: przegląd bezpieczeństwa DNS
 
@@ -99,7 +99,7 @@ kliknięcie dla *Zmień*, klawisz Delete).
   wywołać ich metod ani ustawić właściwości. Tryb zaufany i programy konsolowe działają jak dotąd.
 - Instrukcja: [POWERSHELL.md, rozdział 9](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/POWERSHELL.md#9-zmiany-plan-zmian-okna-etap-r2a).
 - **Ograniczenia:** tworzenia obiektów i haseł w planie jeszcze nie ma. Panelu i podglądu planu nikt jeszcze nie oglądał na
-  ekranie, a ich testów interfejsu na Windows ani blokady obiektów ADSI i WMI na Windows jeszcze nie uruchomiono. Prawa
+  ekranie. Prawa
   zgłaszane przez kontroler domeny wobec tych, które potem odrzuca, potwierdzi pilotaż.
 
 ## Nowe: kopiowanie użytkownika (*Kopiuj…*)
@@ -116,8 +116,7 @@ użytkownika…*, `object.copyUser`) – dla jednego konta `user` albo `inetOrgP
   potem nowe konto jest zaznaczone na liście. Z danych wzorca nic nie trafia na dysk.
 - Instrukcja: [ZAKLADANIE-KONT.md, rozdział
   13](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
-  Windows są napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
 
 ## Nowe: wyciąganie wartości z wielu obiektów (*Wyciągnij wartości...*)
 
@@ -133,8 +132,7 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
   paczki po N, tabela do Excela i CSV (z kolumną DN lub `sAMAccountName`); do schowka albo do wskazanego pliku.
 - **Przepisy:** wybór zapisany pod nazwą (bez wartości z katalogu). Wynik istnieje tylko w pamięci okna.
 - Instrukcja: [EXTRACT-VALUES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/EXTRACT-VALUES.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
-  Windows są napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
 
 ## Nowe: wklejona lista i koszyk obiektów (*Wklej listę…*, *Koszyk…*)
 
@@ -153,8 +151,7 @@ listy i *Akcja* (*Wyciągnij wartości...*, dla grupy też *Wyciągnij wartości
   jeszcze wczytywane); w katalogu nic się nie zmienia.
 - Lista, wyniki i koszyk są tylko w pamięci; katalog zmieniają dopiero otwarte okna przez plan zmian.
 - Instrukcja: [PASTE-LIST.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PASTE-LIST.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
-  Windows są napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
 
 ## Nowe: historia zmian, LAPS, BitLocker i zasady haseł
 
@@ -207,7 +204,7 @@ i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnie�
 - Instrukcja: [HELPDESK.md, rozdział
   6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#6-karta-zabezpieczenia).
 - Sprawdzone testami na fałszywym katalogu i odczytem na laboratorium Samba, jeszcze nie na kontrolerze domeny Windows
-  Server. Karty nikt jeszcze nie oglądał na ekranie, a jej testów interfejsu na Windows jeszcze nie uruchomiono.
+  Server. Karty nikt jeszcze nie oglądał na ekranie.
 
 ## Nowe: adresy e-mail wielu odbiorców (*Adresy e-mail…*)
 
@@ -224,8 +221,7 @@ grup i kontaktów z zaznaczenia, jednostki organizacyjnej albo grupy.
 - **Przez plan zmian:** podgląd i odpowiednik PowerShell w tym samym oknie, wykonanie, wyniki i *Cofnij*. Tylko atrybuty
   AD – bez połączeń z serwerem Exchange; zasada adresów e-mail Exchange może te adresy później nadpisać.
 - Instrukcja: [E-MAIL.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/E-MAIL.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows z Exchange. Testy interfejsu na Windows są
-  napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows z Exchange.
 
 ## Nowe: zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw (*Zmień nazwisko…*, *Zmień sufiks UPN…*, *Kopiuj członkostwa…*)
 
@@ -247,8 +243,7 @@ organizacyjnej (także z menu w drzewie) albo członków grupy.
   kont, które już w nich są, i konta docelowe z wyboru obiektów. Tylko dodaje – nic nie jest usuwane.
 - **Przez plan zmian** z podglądem, odpowiednikiem PowerShell i *Cofnij* w tym samym oknie; *Enter* nie wykonuje planu.
 - Instrukcja: [WIZARDS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
-  jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows.
 
 ## Nowe: synchronizacja członków grupy (*Synchronizuj członków…*)
 
@@ -263,8 +258,7 @@ Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i pa
 - **Tylko różnica, przez plan zmian:** po jednym kroku na każdego członka, z podglądem, odpowiednikiem w PowerShellu i
   *Cofnij*; atrybutu `member` program nigdy nie nadpisuje.
 - Instrukcja: [GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/GROUP-SYNC.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
-  Windows są napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
 
 ## Nowe: raporty – duże grupy i liczba obiektów w OU (*Duże grupy…*, *Liczba obiektów…*)
 
@@ -279,8 +273,7 @@ kontekstowego jednego zaznaczonego kontenera na liście i z menu *Akcja* (`objec
   podkontenerami, w układzie drzewa, z ukrywaniem pustych.
 - Z obu: eksport CSV, a dla grup także *Właściwości*, *Edycja zbiorcza* i *Dodaj do koszyka*. Raporty tylko czytają.
   Instrukcja: [REPORTS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/REPORTS.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okien nikt jeszcze nie oglądał na
-  ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okien nikt jeszcze nie oglądał na ekranie.
 
 ## Nowe: raport członkostwa wielu użytkowników (*Członkostwo wielu użytkowników…*, *Raport członkostwa…*)
 
@@ -297,8 +290,7 @@ dla zaznaczonych użytkowników menu kontekstowe listy obiektów i menu *Akcja* 
   Raport tylko czyta, a to, co czyta, trzyma w pamięci okna.
   Instrukcja: [REPORTS.md, rozdział
   4](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/REPORTS.md#4-członkostwo-wielu-użytkowników).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okna nikt jeszcze nie oglądał na
-  ekranie, a jego testów interfejsu na Windows jeszcze nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okna nikt jeszcze nie oglądał na ekranie.
 
 ## Nowe: zapisane zapytania w folderach w drzewie
 
@@ -316,8 +308,7 @@ i *Eksportuj zapytania (XML)…* oraz paleta poleceń (`queries.new`, `queries.n
 - Eksport widoków (JSON) przenosi teraz także foldery. Starsza wersja programu nie zna folderów: gdy zapisze swoje
   ustawienia, foldery przepadają, a zapytania zostają jako zwykłe widoki.
 - Instrukcja: [SAVED-QUERIES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/SAVED-QUERIES.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
-  jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows.
 
 ## Nowe: edytor arkuszowy (*Edytuj w arkuszu…*)
 
@@ -334,8 +325,7 @@ poleceń; przy zaznaczonych użytkownikach, komputerach, grupach lub kontaktach.
   odczycie nie jest nadpisywana: po ponownym odczycie trzeba wybrać *Zachowaj moją wartość* albo *Przywróć*.
 - Dane tylko w pamięci: nic nie trafia na dysk, do ustawień ani do dzienników.
 - Instrukcja: [SHEET.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/SHEET.md).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
-  Windows są napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server.
 
 ## Nowe: historia konta i grup z dzienników DC (*Historia z dzienników DC…*)
 
@@ -355,8 +345,7 @@ poleceń; przy zaznaczonych użytkownikach, komputerach, grupach lub kontaktach.
   zostawia zdarzenia, opisuje [DZIENNIKI-ZDARZEN.md, rozdział
   6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DZIENNIKI-ZDARZEN.md#6-historia-konta-i-grup). Kontroler
   domeny sięga tylko tak daleko, jak jego dziennik *Zabezpieczenia*.
-- **Ograniczenia:** sprawdzone testami na fałszywych dziennikach; testy interfejsu na Windows są napisane, ale jeszcze ich
-  nie uruchomiono, a na domenie Windows Server nikt tej funkcji jeszcze nie uruchamiał (formaty pól 4769, 4768, 4776 i
+- **Ograniczenia:** sprawdzone testami na fałszywych dziennikach; na domenie Windows Server nikt tej funkcji jeszcze nie uruchamiał (formaty pól 4769, 4768, 4776 i
   4625 potwierdzi pilotaż).
 
 ## Nowe: naprawa szablonów certyfikatów (*Napraw…*)
@@ -375,8 +364,7 @@ polecenie menu listy.
   dlaczego.
 - Instrukcja: [CERTYFIKATY.md, rozdział
   5.6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#56-naprawianie-uwag-o-szablonach-certyfikatów).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server z AD CS. Testy interfejsu na Windows są
-  napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server z AD CS.
 
 ## Nowe: rzadsze karty właściwości
 
@@ -399,7 +387,7 @@ polecenie menu listy.
 - Zapis przechodzi przez plan zmian; kart usług pulpitu zdalnego i COM+ nie ma. Instrukcja:
   [ADUC-TABS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ADUC-TABS.md).
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server (ani z serwerem NPS
-  i kontrolerem RODC). Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono.
+  i kontrolerem RODC).
 
 ## Nowe: nieaktywne konta i komputery (*Nieaktywne konta…*)
 
@@ -418,8 +406,7 @@ paleta poleceń (`tools.inactiveAccounts`).
   tym samym oknie. Niczego nie usuwa – usuwanie po czasie w kwarantannie będzie osobnym etapem.
 - Instrukcja: [WIZARDS.md, rozdział
   5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md#5-nieaktywne-konta-i-komputery).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
-  jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows.
 
 ## Sternik Watchdog {{VERSION}}
 
@@ -437,8 +424,7 @@ paleta poleceń (`tools.inactiveAccounts`).
 ## Znane ograniczenia
 
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
-- **Nowych kart, okien i paneli** opisanych w rozdziałach *Nowe: …* nikt jeszcze nie
-  oglądał na ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
+- **Nowych kart, okien i paneli** opisanych w rozdziałach *Nowe: …* nikt jeszcze nie oglądał na ekranie.
 - **Zmian rekordów DNS** nie próbowano jeszcze z serwerem DNS Windows; przed pierwszym użyciem w domenie warto
   sprawdzić je na strefie testowej.
 - **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
@@ -546,7 +532,7 @@ and the logon history with the source computer, IP address and DNS name; for a g
 read only, kept in memory (the only file is a CSV you export), and says what was read and what needs auditing
 ([EVENT-LOGS.md, chapter
 6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EVENT-LOGS.md#6-account-and-group-history); verified on fake
-logs, its Windows UI tests have not run, not yet run against a Windows domain).
+logs, not yet run against a Windows domain).
 
 In the AD CS security review of the Certificates window, *Repair…* repairs a finding about a certificate template through
 the change plan: require CA certificate manager approval, build the subject from Active Directory, add the SID extension
@@ -573,5 +559,4 @@ quarantine OU, previewed, executed and undone as a change plan; nothing is delet
 5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md#5-inactive-accounts-and-computers); not yet
 run against a Windows domain).
 
-Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
-not run.
+Nobody has seen the new tabs, windows and panels on a screen yet.

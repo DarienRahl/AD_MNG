@@ -158,8 +158,7 @@ work as in every plan; undo removes only what was added.
 - The surname change works for one person at a time and does not cover: contacts, `mailNickname`, SIP and X.500 addresses,
   `targetAddress`, or the names of home and profile folders.
 - Copying memberships removes no memberships, does not change the primary group and does not see groups of other domains.
-- To be confirmed in the pilot on Windows Server AD (verified on a fake directory; the Windows interface tests are
-  written but have not run yet): the
+- To be confirmed in the pilot on Windows Server AD (verified on a fake directory; the interface tests pass on Windows): the
   rename together with the attribute changes on a delegated helpdesk account, the domain controller refusing a duplicate
   UPN or SPN, the global catalog search in a forest with several domains, the suffix change of a large OU, and what
   Exchange, Microsoft Entra Connect and smart card logon do with the new values.
@@ -254,4 +253,4 @@ open. Later the note in the description is what you have: the date and the conta
 - In a child domain the window does not see membership of groups of the forest root domain (`adminCount` still counts).
 - Not confirmed on a Windows Server domain: how `lastLogonTimestamp` behaves, the nested membership queries and the reading
   of permissions with many objects, delegated permissions, the domain controller refusing to move protected objects and
-  the effect of the move on group policies. The Windows interface tests are written but have not run yet.
+  the effect of the move on group policies. The interface tests pass on Windows.

@@ -833,8 +833,7 @@ addresses and group membership synchronization have first versions too.
 - 🟡 **Copying an account** (*Copy…* of ADUC; list context menu, *Action* menu and command palette, for one user or
   `inetOrgPerson`): the new account takes the attributes the schema marks as copied, the account options, profile paths
   and group memberships, its names follow the naming rules, the password is typed or generated; a change plan with
-  preview and *Undo*. Verified with tests on a fake directory; its Windows UI tests are written but have not run yet,
-  and it has not been tried on a Windows Server domain controller. Guide:
+  preview and *Undo*. Verified with tests on a fake directory; also with UI tests on Windows; it has not been tried on a Windows Server domain controller. Guide:
   [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy), design:
   [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
 - 🟡 **Pasting a list and the basket of objects** (*Tools → Paste a list…* and *Tools → Basket…*, *Add to basket* on
@@ -2146,8 +2145,7 @@ application has a fix.
 - 🟡 **E2** – accounts: lockout source with a jump to the computer (K1), failed logons and password spraying, and the
   logon history and account and group changes from the DC logs – first versions ready. Description:
   [EVENT-LOGS.md](docs/en/EVENT-LOGS.md) (the history: [chapter 6](docs/en/EVENT-LOGS.md#6-account-and-group-history),
-  design: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Verified on fake logs; the lockout source and failed logons also
-  in UI tests on Windows (those of the history have not run yet). Reading from real DCs and a comparison with
+  design: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Verified on fake logs and in UI tests on Windows. Reading from real DCs and a comparison with
   LockoutStatus and EventCombMT – pilot.
 - **E3** – hardening readiness: Kerberos and RC4, NTLM and NTLMv1, LDAP signing and channel binding – *who will stop
   working* – with a check of the audit requirements and fixes through K4 and K3.
@@ -3682,8 +3680,7 @@ simplifications in what already works.
   number and the uniqueness of names are as current as the window's domain controller (replication).
 - **Copy user, Extract values, *E-mail addresses…*, the pasted list and basket, the guided operations, group membership
   synchronization and DNS – not verified on Windows Server AD and not yet seen on a screen.** They are verified with tests
-  on a fake directory (the DNS reading and record changes also on the Samba lab); their Windows UI tests are written but
-  have not run yet.
+  on a fake directory (the DNS reading and record changes also on the Samba lab) and UI tests on Windows.
   What only a real domain can confirm: [Copy user](docs/en/CREATING-ACCOUNTS.md#134-data-and-limitations),
   [Extract values](docs/en/EXTRACT-VALUES.md#8-limitations-and-pilot),
   [E-mail addresses](docs/en/E-MAIL.md#6-data-and-limitations),
@@ -3799,8 +3796,8 @@ simplifications in what already works.
   unknown). Samba has no AD CS, so everything but the LDAPS probe was verified on a fake directory; the windows and the
   screenshots 36–39 – only Windows CI; consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith will be
   confirmed by the pilot ([list](docs/en/CERTIFICATES.md#11-limitations-and-pilot)).
-- **Event logs (E1 and E2) – not verified on Windows Server AD.** Verified with tests on fake logs and, apart from
-  the account and group history, with UI tests on Windows (those of the history are written but have not run). The pilot
+- **Event logs (E1 and E2) – not verified on Windows Server AD.** Verified with tests on fake logs and with UI tests
+  on Windows. The pilot
   will confirm reading real computers over RPC and `.evtx` files, the logged formats the history depends on, and a
   comparison with LockoutStatus, EventCombMT and Event Viewer. Reading works only over RPC (WinRM later). The other Track E
   analyses (Kerberos and RC4, NTLM, LDAP signing, DC health) come in later stages

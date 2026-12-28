@@ -830,8 +830,7 @@ i koszyk, adresy e-mail wielu odbiorców oraz synchronizacja członków grupy.
 - 🟡 **Kopiowanie konta** (*Kopiuj…* z ADUC; menu kontekstowe listy, menu *Akcja* i paleta poleceń, dla jednego konta
   `user` albo `inetOrgPerson`): nowe konto przejmuje atrybuty oznaczone w schemacie jako kopiowane, opcje konta, ścieżki
   profilu i członkostwa w grupach, nazwy bierze z reguł nazewnictwa, hasło wpisane albo wygenerowane; plan zmian
-  z podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu; testy UI na Windows są napisane, ale jeszcze ich
-  nie uruchomiono, i jeszcze nie na kontrolerze domeny Windows Server. Instrukcja:
+  z podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu; także testami UI na Windows; jeszcze nie na kontrolerze domeny Windows Server. Instrukcja:
   [docs/ZAKLADANIE-KONT.md, rozdział 13](docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj), projekt:
   [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
 - 🟡 **Wklejona lista i koszyk obiektów** (*Narzędzia → Wklej listę…* i *Narzędzia → Koszyk…*, *Dodaj do koszyka* na
@@ -2117,8 +2116,7 @@ diagnostyki zasad grupy (K6): ważność, obszar, szczegóły, zalecenie, *Napra
 - 🟡 **E2** – konta: źródło blokady z przejściem do komputera (K1), nieudane logowania i rozpylanie haseł oraz historia
   logowań i zmiany kont i grup z dzienników DC – pierwsze wersje gotowe. Opis:
   [DZIENNIKI-ZDARZEN.md](docs/DZIENNIKI-ZDARZEN.md) (historia: [rozdział 6](docs/DZIENNIKI-ZDARZEN.md#6-historia-konta-i-grup),
-  projekt: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Sprawdzone na fałszywych dziennikach; źródło blokady i nieudane
-  logowania także w testach interfejsu na Windows (testów historii jeszcze nie uruchomiono). Odczyt z prawdziwych DC i
+  projekt: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Sprawdzone na fałszywych dziennikach; i w testach interfejsu na Windows. Odczyt z prawdziwych DC i
   porównanie z LockoutStatus i EventCombMT – pilotaż.
 - **E3** – gotowość na utwardzenie: Kerberos i RC4, NTLM i NTLMv1, podpisywanie LDAP i powiązanie kanału – *kto
   przestanie działać* – ze sprawdzeniem wymagań inspekcji i poprawkami przez K4 i K3.
@@ -3602,8 +3600,7 @@ działa.
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
 - **Kopiowanie użytkownika, wyciąganie wartości, *Adresy e-mail…*, wklejona lista i koszyk, operacje z przewodnikiem,
   synchronizacja członków grupy i DNS – nie sprawdzone na Windows Server AD i nikt ich jeszcze nie widział na ekranie.**
-  Sprawdzone testami na fałszywym katalogu (odczyt i zmiany rekordów DNS także na laboratorium Samba); testy UI na
-  Windows są napisane, ale jeszcze ich nie uruchomiono. Co potwierdzi dopiero prawdziwa domena:
+  Sprawdzone testami na fałszywym katalogu (odczyt i zmiany rekordów DNS także na laboratorium Samba) i testami UI na Windows. Co potwierdzi dopiero prawdziwa domena:
   [kopiowanie użytkownika](docs/ZAKLADANIE-KONT.md#134-dane-i-ograniczenia),
   [wyciąganie wartości](docs/EXTRACT-VALUES.md#8-ograniczenia-i-pilotaż),
   [adresy e-mail](docs/E-MAIL.md#6-dane-i-ograniczenia),
@@ -3719,8 +3716,7 @@ działa.
   Windows; zgodność z `pkiview.msc`, `certtmpl.msc`, Certipy i Locksmith potwierdzi pilotaż
   ([lista](docs/CERTYFIKATY.md#11-ograniczenia-i-pilotaż)).
 - **Dzienniki zdarzeń (E1 i E2) – nie sprawdzone na Windows Server AD.** Sprawdzone testami na fałszywych
-  dziennikach i, poza historią konta i grup, testami interfejsu na Windows (testy historii są napisane, ale ich nie
-  uruchomiono); odczyt z prawdziwych komputerów przez RPC i z plików `.evtx`, rejestrowane formaty, od których zależy
+  dziennikach i testami interfejsu na Windows; odczyt z prawdziwych komputerów przez RPC i z plików `.evtx`, rejestrowane formaty, od których zależy
   historia, oraz zgodność z LockoutStatus, EventCombMT i Podglądem zdarzeń potwierdzi pilotaż. Odczyt działa tylko przez
   RPC (WinRM później); pozostałe analizy ścieżki E (Kerberos i RC4, NTLM, podpisywanie LDAP, zdrowie DC) – w kolejnych
   etapach ([DZIENNIKI-ZDARZEN.md, rozdział 8](docs/DZIENNIKI-ZDARZEN.md#8-ograniczenia-i-pilotaż)).

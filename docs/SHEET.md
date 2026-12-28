@@ -105,7 +105,7 @@ haseł i atrybutów tajnych.
   krajów i atrybutów wielowartościowych.
 - Arkusz nie otwiera całego kontenera, grupy ani koszyka, nie dodaje i nie usuwa wierszy, nie sortuje, nie filtruje i nie
   dopasowuje wklejanych wierszy po kluczu; nie zapisuje do pliku (do Excela służy *Kopiuj*).
-- Sprawdzone testami na fałszywym katalogu; testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono.
+- Sprawdzone testami na fałszywym katalogu; i testami interfejsu na Windows.
   **Jeszcze nie sprawdzone na kontrolerze domeny Windows Server:** uprawnienia i długości wartości po stronie kontrolera,
   reguły `sAMAccountName`, atrybuty Exchange, błąd dla wartości zmienionej w trakcie zapisu, odczyt 5000 wierszy oraz
   wklejanie ze schowka Excela na Windows.

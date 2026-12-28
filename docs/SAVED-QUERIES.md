@@ -123,5 +123,5 @@ przejrzeć. Do dzienników diagnostycznych nie trafiają nazwy, DN-y ani filtry.
 - Kolumn ADUC i plików konsoli MMC (`.msc`) program nie czyta. Zapytań wspólnych dla zespołu jeszcze nie ma.
 - Starsza wersja programu nie zna folderów: gdy zapisze swoje ustawienia, foldery przepadają, a zapytania zostają jako
   zwykłe widoki.
-- Sprawdzone testami na fałszywym katalogu; testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. Na
+- Sprawdzone testami na fałszywym katalogu; testy interfejsu przechodzą na Windows. Na
   domenie Windows Server nikt jeszcze tego nie uruchamiał.

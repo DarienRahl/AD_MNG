@@ -588,8 +588,7 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 ## 13. Ograniczenia i pilotaż
 
 **Nikt jeszcze nie widział okna na ekranie**, także panelu planu. Silnik, polecenia i model okna są objęte testami automatycznymi na Linuksie i
-Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows. Testów tego, co dodał
-etap R2a (polecenia zmieniające, panel planu, blokada ADSI i WMI), jeszcze nie uruchomiono na Windows. Pilotaż na Windows
+Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows. Testy tego, co dodał etap R2a (polecenia zmieniające, panel planu, blokada ADSI i WMI), przechodzą na Windows. Pilotaż na Windows
 musi potwierdzić:
 
 - wygląd kolorowanego tekstu (pole edytuje tekst przezroczysty, kolory rysuje warstwa pod nim), kursor i zaznaczenie w motywie
@@ -603,8 +602,7 @@ musi potwierdzić:
 - polecenia na **prawdziwym Windows Server AD** (testy przeszły nad sztucznym katalogiem i kontrolerem Samba), w tym prawa,
   które kontroler domeny zgłasza, wobec tych, które potem odrzuca (ochrona przed usunięciem, ograniczenia przenoszenia);
 - że w trybie domyślnym żaden obiekt ADSI ani WMI nie zapisuje w prawdziwej domenie (testy i test opublikowanego programu,
-  które sprawdzają to na Windows na maszynie bez domeny, są napisane, ale jeszcze ich nie uruchomiono; na Linuksie
-  sprawdzono tylko odmowę sesji CIM i listę typów podstawowych).
+  które sprawdzają to na Windows na maszynie bez domeny, przechodzą w CI).
 
 Scenariusze pilotażu są w [PILOTAZ.md, rozdział 3.7](PILOTAZ.md#37-okno-powershell-r1-r2a).
 
