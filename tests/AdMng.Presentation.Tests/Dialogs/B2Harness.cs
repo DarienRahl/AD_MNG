@@ -36,7 +36,8 @@ internal sealed class B2Harness
     private B2Harness(
         CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false, bool cardAttributes = false,
         bool helpdeskSchema = false,
-        bool copyUserSchema = false)
+        bool copyUserSchema = false,
+        bool mailSchema = false)
     {
         // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists;
         // so is serialNumber of the card walk (docs/dev/phase3-card-assignment.md 5).
@@ -44,6 +45,8 @@ internal sealed class B2Harness
             timeProvider: Time,
             schema: copyUserSchema
                 ? FakeSchema.CreateForCopyUser()
+                : mailSchema
+                ? FakeSchema.CreateForMail()
                 : bulkCreateSchema || cardsSchema || helpdeskSchema
                     ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes, helpdesk: helpdeskSchema)
                     : null);
@@ -71,10 +74,10 @@ internal sealed class B2Harness
         Views = new ViewLibrary(Settings);
         Connector = new HarnessConnector(this);
 
-        // F3: a bulk-create harness hands its connector (the GC session of 2.2) to the factory; the others keep the factory
-        // without one, so the account review and "Change domain controller" behave as their tests expect.
+        // F3: a bulk-create harness hands its connector (the GC session of 2.2) to the factory, as a mail one does; the others
+        // keep the factory without one, so the account review and "Change domain controller" behave as their tests expect.
         Factory = new DialogViewModelFactory(Services, Engines, Views, AuditLog, new AuditLogExporter(csv), PowerShell, Theme,
-            connector: bulkCreateSchema ? Connector : null);
+            connector: bulkCreateSchema || mailSchema ? Connector : null);
     }
 
     public ManualTimeProvider Time { get; } = new();
@@ -161,6 +164,7 @@ internal sealed class B2Harness
     /// </param>
     /// <param name="helpdeskSchema">The fake's schema has the LAPS, BitLocker and linked value metadata attributes (phase 5).</param>
     /// <param name="copyUserSchema">Copy user: the bulk-create schema with the attributes of <c>FakeSchema.CopyUser.cs</c>.</param>
+    /// <param name="mailSchema">Mail addresses: the attributes of <c>FakeSchema.Mail.cs</c>, and the factory gets <see cref="Connector"/>.</param>
     public static async Task<B2Harness> CreateAsync(
         CultureInfo? culture = null,
         CultureInfo? regional = null,
@@ -169,10 +173,11 @@ internal sealed class B2Harness
         bool caseExactSerialNumber = false,
         bool cardAttributes = false,
         bool helpdeskSchema = false,
-        bool copyUserSchema = false)
+        bool copyUserSchema = false,
+        bool mailSchema = false)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema);
+        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema, mailSchema);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         return harness;
     }
@@ -198,7 +203,11 @@ internal sealed class B2Harness
     /// <summary>The main window's view model over the same services (real engines, fake directory).</summary>
     /// <param name="locator">The connection's <em>Show in the tree</em> (docs/dev/phase3-card-lookup.md L9); none by default.</param>
     /// <param name="connection">The window's connection (its lifetime); none by default.</param>
-    public ShellViewModel CreateShell(IObjectLocator? locator = null, Presentation.Connections.ConnectionContext? connection = null) => new(
+    /// <param name="basket">The window's basket ("Add to basket"); none by default, so those commands are off.</param>
+    public ShellViewModel CreateShell(
+        IObjectLocator? locator = null,
+        Presentation.Connections.ConnectionContext? connection = null,
+        Presentation.PasteList.BasketService? basket = null) => new(
         Lists,
         new NavigationTreeViewModel(Sessions, Settings, Localizer, Dispatcher, Errors, Views, Changes),
         Activities,
@@ -211,7 +220,8 @@ internal sealed class B2Harness
         new CsvCodec(),
         Regional,
         connection: connection,
-        locator: locator);
+        locator: locator,
+        basket: basket);
 
     /// <summary>
     /// The operator disconnects and connects again - to <paramref name="next"/>, a new session (e.g. another identity

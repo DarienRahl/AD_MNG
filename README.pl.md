@@ -62,7 +62,7 @@ i wiadomości do użytkowników. Osobna usługa, **Sternik Watchdog**, całą do
   <tr>
     <td width="33%" valign="top"><b>👥 Konta z Excela</b><br>Arkusz z kadr wklejony do kreatora: użytkownicy, kontakty, grupy lub komputery z nazwami z reguł i licznikiem (kd201…), każdy wiersz sprawdzony przed zapisem, najpierw jedno konto na próbę, cofnięcie.</td>
     <td width="33%" valign="top"><b>🏛 Usługi certyfikatów</b><br>PKI lasu tylko do odczytu: urzędy, szablony i to, kto naprawdę może się zarejestrować, zdrowie jak w pkiview.msc, przegląd bezpieczeństwa ESC, gotowość na silne mapowanie.</td>
-    <td width="33%" valign="top"><b>⌨ Okno PowerShell</b><br>PowerShell 7 przy oknie połączenia: polecenia odczytu na tym samym DC i koncie, wyniki w siatce, bez historii na dysku.</td>
+    <td width="33%" valign="top"><b>⌨ Okno PowerShell</b><br>PowerShell 7 przy oknie połączenia: polecenia odczytu na tym samym DC i koncie, zmiany zbierane w planie do podglądu, bez historii na dysku.</td>
   </tr>
 </table>
 
@@ -117,7 +117,16 @@ flowchart LR
   kolumnami, gotowe szybkie filtry (zablokowane, wyłączone, nieaktywne > N dni, hasło nigdy nie wygasa…), eksport/import
   widoków dla zespołu.
 - 📧 **Poczta (Exchange)** – karta *Adresy e-mail*: `proxyAddresses` z dokładnie jednym głównym adresem SMTP, `mail`,
-  `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo.
+  `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo, a *Adresy
+  e-mail…* zmienia adresy wielu użytkowników, grup i kontaktów naraz (dodanie aliasu, adres główny, usunięcie aliasów
+  domeny, ukrycie), ze sprawdzeniem unikalności w lesie i przez plan zmian – zob. [docs/E-MAIL.md](docs/E-MAIL.md).
+- 🛠 **Widoki helpdesku** – *Historia* obiektu, karty *LAPS*, *BitLocker* i *Zasady haseł*, wyszukiwanie klucza
+  odzyskiwania BitLocker po identyfikatorze klucza oraz pola wyboru uprawnień z ADUC (ochrona przed przypadkowym
+  usunięciem, użytkownik nie może zmienić hasła, menedżer może aktualizować listę członków), także dla wielu obiektów
+  naraz – zob. [docs/HELPDESK.md](docs/HELPDESK.md).
+- 🌐 **Strefy DNS** – *Narzędzia → Strefy DNS…* czyta strefy zintegrowane z AD i ich rekordy (tylko do odczytu, z
+  wyszukiwaniem we wszystkich strefach i eksportem CSV), a *Narzędzia → Przegląd bezpieczeństwa DNS…* mówi, kto może
+  zmieniać rekordy i co jeszcze jest nie tak – zob. [docs/DNS.md](docs/DNS.md).
 - 💳 **Przypisywanie kart RFID** – *Przypisz karty…* (menu *Akcja*, menu kontekstowe listy) dla zaznaczonych
   użytkowników: skanujesz kartę MIFARE Classic 1K po karcie czytnikiem w trybie klawiatury (np. Elatec TWN4), a każdy
   skan wpisuje numer seryjny karty (UID) do wybranego atrybutu – domyślnie `serialNumber` – w formacie, którego oczekuje
@@ -186,6 +195,21 @@ flowchart LR
   przed zapisem (zajęte nazwy, możliwe istniejące konta tej osoby), hasła początkowe tylko w pamięci, najpierw jedno
   konto na próbę i cofnięcie wszystkiego, co utworzyło okno. Użytkownicy, kontakty, grupy i komputery – zob.
   [docs/ZAKLADANIE-KONT.md](docs/ZAKLADANIE-KONT.md).
+- 👤 **Kopiowanie użytkownika** – *Kopiuj…* na jednym koncie, jak w ADUC: nowe konto na wzór istniejącego (atrybuty
+  oznaczone w schemacie jako kopiowane, opcje konta, członkostwa w grupach, nazwy z reguł nazewnictwa), z podglądem,
+  wykonaniem i cofnięciem jako plan zmian – zob.
+  [docs/ZAKLADANIE-KONT.md, rozdział 13](docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj).
+- 📤 **Wyciąganie wartości** – *Wyciągnij wartości…* na OU, zapisanym widoku, grupie albo zaznaczeniu: wartości wielu
+  obiektów (adresy e-mail, nazwy logowania, dowolny atrybut) jako lista dla Outlooka i Teams, tabela do Excela albo CSV,
+  bez pisania poleceń – zob. [docs/EXTRACT-VALUES.md](docs/EXTRACT-VALUES.md).
+- 🧺 **Wklejona lista i koszyk** – *Narzędzia → Wklej listę…* wyszukuje wklejone albo wczytane z pliku nazwy logowania,
+  adresy e-mail, identyfikatory pracowników i inne; koszyk zbiera obiekty z różnych miejsc i przekazuje je do edycji
+  zbiorczej, wyciągania wartości, wiadomości albo schowka – zob. [docs/PASTE-LIST.md](docs/PASTE-LIST.md).
+- 🪄 **Operacje z przewodnikiem** – *Zmień nazwisko…*, *Zmień sufiks UPN…* i *Kopiuj członkostwa…*, każda z podglądem i
+  cofnięciem – zob. [docs/WIZARDS.md](docs/WIZARDS.md).
+- 🔁 **Synchronizacja członków grupy** – *Synchronizuj członków…* porównuje grupę z wklejoną listą, plikiem albo
+  zapytaniem i przez plan zmian dodaje (a tylko na życzenie usuwa) różnicę – zob.
+  [docs/GROUP-SYNC.md](docs/GROUP-SYNC.md).
 - ♻ **Kosz AD** – okno *Kosz Active Directory* (Ctrl+Shift+R): usunięte obiekty czytane na żywo, filtry, przywracanie do
   pierwotnego lub wskazanego miejsca, całe poddrzewo OU jednym planem w kolejności rodzic → dzieci.
 
@@ -254,12 +278,15 @@ Szczegóły: [ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e
 - ⌨ **Okno PowerShell** – *Narzędzia → PowerShell…* (Ctrl+Shift+P): wiersz poleceń PowerShell 7 wbudowany w program, przy
   oknie połączenia, z własnymi poleceniami odczytu Sternika AD (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember -Recursive`, `Search-AdmObject` …), które korzystają z sesji okna – ten sam kontroler domeny i to samo
-  konto, każda wartość zabezpieczona, wyniki jako zwykłe obiekty otwierane w siatce i połączone z obiektem. Na razie tylko
-  odczyt: domyślnie ConstrainedLanguage (tryb zaufany na życzenie), zamknięta lista poleceń bez zadań w tle i bez poleceń
-  zapisujących pliki poza eksportem, o który prosi operator (`Export-AdmList`, `Start-Transcript -Path`), bez profili, bez
-  historii na dysku, wyraźna uwaga, gdy zasady grupy rejestrują PowerShell. Zapisy przez plan zmian i moduły RSAT to następne etapy.
+  konto, każda wartość zabezpieczona, wyniki jako zwykłe obiekty otwierane w siatce i połączone z obiektem. Polecenia
+  zmieniające obiekty (`Set-AdmObject`, `Disable-AdmAccount`, członkowie grup, przeniesienie, zmiana nazwy, usunięcie) tylko
+  dodają do oczekującego planu zmian, który podgląda się i wykonuje z jego panelu. Okno działa domyślnie w trybie
+  ConstrainedLanguage (tryb zaufany na życzenie) i ma zamkniętą listę poleceń: bez zadań w tle i bez poleceń zapisujących
+  pliki poza eksportem, o który prosi operator (`Export-AdmList`, `Start-Transcript -Path`). Nie wczytuje profili, nie
+  zapisuje historii na dysku i wyraźnie mówi, gdy zasady grupy rejestrują PowerShell. Tworzenie obiektów i hasła w planie
+  oraz moduły RSAT to następne etapy.
 
-Szczegóły: [ścieżka R](#ścieżka-r--okno-powershell--r1-), [docs/POWERSHELL.md](docs/POWERSHELL.md).
+Szczegóły: [ścieżka R](#ścieżka-r--okno-powershell--r1-część-r2-), [docs/POWERSHELL.md](docs/POWERSHELL.md).
 
 ### ✉ Wiadomości do użytkowników
 
@@ -315,8 +342,7 @@ Szczegóły: [ścieżka U](#ścieżka-u--przegląd-kont-i-wiadomości-do-użytko
   przeglądarek i – w przeglądzie PKI, gdy certyfikaty lasu wskazują takie adresy – sprawdzenie adresów AIA, CDP i OCSP,
   oba tylko wtedy, gdy sam o to poprosisz; zob. [politykę prywatności](#privacy-policy).
 
-Czego jeszcze brakuje (m.in. LAPS, BitLocker, edytor ACL, „Kopiuj użytkownika”): zob.
-[znane ograniczenia](#znane-ograniczenia).
+Czego jeszcze brakuje (m.in. edytor ACL): zob. [znane ograniczenia](#znane-ograniczenia).
 
 ### Sternik AD a ADUC
 
@@ -438,15 +464,15 @@ Legenda statusu: ✅ zrobione · 🟡 pierwsza wersja gotowa, wymaga dopracowani
 flowchart TB
     subgraph A["Ścieżka główna · fazy 0–3"]
         direction LR
-        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡,<br/>właściciel karty: 🟡)"]
+        F0["✅ 0 · Fundamenty"] --> F1["🟡 1 · MVP zamiast ADUC"] --> F2["🟡 2 · Edycja zbiorcza v1"] --> F3["⬜ 3 · Edycja zbiorcza v2<br/>i zakładanie kont<br/>(wiele kont: 🟡,<br/>karty RFID: 🟡,<br/>właściciel karty: 🟡,<br/>kopiowanie, kreatory, koszyk,<br/>adresy, synchronizacja grup: 🟡)"]
     end
     subgraph B["Ścieżka główna · fazy 4–7"]
         direction LR
-        F4["⬜ 4 · Kosz AD, widoki<br/>i raporty<br/>(Kosz AD: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>i bezpieczeństwo"] --> F6["⬜ 6 · Delegacja<br/>i zarządzanie"] --> F7["⬜ 7 · Wdrożenie<br/>i dodatki"]
+        F4["⬜ 4 · Kosz AD, widoki<br/>i raporty<br/>(Kosz AD: 🟡,<br/>wyciąganie wartości: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>i bezpieczeństwo"] --> F6["⬜ 6 · Delegacja<br/>i zarządzanie"] --> F7["⬜ 7 · Wdrożenie<br/>i dodatki"]
     end
     subgraph C["Ścieżki równoległe"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, część E2: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS i DHCP<br/>strefy, rekordy, zakresy"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, część E2: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1: 🟡)"] ~~~ NET["🟡 N · DNS i DHCP<br/>strefy, rekordy, zakresy<br/>(część N1: 🟡)"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1, część R2: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -454,8 +480,8 @@ flowchart TB
     classDef wip fill:#fff8c5,stroke:#9a6700,color:#3b2300
     classDef todo fill:#f6f8fa,stroke:#8c959f,color:#1f2328
     class F0 done
-    class F1,F2,W,U,K,EVT,PKI,PWSH,UIX wip
-    class F3,F4,F5,F6,F7,M365,TEAM,NET todo
+    class F1,F2,W,U,K,EVT,PKI,NET,PWSH,UIX wip
+    class F3,F4,F5,F6,F7,M365,TEAM todo
     style A fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style B fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style C fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
@@ -466,9 +492,9 @@ flowchart TB
 | 0 | Fundamenty | Rozwiązanie, CI, laboratorium Samba AD, rdzeń LDAP, kontrakty, prototyp wydajności | ✅ |
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
-| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); karta Adresy e-mail: ✅) |
-| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
-| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2) |
+| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md](docs/WIZARDS.md)); wklejona lista i koszyk obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [PASTE-LIST.md](docs/PASTE-LIST.md)); zmiana adresów wielu odbiorców (*Adresy e-mail…*): 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md](docs/E-MAIL.md)); synchronizacja członków grupy: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [GROUP-SYNC.md](docs/GROUP-SYNC.md)); karta Adresy e-mail: ✅) |
+| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
+| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł oraz opcje uprawnień: 🟡) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
 | W | Sternik Watchdog – monitor zmian (ścieżka równoległa) | Usługa na Linuksie (Debian, systemd) wykrywająca zmiany w AD z ustaleniem wykonawcy i źródła (WEF), treść GPO, historia 3 lata, powiadomienia e-mail / raport dzienny / Teams / webhook, zakładka Watchdog w programie Sternik AD | 🟡 wersja zapoznawcza (pakiety Debian od 0.3.0), czeka na pilotaż na kontrolerach Windows Server |
@@ -478,8 +504,8 @@ flowchart TB
 | K | Komputery i zasady grupy (GPO) (ścieżka równoległa) | Inwentarz i raporty komputerów, cykl życia kont komputerów, zdalne akcje przez WinRM; GPO w drzewie (tworzenie, łączenie z OU, kolejność, filtrowanie), edytor szablonów administracyjnych z najnowszych ADMX (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox i inne) z aktualizacją magazynu centralnego, ustawienia zabezpieczeń, raport „co dostanie komputer”, czytelne ustawienia i diagnostyka zasad grupy, wyszukiwanie ustawień we wszystkich GPO, kopiowanie ustawień i porządki w GPO | 🟡 (K1 – komputery, K2 – GPO w drzewie, K3 – edytor ADMX z aktualizacją magazynu centralnego, K4 – ustawienia zabezpieczeń, K5 – raport „co dostanie komputer”, K6 – czytelność, wygoda edycji i diagnostyka i K7 – wyszukiwanie, kopiowanie ustawień i porządki w GPO: zaimplementowane, czekają na pilotaż na Windows Server AD) |
 | E | Dzienniki zdarzeń: czytnik i analiza (ścieżka równoległa) | Czytanie dzienników zdarzeń DC, serwerów, stacji i plików `.evtx` z poziomu programu (dowolny kanał, wspólna oś czasu wielu komputerów, objaśnione pola i obiekty AD) oraz analizy: źródło blokady konta, rozpylanie haseł, Kerberos/RC4, NTLMv1, podpisywanie LDAP („kto przestanie działać”), historia logowań, zmiany kont i grup, GPO na komputerze, zdrowie DC, integralność inspekcji; osobno od Watchdoga, bez zapisu na dysku | 🟡 (E1 – czytnik oraz z E2 źródło blokady konta i nieudane logowania: zaimplementowane, czekają na pilotaż na Windows Server AD) |
 | P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; osobne okno *Certyfikaty* z certyfikatami w katalogu, w folderze i w bazie urzędu; certyfikaty do podpisu dokumentów dla wielu osób naraz – w imieniu każdej z nich przez agenta rejestracji, z kluczem tylko w pamięci, z plikami `.pfx` i z hasłem dla każdej osoby – zamiast skryptów (pliki `.sig` w późniejszym wydaniu); wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla Sternika AD – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem: ⬜ następne większe wydanie, przed V3 (decyzja właściciela z 15 grudnia 2026); P2b, P3, P4b, P5: ⬜) |
-| N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | ⬜ zaplanowane |
-| R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); R2, R3: ⬜) |
+| N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | 🟡 (pierwsza część N1 – strefy i rekordy DNS z AD, tylko do odczytu, z wyszukiwaniem i eksportem CSV, oraz przegląd bezpieczeństwa DNS (*Narzędzia → Przegląd bezpieczeństwa DNS…*): zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [DNS.md](docs/DNS.md); reszta N1, N2–N5: ⬜) |
+| R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu oraz pierwsza część R2 – zmiany istniejących obiektów przez oczekujący plan: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); reszta R2, R3: ⬜) |
 | V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); etap V5a – ustawienia jako karty, okno ustawień z wyszukiwaniem, eksportem i importem oraz nowymi ustawieniami – w 1.0.0, jeszcze nie oglądany na ekranie (notatka projektowa: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilizacja i gotowość do pilotażu (etap) | Wiarygodne testy, sprawdzenie gotowości środowiska, zgłaszanie problemów bez danych katalogu, jedna lista kontrolna pilotażu na Windows Server AD | 🟡 (lista kontrolna: [PILOTAZ.md](docs/PILOTAZ.md)) |
 
@@ -551,8 +577,8 @@ logowanie Kerberos z wymuszonym podpisywaniem i channel binding, test „żadnyc
   trakcie sesji, „Godziny logowania”, kontenery dobrze znane po WKGUID, VLV na listach bardzo dużych OU) są gotowe;
   projekty: [kopiowanie](docs/dev/phase1-copy.md), [zmiana DC](docs/dev/phase1-changedc.md),
   [godziny logowania](docs/dev/phase1-logonhours.md), [WKGUID i VLV](docs/dev/phase1-navigation.md).
-- ➡ **Przeniesione do kolejnych faz:** „Kopiuj użytkownika” (faza 3), edycja pól opartych o ACL – na razie wyświetlane
-  tylko do odczytu (faza 5).
+- ➡ **Przeniesione do kolejnych faz:** „Kopiuj użytkownika” (faza 3, tam już zaimplementowane), edycja pól opartych
+  o ACL (faza 5; już zbudowana, zob. niżej).
 - 🟡 **Do weryfikacji na Windows Server:** pilotaż, pomiar 100 000 obiektów, Kerberos z wymuszonym channel binding,
   test „żadnych danych na dysku”, wysoki kontrast i czytnik ekranu.
 
@@ -727,7 +753,8 @@ Wartość kopiuje się jednym kliknięciem albo skrótem – bez zaznaczania tek
 **Cel:** zakładanie kont z CSV i szablonów przypisanych do OU, przypisywanie kart RFID użytkownikom, edytor arkuszowy,
 koszyk obiektów, kreatory (nieaktywne konta, zmiana nazwiska) i pełna obsługa poczty. Pierwsza część – kreator
 **Zakładanie wielu kont** (F3) – ma pierwszą wersję; **przypisywanie kart RFID** weszło do 0.17.0, a **wyszukiwanie
-właściciela karty** – do 1.0.0.
+właściciela karty** – do 1.0.0. Pierwsze wersje mają też kopiowanie konta, operacje z przewodnikiem, wklejona lista
+i koszyk, adresy e-mail wielu odbiorców oraz synchronizacja członków grupy.
 
 <details>
 <summary><b>Szczegóły fazy 3</b> – zakładanie wielu kont, karty RFID, szablony per OU, edytor arkuszowy, kreatory, poczta</summary>
@@ -781,8 +808,42 @@ właściciela karty** – do 1.0.0.
   (szybkość zmierzona raz przy 20 000 osób) i testami interfejsu na Windows; z prawdziwym czytnikiem jeszcze niczego nie
   wypróbowano. Instrukcja: [docs/KARTY.md, rozdziały 11–12](docs/KARTY.md#11-wyszukiwanie-właściciela-karty), projekt:
   [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
-- ⬜ Pozostała część fazy (zakres poniżej): „Kopiuj użytkownika”, edytor arkuszowy, koszyk, kreatory, pełna obsługa
-  poczty, synchronizacja członkostwa.
+- 🟡 **Kopiowanie konta** (*Kopiuj…* z ADUC; menu kontekstowe listy, menu *Akcja* i paleta poleceń, dla jednego konta
+  `user` albo `inetOrgPerson`): nowe konto przejmuje atrybuty oznaczone w schemacie jako kopiowane, opcje konta, ścieżki
+  profilu i członkostwa w grupach, nazwy bierze z reguł nazewnictwa, hasło wpisane albo wygenerowane; plan zmian
+  z podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu; testy UI na Windows są napisane, ale jeszcze ich
+  nie uruchomiono, i jeszcze nie na kontrolerze domeny Windows Server. Instrukcja:
+  [docs/ZAKLADANIE-KONT.md, rozdział 13](docs/ZAKLADANIE-KONT.md#13-kopiowanie-istniejącego-konta-kopiuj), projekt:
+  [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
+- 🟡 **Wklejona lista i koszyk obiektów** (*Narzędzia → Wklej listę…* i *Narzędzia → Koszyk…*, *Dodaj do koszyka* na
+  listach i w wynikach wyszukiwania): nazwy logowania, UPN, adresy e-mail, identyfikatory pracownika, nazwy wyświetlane
+  lub DN, wklejone albo wczytane z pliku `.txt`, `.csv` lub `.xlsx`, są wyszukiwane w domenie okna; koszyk zbiera
+  znalezione obiekty oraz obiekty z różnych OU i przekazuje je do edytora zbiorczego, wyciągania wartości, wiadomości,
+  korespondencji albo do schowka. Sprawdzone testami na fałszywym katalogu; jeszcze nie na kontrolerze domeny Windows
+  Server. Instrukcja: [docs/PASTE-LIST.md](docs/PASTE-LIST.md), projekt:
+  [docs/dev/p3-paste-list.md](docs/dev/p3-paste-list.md).
+- 🟡 **Zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw** (*Zmień nazwisko…* na jednym użytkowniku, *Zmień
+  sufiks UPN…* na zaznaczeniu, jednostce organizacyjnej lub grupie, *Kopiuj członkostwa…* na jednym użytkowniku lub
+  komputerze; menu kontekstowe, menu *Akcja* i paleta poleceń): nowe nazwisko podpowiada nazwę wyświetlaną, nazwę
+  obiektu, nazwy logowania i adres – w formacie konta albo według reguł nazw; zmiana sufiksu pokazuje obecną i nową nazwę
+  logowania każdego konta i pomija, chroni lub oznacza te, które powinna; *Kopiuj członkostwa* tylko dodaje wybrane konta
+  do grup konta źródłowego. Wszystkie przez plan zmian z podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu;
+  jeszcze nie na kontrolerze domeny Windows Server. Instrukcja: [docs/WIZARDS.md](docs/WIZARDS.md), projekt:
+  [docs/dev/p3-wizards.md](docs/dev/p3-wizards.md).
+- 🟡 **Synchronizacja członkostwa grupy** (*Synchronizuj członków…* na jednej grupie albo *Narzędzia →
+  Synchronizacja członków grupy…*): bezpośredni członkowie porównani z wklejoną listą, plikiem lub zapytaniem;
+  dodawanie i – tylko na życzenie – usuwanie jako osobne kroki planu zmian z podglądem i *Cofnij*, przy grupach
+  uprzywilejowanych ostrzeżenie i wpisanie nazwy grupy. Sprawdzone testami na fałszywym katalogu; jeszcze nie na
+  kontrolerze domeny Windows Server. Instrukcja: [docs/GROUP-SYNC.md](docs/GROUP-SYNC.md), projekt:
+  [docs/dev/p3-group-sync.md](docs/dev/p3-group-sync.md).
+- 🟡 **Adresy e-mail wielu odbiorców** (*Adresy e-mail…* na zaznaczeniu, jednostce organizacyjnej lub grupie, *Adresy
+  e-mail członków…* na jednej grupie; menu kontekstowe, menu *Akcja* i paleta poleceń): dodanie aliasu, ustawienie adresu
+  głównego według wzorca, usunięcie aliasów domeny, wyrównanie `mail`, ukrycie na listach adresów i pokazanie, dla wielu
+  użytkowników, grup i kontaktów naraz, ze sprawdzeniem unikalności w całym lesie i planem zmian z podglądem i *Cofnij*;
+  tylko atrybuty AD, bez serwera Exchange. Sprawdzone testami na fałszywym katalogu; jeszcze nie w domenie Windows Server
+  z Exchange. Instrukcja: [docs/E-MAIL.md](docs/E-MAIL.md), projekt:
+  [docs/dev/p3-mail-addresses.md](docs/dev/p3-mail-addresses.md).
+- ⬜ Pozostała część fazy (zakres poniżej): edytor arkuszowy, pozostałe kreatory, pełna obsługa poczty.
 
 #### Zakres fazy
 
@@ -794,15 +855,19 @@ właściciela karty** – do 1.0.0.
 - 🟡 Przypisywanie kart RFID użytkownikom: skanowanie kart czytnikiem w trybie klawiatury do atrybutu (domyślnie
   `serialNumber`) ze sprawdzaniem duplikatów w domenie – w 0.17.0; wyszukiwanie właściciela zeskanowanej karty –
   w 1.0.0 (zob. *Stan realizacji*).
-- „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa).
+- 🟡 „Kopiuj użytkownika” (atrybuty kopiowalne wg schematu + członkostwa) – jedno konto naraz (*Kopiuj…*, zob.
+  *Stan realizacji*).
 - Edytor arkuszowy (jak Excel) nad wynikami listy: wklejanie z Excela, wypełnianie w dół, zmiany trafiają do podglądu.
-- Koszyk obiektów z różnych OU, „wklej listę” (rozpoznawanie po sAMAccountName/UPN/mail/employeeID).
-- Kreatory: nieaktywne konta i komputery (wyłącz → opisz → przenieś → usuń później), zmiana nazwiska (sn, displayName, cn,
-  UPN, mail, główny adres SMTP), migracja sufiksu UPN, kopiowanie członkostw A → B.
+- 🟡 Koszyk obiektów z różnych OU, „wklej listę” (rozpoznawanie po sAMAccountName/UPN/mail/employeeID) – zob.
+  *Stan realizacji*.
+- 🟡 Zmiana nazwiska (sn, displayName, cn, UPN, mail, główny adres SMTP), zmiana sufiksu UPN wielu kont i kopiowanie
+  członkostw A → B – zob. *Stan realizacji*.
+- Kreatory: nieaktywne konta i komputery (wyłącz → opisz → przenieś → usuń później).
 - **Poczta / Exchange (priorytet):** pełna obsługa `proxyAddresses` (dokładnie jeden główny `SMTP:`, unikalność w całym lesie
-  przez GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, ukrycie w GAL; operacje zbiorcze na adresach
-  (np. dodanie aliasu w nowej domenie dla całego działu).
-- Synchronizacja członkostwa grupy z zapytania lub CSV (różnicowo, nigdy przez nadpisanie `member`).
+  przez GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, ukrycie w GAL; 🟡 operacje zbiorcze na adresach
+  (np. dodanie aliasu w nowej domenie dla całego działu) – *Adresy e-mail…*, zob. *Stan realizacji*.
+- 🟡 Synchronizacja członkostwa grupy z zapytania lub CSV (różnicowo, nigdy przez nadpisanie `member`) – zob.
+  *Stan realizacji*.
 
 </details>
 
@@ -840,10 +905,10 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
   ([U2](#u2--przegląd-stanu-kont-): PASSWD_NOTREQD, zablokowane, terminy haseł i kont, nieaktywne); 🟡 systemy operacyjne
   – *Przegląd komputerów* ([ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), K1); ✅ puste grupy – szybki
   filtr; ⬜ duże grupy i liczności OU. Każdy wynik można przekazać do edycji zbiorczej.
-- ⬜ **Wyciąganie wartości z całego OU (z podfolderami).** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
-  domeny w drzewie, zapisanego widoku i wyników wyszukiwania, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
+- 🟡 **Wyciąganie wartości z całego OU (z podfolderami) – pierwsza wersja gotowa.** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
+  domeny w drzewie, zapisanego widoku i listy, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
   wartości z wielu obiektów naraz i podaje je w formacie gotowym do wklejenia albo do pliku – bez pisania poleceń w oknie
-  PowerShell (dziś to samo daje `Get-AdmUser -SearchBase … | … | Join-String`) i bez zaznaczania wierszy na liście, jak
+  PowerShell (to samo robi `Get-AdmUser -SearchBase … | … | Join-String`) i bez zaznaczania wierszy na liście, jak
   przy „Kopiuj jako…” ([Kopiowanie wartości](#kopiowanie-wartości-)).
   - **Skąd:** OU tylko bezpośrednio albo razem ze wszystkimi podfolderami (poddrzewo), zapisany widok, członkowie grupy
     (także zagnieżdżeni), zaznaczenie na liście.
@@ -858,8 +923,8 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
     tabela do Excela (tabulatory, z nagłówkami albo bez) i CSV (UTF-8, przecinek albo średnik dla Excela w polskich
     ustawieniach, kolumna DN lub `sAMAccountName` jako klucz – gotowy do
     [importu CSV](#import-csv-aktualizacja-istniejących-obiektów) programu i do innych systemów).
-  - **Dokąd:** schowek albo plik wskazany przez operatora, z ochroną przed formułami jak w eksporcie listy; wynik można
-    też otworzyć jako listę obiektów, przekazać do edycji zbiorczej albo użyć jako odbiorców wiadomości
+  - **Dokąd:** schowek albo plik wskazany przez operatora, z ochroną przed formułami jak w eksporcie listy; później
+    także otwarcie wyniku jako listy obiektów, przekazanie do edycji zbiorczej albo użycie jako odbiorców wiadomości
     ([U1](#u1--wiadomości-e-mail-do-użytkowników-smtp-)) i korespondencji
     ([U5](#u5--korespondencja-outlook-i-zapytania-do-właścicieli-skrzynek-)). Ustawienia (zakres, typy, warunki,
     atrybuty, format) zapisuje się jako przepis pod nazwą, np. „Adresy dydaktyków dla Outlooka” – tylko DN, filtr
@@ -868,6 +933,9 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
     nic z katalogu nie trafia na dysk poza plikiem, o który prosi operator; wartości poufne (LAPS, klucze BitLocker,
     atrybuty oznaczone w schemacie jako poufne) są niedostępne; dziennik sesji zapisuje tylko liczbę obiektów, nazwy
     atrybutów i format.
+  - **Do zrobienia:** otwieranie okna z wyników wyszukiwania, eksport i import przepisów, pliki `.xlsx`, punkty
+    „później” powyżej i weryfikacja na kontrolerze domeny Windows Server. Instrukcja:
+    [docs/EXTRACT-VALUES.md](docs/EXTRACT-VALUES.md), projekt: [docs/dev/p4-extract-values.md](docs/dev/p4-extract-values.md).
 - ✅ Członkostwo bezpośrednie vs pełne (zagnieżdżone) na kartach *Członek grup* i *Członkowie*
   (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ raport efektywnego członkostwa wielu użytkowników.
 - 🟡 Wiele domen i lasów (✅ wiele domen w osobnych oknach i ✅ porównanie obiektu z obiektem w innym połączeniu –
@@ -887,17 +955,19 @@ DC, historia zmian, LAPS i BitLocker.
 
 - Alternatywne poświadczenia bez trzymania hasła w pamięci (token `LogonUser` NEW_CREDENTIALS + impersonacja, weryfikacja
   WhoAmI), Kerberos-only z opcjonalnym NTLM, obsługa Protected Users, blokada sesji po bezczynności.
-- Pola oparte o ACL: „Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer może
-  aktualizować listę członków”; karta Zabezpieczenia (podgląd), znaczniki Tier 0.
+- 🟡 Pola oparte o ACL: „Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
+  może aktualizować listę członków” jako pola wyboru we właściwościach i *Opcje uprawnień…* dla wielu obiektów, przez
+  plan zmian ([HELPDESK.md, rozdział 5](docs/HELPDESK.md#5-opcje-uprawnień)); ⬜ karta Zabezpieczenia (podgląd),
+  znaczniki Tier 0.
 - 🟡 Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe): zbudowane jako przycisk
   *Sprawdź na wszystkich DC* na karcie *Konto* i *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
   ([U2](#u2--przegląd-stanu-kont-)), a z licznikiem błędnych haseł i czasem ostatniego błędnego hasła na każdym DC –
   w analizie *Skąd blokada konta* ([ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-i-część-e2-), E2); ⬜
   licznik błędnych haseł na listach przeglądu kont.
-- Karta Historia: kiedy i na którym DC zmieniono każdy atrybut (`msDS-ReplAttributeMetaData`) i członka grupy.
+- 🟡 Karta Historia: kiedy i na którym DC zmieniono każdy atrybut (`msDS-ReplAttributeMetaData`) i członka grupy.
 - ✅ Odświeżanie list na żywo przez powiadomienia LDAP o zmianach (osobne połączenie do tego samego DC, odświeżane są
   tylko zmienione obiekty); ⬜ zapasowe odpytywanie USN, gdy DC odmawia powiadomień.
-- Windows LAPS (odczyt/odszyfrowanie dla uprawnionych, „wygaś teraz”), klucze odzyskiwania BitLocker, TPM,
+- 🟡 Windows LAPS (odczyt, „wygaś teraz”; odszyfrowywanie zaszyfrowanych haseł ⬜), klucze odzyskiwania BitLocker (TPM ⬜),
   polityki haseł szczegółowych (FGPP) i wynikowa polityka użytkownika.
 
 </details>
@@ -1588,7 +1658,7 @@ raporty, etapy</summary>
   SharePoint); **moduły PowerShell** tam, gdzie Graph nie sięga: `ExchangeOnlineManagement`, `MicrosoftTeams`,
   `PnP.PowerShell` – w osadzonym PowerShell 7 w procesie Sternika AD, z tokenem z tego samego logowania (bez drugiego
   logowania). Każda operacja ma równoważne polecenie PowerShell w historii, jak dziś dla AD. Z tego samego osadzonego
-  PowerShell 7 korzysta okno PowerShell ([ścieżka R](#ścieżka-r--okno-powershell--r1-)).
+  PowerShell 7 korzysta okno PowerShell ([ścieżka R](#ścieżka-r--okno-powershell--r1-część-r2-)).
 - Wyłącznie **uprawnienia delegowane**: Sternik AD działa zawsze w imieniu zalogowanej osoby i nigdy z własnymi
   uprawnieniami aplikacji – nie da więcej, niż pozwalają role tej osoby.
 - Domyślnie tylko odczyt; zmiany przez ten sam potok co w AD (plan → walidacja → podgląd → wykonanie → raport) z
@@ -2641,7 +2711,7 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
 
 </details>
 
-### Ścieżka N – DNS i DHCP ⬜
+### Ścieżka N – DNS i DHCP 🟡
 
 **Cel:** DNS i DHCP domeny w jednym miejscu, zamiast konsol *DNS* (`dnsmgmt.msc`) i *DHCP* (`dhcpmgmt.msc`), części
 funkcji IPAM (domyślnie opartego na wycofywanej bazie WID, od Windows Server 2012 R2 także na SQL Server), *Edytora
@@ -2890,7 +2960,9 @@ przez WinRM/CIM z poświadczeniami okna (K1), lokacji i podsieci (K1), czytnika 
 
 #### Etapy
 
-- **N1** – DNS tylko do odczytu, tylko LDAP: węzeł „DNS” ze strefami ze wszystkich partycji, rekordy zdekodowane z
+- 🟡 **N1** (zbudowane częściowo: strefy, ich rekordy, wyszukiwanie i eksport CSV w *Narzędzia → Strefy DNS…*,
+  [DNS.md](docs/DNS.md), oraz przegląd bezpieczeństwa DNS w *Narzędzia → Przegląd bezpieczeństwa DNS…*,
+  [DNS.md, rozdział 7](docs/DNS.md#7-przegląd-bezpieczeństwa-dns); węzła „DNS” jeszcze nie ma) – DNS tylko do odczytu, tylko LDAP: węzeł „DNS” ze strefami ze wszystkich partycji, rekordy zdekodowane z
   `dnsRecord`, starzenie, rekordy nieaktualne i usunięte przez serwer, warunkowe usługi przesyłania dalej, właściwości
   stref, wyszukiwanie, rekordy przy komputerze, lokalizator DC, strefy odwrotne a podsieci K1; przegląd
   bezpieczeństwa DNS z LDAP. Silnik ACL U4b czyta strefy DNS (partycje DNS i `CN=MicrosoftDNS,CN=System`).
@@ -2944,7 +3016,7 @@ przez WinRM/CIM z poświadczeniami okna (K1), lokacji i podsieci (K1), czytnika 
 
 </details>
 
-### Ścieżka R – Okno PowerShell 🟡 (R1: 🟡)
+### Ścieżka R – Okno PowerShell 🟡 (R1, część R2: 🟡)
 
 **Cel:** okno PowerShell 7 przy każdym oknie połączenia – do doraźnych zapytań, zrzutów danych z AD (atrybutów, list i
 członkostw) i skryptów – bez osobnej konsoli, bez RSAT i bez ponownego logowania. Wbudowane polecenia korzystają z sesji
@@ -2954,8 +3026,9 @@ wtedy, gdy operator go wskaże. **Odczyty działają od razu, zapisy nigdy nie i
 (Sternika AD i przetłumaczone polecenia modułu `ActiveDirectory`) dodają operacje do oczekującego planu zmian, który
 operator ogląda w podglądzie i wykonuje – z audytem, cofnięciem i historią PowerShell; pozostałe polecenia zapisu RSAT
 okno odrzuca. Zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie łączą się z DC okna
-(`ActiveDirectory` także z poświadczeniami okna). Ścieżka równoległa; **R1 jest zbudowane** (okno i polecenia odczytu; nikt
-jeszcze nie widział go na ekranie, zob. listę etapów), R2 i R3 są zaplanowane. Korzysta
+(`ActiveDirectory` także z poświadczeniami okna). Ścieżka równoległa; **R1 jest zbudowane** (okno i polecenia odczytu), tak jak
+**pierwsza część R2** (zmiany istniejących obiektów przez oczekujący plan); nikt jeszcze nie widział ich na ekranie, zob. listę
+etapów. Reszta R2 i R3 są zaplanowane. Korzysta
 z potoku zmian (faza 2), wielu połączeń naraz (osobne okno na połączenie) i eksportu list; osadzony PowerShell dzieli ze
 ścieżką C. Decyzje właściciela: [ADR-0010](docs/adr/0010-okno-powershell-osadzony-silnik.md); projekt R1:
 [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md).
@@ -3154,9 +3227,12 @@ etapy</summary>
   przełącznik trybu zaufanego; testy automatyczne na Linuksie i Windows oraz opublikowany `AdMng.exe` uruchamiają silnik, ale
   **nikt jeszcze nie widział okna na ekranie** i nic nie uruchomiono na Windows Server AD ani przy prawdziwych zasadach grupy;
   instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); opis powykonawczy: [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md#12-r1-as-built).
-- **R2** – zapis przez plan zmian: polecenia zapisu Sternika AD dodające operacje do oczekującego planu, panel
+- 🟡 **R2** – zapis przez plan zmian: polecenia zapisu Sternika AD dodające operacje do oczekującego planu, panel
   oczekującego planu z podglądem i wykonaniem przez potok (audyt, cofnięcie, historia PowerShell), kopiowanie poleceń z
-  historii potoku do okna.
+  historii potoku do okna. **Zbudowane:** `Set-AdmObject`, włączanie, wyłączanie i odblokowanie kont, członkowie grup,
+  przeniesienie, zmiana nazwy, usunięcie, `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan`, panel i podgląd; **jeszcze
+  nie:** tworzenie obiektów, hasła, usuwanie pojedynczego obiektu z planu, kopiowanie z historii. Projekt:
+  [dev/r2-powershell-writes.md](docs/dev/r2-powershell-writes.md).
 - **R3** – moduły RSAT: `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z
   poświadczeniami okna), dysk `AD:` na DC okna tylko do odczytu, tłumaczenie rozpoznanych poleceń zapisu RSAT na plan
   zmian i odmowa z wyjaśnieniem dla pozostałych; fragmenty kodu zapisywane w ustawieniach (tylko kod wpisany przez
@@ -3425,7 +3501,9 @@ działa.
   „Zablokowane” wraca do strumienia. Odświeżenie na żywo czyta ponownie widoczne strony. Wyszukiwanie po wpisaniu działa
   po kolumnie sortowania (jak w książce telefonicznej).
 - **Pola oparte o ACL** („Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
-  może aktualizować listę członków”) są pokazywane tylko do odczytu; brak karty Zabezpieczenia.
+  może aktualizować listę członków”) są zbudowane, ale nie sprawdzono ich jeszcze na Windows Server AD; ochrona nie
+  obejmuje usunięcia całego poddrzewa, nowa jednostka organizacyjna nie jest chroniona automatycznie i nie ma karty
+  Zabezpieczenia ([HELPDESK.md](docs/HELPDESK.md#5-opcje-uprawnień)).
 - **Godziny logowania** są pokazywane w czasie lokalnym komputera operatora z **bieżącym** przesunięciem względem UTC –
   tak jak w ADUC. Kontroler domeny stosuje je w UTC, więc godziny wpisane zimą (UTC+1) latem (UTC+2) wyświetlają się i
   obowiązują o godzinę później (okno podaje użyte przesunięcie). Strefy z niepełną godziną (np. UTC+5:30) są zaokrąglane
@@ -3440,7 +3518,10 @@ działa.
   obiektów kopiuje Ctrl+Shift+C. Na liście wirtualnej (VLV) kopiowane są tylko wczytane zaznaczone wiersze (wiersze
   „Ładowanie…” są pomijane, a komunikat mówi, ile ich było), a całego kontenera nie da się zaznaczyć – do tego służy
   Znajdź albo zapisany widok.
-- **LAPS i BitLocker** – brak kart; hasła LAPS są traktowane jako atrybuty poufne (maskowane w dzienniku).
+- **Historia zmian, LAPS, BitLocker i zasady haseł** – zbudowane, jeszcze nie sprawdzone na Windows Server AD i nikt
+  ich jeszcze nie widział na ekranie.
+  Zaszyfrowane hasła Windows LAPS nie są odszyfrowywane (program mówi, że są zaszyfrowane); hasła LAPS to atrybuty
+  poufne (maskowane w dzienniku). Instrukcja: [HELPDESK.md](docs/HELPDESK.md).
 - **Komputery (K1) – zdalne akcje nie sprawdzone na Windows.** CIM przez WinRM (tylko Kerberos, poświadczenia okna),
   restart z komunikatem (`Win32ShutdownTracker`), uruchamianie *Zarządzania komputerem* i *Podglądu zdarzeń* z innym
   kontem (`runas /netonly`) i reguły KB5020276 przy przygotowanych kontach potwierdzi dopiero pilotaż; odświeżanie zasad
@@ -3453,10 +3534,21 @@ działa.
   globalny, kontrola UPN przez Windows), reguły kont komputerów (KB5020276, KB5008102), wyczerpanie puli RID i
   zachowanie przy uprawnieniach delegowanych potwierdzi pilotaż
   ([lista](docs/ZAKLADANIE-KONT.md#12-ograniczenia-i-pilotaż)).
-  Jeden kontener na przebieg; bez haseł z arkusza, skrzynek pocztowych, folderów macierzystych, flag konta przy
-  tworzeniu i „Kopiuj użytkownika”. Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
+  Jeden kontener na przebieg; bez haseł z arkusza, skrzynek pocztowych, folderów macierzystych i flag konta przy
+  tworzeniu, bez konta wzorcowego dla wielu wierszy arkusza (jedno konto kopiuje *Kopiuj…*). Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
+- **Kopiowanie użytkownika, wyciąganie wartości, *Adresy e-mail…*, wklejona lista i koszyk, operacje z przewodnikiem,
+  synchronizacja członków grupy i DNS – nie sprawdzone na Windows Server AD i nikt ich jeszcze nie widział na ekranie.**
+  Sprawdzone testami na fałszywym katalogu (odczyt DNS także na laboratorium Samba); testy UI na Windows są napisane,
+  ale jeszcze ich nie uruchomiono. Co potwierdzi dopiero prawdziwa domena:
+  [kopiowanie użytkownika](docs/ZAKLADANIE-KONT.md#134-dane-i-ograniczenia),
+  [wyciąganie wartości](docs/EXTRACT-VALUES.md#8-ograniczenia-i-pilotaż),
+  [adresy e-mail](docs/E-MAIL.md#6-dane-i-ograniczenia),
+  [wklejona lista i koszyk](docs/PASTE-LIST.md#7-ograniczenia-i-pilotaż),
+  [operacje z przewodnikiem](docs/WIZARDS.md#4-dane-uprawnienia-i-ograniczenia),
+  [synchronizacja członków grupy](docs/GROUP-SYNC.md#7-ograniczenia-i-pilotaż),
+  [DNS](docs/DNS.md#8-czego-ten-etap-nie-obejmuje).
 - **Przypisywanie kart RFID (w 0.17.0) i wyszukiwanie właściciela karty (w 1.0.0) – nie wypróbowane z
   prawdziwym czytnikiem.** Zbudowane i sprawdzone testami na fałszywym katalogu, na laboratorium Samba i testami
   interfejsu na Windows, które symulują klawisze czytnika; wyjście i tempo klawiszy TWN4, numery wydrukowane na
@@ -3570,11 +3662,12 @@ działa.
   później); pozostałe analizy ścieżki E (Kerberos i RC4, NTLM, podpisywanie LDAP, historia logowań, zmiany kont i grup,
   zdrowie DC) – w kolejnych etapach
   ([DZIENNIKI-ZDARZEN.md, rozdział 7](docs/DZIENNIKI-ZDARZEN.md#7-ograniczenia-i-pilotaż)).
-- **Okno PowerShell (R1) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno sprawdzają testy
-  automatyczne na Linuksie i Windows. Kolorowany tekst, listę uzupełnień, czytnik ekranu, prawdziwe rejestrowanie
-  z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD sprawdzi pilotaż. Nie ma jeszcze poleceń zapisu ani
-  modułów RSAT (R2, R3); PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB
-  ([POWERSHELL.md, rozdział 12](docs/POWERSHELL.md#12-ograniczenia-i-pilotaż)).
+- **Okno PowerShell (R1 i pierwsza część R2) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno
+  sprawdzają testy automatyczne na Linuksie i Windows. Kolorowany tekst, listę uzupełnień, panel oczekującego planu,
+  czytnik ekranu, prawdziwe rejestrowanie z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD sprawdzi pilotaż.
+  Przez oczekujący plan przechodzą tylko zmiany istniejących obiektów: nadal brakuje tworzenia obiektów, haseł i modułów
+  RSAT (reszta R2 oraz R3). PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB
+  ([POWERSHELL.md, rozdział 13](docs/POWERSHELL.md#13-ograniczenia-i-pilotaż)).
 - **Odnowa interfejsu (V1, V2) – sprawdzona testami, nie na oko.** Wiersza stanu, przycisków akcji, plakietek, pustych
   list, animacji, tła Mica, wysokiego kontrastu i postępu na pasku zadań nikt jeszcze nie oglądał na ekranie ani nie
   słuchał z czytnikiem ekranu ([PILOTAZ.md, 3.8](docs/PILOTAZ.md#38-odnowa-interfejsu-v1-v2-v5a)). Zatrzymanie kończy
@@ -3821,15 +3914,22 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🔬 [Wyniki analizy](docs/RESEARCH.md) | `dsa.msc`, ADAC, produkty konkurencyjne, techniki LDAP |
 | 🛡 [Sternik Watchdog](docs/WATCHDOG.md) | funkcje i konfiguracja usługi monitorującej |
 | 🐧 [Sternik Watchdog na Linuksie](docs/WATCHDOG-LINUX.md) | wdrożenie krok po kroku: AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie |
-| 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż |
+| 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż; *Kopiuj…* dla jednego istniejącego konta |
+| 📤 [Wyciąganie wartości](docs/EXTRACT-VALUES.md) | okno *Wyciągnij wartości*: źródła, typy obiektów i warunki, kolumny, formaty z podglądem na żywo, kopiowanie i zapis do pliku, przepisy, prywatność, ograniczenia i pilotaż |
+| 📧 [Adresy e-mail](docs/E-MAIL.md) | okno *Adresy e-mail*: odbiorcy z zaznaczenia, jednostki organizacyjnej albo grupy z uwagami, działania dla wielu naraz, sprawdzenie w całym lesie, plan zmian i cofnięcie, Exchange i Microsoft 365, ograniczenia i pilotaż |
+| 🪄 [Operacje z przewodnikiem](docs/WIZARDS.md) | *Zmień nazwisko…* dla jednego użytkownika, *Zmień sufiks UPN…* dla kont z zaznaczenia, jednostki organizacyjnej lub grupy i *Kopiuj członkostwa…* z jednego konta na inne: co jest proponowane i pomijane, pola, konta i grupy, podgląd i cofnięcie, uprawnienia, ograniczenia i pilotaż |
+| 🧺 [Wklejona lista i koszyk](docs/PASTE-LIST.md) | okno *Wklej listę* i koszyk obiektów: co może zawierać lista, wyszukiwanie, wybór spośród kilku pasujących, koszyk i jego czynności, *Dodaj do koszyka* na listach i w wynikach wyszukiwania, prywatność, ograniczenia i pilotaż |
+| 🔁 [Synchronizacja członków grupy](docs/GROUP-SYNC.md) | okno *Synchronizacja członków grupy*: grupa i źródło (lista, kontener albo zapisany widok), porównanie i powody pozostawiania członków, usuwanie i grupy uprzywilejowane, podgląd i cofnięcie, prywatność, ograniczenia i pilotaż |
 | 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
+| 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny, opcje uprawnień (ochrona przed usunięciem, zmiana hasła, aktualizacja listy przez menedżera) |
 | 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania; wymagania (zapora, grupa, inspekcja) |
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |
 | 📨 [Korespondencja](docs/KORESPONDENCJA.md) | okno *Korespondencja (Outlook)*: odbiorcy z plików i z AD, pola, wiadomość, podgląd, wysyłka przez Outlooka, dziennik „już wysłane”, zapytania do właścicieli skrzynek, odpowiedzi, rozwiązywanie problemów, pilotaż |
 | ⚙ [Ustawienia](docs/USTAWIENIA.md) | okno ustawień: jedenaście kategorii i każde ustawienie z wartością domyślną, wyszukiwanie, znaczniki i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i gdzie |
-| ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etap R1): otwieranie, polecenia odczytu Sternika AD z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, klawiatura, rozwiązywanie problemów, pilotaż |
+| 🌐 [DNS](docs/DNS.md) | strefy i rekordy DNS z AD, tylko do odczytu: lista stref, rekordy strefy, wyszukiwanie we wszystkich strefach, rekordy przedawnione i usunięte, eksport, przegląd bezpieczeństwa DNS (rozdział 7), czego ten etap nie obejmuje |
+| ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etapy R1 i R2a): otwieranie, polecenia odczytu Sternika AD z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, zmiany obiektów przez oczekujący plan, klawiatura, rozwiązywanie problemów, pilotaż |
 | ✅ [Pilotaż](docs/PILOTAZ.md) | lista kontrolna pilotażu na Windows Server AD: środowisko, sprawdzenie gotowości, scenariusze z narzędziem Microsoftu do porównania, zgłaszanie problemów, wyniki |
 | 🧪 [Laboratorium testowe](tools/testlab/README.pl.md) | Samba AD DC z danymi „polskiej firmy”; [Watchdog w laboratorium](tools/testlab/watchdog/README.pl.md) |
 | 🧑‍💻 [Notatki dla deweloperów](CLAUDE.md) | zasady, układ projektów, polecenia, konwencje |

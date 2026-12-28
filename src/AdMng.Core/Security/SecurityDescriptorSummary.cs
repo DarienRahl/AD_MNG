@@ -45,15 +45,22 @@ public sealed class SecurityDescriptorSummary
         [new("00000000-0000-0000-0000-000000000000")] = "All",
     };
 
-    private SecurityDescriptorSummary(string? owner, IReadOnlyList<SecurityDescriptorAce> aces, string sha256)
+    private SecurityDescriptorSummary(string? owner, bool hasDacl, IReadOnlyList<SecurityDescriptorAce> aces, string sha256)
     {
         Owner = owner;
+        HasDacl = hasDacl;
         Aces = aces;
         Sha256 = sha256;
     }
 
     /// <summary>Owner SID, when present.</summary>
     public string? Owner { get; }
+
+    /// <summary>
+    /// The descriptor carries a DACL (the DACL present bit and an offset). False: none is set (a null DACL, everyone has full
+    /// access) or it was not returned. A DACL without entries is a DACL. Not one of the stored values.
+    /// </summary>
+    public bool HasDacl { get; }
 
     /// <summary>DACL entries in descriptor order.</summary>
     public IReadOnlyList<SecurityDescriptorAce> Aces { get; }
@@ -84,7 +91,9 @@ public sealed class SecurityDescriptorSummary
             return false;
         }
 
-        summary = new SecurityDescriptorSummary(owner, aces, Convert.ToHexStringLower(SHA256.HashData(descriptor)));
+        var hasDacl = daclOffset != 0
+            && (BinaryPrimitives.ReadUInt16LittleEndian(descriptor[2..]) & SecurityDescriptorWriter.DaclPresent) != 0;
+        summary = new SecurityDescriptorSummary(owner, hasDacl, aces, Convert.ToHexStringLower(SHA256.HashData(descriptor)));
         return true;
     }
 

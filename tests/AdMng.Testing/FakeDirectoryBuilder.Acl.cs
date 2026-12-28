@@ -67,21 +67,21 @@ public sealed partial class FakeDirectoryBuilder
             + "(OA;;SW;72e39547-7b18-11d1-adef-00c04fd8d5cd;;PS)(OA;;SW;72e39547-7b18-11d1-adef-00c04fd8d5cd;;CO)",
     };
 
-    /// <summary>The controlAccessRight objects the review resolves (name, rightsGuid, validAccesses).</summary>
-    private static readonly (string Name, Guid Guid, int ValidAccesses)[] ControlAccessRights =
+    /// <summary>The controlAccessRight objects the review resolves (name, rightsGuid, validAccesses, displayName).</summary>
+    private static readonly (string Name, Guid Guid, int ValidAccesses, string DisplayName)[] ControlAccessRights =
     [
-        ("DS-Replication-Get-Changes", AclGuids.GetChanges, 0x100),
-        ("DS-Replication-Get-Changes-All", AclGuids.GetChangesAll, 0x100),
-        ("DS-Replication-Get-Changes-In-Filtered-Set", new("89e95b76-444d-4c62-991a-0facbeda640c"), 0x100),
-        ("User-Force-Change-Password", AclGuids.ForceChangePassword, 0x100),
-        ("User-Change-Password", AclGuids.ChangePassword, 0x100),
-        ("Apply-Group-Policy", AclGuids.ApplyGroupPolicy, 0x100),
-        ("Self-Membership", AclGuids.SelfMembership, 0x8),
-        ("Validated-DNS-Host-Name", AclGuids.ValidatedDnsHostName, 0x8),
-        ("Membership", new("bc0ac240-79a9-11d0-9020-00c04fc2d4cf"), 0x30),
-        ("User-Account-Restrictions", AclGuids.UserAccountRestrictions, 0x30),
-        ("Certificate-Enrollment", AclGuids.CertificateEnrollment, 0x100),
-        ("Certificate-AutoEnrollment", AclGuids.CertificateAutoEnrollment, 0x100),
+        ("DS-Replication-Get-Changes", AclGuids.GetChanges, 0x100, "Replicating Directory Changes"),
+        ("DS-Replication-Get-Changes-All", AclGuids.GetChangesAll, 0x100, "Replicating Directory Changes All"),
+        ("DS-Replication-Get-Changes-In-Filtered-Set", new("89e95b76-444d-4c62-991a-0facbeda640c"), 0x100, "Replicating Directory Changes In Filtered Set"),
+        ("User-Force-Change-Password", AclGuids.ForceChangePassword, 0x100, "Reset Password"),
+        ("User-Change-Password", AclGuids.ChangePassword, 0x100, "Change Password"),
+        ("Apply-Group-Policy", AclGuids.ApplyGroupPolicy, 0x100, "Apply Group Policy"),
+        ("Self-Membership", AclGuids.SelfMembership, 0x8, "Add/Remove self as member"),
+        ("Validated-DNS-Host-Name", AclGuids.ValidatedDnsHostName, 0x8, "Validated write to DNS host name"),
+        ("Membership", new("bc0ac240-79a9-11d0-9020-00c04fc2d4cf"), 0x30, "Group Membership"),
+        ("User-Account-Restrictions", AclGuids.UserAccountRestrictions, 0x30, "Account Restrictions"),
+        ("Certificate-Enrollment", AclGuids.CertificateEnrollment, 0x100, "Enroll"),
+        ("Certificate-AutoEnrollment", AclGuids.CertificateAutoEnrollment, 0x100, "AutoEnroll"),
     ];
 
     /// <summary>
@@ -99,7 +99,7 @@ public sealed partial class FakeDirectoryBuilder
         // Idempotent: the PKI samples (AddPublicKeySample, AddPublicKeyAclSample) call it too.
         SeedClassDefaults(DefaultSecurityDescriptors);
         var rights = SeedConfigContainer("Extended-Rights", ConfigurationDn);
-        foreach (var (name, guid, validAccesses) in ControlAccessRights)
+        foreach (var (name, guid, validAccesses, displayName) in ControlAccessRights)
         {
             var dn = Dn("CN", name, rights);
             if (!Session.Exists(dn))
@@ -109,6 +109,7 @@ public sealed partial class FakeDirectoryBuilder
                     [Attr.ObjectClass] = new[] { "top", "controlAccessRight" },
                     ["rightsGuid"] = guid.ToString("D"),
                     ["validAccesses"] = validAccesses,
+                    ["displayName"] = displayName,
                 });
             }
         }

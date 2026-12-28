@@ -26,7 +26,18 @@ public static class DnsZoneCatalogReader
     private static readonly string[] ZoneAttributes = [Attr.Name, DnsAttributes.DnsProperty, Attr.NtSecurityDescriptor];
 
     /// <summary>Reads the partitions and zones. Zones are ordered by name.</summary>
-    public static async Task<DnsZoneCatalog> ReadAsync(IDirectoryReader reader, int pageSize, CancellationToken cancellationToken)
+    public static Task<DnsZoneCatalog> ReadAsync(IDirectoryReader reader, int pageSize, CancellationToken cancellationToken) =>
+        ReadAsync(reader, pageSize, SecurityDescriptorRights.Owner, cancellationToken);
+
+    /// <summary>
+    /// As the public read, with the parts of each zone's security descriptor to ask for: the security review needs the DACL
+    /// too (<see cref="DnsZone.Aces"/>).
+    /// </summary>
+    internal static async Task<DnsZoneCatalog> ReadAsync(
+        IDirectoryReader reader,
+        int pageSize,
+        SecurityDescriptorRights securityParts,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
@@ -53,7 +64,7 @@ public static class DnsZoneCatalogReader
         {
             if (partitions[i].Status == DnsPartitionStatus.Read)
             {
-                var (status, found) = await ZonesAsync(reader, partitions[i], pageSize, cancellationToken).ConfigureAwait(false);
+                var (status, found) = await ZonesAsync(reader, partitions[i], pageSize, securityParts, cancellationToken).ConfigureAwait(false);
                 if (status == DnsPartitionStatus.Read)
                 {
                     zones.AddRange(found);
@@ -100,7 +111,7 @@ public static class DnsZoneCatalogReader
         try
         {
             await foreach (var obj in reader.SearchAsync(
-                ZoneSearch(dn.ToString(), SearchScope.Base, pageSize: 1),
+                ZoneSearch(dn.ToString(), SearchScope.Base, pageSize: 1, SecurityDescriptorRights.Owner),
                 cancellationToken).ConfigureAwait(false))
             {
                 return ToZone(obj, partition);
@@ -258,7 +269,7 @@ public static class DnsZoneCatalogReader
         }
     }
 
-    private static DirectorySearch ZoneSearch(string baseDn, SearchScope scope, int pageSize) => new()
+    private static DirectorySearch ZoneSearch(string baseDn, SearchScope scope, int pageSize, SecurityDescriptorRights securityParts) => new()
     {
         BaseDn = baseDn,
         Scope = scope,
@@ -266,20 +277,21 @@ public static class DnsZoneCatalogReader
         Attributes = ZoneAttributes,
         PageSize = pageSize,
         ReadSecurityDescriptor = true,
-        SecurityDescriptorParts = SecurityDescriptorRights.Owner,
+        SecurityDescriptorParts = securityParts,
     };
 
     private static async Task<(DnsPartitionStatus Status, List<DnsZone> Zones)> ZonesAsync(
         IDirectoryReader reader,
         DnsPartition partition,
         int pageSize,
+        SecurityDescriptorRights securityParts,
         CancellationToken cancellationToken)
     {
         var zones = new List<DnsZone>();
         try
         {
             await foreach (var obj in reader.SearchAsync(
-                ZoneSearch(partition.ContainerDn!, SearchScope.OneLevel, pageSize),
+                ZoneSearch(partition.ContainerDn!, SearchScope.OneLevel, pageSize, securityParts),
                 cancellationToken).ConfigureAwait(false))
             {
                 zones.Add(ToZone(obj, partition));
@@ -304,6 +316,7 @@ public static class DnsZoneCatalogReader
             ? property.Select(value => (ReadOnlyMemory<byte>)(value as byte[] ?? []))
             : [];
         var properties = DnsZoneProperties.Parse(values);
+        var (owner, aces) = DnsOwner.Read(obj);
         return new DnsZone
         {
             Dn = obj.DistinguishedName,
@@ -311,7 +324,8 @@ public static class DnsZoneCatalogReader
             Kind = DnsZone.KindOf(rawName, properties.ZoneType),
             Partition = partition,
             Properties = properties,
-            OwnerSid = DnsOwner.Of(obj),
+            OwnerSid = owner,
+            Aces = aces,
         };
     }
 }

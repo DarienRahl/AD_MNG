@@ -108,7 +108,19 @@ public abstract partial class DnsDocumentBase : ObservableObject, IShellDocument
     protected OperationScope? LoadOperation => _loadOperation is { IsEnded: false } operation ? operation : null;
 
     /// <summary>"Reading “…”" - what the read is called on the line and in the sentences about it.</summary>
-    protected string OperationTitle => Localizer.Format(L.DnsZones.Reading, Title);
+    protected string OperationTitle => Localizer.Format(ReadingKey, Title);
+
+    /// <summary>The title of the run ({0} = the tab title) and its value-free log key; a check says so instead.</summary>
+    protected virtual string ReadingKey => L.DnsZones.Reading;
+
+    /// <summary>What was tried when the run failed ({0} = the tab title).</summary>
+    protected virtual string FailedKey => L.DnsZones.ReadFailed;
+
+    /// <summary>The sentence of a stopped run; {0} = <see cref="OperationTitle"/>, {1} = <see cref="RefreshLabel"/>.</summary>
+    protected virtual string StoppedKey => L.DnsZones.Stopped;
+
+    /// <summary>The text of the action that runs it again.</summary>
+    protected virtual string RefreshLabel => Localizer[L.DnsZones.RefreshCommand];
 
     /// <summary>A state that lasts for this kind of document, behind the ones every document has; null: none.</summary>
     protected virtual PageStatus? DocumentLastingState => null;
@@ -152,7 +164,7 @@ public abstract partial class DnsDocumentBase : ObservableObject, IShellDocument
             return;
         }
 
-        var operation = Status.Begin(Localizer.Format(L.DnsZones.Working, OperationTitle), new PageStatusLog(L.DnsZones.Reading));
+        var operation = Status.Begin(Localizer.Format(L.DnsZones.Working, OperationTitle), new PageStatusLog(ReadingKey));
         _loadOperation = operation;
         IsLoading = true;
         ProgressText = Localizer.Format(L.DnsZones.Working, OperationTitle);
@@ -254,7 +266,7 @@ public abstract partial class DnsDocumentBase : ObservableObject, IShellDocument
         var stage = Localizer.Format(stageKey, [.. counts.Select(c => (object)c.ToString("N0", Localizer.Culture))]);
         var text = Localizer.Format(L.DnsZones.Stage, OperationTitle, stage);
         ProgressText = text;
-        operation.Report(text, default, new PageStatusLog(L.DnsZones.Reading, counts));
+        operation.Report(text, default, new PageStatusLog(ReadingKey, counts));
     }
 
     /// <summary>Says the state that lasts, the most important first.</summary>
@@ -286,17 +298,17 @@ public abstract partial class DnsDocumentBase : ObservableObject, IShellDocument
         {
             var code = ResultCode.Of(failure);
             return PageStatus.Error(
-                PageStatusText.Failure(Localizer.Format(L.DnsZones.ReadFailed, Title), Services.Errors.Translate(failure), Localizer[L.Feedback.RetryNext], code),
-                new PageStatusLog(L.DnsZones.ReadFailed).WithCode(code),
+                PageStatusText.Failure(Localizer.Format(FailedKey, Title), Services.Errors.Translate(failure), Localizer[L.Feedback.RetryNext], code),
+                new PageStatusLog(FailedKey).WithCode(code),
                 new PageStatusAction(Localizer[L.Common.Retry], RefreshCommand));
         }
 
         if (_stopped)
         {
-            var label = Localizer[L.DnsZones.RefreshCommand];
+            var label = RefreshLabel;
             return PageStatus.Attention(
-                Localizer.Format(L.DnsZones.Stopped, OperationTitle, label),
-                new PageStatusLog(L.DnsZones.Stopped),
+                Localizer.Format(StoppedKey, OperationTitle, label),
+                new PageStatusLog(StoppedKey),
                 new PageStatusAction(label, RefreshCommand));
         }
 

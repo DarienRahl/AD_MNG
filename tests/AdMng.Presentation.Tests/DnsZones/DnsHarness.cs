@@ -14,10 +14,11 @@ namespace AdMng.Presentation.Tests.DnsZones;
 /// </summary>
 internal sealed class DnsHarness
 {
-    private DnsHarness(B2Harness b2)
+    private DnsHarness(B2Harness b2, bool review)
     {
         B2 = b2;
-        Sample = b2.Builder.AddSampleDns();
+        ReviewSample = review ? b2.Builder.AddSampleDnsReview() : null;
+        Sample = ReviewSample?.Dns ?? b2.Builder.AddSampleDns();
         b2.Time.SetUtcNow(FakeDirectoryBuilder.DnsSampleNow);
         Services = new DnsZonesServices(b2.Services, new CsvCodec());
         Factory = new DnsViewModelFactory(Services);
@@ -27,6 +28,9 @@ internal sealed class DnsHarness
     public B2Harness B2 { get; }
 
     public SampleDns Sample { get; }
+
+    /// <summary>The DNs and SIDs of the review sample (only a harness created for the review).</summary>
+    public SampleDnsReview? ReviewSample { get; }
 
     public DnsZonesServices Services { get; }
 
@@ -40,7 +44,19 @@ internal sealed class DnsHarness
     public FakeDirectoryBuilder Builder => B2.Builder;
 
     public static async Task<DnsHarness> CreateAsync(CultureInfo? culture = null) =>
-        new(await B2Harness.CreateAsync(culture ?? CultureInfo.GetCultureInfo("en-US")));
+        new(await B2Harness.CreateAsync(culture ?? CultureInfo.GetCultureInfo("en-US")), review: false);
+
+    /// <summary>The sample with the access lists and weak settings of the security review.</summary>
+    public static async Task<DnsHarness> CreateForReviewAsync(CultureInfo? culture = null) =>
+        new(await B2Harness.CreateAsync(culture ?? CultureInfo.GetCultureInfo("en-US")), review: true);
+
+    /// <summary>A security review that has run.</summary>
+    public async Task<DnsReviewDocumentViewModel> OpenReviewAsync()
+    {
+        var document = Factory.CreateReview();
+        await document.LoadAsync();
+        return document;
+    }
 
     /// <summary>A loaded zone list.</summary>
     public async Task<DnsZonesDocumentViewModel> OpenZonesAsync()

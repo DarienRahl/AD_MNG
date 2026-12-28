@@ -18,9 +18,11 @@ using AdMng.Presentation.Errors;
 using AdMng.Presentation.EventLogs;
 using AdMng.Presentation.Extraction;
 using AdMng.Presentation.GroupPolicy;
+using AdMng.Presentation.GroupSync;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.PasteList;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.PowerShell;
 using AdMng.Presentation.Readiness;
@@ -79,6 +81,12 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Core.PrivilegedAccess.IPrivilegeGrantSource, Core.PrivilegedAccess.DirectoryAclGrantSource>());
         services.AddAdMngGroupPolicy();
 
+        // Paste a list and the basket of objects (docs/dev/p3-paste-list.md 8): the window's basket service and view models.
+        services.AddAdMngPasteList();
+
+        // Group membership synchronisation (docs/dev/p3-group-sync.md 11): the window's view model.
+        services.AddAdMngGroupSync();
+
         // AD CS (P1, docs/dev/p-certificate-services.md 2.5): the window's PKI cache, services and documents.
         services.AddAdMngPki();
 
@@ -112,6 +120,11 @@ public static class ServiceCollectionExtensions
         // Copy user (docs/dev/p3-copy-user.md): both are stateless, the template and the plan belong to the window.
         services.TryAddSingleton<Core.Batch.Copying.IUserCopyReader, Core.Batch.Copying.UserCopyReader>();
         services.TryAddSingleton<Core.Batch.Copying.IUserCopyPlanner, Core.Batch.Copying.UserCopyPlanner>();
+
+        // Guided operations (docs/dev/p3-wizards.md): stateless, what a window reads and its plan belong to the window.
+        services.TryAddSingleton<Core.Batch.Renaming.INameChangePlanner, Core.Batch.Renaming.NameChangePlanner>();
+        services.TryAddSingleton<Core.Batch.Copying.IMembershipCopyReader, Core.Batch.Copying.MembershipCopyReader>();
+        services.TryAddSingleton<Core.Batch.Copying.IMembershipCopyPlanner, Core.Batch.Copying.MembershipCopyPlanner>();
         services.TryAddSingleton<BatchReportExporter>();
         services.TryAddSingleton<AuditLogExporter>();
 

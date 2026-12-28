@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
@@ -10,27 +11,27 @@ using CommunityToolkit.Mvvm.Input;
 namespace AdMng.Presentation.PropertySheets;
 
 /// <summary>
-/// One proxyAddresses value, "type:address". An upper-case type ("SMTP:") marks the primary address of that type,
-/// a lower-case one ("smtp:") a secondary address (Exchange convention).
+/// One proxyAddresses value as the E-mail tab shows it; how a value is read is Core's <see cref="ProxyAddress"/>.
 /// </summary>
 public sealed record ProxyAddressViewModel(string Prefix, string Address)
 {
     /// <summary>Type for display (upper case): SMTP, X500, SIP...</summary>
-    public string Type => Prefix.ToUpperInvariant();
+    public string Type => Parsed.Type;
 
     /// <summary>Primary address of its type (upper-case prefix).</summary>
-    public bool IsPrimary => Prefix.Length > 0 && Prefix.All(c => !char.IsLetter(c) || char.IsUpper(c));
+    public bool IsPrimary => Parsed.IsPrimary;
 
-    public bool IsSmtp => Prefix.Equals(ProxyAddressesFieldViewModel.SmtpType, StringComparison.OrdinalIgnoreCase);
+    public bool IsSmtp => Parsed.IsSmtp;
 
     /// <summary>The stored value.</summary>
-    public string Value => Prefix.Length == 0 ? Address : $"{Prefix}:{Address}";
+    public string Value => Parsed.Value;
+
+    private ProxyAddress Parsed => new(Prefix, Address);
 
     public static ProxyAddressViewModel Parse(string value)
     {
-        ArgumentNullException.ThrowIfNull(value);
-        var colon = value.IndexOf(':', StringComparison.Ordinal);
-        return colon <= 0 ? new ProxyAddressViewModel(string.Empty, value) : new ProxyAddressViewModel(value[..colon], value[(colon + 1)..]);
+        var parsed = ProxyAddress.Parse(value);
+        return new ProxyAddressViewModel(parsed.Prefix, parsed.Address);
     }
 
     public override string ToString() => Value;
@@ -42,7 +43,7 @@ public sealed record ProxyAddressViewModel(string Prefix, string Address)
 /// </summary>
 public sealed partial class ProxyAddressesFieldViewModel : PropertyFieldViewModel
 {
-    public const string SmtpType = "smtp";
+    public const string SmtpType = ProxyAddress.SecondarySmtpPrefix;
 
     private IReadOnlyList<string> _original = [];
 

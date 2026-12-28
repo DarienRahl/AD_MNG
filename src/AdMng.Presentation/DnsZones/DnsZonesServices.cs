@@ -11,7 +11,7 @@ namespace AdMng.Presentation.DnsZones;
 /// <summary>
 /// Services of the DNS documents of one connection window (scoped, docs/dev/n-dns-dhcp.md 5.2): the window's UI services and
 /// the CSV codec of the exports. <see cref="DocumentRequested"/> asks the window's shell to open a records document (a zone
-/// or a search); nothing listens until the views are wired (5.3). No DNS or directory data is held here.
+/// or a search). No DNS or directory data is held here.
 /// </summary>
 public sealed class DnsZonesServices(DialogServices ui, ICsvCodec csv)
 {

@@ -187,10 +187,11 @@ nie powstaje żaden plik. Ograniczenia i szczegóły: [CERTYFIKATY.md, rozdział
   [KORESPONDENCJA.md, rozdział 14](KORESPONDENCJA.md#14-lista-kontrolna-pilotażu) – klasyczny Outlook 32- i 64-bitowy,
   wysyłka jako i w imieniu, obrazy, głosowania, Exchange lokalny i Online.
 
-### 3.7 Okno PowerShell (R1)
+### 3.7 Okno PowerShell (R1, R2a)
 
-Tylko odczyt: okno niczego nie zmienia w AD. Nikt jeszcze nie widział go na ekranie, więc pierwsze scenariusze dotyczą
-patrzenia. Uruchom je raz kontem helpdesku i raz administratorem pilotażu.
+Okno samo niczego nie zmienia w AD: polecenia zmieniające tylko zbierają operacje w planie, który wykonuje operator.
+Nikt jeszcze nie widział go na ekranie, więc pierwsze scenariusze dotyczą patrzenia. Uruchom je raz kontem helpdesku i raz
+administratorem pilotażu; scenariusze PW13–PW14 – w jednostce testowej, bo zmieniają obiekty.
 
 | # | Scenariusz | Oczekiwany wynik | Porównaj z |
 |---|---|---|---|
@@ -206,8 +207,10 @@ patrzenia. Uruchom je raz kontem helpdesku i raz administratorem pilotażu.
 | PW10 | Narrator albo NVDA w oknie | wiersz poleceń, wyniki i wiersz stanu są czytane; wiersz błędu albo ostrzeżenia jest czytany z „Błąd:” / „Ostrzeżenie:” na początku; lista uzupełnień nie jest ogłaszana (znane) | – |
 | PW11 | `while ($true) { 'x' }`, potem kliknięcie **Zatrzymaj** myszą; jeszcze raz i zatrzymanie przez **Ctrl+C**; jeszcze raz, **Ctrl+L** w trakcie napływu wierszy, potem **Zatrzymaj** | okno przyjmuje kliknięcia i klawisze, choć wiersze napływają bez przerwy, Zatrzymaj i Ctrl+C kończą polecenie w ciągu sekundy, Ctrl+L czyści wyniki bez komunikatu o błędzie (dotąd okno zalewał tylko test automatyczny) | – |
 | PW12 | Bez żadnej zasady rejestrowania bloków skryptów i bez sekcji `ScriptBlockLogging` we własnym `powershell.config.json`, na komputerze, na którym zarejestrowano dostawcę zdarzeń PowerShell 7 (PowerShell 7 zainstalowany z pakietu MSI z domyślnymi opcjami albo `RegisterManifest.ps1` z folderu PowerShell 7 uruchomiony jako administrator): wykonaj `Write-Output 'Add-Type'`; potem włącz zasadą grupy *Turn on PowerShell Script Block Logging* (PowerShell Core), uruchom Sternika AD ponownie i wykonaj `Get-AdmUser <konto>` | bez zasady pierwszy wiersz jest w dzienniku ostrzeżeniem 4104 (`Add-Type` to słowo z listy silnika); przy zasadzie uwaga okna mówi, że rejestrowanie bloków skryptów jest włączone, a każdy wykonany wiersz, także drugi, jest w dzienniku (zdarzenie 4104) | dziennik *PowerShellCore/Operational* |
+| PW13 | W jednostce testowej: `Get-AdmUser -SearchBase '<jednostka>' \| Disable-AdmAccount`, `Add-AdmGroupMember`, `Move-AdmObject`, `Remove-AdmObject` (konto testowe), potem panel planu, **Podgląd…** i `Invoke-AdmPlan`; w podglądzie najpierw **Enter**, potem *Wykonaj* | przed *Wykonaj* w AD nic się nie zmienia (sprawdź w programie); panel liczy zmiany i obiekty, ostrzega o usunięciach i przeniesieniach; **Enter** nie wykonuje planu; po wykonaniu udane obiekty znikają z planu, a dziennik sesji i historia PowerShell mają wpisy; *Cofnij* działa | lista obiektów, dziennik sesji |
+| PW14 | W trybie domyślnym: `([adsi]'LDAP://<dn konta testowego>').SetInfo()`, `[cimsession]::Create('<DC>')`; potem to samo po włączeniu trybu zaufanego | w trybie domyślnym oba są odrzucane (*… only on core types in this language mode*) i nic w AD się nie zmienia; w trybie zaufanym działają jak w PowerShellu | *Edytor atrybutów* |
 
-Ograniczenia i szczegóły: [POWERSHELL.md, rozdział 12](POWERSHELL.md#12-ograniczenia-i-pilotaż).
+Ograniczenia i szczegóły: [POWERSHELL.md, rozdział 13](POWERSHELL.md#13-ograniczenia-i-pilotaż).
 
 ### 3.8 Odnowa interfejsu (V1, V2, V5a)
 

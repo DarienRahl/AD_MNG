@@ -33,10 +33,10 @@ namespace AdMng.App;
 /// <summary>
 /// <c>AdMng.exe --smoke-test</c> (CI on Windows): builds the real host with every service, renders the connect window,
 /// the main window (disconnected) with the Watchdog tab (not configured), the Watchdog certificate confirmation, the
-/// computer windows (K1), Korespondencja with every tab (U5), the Certificates window (P2a) and the dialogs of this
-/// release off-screen in English and Polish, and fails on any exception or WPF binding error. Exit codes: 0 = passed, 1 =
-/// failures (printed to stderr), 2 = did not finish within <see cref="FailSafe"/> (a hang, not a slow run: each language
-/// pass prints its time). Settings go to a temporary folder that is deleted afterwards; nothing touches a directory, a
+/// computer windows (K1), Korespondencja with every tab (U5), the DNS documents (N1), the Certificates window (P2a) and the
+/// "Paste a list" and basket windows and the dialogs of this release off-screen in English and Polish, and fails on any exception or WPF binding error. Exit codes: 0 =
+/// passed, 1 = failures (printed to stderr), 2 = did not finish within <see cref="FailSafe"/> (a hang, not a slow run: each
+/// language pass prints its time). Settings go to a temporary folder that is deleted afterwards; nothing touches a directory, a
 /// watchdog service, a certificate authority or Outlook (<see cref="OfflineOutlook"/>).
 /// </summary>
 /// <remarks>
@@ -212,11 +212,12 @@ internal static partial class SmokeTest
         await RenderGroupPolicyAsync(main, services).ConfigureAwait(true);
         await RenderEventLogsAsync(main).ConfigureAwait(true);
         await RenderReadinessAsync(main).ConfigureAwait(true);
+        await RenderDnsAsync(main).ConfigureAwait(true);
         await RenderPkiAsync(main, services).ConfigureAwait(true);
         await RenderPkiSecurityAsync(services).ConfigureAwait(true);
         await RenderCertificatesAsync(services).ConfigureAwait(true);
         await RenderBulkCreateAsync(main, services).ConfigureAwait(true);
-        RenderPowerShellWindows(services, windows);
+        await RenderPowerShellWindowsAsync(services, windows).ConfigureAwait(true);
         main.Shell.CommandPalette.OpenCommand.Execute(null);
 
         // A second connection window (its own scope, disconnected: grey strip, "Nie połączono") and the connect window of
@@ -250,6 +251,10 @@ internal static partial class SmokeTest
         RenderObjectDialogs(windows, services.GetRequiredService<IDialogViewModelFactory>());
         await RenderToolWindowsAsync(services, windows).ConfigureAwait(true); // C2b
         await RenderCorrespondenceAsync(services, windows, localizer).ConfigureAwait(true);
+        await RenderHelpdeskAsync(main, services).ConfigureAwait(true);
+        await RenderPermissionOptionsAsync(main, services).ConfigureAwait(true);
+        await RenderPasteListAsync(main, services).ConfigureAwait(true);
+        await RenderGroupSyncAsync(main, services).ConfigureAwait(true);
 
         await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
         main.Shell.CommandPalette.CloseCommand.Execute(null);
@@ -513,7 +518,11 @@ internal static partial class SmokeTest
         await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
     }
 
-    /// <summary>C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Find and Change Domain Controller.</summary>
+    /// <summary>
+    /// C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Copy user, Extract values (of a
+    /// container and of a selection), Mail addresses (of an OU and of the members of a group), Surname change, Copy
+    /// memberships, UPN suffix change (of an OU and of the members of a group), Find and Change Domain Controller.
+    /// </summary>
     private static void RenderObjectDialogs(IWindowService windows, IDialogViewModelFactory factory)
     {
         const string Parent = "OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test";
@@ -528,6 +537,15 @@ internal static partial class SmokeTest
             factory.CreateNewObject(ObjectKind.Contact, Parent),
             factory.CreateResetPassword([User]),
             factory.CreateResetPassword([User, "CN=Łukasz Wiśniewski," + Parent]),
+            factory.CreateCopyUser(User),
+            factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForContainer(Parent)),
+            factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForSelection([User])),
+            factory.CreateMailAddresses(Presentation.MailAddresses.MailAddressesStart.ForContainer(Parent)),
+            factory.CreateMailAddresses(Presentation.MailAddresses.MailAddressesStart.ForGroup("CN=GG_IT," + Parent)),
+            factory.CreateSurnameChange(User),
+            factory.CreateCopyMemberships(User, ["CN=Łukasz Wiśniewski," + Parent]),
+            factory.CreateUpnSuffixChange(Presentation.Wizards.UpnSuffixStart.ForContainer(Parent)),
+            factory.CreateUpnSuffixChange(Presentation.Wizards.UpnSuffixStart.ForGroup("CN=GG_IT," + Parent)),
             factory.CreateFind(null),
             factory.CreateChangeDomainController(),
         ];

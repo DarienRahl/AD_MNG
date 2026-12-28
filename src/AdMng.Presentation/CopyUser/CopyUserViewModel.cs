@@ -533,36 +533,14 @@ public sealed partial class CopyUserViewModel : WindowViewModelBase, IHasPageSta
         }
 
         _profileId = profile.Id;
-        _rules = NamingOf(profile, kind);
+        _rules = BulkCreateProfileStore.NamingRules(profile, kind);
         RefreshProfileTexts();
     }
 
     /// <summary>A rule of the profile reads a column of a sheet (<c>{$column:…}</c>).</summary>
     private static bool NeedsSheetColumns(BulkCreateProfile profile, ObjectKind kind, ISchemaCatalog schema) =>
-        CreationPatternSet.Compile(RulesOf(profile), new PatternScope(kind, [], [], schema))
+        CreationPatternSet.Compile(BulkCreateProfileStore.AttributeRules(profile), new PatternScope(kind, [], [], schema))
             .Errors.Any(e => e.Code == PatternErrorCode.UnknownColumn);
-
-    /// <summary>The naming rules of a profile as the planner takes them (as the bulk creation wizard reads them).</summary>
-    private static List<AttributeRule> RulesOf(BulkCreateProfile profile) =>
-        [.. (profile.Rules ?? [])
-            .Where(r => r is not null && r.Attribute.Trim().Length > 0 && r.Pattern.Trim().Length > 0)
-            .Select(r => new AttributeRule(r.Attribute.Trim(), r.Pattern, r.OverridesColumn))];
-
-    /// <summary>The rules and name options of a profile; its account options and groups are not taken.</summary>
-    private static BulkCreateRules NamingOf(BulkCreateProfile profile, ObjectKind kind) => new()
-    {
-        Kind = kind,
-        Attributes = RulesOf(profile),
-        UpnSuffix = string.IsNullOrWhiteSpace(profile.UpnSuffix) ? null : profile.UpnSuffix.Trim(),
-        MailDomain = string.IsNullOrWhiteSpace(profile.MailDomain) ? null : profile.MailDomain.Trim(),
-        CounterMode = profile.CounterMode,
-        ReuseRecycleBinNumbers = profile.ReuseRecycleBinNumbers,
-        Collisions = profile.Collisions,
-        SanitizeIdentifiers = profile.SanitizeIdentifiers,
-        TruncateNames = profile.TruncateNames,
-        AddPrimarySmtp = profile.AddPrimarySmtp,
-        Phones = profile.Phones,
-    };
 
     private void RefreshProfileTexts()
     {

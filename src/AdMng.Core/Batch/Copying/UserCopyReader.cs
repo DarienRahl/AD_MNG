@@ -2,9 +2,7 @@ using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch.Creation;
 using AdMng.Core.Directory;
-using AdMng.Core.Ldap;
 using AdMng.Core.Model;
-using AdMng.Core.PrivilegedAccess;
 using AdMng.Core.Schema;
 using AdMng.Core.Security;
 
@@ -12,7 +10,7 @@ namespace AdMng.Core.Batch.Copying;
 
 /// <summary>
 /// The default <see cref="IUserCopyReader"/>: one base read of the template (the fixed attributes and the schema-marked
-/// candidates), the ranged <c>memberOf</c>, the groups in batches and the primary group and Domain Users by SID. Stateless.
+/// candidates) and its groups (<c>GroupMembershipReader</c>). Stateless.
 /// </summary>
 /// <param name="time">The clock that tells a past expiry date from a future one.</param>
 public sealed class UserCopyReader(TimeProvider time) : IUserCopyReader
@@ -23,8 +21,6 @@ public sealed class UserCopyReader(TimeProvider time) : IUserCopyReader
         Attr.UserAccountControl, Attr.AccountExpires, Attr.LogonHours, Attr.AdminCount, Attr.Manager, Attr.PrimaryGroupId,
         Attr.NtSecurityDescriptor,
     ];
-
-    private static readonly string[] GroupAttributes = [Attr.Name, Attr.SamAccountName, Attr.ObjectSid, Attr.GroupType, Attr.AdminCount];
 
     private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
 
@@ -90,7 +86,18 @@ public sealed class UserCopyReader(TimeProvider time) : IUserCopyReader
             issues.Add(Warning(UserCopyIssueCodes.TemplateAdminCount, "The template is protected by AdminSDHolder."));
         }
 
-        var memberships = await ReadGroupsAsync(reader, entry, issues, cancellationToken).ConfigureAwait(false);
+        var memberships = await GroupMembershipReader.ReadAsync(reader, entry, cancellationToken).ConfigureAwait(false);
+        if (memberships.Primary is null)
+        {
+            issues.Add(Warning(UserCopyIssueCodes.PrimaryGroupNotRead, "The primary group of the template cannot be read."));
+        }
+
+        if (memberships.Unread > 0)
+        {
+            issues.Add(Warning(UserCopyIssueCodes.GroupNotRead, "Groups of the template cannot be read.",
+                memberships.Unread.ToString(CultureInfo.InvariantCulture)));
+        }
+
         return new UserCopyTemplate
         {
             DistinguishedName = entry.DistinguishedName,
@@ -107,7 +114,7 @@ public sealed class UserCopyReader(TimeProvider time) : IUserCopyReader
             ExpiredAt = expired,
             Groups = memberships.Groups,
             PrimaryGroup = memberships.Primary,
-            DomainUsersDn = memberships.DomainUsersDn,
+            DomainUsersDn = memberships.DomainUsers?.DistinguishedName,
             IsDomainUsersMember = memberships.IsDomainUsersMember,
             Issues = issues,
         };
@@ -176,89 +183,6 @@ public sealed class UserCopyReader(TimeProvider time) : IUserCopyReader
         return (attributes, skipped);
     }
 
-    private static async Task<Memberships> ReadGroupsAsync(
-        IDirectoryReader reader, DirectoryObject template, List<ValidationIssue> issues, CancellationToken cancellationToken)
-    {
-        var memberOf = new List<string>();
-        await foreach (var dn in reader.GetAllValuesAsync(template.DistinguishedName, Attr.MemberOf, cancellationToken).ConfigureAwait(false))
-        {
-            memberOf.Add(dn);
-        }
-
-        var domainSid = template.ObjectSid is { } sid && sid.LastIndexOf('-') is var dash and > 0 ? sid[..dash] : null;
-        var primaryRid = template.GetInt64(Attr.PrimaryGroupId) is { } rid and > 0 and <= uint.MaxValue ? (uint?)rid : null;
-        var domainUsers = domainSid is null ? null : await FindBySidAsync(reader, domainSid, WellKnownRids.DomainUsers, cancellationToken).ConfigureAwait(false);
-        var primary = primaryRid == WellKnownRids.DomainUsers
-            ? domainUsers
-            : domainSid is null || primaryRid is not { } other
-                ? null
-                : await FindBySidAsync(reader, domainSid, other, cancellationToken).ConfigureAwait(false);
-        if (primary is null)
-        {
-            issues.Add(Warning(UserCopyIssueCodes.PrimaryGroupNotRead, "The primary group of the template cannot be read."));
-        }
-
-        var isMember = domainUsers is not null && memberOf.Any(m => Ldap.DistinguishedName.AreEqual(m, domainUsers.DistinguishedName));
-        var wanted = memberOf
-            .Where(m => !IsSame(m, domainUsers?.DistinguishedName) && !IsSame(m, primary?.DistinguishedName))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var groups = new List<UserCopyGroup>();
-        foreach (var chunk in wanted.Chunk(DistinguishedNameBatch.Size))
-        {
-            await foreach (var group in reader.SearchAsync(DistinguishedNameBatch.Search(reader, chunk, GroupAttributes), cancellationToken).ConfigureAwait(false))
-            {
-                groups.Add(ToGroup(group, domainSid, isPrimary: false));
-            }
-        }
-
-        var missing = wanted.Count - groups.Count;
-        if (missing > 0)
-        {
-            issues.Add(Warning(UserCopyIssueCodes.GroupNotRead, "Groups of the template cannot be read.", missing.ToString(CultureInfo.InvariantCulture)));
-        }
-
-        groups.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
-        return new Memberships(
-            groups,
-            primary is null ? null : primary with { IsPrimary = true },
-            domainUsers?.DistinguishedName,
-            isMember);
-    }
-
-    private static async Task<UserCopyGroup?> FindBySidAsync(IDirectoryReader reader, string domainSid, uint rid, CancellationToken cancellationToken)
-    {
-        var search = new DirectorySearch
-        {
-            BaseDn = reader.Info.DefaultNamingContext,
-            Scope = SearchScope.Subtree,
-            Filter = LdapFilter.EqualBinary(Attr.ObjectSid, AdConvert.SidToBytes(string.Create(CultureInfo.InvariantCulture, $"{domainSid}-{rid}"))),
-            Attributes = GroupAttributes,
-        };
-        await foreach (var group in reader.SearchAsync(search, cancellationToken).ConfigureAwait(false))
-        {
-            return ToGroup(group, domainSid, isPrimary: false);
-        }
-
-        return null;
-    }
-
-    private static UserCopyGroup ToGroup(DirectoryObject entry, string? domainSid, bool isPrimary)
-    {
-        var sam = entry.GetString(Attr.SamAccountName);
-        var sid = entry.ObjectSid;
-        return new UserCopyGroup
-        {
-            DistinguishedName = entry.DistinguishedName,
-            Name = sam ?? entry.Dn.Name,
-            Sid = sid,
-            IsPrivileged = PrivilegedGroupCatalog.Match(sid, sam, domainSid, rootDomainSid: null) is not null || entry.GetInt32(Attr.AdminCount) == 1,
-            IsPrimary = isPrimary,
-        };
-    }
-
-    private static bool IsSame(string dn, string? other) => other is not null && Ldap.DistinguishedName.AreEqual(dn, other);
-
     /// <summary>The Windows names (<c>ADS_UF_*</c> without the prefix) of the refused account options that are set.</summary>
     private static IEnumerable<string> Names(UserAccountControl flags) =>
         new (UserAccountControl Flag, string Name)[]
@@ -287,9 +211,4 @@ public sealed class UserCopyReader(TimeProvider time) : IUserCopyReader
 
     private static ValidationIssue Info(string code, string message, params string[] arguments) =>
         new(IssueSeverity.Info, code, message) { Arguments = arguments };
-
-    private sealed record Memberships(IReadOnlyList<UserCopyGroup> Groups, UserCopyGroup? Primary, string? DomainUsersDn, bool IsDomainUsersMember)
-    {
-        public override string ToString() => $"Memberships ({Groups.Count} groups)";
-    }
 }

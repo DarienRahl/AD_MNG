@@ -2,8 +2,8 @@ namespace AdMng.Presentation.Changes;
 
 /// <summary>
 /// The window of the pending change plan of a PowerShell window (track R, stage R2; docs/dev/r2-powershell-writes.md 6):
-/// implemented by the App's dialog service of the connection window (scoped), owned by the PowerShell window. A host
-/// registers none until it has that window: the engine then gets no write command at all.
+/// implemented by the App's dialog service of the connection window (scoped), owned by the window the operator works in. A host
+/// that registers none gets no write command in the engine at all.
 /// </summary>
 public interface IPendingPlanDialogs
 {

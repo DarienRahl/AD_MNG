@@ -28,6 +28,12 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     public string? ConfirmationMessage { get; init; }
 
     /// <summary>
+    /// Enter presses Execute (the dialog's default button). False for a preview that a command can open while the operator is
+    /// typing (the pending plan of the PowerShell window): then Execute is pressed with the mouse or after Tab.
+    /// </summary>
+    public bool ExecuteByEnter { get; init; } = true;
+
+    /// <summary>
     /// "Zmiany ustawień" (K6, docs/dev/k-computers-and-gpo.md 20.3): what an editor's save changes, in the operator's
     /// language (setting, before, after), shown above the rows. Empty for every other plan.
     /// </summary>
@@ -98,6 +104,9 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     public IReadOnlyList<string> Notes { get; }
 
     public bool HasNotes => Notes.Count > 0;
+
+    /// <summary>Execute is the window's default button (<see cref="ChangePlanPreviewRequest.ExecuteByEnter"/>).</summary>
+    public bool IsExecuteDefault => _request.ExecuteByEnter;
 
     /// <summary>"Zmiany ustawień": what the editor's save changes, in its language (K6).</summary>
     public IReadOnlyList<GroupPolicySettingChange> SettingChanges { get; }

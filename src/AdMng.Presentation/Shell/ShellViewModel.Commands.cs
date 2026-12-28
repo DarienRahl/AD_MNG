@@ -56,8 +56,17 @@ public sealed partial class ShellViewModel
         GoUpCommand, NewTabCommand, DisconnectCommand, ImportCsvCommand, ShowRecycleBinCommand, ShowAccountReviewCommand, ShowPowerShellCommand, ShowCardOwnerCommand, ShowWatchdogHistoryCommand,
         SendMessageCommand, CompareWithConnectionCommand, .. ComputerStateCommands, .. CorrespondenceStateCommands, .. EventLogStateCommands,
         .. PkiStateCommands,
+        .. DnsStateCommands,
         .. BulkCreateStateCommands,
         .. CardsStateCommands,
+        .. CopyUserStateCommands,
+        .. WizardStateCommands,
+        .. ExtractionStateCommands,
+        .. MailAddressesStateCommands,
+        .. HelpdeskStateCommands,
+        .. PermissionStateCommands,
+        .. BasketStateCommands,
+        .. GroupSyncStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>

@@ -26,7 +26,7 @@ public sealed record UserCopySkipped(string Attribute, UserCopySkipReason Reason
     public override string ToString() => $"{Attribute}: {Reason}";
 }
 
-/// <summary>A group of the template: a direct membership or the primary group.</summary>
+/// <summary>A group of an account (of the template of <em>copy user</em>, or of the source of <em>copy memberships</em>): a direct membership or the primary group.</summary>
 public sealed record UserCopyGroup
 {
     public required string DistinguishedName { get; init; }

@@ -28,6 +28,9 @@ public sealed record PermissionOptionReading
     /// <summary>The name of the manager when it could be read (groups only).</summary>
     public string? ManagerName { get; init; }
 
+    /// <summary>The <c>objectSid</c> of the manager (groups only; null when it cannot be read or has none, e.g. a contact).</summary>
+    public string? ManagerSid { get; init; }
+
     /// <summary>The account may write the DACL of the object (<c>sDRightsEffective</c>; true when the DC did not say).</summary>
     public bool CanWriteDacl { get; init; }
 

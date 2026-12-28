@@ -1,5 +1,6 @@
 using AdMng.Core.Audit;
 using AdMng.Core.Batch.Copying;
+using AdMng.Core.Batch.Renaming;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Core.Security;
@@ -74,6 +75,24 @@ public interface IDialogViewModelFactory
     /// </summary>
     BatchEditing.Cards.CardOwnerLookupViewModel CreateCardOwnerLookup();
 
+    /// <summary>
+    /// For <see cref="IDialogService.ShowBitLockerSearchAsync"/> (modeless): the search for a BitLocker recovery key by
+    /// its ID in the current session's domain (docs/dev/p5-helpdesk.md).
+    /// </summary>
+    Helpdesk.BitLockerSearchViewModel CreateBitLockerSearch();
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowPasswordPoliciesAsync"/> (modeless): the domain password policy and the
+    /// fine-grained ones (docs/dev/p5-helpdesk.md).
+    /// </summary>
+    Helpdesk.PasswordPoliciesViewModel CreatePasswordPolicies();
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowPermissionOptionsAsync"/> (modeless): ADUC's permission-based options of the
+    /// objects at <paramref name="distinguishedNames"/> (docs/dev/p5-acl.md).
+    /// </summary>
+    Permissions.PermissionOptionsViewModel CreatePermissionOptions(IReadOnlyList<string> distinguishedNames);
+
     /// <summary>The grid of <c>Out-AdmGrid</c> (track R, stage R1; modeless, one per call) over the objects the command made into a table.</summary>
     PowerShell.PowerShellGridViewModel CreatePowerShellGrid(Core.PowerShell.PowerShellGridTable table);
 
@@ -106,9 +125,52 @@ public interface IDialogViewModelFactory
 
     /// <summary>
     /// "Copy user" of the account at <paramref name="sourceDn"/> (docs/dev/p3-copy-user.md 7; modal, one per call); the DN of
-    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>. No App view yet.
+    /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>.
     /// </summary>
     CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowExtractValuesAsync"/> (modeless, one per call): values from many objects
+    /// (docs/dev/p4-extract-values.md).
+    /// </summary>
+    Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start);
+
+    /// <summary>For <see cref="IDialogService.ShowPasteListAsync"/> (modeless, one window): paste a list or load a file.</summary>
+    PasteList.PasteListViewModel CreatePasteList();
+
+    /// <summary>For <see cref="IDialogService.ShowBasketAsync"/> (modeless, one window): the basket of the connection window.</summary>
+    PasteList.BasketViewModel CreateBasket();
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowMailAddressesAsync"/> (modal): the mail addresses of a selection, an OU or a group,
+    /// and bulk work on them (docs/dev/p3-mail-addresses.md 9).
+    /// </summary>
+    MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowGroupSyncAsync"/> (modal): make the members of a group match a list or a query
+    /// (docs/dev/p3-group-sync.md). <paramref name="groupDn"/>: the group to start with, null when the operator chooses it.
+    /// </summary>
+    GroupSync.GroupSyncViewModel CreateGroupSync(string? groupDn = null);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowSurnameChangeAsync"/> (modal): the surname change of the user at
+    /// <paramref name="distinguishedName"/> (docs/dev/p3-wizards.md 9).
+    /// </summary>
+    Wizards.SurnameChangeViewModel CreateSurnameChange(string distinguishedName);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowUpnSuffixChangeAsync"/> (modal): the UPN suffix change of the accounts of a
+    /// selection, a container or a group (docs/dev/p3-wizards.md 9).
+    /// </summary>
+    Wizards.UpnSuffixViewModel CreateUpnSuffixChange(Wizards.UpnSuffixStart start);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowCopyMembershipsAsync"/> (modal): copying the memberships of the account at
+    /// <paramref name="sourceDn"/> to <paramref name="targetDns"/> (more can be picked in the window;
+    /// docs/dev/p3-wizards.md 9).
+    /// </summary>
+    Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null);
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -149,10 +211,18 @@ public sealed class DialogViewModelFactory(
     IUserCopyReader? copyReader = null,
     IUserCopyPlanner? copyPlanner = null,
     PasswordGenerator? passwords = null,
-    Pki.Certificates.CertificateFeatures? certificateFeatures = null) : IDialogViewModelFactory
+    Pki.Certificates.CertificateFeatures? certificateFeatures = null,
+    Extraction.ExtractionRecipeLibrary? extractionRecipes = null,
+    PasteList.BasketService? basket = null,
+    Correspondence.ICorrespondenceLauncher? correspondence = null,
+    INameChangePlanner? nameChange = null,
+    IMembershipCopyReader? membershipReader = null,
+    IMembershipCopyPlanner? membershipPlanner = null) : IDialogViewModelFactory
 {
     private readonly AccountReview.DomainControllerReader _domainControllers = new(connector, services.Errors);
     private readonly Filters.FilterLibrary _filters = filters ?? new Filters.FilterLibrary(services.Settings);
+    private readonly Extraction.ExtractionRecipeLibrary _extractionRecipes =
+        extractionRecipes ?? new Extraction.ExtractionRecipeLibrary(services.Settings);
     private readonly Core.PrivilegedAccess.IPrivilegeGrantSource[] _grantSources = [.. grantSources ?? []];
 
     public PropertySheetViewModel CreatePropertySheet(string distinguishedName) =>
@@ -172,7 +242,7 @@ public sealed class DialogViewModelFactory(
 
     public NewObjectViewModel CreateNewObject(ObjectKind kind, string parentDn) => new(services, engines.Templates, kind, parentDn);
 
-    public FindViewModel CreateFind(string? startDn) => new(services, startDn);
+    public FindViewModel CreateFind(string? startDn) => new(services, startDn, basket);
 
     public ObjectPickerViewModel CreateObjectPicker(IDirectorySession session, IReadOnlyList<ObjectKind> kinds, bool multiSelect) =>
         new(services, session, kinds, multiSelect);
@@ -198,6 +268,13 @@ public sealed class DialogViewModelFactory(
 
     public RecycleBinViewModel CreateRecycleBin() => new(services);
 
+    public Helpdesk.BitLockerSearchViewModel CreateBitLockerSearch() => new(services);
+
+    public Helpdesk.PasswordPoliciesViewModel CreatePasswordPolicies() => new(services);
+
+    public Permissions.PermissionOptionsViewModel CreatePermissionOptions(IReadOnlyList<string> distinguishedNames) =>
+        new(services, distinguishedNames);
+
     public AccountReview.AccountReviewViewModel CreateAccountReview() =>
         new(services, views, engines.Csv, _domainControllers, messages, _filters, _grantSources) { EventLogs = eventLogs };
 
@@ -215,6 +292,30 @@ public sealed class DialogViewModelFactory(
     public CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn) =>
         new(services, engines, copyReader ?? new UserCopyReader(services.Time), copyPlanner ?? new UserCopyPlanner(engines.BulkCreate),
             passwords ?? new PasswordGenerator(), sourceDn);
+
+    public Extraction.ExtractValuesViewModel CreateExtractValues(Extraction.ExtractValuesStart start) =>
+        new(services, _extractionRecipes, views, _filters, engines.Csv, auditLog, start);
+
+    public PasteList.PasteListViewModel CreatePasteList() => new(services, Basket);
+
+    public PasteList.BasketViewModel CreateBasket() => new(services, Basket, messages, correspondence);
+
+    private PasteList.BasketService Basket => basket ?? throw new InvalidOperationException("The basket is not registered.");
+
+    public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
+        new(services, engines, connector, start);
+
+    public GroupSync.GroupSyncViewModel CreateGroupSync(string? groupDn = null) =>
+        new(services, engines, views, _filters, Basket) { StartGroupDn = groupDn };
+
+    public Wizards.SurnameChangeViewModel CreateSurnameChange(string distinguishedName) =>
+        new(services, engines, nameChange ?? new NameChangePlanner(engines.Planner), connector, distinguishedName);
+
+    public Wizards.UpnSuffixViewModel CreateUpnSuffixChange(Wizards.UpnSuffixStart start) => new(services, engines, connector, start);
+
+    public Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
+        new(services, engines, membershipReader ?? new MembershipCopyReader(),
+            membershipPlanner ?? new MembershipCopyPlanner(engines.Planner), sourceDn, targetDns ?? []);
 
     private NavigationTreeViewModel CreateTree() =>
         new(services.Sessions, services.Settings, services.Localizer, services.Dispatcher, services.Errors, views, services.Changes);

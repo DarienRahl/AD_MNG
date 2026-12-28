@@ -34,7 +34,7 @@ public static class DnsNodeReader
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
         var text = NormalizeName(nameText);
         var filter = text is null ? null : NameFilter(zone, text);
-        return ReadCoreAsync(reader, zone, filter, text, pageSize, counters, cancellationToken);
+        return ReadCoreAsync(reader, zone, filter, text, pageSize, counters, SecurityDescriptorRights.Owner, includeEmpty: false, cancellationToken);
     }
 
     /// <summary>The node called <paramref name="name"/> (the reverse record of an address), if the zone has it.</summary>
@@ -46,7 +46,22 @@ public static class DnsNodeReader
         int pageSize,
         DnsNodeCounters? counters,
         CancellationToken cancellationToken) =>
-        ReadCoreAsync(reader, zone, LdapFilter.Equal(Attr.Name, name), NormalizeName(nameText), pageSize, counters, cancellationToken);
+        ReadCoreAsync(
+            reader, zone, LdapFilter.Equal(Attr.Name, name), NormalizeName(nameText), pageSize, counters,
+            SecurityDescriptorRights.Owner, includeEmpty: false, cancellationToken);
+
+    /// <summary>
+    /// Every node of the zone with its owner and DACL (the security review), also those without records: their access list
+    /// counts too.
+    /// </summary>
+    internal static IAsyncEnumerable<DnsNode> ReadWithAccessAsync(
+        IDirectoryReader reader,
+        DnsZone zone,
+        int pageSize,
+        CancellationToken cancellationToken) =>
+        ReadCoreAsync(
+            reader, zone, null, null, pageSize, null,
+            SecurityDescriptorRights.Owner | SecurityDescriptorRights.Dacl, includeEmpty: true, cancellationToken);
 
     /// <summary>Trimmed, without the trailing dot; null when nothing is left.</summary>
     internal static string? NormalizeName(string? text)
@@ -79,6 +94,8 @@ public static class DnsNodeReader
         string? nameText,
         int pageSize,
         DnsNodeCounters? counters,
+        SecurityDescriptorRights securityParts,
+        bool includeEmpty,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var search = new DirectorySearch
@@ -89,7 +106,7 @@ public static class DnsNodeReader
             Attributes = NodeAttributes,
             PageSize = pageSize,
             ReadSecurityDescriptor = true,
-            SecurityDescriptorParts = SecurityDescriptorRights.Owner,
+            SecurityDescriptorParts = securityParts,
         };
         await foreach (var obj in reader.SearchAsync(search, cancellationToken).ConfigureAwait(false))
         {
@@ -103,6 +120,11 @@ public static class DnsNodeReader
             if (node.Records.Count == 0 && !node.IsTombstoned)
             {
                 counters?.AddEmpty();
+                if (includeEmpty)
+                {
+                    yield return node;
+                }
+
                 continue;
             }
 
@@ -127,6 +149,7 @@ public static class DnsNodeReader
             }
         }
 
+        var (owner, aces) = DnsOwner.Read(obj);
         var printable = DnsText.Printable(name);
         var fullName = zone.HasFullNodeNames
             ? (name == "@" ? "." : printable)
@@ -140,7 +163,8 @@ public static class DnsNodeReader
             IsTombstoned = obj.GetBoolean(DnsAttributes.DnsTombstoned) == true
                 || (records.Count > 0 && records.TrueForAll(record => record.Type == DnsRecordType.Tombstone)),
             IsTruncated = truncated,
-            OwnerSid = DnsOwner.Of(obj),
+            OwnerSid = owner,
+            Aces = aces,
         };
     }
 }

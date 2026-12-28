@@ -204,7 +204,13 @@ internal static class PlanValidation
     /// Uniqueness of sAMAccountName / userPrincipalName / mail values being written: duplicates inside the batch and
     /// values already used by other objects in the domain (batched OR-filter searches).
     /// </summary>
-    public static async Task ValidateUniquenessAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts)
+    /// <param name="context">The planning run.</param>
+    /// <param name="drafts">The objects of the plan.</param>
+    /// <param name="includeMail">
+    /// False when the address checks of the run cover <c>mail</c> (forest-wide, with <c>proxyAddresses</c>;
+    /// docs/dev/p3-mail-addresses.md 7), so that nothing is said twice.
+    /// </param>
+    public static async Task ValidateUniquenessAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts, bool includeMail = true)
     {
         var claims = new Dictionary<UniqueKey, List<ObjectPlanDraft>>();
         foreach (var draft in drafts.Where(d => d.Current is not null))
@@ -212,7 +218,8 @@ internal static class PlanValidation
             foreach (var change in draft.AttributeChanges)
             {
                 var attribute = UniqueAttributes.FirstOrDefault(a => string.Equals(a, change.Attribute, StringComparison.OrdinalIgnoreCase));
-                if (attribute is null || change.Kind is not (AttributeChangeKind.Replace or AttributeChangeKind.AddValues))
+                if (attribute is null || change.Kind is not (AttributeChangeKind.Replace or AttributeChangeKind.AddValues)
+                    || (!includeMail && attribute == Attr.Mail))
                 {
                     continue;
                 }

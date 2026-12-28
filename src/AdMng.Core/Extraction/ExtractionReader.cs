@@ -147,8 +147,11 @@ public static class ExtractionReader
         return [.. attributes.Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>The types of the request as a filter; "enabled only" concerns the account types.</summary>
-    private static string TypeFilter(ExtractionObjectTypes types, bool enabledOnly)
+    /// <summary>
+    /// The object types as a filter; "enabled only" concerns the account types. The list lookup
+    /// (<see cref="PasteList.ListLookup"/>) uses it too.
+    /// </summary>
+    internal static string TypeFilter(ExtractionObjectTypes types, bool enabledOnly)
     {
         var parts = new List<string>();
         AddType(ExtractionObjectTypes.Users, ObjectKind.User, account: true);
@@ -171,7 +174,11 @@ public static class ExtractionReader
         }
     }
 
-    private static async IAsyncEnumerable<DirectoryObject> ObjectsAsync(
+    /// <summary>
+    /// The objects of the request's source and types (no columns): the columns' read above and the mail addresses
+    /// (<see cref="MailAddresses.MailAddressReader"/>) start here.
+    /// </summary>
+    internal static async IAsyncEnumerable<DirectoryObject> ObjectsAsync(
         IDirectoryReader reader,
         ExtractionRequest request,
         string[] attributes,

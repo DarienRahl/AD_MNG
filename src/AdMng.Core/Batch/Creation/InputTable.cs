@@ -168,6 +168,12 @@ public sealed record InputTable(
     /// </summary>
     public IReadOnlyList<IReadOnlyList<string>> TitleRows { get; init; } = [];
 
+    /// <summary>
+    /// Excel error values in lines that held nothing else. Emptied, such a line is no row, so no
+    /// <see cref="TableWarningCode.FormulaError"/> warning names it.
+    /// </summary>
+    public int ErrorsInEmptyLines { get; init; }
+
     /// <summary>The cell of the row at 0-based position <paramref name="row"/> of <see cref="Rows"/> and the 0-based column, <c>""</c> past the end.</summary>
     public string Cell(int row, int column) => row >= 0 && row < Rows.Count ? Rows[row].Cell(column) : string.Empty;
 

@@ -15,7 +15,7 @@ namespace AdMng.PowerShell.Guards;
 /// drive (a string assigned there would become code past <see cref="InputGuard"/>). Sternik AD's own commands are added by the session
 /// from <c>AdmCommands</c>.
 /// A test (SessionCommandsTests) lists a new session's commands and compares them with this list exactly. In ConstrainedLanguage this
-/// keeps a script to the window's commands; in the trusted mode (FullLanguage) .NET code can do anything the process can, the
+/// keeps a script to the window's commands (and <see cref="ConstrainedTypeGuard"/> to the types that cannot write to AD); in the trusted mode (FullLanguage) .NET code can do anything the process can, the
 /// list only means that no command of the window starts a job, a runspace or a module.
 /// </summary>
 public static class CommandGuards

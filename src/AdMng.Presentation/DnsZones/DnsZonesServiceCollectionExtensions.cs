@@ -9,8 +9,8 @@ namespace AdMng.Presentation.DnsZones;
 public static class DnsZonesServiceCollectionExtensions
 {
     /// <summary>
-    /// The DNS services and document factory of one connection window (scoped: its session, dialogs and shell). Registering
-    /// them shows nothing: the shell and the views come later (docs/dev/n-dns-dhcp.md 5.3).
+    /// The DNS services and document factory of one connection window (scoped: its session, dialogs and shell), used by the
+    /// shell's <i>Strefy DNS</i> command (docs/dev/n-dns-dhcp.md 5.3).
     /// </summary>
     public static IServiceCollection AddAdMngDnsZones(this IServiceCollection services)
     {

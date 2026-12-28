@@ -16,7 +16,7 @@ namespace AdMng.Directory.IntegrationTests.Integration;
 /// tests make their own zones (<c>admngit-…</c>) with <c>samba-tool dns</c> and LDAP and remove them again.
 /// </summary>
 [Collection(SambaToolCollection.Name)]
-public sealed class DnsZoneLabTests(LabFixture lab)
+public sealed partial class DnsZoneLabTests(LabFixture lab)
 {
     private static readonly string Suffix = Guid.NewGuid().ToString("N")[..8];
 

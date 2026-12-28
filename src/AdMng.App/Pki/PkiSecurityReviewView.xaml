@@ -24,78 +24,40 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              AutomationProperties.Name="{Binding Title, Mode=OneWay}">
   <UserControl.Resources>
-    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Pki/SeverityResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
 
-    <!-- Severity dot (Tag = PkiFindingSeverity): Critical with a ring in the text colour, as the K6 diagnostics. -->
-    <Style x:Key="PkiEsc.SeverityDot" TargetType="Ellipse">
-      <Setter Property="Width" Value="10" />
-      <Setter Property="Height" Value="10" />
-      <Setter Property="Margin" Value="0,0,8,0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Style.Triggers>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Critical}">
-          <Setter Property="Width" Value="12" />
-          <Setter Property="Height" Value="12" />
-          <Setter Property="Margin" Value="-1,0,7,0" />
-          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-          <Setter Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-          <Setter Property="StrokeThickness" Value="2" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.High}">
-          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Medium}">
-          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Low}">
-          <Setter Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+      <Style x:Key="PkiEsc.DetailHeading" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,10,0,2" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
 
-    <!-- Severity text next to the dot (Tag = PkiFindingSeverity): Critical semibold in the critical colour, Info secondary. -->
-    <Style x:Key="PkiEsc.SeverityText" TargetType="TextBlock">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-      <Style.Triggers>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Critical}">
-          <Setter Property="FontWeight" Value="SemiBold" />
-          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Info}">
-          <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+      <Style x:Key="PkiEsc.DetailText" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
 
-    <Style x:Key="PkiEsc.DetailHeading" TargetType="TextBlock">
-      <Setter Property="Margin" Value="0,10,0,2" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
+      <Style x:Key="FindingRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title, Mode=OneWay}" />
+      </Style>
 
-    <Style x:Key="PkiEsc.DetailText" TargetType="TextBlock">
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
+      <Style x:Key="FilterLabel" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
 
-    <Style x:Key="FindingRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Padding" Value="2,0" />
-      <Setter Property="AutomationProperties.Name" Value="{Binding Title, Mode=OneWay}" />
-    </Style>
-
-    <Style x:Key="FilterLabel" TargetType="TextBlock">
-      <Setter Property="Margin" Value="0,0,6,0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <!-- One line of a list in the details (principals, notes, related objects). -->
-    <DataTemplate x:Key="PkiEsc.Line" DataType="{x:Type sys:String}">
-      <TextBlock Margin="0,1" Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
-    </DataTemplate>
+      <!-- One line of a list in the details (principals, notes, related objects). -->
+      <DataTemplate x:Key="PkiEsc.Line" DataType="{x:Type sys:String}">
+        <TextBlock Margin="0,1" Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+      </DataTemplate>
+    </ResourceDictionary>
   </UserControl.Resources>
 
   <DockPanel Margin="8,6,8,8">

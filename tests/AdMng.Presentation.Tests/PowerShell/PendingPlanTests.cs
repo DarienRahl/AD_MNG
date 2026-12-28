@@ -163,6 +163,106 @@ public sealed class PendingPlanTests
         Assert.StartsWith("Ta zmiana potrzebuje obiektu", text, StringComparison.Ordinal);
     }
 
+    // ---- The panel: the objects and the warnings -----------------------------------------------------------------
+
+    [Fact]
+    public async Task ThePanelListsTheObjectsAndTheirChanges_InTheOrderOfTheCommands_InTheWindowsLanguage()
+    {
+        var f = await Fixture.CreateAsync();
+        await f.AddAsync(f.Company.JanKowalski, new SetValuesOperation(Attr.Description, ["a"]), new SetAccountEnabledOperation(false),
+            new AddToGroupsOperation([f.Company.GroupAccounting]));
+        await f.AddAsync(f.Company.LukaszWisniewski, new RemoveFromGroupsOperation([f.Company.GroupIt]), new RenameOperation("Łukasz {{W}}"),
+            new ClearAttributeOperation(Attr.Title), new UnlockAccountOperation());
+
+        var first = f.Plan.Items[0];
+        Assert.Equal("Jan Kowalski", first.Name);
+        Assert.Equal(f.Company.JanKowalski, first.DistinguishedName);
+        Assert.Equal("Set description, Disable account, Add to group GG_Ksiegowosc", first.Changes);
+        Assert.Equal(PendingPlanItemState.Ready, first.State);
+        Assert.Null(first.Note);
+        Assert.Equal("Remove from group GG_IT, Rename to Łukasz {W}, Clear title, Unlock account", f.Plan.Items[1].Changes);
+        Assert.Empty(f.Plan.Warnings);
+        Assert.False(f.Plan.HasWarnings);
+
+        // Nothing of a row goes into a log.
+        Assert.DoesNotContain("Kowalski", first.ToString(), StringComparison.Ordinal);
+
+        f.Harness.Directory.Localizer.SetCulture(Polish);
+        f.Window.PendingPlan.Refresh();
+        Assert.Equal("Ustawienie atrybutu description, Wyłączenie konta, Dodanie do grupy GG_Ksiegowosc", f.Plan.Items[0].Changes);
+
+        f.Plan.ClearCommand.Execute(null);
+        Assert.Empty(f.Plan.Items);
+        Assert.Empty(f.Directory.Writes);
+    }
+
+    [Fact]
+    public async Task ThePanelSaysWhatWillBeDeletedAndMoved()
+    {
+        var f = await Fixture.CreateAsync();
+        await f.AddAsync(f.Company.JanKowalski, new MoveOperation(f.Company.AccountingOu));
+        await f.AddAsync(f.Company.LukaszWisniewski, new DeleteOperation());
+
+        Assert.Equal(["The plan deletes 1 object.", "The plan moves 1 object."], f.Plan.Warnings);
+        Assert.True(f.Plan.HasWarnings);
+        Assert.Equal("Move to Księgowość", f.Plan.Items[0].Changes);
+        Assert.Equal("Delete", f.Plan.Items[1].Changes);
+
+        f.Plan.ClearCommand.Execute(null);
+        Assert.Empty(f.Plan.Warnings);
+        Assert.False(f.Plan.HasWarnings);
+    }
+
+    [Fact]
+    public async Task WhatAPlanningFoundIsSaidOnItsRow_UntilTheOperationsOfTheObjectChange()
+    {
+        var f = await Fixture.CreateAsync();
+        var missing = "CN=Brak,OU=Grupy,OU=Firma,DC=contoso,DC=test";
+        await f.AddAsync(f.Company.JanKowalski, new AddToGroupsOperation([missing]));
+        Assert.Equal(PendingPlanItemState.Ready, Assert.Single(f.Plan.Items).State);
+
+        await f.PreviewAsync();
+
+        var item = Assert.Single(f.Plan.Items);
+        Assert.Equal(PendingPlanItemState.Error, item.State);
+        Assert.False(string.IsNullOrEmpty(item.Note));
+        Assert.Contains(item.Note!, item.AccessibleName, StringComparison.Ordinal);
+        Assert.Equal(["Will not run: 1 object. The preview shows why."], f.Plan.Warnings);
+
+        // A later command changes the operations: what was found before says nothing about them.
+        await f.AddAsync(f.Company.JanKowalski, new SetValuesOperation(Attr.Description, ["x"]));
+
+        Assert.Equal(PendingPlanItemState.Ready, Assert.Single(f.Plan.Items).State);
+        Assert.Empty(f.Plan.Warnings);
+    }
+
+    [Fact]
+    public async Task ThePlanningOfACommandIsKeptForItsRow_AlsoWhenARefusedCommandPlannedOtherOperationsSince()
+    {
+        var f = await Fixture.CreateAsync();
+        var missing = "CN=Brak,OU=Grupy,OU=Firma,DC=contoso,DC=test";
+        var target = await f.AddAsync(f.Company.JanKowalski, new AddToGroupsOperation([missing]));
+        IPowerShellPlanHost host = f.Plan;
+        await host.PlanAsync(host.Changes.Snapshot(), Ct);
+        await host.PlanAsync([new PendingChange(target, [new DeleteOperation()])], Ct);
+
+        f.Plan.Refresh();
+
+        Assert.Equal(PendingPlanItemState.Error, Assert.Single(f.Plan.Items).State);
+        Assert.Empty(f.Directory.Writes);
+    }
+
+    [Fact]
+    public async Task TheWelcomeSaysWhatTheWriteCommandsDo_OnlyWhereThereAreSuch()
+    {
+        var with = await Fixture.CreateAsync();
+        Assert.Contains(with.Window.Output.Lines, line => line.Text.StartsWith("Commands that change objects", StringComparison.Ordinal));
+
+        var without = await PowerShellHarness.CreateAsync();
+        using var window = await without.OpenAsync();
+        Assert.DoesNotContain(window.Output.Lines, line => line.Text.StartsWith("Commands that change objects", StringComparison.Ordinal));
+    }
+
     // ---- Preview and execution -----------------------------------------------------------------------------------
 
     [Fact]
@@ -183,6 +283,9 @@ public sealed class PendingPlanTests
 
         await f.PreviewAsync();
 
+        // A command can open this preview while the operator types: Enter does not execute it.
+        Assert.False(f.Dialogs.Shown[0].IsExecuteDefault);
+        Assert.True(new ChangePlanPreviewRequest(f.Dialogs.Shown[0].Plan, "t").ExecuteByEnter);
         Assert.Equal("PowerShell change plan", title);
         Assert.Empty(f.Directory.Writes);
         Assert.Equal(2, f.Plan.Changes.Count);

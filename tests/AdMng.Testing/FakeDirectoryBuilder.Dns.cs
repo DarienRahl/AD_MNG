@@ -1,10 +1,12 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Ldap;
+using AdMng.Core.Security;
 
 namespace AdMng.Testing;
 
 /// <summary>
-/// DNS partitions, zones and records for Track N: <see cref="AddSampleDns"/> builds a forest with <c>DomainDnsZones</c>,
+/// DNS partitions, zones and records for Track N (<see cref="AddSampleDnsReview"/> adds the access lists and the weak
+/// settings of the security review): <see cref="AddSampleDns"/> builds a forest with <c>DomainDnsZones</c>,
 /// <c>ForestDnsZones</c>, a custom partition, the old <c>CN=System</c> container, a partition of another domain the DC does
 /// not hold, a forward zone with aging, a reverse zone, <c>_msdcs</c>, root hints and a conditional forwarder, with stale
 /// and tombstoned records.
@@ -166,6 +168,142 @@ public sealed partial class FakeDirectoryBuilder
         return new SampleDns(forward, reverse, forwarder, rootHints, msdcs, custom, legacy, admins, pcSid);
     }
 
+    /// <summary>
+    /// The access entries of a new zone, as Windows and Samba provision it (docs/dev/n1b-dns-security.md): Domain Admins,
+    /// DnsAdmins, the domain controllers and SYSTEM have full control, Authenticated Users may create records, Everyone
+    /// reads.
+    /// </summary>
+    public IReadOnlyList<FakeAce> DnsZoneFactoryAces(string dnsAdminsSid) =>
+    [
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.FullControl, $"{DomainSid}-{WellKnownRids.DomainAdmins}"),
+        new(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag | SecurityDescriptorAce.InheritedFlag, DirectoryAccessMask.FullControl, dnsAdminsSid),
+        new(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, DirectoryAccessMask.FullControl, "S-1-5-9"),
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.FullControl, "S-1-5-18"),
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.CreateChild, "S-1-5-11"),
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.MappedRead, "S-1-1-0"),
+    ];
+
+    /// <summary>The access entries of a record that nobody has changed: the administrators of the zone and everyone's read.</summary>
+    public IReadOnlyList<FakeAce> DnsRecordFactoryAces(string dnsAdminsSid) =>
+    [
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.FullControl, $"{DomainSid}-{WellKnownRids.DomainAdmins}"),
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.FullControl, "S-1-5-18"),
+        new(FakeAce.AccessAllowed, 0, DirectoryAccessMask.MappedRead, "S-1-1-0"),
+        new(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag | SecurityDescriptorAce.InheritedFlag, DirectoryAccessMask.FullControl, dnsAdminsSid),
+    ];
+
+    /// <summary>Writes the access list of a zone: the factory entries and <paramref name="extra"/>.</summary>
+    public void SetDnsZoneAcl(string zoneDn, string dnsAdminsSid, string ownerSid, params IEnumerable<FakeAce> extra) =>
+        SetDescriptor(zoneDn, FakeSecurityDescriptor.Build(ownerSid, null, [.. DnsZoneFactoryAces(dnsAdminsSid), .. extra]));
+
+    /// <summary>Writes the access list of a record: the factory entries and <paramref name="extra"/>.</summary>
+    public void SetDnsNodeAcl(string nodeDn, string dnsAdminsSid, string ownerSid, params IEnumerable<FakeAce> extra) =>
+        SetDescriptor(nodeDn, FakeSecurityDescriptor.Build(ownerSid, null, [.. DnsRecordFactoryAces(dnsAdminsSid), .. extra]));
+
+    private void SetDescriptor(string dn, byte[] descriptor) =>
+        Session.SeedAttributes(dn, new Dictionary<string, object?> { [Attr.NtSecurityDescriptor] = descriptor });
+
+    /// <summary>
+    /// <see cref="AddSampleDns"/> with access lists, the groups the review needs and weak settings: a zone the whole company
+    /// may write (the old <c>CN=System</c> zone), a delegated zone with a user as owner and a writable apex
+    /// (<c>aplikacje.test</c>), a <c>*</c> record that answers and is owned by a workstation, a record every account may
+    /// change, a reverse zone with nonsecure updates and stale records with aging off, members of <c>DnsAdmins</c> (one of
+    /// them through a nested group) and of <c>DnsUpdateProxy</c>.
+    /// </summary>
+    public SampleDnsReview AddSampleDnsReview()
+    {
+        var dns = AddSampleDns();
+        var now = DnsSampleNow;
+        var foreignSecurity = $"CN=ForeignSecurityPrincipals,{DomainDn}";
+        SeedIfMissing(foreignSecurity, "container");
+        var authenticatedUsers = Session.Seed($"CN=S-1-5-11,{foreignSecurity}", new Dictionary<string, object?>
+        {
+            [Attr.ObjectClass] = new[] { "top", "foreignSecurityPrincipal" },
+            [Attr.ObjectSid] = "S-1-5-11",
+        });
+        AddGroup("Użytkownicy", BuiltinDn, GroupScope.BuiltinLocal, members: [authenticatedUsers, DomainUsersDn], attributes: new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = "S-1-5-32-545",
+        });
+        AddGroup("Domain Controllers", UsersDn, attributes: new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = $"{DomainSid}-{WellKnownRids.DomainControllers}",
+            [Attr.AdminCount] = 1,
+        });
+
+        var dnsAdminsSid = NextSid();
+        var proxySid = NextSid();
+        var operatorsSid = NextSid();
+        var zonesSid = NextSid();
+        var employees = AddOu("Pracownicy");
+        var groups = AddOu("Grupy");
+        var servers = AddOu("Serwery");
+        var henryk = AddUser("Henryk", "Żuławski", employees);
+        var ewaSid = NextSid();
+        var ewa = AddUser("Ewa", "Błaszczyk", employees, new Dictionary<string, object?> { [Attr.ObjectSid] = ewaSid });
+        var dnsOperators = AddGroup("GG_DNS_Operatorzy", groups, members: [henryk], attributes: new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = operatorsSid,
+        });
+        var zoneEditors = AddGroup("GG_DNS_Strefy", groups, members: [ewa], attributes: new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = zonesSid,
+        });
+        var dnsAdmins = AddGroup("DnsAdmins", UsersDn, GroupScope.DomainLocal, members: [AdministratorDn, dnsOperators], attributes: new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = dnsAdminsSid,
+        });
+        var dhcpSid = NextSid();
+        var dhcp = AddComputer("SRV-DHCP01", servers, new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = dhcpSid,
+            [Attr.OperatingSystem] = "Windows Server 2025 Standard",
+            [Attr.LastLogonTimestamp] = now.AddDays(-1),
+        });
+        var updateProxy = AddGroup("DnsUpdateProxy", UsersDn, members: [dhcp], attributes: new Dictionary<string, object?>
+        {
+            [Attr.ObjectSid] = proxySid,
+        });
+        Session.SeedAttributes(DomainControllerDn, new Dictionary<string, object?> { [Attr.LastLogonTimestamp] = now.AddDays(-1) });
+        var pc001 = AddComputer("WAW-PC001", attributes: new Dictionary<string, object?> { [Attr.LastLogonTimestamp] = now.AddDays(-3) });
+        var pc002 = AddComputer("WAW-PC002", attributes: new Dictionary<string, object?> { [Attr.LastLogonTimestamp] = now.AddDays(-200) });
+
+        // Factory access lists on every zone and record.
+        var admins = dns.ZoneOwnerSid;
+        foreach (var zone in new[] { dns.ForwardZone, dns.ReverseZone, dns.ForwarderZone, dns.RootHintsZone, dns.MsdcsZone, dns.CustomZone, dns.LegacyZone })
+        {
+            SetDnsZoneAcl(zone, dnsAdminsSid, admins);
+            foreach (var node in Session.DistinguishedNames.Where(d => d.EndsWith("," + zone, StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                SetDnsNodeAcl(node, dnsAdminsSid, "S-1-5-18");
+            }
+        }
+
+        // The weak settings.
+        SetDnsZoneAcl(dns.LegacyZone, dnsAdminsSid, admins, new FakeAce(
+            FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, DirectoryAccessMask.WriteProperty, "S-1-5-11"));
+        SetDnsZoneAcl(dns.CustomZone, dnsAdminsSid, ewaSid, new FakeAce(
+            FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, DirectoryAccessMask.MappedWrite, zonesSid));
+        var customApex = AddDnsNode(dns.CustomZone, "@", [FakeDnsData.Ns("dc01.contoso.test")]);
+        SetDnsNodeAcl(customApex, dnsAdminsSid, "S-1-5-18", new FakeAce(FakeAce.AccessAllowed, 0, DirectoryAccessMask.MappedWrite, zonesSid));
+
+        var wildcard = AddDnsNode(dns.ForwardZone, "*", [FakeDnsData.A("192.0.2.66")]);
+        SetDnsNodeAcl(wildcard, dnsAdminsSid, dns.ComputerSid);
+        SetDnsNodeAcl($"DC=waw-pc002,{dns.ForwardZone}", dnsAdminsSid, "S-1-5-18", new FakeAce(FakeAce.AccessAllowed, 0, DirectoryAccessMask.MappedWrite, "S-1-5-11"));
+
+        var stalePtr = AddDnsNode(dns.ReverseZone, "30", [FakeDnsData.Ptr("zniknal.contoso.test", FakeDnsData.Hours(now.AddDays(-100)))]);
+        var inactivePtr = AddDnsNode(dns.ReverseZone, "31", [FakeDnsData.Ptr("waw-pc002.contoso.test", FakeDnsData.Hours(now.AddDays(-100)))]);
+        var outsidePtr = AddDnsNode(dns.ReverseZone, "32", [FakeDnsData.Ptr("laptop.partner.test", FakeDnsData.Hours(now.AddDays(-100)))]);
+        foreach (var node in new[] { stalePtr, inactivePtr, outsidePtr })
+        {
+            SetDnsNodeAcl(node, dnsAdminsSid, "S-1-5-18");
+        }
+
+        return new SampleDnsReview(
+            dns, dnsAdminsSid, dnsAdmins, updateProxy, dnsOperators, zoneEditors, zonesSid, henryk, ewa, ewaSid, dhcp, pc001, pc002,
+            wildcard, customApex);
+    }
+
     private string NtdsSettingsDn(string server) =>
         DistinguishedName.Parse(Session.Info.ConfigurationNamingContext)
             .Child("CN", "Sites").Child("CN", "Default-First-Site-Name").Child("CN", "Servers").Child("CN", server)
@@ -191,3 +329,21 @@ public sealed record SampleDns(
     string LegacyZone,
     string ZoneOwnerSid,
     string ComputerSid);
+
+/// <summary>The DNs and SIDs of <see cref="FakeDirectoryBuilder.AddSampleDnsReview"/>.</summary>
+public sealed record SampleDnsReview(
+    SampleDns Dns,
+    string DnsAdminsSid,
+    string DnsAdmins,
+    string DnsUpdateProxy,
+    string DnsOperators,
+    string ZoneEditors,
+    string ZoneEditorsSid,
+    string HenrykZulawski,
+    string EwaBlaszczyk,
+    string EwaSid,
+    string DhcpServer,
+    string Pc001,
+    string Pc002,
+    string WildcardNode,
+    string CustomApexNode);

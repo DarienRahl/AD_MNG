@@ -26,6 +26,27 @@ public sealed record PlanningOptions
 
     /// <summary>Parallel reads while planning.</summary>
     public int MaxDegreeOfParallelism { get; init; } = 4;
+
+    /// <summary>
+    /// The address checks (docs/dev/p3-mail-addresses.md 7) of the values a plan writes: one primary address, valid addresses,
+    /// uniqueness in the forest (with <see cref="CheckUniqueness"/>) and the warnings. They always run for a request with a
+    /// mail operation; this turns them on for every other operation too.
+    /// </summary>
+    public bool CheckMailAddresses { get; init; }
+
+    /// <summary>
+    /// The new <c>userPrincipalName</c> values of a plan are also searched in the whole forest through <see cref="ForestReader"/>
+    /// (with <see cref="CheckUniqueness"/>; docs/dev/p3-wizards.md 7). With several domains and no reader the objects get the
+    /// finding <see cref="WizardIssueCodes.UpnCheckedInDomainOnly"/>. Off: the UPN is checked in this domain only, as before.
+    /// </summary>
+    public bool CheckUpnForest { get; init; }
+
+    /// <summary>
+    /// The global catalog of the window's DC (<see cref="IDirectoryConnector.ConnectGlobalCatalogAsync"/>), read only: the
+    /// address checks (and with <see cref="CheckUpnForest"/> the UPN check) search the whole forest through it when the
+    /// forest has several domains. Null: this domain only.
+    /// </summary>
+    public IDirectoryReader? ForestReader { get; init; }
 }
 
 /// <summary>Turns a <see cref="BatchRequest"/> into a <see cref="ChangePlan"/> (reads current values live, computes diffs, validates).</summary>

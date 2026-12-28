@@ -20,7 +20,10 @@
         xmlns:conv="clr-namespace:AdMng.App.Converters"
         xmlns:cv="clr-namespace:AdMng.Presentation.Computers;assembly=AdMng.Presentation"
         xmlns:dlg="clr-namespace:AdMng.Presentation.Dialogs;assembly=AdMng.Presentation"
+        xmlns:h="clr-namespace:AdMng.App.Helpdesk"
+        xmlns:hd="clr-namespace:AdMng.Presentation.Helpdesk;assembly=AdMng.Presentation"
         xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:perm="clr-namespace:AdMng.Presentation.Permissions;assembly=AdMng.Presentation"
         xmlns:pk="clr-namespace:AdMng.Presentation.Pki;assembly=AdMng.Presentation"
         xmlns:ps="clr-namespace:AdMng.Presentation.PropertySheets;assembly=AdMng.Presentation"
         xmlns:shell="clr-namespace:AdMng.Presentation.Shell;assembly=AdMng.Presentation"
@@ -379,6 +382,36 @@
                   IsEnabled="{Binding IsEditable, Mode=OneWay}">
           <TextBlock Text="{Binding Label, Mode=OneWay}" TextWrapping="Wrap" />
         </CheckBox>
+      </ContentControl>
+    </DataTemplate>
+
+    <!--
+      One of ADUC's permission-based options (docs/dev/p5-acl.md): protect from accidental deletion (Object), user cannot
+      change password (Account), manager can update membership list (Managed By of a group). While the DACL is read, for
+      an option that cannot be read and for a partly set one (then three-state) the box shows the mixed (indeterminate)
+      mark - IsChecked is null - not an unticked box. It is disabled where it cannot be changed (lock glyph and reason),
+      and says why it is not simply on or off under it.
+    -->
+    <DataTemplate DataType="{x:Type perm:PermissionOptionFieldViewModel}">
+      <ContentControl Focusable="False"
+                      IsTabStop="False"
+                      Tag="Check"
+                      Template="{StaticResource FieldChrome}">
+        <StackPanel>
+          <CheckBox x:Name="PermissionBox"
+                    AutomationProperties.Name="{Binding Label, Mode=OneWay}"
+                    IsChecked="{Binding IsChecked}"
+                    IsEnabled="{Binding IsEditable, Mode=OneWay}"
+                    IsThreeState="{Binding IsThreeState, Mode=OneWay}">
+            <TextBlock Text="{Binding Label, Mode=OneWay}" TextWrapping="Wrap" />
+          </CheckBox>
+          <TextBlock x:Name="PermissionNote"
+                     Margin="28,2,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding Note, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        </StackPanel>
       </ContentControl>
     </DataTemplate>
 
@@ -1952,6 +1985,406 @@
             </GridView>
           </ListView.View>
         </ListView>
+      </DockPanel>
+    </DataTemplate>
+
+    <!--
+      Phase 5 (docs/dev/p5-helpdesk.md): History, LAPS, BitLocker and Password policy. Each reads when it is first shown;
+      what it reads, a read that failed and its count are said in the status line of the sheet, and "Refresh" reads it
+      again. Secrets are masked, read on "Show" or "Copy" only (h:SecretValueView) and never part of a list or a text box.
+    -->
+    <DataTemplate DataType="{x:Type hd:ObjectHistoryPageViewModel}">
+      <DockPanel Margin="12,10,12,12">
+        <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+          <Button x:Name="HistoryRefreshButton"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Top"
+                  AutomationProperties.Name="{l:Tr Commands.Refresh}"
+                  Command="{Binding RefreshCommand}"
+                  Content="{x:Static c:Glyphs.Refresh}"
+                  DockPanel.Dock="Right"
+                  Style="{StaticResource Ad.IconButton}"
+                  ToolTip="{l:Tr Commands.Refresh}" />
+          <TextBlock x:Name="HistoryExplanation"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding Explanation, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </DockPanel>
+        <ContentControl x:Name="HistoryNotAvailableNote"
+                        Margin="0,0,0,6"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource Ad.Note.Attention}"
+                        Visibility="{Binding NotAvailableNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+          <TextBlock AutomationProperties.LiveSetting="Polite"
+                     Text="{Binding NotAvailableNote, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </ContentControl>
+        <ContentControl x:Name="HistoryTruncatedNote"
+                        Margin="0,0,0,6"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource Ad.Note.Attention}"
+                        Visibility="{Binding TruncatedNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+          <TextBlock Text="{Binding TruncatedNote, Mode=OneWay}" TextWrapping="Wrap" />
+        </ContentControl>
+        <ContentControl x:Name="HistoryUnreadableNote"
+                        Margin="0,0,0,6"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource Ad.Note.Attention}"
+                        Visibility="{Binding UnreadableNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+          <TextBlock Text="{Binding UnreadableNote, Mode=OneWay}" TextWrapping="Wrap" />
+        </ContentControl>
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="3*" MinHeight="80" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" MinHeight="80" />
+          </Grid.RowDefinitions>
+          <TextBlock Margin="0,0,0,4"
+                     Style="{StaticResource Ad.SectionHeader}"
+                     Text="{l:Tr Helpdesk.History.AttributesHeader}" />
+          <ListView x:Name="HistoryAttributeList"
+                    Grid.Row="1"
+                    AutomationProperties.Name="{l:Tr Helpdesk.History.AttributesHeader}"
+                    ItemsSource="{Binding Attributes, Mode=OneWay}"
+                    SelectionMode="Single"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListView.ItemContainerStyle>
+              <Style TargetType="ListViewItem" BasedOn="{StaticResource CompactRow}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+              </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="170" Header="{l:Tr Helpdesk.History.ColumnAttribute}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:AttributeHistoryRowViewModel}">
+                      <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding Name, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="140" Header="{l:Tr Helpdesk.History.ColumnChanged}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:AttributeHistoryRowViewModel}">
+                      <TextBlock Text="{Binding ChangedText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="180" Header="{l:Tr Helpdesk.History.ColumnDc}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:AttributeHistoryRowViewModel}">
+                      <TextBlock Text="{Binding DomainController, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding DomainController, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="60" Header="{l:Tr Helpdesk.History.ColumnVersion}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:AttributeHistoryRowViewModel}">
+                      <TextBlock Text="{Binding Version, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="150" Header="{l:Tr Helpdesk.History.ColumnLdapName}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:AttributeHistoryRowViewModel}">
+                      <TextBlock Style="{StaticResource Ad.SecondaryText}"
+                                 Text="{Binding Attribute, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+          <TextBlock Grid.Row="2"
+                     Margin="0,10,0,4"
+                     Style="{StaticResource Ad.SectionHeader}"
+                     Text="{l:Tr Helpdesk.History.LinkedHeader}" />
+          <ListView x:Name="HistoryLinkList"
+                    Grid.Row="3"
+                    AutomationProperties.Name="{l:Tr Helpdesk.History.LinkedHeader}"
+                    ItemsSource="{Binding LinkedValues, Mode=OneWay}"
+                    SelectionMode="Single"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListView.ItemContainerStyle>
+              <Style TargetType="ListViewItem" BasedOn="{StaticResource CompactRow}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding ObjectName, Mode=OneWay}" />
+              </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="160" Header="{l:Tr Helpdesk.History.ColumnObject}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding ObjectName, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding ObjectDn, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="80" Header="{l:Tr Helpdesk.History.ColumnState}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock x:Name="StateText" Text="{Binding StateText, Mode=OneWay}" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsRemoved, Mode=OneWay}" Value="True">
+                          <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                          <Setter TargetName="StateText" Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="100" Header="{l:Tr Helpdesk.History.ColumnAttribute}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding Attribute, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="140" Header="{l:Tr Helpdesk.History.ColumnChanged}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding ChangedText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="140" Header="{l:Tr Helpdesk.History.ColumnCreated}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding CreatedText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="140" Header="{l:Tr Helpdesk.History.ColumnRemoved}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding RemovedText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="60" Header="{l:Tr Helpdesk.History.ColumnVersion}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding Version, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="180" Header="{l:Tr Helpdesk.History.ColumnDc}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type hd:LinkedValueHistoryRowViewModel}">
+                      <TextBlock Text="{Binding DomainController, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding DomainController, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </Grid>
+      </DockPanel>
+    </DataTemplate>
+
+    <!-- One LAPS of the computer (Windows LAPS or legacy Microsoft LAPS): expiry, account, the password on demand. -->
+    <DataTemplate DataType="{x:Type hd:LapsEntryViewModel}">
+      <Border Margin="0,0,0,8" Style="{StaticResource Ad.Card}">
+        <StackPanel>
+          <TextBlock Margin="0,0,0,4"
+                     Style="{StaticResource Ad.SectionHeader}"
+                     Text="{Binding Title, Mode=OneWay}" />
+          <TextBlock x:Name="ExpirationText"
+                     Text="{Binding ExpirationText, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+          <Grid Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="LapsLabel" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="AccountLabel"
+                       Margin="0,2,12,2"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{l:Tr Helpdesk.Laps.Account}"
+                       Visibility="{Binding Account, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <TextBox Grid.Column="1"
+                     Margin="0,2"
+                     AutomationProperties.Name="{l:Tr Helpdesk.Laps.Account}"
+                     Style="{StaticResource Ad.SelectableText}"
+                     Text="{Binding Account, Mode=OneWay}"
+                     Visibility="{Binding Account, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <TextBlock Grid.Row="1"
+                       Margin="0,2,12,2"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{l:Tr Helpdesk.Laps.Password}" />
+            <h:SecretValueView x:Name="Password"
+                               Grid.Row="1"
+                               Grid.Column="1"
+                               Margin="0,2"
+                               DataContext="{Binding Password, Mode=OneWay}" />
+            <TextBlock Grid.Row="2"
+                       Grid.Column="1"
+                       Margin="0,2"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{Binding UpdatedText, Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding UpdatedText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <ContentControl x:Name="EntryNote"
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            Margin="0,4,0,0"
+                            Style="{StaticResource Ad.Note.Attention}"
+                            Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock AutomationProperties.LiveSetting="Polite"
+                         Text="{Binding Note, Mode=OneWay}"
+                         TextWrapping="Wrap" />
+            </ContentControl>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsExpired, Mode=OneWay}" Value="True">
+          <Setter TargetName="ExpirationText" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+          <Setter TargetName="ExpirationText" Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type hd:LapsPageViewModel}">
+      <DockPanel Margin="12,10,12,12">
+        <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+          <Button x:Name="LapsRefreshButton"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Top"
+                  AutomationProperties.Name="{l:Tr Commands.Refresh}"
+                  Command="{Binding RefreshCommand}"
+                  Content="{x:Static c:Glyphs.Refresh}"
+                  DockPanel.Dock="Right"
+                  Style="{StaticResource Ad.IconButton}"
+                  ToolTip="{l:Tr Commands.Refresh}" />
+          <ContentControl x:Name="LapsSchemaNote"
+                          VerticalAlignment="Center"
+                          Style="{StaticResource Ad.Note.Info}"
+                          Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Text="{Binding Note, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+        </DockPanel>
+        <!-- "Expire now" - the one write of these tabs, through the change plan after a confirmation. -->
+        <StackPanel x:Name="ExpirePanel"
+                    Margin="0,8,0,0"
+                    DockPanel.Dock="Bottom"
+                    Visibility="{Binding Entries, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+          <Button x:Name="ExpireNowButton"
+                  HorizontalAlignment="Left"
+                  Command="{Binding ExpireNowCommand}"
+                  Content="{l:Tr Helpdesk.Laps.ExpireNow}"
+                  ToolTip="{Binding ExpireUnavailableReason, Mode=OneWay}"
+                  ToolTipService.ShowOnDisabled="True" />
+          <TextBlock x:Name="ExpireExplanation"
+                     Margin="0,4,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding ExpireExplanation, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+          <ContentControl x:Name="ExpireUnavailableNote"
+                          Margin="0,4,0,0"
+                          Style="{StaticResource Ad.Note.Info}"
+                          Visibility="{Binding ExpireUnavailableReason, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Text="{Binding ExpireUnavailableReason, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <ContentControl x:Name="ExpireLeftOutNote"
+                          Margin="0,4,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding ExpireLeftOutNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Text="{Binding ExpireLeftOutNote, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+        </StackPanel>
+        <ScrollViewer Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="LapsEntries"
+                        Focusable="False"
+                        Grid.IsSharedSizeScope="True"
+                        ItemsSource="{Binding Entries, Mode=OneWay}" />
+        </ScrollViewer>
+      </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type hd:BitLockerPageViewModel}">
+      <DockPanel Margin="12,10,12,12">
+        <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+          <Button x:Name="BitLockerRefreshButton"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Top"
+                  AutomationProperties.Name="{l:Tr Commands.Refresh}"
+                  Command="{Binding RefreshCommand}"
+                  Content="{x:Static c:Glyphs.Refresh}"
+                  DockPanel.Dock="Right"
+                  Style="{StaticResource Ad.IconButton}"
+                  ToolTip="{l:Tr Commands.Refresh}" />
+          <ContentControl x:Name="BitLockerEmptyNote"
+                          VerticalAlignment="Center"
+                          Style="{StaticResource Ad.Note.Info}"
+                          Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite"
+                       Text="{Binding Note, Mode=OneWay}"
+                       TextWrapping="Wrap" />
+          </ContentControl>
+        </DockPanel>
+        <ScrollViewer Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="BitLockerKeys"
+                        Focusable="False"
+                        Grid.IsSharedSizeScope="True"
+                        ItemsSource="{Binding Keys, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type hd:BitLockerKeyRowViewModel}">
+                <Border Margin="0,0,0,8" Style="{StaticResource Ad.Card}">
+                  <h:BitLockerKeyView />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type hd:PasswordPolicyPageViewModel}">
+      <DockPanel Margin="12,10,12,12">
+        <DockPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+          <Button x:Name="PolicyRefreshButton"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Top"
+                  AutomationProperties.Name="{l:Tr Commands.Refresh}"
+                  Command="{Binding RefreshCommand}"
+                  Content="{x:Static c:Glyphs.Refresh}"
+                  DockPanel.Dock="Right"
+                  Style="{StaticResource Ad.IconButton}"
+                  ToolTip="{l:Tr Commands.Refresh}" />
+          <TextBlock x:Name="PolicySourceText"
+                     VerticalAlignment="Center"
+                     FontWeight="SemiBold"
+                     Text="{Binding SourceText, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </DockPanel>
+        <ScrollViewer Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <h:PolicySettingsView x:Name="PolicySettings" DataContext="{Binding Settings, Mode=OneWay}" />
+        </ScrollViewer>
       </DockPanel>
     </DataTemplate>
 

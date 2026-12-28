@@ -15,7 +15,7 @@ namespace AdMng.Core.Batch;
 /// request order to an in-memory working copy (templates see the values produced by earlier operations), drops
 /// no-ops and validates the result (schema, permissions, uniqueness, protected objects).
 /// </summary>
-public sealed class ChangePlanner : IChangePlanner
+public sealed partial class ChangePlanner : IChangePlanner
 {
     /// <summary>Attributes always read for every target.</summary>
     public static IReadOnlyList<string> BaseAttributes { get; } =
@@ -62,6 +62,18 @@ public sealed class ChangePlanner : IChangePlanner
         var context = new PlanningContext(session, options ?? new PlanningOptions(), cancellationToken);
         var createdAt = _timeProvider.GetUtcNow();
         var analysis = RequestAnalysis.Create(request, _templates);
+        var checkMail = context.Options.CheckMailAddresses || analysis.HasMailOperations;
+        if (checkMail)
+        {
+            analysis.RequireMailAttributes();
+        }
+
+        // The forest-wide UPN check tells an object's own value from another's by objectGUID.
+        if (context.Options.CheckUpnForest)
+        {
+            analysis.Require(Attr.ObjectGuid);
+        }
+
         await analysis.ResolveReferencesAsync(context).ConfigureAwait(false);
 
         var targets = DistinctTargets(request.TargetDns);
@@ -86,10 +98,7 @@ public sealed class ChangePlanner : IChangePlanner
             }).ConfigureAwait(false);
 
         PlanValidation.ValidateFinalDnsInBatch(drafts);
-        if (context.Options.CheckUniqueness)
-        {
-            await PlanValidation.ValidateUniquenessAsync(context, drafts).ConfigureAwait(false);
-        }
+        await ValidateAcrossObjectsAsync(context, drafts, checkMail).ConfigureAwait(false);
 
         // Protecting also changes the parent containers, after every object is checked: a parent is written only for children
         // that will run. The containers come first, so that a stopped run does not leave a child protected without one.
@@ -158,6 +167,15 @@ public sealed class ChangePlanner : IChangePlanner
             await analyses[i].ResolveReferencesAsync(context).ConfigureAwait(false);
         }
 
+        var checkMail = context.Options.CheckMailAddresses || analyses.Any(a => a.HasMailOperations);
+        if (checkMail)
+        {
+            foreach (var analysis in analyses)
+            {
+                analysis.RequireMailAttributes();
+            }
+        }
+
         var found = new DirectoryObject?[targets.Count];
         var parallel = new ParallelOptions { MaxDegreeOfParallelism = context.MaxDegreeOfParallelism, CancellationToken = context.CancellationToken };
         await Parallel.ForEachAsync(Enumerable.Range(0, targets.Count), parallel, async (i, _) =>
@@ -194,12 +212,27 @@ public sealed class ChangePlanner : IChangePlanner
         }).ConfigureAwait(false);
 
         PlanValidation.ValidateFinalDnsInBatch(drafts);
-        if (context.Options.CheckUniqueness)
-        {
-            await PlanValidation.ValidateUniquenessAsync(context, drafts).ConfigureAwait(false);
-        }
+        await ValidateAcrossObjectsAsync(context, drafts, checkMail).ConfigureAwait(false);
 
         return drafts;
+    }
+
+    /// <summary>The checks that need every object of the plan: uniqueness, and the address checks when they run.</summary>
+    private static async Task ValidateAcrossObjectsAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts, bool checkMail)
+    {
+        if (context.Options.CheckUniqueness)
+        {
+            await PlanValidation.ValidateUniquenessAsync(context, drafts, includeMail: !checkMail).ConfigureAwait(false);
+            if (context.Options.CheckUpnForest)
+            {
+                await CheckUpnForestAsync(context, drafts).ConfigureAwait(false);
+            }
+        }
+
+        if (checkMail)
+        {
+            await CheckMailAsync(context, drafts).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The object at <paramref name="dn"/>, or null when there is none or it is another object.</summary>
@@ -350,7 +383,7 @@ public sealed class ChangePlanner : IChangePlanner
     }
 
     /// <summary>Request-level preparation shared by all targets: parsed templates, regexes, referenced groups and containers.</summary>
-    private sealed class RequestAnalysis
+    private sealed partial class RequestAnalysis
     {
         private readonly Dictionary<string, GroupReference> _groups = new(StringComparer.OrdinalIgnoreCase);
 
@@ -554,6 +587,25 @@ public sealed class ChangePlanner : IChangePlanner
                     DeletesOrDisables = true;
                     Delete = delete;
                     break;
+                case AddMailAliasOperation addAlias:
+                    PrepareMailPattern(index, addAlias.Address, templates);
+                    break;
+                case SetPrimaryMailOperation setPrimary:
+                    PrepareMailPattern(index, setPrimary.Address, templates);
+                    break;
+                case SetPrimaryMailAddressOperation setPrimaryAddress:
+                    PrepareMailAddress(index, setPrimaryAddress.Address);
+                    break;
+                case ChangeUpnSuffixOperation changeSuffix:
+                    PrepareUpnSuffix(index, changeSuffix);
+                    break;
+                case RemoveMailDomainOperation removeDomain:
+                    HasMailOperations = true;
+                    CheckMailDomain(index, removeDomain.Domain);
+                    break;
+                case AlignMailOperation:
+                    HasMailOperations = true;
+                    break;
             }
         }
 
@@ -669,7 +721,7 @@ public sealed class ChangePlanner : IChangePlanner
     }
 
     /// <summary>Applies the operations of the request to one object.</summary>
-    private sealed class ObjectOperationPlanner
+    private sealed partial class ObjectOperationPlanner
     {
         private readonly ChangePlanner _owner;
         private readonly PlanningContext _context;
@@ -782,6 +834,24 @@ public sealed class ChangePlanner : IChangePlanner
                     break;
                 case SetPermissionOptionOperation:
                     // Planned after the attribute changes (PermissionOptionPlanning).
+                    break;
+                case AddMailAliasOperation addAlias:
+                    ApplyAddMailAlias(addAlias);
+                    break;
+                case SetPrimaryMailOperation setPrimary:
+                    ApplySetPrimaryMail(setPrimary);
+                    break;
+                case SetPrimaryMailAddressOperation setPrimaryAddress:
+                    ApplySetPrimaryMailAddress(setPrimaryAddress);
+                    break;
+                case ChangeUpnSuffixOperation changeSuffix:
+                    ApplyChangeUpnSuffix(changeSuffix);
+                    break;
+                case RemoveMailDomainOperation removeDomain:
+                    ApplyRemoveMailDomain(removeDomain);
+                    break;
+                case AlignMailOperation:
+                    ApplyAlignMail();
                     break;
                 default:
                     throw new NotSupportedException($"Unsupported batch operation {operation.GetType().Name}.");

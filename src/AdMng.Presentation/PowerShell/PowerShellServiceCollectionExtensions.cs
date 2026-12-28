@@ -16,7 +16,7 @@ public static class PowerShellServiceCollectionExtensions
     /// default reader over the host's <see cref="IPowerShellPolicySource"/>). A host that registers none still gets the services:
     /// the window then says that this installation has no engine. The window itself is created by
     /// <see cref="Dialogs.IDialogViewModelFactory.CreatePowerShell"/>. A host that also registers <see cref="IPendingPlanDialogs"/>
-    /// (stage R2; nothing does yet) gets the pending change plan, and with it the engine's write commands.
+    /// (stage R2) gets the pending change plan, and with it the engine's write commands.
     /// </summary>
     public static IServiceCollection AddAdMngPowerShell(this IServiceCollection services)
     {

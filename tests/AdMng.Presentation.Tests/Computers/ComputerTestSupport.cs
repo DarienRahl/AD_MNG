@@ -157,6 +157,18 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => Inner.ShowNewObjectAsync(kind, parentDn);
 
+    public Task<string?> ShowCopyUserAsync(string templateDn) => Inner.ShowCopyUserAsync(templateDn);
+
+    public Task ShowSurnameChangeAsync(string distinguishedName) => Inner.ShowSurnameChangeAsync(distinguishedName);
+
+    public Task ShowCopyMembershipsAsync(string sourceDn) => Inner.ShowCopyMembershipsAsync(sourceDn);
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
+
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
+
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);
+
     public Task ShowFindAsync(string? startDn) => Inner.ShowFindAsync(startDn);
 
     public Task ShowSessionLogAsync() => Inner.ShowSessionLogAsync();
@@ -164,6 +176,18 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
     public Task ShowPowerShellAsync() => Inner.ShowPowerShellAsync();
 
     public Task ShowCardOwnerAsync() => Inner.ShowCardOwnerAsync();
+
+    public Task ShowBitLockerSearchAsync() => Inner.ShowBitLockerSearchAsync();
+
+    public Task ShowPasswordPoliciesAsync() => Inner.ShowPasswordPoliciesAsync();
+
+    public Task ShowGroupSyncAsync(string? groupDn) => Inner.ShowGroupSyncAsync(groupDn);
+
+    public Task ShowPasteListAsync() => Inner.ShowPasteListAsync();
+
+    public Task ShowBasketAsync() => Inner.ShowBasketAsync();
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Inner.ShowPermissionOptionsAsync(distinguishedNames);
 
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null) => Inner.ShowPowerShellGridAsync(table, closed);
 

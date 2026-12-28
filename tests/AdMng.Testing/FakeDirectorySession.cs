@@ -833,7 +833,7 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             return entry;
         }
 
-        var selected = FakeSecurityDescriptor.Merge(null, stored, parts);
+        var selected = FakeSecurityDescriptor.Select(stored, parts);
         return entry.With([new AttributeValues(Attr.NtSecurityDescriptor, selected is null ? [] : [selected])]);
     }
 

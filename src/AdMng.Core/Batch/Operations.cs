@@ -1,4 +1,5 @@
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.MailAddresses;
 
 namespace AdMng.Core.Batch;
 
@@ -116,6 +117,63 @@ public sealed record SetPermissionOptionOperation(Security.PermissionOption Opti
 
 /// <summary>Deletes objects. Cannot be combined with other operations.</summary>
 public sealed record DeleteOperation(bool IncludeSubtree = false) : BatchOperation;
+
+/// <summary>
+/// Adds a secondary SMTP address (docs/dev/p3-mail-addresses.md 3): <c>smtp:local@domain</c>, unless the object has it
+/// already. An object without a primary address gets <c>SMTP:</c> of its <c>mail</c> first; without <c>mail</c> it is
+/// skipped. Users, inetOrgPerson, contacts and groups. <c>proxyAddresses</c> is written as a replace of the whole list.
+/// </summary>
+public sealed record AddMailAliasOperation(MailAddressPattern Address) : BatchOperation;
+
+/// <summary>
+/// Makes <c>local@domain</c> the primary SMTP address and <c>mail</c> (docs/dev/p3-mail-addresses.md 3): an alias that holds
+/// it is promoted; the old primary (else the old <c>mail</c>) stays as <c>smtp:</c>, or is removed when
+/// <paramref name="KeepOldAsAlias"/> is false. Users, inetOrgPerson, contacts and groups.
+/// </summary>
+public sealed record SetPrimaryMailOperation(MailAddressPattern Address, bool KeepOldAsAlias = true) : BatchOperation;
+
+/// <summary>
+/// Makes exactly <paramref name="Address"/> the primary SMTP address and <c>mail</c> (docs/dev/p3-wizards.md 7), like
+/// <see cref="SetPrimaryMailOperation"/> but without a template: a template would clean up what the operator typed (the
+/// surname change writes the address as it was typed). The old primary (else the old <c>mail</c>) stays as <c>smtp:</c>, or
+/// is removed when <paramref name="KeepOldAsAlias"/> is false. An address that is not valid is an error. Runs the address
+/// checks. Users, inetOrgPerson, contacts and groups.
+/// </summary>
+public sealed record SetPrimaryMailAddressOperation(string Address, bool KeepOldAsAlias = true) : BatchOperation
+{
+    /// <summary>The address is not printed.</summary>
+    public override string ToString() =>
+        $"{nameof(SetPrimaryMailAddressOperation)} {{ Address = {Address?.Length ?? 0} characters, KeepOldAsAlias = {KeepOldAsAlias} }}";
+}
+
+/// <summary>
+/// Replaces the part of <c>userPrincipalName</c> after the last <c>@</c> with <paramref name="NewSuffix"/>
+/// (docs/dev/p3-wizards.md 4, 7). The planner reads the current UPN of each account itself, so the change is computed from
+/// fresh values (<see cref="UpnSuffixes.UpnSuffixRules.Change"/>): accounts without a UPN, with a service principal as UPN,
+/// <c>krbtgt</c>, and - with <paramref name="FromSuffixes"/> - another suffix than those are left unchanged with a finding.
+/// Users and inetOrgPerson.
+/// </summary>
+/// <param name="NewSuffix">The new suffix without <c>@</c>.</param>
+/// <param name="FromSuffixes">The suffixes to change from; empty = any.</param>
+public sealed record ChangeUpnSuffixOperation(string NewSuffix, IReadOnlyList<string> FromSuffixes) : BatchOperation
+{
+    /// <summary>The suffixes are not printed.</summary>
+    public override string ToString() =>
+        $"{nameof(ChangeUpnSuffixOperation)} {{ NewSuffix = {NewSuffix?.Length ?? 0} characters, FromSuffixes = {FromSuffixes?.Count ?? 0} }}";
+}
+
+/// <summary>
+/// Removes the <c>smtp:</c> values of a domain (docs/dev/p3-mail-addresses.md 3); a primary address or a <c>mail</c> in it
+/// stays, with a warning. Users, inetOrgPerson, contacts and groups.
+/// </summary>
+public sealed record RemoveMailDomainOperation(string Domain) : BatchOperation
+{
+    /// <summary>The domain is not printed.</summary>
+    public override string ToString() => $"{nameof(RemoveMailDomainOperation)} {{ Domain = {Domain?.Length ?? 0} characters }}";
+}
+
+/// <summary>Sets <c>mail</c> to the primary SMTP address (docs/dev/p3-mail-addresses.md 3); without one the object is skipped.</summary>
+public sealed record AlignMailOperation : BatchOperation;
 
 /// <summary>
 /// "Resetuj konto" of a computer (K1 design note 4.6): a password reset of the machine account with a random password of

@@ -41,6 +41,13 @@ public partial class FindWindow : Window
         properties.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(L.Commands.Properties));
         var menu = new ContextMenu();
         menu.Items.Add(properties);
+        if (ViewModel.IsBasketAvailable)
+        {
+            var addToBasket = new MenuItem { Command = ViewModel.AddToBasketCommand };
+            addToBasket.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(L.PasteList.AddToBasketCommand));
+            menu.Items.Add(addToBasket);
+        }
+
         ResultsView.ListControl.ContextMenu = menu;
         if (ResultsView.ListControl.View is GridView grid)
         {

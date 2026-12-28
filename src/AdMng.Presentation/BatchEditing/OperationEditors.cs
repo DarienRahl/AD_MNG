@@ -10,6 +10,7 @@ using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.Permissions;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -32,6 +33,7 @@ public enum OperationType
     AccountExpiration,
     LogonHours,
     ResetPassword,
+    PermissionOption,
     Move,
     Rename,
     AddToGroups,
@@ -109,6 +111,7 @@ public abstract partial class OperationEditorViewModel : ObservableObject
         OperationType.AccountExpiration => new AccountExpirationEditorViewModel(context),
         OperationType.LogonHours => new LogonHoursEditorViewModel(context),
         OperationType.ResetPassword => new ResetPasswordEditorViewModel(context),
+        OperationType.PermissionOption => new PermissionOptionEditorViewModel(context),
         OperationType.Move => new MoveEditorViewModel(context),
         OperationType.Rename => new RenameEditorViewModel(context),
         OperationType.AddToGroups => new GroupsEditorViewModel(context, OperationType.AddToGroups),
@@ -142,6 +145,7 @@ public abstract partial class OperationEditorViewModel : ObservableObject
         SetAccountExpirationOperation => OperationType.AccountExpiration,
         SetLogonHoursOperation => OperationType.LogonHours,
         ResetPasswordOperation => OperationType.ResetPassword,
+        SetPermissionOptionOperation => OperationType.PermissionOption,
         MoveOperation => OperationType.Move,
         RenameOperation => OperationType.Rename,
         AddToGroupsOperation => OperationType.AddToGroups,
@@ -641,6 +645,52 @@ public sealed partial class RequirePasswordChangeEditorViewModel : OperationEdit
     protected override BatchOperation BuildCore() => new RequirePasswordChangeOperation(Required);
 
     protected override void Fill(BatchOperation operation) => Required = ((RequirePasswordChangeOperation)operation).Required;
+}
+
+/// <summary>
+/// One of ADUC's permission-based options (docs/dev/p5-acl.md) turned on or off for all targets: an entry of the DACL,
+/// not an attribute. The preview reports the objects it cannot apply to.
+/// </summary>
+public sealed partial class PermissionOptionEditorViewModel : OperationEditorViewModel
+{
+    internal PermissionOptionEditorViewModel(OperationEditorContext context)
+        : base(context, OperationType.PermissionOption)
+    {
+        Options = [.. Enum.GetValues<PermissionOption>().Select(o => new Option<PermissionOption>(o, PermissionText.Option(context.Localizer, o)))];
+        SelectedOption = Options[0];
+    }
+
+    public IReadOnlyList<Option<PermissionOption>> Options { get; }
+
+    [ObservableProperty]
+    public partial Option<PermissionOption>? SelectedOption { get; set; }
+
+    /// <summary>True = turn the option on, false = turn it off.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Disable))]
+    public partial bool Enable { get; set; } = true;
+
+    /// <summary>Radio-button helper.</summary>
+    public bool Disable
+    {
+        get => !Enable;
+        set => Enable = !value;
+    }
+
+    partial void OnSelectedOptionChanged(Option<PermissionOption>? value) => OnChanged();
+
+    partial void OnEnableChanged(bool value) => OnChanged();
+
+    protected override string? Validate() => SelectedOption is null ? Localizer[L.Batch.OptionRequired] : null;
+
+    protected override BatchOperation BuildCore() => new SetPermissionOptionOperation(SelectedOption!.Value, Enable);
+
+    protected override void Fill(BatchOperation operation)
+    {
+        var permission = (SetPermissionOptionOperation)operation;
+        SelectedOption = Options.First(o => o.Value == permission.Option);
+        Enable = permission.Enabled;
+    }
 }
 
 /// <summary>Account expires: never / end of a day (stored as the following local midnight, like ADUC).</summary>

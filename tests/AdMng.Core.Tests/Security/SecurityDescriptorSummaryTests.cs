@@ -28,6 +28,30 @@ public class SecurityDescriptorSummaryTests
     }
 
     [Fact]
+    public void HasDacl_NeedsThePresentBitAndAnOffset()
+    {
+        var sd = FakeSecurityDescriptor.Build($"{DomainSid}-512", null, Admins);
+        Assert.True(SecurityDescriptorSummary.TryParse(sd, out var with));
+        Assert.True(with!.HasDacl);
+
+        var empty = FakeSecurityDescriptor.Build($"{DomainSid}-512", null);
+        Assert.True(SecurityDescriptorSummary.TryParse(empty, out var none));
+        Assert.True(none!.HasDacl); // a DACL without entries is a DACL
+
+        var noBit = (byte[])sd.Clone();
+        noBit[2] = 0; // SE_DACL_PRESENT off, the offset stays
+        Assert.True(SecurityDescriptorSummary.TryParse(noBit, out var withoutBit));
+        Assert.False(withoutBit!.HasDacl);
+        Assert.Equal(with.ToValues().Where(v => !v.StartsWith(SecurityDescriptorSummary.HashPrefix, StringComparison.Ordinal)),
+            withoutBit.ToValues().Where(v => !v.StartsWith(SecurityDescriptorSummary.HashPrefix, StringComparison.Ordinal))); // stored values unchanged
+
+        var noOffset = (byte[])sd.Clone();
+        noOffset.AsSpan(16, 4).Clear(); // a null DACL
+        Assert.True(SecurityDescriptorSummary.TryParse(noOffset, out var nullDacl));
+        Assert.False(nullDacl!.HasDacl);
+    }
+
+    [Fact]
     public void ReorderedAces_HaveADifferentHashButTheSameComparisonSet()
     {
         var a = FakeSecurityDescriptor.Build($"{DomainSid}-512", null, Admins, Builtin, Dcsync);

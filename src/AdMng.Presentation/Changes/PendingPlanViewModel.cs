@@ -2,10 +2,13 @@ using System.Globalization;
 using AdMng.Core.Batch;
 using AdMng.Core.Batch.Pending;
 using AdMng.Core.Directory;
+using AdMng.Core.Ldap;
 using AdMng.Core.PowerShell;
+using AdMng.Core.Templates;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Services;
@@ -16,8 +19,10 @@ namespace AdMng.Presentation.Changes;
 
 /// <summary>
 /// The pending change plan of one PowerShell window (track R, stage R2; docs/dev/r2-powershell-writes.md 3 and 6): the set the
-/// window's commands fill, planning some of it for them (<see cref="IPowerShellPlanHost"/>), its count for the panel of the
-/// window, and Preview, which plans the whole set with fresh values and shows it in the change plan preview. A large set takes a
+/// window's commands fill, planning some of it for them (<see cref="IPowerShellPlanHost"/>), the count, the objects and the
+/// warnings for the panel of the window (<see cref="Items"/>, <see cref="Warnings"/>: from the set and from what the last
+/// planning of each object's operations said - the panel itself reads nothing), and Preview, which plans the whole set with
+/// fresh values and shows it in the change plan preview. A large set takes a
 /// while: the panel shows how far it is and can stop it (<see cref="PlanningText"/>, <see cref="CancelPreviewCommand"/>).
 /// Nothing is written before the operator presses Execute there; the execution is the preview's (CLAUDE.md rule 5).
 /// </summary>
@@ -35,6 +40,16 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
     private readonly Func<IDirectorySession?> _session;
     private readonly CancellationTokenSource _lifetime = new();
     private volatile bool _disposed;
+
+    /// <summary>
+    /// What the last planning of each object said about its operations (and the one before it: a command that is refused plans
+    /// operations the set does not take). Guarded by <see cref="_issuesGate"/>: commands plan on the pipeline thread.
+    /// </summary>
+    private readonly Dictionary<Guid, (PlannedIssues Last, PlannedIssues? Earlier)> _issues = [];
+    private readonly Lock _issuesGate = new();
+
+    /// <summary>A refresh waits for the UI thread: a set changed many times in a row is shown once.</summary>
+    private int _refreshQueued;
 
     /// <summary>Stops the plan of the preview that is being made; null while none is.</summary>
     private CancellationTokenSource? _planning;
@@ -72,6 +87,20 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
     /// <summary>"Pending plan: 3 changes, 2 objects." - empty while there is nothing.</summary>
     [ObservableProperty]
     public partial string Summary { get; private set; } = string.Empty;
+
+    /// <summary>The objects of the plan, in the order of their first command.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<PendingPlanItem> Items { get; private set; } = [];
+
+    /// <summary>
+    /// What to know before the preview: the objects that the plan deletes or moves, and those whose changes the last planning
+    /// found will not run.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWarnings))]
+    public partial IReadOnlyList<string> Warnings { get; private set; } = [];
+
+    public bool HasWarnings => Warnings.Count > 0;
 
     /// <summary>The preview is being prepared or shown.</summary>
     [ObservableProperty]
@@ -141,6 +170,9 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         ObjectCount = changes.Count;
         OperationCount = operations;
         Summary = changes.Count == 0 ? string.Empty : SummaryText(operations, changes.Count);
+        var items = ItemsOf(changes);
+        Items = items;
+        Warnings = WarningsOf(changes, items);
         OnPropertyChanged(nameof(PlanningText));
         PreviewCommand.NotifyCanExecuteChanged();
         ClearCommand.NotifyCanExecuteChanged();
@@ -172,6 +204,10 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         _disposed = true;
         Changes.Changed -= OnSetChanged;
         _lifetime.Cancel();
+        lock (_issuesGate)
+        {
+            _issues.Clear();
+        }
     }
 
     /// <summary>
@@ -199,6 +235,9 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
                 return;
             }
 
+            // The panel says afterwards what this planning found about the objects that stay.
+            Remember(changes, composed);
+            Refresh();
             preview = new ChangePlanPreviewViewModel(_services, plan.Engines, Request(composed with { Title = title }, title, session));
             await plan.Dialogs.ShowPlanPreviewAsync(preview).ConfigureAwait(true);
         }
@@ -272,7 +311,146 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
 
     private bool CanClear() => !_disposed && Changes.Count > 0;
 
-    private void OnSetChanged(object? sender, EventArgs e) => _services.Dispatcher.RunAsync(Refresh).Forget();
+    private void OnSetChanged(object? sender, EventArgs e)
+    {
+        if (Interlocked.Exchange(ref _refreshQueued, 1) == 0)
+        {
+            _services.Dispatcher.RunAsync(() =>
+            {
+                Interlocked.Exchange(ref _refreshQueued, 0);
+                if (Changes.Count == 0)
+                {
+                    lock (_issuesGate)
+                    {
+                        _issues.Clear();
+                    }
+                }
+
+                Refresh();
+            }).Forget();
+        }
+    }
+
+    /// <summary>Keeps what a planning of <paramref name="changes"/> said about each of them.</summary>
+    private void Remember(IReadOnlyList<PendingChange> changes, ChangePlan plan)
+    {
+        var planned = new Dictionary<Guid, ObjectPlan>();
+        foreach (var obj in plan.Objects)
+        {
+            if (obj.ObjectGuid is { } guid)
+            {
+                planned[guid] = obj;
+            }
+        }
+
+        lock (_issuesGate)
+        {
+            foreach (var change in changes)
+            {
+                if (!planned.TryGetValue(change.Target.ObjectGuid, out var obj))
+                {
+                    continue;
+                }
+
+                var found = new PlannedIssues([.. change.Operations], [.. obj.Issues.Concat(obj.Changes.SelectMany(c => c.Issues))]);
+                _issues[change.Target.ObjectGuid] = (found, _issues.TryGetValue(change.Target.ObjectGuid, out var before) ? before.Last : null);
+            }
+        }
+    }
+
+    private PendingPlanItem[] ItemsOf(IReadOnlyList<PendingChange> changes)
+    {
+        var schema = _session()?.Schema;
+        var items = new PendingPlanItem[changes.Count];
+        for (var i = 0; i < items.Length; i++)
+        {
+            var change = changes[i];
+            var (state, note) = IssuesOf(change, schema);
+            items[i] = new PendingPlanItem(
+                ObjectIcons.For(change.Target.Kind, disabled: false, locked: false),
+                change.Target.Name,
+                change.Target.DistinguishedName,
+                string.Join(", ", change.Operations.Select(DescribeOperation)),
+                state,
+                note);
+        }
+
+        return items;
+    }
+
+    /// <summary>The issues of the last planning of exactly these operations (the same instances), in the window's language.</summary>
+    private (PendingPlanItemState State, string? Note) IssuesOf(PendingChange change, Core.Schema.ISchemaCatalog? schema)
+    {
+        PlannedIssues? found = null;
+        lock (_issuesGate)
+        {
+            if (_issues.TryGetValue(change.Target.ObjectGuid, out var kept))
+            {
+                found = kept.Last.Matches(change.Operations) ? kept.Last
+                    : kept.Earlier is { } earlier && earlier.Matches(change.Operations) ? earlier
+                    : null;
+            }
+        }
+
+        if (found is null || !found.Issues.Any(i => i.Severity >= IssueSeverity.Warning))
+        {
+            return (PendingPlanItemState.Ready, null);
+        }
+
+        var error = found.Issues.Any(i => i.Severity == IssueSeverity.Error);
+        var texts = found.Issues
+            .Where(i => i.Severity == (error ? IssueSeverity.Error : IssueSeverity.Warning))
+            .Select(i => _services.Errors.TranslateIssue(i, schema))
+            .Distinct();
+        return (error ? PendingPlanItemState.Error : PendingPlanItemState.Warning, string.Join(" ", texts));
+    }
+
+    private string[] WarningsOf(IReadOnlyList<PendingChange> changes, IReadOnlyList<PendingPlanItem> items)
+    {
+        var localizer = _services.Localizer;
+        var warnings = new List<string>();
+        Add(changes.Count(c => c.Operations.Any(o => o is DeleteOperation)), L.PendingPlan.WarningDelete);
+        Add(changes.Count(c => c.Operations.Any(o => o is MoveOperation)), L.PendingPlan.WarningMove);
+        Add(items.Count(i => i.State == PendingPlanItemState.Error), L.PendingPlan.WarningWillNotRun);
+        return [.. warnings];
+
+        void Add(int count, string key)
+        {
+            if (count > 0)
+            {
+                warnings.Add(localizer.Format(key, PageStatusText.Objects(localizer, count)));
+            }
+        }
+    }
+
+    /// <summary>One operation of a command, without the values of attributes (the preview shows them).</summary>
+    private string DescribeOperation(BatchOperation operation)
+    {
+        var localizer = _services.Localizer;
+        return operation switch
+        {
+            SetValuesOperation set => localizer.Format(L.PendingPlan.OpSet, set.Attribute),
+            SetAttributeOperation set => localizer.Format(L.PendingPlan.OpSet, set.Attribute),
+            AddValuesOperation add => localizer.Format(L.PendingPlan.OpAddValues, add.Attribute),
+            RemoveValuesOperation remove => localizer.Format(L.PendingPlan.OpRemoveValues, remove.Attribute),
+            ClearAttributeOperation clear => localizer.Format(L.PendingPlan.OpClear, clear.Attribute),
+            SetAccountEnabledOperation { Enabled: true } => localizer[L.PendingPlan.OpEnable],
+            SetAccountEnabledOperation => localizer[L.PendingPlan.OpDisable],
+            UnlockAccountOperation => localizer[L.PendingPlan.OpUnlock],
+            AddToGroupsOperation add => localizer.Format(L.PendingPlan.OpAddToGroup, Names(add.GroupDns)),
+            RemoveFromGroupsOperation remove => localizer.Format(L.PendingPlan.OpRemoveFromGroup, Names(remove.GroupDns)),
+            MoveOperation move => localizer.Format(L.PendingPlan.OpMove, NameOf(move.TargetContainerDn)),
+            RenameOperation rename => localizer.Format(L.PendingPlan.OpRename, TemplateLiteral.Unescape(rename.NameTemplate)),
+            DeleteOperation { IncludeSubtree: true } => localizer[L.PendingPlan.OpDeleteSubtree],
+            DeleteOperation => localizer[L.PendingPlan.OpDelete],
+            _ => localizer[L.PendingPlan.OpOther],
+        };
+
+        static string Names(IReadOnlyList<string> dns) => string.Join(", ", dns.Select(NameOf));
+    }
+
+    /// <summary>The name of the object with this DN (the value of its first RDN); the text itself when it is not a DN.</summary>
+    private static string NameOf(string dn) => DistinguishedName.TryParse(dn, out var parsed) && !parsed.IsRoot ? parsed.Name : dn;
 
     private async Task<ChangePlan> ComposeForCommandAsync(IReadOnlyList<PendingChange> changes, CancellationToken cancellationToken)
     {
@@ -280,7 +458,9 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         var session = _session() ?? throw SessionEnded();
         try
         {
-            return await ComposeAsync(plan, session, changes, progress: null, cancellationToken).ConfigureAwait(false);
+            var composed = await ComposeAsync(plan, session, changes, progress: null, cancellationToken).ConfigureAwait(false);
+            Remember(changes, composed);
+            return composed;
         }
         catch (ObjectDisposedException) when (_session() is null)
         {
@@ -305,7 +485,8 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
     /// <summary>The request of the preview: a large or risky plan is confirmed by typing, like a batch of the batch editor.</summary>
     private ChangePlanPreviewRequest Request(ChangePlan plan, string title, IDirectorySession session)
     {
-        var request = new ChangePlanPreviewRequest(plan, title);
+        // A command (Invoke-AdmPlan) can open this preview while the operator is typing: Enter must not execute it.
+        var request = new ChangePlanPreviewRequest(plan, title) { ExecuteByEnter = false };
         if (!ChangePlanRisk.NeedsTypedConfirmation(plan, _services.Settings.Current.ConfirmationThreshold))
         {
             return request;
@@ -318,6 +499,15 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
             ConfirmationText = expected,
             ConfirmationMessage = _services.Localizer.Format(L.Batch.ConfirmExecute, executable, title, expected, ConfirmationText.Domain(session)),
         };
+    }
+
+    /// <summary>What one planning of an object's operations found.</summary>
+    private sealed record PlannedIssues(IReadOnlyList<BatchOperation> Operations, IReadOnlyList<ValidationIssue> Issues)
+    {
+        public bool Matches(IReadOnlyList<BatchOperation> operations) => Operations.SequenceEqual(operations, ReferenceEqualityComparer.Instance);
+
+        /// <summary>Counts only.</summary>
+        public override string ToString() => $"{nameof(PlannedIssues)} {{ Operations = {Operations.Count}, Issues = {Issues.Count} }}";
     }
 
     private string SummaryText(int operations, int objects) => _services.Localizer.Format(

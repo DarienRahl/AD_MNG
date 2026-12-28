@@ -37,8 +37,12 @@ internal static class TreeMenu
 
                 items.Add(new Separator());
                 items.Add(NewMenu(shell, container));
+                items.Add(Item(L.Extraction.Command, shell.ExtractValuesCommand, container.Dn));
+                items.Add(Item(L.MailAddresses.Command, shell.ShowMailAddressesCommand, container.Dn));
+                items.Add(Item(L.Wizards.UpnCommand, shell.ChangeUpnSuffixCommand, container.Dn));
                 AddGroupPolicyItems(items, shell, container);
                 AddCertificateItems(items, shell, container);
+                AddHelpdeskItems(items, shell, container);
                 items.Add(new Separator());
                 if (container.IsPinnedEntry)
                 {
@@ -58,6 +62,8 @@ internal static class TreeMenu
                 break;
 
             case ViewNodeViewModel { SavedView: not null } view:
+                items.Add(Item(L.Extraction.Command, shell.ExtractValuesCommand, view));
+                items.Add(new Separator());
                 items.Add(Item(L.Commands.EditView, shell.EditViewCommand, view));
                 items.Add(Item(L.Commands.DeleteView, shell.DeleteViewCommand, view));
                 items.Add(new Separator());
@@ -153,6 +159,22 @@ internal static class TreeMenu
 
         items.Add(new Separator());
         items.Add(Item(L.CertificatesWindow.IssueForObjectsCommand, shell.IssueCertificatesCommand, container.Dn));
+    }
+
+    /// <summary>
+    /// The helpdesk windows of the domain node (docs/dev/p5-helpdesk.md): the password policies and the search for a
+    /// BitLocker recovery key.
+    /// </summary>
+    private static void AddHelpdeskItems(List<Control> items, ShellViewModel shell, ContainerNodeViewModel container)
+    {
+        if (container is not { Kind: ObjectKind.Domain, IsPinnedEntry: false })
+        {
+            return;
+        }
+
+        items.Add(new Separator());
+        items.Add(CommandItem("tools.passwordPolicies", shell));
+        items.Add(CommandItem("tools.bitlockerSearch", shell));
     }
 
     /// <summary>A GPO node: Stan GPO, Kopia zapasowa…, Kopiuj, Zmień nazwę, Usuń, Porównaj z…, Historia w Watchdogu.</summary>

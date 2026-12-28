@@ -31,6 +31,7 @@ internal static class ConnectionLifetimes
         typeof(IChangeCoordinator),
         typeof(ActivityCenterViewModel),
         typeof(ObjectListServices),
+        typeof(Presentation.PasteList.BasketService),
         typeof(PowerShellHistory),
         typeof(DialogServices),
         typeof(Presentation.GroupPolicy.IGroupPolicyDialogs),
@@ -107,5 +108,8 @@ internal static class ConnectionLifetimes
         typeof(Presentation.Pki.IPkiHealthProbe),
         typeof(Core.Batch.Copying.IUserCopyReader),
         typeof(Core.Batch.Copying.IUserCopyPlanner),
+        typeof(Core.Batch.Renaming.INameChangePlanner),
+        typeof(Core.Batch.Copying.IMembershipCopyReader),
+        typeof(Core.Batch.Copying.IMembershipCopyPlanner),
     ];
 }

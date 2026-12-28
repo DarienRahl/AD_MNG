@@ -1,4 +1,5 @@
 using System.Globalization;
+using AdMng.Core.Security;
 
 namespace AdMng.Core.DnsZones;
 
@@ -41,6 +42,12 @@ public sealed record DnsZone
 
     /// <summary>The owner SID of the zone object, when the account may read it.</summary>
     public string? OwnerSid { get; init; }
+
+    /// <summary>
+    /// The DACL entries of the zone object when the caller asked for them (the security review); null when they were not
+    /// asked for or no DACL came back, which never counts as "no rights".
+    /// </summary>
+    internal IReadOnlyList<SecurityDescriptorAce>? Aces { get; init; }
 
     /// <summary>Whether the zone's node names are full names (root hints, trust anchors) rather than relative ones.</summary>
     public bool HasFullNodeNames => Kind is DnsZoneKind.RootHints or DnsZoneKind.TrustAnchors;

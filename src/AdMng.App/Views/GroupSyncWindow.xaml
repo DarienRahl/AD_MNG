@@ -1,0 +1,431 @@
+<!--
+  "Synchronise group members" (GroupSyncViewModel, modal; docs/dev/p3-group-sync.md 6 to 9 and 11). Three steps in one
+  window. Setup: the group, the source of the wanted members (a pasted list or a file, looked up as in "Paste a list" with
+  the body shared with that window; or a query: a container with an LDAP filter and saved filters, or a saved view) and
+  the object types, then "Compare". Comparison: one row per object - to add, not in the source, staying, left alone with
+  the reason, unresolved - a filter by result, what was left out of the source, the choice to remove (off), the
+  acknowledgement of what is not resolved and the privilege warning. Preview: the change plan in the body of the change plan
+  preview (ChangePlanPreviewBody) - rows, PowerShell, results, Undo - executed like every plan (rule 5): single add and
+  remove member steps, "member" is never replaced. Execute is never the default button: Enter was just used to check a
+  change of many members. A group or a privileged one asks for its name first.
+  Feedback (track V): one status line at the top (PageStatus) - reading the group, comparing and checking the changes (each
+  with Stop), why nothing came of it, the counts of the comparison at rest; while the list is shown it is the list's, while
+  the plan is shown the preview's. Nothing that was read is kept when the window closes.
+-->
+<Window x:Class="AdMng.App.Views.GroupSyncWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:ex="clr-namespace:AdMng.Presentation.Extraction;assembly=AdMng.Presentation"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sync="clr-namespace:AdMng.Presentation.GroupSync;assembly=AdMng.Presentation"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1200"
+        Height="800"
+        MinWidth="960"
+        MinHeight="620"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- A combo box whose items are replaced (another library, another language) reports no selection for a moment. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,10,0,3" />
+    </Style>
+
+    <Style x:Key="ResultRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <!-- "Cancel" before the plan, "Close" while it is shown. -->
+    <Style x:Key="CancelOrCloseButton" TargetType="Button" BasedOn="{StaticResource Ad.DialogButton}">
+      <Setter Property="Content" Value="{l:Tr Common.Cancel}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPreviewStep, Mode=OneWay}" Value="True">
+          <Setter Property="Content" Value="{l:Tr Common.Close}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Find", "Compare", "Next" and "Execute" are action buttons: while what they started runs, the same button is its
+      Cancel. Enter is "Find" until the list was looked up, then "Compare"; on the comparison it is "Next", which only checks
+      the changes; on the plan no button is the default.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="BackButton"
+                Command="{Binding BackCommand}"
+                Content="{l:Tr Common.Back}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsSetupStep, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsSetupStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <c:ActionButton x:Name="FindButton"
+                          CancelCommand="{Binding List.Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding List.FindCommand}"
+                          Content="{l:Tr PasteList.Find}"
+                          IsCancelling="{Binding List.Status.IsCancelling, Mode=OneWay}"
+                          IsDefault="{Binding IsFindNext, Mode=OneWay}"
+                          IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                          IsRunning="{Binding List.IsFinding, Mode=OneWay}"
+                          Style="{StaticResource Ad.DialogActionButton}"
+                          Visibility="{Binding IsListSource, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          <c:ActionButton x:Name="CompareButton"
+                          CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding CompareCommand}"
+                          Content="{l:Tr GroupSync.View.Compare}"
+                          IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                          IsDefault="{Binding IsCompareNext, Mode=OneWay}"
+                          IsRunning="{Binding IsComparing, Mode=OneWay}"
+                          Style="{StaticResource Ad.AccentDialogActionButton}"
+                          ToolTip="{l:Tr GroupSync.View.CompareHint}"
+                          ToolTipService.ShowOnDisabled="True" />
+        </StackPanel>
+        <c:ActionButton x:Name="NextButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding NextCommand}"
+                        Content="{l:Tr Common.Next}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="{Binding IsComparisonStep, Mode=OneWay}"
+                        IsRunning="{Binding IsPlanning, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentDialogActionButton}"
+                        Visibility="{Binding IsComparisonStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <StackPanel DataContext="{Binding Preview}" Orientation="Horizontal">
+            <c:ActionButton x:Name="ExecuteButton"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding ExecuteCommand}"
+                            Content="{l:Tr PlanPreview.Execute}"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
+                            Style="{StaticResource Ad.AccentDialogActionButton}"
+                            Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <Button x:Name="UndoButton"
+                    Command="{Binding UndoCommand}"
+                    Content="{l:Tr PlanPreview.Undo}"
+                    Style="{StaticResource Ad.DialogButton}"
+                    Visibility="{Binding IsResultsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                Style="{StaticResource CancelOrCloseButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <!-- ===== Setup: the group, the source and the types ===== -->
+      <DockPanel x:Name="SetupPanel" Visibility="{Binding IsSetupStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <StackPanel Margin="16,4,16,0" DockPanel.Dock="Top">
+          <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr GroupSync.View.SectionGroup}" />
+          <DockPanel Margin="0,4,0,0">
+            <c:ActionButton x:Name="PickGroupButton"
+                            Margin="0,0,12,0"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding PickGroupCommand}"
+                            Content="{l:Tr GroupSync.View.ChooseGroup}"
+                            DockPanel.Dock="Left"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding IsReadingGroup, Mode=OneWay}" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="GroupNameText"
+                         FontWeight="SemiBold"
+                         Text="{Binding GroupText, Mode=OneWay}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding GroupDn, Mode=OneWay}" />
+              <TextBlock x:Name="GroupLocationText"
+                         Style="{StaticResource Ad.SecondaryText}"
+                         Text="{Binding GroupLocation, Mode=OneWay}"
+                         TextTrimming="CharacterEllipsis"
+                         Visibility="{Binding GroupLocation, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            </StackPanel>
+          </DockPanel>
+          <ContentControl x:Name="PrivilegeNote"
+                          Margin="0,8,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding PrivilegeWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding PrivilegeWarning, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+
+          <TextBlock Margin="0,12,0,0" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr GroupSync.View.SectionSource}" />
+          <WrapPanel Margin="0,4,0,0">
+            <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{l:Tr GroupSync.View.Source}" />
+            <ComboBox x:Name="SourceBox"
+                      MinWidth="340"
+                      Margin="0,0,24,0"
+                      AutomationProperties.Name="{l:Tr GroupSync.View.Source}"
+                      DisplayMemberPath="Text"
+                      IsEnabled="{Binding CanChangeSource, Mode=OneWay}"
+                      ItemsSource="{Binding SourceKinds, Mode=OneWay}"
+                      SelectedValue="{Binding SourceKind, Converter={StaticResource KeepOnNull}}"
+                      SelectedValuePath="Value" />
+            <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{l:Tr GroupSync.View.Types}" />
+            <StackPanel x:Name="TypesPanel" IsEnabled="{Binding CanChangeTypes, Mode=OneWay}" Orientation="Horizontal">
+              <CheckBox x:Name="UsersBox" Margin="0,0,16,0" Content="{l:Tr KindPlural.User}" IsChecked="{Binding IncludeUsers}" />
+              <CheckBox x:Name="ComputersBox" Margin="0,0,16,0" Content="{l:Tr KindPlural.Computer}" IsChecked="{Binding IncludeComputers}" />
+              <CheckBox x:Name="GroupsBox" Margin="0,0,16,0" Content="{l:Tr KindPlural.Group}" IsChecked="{Binding IncludeGroups}" />
+              <CheckBox x:Name="ContactsBox" Content="{l:Tr KindPlural.Contact}" IsChecked="{Binding IncludeContacts}" />
+            </StackPanel>
+          </WrapPanel>
+        </StackPanel>
+
+        <Grid>
+          <!-- The list source: the body of "Paste a list", over the list's own view model. -->
+          <Border x:Name="ListHost"
+                  IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                  Visibility="{Binding IsListSource, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+            <views:PasteListBody x:Name="ListBody" DataContext="{Binding List, Mode=OneWay}" ShowTypes="False" />
+          </Border>
+
+          <!-- A query source. -->
+          <ScrollViewer x:Name="QueryPanel"
+                        Focusable="False"
+                        VerticalScrollBarVisibility="Auto"
+                        Visibility="{Binding IsListSource, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}">
+            <StackPanel Width="640" Margin="16,4,16,16" HorizontalAlignment="Left">
+              <StackPanel x:Name="ContainerPanel"
+                          IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                          Visibility="{Binding IsContainerSource, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr GroupSync.View.Container}" />
+                <DockPanel>
+                  <Button x:Name="PickContainerButton"
+                          Margin="8,0,0,0"
+                          Command="{Binding PickContainerCommand}"
+                          Content="{l:Tr GroupSync.View.ChooseContainer}"
+                          DockPanel.Dock="Right" />
+                  <TextBlock x:Name="ContainerText"
+                             VerticalAlignment="Center"
+                             Text="{Binding ContainerText, Mode=OneWay}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{Binding ContainerDn, Mode=OneWay}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.Scope}" />
+                <ComboBox x:Name="ScopeBox"
+                          AutomationProperties.Name="{l:Tr Extraction.View.Scope}"
+                          DisplayMemberPath="Text"
+                          ItemsSource="{Binding Scopes, Mode=OneWay}"
+                          SelectedValue="{Binding Scope, Converter={StaticResource KeepOnNull}}"
+                          SelectedValuePath="Value" />
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr GroupSync.View.Filter}" />
+                <TextBox x:Name="FilterBox"
+                         AutomationProperties.Name="{l:Tr GroupSync.View.Filter}"
+                         Text="{Binding TypedFilter, UpdateSourceTrigger=PropertyChanged}" />
+                <ContentControl x:Name="FilterErrorNote"
+                                Margin="0,4,0,0"
+                                Style="{StaticResource Ad.Note.Error}"
+                                Visibility="{Binding FilterError, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                  <TextBlock AutomationProperties.LiveSetting="Assertive" Text="{Binding FilterError, Mode=OneWay}" TextWrapping="Wrap" />
+                </ContentControl>
+                <StackPanel x:Name="SavedFilterPanel" Visibility="{Binding SavedFilterChoices.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                  <TextBlock Style="{StaticResource Label}" Text="{l:Tr Filters.ChipsLabel}" />
+                  <ItemsControl x:Name="SavedFilterList" Focusable="False" ItemsSource="{Binding SavedFilterChoices, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type ex:ExtractionSavedFilterViewModel}">
+                        <CheckBox Content="{Binding Title, Mode=OneWay}" IsChecked="{Binding IsSelected}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+              <StackPanel x:Name="SavedViewPanel"
+                          IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                          Visibility="{Binding IsSavedViewSource, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.Source.SavedView}" />
+                <ComboBox x:Name="SavedViewBox"
+                          AutomationProperties.Name="{l:Tr Extraction.Source.SavedView}"
+                          DisplayMemberPath="Text"
+                          ItemsSource="{Binding SavedViews, Mode=OneWay}"
+                          SelectedValue="{Binding SelectedViewId, Converter={StaticResource KeepOnNull}}"
+                          SelectedValuePath="Value" />
+              </StackPanel>
+              <CheckBox x:Name="EnabledOnlyBox"
+                        Margin="0,12,0,0"
+                        Content="{l:Tr Extraction.View.EnabledOnly}"
+                        IsChecked="{Binding EnabledOnly}"
+                        IsEnabled="{Binding CanEdit, Mode=OneWay}" />
+              <ContentControl x:Name="QueryNote" Margin="0,16,0,0" Style="{StaticResource Ad.Note.Info}">
+                <TextBlock Text="{l:Tr GroupSync.View.QueryHint}" TextWrapping="Wrap" />
+              </ContentControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </DockPanel>
+
+      <!-- ===== Comparison ===== -->
+      <DockPanel x:Name="ComparisonPanel"
+                 Margin="16,4,16,12"
+                 Visibility="{Binding IsComparisonStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <StackPanel DockPanel.Dock="Top">
+          <WrapPanel>
+            <TextBlock x:Name="ComparisonGroupText" Style="{StaticResource Ad.Title}" Text="{Binding GroupText, Mode=OneWay}" />
+            <TextBlock Margin="12,0,0,2"
+                       VerticalAlignment="Bottom"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{Binding GroupLocation, Mode=OneWay}" />
+          </WrapPanel>
+          <ContentControl x:Name="ComparisonPrivilegeNote"
+                          Margin="0,6,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding PrivilegeWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Text="{Binding PrivilegeWarning, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <!-- What of the source is unresolved or was left out: true for as long as this comparison is shown. -->
+          <ContentControl x:Name="GapsNote"
+                          Margin="0,6,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding GapTexts, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <ItemsControl x:Name="GapList" Focusable="False" ItemsSource="{Binding GapTexts, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type sys:String}">
+                  <TextBlock Margin="0,0,0,2" Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ContentControl>
+          <StackPanel Margin="0,8,0,6" Orientation="Horizontal">
+            <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{l:Tr GroupSync.View.Show}" />
+            <ComboBox x:Name="ResultFilterBox"
+                      MinWidth="260"
+                      AutomationProperties.Name="{l:Tr GroupSync.View.Show}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding ResultFilters, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedResultFilter}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Removing is a separate choice, off by default (design note 7). -->
+        <StackPanel x:Name="RemovalPanel" Margin="0,8,0,0" DockPanel.Dock="Bottom">
+          <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr GroupSync.View.SectionRemoval}" />
+          <CheckBox x:Name="RemoveMissingBox"
+                    Margin="0,4,0,0"
+                    Content="{Binding RemoveMissingText, Mode=OneWay}"
+                    IsChecked="{Binding RemoveMissing}"
+                    IsEnabled="{Binding CanRemoveMissing, Mode=OneWay}" />
+          <ContentControl x:Name="RemovalNoteHost"
+                          Margin="0,4,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding RemovalNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Text="{Binding RemovalNote, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <CheckBox x:Name="AcknowledgeBox"
+                    Margin="0,4,0,0"
+                    IsChecked="{Binding AcknowledgeGaps}"
+                    IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                    Visibility="{Binding NeedsAcknowledgement, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+            <TextBlock Text="{Binding AcknowledgeText, Mode=OneWay}" TextWrapping="Wrap" />
+          </CheckBox>
+          <ContentControl x:Name="RemovesAllNote"
+                          Margin="0,4,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding RemovesAllWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding RemovesAllWarning, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+        </StackPanel>
+
+        <Grid>
+          <ListView x:Name="ComparisonList"
+                    AutomationProperties.Name="{l:Tr GroupSync.View.Comparison}"
+                    ItemContainerStyle="{StaticResource ResultRow}"
+                    ItemsSource="{Binding Rows, Mode=OneWay}"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="150" Header="{l:Tr GroupSync.Column.Result}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sync:GroupSyncRowViewModel}">
+                      <!-- Info by itself: "Stays" and "Left alone" are members nothing happens to ("?" would say "not checked"). -->
+                      <c:StatusPill x:Name="Pill"
+                                    HorizontalAlignment="Left"
+                                    Kind="Info"
+                                    Text="{Binding ResultText, Mode=OneWay}" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Result, Mode=OneWay}" Value="{x:Static sync:GroupSyncRowResult.Add}">
+                          <Setter TargetName="Pill" Property="Kind" Value="Ok" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Result, Mode=OneWay}" Value="{x:Static sync:GroupSyncRowResult.Remove}">
+                          <Setter TargetName="Pill" Property="Kind" Value="Attention" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Result, Mode=OneWay}" Value="{x:Static sync:GroupSyncRowResult.Unresolved}">
+                          <Setter TargetName="Pill" Property="Kind" Value="Error" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="200" Header="{l:Tr Common.Name}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sync:GroupSyncRowViewModel}">
+                      <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding DistinguishedName, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="240" Header="{l:Tr GroupSync.Column.Reason}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sync:GroupSyncRowViewModel}">
+                      <TextBlock Width="225" Text="{Binding ReasonText, Mode=OneWay}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="100" DisplayMemberBinding="{Binding TypeText, Mode=OneWay}" Header="{l:Tr Columns.Type}" />
+                <GridViewColumn Width="150" DisplayMemberBinding="{Binding LogonName, Mode=OneWay}" Header="{l:Tr Copy.Login}" />
+                <GridViewColumn Width="220" DisplayMemberBinding="{Binding Location, Mode=OneWay}" Header="{l:Tr Columns.Location}" />
+                <GridViewColumn Width="80" Header="{l:Tr PasteList.Basket.ColumnDisabled}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sync:GroupSyncRowViewModel}">
+                      <TextBlock Text="{l:Tr Common.Yes}"
+                                 Visibility="{Binding IsDisabled, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+          <c:EmptyState x:Name="ComparisonEmptyState"
+                        FocusTarget="{Binding ElementName=ComparisonList}"
+                        Icon="{x:Static icons:ObjectIcon.Query}"
+                        Message="{Binding RowsEmptyMessage, Mode=OneWay}" />
+        </Grid>
+      </DockPanel>
+
+      <!-- ===== Preview: the change plan, executed here ===== -->
+      <DockPanel x:Name="PreviewPanel" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="ChangeTitleText"
+                   Margin="16,12,16,0"
+                   DataContext="{Binding Preview}"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{Binding ChangeTitle, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis" />
+        <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

@@ -206,7 +206,7 @@ public sealed partial class NewObjectViewModel : WindowViewModelBase, IHasPageSt
     [ObservableProperty]
     public partial string Description { get; set; } = string.Empty;
 
-    /// <summary>Protection from accidental deletion needs ACL support (coming later): disabled.</summary>
+    /// <summary>Disabled: this dialog does not plan permission options (<c>docs/dev/p5-acl.md</c> 11).</summary>
     public bool IsProtectionSupported => false;
 
     public string ProtectionNote => Localizer[L.NewObject.ProtectionComingSoon];

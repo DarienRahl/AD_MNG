@@ -102,6 +102,10 @@ public sealed partial class BitLockerSearchViewModel : WindowViewModelBase, IHas
 
     private bool CanSearch() => Session is not null && !IsSessionEnded && BitLockerKeyId.TryParse(KeyIdText, out _);
 
+    /// <summary>The Close button and Esc: the same close as the title bar's (a running read is cancelled).</summary>
+    [RelayCommand]
+    private Task CloseAsync() => CloseByOperatorAsync(null);
+
     /// <summary>The property sheet of the computer of a result.</summary>
     [RelayCommand]
     private Task OpenComputerAsync(BitLockerKeyRowViewModel? row) =>

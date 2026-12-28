@@ -74,6 +74,9 @@ public sealed partial class XamlSourceTests
         "Computers/ComputerReviewWindow.xaml",
         "Computers/RemoteComputerWindow.xaml",
         "Correspondence/CorrespondenceWindow.xaml",
+        "DnsZones/DnsRecordsView.xaml",
+        "DnsZones/DnsReviewView.xaml",
+        "DnsZones/DnsZonesView.xaml",
         "EventLogs/EventLogReaderView.xaml",
         "EventLogs/FailedLogonsView.xaml",
         "EventLogs/LockoutView.xaml",
@@ -91,6 +94,9 @@ public sealed partial class XamlSourceTests
         "GroupPolicy/GroupPolicyScopeView.xaml",
         "GroupPolicy/SecuritySettingsEditorView.xaml",
         "GroupPolicy/WmiFiltersView.xaml",
+        "Helpdesk/BitLockerSearchWindow.xaml",
+        "Helpdesk/PasswordPoliciesWindow.xaml",
+        "Permissions/PermissionOptionsWindow.xaml",
         "Pki/PkiOverviewView.xaml",
         "Pki/PkiReadinessView.xaml",
         "Pki/PkiSecurityReviewView.xaml",
@@ -99,17 +105,24 @@ public sealed partial class XamlSourceTests
         "PowerShell/PowerShellWindow.xaml",
         "Readiness/ReadinessView.xaml",
         "Views/AccountReviewWindow.xaml",
+        "Views/BasketWindow.xaml",
         "Views/BatchEditorWindow.xaml",
         "Views/ChangeDomainControllerWindow.xaml",
         "Views/ChangePlanPreviewWindow.xaml",
         "Views/CompareObjectsWindow.xaml",
         "Views/ConnectWindow.xaml",
         "Views/ContainerPickerWindow.xaml",
+        "Views/CopyMembershipsWindow.xaml",
+        "Views/CopyUserWindow.xaml",
+        "Views/ExtractValuesWindow.xaml",
         "Views/FilterEditorWindow.xaml",
         "Views/FindWindow.xaml",
+        "Views/GroupSyncWindow.xaml",
+        "Views/MailAddressesWindow.xaml",
         "Views/NewObjectWindow.xaml",
         "Views/ObjectListView.xaml",
         "Views/ObjectPickerWindow.xaml",
+        "Views/PasteListWindow.xaml",
         "Views/Pki/CertificatesCaDatabaseView.xaml",
         "Views/Pki/CertificatesChecksView.xaml",
         "Views/Pki/CertificatesDirectoryView.xaml",
@@ -122,6 +135,8 @@ public sealed partial class XamlSourceTests
         "Views/SavedViewEditorWindow.xaml",
         "Views/SessionLogWindow.xaml",
         "Views/SettingsWindow.xaml",
+        "Views/SurnameChangeWindow.xaml",
+        "Views/UpnSuffixWindow.xaml",
         "Views/UserMessagesWindow.xaml",
         "Views/Watchdog/WatchdogView.xaml",
     ];
@@ -137,9 +152,11 @@ public sealed partial class XamlSourceTests
     /// batch editor and says its status in that window's one line. The dialog that asks for the restart of a computer hands its
     /// request to the remote actions window, which says what became of it. The pages of the Watchdog tab and its trust window:
     /// the tab has one line, and the pages it hosts say their reads, saves and tests there. The two small windows of the
-    /// correspondence window: a read-only report and a prompt for text - they start no operation. The card step and its settings
+    /// correspondence window: a read-only report and a prompt for text - they start no operation. The body of the change plan
+    /// preview, hosted by the preview window and by "Copy user": the line of the window says how the plan is executed. The card step and its settings
     /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
-    /// summary and its reads in that window's one line; what stays in the step are notes.)
+    /// summary and its reads in that window's one line; what stays in the step are notes. The body of the pasted list, hosted
+    /// by "Paste a list" and "Synchronise group members": the line of the window says what the list does.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
     /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
@@ -163,7 +180,9 @@ public sealed partial class XamlSourceTests
         "GroupPolicy/NewGpoWindow.xaml",
         "GroupPolicy/WmiFilterEditorWindow.xaml",
         "PowerShell/PowerShellEditor.xaml",
+        "Views/ChangePlanPreviewBody.xaml",
         "Views/LogonHoursWindow.xaml",
+        "Views/PasteListBody.xaml",
         "Views/Watchdog/WatchdogCertificateTrustWindow.xaml",
         "Views/Watchdog/WatchdogChannelEditorView.xaml",
         "Views/Watchdog/WatchdogChannelsView.xaml",

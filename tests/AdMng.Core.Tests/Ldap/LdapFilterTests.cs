@@ -94,4 +94,13 @@ public class LdapFilterTests
     {
         Assert.Equal(expected, LdapFilter.Validate(filter));
     }
+
+    [Theory]
+    [InlineData("department=IT", "department")]
+    [InlineData("(&(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))", "objectClass,userAccountControl")]
+    [InlineData("(|(memberOf:1.2.840.113556.1.4.1941:=CN=Jan \\28Kowalski\\29,DC=contoso,DC=test)( whenCreated>=20260101000000.0Z))", "memberOf,whenCreated")]
+    [InlineData("(&(name=*a*)(member;range=0-*=*)(cn~=Łukasz)(logonCount<=3))", "name,member;range,cn,logonCount")]
+    [InlineData("(:1.2.840.113556.1.4.1941:=x)", "")]
+    public void NamedAttributes_GivesTheAttributeOfEveryComponent(string filter, string expected) =>
+        Assert.Equal(expected.Split(',', StringSplitOptions.RemoveEmptyEntries), LdapFilter.NamedAttributes(filter));
 }

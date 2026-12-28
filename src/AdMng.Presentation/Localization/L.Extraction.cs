@@ -121,5 +121,50 @@ public static partial class L
 
         /// <summary>{0} = objects, {1} = values, {2} = format.</summary>
         public const string SessionLogValue = "Extraction.SessionLog.Value";
+
+        // The entry points (menus, the tree and the palette).
+
+        /// <summary><em>Wyciągnij wartości…</em></summary>
+        public const string Command = "Extraction.Command";
+
+        /// <summary><em>Wyciągnij wartości członków grupy…</em>: the palette.</summary>
+        public const string MembersCommand = "Extraction.MembersCommand";
+
+        /// <summary><em>Wyciągnij wartości członków…</em>: the same command in the menu of a group.</summary>
+        public const string MembersMenuCommand = "Extraction.MembersMenuCommand";
+
+        /// <summary>{0} = rows of a virtual list that were still loading and so are not part of the selection.</summary>
+        public const string SkippedLoading = "Extraction.SkippedLoading";
+
+        // The window.
+
+        public const string ViewSource = "Extraction.View.Source";
+        public const string ViewSourceKind = "Extraction.View.SourceKind";
+        public const string ViewObjectTypes = "Extraction.View.ObjectTypes";
+        public const string ViewConditions = "Extraction.View.Conditions";
+        public const string ViewColumns = "Extraction.View.Columns";
+        public const string ViewRecipes = "Extraction.View.Recipes";
+        public const string ViewFormat = "Extraction.View.Format";
+        public const string ViewPreview = "Extraction.View.Preview";
+        public const string ViewChooseContainer = "Extraction.View.ChooseContainer";
+        public const string ViewScope = "Extraction.View.Scope";
+        public const string ViewChooseGroup = "Extraction.View.ChooseGroup";
+        public const string ViewNested = "Extraction.View.Nested";
+        public const string ViewEnabledOnly = "Extraction.View.EnabledOnly";
+        public const string ViewSuggested = "Extraction.View.Suggested";
+        public const string ViewAttribute = "Extraction.View.Attribute";
+        public const string ViewChosenColumns = "Extraction.View.ChosenColumns";
+        public const string ViewOneRowPerValue = "Extraction.View.OneRowPerValue";
+        public const string ViewSeparator = "Extraction.View.Separator";
+        public const string ViewBatchSize = "Extraction.View.BatchSize";
+        public const string ViewHeaders = "Extraction.View.Headers";
+        public const string ViewCsvDelimiter = "Extraction.View.CsvDelimiter";
+        public const string ViewKeyColumn = "Extraction.View.KeyColumn";
+        public const string ViewNotRead = "Extraction.View.NotRead";
+        public const string ViewRead = "Extraction.View.Read";
+        public const string ViewSaveFile = "Extraction.View.SaveFile";
+        public const string ViewRecipeList = "Extraction.View.RecipeList";
+        public const string ViewRecipeName = "Extraction.View.RecipeName";
+        public const string ViewSaveRecipe = "Extraction.View.SaveRecipe";
     }
 }

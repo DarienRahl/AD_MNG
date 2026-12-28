@@ -295,6 +295,57 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(NewObjectResult);
     }
 
+    /// <summary>What the "copy user" window leaves behind: the DN of the created account.</summary>
+    public string? CopyUserResult { get; set; }
+
+    public Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        Shown.Add($"copy:{templateDn}");
+        return Task.FromResult(CopyUserResult);
+    }
+
+    public Task ShowSurnameChangeAsync(string distinguishedName)
+    {
+        Shown.Add($"surname:{distinguishedName}");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn)
+    {
+        Shown.Add($"memberships:{sourceDn}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>What the UPN suffix change was opened with, in the order of the calls.</summary>
+    public List<Presentation.Wizards.UpnSuffixStart> UpnStarts { get; } = [];
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start)
+    {
+        UpnStarts.Add(start);
+        Shown.Add("upnSuffix");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>What the mail addresses window was opened with, in the order of the calls.</summary>
+    public List<Presentation.MailAddresses.MailAddressesStart> MailStarts { get; } = [];
+
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
+    {
+        MailStarts.Add(start);
+        Shown.Add("mailAddresses");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Where "Extract values" was opened from, in the order of the calls.</summary>
+    public List<Presentation.Extraction.ExtractValuesStart> ExtractionStarts { get; } = [];
+
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
+    {
+        ExtractionStarts.Add(start);
+        Shown.Add("extractValues");
+        return Task.CompletedTask;
+    }
+
     public Task ShowFindAsync(string? startDn)
     {
         Shown.Add($"find:{startDn}");
@@ -316,6 +367,50 @@ internal sealed class ScriptedDialogService : IDialogService
     public Task ShowCardOwnerAsync()
     {
         Shown.Add("cardOwner");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowBitLockerSearchAsync()
+    {
+        Shown.Add("bitLockerSearch");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowPasswordPoliciesAsync()
+    {
+        Shown.Add("passwordPolicies");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The group each "Synchronise group members" window was asked for (null: none chosen yet).</summary>
+    public List<string?> GroupSyncRequests { get; } = [];
+
+    public Task ShowGroupSyncAsync(string? groupDn)
+    {
+        GroupSyncRequests.Add(groupDn);
+        Shown.Add("groupSync");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowPasteListAsync()
+    {
+        Shown.Add("pasteList");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowBasketAsync()
+    {
+        Shown.Add("basket");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The objects each "Permission options…" window was asked for.</summary>
+    public List<IReadOnlyList<string>> PermissionOptionRequests { get; } = [];
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames)
+    {
+        Shown.Add("permissionOptions");
+        PermissionOptionRequests.Add(distinguishedNames);
         return Task.CompletedTask;
     }
 

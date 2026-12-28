@@ -10,6 +10,12 @@ public static partial class L
     /// </summary>
     public static class CopyUser
     {
+        /// <summary><em>Kopiuj użytkownika…</em>: the command in the palette.</summary>
+        public const string Command = "CopyUser.Command";
+
+        /// <summary><em>Kopiuj…</em>: the same command in the menus (the menu of a user says what it copies).</summary>
+        public const string MenuCommand = "CopyUser.MenuCommand";
+
         /// <summary><em>Kopiuj użytkownika</em> (the window before the template is read).</summary>
         public const string Title = "CopyUser.Title";
 

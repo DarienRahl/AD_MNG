@@ -3861,7 +3861,7 @@ Każdy, kto odczyta plik, może zalogować się na te konta - przechowuj go bezp
     <value>Chroń kontener przed przypadkowym usunięciem</value>
   </data>
   <data name="NewObject.ProtectionComingSoon" xml:space="preserve">
-    <value>Ochrona przed przypadkowym usunięciem będzie dostępna w kolejnej wersji.</value>
+    <value>Ochrony nowej jednostki organizacyjnej nie włącza się w tym oknie. Włącz ją po utworzeniu: na karcie „Obiekt” we właściwościach albo przez „Opcje uprawnień…”.</value>
   </data>
   <data name="NewObject.SamAvailable" xml:space="preserve">
     <value>Dostępna</value>
@@ -20363,10 +20363,10 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Schemat zawiera Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsLegacy" xml:space="preserve">
-    <value>Schemat zawiera tylko dawny LAPS (ms-Mcs-AdmPwd); brak Windows LAPS (msLAPS-Password), z którego skorzystają przyszłe funkcje Sternika AD.</value>
+    <value>Schemat zawiera tylko dawny LAPS (ms-Mcs-AdmPwd), który odczytuje karta „LAPS”; brak Windows LAPS (msLAPS-Password).</value>
   </data>
   <data name="Readiness.LapsNone" xml:space="preserve">
-    <value>Schemat nie zawiera atrybutów LAPS; przyszłe funkcje Sternika AD skorzystają z Windows LAPS (msLAPS-Password).</value>
+    <value>Schemat nie zawiera atrybutów LAPS (ani Windows LAPS, ani dawnego LAPS), więc karta „LAPS” nie ma czego odczytać.</value>
   </data>
   <data name="Readiness.RemedyLaps" xml:space="preserve">
     <value>Rozszerz schemat poleceniem Update-LapsADSchema (moduł Windows LAPS), gdy wdrażacie Windows LAPS.</value>
@@ -27604,6 +27604,9 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PowerShell.Welcome.Help" xml:space="preserve">
     <value>Get-Command *-Adm* wyświetla polecenia Sternika AD, Get-Help &lt;polecenie&gt; opisuje jedno z nich. Shift+Enter dodaje wiersz, Ctrl+C zatrzymuje uruchomione polecenie, Ctrl+L czyści to okno. Instrukcja: docs/POWERSHELL.md.</value>
   </data>
+  <data name="PowerShell.Welcome.Plan" xml:space="preserve">
+    <value>Polecenia zmieniające obiekty (Set-AdmObject, Disable-AdmAccount, Remove-AdmObject i inne) tylko dodają zmiany do planu pokazanego pod wynikami; nic nie jest zapisywane przed naciśnięciem „Wykonaj” w jego podglądzie.</value>
+  </data>
   <data name="PowerShell.Welcome.Lockdown" xml:space="preserve">
     <value>Zasady systemowe (WDAC lub AppLocker) wymuszają tryb ConstrainedLanguage: tryb zaufany nie jest dostępny w tym oknie.</value>
   </data>
@@ -30154,6 +30157,102 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="Extraction.SessionLog.Value" xml:space="preserve">
     <value>Obiekty: {0}, wartości: {1}, format: {2}</value>
   </data>
+  <data name="Extraction.Command" xml:space="preserve">
+    <value>Wyciągnij wartości...</value>
+  </data>
+  <data name="Extraction.MembersCommand" xml:space="preserve">
+    <value>Wyciągnij wartości członków grupy...</value>
+  </data>
+  <data name="Extraction.MembersMenuCommand" xml:space="preserve">
+    <value>Wyciągnij wartości członków...</value>
+  </data>
+  <data name="Extraction.SkippedLoading" xml:space="preserve">
+    <value>Nieuwzględnione wiersze, które jeszcze się wczytują: {0}. Aby odczytać cały kontener, wybierz go jako źródło.</value>
+  </data>
+  <data name="Extraction.View.Source" xml:space="preserve">
+    <value>Źródło</value>
+  </data>
+  <data name="Extraction.View.SourceKind" xml:space="preserve">
+    <value>Skąd brać wartości</value>
+  </data>
+  <data name="Extraction.View.ObjectTypes" xml:space="preserve">
+    <value>Typy obiektów</value>
+  </data>
+  <data name="Extraction.View.Conditions" xml:space="preserve">
+    <value>Warunki</value>
+  </data>
+  <data name="Extraction.View.Columns" xml:space="preserve">
+    <value>Wartości do wyciągnięcia</value>
+  </data>
+  <data name="Extraction.View.Recipes" xml:space="preserve">
+    <value>Przepisy</value>
+  </data>
+  <data name="Extraction.View.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Extraction.View.Preview" xml:space="preserve">
+    <value>Podgląd</value>
+  </data>
+  <data name="Extraction.View.ChooseContainer" xml:space="preserve">
+    <value>Zmień...</value>
+  </data>
+  <data name="Extraction.View.Scope" xml:space="preserve">
+    <value>Zakres</value>
+  </data>
+  <data name="Extraction.View.ChooseGroup" xml:space="preserve">
+    <value>Wybierz grupę...</value>
+  </data>
+  <data name="Extraction.View.Nested" xml:space="preserve">
+    <value>Także członkowie grup zagnieżdżonych</value>
+  </data>
+  <data name="Extraction.View.EnabledOnly" xml:space="preserve">
+    <value>Tylko włączone konta</value>
+  </data>
+  <data name="Extraction.View.Suggested" xml:space="preserve">
+    <value>Najczęstsze wartości:</value>
+  </data>
+  <data name="Extraction.View.Attribute" xml:space="preserve">
+    <value>Atrybut (nazwa LDAP albo wybór z listy)</value>
+  </data>
+  <data name="Extraction.View.ChosenColumns" xml:space="preserve">
+    <value>Kolumny, w kolejności zapisu</value>
+  </data>
+  <data name="Extraction.View.OneRowPerValue" xml:space="preserve">
+    <value>Każda wartość w osobnym wierszu</value>
+  </data>
+  <data name="Extraction.View.Separator" xml:space="preserve">
+    <value>Własny separator</value>
+  </data>
+  <data name="Extraction.View.BatchSize" xml:space="preserve">
+    <value>Wiersze w paczce (0 = wszystko naraz)</value>
+  </data>
+  <data name="Extraction.View.Headers" xml:space="preserve">
+    <value>Nazwy kolumn w pierwszym wierszu</value>
+  </data>
+  <data name="Extraction.View.CsvDelimiter" xml:space="preserve">
+    <value>Separator kolumn</value>
+  </data>
+  <data name="Extraction.View.KeyColumn" xml:space="preserve">
+    <value>Kolumna klucza (tabela i CSV)</value>
+  </data>
+  <data name="Extraction.View.NotRead" xml:space="preserve">
+    <value>Wybierz wartości i naciśnij Odczytaj. Do tego czasu nic nie trafia do schowka ani do pliku.</value>
+  </data>
+  <data name="Extraction.View.Read" xml:space="preserve">
+    <value>Odczytaj</value>
+  </data>
+  <data name="Extraction.View.SaveFile" xml:space="preserve">
+    <value>Zapisz do pliku...</value>
+  </data>
+  <data name="Extraction.View.RecipeList" xml:space="preserve">
+    <value>Zapisany przepis</value>
+  </data>
+  <data name="Extraction.View.RecipeName" xml:space="preserve">
+    <value>Nazwa przepisu</value>
+  </data>
+  <data name="Extraction.View.SaveRecipe" xml:space="preserve">
+    <value>Zapisz przepis</value>
+  </data>
   <!-- Roadmap phase 4 – extract values : end -->
   <!-- Roadmap phase 5 – history, LAPS, BitLocker, password policy : begin -->
   <data name="Helpdesk.Page.History" xml:space="preserve">
@@ -30167,6 +30266,12 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="Helpdesk.Page.PasswordPolicy" xml:space="preserve">
     <value>Zasady haseł</value>
+  </data>
+  <data name="Helpdesk.Command.BitLockerSearch" xml:space="preserve">
+    <value>Znajdź klucz odzyskiwania BitLocker…</value>
+  </data>
+  <data name="Helpdesk.Command.PasswordPolicies" xml:space="preserve">
+    <value>Zasady haseł…</value>
   </data>
   <data name="Helpdesk.History.Explanation" xml:space="preserve">
     <value>Active Directory przechowuje tylko informację, kiedy każdy atrybut i wartość połączona były ostatnio zapisane, w której wersji i na którym kontrolerze domeny. Nie przechowuje poprzednich wartości ani autora zmiany.</value>
@@ -30812,6 +30917,18 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="DnsZones.EmptyNamesNote" xml:space="preserve">
     <value>Nazwy bez rekordów do odczytania: {0}. Nie mają rekordów albo nie masz uprawnień do ich odczytu; nie są wyświetlane.</value>
   </data>
+  <data name="DnsZones.Command" xml:space="preserve">
+    <value>Strefy DNS…</value>
+  </data>
+  <data name="DnsZones.SearchHeading" xml:space="preserve">
+    <value>Szukaj rekordów we wszystkich strefach</value>
+  </data>
+  <data name="DnsZones.FilterZonesPlaceholder" xml:space="preserve">
+    <value>Filtruj strefy (Ctrl+F)</value>
+  </data>
+  <data name="DnsZones.FilterRecordsPlaceholder" xml:space="preserve">
+    <value>Filtruj rekordy (Ctrl+F)</value>
+  </data>
   <data name="DnsZones.ExportCsv" xml:space="preserve">
     <value>Eksportuj CSV…</value>
   </data>
@@ -30843,6 +30960,81 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="PendingPlan.Discard" xml:space="preserve">
     <value>{0} Plan nie jest zapisywany: zamknięcie okna go usunie. Zamknąć okno?</value>
+  </data>
+  <data name="PendingPlan.Preview" xml:space="preserve">
+    <value>Podgląd…</value>
+  </data>
+  <data name="PendingPlan.Preview.Tip" xml:space="preserve">
+    <value>Planuje od nowa wszystkie zmiany na świeżych wartościach i pokazuje podgląd. Nic nie jest zapisywane przed naciśnięciem „Wykonaj” w podglądzie.</value>
+  </data>
+  <data name="PendingPlan.Clear" xml:space="preserve">
+    <value>Wyczyść plan</value>
+  </data>
+  <data name="PendingPlan.Clear.Tip" xml:space="preserve">
+    <value>Opróżnia plan. Nic nie jest zapisywane.</value>
+  </data>
+  <data name="PendingPlan.Note" xml:space="preserve">
+    <value>Nic nie jest zapisywane w katalogu przed naciśnięciem „Wykonaj” w podglądzie.</value>
+  </data>
+  <data name="PendingPlan.List.Name" xml:space="preserve">
+    <value>Obiekty w planie zmian</value>
+  </data>
+  <data name="PendingPlan.Column.Object" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="PendingPlan.Column.Changes" xml:space="preserve">
+    <value>Zmiany</value>
+  </data>
+  <data name="PendingPlan.Op.Set" xml:space="preserve">
+    <value>Ustawienie atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.AddValues" xml:space="preserve">
+    <value>Dodanie wartości atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.RemoveValues" xml:space="preserve">
+    <value>Usunięcie wartości atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Clear" xml:space="preserve">
+    <value>Wyczyszczenie atrybutu {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Enable" xml:space="preserve">
+    <value>Włączenie konta</value>
+  </data>
+  <data name="PendingPlan.Op.Disable" xml:space="preserve">
+    <value>Wyłączenie konta</value>
+  </data>
+  <data name="PendingPlan.Op.Unlock" xml:space="preserve">
+    <value>Odblokowanie konta</value>
+  </data>
+  <data name="PendingPlan.Op.AddToGroup" xml:space="preserve">
+    <value>Dodanie do grupy {0}</value>
+  </data>
+  <data name="PendingPlan.Op.RemoveFromGroup" xml:space="preserve">
+    <value>Usunięcie z grupy {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Move" xml:space="preserve">
+    <value>Przeniesienie do kontenera {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Rename" xml:space="preserve">
+    <value>Zmiana nazwy na {0}</value>
+  </data>
+  <data name="PendingPlan.Op.Delete" xml:space="preserve">
+    <value>Usunięcie obiektu</value>
+  </data>
+  <data name="PendingPlan.Op.DeleteSubtree" xml:space="preserve">
+    <value>Usunięcie obiektu wraz z zawartością</value>
+  </data>
+  <data name="PendingPlan.Op.Other" xml:space="preserve">
+    <value>Inna zmiana</value>
+  </data>
+  <data name="PendingPlan.Warning.Delete" xml:space="preserve">
+    <value>Do usunięcia: {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.Move" xml:space="preserve">
+    <value>Do przeniesienia: {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.WillNotRun" xml:space="preserve">
+    <value>Zmiany nie zostaną wykonane: {0}. Powody pokazuje podgląd.</value>
   </data>
   <!-- Roadmap R2 – PowerShell pending plan : end -->
   <!-- Roadmap phase 3 – copy user : begin -->
@@ -30967,13 +31159,13 @@ Wpisz {2}, aby potwierdzić.</value>
     <value>Opcja konta {0} nie jest kopiowana.</value>
   </data>
   <data name="Issue.GroupNotRead" xml:space="preserve">
-    <value>Grupy kopiowanego konta, których nie można odczytać: {0}.</value>
+    <value>Grupy konta źródłowego, których nie można odczytać: {0}.</value>
   </data>
   <data name="Issue.PrimaryGroupNotRead" xml:space="preserve">
     <value>Nie można odczytać grupy podstawowej kopiowanego konta: grupą podstawową pozostaje Domain Users.</value>
   </data>
   <data name="Issue.PrivilegedGroupIncluded" xml:space="preserve">
-    <value>Nowe konto trafi do uprzywilejowanej grupy „{0}”.</value>
+    <value>Konto trafi do uprzywilejowanej grupy „{0}”.</value>
   </data>
   <data name="Issue.PrimaryGroupNotSet" xml:space="preserve">
     <value>Nie można ustawić grupy podstawowej „{0}”, bo nowe konto nie zostanie do niej dodane.</value>
@@ -30989,6 +31181,75 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="Issue.SmartCardReplacesPassword" xml:space="preserve">
     <value>Konto wymaga karty inteligentnej, więc kontroler domeny zastąpi jego hasło.</value>
+  </data>
+  <data name="CopyUser.Command" xml:space="preserve">
+    <value>Kopiuj użytkownika...</value>
+  </data>
+  <data name="CopyUser.MenuCommand" xml:space="preserve">
+    <value>Kopiuj...</value>
+  </data>
+  <data name="CopyUser.Template" xml:space="preserve">
+    <value>Konto wzorcowe</value>
+  </data>
+  <data name="CopyUser.Container" xml:space="preserve">
+    <value>Utwórz w</value>
+  </data>
+  <data name="CopyUser.ChangeContainer" xml:space="preserve">
+    <value>Zmień...</value>
+  </data>
+  <data name="CopyUser.Profile" xml:space="preserve">
+    <value>Profil nazewnictwa:</value>
+  </data>
+  <data name="CopyUser.NewPerson" xml:space="preserve">
+    <value>Nowa osoba</value>
+  </data>
+  <data name="CopyUser.GeneratedHint" xml:space="preserve">
+    <value>Hasło wpisane w polach zastępuje wygenerowane.</value>
+  </data>
+  <data name="CopyUser.GeneratedPassword" xml:space="preserve">
+    <value>Wygenerowane hasło</value>
+  </data>
+  <data name="CopyUser.GeneratePassword" xml:space="preserve">
+    <value>Wygeneruj hasło</value>
+  </data>
+  <data name="CopyUser.Attributes" xml:space="preserve">
+    <value>Kopiowane atrybuty</value>
+  </data>
+  <data name="CopyUser.Groups" xml:space="preserve">
+    <value>Grupy</value>
+  </data>
+  <data name="CopyUser.NotCopied" xml:space="preserve">
+    <value>Nie kopiowane</value>
+  </data>
+  <data name="CopyUser.Findings" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="CopyUser.ColumnCopy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="CopyUser.ColumnAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="CopyUser.ColumnAttribute" xml:space="preserve">
+    <value>Atrybut</value>
+  </data>
+  <data name="CopyUser.ColumnTemplateValue" xml:space="preserve">
+    <value>Wzorzec</value>
+  </data>
+  <data name="CopyUser.ColumnNewValue" xml:space="preserve">
+    <value>Nowe konto</value>
+  </data>
+  <data name="CopyUser.ColumnGroup" xml:space="preserve">
+    <value>Grupa</value>
+  </data>
+  <data name="CopyUser.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="CopyUser.ColumnNote" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="CopyUser.ColumnReason" xml:space="preserve">
+    <value>Powód</value>
   </data>
   <!-- Roadmap phase 3 – copy user : end -->
   <!-- Roadmap phase 5 – permission-based options : begin -->
@@ -31127,9 +31388,6 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PermissionOptions.ObjectFinding" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
-  <data name="PermissionOptions.PresetOperation" xml:space="preserve">
-    <value>{0}: {1}</value>
-  </data>
   <data name="PermissionOptions.Right.ChangePassword" xml:space="preserve">
     <value>zmiana hasła</value>
   </data>
@@ -31154,5 +31412,1950 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="PermissionOptions.PreviousManagerUnreadable" xml:space="preserve">
     <value>Nie można odczytać poprzedniego menedżera, więc wpis pozwalający mu aktualizować listę może pozostać.</value>
   </data>
+  <data name="PermissionOptions.Command" xml:space="preserve">
+    <value>Opcje uprawnień…</value>
+  </data>
+  <data name="PermissionOptions.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}.</value>
+  </data>
+  <data name="PermissionOptions.Intro" xml:space="preserve">
+    <value>Wybierz, co zrobić z każdą opcją. Nic nie jest zapisywane przed „Zastosuj”; przy kilku obiektach najpierw zobaczysz podgląd zmian.</value>
+  </data>
+  <data name="Operation.PermissionOption" xml:space="preserve">
+    <value>Opcja uprawnień</value>
+  </data>
+  <data name="OperationHint.PermissionOption" xml:space="preserve">
+    <value>Włącza albo wyłącza jedną z opcji uprawnień, jak ADUC. Obiekty, których opcja nie może dotyczyć, są zgłaszane w podglądzie.</value>
+  </data>
   <!-- Roadmap phase 5 – permission-based options : end -->
+  <!-- Roadmap phase 3 – mail addresses : begin -->
+  <data name="MailAddresses.Title" xml:space="preserve">
+    <value>Adresy e-mail</value>
+  </data>
+  <data name="MailAddresses.Reading" xml:space="preserve">
+    <value>Odczytywanie odbiorców…</value>
+  </data>
+  <data name="MailAddresses.ReadingCount" xml:space="preserve">
+    <value>Odczytywanie odbiorców: dotąd {0}…</value>
+  </data>
+  <data name="MailAddresses.ReadingProgress" xml:space="preserve">
+    <value>Odczytywanie odbiorców: {0}…</value>
+  </data>
+  <data name="MailAddresses.ReadStopped" xml:space="preserve">
+    <value>Odczytywanie zatrzymano. Odczytaj listę ponownie, aby wprowadzać zmiany.</value>
+  </data>
+  <data name="MailAddresses.ReadFailed" xml:space="preserve">
+    <value>Nie można odczytać odbiorców</value>
+  </data>
+  <data name="MailAddresses.ReadAgain" xml:space="preserve">
+    <value>Odczytaj ponownie</value>
+  </data>
+  <data name="MailAddresses.Recipients" xml:space="preserve">
+    <value>Odbiorcy: {0}.</value>
+  </data>
+  <data name="MailAddresses.LeftOut" xml:space="preserve">
+    <value>Odznaczone: {0}.</value>
+  </data>
+  <data name="MailAddresses.NotIncluded" xml:space="preserve">
+    <value>Pominięte (nie użytkownik, grupa ani kontakt albo obiektu już nie ma): {0}.</value>
+  </data>
+  <data name="MailAddresses.WithoutAddress" xml:space="preserve">
+    <value>Bez żadnego adresu: {0}.</value>
+  </data>
+  <data name="MailAddresses.WithoutPrimary" xml:space="preserve">
+    <value>Bez adresu głównego: {0}.</value>
+  </data>
+  <data name="MailAddresses.SeveralPrimaries" xml:space="preserve">
+    <value>Z kilkoma adresami głównymi: {0}.</value>
+  </data>
+  <data name="MailAddresses.MailDiffers" xml:space="preserve">
+    <value>Atrybut mail inny niż adres główny: {0}.</value>
+  </data>
+  <data name="MailAddresses.Finding.NoAddress" xml:space="preserve">
+    <value>Brak adresu e-mail</value>
+  </data>
+  <data name="MailAddresses.Finding.NoPrimary" xml:space="preserve">
+    <value>Brak adresu głównego (SMTP:)</value>
+  </data>
+  <data name="MailAddresses.Finding.SeveralPrimaries" xml:space="preserve">
+    <value>Kilka adresów głównych</value>
+  </data>
+  <data name="MailAddresses.Finding.MailDiffers" xml:space="preserve">
+    <value>Atrybut mail inny niż adres główny</value>
+  </data>
+  <data name="MailAddresses.Action.AddAlias" xml:space="preserve">
+    <value>Dodaj alias</value>
+  </data>
+  <data name="MailAddresses.Action.SetPrimary" xml:space="preserve">
+    <value>Ustaw adres główny</value>
+  </data>
+  <data name="MailAddresses.Action.RemoveDomain" xml:space="preserve">
+    <value>Usuń aliasy domeny</value>
+  </data>
+  <data name="MailAddresses.Action.AlignMail" xml:space="preserve">
+    <value>Ustaw atrybut mail na adres główny</value>
+  </data>
+  <data name="MailAddresses.Action.Hide" xml:space="preserve">
+    <value>Ukryj na listach adresów</value>
+  </data>
+  <data name="MailAddresses.Action.Show" xml:space="preserve">
+    <value>Pokaż na listach adresów</value>
+  </data>
+  <data name="MailAddresses.DomainChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="MailAddresses.DomainRequired" xml:space="preserve">
+    <value>Wpisz lub wybierz domenę.</value>
+  </data>
+  <data name="MailAddresses.DomainInvalid" xml:space="preserve">
+    <value>„{0}” nie jest poprawną domeną poczty.</value>
+  </data>
+  <data name="MailAddresses.Scope.Connecting" xml:space="preserve">
+    <value>Łączenie z wykazem globalnym…</value>
+  </data>
+  <data name="MailAddresses.Scope.Domain" xml:space="preserve">
+    <value>Nowe adresy są sprawdzane tylko w tej domenie.</value>
+  </data>
+  <data name="MailAddresses.Scope.ForestSingleDomain" xml:space="preserve">
+    <value>Nowe adresy są sprawdzane w całym lesie (jedna domena).</value>
+  </data>
+  <data name="MailAddresses.Scope.Forest" xml:space="preserve">
+    <value>Nowe adresy są sprawdzane w całym lesie (wykaz globalny na {0}).</value>
+  </data>
+  <data name="MailAddresses.ExchangeNote" xml:space="preserve">
+    <value>Zasada adresów e-mail programu Exchange może później nadpisać te adresy. Konta synchronizowane z Microsoft 365 zmieniają się tam dopiero po kolejnej synchronizacji.</value>
+  </data>
+  <data name="MailAddresses.UnderPolicy" xml:space="preserve">
+    <value>Odbiorcy objęci zasadą adresów e-mail: {0}.</value>
+  </data>
+  <data name="MailAddresses.ErrorsNote" xml:space="preserve">
+    <value>Odbiorcy z błędami zostaną bez zmian: {0}.</value>
+  </data>
+  <data name="MailAddresses.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="MailAddresses.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian: {0}…</value>
+  </data>
+  <data name="MailAddresses.CheckStopped" xml:space="preserve">
+    <value>Sprawdzanie zatrzymano.</value>
+  </data>
+  <data name="MailAddresses.CheckFailed" xml:space="preserve">
+    <value>Nie można sprawdzić zmian</value>
+  </data>
+  <data name="MailAddresses.NothingToChange" xml:space="preserve">
+    <value>Nie ma czego zmieniać: odbiorcy mają już to, o co proszono.</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.AddAlias" xml:space="preserve">
+    <value>Dodanie aliasu w domenie {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.SetPrimary" xml:space="preserve">
+    <value>Ustawienie adresu głównego w domenie {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.RemoveDomain" xml:space="preserve">
+    <value>Usunięcie aliasów domeny {0}</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.AlignMail" xml:space="preserve">
+    <value>Ustawienie atrybutu mail na adres główny</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.Hide" xml:space="preserve">
+    <value>Ukrycie na listach adresów</value>
+  </data>
+  <data name="MailAddresses.ChangeTitle.Show" xml:space="preserve">
+    <value>Pokazanie na listach adresów</value>
+  </data>
+  <data name="MailAddresses.Command" xml:space="preserve">
+    <value>Adresy e-mail...</value>
+  </data>
+  <data name="MailAddresses.MembersCommand" xml:space="preserve">
+    <value>Adresy e-mail członków grupy...</value>
+  </data>
+  <data name="MailAddresses.MembersMenuCommand" xml:space="preserve">
+    <value>Adresy e-mail członków...</value>
+  </data>
+  <data name="MailAddresses.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}. Aby objąć cały kontener, użyj jego menu w drzewie.</value>
+  </data>
+  <data name="MailAddresses.View.SectionAction" xml:space="preserve">
+    <value>Co zmienić</value>
+  </data>
+  <data name="MailAddresses.View.SectionRecipients" xml:space="preserve">
+    <value>Odbiorcy</value>
+  </data>
+  <data name="MailAddresses.View.Action" xml:space="preserve">
+    <value>Działanie</value>
+  </data>
+  <data name="MailAddresses.View.Domain" xml:space="preserve">
+    <value>Domena</value>
+  </data>
+  <data name="MailAddresses.View.LocalPart" xml:space="preserve">
+    <value>Część przed @ (wzorzec)</value>
+  </data>
+  <data name="MailAddresses.View.LocalPartHint" xml:space="preserve">
+    <value>Puste pole zostawia obecną część. Przykład: {{givenName|nodiacritics|lower}}.{{sn|nodiacritics|lower}}</value>
+  </data>
+  <data name="MailAddresses.View.KeepOld" xml:space="preserve">
+    <value>Zachowaj dotychczasowy adres jako alias</value>
+  </data>
+  <data name="MailAddresses.View.NoRecipients" xml:space="preserve">
+    <value>Nie ma tu użytkowników, grup ani kontaktów.</value>
+  </data>
+  <data name="MailAddresses.Column.Include" xml:space="preserve">
+    <value>Uwzględnij</value>
+  </data>
+  <data name="MailAddresses.Column.Primary" xml:space="preserve">
+    <value>Adres główny</value>
+  </data>
+  <data name="MailAddresses.Column.Mail" xml:space="preserve">
+    <value>Atrybut mail</value>
+  </data>
+  <data name="MailAddresses.Column.Aliases" xml:space="preserve">
+    <value>Aliasy</value>
+  </data>
+  <data name="MailAddresses.Column.Kind" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="MailAddresses.Column.Findings" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="MailAddresses.Column.Exchange" xml:space="preserve">
+    <value>Exchange</value>
+  </data>
+  <data name="MailAddresses.Mark.Hidden" xml:space="preserve">
+    <value>Poza listami adresów</value>
+  </data>
+  <data name="MailAddresses.Mark.Policy" xml:space="preserve">
+    <value>Zasada adresów e-mail</value>
+  </data>
+  <data name="Issue.MailPrimaryCount" xml:space="preserve">
+    <value>proxyAddresses musi mieć dokładnie jeden adres główny SMTP (SMTP:).</value>
+  </data>
+  <data name="Issue.MailAddressInvalid" xml:space="preserve">
+    <value>„{0}” nie jest poprawnym adresem ani domeną poczty.</value>
+  </data>
+  <data name="Issue.MailAddressInUse" xml:space="preserve">
+    <value>Adres „{0}” ma już obiekt „{1}”.</value>
+  </data>
+  <data name="Issue.MailAddressInBatch" xml:space="preserve">
+    <value>Adres „{0}” dostałby więcej niż jeden obiekt z tego planu.</value>
+  </data>
+  <data name="Issue.MailCheckedInDomainOnly" xml:space="preserve">
+    <value>Adresy sprawdzono tylko w tej domenie: las ma kilka domen, a wykaz globalny nie jest używany.</value>
+  </data>
+  <data name="Issue.MailPrimaryFromMail" xml:space="preserve">
+    <value>Nie było adresu głównego SMTP: dodawany jest SMTP:{0} (wartość atrybutu mail).</value>
+  </data>
+  <data name="Issue.MailNoPrimary" xml:space="preserve">
+    <value>Nie ma adresu głównego ani wartości mail, od których można zacząć; obiekt jest pomijany.</value>
+  </data>
+  <data name="Issue.MailPrimaryInRemovedDomain" xml:space="preserve">
+    <value>Adres główny jest w domenie {0} i zostaje.</value>
+  </data>
+  <data name="Issue.MailInRemovedDomain" xml:space="preserve">
+    <value>Atrybut mail jest w domenie {0} i zostaje.</value>
+  </data>
+  <data name="Issue.MailDiffersFromPrimary" xml:space="preserve">
+    <value>Po zmianie atrybut mail nie będzie adresem głównym SMTP.</value>
+  </data>
+  <data name="Issue.MailTargetAddressFormat" xml:space="preserve">
+    <value>targetAddress nie ma postaci SMTP:adres.</value>
+  </data>
+  <data name="Issue.MailNicknameCharacters" xml:space="preserve">
+    <value>mailNickname ma znak, którego Exchange nie przyjmuje (na przykład spację lub @).</value>
+  </data>
+  <data name="Issue.MailPolicyMayOverwrite" xml:space="preserve">
+    <value>Odbiorcę obejmuje zasada adresów e-mail, która może nadpisać zmianę.</value>
+  </data>
+  <!-- Roadmap phase 3 – mail addresses : end -->
+  <!-- Roadmap N1b – DNS security review : begin -->
+  <data name="DnsReview.Title" xml:space="preserve">
+    <value>Przegląd bezpieczeństwa DNS</value>
+  </data>
+  <data name="DnsReview.Status.Checking" xml:space="preserve">
+    <value>Sprawdzanie zabezpieczeń DNS</value>
+  </data>
+  <data name="DnsReview.Status.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zabezpieczeń DNS</value>
+  </data>
+  <data name="DnsReview.Status.Stopped" xml:space="preserve">
+    <value>{0} zatrzymano: nie ma wyników. Wybierz „{1}”, aby uruchomić je ponownie.</value>
+  </data>
+  <data name="DnsReview.Status.StageZones" xml:space="preserve">
+    <value>strefy i ich uprawnienia</value>
+  </data>
+  <data name="DnsReview.Status.StagePrincipals" xml:space="preserve">
+    <value>konta i grupy</value>
+  </data>
+  <data name="DnsReview.Status.StageComputers" xml:space="preserve">
+    <value>konta komputerów</value>
+  </data>
+  <data name="DnsReview.Status.StageRecords" xml:space="preserve">
+    <value>rekordy: strefy {0} z {1}, rekordy {2}</value>
+  </data>
+  <data name="DnsReview.Status.StageGroups" xml:space="preserve">
+    <value>członkowie grup DnsAdmins i DnsUpdateProxy</value>
+  </data>
+  <data name="DnsReview.CheckAgain" xml:space="preserve">
+    <value>Sprawdź ponownie</value>
+  </data>
+  <data name="DnsReview.ScopeNote" xml:space="preserve">
+    <value>Odczytuje przez LDAP z kontrolera domeny tego okna uprawnienia stref i rekordów, ustawienia aktualizacji dynamicznych i przedawniania, rekordy oraz członków grup DnsAdmins i DnsUpdateProxy i niczego nie zmienia. Ustawień przechowywanych tylko na serwerze DNS (globalna lista zablokowanych zapytań, transfery stref, oczyszczanie, wtyczki) nie sprawdza.</value>
+  </data>
+  <data name="DnsReview.Summary" xml:space="preserve">
+    <value>Uwagi: {0} · strefy: {1} · rekordy: {2}</value>
+  </data>
+  <data name="DnsReview.AllZones" xml:space="preserve">
+    <value>Wszystkie strefy</value>
+  </data>
+  <data name="DnsReview.FilterPlaceholder" xml:space="preserve">
+    <value>Filtruj uwagi</value>
+  </data>
+  <data name="DnsReview.NoFindings" xml:space="preserve">
+    <value>W tym, co sprawdzono, nie ma uwag.</value>
+  </data>
+  <data name="DnsReview.NoFindingsWithNotes" xml:space="preserve">
+    <value>Brak uwag, ale części nie sprawdzono – zobacz zastrzeżenia.</value>
+  </data>
+  <data name="DnsReview.NoMatches" xml:space="preserve">
+    <value>Żadna uwaga nie pasuje do filtrów.</value>
+  </data>
+  <data name="DnsReview.FileName" xml:space="preserve">
+    <value>Przegląd bezpieczeństwa DNS – {0}</value>
+  </data>
+  <data name="DnsReview.ShowRecords" xml:space="preserve">
+    <value>Pokaż rekordy</value>
+  </data>
+  <data name="DnsReview.OpenAccount" xml:space="preserve">
+    <value>Otwórz konto</value>
+  </data>
+  <data name="DnsReview.OpenGroup" xml:space="preserve">
+    <value>Otwórz grupę</value>
+  </data>
+  <data name="DnsReview.Copied" xml:space="preserve">
+    <value>Skopiowano uwagę do schowka.</value>
+  </data>
+  <data name="DnsReview.Column.Severity" xml:space="preserve">
+    <value>Ważność</value>
+  </data>
+  <data name="DnsReview.Column.Category" xml:space="preserve">
+    <value>Obszar</value>
+  </data>
+  <data name="DnsReview.Column.Zone" xml:space="preserve">
+    <value>Strefa</value>
+  </data>
+  <data name="DnsReview.Column.Record" xml:space="preserve">
+    <value>Rekord</value>
+  </data>
+  <data name="DnsReview.Column.Finding" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="DnsReview.Column.Message" xml:space="preserve">
+    <value>Co znaleziono</value>
+  </data>
+  <data name="DnsReview.Column.Explanation" xml:space="preserve">
+    <value>Dlaczego to ważne</value>
+  </data>
+  <data name="DnsReview.Column.Recommendation" xml:space="preserve">
+    <value>Co zrobić</value>
+  </data>
+  <data name="DnsReview.Column.Accounts" xml:space="preserve">
+    <value>Konta i grupy</value>
+  </data>
+  <data name="DnsReview.Column.Members" xml:space="preserve">
+    <value>Członkowie</value>
+  </data>
+  <data name="DnsReview.Column.Examples" xml:space="preserve">
+    <value>Przykłady</value>
+  </data>
+  <data name="DnsReview.Column.Notes" xml:space="preserve">
+    <value>Zastrzeżenia</value>
+  </data>
+  <data name="DnsReview.Column.Code" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="DnsReview.More" xml:space="preserve">
+    <value>i jeszcze {0}</value>
+  </data>
+  <data name="DnsReview.FirstNames" xml:space="preserve">
+    <value>Pokazano tylko pierwsze nazwy: {0}.</value>
+  </data>
+  <data name="DnsReview.Owner" xml:space="preserve">
+    <value>właściciel</value>
+  </data>
+  <data name="DnsReview.OtherDomain" xml:space="preserve">
+    <value>inna domena</value>
+  </data>
+  <data name="DnsReview.Member.Disabled" xml:space="preserve">
+    <value>konto wyłączone</value>
+  </data>
+  <data name="DnsReview.Member.DomainController" xml:space="preserve">
+    <value>kontroler domeny</value>
+  </data>
+  <data name="DnsReview.Member.Tier0" xml:space="preserve">
+    <value>Tier 0 także przez inną grupę</value>
+  </data>
+  <data name="DnsReview.Member.Broad" xml:space="preserve">
+    <value>szeroka grupa, pokazana zamiast członków</value>
+  </data>
+  <data name="DnsReview.Member.OtherDomain" xml:space="preserve">
+    <value>z innej domeny, typu i członków nie odczytano</value>
+  </data>
+  <data name="DnsReview.Member.Path" xml:space="preserve">
+    <value>przez {0}</value>
+  </data>
+  <data name="DnsReview.NoteMore" xml:space="preserve">
+    <value>Więcej takich zastrzeżeń: {0}</value>
+  </data>
+  <data name="DnsReview.PartitionNoServer" xml:space="preserve">
+    <value>Kontroler domeny nie przechowuje partycji DNS {0}; jej stref nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Category.Permissions" xml:space="preserve">
+    <value>Uprawnienia</value>
+  </data>
+  <data name="DnsReview.Category.ProtectionRecords" xml:space="preserve">
+    <value>Rekordy ochronne</value>
+  </data>
+  <data name="DnsReview.Category.DynamicUpdates" xml:space="preserve">
+    <value>Aktualizacje dynamiczne</value>
+  </data>
+  <data name="DnsReview.Category.Aging" xml:space="preserve">
+    <value>Przedawnianie</value>
+  </data>
+  <data name="DnsReview.Category.Groups" xml:space="preserve">
+    <value>Grupy DNS</value>
+  </data>
+  <data name="DnsReview.Right.CreateRecords" xml:space="preserve">
+    <value>Tworzenie rekordów</value>
+  </data>
+  <data name="DnsReview.Right.Delete" xml:space="preserve">
+    <value>Usuwanie</value>
+  </data>
+  <data name="DnsReview.Right.WriteProperties" xml:space="preserve">
+    <value>Zapis rekordów i ustawień</value>
+  </data>
+  <data name="DnsReview.Right.WriteOwner" xml:space="preserve">
+    <value>Zmiana właściciela</value>
+  </data>
+  <data name="DnsReview.Right.WriteDacl" xml:space="preserve">
+    <value>Zmiana uprawnień</value>
+  </data>
+  <data name="DnsReview.Right.FullControl" xml:space="preserve">
+    <value>Pełna kontrola</value>
+  </data>
+  <data name="DnsReview.Note.FactorySetting" xml:space="preserve">
+    <value>To ustawienie fabryczne strefy przechowywanej w usłudze Active Directory.</value>
+  </data>
+  <data name="DnsReview.Note.AppliesToRecords" xml:space="preserve">
+    <value>Uprawnienia dziedziczą także rekordy strefy.</value>
+  </data>
+  <data name="DnsReview.Note.OtherDomain" xml:space="preserve">
+    <value>Konta z innej domeny nie są tu nazwane (na przykład DnsAdmins domeny głównej lasu).</value>
+  </data>
+  <data name="DnsReview.Note.QueryBlockListMayBlock" xml:space="preserve">
+    <value>Globalna lista zablokowanych zapytań serwera DNS może już blokować wpad; nie da się jej odczytać przez LDAP.</value>
+  </data>
+  <data name="DnsReview.Notice.PartitionNotHeld" xml:space="preserve">
+    <value>Kontroler domeny nie przechowuje partycji DNS {0}; jej stref nie sprawdzono. Przechowują ją: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.PartitionAccessDenied" xml:space="preserve">
+    <value>Konto nie ma prawa odczytu partycji DNS {0}; jej stref nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.CustomPartitionNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać partycji {0}; nie wiadomo, czy są w niej strefy DNS.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneAclNotRead" xml:space="preserve">
+    <value>Strefa {0}: nie udało się odczytać uprawnień; nie sprawdzono, kto może ją zmieniać.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneOwnerNotRead" xml:space="preserve">
+    <value>Strefa {0}: nie udało się odczytać właściciela.</value>
+  </data>
+  <data name="DnsReview.Notice.ZoneRecordsNotRead" xml:space="preserve">
+    <value>Strefa {0}: nie udało się odczytać rekordów lub żadnego nie widać; rekordów nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordAclNotRead" xml:space="preserve">
+    <value>Strefa {0}: rekordy, których uprawnień nie udało się odczytać: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordsWithoutData" xml:space="preserve">
+    <value>Strefa {0}: nazwy bez odczytanych rekordów: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.RecordsTruncated" xml:space="preserve">
+    <value>Strefa {0}: nazwy, które mają więcej rekordów, niż odczytano: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.ProtectionRecordNotChecked" xml:space="preserve">
+    <value>Strefa {0}: rekord {1} istnieje, ale nie udało się odczytać jego danych; nie sprawdzono go.</value>
+  </data>
+  <data name="DnsReview.Notice.DynamicUpdateNotKnown" xml:space="preserve">
+    <value>Strefa {0}: w katalogu nie ma ustawienia aktualizacji dynamicznych; tego nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.ForestDomainsNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać domen lasu: nazwy z domen podrzędnych mogą zostać uznane za nieaktualne.</value>
+  </data>
+  <data name="DnsReview.Notice.DomainSidNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać identyfikatora zabezpieczeń domeny: część kont może nie zostać rozpoznana jako Tier 0.</value>
+  </data>
+  <data name="DnsReview.Notice.ComputersNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać kont komputerów: nie szukano nieaktualnych rekordów w strefach z wyłączonym przedawnianiem.</value>
+  </data>
+  <data name="DnsReview.Notice.NamesOutsideDomainNotJudged" xml:space="preserve">
+    <value>Strefa {0}: nie oceniano rekordów wskazujących hosty spoza tej domeny: {1}.</value>
+  </data>
+  <data name="DnsReview.Notice.TrusteesNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać kont wymienionych w uprawnieniach: może zostać zgłoszone konto z grupy Tier 0.</value>
+  </data>
+  <data name="DnsReview.Notice.DnsAdminsNotFound" xml:space="preserve">
+    <value>Nie znaleziono grupy DnsAdmins lub nie udało się jej odczytać; jej członków nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.DnsUpdateProxyNotFound" xml:space="preserve">
+    <value>Nie znaleziono grupy DnsUpdateProxy lub nie udało się jej odczytać; jej członków nie sprawdzono.</value>
+  </data>
+  <data name="DnsReview.Notice.GroupMembersNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać członków grupy {0}.</value>
+  </data>
+  <data name="DnsReview.Notice.OtherDomainMembersNotExpanded" xml:space="preserve">
+    <value>Grupa {0} ma członków z innych domen lasu ({1}): pokazano tylko ich nazwy; nie sprawdzono, czym są i kogo zawierają.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Title" xml:space="preserve">
+    <value>Dozwolone są niezabezpieczone aktualizacje dynamiczne</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Message" xml:space="preserve">
+    <value>Strefa {0} przyjmuje aktualizacje dynamiczne od dowolnego komputera, bez uwierzytelnienia.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Explanation" xml:space="preserve">
+    <value>Każdy, kto ma dostęp do serwera DNS, może dodawać, zmieniać i usuwać rekordy bez logowania. Nazwę serwera można skierować na inny komputer, który będzie wtedy przyjmował połączenia i uwierzytelnienia.</value>
+  </data>
+  <data name="DnsFinding.NonsecureDynamicUpdate.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS otwórz właściwości strefy, kartę Ogólne, i ustaw aktualizacje dynamiczne na „Tylko zabezpieczone”. Najpierw sprawdź, czy urządzenia, które same rejestrują nazwę bez konta w domenie (niektóre drukarki i urządzenia sieciowe), dostaną rekordy w inny sposób, na przykład przez DHCP.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Title" xml:space="preserve">
+    <value>Konta mogą tworzyć nowe rekordy</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Message" xml:space="preserve">
+    <value>W strefie {0} szerokie grupy mogą tworzyć nowe rekordy.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Explanation" xml:space="preserve">
+    <value>Tak komputery rejestrują własne nazwy. To samo prawo pozwala dowolnemu kontu dodać rekord, którego nikt jeszcze nie używa: w strefie wyszukiwania do przodu na przykład brakujący rekord * lub wpad, który skieruje klientów na wybrany komputer, a w strefie wyszukiwania wstecznego fałszywą nazwę dla wolnego adresu.</value>
+  </data>
+  <data name="DnsFinding.AccountsCanCreateRecords.Recommendation" xml:space="preserve">
+    <value>Przy zabezpieczonych aktualizacjach dynamicznych nie trzeba nic zmieniać. Upewnij się, że żaden rekord nie jest otwarty dla szerokich grup, a strefa wyszukiwania do przodu ma rekordy * i wpad. Prawo odbieraj tylko wtedy, gdy komputery same nie rejestrują swoich rekordów (rekordy są statyczne lub rejestruje je DHCP), i najpierw to przetestuj.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Title" xml:space="preserve">
+    <value>Szeroka grupa może zmieniać strefę</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Message" xml:space="preserve">
+    <value>Szeroka grupa może zmieniać lub usuwać strefę {0} albo jej rekordy, lub każdy może w niej tworzyć rekordy.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Explanation" xml:space="preserve">
+    <value>Każdy członek takiej grupy może zmieniać lub usuwać rekordy, a nawet całą strefę, i przekierowywać nazwy używane do logowania i dostępu do usług. Mając pełną kontrolę albo prawo zmiany uprawnień lub właściciela, może też nadać sobie każde inne prawo.</value>
+  </data>
+  <data name="DnsFinding.ZoneWritableByBroad.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS otwórz właściwości strefy, kartę Zabezpieczenia, i odbierz te prawa szerokim grupom. Delegowaną administrację przydziel dedykowanej grupie.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Title" xml:space="preserve">
+    <value>Delegowane prawa do strefy</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Message" xml:space="preserve">
+    <value>Konta lub grupy spoza Tier 0 mają prawa do strefy {0}.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Message.OtherDomain" xml:space="preserve">
+    <value>Prawa do strefy {0} mają konta lub grupy z innej domeny, których nie udało się rozpoznać.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Explanation" xml:space="preserve">
+    <value>Kto ma takie prawo, może przekierowywać nazwy tej strefy. Delegowanie bywa zamierzone (operatorzy DNS, usługa), ale każde z tych kont jest wtedy tak wrażliwe jak sama strefa.</value>
+  </data>
+  <data name="DnsFinding.ZoneDelegated.Recommendation" xml:space="preserve">
+    <value>Sprawdź, czy każde delegowanie jest zamierzone i nadal potrzebne; pozostałe usuń we właściwościach strefy, na karcie Zabezpieczenia, a konta, które zostają, chroń.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Title" xml:space="preserve">
+    <value>Nieoczekiwany właściciel strefy</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Message" xml:space="preserve">
+    <value>Właścicielem strefy {0} jest {1} – konto lub grupa spoza Tier 0.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Message.OtherDomain" xml:space="preserve">
+    <value>Właściciel strefy {0} ({1}) pochodzi z innej domeny; nie udało się go rozpoznać.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Explanation" xml:space="preserve">
+    <value>Właściciel zawsze może zmienić uprawnienia obiektu, więc panuje nad strefą nawet bez żadnego wpisu na liście dostępu.</value>
+  </data>
+  <data name="DnsFinding.ZoneOwnerUnexpected.Recommendation" xml:space="preserve">
+    <value>Ustaw właściciela na grupę Administratorzy domeny lub Administratorzy przedsiębiorstwa: właściwości strefy, karta Zabezpieczenia, Zaawansowane, Właściciel.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Title" xml:space="preserve">
+    <value>Rekordy, które może zmieniać szeroka grupa</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Message" xml:space="preserve">
+    <value>Rekordy w strefie {0}, które może zmieniać szeroka grupa: {1}.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Explanation" xml:space="preserve">
+    <value>Rekord z własnym wpisem dla szerokiej grupy może zmienić każde konto z tej grupy: nazwę można skierować na inny komputer.</value>
+  </data>
+  <data name="DnsFinding.RecordsWritableByBroad.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS włącz Widok, Zaawansowane, otwórz każdy rekord, kartę Zabezpieczenia, i odbierz prawa szerokiej grupie; konto, które rejestruje rekord, zachowuje swoje prawa.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Title" xml:space="preserve">
+    <value>Wrażliwy rekord można zmienić</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Message" xml:space="preserve">
+    <value>Konta spoza Tier 0 mogą zmieniać rekord {1} strefy {0}.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Message.OtherDomain" xml:space="preserve">
+    <value>Rekord {1} strefy {0} mogą zmieniać konta z innej domeny, których nie udało się rozpoznać.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Explanation" xml:space="preserve">
+    <value>Rekord wieloznaczny (*), wpad i wierzchołek strefy (@) decydują, dokąd trafiają klienci dla nieistniejących nazw, przy wykrywaniu serwera proxy i dla nazwy samej strefy. Kto je zmieni, przekierowuje naraz wielu klientów.</value>
+  </data>
+  <data name="DnsFinding.SensitiveRecordWritable.Recommendation" xml:space="preserve">
+    <value>W konsoli DNS włącz Widok, Zaawansowane, otwórz rekord, kartę Zabezpieczenia, i usuń wymienione prawa.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Title" xml:space="preserve">
+    <value>Brak rekordu ochronnego</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Message" xml:space="preserve">
+    <value>W strefie {0} nie ma rekordu {1}.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Explanation" xml:space="preserve">
+    <value>Gdy brakuje rekordu * lub wpad, konto, które może tworzyć rekordy, może go dodać i odpowiadać na zapytania o nieistniejące nazwy albo o serwer proxy.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordMissing.Recommendation" xml:space="preserve">
+    <value>Dodaj ten rekord jako statyczny, należący do administratora, na przykład typu TXT, który nie daje klientom adresu. Najpierw przetestuj go tam, gdzie klienci używają listy przyrostków DNS. Jeśli korzystasz z automatycznego wykrywania serwera proxy, skieruj wpad na swój serwer konfiguracji.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Title" xml:space="preserve">
+    <value>Rekord ochronny odpowiada klientom</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Message" xml:space="preserve">
+    <value>Rekord {1} strefy {0} odpowiada klientom ({2}).</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Explanation" xml:space="preserve">
+    <value>Rekord * odpowiada na każdą nazwę, której nie ma w strefie, a wpad na wykrywanie serwera proxy: klienci wysyłają tam swój ruch, czasem także poświadczenia.</value>
+  </data>
+  <data name="DnsFinding.ProtectionRecordAnswers.Recommendation" xml:space="preserve">
+    <value>Sprawdź, czy cel jest zamierzony i pod Twoją kontrolą. Jeśli nie, usuń rekord i dodaj w jego miejsce statyczny rekord TXT należący do administratora.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Title" xml:space="preserve">
+    <value>Nieaktualne rekordy przy wyłączonym przedawnianiu</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Message" xml:space="preserve">
+    <value>W strefie {0} przedawnianie jest wyłączone; rekordy dynamiczne, które wyglądają na nieaktualne: {1}.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Explanation" xml:space="preserve">
+    <value>Przy wyłączonym przedawnianiu serwer nie usuwa starych rekordów. Adres usuniętego lub nieaktywnego komputera może dostać inne urządzenie, więc połączenia po nazwie trafią do niewłaściwego komputera. Przy wyłączonym przedawnianiu sygnatury czasowe nie są odświeżane, dlatego rekordy oceniono na podstawie kont komputerów.</value>
+  </data>
+  <data name="DnsFinding.AgingOffStaleRecords.Recommendation" xml:space="preserve">
+    <value>Sprawdź wymienione rekordy i usuń nieużywane. Potem włącz przedawnianie we właściwościach strefy (karta Ogólne, Przedawnianie) i oczyszczanie na jednym serwerze DNS; system Windows czeka jeden okres odświeżania, zanim cokolwiek usunie.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Title" xml:space="preserve">
+    <value>Grupa DnsAdmins ma członków</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Message" xml:space="preserve">
+    <value>Grupa {0} ma członków: {1}.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Explanation" xml:space="preserve">
+    <value>Członkowie zarządzają każdą strefą domeny i usługą DNS na kontrolerach domeny, co jest znaną drogą do uzyskania na nich wyższych uprawnień. Traktuj tę grupę jak Tier 0.</value>
+  </data>
+  <data name="DnsFinding.DnsAdminsMembers.Recommendation" xml:space="preserve">
+    <value>Usuń członków, którzy tego nie potrzebują, używaj oddzielnych kont administracyjnych i deleguj pojedyncze strefy, zamiast dodawać konta do grupy DnsAdmins.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Title" xml:space="preserve">
+    <value>Grupa DnsUpdateProxy ma członków</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Message" xml:space="preserve">
+    <value>Grupa {0} ma członków: {1}.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Explanation" xml:space="preserve">
+    <value>Rekordy rejestrowane przez członka tej grupy nie są chronione: pierwsze konto, które taki rekord zmieni, staje się jego właścicielem. Gdy w grupie jest kontroler domeny lub szeroka grupa, ważne rekordy pozostają otwarte.</value>
+  </data>
+  <data name="DnsFinding.DnsUpdateProxyMembers.Recommendation" xml:space="preserve">
+    <value>Zamiast tej grupy ustaw na serwerach DHCP dedykowane konto bez innych uprawnień do aktualizacji dynamicznych (konsola DHCP, właściwości IPv4, Zaawansowane, Poświadczenia); nigdy nie dodawaj do tej grupy kontrolera domeny.</value>
+  </data>
+  <data name="DnsReview.Command" xml:space="preserve">
+    <value>Przegląd bezpieczeństwa DNS…</value>
+  </data>
+  <data name="DnsReview.Column.Object" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="DnsReview.DetailsHeading" xml:space="preserve">
+    <value>Szczegóły</value>
+  </data>
+  <data name="DnsReview.DetailsEmpty" xml:space="preserve">
+    <value>Zaznacz uwagę, aby zobaczyć, dlaczego jest istotna i co zrobić.</value>
+  </data>
+  <data name="DnsReview.OpenLine" xml:space="preserve">
+    <value>Otwórz</value>
+  </data>
+  <!-- Roadmap N1b – DNS security review : end -->
+  <!-- Roadmap phase 3 – paste a list : begin -->
+  <data name="PasteList.Title" xml:space="preserve">
+    <value>Wklej listę</value>
+  </data>
+  <data name="PasteList.OpenFileTitle" xml:space="preserve">
+    <value>Wczytaj listę z pliku</value>
+  </data>
+  <data name="PasteList.FileFilter" xml:space="preserve">
+    <value>Pliki tekstowe, CSV i Excel</value>
+  </data>
+  <data name="PasteList.FromFile" xml:space="preserve">
+    <value>Wczytano z pliku {0}.</value>
+  </data>
+  <data name="PasteList.ReadingFile" xml:space="preserve">
+    <value>Odczytywanie pliku {0}…</value>
+  </data>
+  <data name="PasteList.FileTooLarge" xml:space="preserve">
+    <value>Jest większy niż {0} MB.</value>
+  </data>
+  <data name="PasteList.ReadFileFailed" xml:space="preserve">
+    <value>Nie udało się wczytać pliku z listą</value>
+  </data>
+  <data name="PasteList.NotAWorkbook" xml:space="preserve">
+    <value>To nie jest skoroszyt programu Excel, który można odczytać.</value>
+  </data>
+  <data name="PasteList.ClipboardEmpty" xml:space="preserve">
+    <value>W schowku nie ma tekstu.</value>
+  </data>
+  <data name="PasteList.EveryCell" xml:space="preserve">
+    <value>Wszystkie komórki</value>
+  </data>
+  <data name="PasteList.ColumnLetter" xml:space="preserve">
+    <value>Kolumna {0}</value>
+  </data>
+  <data name="PasteList.Note.Repeats" xml:space="preserve">
+    <value>Połączone powtórzone wpisy: {0}.</value>
+  </data>
+  <data name="PasteList.Note.HeaderWord" xml:space="preserve">
+    <value>Pierwszy wiersz wygląda na nagłówek kolumny i został pominięty.</value>
+  </data>
+  <data name="PasteList.Note.DroppedEntries" xml:space="preserve">
+    <value>Limit różnych wpisów: {0}. Pominięto: {1}.</value>
+  </data>
+  <data name="PasteList.Note.DroppedRows" xml:space="preserve">
+    <value>Wiersze ponad limit, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.DroppedColumns" xml:space="preserve">
+    <value>Kolumny ponad limit, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.CutCells" xml:space="preserve">
+    <value>Komórki dłuższe niż limit: {0}. Ostatni, niepełny wpis z każdej pominięto.</value>
+  </data>
+  <data name="PasteList.Note.PasswordColumns" xml:space="preserve">
+    <value>Kolumny wyglądające na hasła, nigdy nieodczytywane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.ErrorCells" xml:space="preserve">
+    <value>Komórki z wartością błędu Excela (np. #N/D!), odczytane jako puste: {0}.</value>
+  </data>
+  <data name="PasteList.Note.HiddenRows" xml:space="preserve">
+    <value>Ukryte wiersze arkusza, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.OtherSheets" xml:space="preserve">
+    <value>Inne niepuste arkusze, nieodczytane: {0}.</value>
+  </data>
+  <data name="PasteList.Note.Confidential" xml:space="preserve">
+    <value>Te atrybuty są w tym lesie poufne, więc nie są przeszukiwane ani pokazywane: {0}.</value>
+  </data>
+  <data name="PasteList.Content.Automatic" xml:space="preserve">
+    <value>Automatycznie (według postaci wpisu)</value>
+  </data>
+  <data name="PasteList.Content.LogonName" xml:space="preserve">
+    <value>Nazwy logowania</value>
+  </data>
+  <data name="PasteList.Content.Upn" xml:space="preserve">
+    <value>Główne nazwy użytkowników (UPN)</value>
+  </data>
+  <data name="PasteList.Content.Mail" xml:space="preserve">
+    <value>Adresy e-mail</value>
+  </data>
+  <data name="PasteList.Content.EmployeeId" xml:space="preserve">
+    <value>Identyfikatory pracowników</value>
+  </data>
+  <data name="PasteList.Content.Name" xml:space="preserve">
+    <value>Nazwy wyświetlane</value>
+  </data>
+  <data name="PasteList.Content.DistinguishedName" xml:space="preserve">
+    <value>Nazwy wyróżniające (DN)</value>
+  </data>
+  <data name="PasteList.Find" xml:space="preserve">
+    <value>Znajdź</value>
+  </data>
+  <data name="PasteList.Finding" xml:space="preserve">
+    <value>Wyszukiwanie wpisów: {0}…</value>
+  </data>
+  <data name="PasteList.FindingProgress" xml:space="preserve">
+    <value>Wyszukiwanie wpisów: {0}…</value>
+  </data>
+  <data name="PasteList.FindStopped" xml:space="preserve">
+    <value>Zatrzymano. Niesprawdzone wpisy: {0}. Wybierz Znajdź, aby ponownie wyszukać całą listę.</value>
+  </data>
+  <data name="PasteList.FindFailed" xml:space="preserve">
+    <value>Nie udało się wyszukać wpisów</value>
+  </data>
+  <data name="PasteList.Total.Entries" xml:space="preserve">
+    <value>Wpisy: {0}.</value>
+  </data>
+  <data name="PasteList.Total.Found" xml:space="preserve">
+    <value>Znalezione: {0}.</value>
+  </data>
+  <data name="PasteList.Total.Ambiguous" xml:space="preserve">
+    <value>Niejednoznaczne: {0}.</value>
+  </data>
+  <data name="PasteList.Total.NotFound" xml:space="preserve">
+    <value>Nieznalezione: {0}.</value>
+  </data>
+  <data name="PasteList.Total.NotValid" xml:space="preserve">
+    <value>Nieprawidłowe: {0}.</value>
+  </data>
+  <data name="PasteList.Total.OtherDomain" xml:space="preserve">
+    <value>Z innej domeny: {0}.</value>
+  </data>
+  <data name="PasteList.Total.NotChecked" xml:space="preserve">
+    <value>Niesprawdzone: {0}.</value>
+  </data>
+  <data name="PasteList.State.NotChecked" xml:space="preserve">
+    <value>Niesprawdzony</value>
+  </data>
+  <data name="PasteList.State.Found" xml:space="preserve">
+    <value>Znaleziony</value>
+  </data>
+  <data name="PasteList.State.Ambiguous" xml:space="preserve">
+    <value>Kilka pasujących</value>
+  </data>
+  <data name="PasteList.State.NotFound" xml:space="preserve">
+    <value>Nie znaleziono</value>
+  </data>
+  <data name="PasteList.State.NotValid" xml:space="preserve">
+    <value>Nieprawidłowy</value>
+  </data>
+  <data name="PasteList.State.OtherDomain" xml:space="preserve">
+    <value>Inna domena</value>
+  </data>
+  <data name="PasteList.Repeat" xml:space="preserve">
+    <value>{0} razy</value>
+  </data>
+  <data name="PasteList.CandidatesShown" xml:space="preserve">
+    <value>Pokazane dopasowania: {0} z {1}.</value>
+  </data>
+  <data name="PasteList.SameAsRow" xml:space="preserve">
+    <value>Ten sam obiekt co w wierszu {0}</value>
+  </data>
+  <data name="PasteList.MatchedBy" xml:space="preserve">
+    <value>Dopasowano według: {0}</value>
+  </data>
+  <data name="PasteList.Added" xml:space="preserve">
+    <value>Dodano do koszyka: {0}.</value>
+  </data>
+  <data name="PasteList.AlreadyThere" xml:space="preserve">
+    <value>Już w koszyku: {0}.</value>
+  </data>
+  <data name="PasteList.BasketFull" xml:space="preserve">
+    <value>Limit obiektów w koszyku: {0}. Nie dodano: {1}.</value>
+  </data>
+  <data name="PasteList.Undecided" xml:space="preserve">
+    <value>Niejednoznaczne wpisy bez wyboru: {0}.</value>
+  </data>
+  <data name="PasteList.NotFoundLabel" xml:space="preserve">
+    <value>nieznalezione wpisy</value>
+  </data>
+  <data name="PasteList.Basket.Title" xml:space="preserve">
+    <value>Koszyk</value>
+  </data>
+  <data name="PasteList.Basket.Empty" xml:space="preserve">
+    <value>Koszyk jest pusty.</value>
+  </data>
+  <data name="PasteList.Basket.Count" xml:space="preserve">
+    <value>Obiekty w koszyku: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.ClearTitle" xml:space="preserve">
+    <value>Wyczyść koszyk</value>
+  </data>
+  <data name="PasteList.Basket.ClearQuestion" xml:space="preserve">
+    <value>Usunąć z koszyka wszystkie obiekty? Obiekty: {0}. W katalogu nic się nie zmieni.</value>
+  </data>
+  <data name="PasteList.Basket.Refreshing" xml:space="preserve">
+    <value>Ponowne odczytywanie obiektów z koszyka…</value>
+  </data>
+  <data name="PasteList.Basket.RefreshStopped" xml:space="preserve">
+    <value>Zatrzymano. Nic nie przekazano.</value>
+  </data>
+  <data name="PasteList.Basket.RefreshFailed" xml:space="preserve">
+    <value>Nie udało się ponownie odczytać obiektów z koszyka</value>
+  </data>
+  <data name="PasteList.Basket.Passed" xml:space="preserve">
+    <value>Przekazane obiekty: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.LeftOut" xml:space="preserve">
+    <value>Pominięte, ta czynność przyjmuje inne typy obiektów: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.Gone" xml:space="preserve">
+    <value>Usunięte z koszyka, już ich nie ma: {0}.</value>
+  </data>
+  <data name="PasteList.Basket.NothingToPass" xml:space="preserve">
+    <value>Nie ma czego przekazać.</value>
+  </data>
+  <data name="PasteList.Basket.ColumnDisabled" xml:space="preserve">
+    <value>Wyłączone</value>
+  </data>
+  <data name="PasteList.Command" xml:space="preserve">
+    <value>Wklej listę…</value>
+  </data>
+  <data name="PasteList.AddToBasket" xml:space="preserve">
+    <value>Dodaj do koszyka</value>
+  </data>
+  <data name="PasteList.NothingSelected" xml:space="preserve">
+    <value>Zaznacz użytkowników, komputery, grupy lub kontakty</value>
+  </data>
+  <data name="PasteList.Refused" xml:space="preserve">
+    <value>Nie dodano, to nie są użytkownicy, komputery, grupy ani kontakty: {0}.</value>
+  </data>
+  <data name="PasteList.Missing" xml:space="preserve">
+    <value>Obiekty, których już nie ma: {0}.</value>
+  </data>
+  <data name="PasteList.SkippedLoading" xml:space="preserve">
+    <value>Nie dodano wierszy, które jeszcze się wczytują: {0}.</value>
+  </data>
+  <data name="PasteList.AddFailed" xml:space="preserve">
+    <value>Nie udało się dodać do koszyka</value>
+  </data>
+  <data name="PasteList.View.ListLabel" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="PasteList.View.ListHint" xml:space="preserve">
+    <value>Nazwy logowania, UPN, adresy e-mail, identyfikatory pracowników, nazwy lub DN: po jednym w wierszu albo kolumny skopiowane z Excela.</value>
+  </data>
+  <data name="PasteList.View.Paste" xml:space="preserve">
+    <value>Wklej</value>
+  </data>
+  <data name="PasteList.View.LoadFile" xml:space="preserve">
+    <value>Wczytaj plik…</value>
+  </data>
+  <data name="PasteList.View.Column" xml:space="preserve">
+    <value>Kolumna z wpisami</value>
+  </data>
+  <data name="PasteList.View.HeaderRow" xml:space="preserve">
+    <value>Pierwszy wiersz to nagłówek</value>
+  </data>
+  <data name="PasteList.View.Content" xml:space="preserve">
+    <value>Lista zawiera</value>
+  </data>
+  <data name="PasteList.View.Types" xml:space="preserve">
+    <value>Szukaj</value>
+  </data>
+  <data name="PasteList.View.CopyNotFound" xml:space="preserve">
+    <value>Kopiuj nieznalezione</value>
+  </data>
+  <data name="PasteList.View.OpenBasket" xml:space="preserve">
+    <value>Koszyk ({0})…</value>
+  </data>
+  <data name="PasteList.View.EmptyHint" xml:space="preserve">
+    <value>Wklej listę albo wczytaj plik. Tutaj pojawią się jej wpisy.</value>
+  </data>
+  <data name="PasteList.View.ColumnNumber" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="PasteList.View.ColumnEntry" xml:space="preserve">
+    <value>Wpis</value>
+  </data>
+  <data name="PasteList.View.ColumnStatus" xml:space="preserve">
+    <value>Stan</value>
+  </data>
+  <data name="PasteList.View.ColumnObject" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="PasteList.View.Rows" xml:space="preserve">
+    <value>Wpisy listy</value>
+  </data>
+  <data name="PasteList.View.DisabledAccount" xml:space="preserve">
+    <value>Konto wyłączone</value>
+  </data>
+  <data name="PasteList.Basket.Command" xml:space="preserve">
+    <value>Koszyk…</value>
+  </data>
+  <data name="PasteList.Basket.EmptyHint" xml:space="preserve">
+    <value>Koszyk jest pusty. Dodaj obiekty z listy lub wyników wyszukiwania (Dodaj do koszyka) albo wklej listę.</value>
+  </data>
+  <data name="PasteList.Basket.ColumnDepartment" xml:space="preserve">
+    <value>Dział</value>
+  </data>
+  <data name="PasteList.Basket.ColumnEmployeeId" xml:space="preserve">
+    <value>Identyfikator pracownika</value>
+  </data>
+  <!-- Roadmap phase 3 – paste a list : end -->
+  <!-- P3 wizards : begin -->
+  <data name="Issue.UpnNone" xml:space="preserve">
+    <value>Konto nie ma nazwy logowania (UPN) z sufiksem; pozostaje bez zmian.</value>
+  </data>
+  <data name="Issue.UpnOtherSuffix" xml:space="preserve">
+    <value>Sufiks UPN nie należy do zmienianych; konto pozostaje bez zmian.</value>
+  </data>
+  <data name="Issue.UpnServiceAccount" xml:space="preserve">
+    <value>To konto krbtgt albo jego nazwa logowania jest nazwą główną usługi; konto pozostaje bez zmian.</value>
+  </data>
+  <data name="Issue.UpnSmartCard" xml:space="preserve">
+    <value>Konto wymaga karty inteligentnej: certyfikat może zawierać starą nazwę logowania.</value>
+  </data>
+  <data name="Issue.UpnServicePrincipalNames" xml:space="preserve">
+    <value>Konto ma nazwy główne usługi (SPN); pliki keytab mogą używać starej nazwy logowania.</value>
+  </data>
+  <data name="Issue.UpnCheckedInDomainOnly" xml:space="preserve">
+    <value>Las ma kilka domen, a wykaz globalny nie został użyty: nową nazwę logowania sprawdzono tylko w tej domenie.</value>
+  </data>
+  <data name="Issue.NameChangeSamAccountName" xml:space="preserve">
+    <value>Zmienia się nazwa logowania sprzed systemu Windows 2000: użytkownik loguje się nową, a to, co używa starej (foldery, skrypty, aplikacje, buforowane logowanie), przestanie działać jak dotąd.</value>
+  </data>
+  <data name="Issue.NameChangePathKeepsOldName" xml:space="preserve">
+    <value>Ścieżka nadal zawiera starą nazwę; folderów i skryptów nie przemianowano.</value>
+  </data>
+  <data name="Wizards.ReadStopped" xml:space="preserve">
+    <value>Zatrzymano odczyt. Z części danych nic nie zostanie zaplanowane.</value>
+  </data>
+  <data name="Wizards.ReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać danych</value>
+  </data>
+  <data name="Wizards.ReadAgain" xml:space="preserve">
+    <value>Odczytaj ponownie</value>
+  </data>
+  <data name="Wizards.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="Wizards.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian: {0}…</value>
+  </data>
+  <data name="Wizards.CheckStopped" xml:space="preserve">
+    <value>Zatrzymano sprawdzanie. Nic nie zostało zmienione.</value>
+  </data>
+  <data name="Wizards.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zmian</value>
+  </data>
+  <data name="Wizards.NothingToChange" xml:space="preserve">
+    <value>Nie ma nic do zmiany.</value>
+  </data>
+  <data name="Wizards.ErrorsNote" xml:space="preserve">
+    <value>Obiekty z błędami zostaną bez zmian: {0}.</value>
+  </data>
+  <data name="Wizards.Scope.Connecting" xml:space="preserve">
+    <value>Łączenie z wykazem globalnym…</value>
+  </data>
+  <data name="Wizards.Scope.Domain" xml:space="preserve">
+    <value>Nowe nazwy logowania i adresy są sprawdzane tylko w tej domenie.</value>
+  </data>
+  <data name="Wizards.Scope.ForestSingleDomain" xml:space="preserve">
+    <value>Nowe nazwy logowania i adresy są sprawdzane w całym lesie (jedna domena).</value>
+  </data>
+  <data name="Wizards.Scope.Forest" xml:space="preserve">
+    <value>Nowe nazwy logowania i adresy są sprawdzane w całym lesie (wykaz globalny na {0}).</value>
+  </data>
+  <data name="Wizards.Surname.Command" xml:space="preserve">
+    <value>Zmień nazwisko...</value>
+  </data>
+  <data name="Wizards.Surname.Title" xml:space="preserve">
+    <value>Zmiana nazwiska</value>
+  </data>
+  <data name="Wizards.Surname.WindowTitle" xml:space="preserve">
+    <value>Zmiana nazwiska: {0}</value>
+  </data>
+  <data name="Wizards.Surname.Reading" xml:space="preserve">
+    <value>Odczytywanie konta…</value>
+  </data>
+  <data name="Wizards.Surname.CannotChange" xml:space="preserve">
+    <value>Nie można zmienić nazwiska konta „{0}”</value>
+  </data>
+  <data name="Wizards.Surname.AccountChanged" xml:space="preserve">
+    <value>Konto zmieniło się od czasu odczytu. Propozycje odnowiono: sprawdź je i ponownie naciśnij Dalej.</value>
+  </data>
+  <data name="Wizards.Surname.EnterName" xml:space="preserve">
+    <value>Wpisz nowe nazwisko lub imię.</value>
+  </data>
+  <data name="Wizards.Surname.Summary" xml:space="preserve">
+    <value>Wartości do zapisania: {0}.</value>
+  </data>
+  <data name="Wizards.Surname.Mode.KeepFormat" xml:space="preserve">
+    <value>Zachowaj format konta</value>
+  </data>
+  <data name="Wizards.Surname.Mode.NamingRules" xml:space="preserve">
+    <value>Reguły nazw</value>
+  </data>
+  <data name="Wizards.Surname.Profile" xml:space="preserve">
+    <value>Profil nazw: {0}</value>
+  </data>
+  <data name="Wizards.Surname.Note.NoOldName" xml:space="preserve">
+    <value>Nie zawiera zmienianego imienia ani nazwiska; pozostaje bez zmian.</value>
+  </data>
+  <data name="Wizards.Surname.Note.AlreadyNew" xml:space="preserve">
+    <value>Zawiera już nowe imię lub nazwisko; pozostaje bez zmian.</value>
+  </data>
+  <data name="Wizards.Surname.Note.FromRules" xml:space="preserve">
+    <value>Z reguł nazw.</value>
+  </data>
+  <data name="Wizards.Surname.Note.NoCurrent" xml:space="preserve">
+    <value>Konto nie ma tej wartości; nic nie jest proponowane.</value>
+  </data>
+  <data name="Wizards.Surname.Note.MailDiffers" xml:space="preserve">
+    <value>Atrybut mail i adres główny różnią się; oba otrzymają nowy adres.</value>
+  </data>
+  <data name="Wizards.Surname.Note.SamOff" xml:space="preserve">
+    <value>Zmieniane tylko po zaznaczeniu pola.</value>
+  </data>
+  <data name="Wizards.Surname.UpnNeedsSuffix" xml:space="preserve">
+    <value>Wpisz nazwę logowania w postaci nazwa@sufiks; obecny sufiks to @{0}.</value>
+  </data>
+  <data name="Wizards.Surname.UpnNeedsAt" xml:space="preserve">
+    <value>Wpisz nazwę logowania w postaci nazwa@sufiks.</value>
+  </data>
+  <data name="Wizards.Surname.View.SectionNewName" xml:space="preserve">
+    <value>Nowe imię i nazwisko</value>
+  </data>
+  <data name="Wizards.Surname.View.NewSurname" xml:space="preserve">
+    <value>Nowe nazwisko</value>
+  </data>
+  <data name="Wizards.Surname.View.NewGivenName" xml:space="preserve">
+    <value>Nowe imię</value>
+  </data>
+  <data name="Wizards.Surname.View.EmptyKeeps" xml:space="preserve">
+    <value>Puste pole pozostawia obecne imię lub nazwisko.</value>
+  </data>
+  <data name="Wizards.Surname.View.Mode" xml:space="preserve">
+    <value>Sposób proponowania wartości</value>
+  </data>
+  <data name="Wizards.Surname.View.KeepOldAddress" xml:space="preserve">
+    <value>Zachowaj stary adres jako alias</value>
+  </data>
+  <data name="Wizards.Surname.View.SectionValues" xml:space="preserve">
+    <value>Wartości konta</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnWrite" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnValue" xml:space="preserve">
+    <value>Wartość</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnCurrent" xml:space="preserve">
+    <value>Obecnie</value>
+  </data>
+  <data name="Wizards.Surname.View.ColumnNew" xml:space="preserve">
+    <value>Nowa wartość</value>
+  </data>
+  <data name="Wizards.Surname.View.WriteName" xml:space="preserve">
+    <value>Zapisz: {0}</value>
+  </data>
+  <data name="Wizards.Surname.View.CurrentName" xml:space="preserve">
+    <value>Obecna wartość: {0}</value>
+  </data>
+  <data name="Wizards.Surname.View.NewName" xml:space="preserve">
+    <value>Nowa wartość: {0}</value>
+  </data>
+  <data name="Wizards.Upn.Title" xml:space="preserve">
+    <value>Zmiana sufiksu UPN</value>
+  </data>
+  <data name="Wizards.Upn.ChangeTitle" xml:space="preserve">
+    <value>Zmiana sufiksu UPN na @{0}</value>
+  </data>
+  <data name="Wizards.Upn.Reading" xml:space="preserve">
+    <value>Odczytywanie kont…</value>
+  </data>
+  <data name="Wizards.Upn.ReadingCount" xml:space="preserve">
+    <value>Odczytywanie kont: {0}…</value>
+  </data>
+  <data name="Wizards.Upn.ReadingProgress" xml:space="preserve">
+    <value>Odczytywanie kont: {0}…</value>
+  </data>
+  <data name="Wizards.Upn.ChooseSuffix" xml:space="preserve">
+    <value>Wybierz nowy sufiks.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixInvalid" xml:space="preserve">
+    <value>„{0}” nie jest poprawnym sufiksem UPN.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixesNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać dodatkowych sufiksów UPN lasu.</value>
+  </data>
+  <data name="Wizards.Upn.SuffixChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Wizards.Upn.AnySuffix" xml:space="preserve">
+    <value>Dowolny sufiks</value>
+  </data>
+  <data name="Wizards.Upn.DependencyNote" xml:space="preserve">
+    <value>Od starej nazwy logowania mogą zależeć logowanie do Microsoft 365, certyfikaty zawierające tę nazwę i pliki keytab.</value>
+  </data>
+  <data name="Wizards.Upn.Disabled" xml:space="preserve">
+    <value>Wyłączone.</value>
+  </data>
+  <data name="Wizards.Upn.Accounts" xml:space="preserve">
+    <value>Konta: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.WillChange" xml:space="preserve">
+    <value>Do zmiany: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.LeftOut" xml:space="preserve">
+    <value>Odznaczone: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Skipped" xml:space="preserve">
+    <value>Pominięte: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Conflicts" xml:space="preserve">
+    <value>Konflikty: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.DisabledCount" xml:space="preserve">
+    <value>Wyłączone: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.NotIncluded" xml:space="preserve">
+    <value>Nieujęte (nie użytkownik lub brak obiektu): {0}.</value>
+  </data>
+  <data name="Wizards.Upn.State.WillChange" xml:space="preserve">
+    <value>Do zmiany</value>
+  </data>
+  <data name="Wizards.Upn.State.Protected" xml:space="preserve">
+    <value>Konto chronione: zaznacz, aby zmienić</value>
+  </data>
+  <data name="Wizards.Upn.State.Duplicate" xml:space="preserve">
+    <value>Konflikt: dwa konta otrzymałyby tę samą nazwę logowania</value>
+  </data>
+  <data name="Wizards.Upn.State.NoUpn" xml:space="preserve">
+    <value>Brak nazwy logowania: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.State.OtherSuffix" xml:space="preserve">
+    <value>Inny sufiks: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.State.SameSuffix" xml:space="preserve">
+    <value>Ma już nowy sufiks</value>
+  </data>
+  <data name="Wizards.Upn.State.ServicePrincipal" xml:space="preserve">
+    <value>Nazwa główna usługi jako nazwa logowania: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.State.Krbtgt" xml:space="preserve">
+    <value>krbtgt: pominięte</value>
+  </data>
+  <data name="Wizards.Upn.Command" xml:space="preserve">
+    <value>Zmień sufiks UPN...</value>
+  </data>
+  <data name="Wizards.Upn.MembersCommand" xml:space="preserve">
+    <value>Zmień sufiks UPN członków grupy...</value>
+  </data>
+  <data name="Wizards.Upn.MembersMenuCommand" xml:space="preserve">
+    <value>Zmień sufiks UPN członków...</value>
+  </data>
+  <data name="Wizards.Upn.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}. Aby objąć cały kontener, użyj jego menu w drzewie.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Selection" xml:space="preserve">
+    <value>Źródło: zaznaczenie, obiekty: {0}.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Subtree" xml:space="preserve">
+    <value>Źródło: {0} wraz z jednostkami podrzędnymi.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Level" xml:space="preserve">
+    <value>Źródło: {0}, bez jednostek podrzędnych.</value>
+  </data>
+  <data name="Wizards.Upn.Source.Group" xml:space="preserve">
+    <value>Źródło: członkowie grupy {0}, także przez grupy zagnieżdżone.</value>
+  </data>
+  <data name="Wizards.Upn.Source.GroupDirect" xml:space="preserve">
+    <value>Źródło: bezpośredni członkowie grupy {0}.</value>
+  </data>
+  <data name="Wizards.Upn.NoAccounts" xml:space="preserve">
+    <value>Nie ma tu kont użytkowników ani inetOrgPerson do zmiany.</value>
+  </data>
+  <data name="Wizards.Upn.View.SectionSuffix" xml:space="preserve">
+    <value>Nowy sufiks</value>
+  </data>
+  <data name="Wizards.Upn.View.NewSuffix" xml:space="preserve">
+    <value>Nowy sufiks UPN</value>
+  </data>
+  <data name="Wizards.Upn.View.FromSuffix" xml:space="preserve">
+    <value>Zmieniaj tylko sufiks</value>
+  </data>
+  <data name="Wizards.Upn.View.SectionAccounts" xml:space="preserve">
+    <value>Konta</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnChange" xml:space="preserve">
+    <value>Zmień</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnCurrent" xml:space="preserve">
+    <value>Obecna nazwa logowania</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnNew" xml:space="preserve">
+    <value>Nowa nazwa logowania</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnState" xml:space="preserve">
+    <value>Co się stanie</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnNote" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="Wizards.Upn.View.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="Wizards.Upn.View.ChangeName" xml:space="preserve">
+    <value>Zmień nazwę logowania: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.Command" xml:space="preserve">
+    <value>Kopiuj członkostwa...</value>
+  </data>
+  <data name="Wizards.Memberships.Title" xml:space="preserve">
+    <value>Kopiowanie członkostw</value>
+  </data>
+  <data name="Wizards.Memberships.WindowTitle" xml:space="preserve">
+    <value>Kopiowanie członkostw: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.ChangeTitle" xml:space="preserve">
+    <value>Kopiowanie członkostw z konta {0}</value>
+  </data>
+  <data name="Wizards.Memberships.Reading" xml:space="preserve">
+    <value>Odczytywanie konta i jego grup…</value>
+  </data>
+  <data name="Wizards.Memberships.ReadingTargets" xml:space="preserve">
+    <value>Odczytywanie kont…</value>
+  </data>
+  <data name="Wizards.Memberships.CannotCopy" xml:space="preserve">
+    <value>Nie można skopiować członkostw konta „{0}”</value>
+  </data>
+  <data name="Wizards.Memberships.Summary" xml:space="preserve">
+    <value>Grupy: {0}, wybrane: {1}. Konta docelowe: {2}.</value>
+  </data>
+  <data name="Wizards.Memberships.AlreadyIn" xml:space="preserve">
+    <value>Należy już: {0} z {1}</value>
+  </data>
+  <data name="Wizards.Memberships.PrimaryGroup" xml:space="preserve">
+    <value>Grupa podstawowa: nie jest kopiowana</value>
+  </data>
+  <data name="Wizards.Memberships.DomainUsers" xml:space="preserve">
+    <value>Grupa Użytkownicy domeny: nie jest kopiowana</value>
+  </data>
+  <data name="Wizards.Memberships.Privileged" xml:space="preserve">
+    <value>Grupa uprzywilejowana: zaznacz, aby ją uwzględnić.</value>
+  </data>
+  <data name="Wizards.Memberships.SourceIsTarget" xml:space="preserve">
+    <value>Konto źródłowe nie może być kontem docelowym.</value>
+  </data>
+  <data name="Wizards.Memberships.NoGroups" xml:space="preserve">
+    <value>Konto nie należy do żadnej grupy, którą można skopiować.</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionSource" xml:space="preserve">
+    <value>Konto źródłowe</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionTargets" xml:space="preserve">
+    <value>Konta do dodania</value>
+  </data>
+  <data name="Wizards.Memberships.View.AddTargets" xml:space="preserve">
+    <value>Dodaj konta...</value>
+  </data>
+  <data name="Wizards.Memberships.View.NoTargets" xml:space="preserve">
+    <value>Nie wybrano jeszcze żadnego konta.</value>
+  </data>
+  <data name="Wizards.Memberships.View.RemoveName" xml:space="preserve">
+    <value>Usuń z listy: {0}</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionGroups" xml:space="preserve">
+    <value>Grupy konta źródłowego</value>
+  </data>
+  <data name="Wizards.Memberships.View.SectionNotCopied" xml:space="preserve">
+    <value>Nie są kopiowane</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnGroup" xml:space="preserve">
+    <value>Grupa</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnMembership" xml:space="preserve">
+    <value>Członkostwo</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnNote" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="Wizards.Memberships.View.ColumnType" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <!-- P3 wizards : end -->
+  <!-- Roadmap phase 3 – group sync : begin -->
+  <data name="GroupSync.Title" xml:space="preserve">
+    <value>Synchronizacja członków grupy</value>
+  </data>
+  <data name="GroupSync.NotChosen" xml:space="preserve">
+    <value>(nie wybrano)</value>
+  </data>
+  <data name="GroupSync.ReadingGroup" xml:space="preserve">
+    <value>Odczytywanie grupy…</value>
+  </data>
+  <data name="GroupSync.ReadGroupStopped" xml:space="preserve">
+    <value>Zatrzymano. Grupy nie odczytano.</value>
+  </data>
+  <data name="GroupSync.ReadGroupFailed" xml:space="preserve">
+    <value>Nie udało się odczytać grupy</value>
+  </data>
+  <data name="GroupSync.NotAGroup" xml:space="preserve">
+    <value>To nie jest grupa tej domeny. Wybierz grupę.</value>
+  </data>
+  <data name="GroupSync.Source.List" xml:space="preserve">
+    <value>Wklejona lista lub plik</value>
+  </data>
+  <data name="GroupSync.Source.Container" xml:space="preserve">
+    <value>Zapytanie: kontener lub jednostka organizacyjna</value>
+  </data>
+  <data name="GroupSync.Source.SavedView" xml:space="preserve">
+    <value>Zapytanie: zapisany widok</value>
+  </data>
+  <data name="GroupSync.Comparing" xml:space="preserve">
+    <value>Porównywanie…</value>
+  </data>
+  <data name="GroupSync.ReadingMembers" xml:space="preserve">
+    <value>Odczytywanie członków grupy…</value>
+  </data>
+  <data name="GroupSync.ReadingQuery" xml:space="preserve">
+    <value>Odczytywanie wyników zapytania…</value>
+  </data>
+  <data name="GroupSync.CompareStopped" xml:space="preserve">
+    <value>Zatrzymano. Niczego nie porównano.</value>
+  </data>
+  <data name="GroupSync.CompareFailed" xml:space="preserve">
+    <value>Nie udało się porównać</value>
+  </data>
+  <data name="GroupSync.ChangedWhileComparing" xml:space="preserve">
+    <value>Wybory zmieniły się w trakcie porównywania. Porównaj jeszcze raz.</value>
+  </data>
+  <data name="GroupSync.Refused.OtherDomain" xml:space="preserve">
+    <value>Baza wyszukiwania nie należy do domeny tego okna.</value>
+  </data>
+  <data name="GroupSync.Refused.SecretCondition" xml:space="preserve">
+    <value>Warunek odczytuje atrybut tajny lub poufny, więc nie można wykonać tego wyszukiwania.</value>
+  </data>
+  <data name="GroupSync.NothingToAddOrRemove" xml:space="preserve">
+    <value>Nie ma czego dodać ani usunąć.</value>
+  </data>
+  <data name="GroupSync.Result.Add" xml:space="preserve">
+    <value>Do dodania</value>
+  </data>
+  <data name="GroupSync.Result.Remove" xml:space="preserve">
+    <value>Spoza źródła</value>
+  </data>
+  <data name="GroupSync.Result.Keep" xml:space="preserve">
+    <value>Zostaje</value>
+  </data>
+  <data name="GroupSync.Result.LeftAlone" xml:space="preserve">
+    <value>Pozostawiany bez zmian</value>
+  </data>
+  <data name="GroupSync.Result.Unresolved" xml:space="preserve">
+    <value>Nierozpoznany</value>
+  </data>
+  <data name="GroupSync.Filter.All" xml:space="preserve">
+    <value>Wszystkie</value>
+  </data>
+  <data name="GroupSync.Filter.Choice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="GroupSync.Reason.PrimaryGroup" xml:space="preserve">
+    <value>Grupa podstawowa (nie ma jej w atrybucie member)</value>
+  </data>
+  <data name="GroupSync.Reason.ThroughPrimaryGroup" xml:space="preserve">
+    <value>Członek przez grupę podstawową</value>
+  </data>
+  <data name="GroupSync.Reason.OtherDomain" xml:space="preserve">
+    <value>Inna domena</value>
+  </data>
+  <data name="GroupSync.Reason.ForeignSecurityPrincipal" xml:space="preserve">
+    <value>Obcy podmiot zabezpieczeń</value>
+  </data>
+  <data name="GroupSync.Reason.Unreadable" xml:space="preserve">
+    <value>Nie można odczytać</value>
+  </data>
+  <data name="GroupSync.Reason.TypeNotSelected" xml:space="preserve">
+    <value>Jego typu nie wybrano</value>
+  </data>
+  <data name="GroupSync.Reason.Protected" xml:space="preserve">
+    <value>Konto chronione – nigdy nie jest usuwane</value>
+  </data>
+  <data name="GroupSync.Reason.AmbiguousCandidate" xml:space="preserve">
+    <value>Pasuje do niejednoznacznego wpisu listy</value>
+  </data>
+  <data name="GroupSync.Summary" xml:space="preserve">
+    <value>Do dodania: {0}. Zostaje: {1}. Spoza źródła: {2}. Pozostawiane bez zmian: {3}.</value>
+  </data>
+  <data name="GroupSync.Summary.Unresolved" xml:space="preserve">
+    <value>Nierozpoznane wpisy: {0}.</value>
+  </data>
+  <data name="GroupSync.Gap.Ambiguous" xml:space="preserve">
+    <value>Niejednoznaczne, niczego nie wybrano: {0}.</value>
+  </data>
+  <data name="GroupSync.Gap.HiddenCandidates" xml:space="preserve">
+    <value>Wpis pasuje do większej liczby obiektów, niż jest na liście (najwyżej {0}).</value>
+  </data>
+  <data name="GroupSync.RemoveMissing" xml:space="preserve">
+    <value>Usuń członków spoza źródła ({0})</value>
+  </data>
+  <data name="GroupSync.Blocked.Incomplete" xml:space="preserve">
+    <value>Usuwanie jest zablokowane: lista nie została wyszukana do końca, więc nie wiadomo, kto ma być w grupie.</value>
+  </data>
+  <data name="GroupSync.Blocked.Empty" xml:space="preserve">
+    <value>Usuwanie jest zablokowane: źródło nie dało żadnego obiektu.</value>
+  </data>
+  <data name="GroupSync.Blocked.HiddenCandidates" xml:space="preserve">
+    <value>Usuwanie jest zablokowane: wpis pasuje do większej liczby obiektów, niż jest na liście, więc nie można ochronić wszystkich kandydatów.</value>
+  </data>
+  <data name="GroupSync.NeedsAcknowledgement" xml:space="preserve">
+    <value>Nie wszystkie wpisy rozpoznano lub części listy pominięto. Członkowie, których dotyczą, zostaliby usunięci.</value>
+  </data>
+  <data name="GroupSync.Acknowledge" xml:space="preserve">
+    <value>Rozumiem: nierozpoznanych wpisów: {0}, pominiętych części listy: {1}. Członkowie, których dotyczą, zostaną usunięci.</value>
+  </data>
+  <data name="GroupSync.RemovesAll" xml:space="preserve">
+    <value>Usunięcie zabierze z grupy wszystkich członków wybranych typów.</value>
+  </data>
+  <data name="GroupSync.Privileged.Direct" xml:space="preserve">
+    <value>{0} to grupa uprzywilejowana: zmiana jej członków zmienia uprawnienia administracyjne.</value>
+  </data>
+  <data name="GroupSync.Privileged.Through" xml:space="preserve">
+    <value>Grupa {0} należy do grupy uprzywilejowanej {1}: jej członkowie mają uprawnienia tej grupy.</value>
+  </data>
+  <data name="GroupSync.Privileged.AdminCount" xml:space="preserve">
+    <value>Grupa {0} jest chroniona tak jak grupy administracyjne (adminCount = 1).</value>
+  </data>
+  <data name="GroupSync.Sensitive.Direct" xml:space="preserve">
+    <value>Grupa {0} daje podwyższone uprawnienia w domenie.</value>
+  </data>
+  <data name="GroupSync.Sensitive.Through" xml:space="preserve">
+    <value>Grupa {0} należy do grupy {1}, która daje podwyższone uprawnienia.</value>
+  </data>
+  <data name="GroupSync.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="GroupSync.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian… {0}</value>
+  </data>
+  <data name="GroupSync.CheckStopped" xml:space="preserve">
+    <value>Zatrzymano. Niczego nie zmieniono.</value>
+  </data>
+  <data name="GroupSync.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zmian</value>
+  </data>
+  <data name="GroupSync.ChangedWhileChecking" xml:space="preserve">
+    <value>Wybory zmieniły się w trakcie sprawdzania zmian. Porównaj jeszcze raz.</value>
+  </data>
+  <data name="GroupSync.NothingToChange" xml:space="preserve">
+    <value>Nie ma nic do zmiany.</value>
+  </data>
+  <data name="GroupSync.PlanTitle" xml:space="preserve">
+    <value>Synchronizacja członków grupy {0}</value>
+  </data>
+  <data name="GroupSync.Confirm" xml:space="preserve">
+    <value>Zmienią się członkowie grupy {0} w domenie {3}: dodanych {1}, usuniętych {2}.
+Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
+  </data>
+  <data name="GroupSync.Note.RemovalsOff" xml:space="preserve">
+    <value>Członkowie spoza źródła zostają w grupie: {0}.</value>
+  </data>
+  <data name="GroupSync.Note.Gaps" xml:space="preserve">
+    <value>Usuwanie mimo nierozpoznanych wpisów: {0} i pominiętych części listy: {1}.</value>
+  </data>
+  <data name="GroupSync.Command" xml:space="preserve">
+    <value>Synchronizuj członków…</value>
+  </data>
+  <data name="GroupSync.ToolsCommand" xml:space="preserve">
+    <value>Synchronizacja członków grupy…</value>
+  </data>
+  <data name="GroupSync.NoRows" xml:space="preserve">
+    <value>Brak wierszy dla tego wyboru.</value>
+  </data>
+  <data name="GroupSync.View.SectionGroup" xml:space="preserve">
+    <value>Grupa</value>
+  </data>
+  <data name="GroupSync.View.ChooseGroup" xml:space="preserve">
+    <value>Wybierz grupę…</value>
+  </data>
+  <data name="GroupSync.View.SectionSource" xml:space="preserve">
+    <value>Kto ma być członkiem</value>
+  </data>
+  <data name="GroupSync.View.Source" xml:space="preserve">
+    <value>Źródło</value>
+  </data>
+  <data name="GroupSync.View.Types" xml:space="preserve">
+    <value>Typy obiektów</value>
+  </data>
+  <data name="GroupSync.View.Container" xml:space="preserve">
+    <value>Kontener</value>
+  </data>
+  <data name="GroupSync.View.ChooseContainer" xml:space="preserve">
+    <value>Wybierz…</value>
+  </data>
+  <data name="GroupSync.View.Filter" xml:space="preserve">
+    <value>Filtr LDAP (opcjonalnie)</value>
+  </data>
+  <data name="GroupSync.View.QueryHint" xml:space="preserve">
+    <value>Porównaj odczytuje członków grupy i wynik zapytania. Niczego nie zapisuje.</value>
+  </data>
+  <data name="GroupSync.View.Compare" xml:space="preserve">
+    <value>Porównaj</value>
+  </data>
+  <data name="GroupSync.View.CompareHint" xml:space="preserve">
+    <value>Wybierz grupę i źródło. Listę trzeba najpierw wyszukać przyciskiem Znajdź.</value>
+  </data>
+  <data name="GroupSync.View.Show" xml:space="preserve">
+    <value>Pokaż</value>
+  </data>
+  <data name="GroupSync.View.Comparison" xml:space="preserve">
+    <value>Porównanie</value>
+  </data>
+  <data name="GroupSync.View.SectionRemoval" xml:space="preserve">
+    <value>Usuwanie członków</value>
+  </data>
+  <data name="GroupSync.Column.Result" xml:space="preserve">
+    <value>Wynik</value>
+  </data>
+  <data name="GroupSync.Column.Reason" xml:space="preserve">
+    <value>Powód</value>
+  </data>
+  <!-- Roadmap phase 3 – group sync : end -->
+  <!-- Roadmap phase 5 – security view : begin -->
+  <data name="SecurityView.Page" xml:space="preserve">
+    <value>Zabezpieczenia</value>
+  </data>
+  <data name="SecurityView.Explanation" xml:space="preserve">
+    <value>Tylko do odczytu. Oznaczenie dotyczy pojedynczego wpisu: nie mówi, co dana osoba może ostatecznie zrobić.</value>
+  </data>
+  <data name="SecurityView.Reading.Names" xml:space="preserve">
+    <value>Odczytywanie nazw podmiotów zabezpieczeń…</value>
+  </data>
+  <data name="SecurityView.Reading.Sources" xml:space="preserve">
+    <value>Szukanie obiektów, z których pochodzą wpisy dziedziczone…</value>
+  </data>
+  <data name="SecurityView.Summary" xml:space="preserve">
+    <value>Wpisy: {0}</value>
+  </data>
+  <data name="SecurityView.SummaryFiltered" xml:space="preserve">
+    <value>Pokazane wpisy: {0} z {1}</value>
+  </data>
+  <data name="SecurityView.Inheritance.Enabled" xml:space="preserve">
+    <value>Uprawnienia są dziedziczone z obiektu nadrzędnego</value>
+  </data>
+  <data name="SecurityView.Inheritance.Disabled" xml:space="preserve">
+    <value>Dziedziczenie z obiektu nadrzędnego jest wyłączone</value>
+  </data>
+  <data name="SecurityView.Column.ObjectDn" xml:space="preserve">
+    <value>Obiekt (nazwa wyróżniająca)</value>
+  </data>
+  <data name="SecurityView.Column.Owner" xml:space="preserve">
+    <value>Właściciel</value>
+  </data>
+  <data name="SecurityView.Column.OwnerSid" xml:space="preserve">
+    <value>Identyfikator SID właściciela</value>
+  </data>
+  <data name="SecurityView.Column.InheritanceDisabled" xml:space="preserve">
+    <value>Dziedziczenie wyłączone</value>
+  </data>
+  <data name="SecurityView.Column.Principal" xml:space="preserve">
+    <value>Podmiot zabezpieczeń</value>
+  </data>
+  <data name="SecurityView.Column.Sid" xml:space="preserve">
+    <value>Identyfikator SID</value>
+  </data>
+  <data name="SecurityView.Column.Access" xml:space="preserve">
+    <value>Zezwalaj lub odmawiaj</value>
+  </data>
+  <data name="SecurityView.Column.Rights" xml:space="preserve">
+    <value>Uprawnienia</value>
+  </data>
+  <data name="SecurityView.Column.Mask" xml:space="preserve">
+    <value>Maska dostępu</value>
+  </data>
+  <data name="SecurityView.Column.ObjectType" xml:space="preserve">
+    <value>Typ obiektu (GUID)</value>
+  </data>
+  <data name="SecurityView.Column.AppliesTo" xml:space="preserve">
+    <value>Dotyczy</value>
+  </data>
+  <data name="SecurityView.Column.Inherited" xml:space="preserve">
+    <value>Dziedziczony</value>
+  </data>
+  <data name="SecurityView.Column.InheritedFrom" xml:space="preserve">
+    <value>Dziedziczony z</value>
+  </data>
+  <data name="SecurityView.Column.Risk" xml:space="preserve">
+    <value>Ryzyko</value>
+  </data>
+  <data name="SecurityView.Column.Setting" xml:space="preserve">
+    <value>Ustawienie</value>
+  </data>
+  <data name="SecurityView.Filter.Prompt" xml:space="preserve">
+    <value>Filtruj według podmiotu lub uprawnienia</value>
+  </data>
+  <data name="SecurityView.Filter.ShowInherited" xml:space="preserve">
+    <value>Pokaż wpisy dziedziczone</value>
+  </data>
+  <data name="SecurityView.Filter.RiskyOnly" xml:space="preserve">
+    <value>Tylko ryzykowne wpisy</value>
+  </data>
+  <data name="SecurityView.Filter.GroupByPrincipal" xml:space="preserve">
+    <value>Grupuj według podmiotu</value>
+  </data>
+  <data name="SecurityView.Filter.PrincipalAll" xml:space="preserve">
+    <value>Wszystkie podmioty</value>
+  </data>
+  <data name="SecurityView.Filter.AccessAll" xml:space="preserve">
+    <value>Zezwalaj i odmawiaj</value>
+  </data>
+  <data name="SecurityView.Filter.AccessAllow" xml:space="preserve">
+    <value>Tylko zezwolenia</value>
+  </data>
+  <data name="SecurityView.Filter.AccessDeny" xml:space="preserve">
+    <value>Tylko odmowy</value>
+  </data>
+  <data name="SecurityView.Access.Allow" xml:space="preserve">
+    <value>Zezwalaj</value>
+  </data>
+  <data name="SecurityView.Access.Deny" xml:space="preserve">
+    <value>Odmawiaj</value>
+  </data>
+  <data name="SecurityView.Access.Other" xml:space="preserve">
+    <value>Inny (typ {0})</value>
+  </data>
+  <data name="SecurityView.Access.Conditional" xml:space="preserve">
+    <value>{0} (warunkowo)</value>
+  </data>
+  <data name="SecurityView.Group.Summary" xml:space="preserve">
+    <value>Zezwalaj: {0}, odmawiaj: {1}</value>
+  </data>
+  <data name="SecurityView.Scope.This" xml:space="preserve">
+    <value>Tylko ten obiekt</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndAll" xml:space="preserve">
+    <value>Ten obiekt i wszystkie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.All" xml:space="preserve">
+    <value>Wszystkie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndChildren" xml:space="preserve">
+    <value>Ten obiekt i bezpośrednie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.Children" xml:space="preserve">
+    <value>Tylko bezpośrednie obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Scope.Nothing" xml:space="preserve">
+    <value>Żaden obiekt</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndAllOf" xml:space="preserve">
+    <value>Ten obiekt i obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Scope.AllOf" xml:space="preserve">
+    <value>Obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Scope.ThisAndChildrenOf" xml:space="preserve">
+    <value>Ten obiekt i bezpośrednie obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Scope.ChildrenOf" xml:space="preserve">
+    <value>Bezpośrednie obiekty podrzędne klasy {0}</value>
+  </data>
+  <data name="SecurityView.Source.Unknown" xml:space="preserve">
+    <value>Nie ustalono źródła</value>
+  </data>
+  <data name="SecurityView.Quoted" xml:space="preserve">
+    <value>„{0}”</value>
+  </data>
+  <data name="SecurityView.ClassObjectType" xml:space="preserve">
+    <value>(klasa {0})</value>
+  </data>
+  <data name="SecurityView.Right.CreateChildOf" xml:space="preserve">
+    <value>tworzenie obiektów klasy {0}</value>
+  </data>
+  <data name="SecurityView.Right.DeleteChildOf" xml:space="preserve">
+    <value>usuwanie obiektów klasy {0}</value>
+  </data>
+  <data name="SecurityView.Risk.High" xml:space="preserve">
+    <value>Wysokie</value>
+  </data>
+  <data name="SecurityView.Risk.Warning" xml:space="preserve">
+    <value>Ostrzeżenie</value>
+  </data>
+  <data name="SecurityView.Risk.Text" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="SecurityView.Reason.FullControl" xml:space="preserve">
+    <value>pełna kontrola</value>
+  </data>
+  <data name="SecurityView.Reason.ChangePermissions" xml:space="preserve">
+    <value>może zmieniać uprawnienia</value>
+  </data>
+  <data name="SecurityView.Reason.ChangeOwner" xml:space="preserve">
+    <value>może przejąć własność</value>
+  </data>
+  <data name="SecurityView.Reason.ResetPassword" xml:space="preserve">
+    <value>może resetować hasła</value>
+  </data>
+  <data name="SecurityView.Reason.Replication" xml:space="preserve">
+    <value>ma prawo replikacji katalogu</value>
+  </data>
+  <data name="SecurityView.Reason.AllExtendedRights" xml:space="preserve">
+    <value>ma wszystkie prawa rozszerzone</value>
+  </data>
+  <data name="SecurityView.Reason.WriteAllProperties" xml:space="preserve">
+    <value>może zapisywać wszystkie właściwości</value>
+  </data>
+  <data name="SecurityView.Reason.SensitiveAttribute" xml:space="preserve">
+    <value>może zmieniać właściwość {0}</value>
+  </data>
+  <data name="SecurityView.Reason.CreateOrDeleteChildren" xml:space="preserve">
+    <value>może tworzyć lub usuwać obiekty podrzędne</value>
+  </data>
+  <data name="SecurityView.Reason.DeleteSubtree" xml:space="preserve">
+    <value>może usunąć poddrzewo</value>
+  </data>
+  <data name="SecurityView.Reason.Delete" xml:space="preserve">
+    <value>może usunąć obiekt</value>
+  </data>
+  <data name="SecurityView.Reason.WriteProperty" xml:space="preserve">
+    <value>może zapisywać właściwość</value>
+  </data>
+  <data name="SecurityView.Reason.ValidatedWrite" xml:space="preserve">
+    <value>może wykonać sprawdzony zapis</value>
+  </data>
+  <data name="SecurityView.Reason.BroadOwner" xml:space="preserve">
+    <value>właścicielem jest grupa, do której należą prawie wszyscy</value>
+  </data>
+  <data name="SecurityView.Setting.ProtectChildren" xml:space="preserve">
+    <value>Chroń obiekty podrzędne przed przypadkowym usunięciem</value>
+  </data>
+  <data name="SecurityView.Note.NotFound" xml:space="preserve">
+    <value>Tego obiektu już nie ma.</value>
+  </data>
+  <data name="SecurityView.Note.NotReadable" xml:space="preserve">
+    <value>Nie można odczytać uprawnień. Konto może nie mieć prawa do ich odczytu.</value>
+  </data>
+  <data name="SecurityView.Note.Malformed" xml:space="preserve">
+    <value>Nie można odczytać deskryptora zabezpieczeń obiektu: jest uszkodzony lub ma nieznaną postać.</value>
+  </data>
+  <data name="SecurityView.Note.NoDacl" xml:space="preserve">
+    <value>Nie otrzymano listy dostępu: albo nie jest ustawiona i każdy ma pełną kontrolę, albo nie została zwrócona.</value>
+  </data>
+  <data name="SecurityView.Note.EmptyDacl" xml:space="preserve">
+    <value>Lista dostępu jest pusta: nikomu nie przyznaje praw.</value>
+  </data>
+  <data name="SecurityView.Note.DomainNames" xml:space="preserve">
+    <value>Nie udało się odczytać nazw części podmiotów; pokazano ich identyfikatory SID.</value>
+  </data>
+  <data name="SecurityView.Note.CatalogNames" xml:space="preserve">
+    <value>Nie udało się odczytać wykazu globalnego: podmioty z innych domen pokazano jako identyfikatory SID.</value>
+  </data>
+  <data name="SecurityView.Note.Sources" xml:space="preserve">
+    <value>Nie udało się odczytać obiektów, z których pochodzą wpisy dziedziczone: {0}</value>
+  </data>
+  <data name="SecurityView.Note.Incomplete" xml:space="preserve">
+    <value>Odczyt zatrzymano: może brakować nazw i źródeł.</value>
+  </data>
+  <data name="SecurityView.Trustee.CreatorGroup" xml:space="preserve">
+    <value>TWÓRCA-GRUPA</value>
+  </data>
+  <data name="SecurityView.Trustee.OwnerRights" xml:space="preserve">
+    <value>PRAWA WŁAŚCICIELA</value>
+  </data>
+  <data name="SecurityView.Trustee.Network" xml:space="preserve">
+    <value>SIEĆ</value>
+  </data>
+  <data name="SecurityView.Trustee.Interactive" xml:space="preserve">
+    <value>INTERAKTYWNE</value>
+  </data>
+  <data name="SecurityView.Trustee.Service" xml:space="preserve">
+    <value>USŁUGA</value>
+  </data>
+  <data name="SecurityView.Trustee.Anonymous" xml:space="preserve">
+    <value>LOGOWANIE ANONIMOWE</value>
+  </data>
+  <data name="SecurityView.Trustee.RemoteInteractive" xml:space="preserve">
+    <value>ZDALNE LOGOWANIE INTERAKTYWNE</value>
+  </data>
+  <data name="SecurityView.Trustee.ThisOrganization" xml:space="preserve">
+    <value>Ta organizacja</value>
+  </data>
+  <data name="SecurityView.Trustee.LocalService" xml:space="preserve">
+    <value>USŁUGA LOKALNA</value>
+  </data>
+  <data name="SecurityView.Trustee.NetworkService" xml:space="preserve">
+    <value>USŁUGA SIECIOWA</value>
+  </data>
+  <data name="SecurityView.Trustee.OtherOrganization" xml:space="preserve">
+    <value>Inna organizacja</value>
+  </data>
+  <data name="SecurityView.Name.ResetPassword" xml:space="preserve">
+    <value>Resetowanie hasła</value>
+  </data>
+  <data name="SecurityView.Name.ChangePassword" xml:space="preserve">
+    <value>Zmiana hasła</value>
+  </data>
+  <data name="SecurityView.Name.SendAs" xml:space="preserve">
+    <value>Wysyłanie jako</value>
+  </data>
+  <data name="SecurityView.Name.ReceiveAs" xml:space="preserve">
+    <value>Odbieranie jako</value>
+  </data>
+  <data name="SecurityView.Name.SendTo" xml:space="preserve">
+    <value>Wysyłanie do</value>
+  </data>
+  <data name="SecurityView.Name.GetChanges" xml:space="preserve">
+    <value>Replikowanie zmian katalogu</value>
+  </data>
+  <data name="SecurityView.Name.GetChangesAll" xml:space="preserve">
+    <value>Replikowanie wszystkich zmian katalogu</value>
+  </data>
+  <data name="SecurityView.Name.GetChangesInFilteredSet" xml:space="preserve">
+    <value>Replikowanie zmian katalogu w filtrowanym zestawie</value>
+  </data>
+  <data name="SecurityView.Name.ReplicationSynchronize" xml:space="preserve">
+    <value>Synchronizowanie replikacji</value>
+  </data>
+  <data name="SecurityView.Name.ReplicationTopology" xml:space="preserve">
+    <value>Zarządzanie topologią replikacji</value>
+  </data>
+  <data name="SecurityView.Name.ReanimateTombstones" xml:space="preserve">
+    <value>Przywracanie usuniętych obiektów</value>
+  </data>
+  <data name="SecurityView.Name.Enroll" xml:space="preserve">
+    <value>Rejestrowanie</value>
+  </data>
+  <data name="SecurityView.Name.AutoEnroll" xml:space="preserve">
+    <value>Automatyczne rejestrowanie</value>
+  </data>
+  <data name="SecurityView.Name.ApplyGroupPolicy" xml:space="preserve">
+    <value>Stosowanie zasad grupy</value>
+  </data>
+  <data name="SecurityView.Name.UnexpirePassword" xml:space="preserve">
+    <value>Cofnięcie wygaśnięcia hasła</value>
+  </data>
+  <data name="SecurityView.Name.ValidatedSpn" xml:space="preserve">
+    <value>Główna nazwa usługi</value>
+  </data>
+  <data name="SecurityView.Name.ValidatedDnsHostName" xml:space="preserve">
+    <value>Nazwa hosta DNS</value>
+  </data>
+  <data name="SecurityView.Name.SelfMembership" xml:space="preserve">
+    <value>Dodawanie lub usuwanie siebie jako członka</value>
+  </data>
+  <data name="SecurityView.Name.AccountRestrictions" xml:space="preserve">
+    <value>Ograniczenia konta</value>
+  </data>
+  <data name="SecurityView.Name.Membership" xml:space="preserve">
+    <value>Członkostwo w grupie</value>
+  </data>
+  <data name="SecurityView.Name.GeneralInformation" xml:space="preserve">
+    <value>Informacje ogólne</value>
+  </data>
+  <data name="SecurityView.Name.PersonalInformation" xml:space="preserve">
+    <value>Informacje osobiste</value>
+  </data>
+  <data name="SecurityView.Name.PublicInformation" xml:space="preserve">
+    <value>Informacje publiczne</value>
+  </data>
+  <data name="SecurityView.Name.LogonInformation" xml:space="preserve">
+    <value>Informacje o logowaniu</value>
+  </data>
+  <data name="SecurityView.Name.WebInformation" xml:space="preserve">
+    <value>Informacje sieci Web</value>
+  </data>
+  <data name="SecurityView.Name.EmailInformation" xml:space="preserve">
+    <value>Informacje o poczcie e-mail</value>
+  </data>
+  <data name="SecurityView.Name.RemoteAccessInformation" xml:space="preserve">
+    <value>Informacje o dostępie zdalnym</value>
+  </data>
+  <data name="SecurityView.Export" xml:space="preserve">
+    <value>Eksportuj uprawnienia do pliku CSV</value>
+  </data>
+  <data name="SecurityView.Export.FileTitle" xml:space="preserve">
+    <value>Uprawnienia – {0}</value>
+  </data>
+  <!-- Roadmap phase 5 – security view : end -->
 </root>

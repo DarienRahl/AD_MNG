@@ -65,7 +65,7 @@ public static class CommandMenu
                 if (item.ReadLocalValue(HeaderedItemsControl.HeaderProperty) == DependencyProperty.UnsetValue
                     || BindingOperations.GetBinding(item, HeaderedItemsControl.HeaderProperty) is TrBinding)
                 {
-                    item.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(descriptor.TitleKey));
+                    item.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(descriptor.MenuTitleKey ?? descriptor.TitleKey));
                 }
 
                 item.InputGestureText = ShortcutText.Format(descriptor.Shortcut);

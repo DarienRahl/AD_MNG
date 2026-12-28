@@ -291,6 +291,11 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
     {
         Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomeMode]);
         Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomeHelp]);
+        if (PendingPlan.CanHost)
+        {
+            Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomePlan]);
+        }
+
         if (IsLockdownEnforced(session))
         {
             Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomeLockdown]);

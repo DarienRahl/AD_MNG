@@ -38,7 +38,8 @@ public static partial class FakeSchema
         bool caseExactSerialNumber = false,
         bool cardAttributes = false,
         bool helpdesk = false,
-        bool copyUser = false)
+        bool copyUser = false,
+        bool mail = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaNamingContext);
         var attributes = CreateAttributes();
@@ -79,6 +80,13 @@ public static partial class FakeSchema
         {
             attributes.AddRange(CreateCopyUserAttributes());
             ExtendForCopyUser(classes);
+        }
+
+        if (mail)
+        {
+            // After the mailbox extension, which defines msExchRecipientTypeDetails.
+            attributes.AddRange(CreateMailAttributes(attributes));
+            ExtendForMail(classes);
         }
 
         // Last: nCName and crossRef may come from the bulk creation additions above.

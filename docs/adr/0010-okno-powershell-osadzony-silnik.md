@@ -7,7 +7,7 @@
   wpisy przeszły do sekcji „Ustalone”. 2026-11-25 potwierdzono, że decyzje D1–D9 niżej są decyzjami właściciela
   projektu (pytanie PS-11(g) z audytu wersji 0.16.1)
 - Data: 2026-11-16
-- Dotyczy: ścieżka R w [README](../../README.pl.md#ścieżka-r--okno-powershell--r1-); zasady 1–6 z `CLAUDE.md` pozostają bez
+- Dotyczy: ścieżka R w [README](../../README.pl.md#ścieżka-r--okno-powershell--r1-część-r2-); zasady 1–6 z `CLAUDE.md` pozostają bez
   zmian (okno PowerShell działa w ich granicach, nie jest wyjątkiem od żadnej z nich)
 - Notatka wykonawcza: [`docs/dev/r1-powershell-window.md`](../dev/r1-powershell-window.md) (wiążąca dla etapu R1; część
   „R1 as built” opisuje, co faktycznie zbudowano i czego nie udało się sprawdzić)

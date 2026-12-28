@@ -5,7 +5,8 @@
 This document describes the **Create multiple accounts** wizard: user accounts – and also contacts, groups and computers
 – created in bulk from a sheet pasted from Excel, LibreOffice Calc or Google Sheets, or from a CSV or `.xlsx` file, with
 names built by rules, for example sequentially numbered `kd201`, `kd202`… with the UPN `kd201@contoso.com`. Technical
-design: [docs/dev/phase3-bulk-create.md](../dev/phase3-bulk-create.md).
+design: [docs/dev/phase3-bulk-create.md](../dev/phase3-bulk-create.md). A single account like an existing one (*Copy…*)
+is described in [chapter 13](#13-copying-an-existing-account-copy).
 
 Rules that apply throughout the wizard:
 
@@ -695,8 +696,9 @@ Limitations of this version:
 - **Not in this version:** mailboxes, home folders and profiles (only the attributes `homeDirectory`, `homeDrive`,
   `profilePath`), *Password never expires* and other account flags at creation (the bulk editor sets them afterwards), a
   manager created in the same sheet (set it afterwards with the bulk editor), members of the created groups from a
-  column, copying a template account (*Copy…* in ADUC), DN-valued attributes other than the manager, `inetOrgPerson`
-  objects, sharing profiles with other operators, scheduled creation.
+  column, copying a template account for many rows of a sheet (one account is copied by the *Copy…* window, chapter 13),
+  DN-valued attributes other than the manager, `inetOrgPerson` objects, sharing profiles with other operators, scheduled
+  creation.
 - **Counter:** a prefix shorter than 2 characters is checked number by number and, in the *Next after the highest* mode,
   counts from the *First number* (as when filling gaps). The number always depends on what the window's controller sees:
   an account created at the same moment on another controller and not yet replicated is not detected – AD itself does
@@ -733,3 +735,80 @@ the forest) cannot settle this; scenario and results: [PILOT.md, chapter 3.1](PI
   the first account;
 - pasting from real Excel (Polish version, numbers in scientific notation and their recovery from the HTML format), from
   LibreOffice Calc and from Google Sheets.
+
+## 13. Copying an existing account (*Copy…*)
+
+The **Copy user** window creates **one** new account like an existing one, as *Copy…* in ADUC does: it takes the
+attributes that the schema marks as copied when duplicating a user, the account options and the group memberships, and
+builds the new person's names with the naming rules. Technical design:
+[docs/dev/p3-copy-user.md](../dev/p3-copy-user.md).
+
+### 13.1 How to open the window
+
+Select **one** user account (`user` or `inetOrgPerson`) and choose:
+
+- the context menu of the object list: **Copy...**;
+- *Action → Copy...*;
+- the command palette (Ctrl+K): **Copy User...** (command `object.copyUser`).
+
+The command is not available with several objects selected, or for computers, contacts, groups and managed service
+accounts. The navigation tree shows containers only, so there are no accounts in it.
+
+### 13.2 The new account
+
+On the left:
+
+- **Template account** and **Create in** – the new account is created in the template's container by default; *Change...*
+  picks another one.
+- **Naming profile** – the default user profile of the container, else the one used last, else *Standard* (chapter 5.1).
+  Only its naming rules, UPN suffix, mail domain and counters are used, not its groups or password options. A profile
+  whose rules read sheet columns is replaced by *Standard* – with a note in the window.
+- **New person** – first name, initials and last name; the other boxes (full name, display name, logon names, e-mail
+  address) fill in by the rules. A name you type stays as it is, and an emptied box follows the rules again. A taken name
+  is not changed – it is an error.
+- **Account options** – set as on the template (disabled, password never expires, user cannot change password, smart
+  card required, sensitive account). *User must change password at next logon* is on by default and unavailable when the
+  password never expires or the user cannot change it. The template's expiry date is copied when it is still ahead.
+- **Password** – typed in both boxes or generated (*Generate password*; at least 16 characters, more when the domain or
+  the password policy of one of the groups asks for more). A generated password is masked; *Show password* reveals it and
+  *Copy* puts it on the secure clipboard (cleared after a minute). Typing a password in the boxes replaces the generated
+  one. Only a disabled account can be created without a password. A generated password also stays above the change plan
+  (13.3), so it can still be shown and copied once the account exists.
+
+On the right:
+
+- **Warnings** – errors and warnings; errors stop *Next*. A home or profile folder that stays the template's is a
+  warning.
+- **Copied attributes** – each with a check box, the template's value and the new account's value. In paths, `%username%`
+  and a segment equal to the template's logon name become the new logon name; no folder or script is created.
+- **Groups** – every direct membership. Privileged groups are unchecked by default. When the template's primary group is
+  not *Domain Users*, the checked entry also makes it the new account's primary group.
+- **Not copied** – attributes the schema marks, that the template has and that are not copied, with the reason: identity,
+  mail and Exchange, data of one person (employee number, photo, static IP address), credentials, delegation and
+  attributes the domain controller keeps.
+
+### 13.3 Preview, execution, undo
+
+*Next* checks the account once more and shows the change plan in the same window: the rows of the changes, the PowerShell
+equivalent (without passwords) and *Execute*. After the execution there are the results and *Undo* (it deletes the created
+account). *Back* returns to the fields as long as the plan is not running and the account does not exist. Closing the
+window selects the new account in its container.
+
+A generated password is shown above the plan – masked, with *Show password* and *Copy* – during the preview, the
+execution and the results, until the window is closed. When the account was created with a generated password that was
+never shown or copied, closing asks for confirmation – the password cannot be read after the window is closed.
+
+### 13.4 Data and limitations
+
+- The data of the template and of the new account exist only in the window's memory. Nothing goes to disk (neither the
+  template's name nor the profile used), and the password never appears in the session log, the PowerShell history or the
+  diagnostic logs.
+- One account at a time; many accounts are created by the wizard (chapters 1–12).
+- The uniqueness of names is checked in the window's domain only; a duplicate UPN is refused by the domain controller at
+  write time.
+- No home folders, logon scripts, mailboxes or memberships in groups of other domains are created.
+- The undo is the one of chapter 9: it deletes the account and works in the open window.
+
+To be confirmed in the pilot on Windows Server AD: the same result as ADUC *Copy…* on one template (attribute set with
+Exchange marks, path rule), *user cannot change password* shown in ADUC, the change of the primary group, password
+policies of groups and smart card, and a delegated helpdesk account (may it write the permissions and memberships?).

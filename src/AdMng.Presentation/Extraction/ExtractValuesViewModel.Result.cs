@@ -21,7 +21,6 @@ public sealed partial class ExtractValuesViewModel
     private ReadResult? _result;
     private ExtractionTable? _table;
     private OperationScope? _read;
-    private bool _isSaving;
 
     /// <summary>Completes when the preview shows the current choices.</summary>
     internal Task Refreshing { get; private set; } = Task.CompletedTask;
@@ -54,6 +53,14 @@ public sealed partial class ExtractValuesViewModel
     [ObservableProperty]
     public partial bool IsPreparing { get; private set; }
 
+    /// <summary>The objects are being read: <see cref="ReadCommand"/>'s button is its Cancel.</summary>
+    [ObservableProperty]
+    public partial bool IsReading { get; private set; }
+
+    /// <summary>The file is being written: <see cref="SaveFileCommand"/>'s button is its Cancel.</summary>
+    [ObservableProperty]
+    public partial bool IsSaving { get; private set; }
+
     /// <summary>Clipboard parts of the current format: one per batch.</summary>
     [ObservableProperty]
     public partial int PartCount { get; private set; }
@@ -68,7 +75,7 @@ public sealed partial class ExtractValuesViewModel
     /// <summary>The result is written in batches, so the clipboard gets one at a time.</summary>
     public bool IsBatched => PartCount > 1;
 
-    private bool CanRead() => !IsSessionEnded && Session is not null && !_isSaving;
+    private bool CanRead() => !IsSessionEnded && Session is not null && !IsSaving;
 
     private bool CanUseResult() => !IsSessionEnded && !IsOutdated && !IsPreparing && FormatProblem is null && _table is { Rows.Count: > 0 };
 
@@ -85,6 +92,7 @@ public sealed partial class ExtractValuesViewModel
         var choices = CurrentChoices();
         using var operation = Status.Begin(Localizer[L.Extraction.Reading], new PageStatusLog(L.Extraction.Reading), canCancel: true);
         _read = operation;
+        IsReading = true;
         var token = operation.Token;
         try
         {
@@ -169,6 +177,7 @@ public sealed partial class ExtractValuesViewModel
         finally
         {
             _read = null;
+            IsReading = false;
             UpdateLasting();
         }
     }
@@ -244,7 +253,7 @@ public sealed partial class ExtractValuesViewModel
         var encoding = csv ? Services.CsvExport.Encoding : CsvFiles.Utf8WithBom;
         var name = Path.GetFileName(path);
         var started = new StrongBox<bool>();
-        _isSaving = true;
+        IsSaving = true;
         NotifyCommands();
         using var writing = Status.Begin(
             Localizer[L.Extraction.Saving], new PageStatusLog(L.Extraction.Saving), canCancel: true, writes: OperationWrites.Other);
@@ -278,7 +287,7 @@ public sealed partial class ExtractValuesViewModel
         }
         finally
         {
-            _isSaving = false;
+            IsSaving = false;
             NotifyCommands();
         }
     }

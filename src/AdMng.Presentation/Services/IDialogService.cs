@@ -60,6 +60,67 @@ public interface IDialogService
     /// <summary>Opens the "New object" wizard. Returns the DN of the created object, or null when cancelled.</summary>
     Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn);
 
+    /// <summary>
+    /// "Copy user" (modal; docs/dev/p3-copy-user.md): a new account like <paramref name="templateDn"/>. Returns the DN of the
+    /// created account - also when the window was closed by its title bar - or null when none was created (or its creation was
+    /// undone).
+    /// </summary>
+    Task<string?> ShowCopyUserAsync(string templateDn);
+
+    /// <summary>
+    /// "Surname change" (modal; docs/dev/p3-wizards.md 3, 9): the window reads the user or inetOrgPerson at
+    /// <paramref name="distinguishedName"/> itself and writes through its change plan. Completes when the window closed; the
+    /// lists follow the change notification of what was written.
+    /// </summary>
+    Task ShowSurnameChangeAsync(string distinguishedName);
+
+    /// <summary>
+    /// "Copy memberships" (modal; docs/dev/p3-wizards.md 5, 9): adds other accounts to the groups of the user, inetOrgPerson
+    /// or computer at <paramref name="sourceDn"/>; the accounts are chosen in the window, which writes through its change
+    /// plan. Completes when the window closed.
+    /// </summary>
+    Task ShowCopyMembershipsAsync(string sourceDn);
+
+    /// <summary>
+    /// "UPN suffix change" (modal; docs/dev/p3-wizards.md 4, 9): the logon name suffix of the users and inetOrgPerson of
+    /// <paramref name="start"/> (a selection, a container or a group); the window reads them itself and writes through its
+    /// change plan. Completes when the window closed.
+    /// </summary>
+    Task ShowUpnSuffixChangeAsync(Wizards.UpnSuffixStart start);
+
+    /// <summary>
+    /// "Extract values" (modeless, one window per call; docs/dev/p4-extract-values.md): values from many objects, with the
+    /// source of <paramref name="start"/> preset.
+    /// </summary>
+    Task ShowExtractValuesAsync(Extraction.ExtractValuesStart start);
+
+    /// <summary>
+    /// "Mail addresses" (modal; docs/dev/p3-mail-addresses.md): the addresses of the recipients of
+    /// <paramref name="start"/> and one change of them through a change plan. Completes when the window closed; the lists
+    /// follow the change notification of what was written.
+    /// </summary>
+    Task ShowMailAddressesAsync(MailAddresses.MailAddressesStart start);
+
+    /// <summary>
+    /// "Synchronise group members" (modal; docs/dev/p3-group-sync.md): the difference between the members of a group and a
+    /// list or a query, executed as a change plan in the window. <paramref name="groupDn"/>: the group to start with, null
+    /// when the operator chooses it in the window. Completes when the window closed; the lists follow the change notification
+    /// of what was written.
+    /// </summary>
+    Task ShowGroupSyncAsync(string? groupDn);
+
+    /// <summary>
+    /// "Tools → Paste a list…" (docs/dev/p3-paste-list.md): the window that looks a pasted list or a file up and adds what
+    /// was found to the basket (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowPasteListAsync();
+
+    /// <summary>
+    /// "Tools → Basket…" (docs/dev/p3-paste-list.md 6): the basket of this connection window (modeless, one per connection
+    /// window; an open one is activated).
+    /// </summary>
+    Task ShowBasketAsync();
+
     /// <summary>Opens the Find dialog (modeless) starting in <paramref name="startDn"/> (null = entire domain).</summary>
     Task ShowFindAsync(string? startDn);
 
@@ -76,6 +137,25 @@ public interface IDialogService
     /// window (modeless, one per connection window; an open one is activated).
     /// </summary>
     Task ShowCardOwnerAsync();
+
+    /// <summary>
+    /// "Tools → Find BitLocker recovery key…" (design note docs/dev/p5-helpdesk.md): the search of the domain by key ID
+    /// (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowBitLockerSearchAsync();
+
+    /// <summary>
+    /// "Tools → Password policies…" (design note docs/dev/p5-helpdesk.md): the domain policy and the fine-grained
+    /// policies of the connected domain (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowPasswordPoliciesAsync();
+
+    /// <summary>
+    /// The permission options of several objects (docs/dev/p5-acl.md; modeless, a window per call): their state is read
+    /// and counted, one choice per option, and Apply changes them through the change plan - with the preview of the batch
+    /// editor for more than one object.
+    /// </summary>
+    Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames);
 
     /// <summary>
     /// The grid of <c>Out-AdmGrid</c> (track R, stage R1): the objects of a pipeline as rows that can be sorted, filtered, copied,

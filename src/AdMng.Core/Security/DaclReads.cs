@@ -12,8 +12,20 @@ internal static class DaclReads
     /// A base search for one object with <c>LDAP_SERVER_SD_FLAGS</c> = DACL, so <c>nTSecurityDescriptor</c> holds the DACL
     /// only (no owner, group or SACL). Null when the object does not exist.
     /// </summary>
+    public static Task<DirectoryObject?> GetAsync(
+        IDirectoryReader reader, string distinguishedName, IReadOnlyList<string> attributes, CancellationToken cancellationToken) =>
+        GetAsync(reader, distinguishedName, attributes, SecurityDescriptorRights.Dacl, cancellationToken);
+
+    /// <summary>
+    /// The same base search with the named parts of the descriptor in the SD flags control (the Security view asks for the
+    /// owner too; the SACL is never asked for).
+    /// </summary>
     public static async Task<DirectoryObject?> GetAsync(
-        IDirectoryReader reader, string distinguishedName, IReadOnlyList<string> attributes, CancellationToken cancellationToken)
+        IDirectoryReader reader,
+        string distinguishedName,
+        IReadOnlyList<string> attributes,
+        SecurityDescriptorRights parts,
+        CancellationToken cancellationToken)
     {
         var search = new DirectorySearch
         {
@@ -21,7 +33,7 @@ internal static class DaclReads
             Scope = SearchScope.Base,
             Filter = LdapFilter.Present(Attr.ObjectClass),
             Attributes = attributes,
-            SecurityDescriptorParts = SecurityDescriptorRights.Dacl,
+            SecurityDescriptorParts = parts,
         };
         try
         {

@@ -249,6 +249,14 @@ public static class PermissionOptionRules
         };
     }
 
+    /// <summary>
+    /// The ACE is one of the requirement's entries and applies to the object itself: same qualifier, trustee and object type,
+    /// and at least one of the required rights (generic ones mapped). The Security view marks such entries.
+    /// </summary>
+    internal static bool Touches(AceSpec ace, AceRequirement requirement) =>
+        (ace.Flags & SecurityDescriptorAce.InheritOnlyFlag) == 0 && Matches(ace, requirement)
+        && (DirectoryAccessMask.Normalize(ace.Mask) & requirement.Mask) != 0;
+
     /// <summary>The rights of the ACEs that count for a requirement (generic ones mapped).</summary>
     private static int Held(IReadOnlyList<AceSpec> dacl, AceRequirement requirement) => dacl
         .Where(a => (a.Flags & SecurityDescriptorAce.InheritOnlyFlag) == 0 && Matches(a, requirement))

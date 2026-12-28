@@ -14,7 +14,7 @@ namespace AdMng.Presentation.Permissions;
 /// One of ADUC's permission-based options (docs/dev/p5-acl.md) as a check box of a property sheet. The state is read from
 /// the DACL by itself in <see cref="PropertyFieldViewModel.LoadDetailsAsync"/> (never with the sheet's own read) and a
 /// changed box becomes a <see cref="SetPermissionOptionOperation"/> - planned, previewed, audited and undone like every
-/// other change. The box is empty and read-only until the read is done.
+/// other change. Until the read is done the box is read-only and shows the mixed (indeterminate) mark.
 /// </summary>
 /// <remarks>
 /// <para><see cref="IsChecked"/> is null for a partly set option (and while the state is not known). A box that was not
@@ -60,6 +60,12 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
     /// <summary>The box as read from the domain controller.</summary>
     public bool? OriginalChecked { get; private set; }
 
+    /// <summary>
+    /// The box has three states: an option that is only partly set starts with the mixed (indeterminate) mark, and
+    /// clicking it goes through off and on back to "as read". Every other option is a plain check box.
+    /// </summary>
+    public bool IsThreeState => _reading is not null && OriginalChecked is null;
+
     /// <summary>What the DACL says (null until it was read).</summary>
     public PermissionOptionValue? State => _reading?[Option];
 
@@ -99,7 +105,7 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Read again or stopped: the box stays empty and read-only.
+            // Read again or stopped: the box stays mixed and read-only.
         }
         catch (DirectoryException ex)
         {
@@ -165,6 +171,7 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
         OriginalChecked = null;
         IsChecked = null;
         Note = null;
+        OnPropertyChanged(nameof(IsThreeState));
         OnPropertyChanged(nameof(State));
     }
 
@@ -288,6 +295,7 @@ public sealed partial class PermissionOptionFieldViewModel : PropertyFieldViewMo
             PermissionOptionState.Off or PermissionOptionState.NotApplicable => false,
             _ => null,
         };
+        OnPropertyChanged(nameof(IsThreeState));
         IsChecked = OriginalChecked;
         _adaptedTo = _manager?.OriginalValue;
         UpdateNote();

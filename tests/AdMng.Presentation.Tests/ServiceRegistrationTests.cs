@@ -69,7 +69,10 @@ public sealed class ServiceRegistrationTests
         using var settings = factory.CreateSettings();
         using var recycleBin = factory.CreateRecycleBin();
         Assert.NotNull(services.GetRequiredService<RecycleBinViewModel>());
-        Assert.All<IWindowViewModel>([sheet, editor, reset, newUser, find, settings, recycleBin], vm => Assert.False(string.IsNullOrEmpty(vm.WindowTitle)));
+        using var groupSync = factory.CreateGroupSync("CN=GG_IT,OU=Grupy,OU=Firma,DC=contoso,DC=test");
+        Assert.Equal("CN=GG_IT,OU=Grupy,OU=Firma,DC=contoso,DC=test", groupSync.StartGroupDn);
+        Assert.All<IWindowViewModel>(
+            [sheet, editor, reset, newUser, find, settings, recycleBin, groupSync], vm => Assert.False(string.IsNullOrEmpty(vm.WindowTitle)));
 
         // Watchdog tab: one service connection for the application; history launcher per window; a new document per call.
         Assert.Same(host.Provider.GetRequiredService<WatchdogConnectionService>(), services.GetRequiredService<WatchdogConnectionService>());

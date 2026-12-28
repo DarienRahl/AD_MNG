@@ -273,6 +273,96 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return created;
     }
 
+    // ---- Copy user (docs/dev/p3-copy-user.md 7; modal) ----
+    public async Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        ArgumentNullException.ThrowIfNull(templateDn);
+        string? created = null;
+        await OnUiThreadAsync(() =>
+        {
+            var dialog = Factory.CreateCopyUser(templateDn);
+            ShowWindowModal(dialog);
+
+            // Not the window's result: a close by the title bar has none, and the account may exist all the same.
+            created = dialog.CreatedDn;
+            return created is not null;
+        }).ConfigureAwait(true);
+        return created;
+    }
+
+    // ---- Guided operations (docs/dev/p3-wizards.md 9; modal): each window plans and executes its own change. ----
+    public Task ShowSurnameChangeAsync(string distinguishedName)
+    {
+        ArgumentNullException.ThrowIfNull(distinguishedName);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateSurnameChange(distinguishedName));
+            return true;
+        });
+    }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn)
+    {
+        ArgumentNullException.ThrowIfNull(sourceDn);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateCopyMemberships(sourceDn));
+            return true;
+        });
+    }
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateUpnSuffixChange(start));
+            return true;
+        });
+    }
+
+    /// <summary>"Mail addresses" (modal; docs/dev/p3-mail-addresses.md 9): the window plans and executes its own change.</summary>
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateMailAddresses(start));
+            return true;
+        });
+    }
+
+    // ---- Extract values (docs/dev/p4-extract-values.md; modeless, one per call) ----
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreateExtractValues(start), singletonKey: null);
+            return true;
+        });
+    }
+
+    // ---- Synchronise group members (docs/dev/p3-group-sync.md; modal: the window plans and executes its own change) ----
+    public Task ShowGroupSyncAsync(string? groupDn) => OnUiThreadAsync(() =>
+    {
+        ShowWindowModal(Factory.CreateGroupSync(groupDn));
+        return true;
+    });
+
+    // ---- Paste a list and the basket (docs/dev/p3-paste-list.md; modeless, one of each per connection window) ----
+    public Task ShowPasteListAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowPasteList();
+        return true;
+    });
+
+    public Task ShowBasketAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowBasket();
+        return true;
+    });
+
     public Task ShowFindAsync(string? startDn) => OnUiThreadAsync(() =>
     {
         ShowWindowModeless(Factory.CreateFind(startDn), singletonKey: null);
@@ -287,6 +377,30 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
     });
 
     public Task<string?> ShowSettingsAsync(string? categoryId = null) => OnUiThreadAsync(() => _tools.ShowSettings(categoryId), closed: (string?)null);
+
+    // ---- Helpdesk windows (docs/dev/p5-helpdesk.md; modeless, one of each per connection window) ----
+    public Task ShowBitLockerSearchAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowBitLockerSearch();
+        return true;
+    });
+
+    public Task ShowPasswordPoliciesAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowPasswordPolicies();
+        return true;
+    });
+
+    // ---- Permission options of the selected objects (docs/dev/p5-acl.md; modeless, a window per call) ----
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames)
+    {
+        ArgumentNullException.ThrowIfNull(distinguishedNames);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreatePermissionOptions(distinguishedNames), singletonKey: null);
+            return true;
+        });
+    }
 
     // ---- PowerShell, track R, stage R1 (modeless; the window is one per connection window, a grid is one per Out-AdmGrid) ----
     public Task ShowPowerShellAsync() => OnUiThreadAsync(() =>
