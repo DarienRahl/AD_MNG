@@ -101,7 +101,7 @@
     -->
     <Style x:Key="SheetValueCell" TargetType="DataGridCell" BasedOn="{StaticResource SheetCell}">
       <Setter Property="ToolTip" Value="{Binding Path=(views:SheetEditorWindow.Cell).ToolTip, Mode=OneWay, RelativeSource={RelativeSource Self}}" />
-      <Setter Property="AutomationProperties.HelpText" Value="{Binding Path=(views:SheetEditorWindow.Cell).ToolTip, Mode=OneWay, RelativeSource={RelativeSource Self}}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Path=(views:SheetEditorWindow.Cell).ToolTip, Mode=OneWay, RelativeSource={RelativeSource Self}, TargetNullValue=''}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding Path=(views:SheetEditorWindow.Cell).IsReadOnly, Mode=OneWay, RelativeSource={RelativeSource Self}}" Value="True">
           <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
