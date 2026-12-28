@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Formatting;
 using AdMng.Core.Model;
@@ -45,6 +46,12 @@ internal sealed class FieldContext(DialogServices services, IDirectorySession se
     /// could not be read. Null outside a sheet.
     /// </summary>
     public ICommand? Reload { get; init; }
+
+    /// <summary>Writes the CSV export of the Security tab.</summary>
+    public ICsvCodec Csv { get; init; } = new CsvCodec();
+
+    /// <summary>Opens the global catalog of the sheet's DC for trustees of other domains; null: they stay SIDs.</summary>
+    public IDirectoryConnector? Connector { get; init; }
 
     public ILocalizer Localizer => Services.Localizer;
 

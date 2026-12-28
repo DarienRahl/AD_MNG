@@ -1,6 +1,6 @@
 # Phase 5: read-only Security view of an object (first stage)
 
-Design note. Written before the build. An "as built" part is added when the stage is done.
+Design note. Written before the build. An "as built" part is added when the stage is done (sections 6a, 6b and 6c).
 It covers the roadmap item *Security tab (view only)* of phase 5 (`README.md`, "Phase 5 – Helpdesk+ and security").
 The rules of [`CLAUDE.md`](../../CLAUDE.md) apply.
 
@@ -248,8 +248,8 @@ Only a real Windows domain can confirm:
 
 ## 6b. As built: Presentation
 
-`AdMng.Presentation/SecurityView/`. The page is built and tested but not in `PropertyPageFactory`, and no App view
-exists, so nothing is visible.
+`AdMng.Presentation/SecurityView/`. The page was built and tested before its view; section 6c says how it became
+visible.
 
 - `SecurityPageViewModel(context, csv, connector?)` reads in steps: entries (rows show SIDs), then the names of the
   window's domain, then those of the global catalog when some are left, then the sources of the inherited entries. The
@@ -273,6 +273,29 @@ exists, so nothing is visible.
 - Checked against the Samba lab (domain head, `CN=Users`, *Administrator*, *Domain Controllers*, in `en` and `pl`): all
   names, scopes and rights read well. A validated write whose right the lab's `CN=Extended-Rights` does not have is shown
   by its GUID.
+
+## 6c. As built: App view
+
+- `PropertyPageFactory` adds the page to every sheet right after *Object* (ADUC's order), shown always (the recommendation
+  of section 7, question 1). The sheet passes the application's CSV codec and the connector to it (`PropertySheetViewModel.Csv`
+  and `.Connector`, set by the dialog factory, carried by `FieldContext`).
+- `AdMng.App/SecurityView/SecurityPageView` is the tab (a `UserControl` of its own; `PropertiesWindow` only templates the
+  page with it). It has the owner and inheritance, the notes, the managed settings (headed *Permission options of this
+  object*), the filter box (Enter moves to the list), the allow or deny and principal choices, the three switches, the
+  virtualized list and *Export permissions to CSV*. The summary, the steps, a failed read and *Stop* are in the sheet's
+  status line, as for the other tabs.
+- The list shows one of two things: the rows, or – when grouped – the rows of the groups in their order with an expander
+  per principal (`SecurityList`, a `ListCollectionView` whose group description is the view model's group).
+- A risk mark is a status pill with the level and the reason next to it; the row's accessible name is the whole entry
+  (`PermissionEntryRowViewModel.AccessibleName`), the group header's its name, counts and mark. *Risk* is the third
+  column (after the principal and the access), so the marks are in view at the sheet's default width; the CSV keeps its
+  own column order.
+- The list takes the height the other parts leave. On a sheet too low for them and a list of its minimum height (the
+  sheet's minimum is 460), the whole page scrolls; the list's height stays bounded, so it stays virtualized.
+- Added for the view: `SelectedPrincipal` (a list control that loses its selection does not clear the filter),
+  `EmptyState` with *Clear filters* when the filters hide every entry, and the texts of the pill and the tool tips.
+- Tests: `SecurityPageSheetTests` (Presentation), `SecurityView/SecurityPageUiTests` (Windows UI; written, not run on
+  Linux), the smoke test loads the view without a view model.
 
 ## 7. Decisions for the owner
 

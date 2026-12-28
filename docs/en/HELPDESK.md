@@ -1,9 +1,11 @@
-# Helpdesk: history, LAPS, BitLocker, password policy and permission options
+# Helpdesk: history, LAPS, BitLocker, password policy, permission options and the Security tab
 
-Four read-only views for everyday support work, one write (*Expire now*, through the change plan) and the permission
-options of accounts, groups and objects (chapter 5, also through the change plan). Everything is read live from the
-domain controller of the connection window, kept in memory while it is shown and never written to disk. The design notes
-are [p5-helpdesk.md](../dev/p5-helpdesk.md) and [p5-acl.md](../dev/p5-acl.md).
+Five read-only views for everyday support work (the *Security* tab of chapter 6 among them), one write (*Expire now*,
+through the change plan) and the permission options of accounts, groups and objects (chapter 5, also through the change
+plan). Everything is read live from the domain controller of the connection window, kept in memory while it is shown and
+never written to disk (apart from the CSV file you ask the *Security* tab for). The design notes are
+[p5-helpdesk.md](../dev/p5-helpdesk.md), [p5-acl.md](../dev/p5-acl.md) and
+[p5-security-view.md](../dev/p5-security-view.md).
 
 ## 1. History of an object
 
@@ -118,7 +120,54 @@ added or removed, including the entry of a parent container – and executes it,
 other bulk change. For one object it is written at once. An option that cannot apply to one of the objects is reported
 in the preview.
 
-## 6. Secrets and privacy
+## 6. Security tab
+
+**Where:** the *Security* tab of the properties of any object, right after *Object*. It is always shown (no *Advanced
+Features* switch): it only reads and changes nothing.
+
+### What it shows
+
+- **Owner and inheritance:** the owner by name (the SID in the tooltip), with a note when the owner is a group that
+  nearly everybody belongs to, and whether inheritance from the parent is disabled.
+- **Permission options of this object:** the state of the options of chapter 5 that apply to it, as their check boxes
+  show it (on, off, partly set – with the reason – or not readable).
+- **Every entry of the access list**, in its order: the principal, *Allow* or *Deny* (an entry with a condition is marked
+  *conditional*), the risk mark, the rights in words (object types by name), what it applies to, whether it is inherited
+  and from which object, and the permission option it belongs to. *Source not determined* means that the object it comes
+  from cannot be told exactly (for example after *CREATOR OWNER* was replaced by the creator).
+- **Risk marks** (a word and a picture, never colour alone) are only on *allow* entries of broad principals: *Everyone*,
+  *ANONYMOUS LOGON*, *NETWORK*, *Authenticated Users*, *Users*, *Guests*, *Pre-Windows 2000 Compatible Access*, *Domain
+  Users*, *Domain Computers* and *Domain Guests*. *High*: full control, changing permissions or the owner, deleting,
+  creating or deleting child objects, writing all properties, all extended rights, resetting passwords, directory
+  replication, and writing sensitive attributes such as `member`, `userAccountControl` or `servicePrincipalName`.
+  *Warning*: writing any other property, any validated write. A mark is about **one entry**: it does not say what a
+  person can do in the end (there is no effective access).
+
+### Filtering and grouping
+
+- The filter box looks in the principal (also its full name and SID) and the rights; case and Polish diacritics do not
+  matter. Enter moves to the list.
+- Next to it: *Allow and deny*, *Allow only* or *Deny only*; one principal; *Show inherited entries*; *Only risky
+  entries*; *Group by principal* (each principal with its number of allow and deny entries and its highest mark).
+- When the filters hide every entry, the list says so and offers *Clear filters*.
+
+### Reading and export
+
+- The tab reads when it is first shown. The entries come first, then the names (from the window's domain controller;
+  principals of other domains of the forest from the global catalog of the same domain controller), then where the
+  inherited entries come from. The status line says which step runs and has *Stop*; after a stop the list stays, with a
+  note that names and sources may be missing. *Refresh* reads again.
+- An account without the right to read the permissions, an object that is gone and an object without an access list get
+  a message instead of an empty list.
+- **Export permissions to CSV** writes the rows as shown (filtered, in the order of the groups when grouped) to a file
+  you choose, with the object's DN, owner, owner SID, whether inheritance is disabled, principal, SID, allow or deny,
+  rights, access mask, object type GUID, scope, whether inherited, inherited from, risk and setting, protected against
+  formula injection.
+
+Not covered: editing permissions, effective access, auditing entries (the SACL), names for SIDs of trusted forests and
+for `sIDHistory` values.
+
+## 7. Secrets and privacy
 
 - LAPS passwords and BitLocker recovery passwords are read only when you ask, one at a time, and never appear in logs,
   the status line, notifications, the session log, exports or problem reports.
@@ -130,8 +179,10 @@ in the preview.
   auditing).
 - Your own account's rights apply. LAPS and BitLocker values are confidential attributes: what you may read is what has
   been delegated to you.
+- What the *Security* tab reads (names, SIDs, access lists) stays in memory, in the page that shows it; the only file is
+  the CSV you ask for.
 
-## 7. Limitations and pilot
+## 8. Limitations and pilot
 
 The test lab has no Windows replication metadata and no LAPS schema, so only a Windows domain can confirm:
 
@@ -145,3 +196,6 @@ The test lab has no Windows replication metadata and no LAPS schema, so only a W
 - the permission options: that ADUC shows the same boxes for what the program writes, including entries Windows merged
   and partly set options, that a user who cannot change the password is stopped at the Windows logon screen, what a
   delegated account may change, and the exported `Set-Acl` script.
+- the *Security* tab: that its entries, scopes and sources agree with ADUC's *Advanced Security Settings* (ADUC merges
+  some rows), the global catalog lookup in a forest with two domains, what an account without the right to read
+  permissions gets, the names of extended rights and property sets, and entries with conditions.

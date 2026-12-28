@@ -197,14 +197,20 @@ internal static class SecurityViewText
     };
 
     /// <summary>"High: may change permissions"; empty when not marked.</summary>
-    public static string Risk(ILocalizer localizer, PermissionRisk risk, ISchemaCatalog schema)
+    public static string Risk(ILocalizer localizer, PermissionRisk risk, ISchemaCatalog schema) =>
+        risk.Level == PermissionRiskLevel.None
+            ? string.Empty
+            : localizer.Format(L.SecurityView.RiskText, RiskLevel(localizer, risk.Level), RiskReason(localizer, risk, schema));
+
+    /// <summary>Why it is marked ("may change permissions"); empty when not marked.</summary>
+    public static string RiskReason(ILocalizer localizer, PermissionRisk risk, ISchemaCatalog schema)
     {
         if (risk.Level == PermissionRiskLevel.None)
         {
             return string.Empty;
         }
 
-        var reason = risk.Reason switch
+        return risk.Reason switch
         {
             PermissionRiskReason.FullControl => localizer[L.SecurityView.ReasonFullControl],
             PermissionRiskReason.ChangePermissions => localizer[L.SecurityView.ReasonChangePermissions],
@@ -224,7 +230,6 @@ internal static class SecurityViewText
             PermissionRiskReason.BroadOwner => localizer[L.SecurityView.ReasonBroadOwner],
             _ => throw new ArgumentOutOfRangeException(nameof(risk), risk.Reason, "Unknown reason."),
         };
-        return localizer.Format(L.SecurityView.RiskText, RiskLevel(localizer, risk.Level), reason);
     }
 
     /// <summary>The name of a managed setting.</summary>

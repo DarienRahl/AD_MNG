@@ -1,9 +1,10 @@
-# Helpdesk: historia zmian, LAPS, BitLocker, zasady haseł i opcje uprawnień
+# Helpdesk: historia zmian, LAPS, BitLocker, zasady haseł, opcje uprawnień i karta Zabezpieczenia
 
-Cztery widoki tylko do odczytu do codziennej obsługi użytkowników, jeden zapis (*Wygaś teraz*, przez plan zmian) oraz
-opcje uprawnień kont, grup i obiektów (rozdział 5, także przez plan zmian). Wszystko jest czytane na żywo z kontrolera
-domeny okna połączenia, trzymane w pamięci, dopóki jest na ekranie, i nigdy nie zapisywane na dysku. Projekt:
-[p5-helpdesk.md](dev/p5-helpdesk.md) i [p5-acl.md](dev/p5-acl.md).
+Pięć widoków tylko do odczytu do codziennej obsługi użytkowników (wśród nich karta *Zabezpieczenia* z rozdziału 6),
+jeden zapis (*Wygaś teraz*, przez plan zmian) oraz opcje uprawnień kont, grup i obiektów (rozdział 5, także przez plan
+zmian). Wszystko jest czytane na żywo z kontrolera domeny okna połączenia, trzymane w pamięci, dopóki jest na ekranie, i
+nigdy nie zapisywane na dysku (poza plikiem CSV, o który poprosisz na karcie *Zabezpieczenia*). Projekt:
+[p5-helpdesk.md](dev/p5-helpdesk.md), [p5-acl.md](dev/p5-acl.md) i [p5-security-view.md](dev/p5-security-view.md).
 
 ## 1. Historia obiektu
 
@@ -122,7 +123,56 @@ każdy wpis, który zostanie dodany albo usunięty, także wpis w kontenerze nad
 ponowieniem i cofnięciem, jak każdą zmianę zbiorczą. Jeden obiekt jest zapisywany od razu. Opcja, która nie może
 dotyczyć któregoś z obiektów, jest zgłaszana w podglądzie.
 
-## 6. Hasła i prywatność
+## 6. Karta Zabezpieczenia
+
+**Gdzie:** karta *Zabezpieczenia* we właściwościach dowolnego obiektu, zaraz po karcie *Obiekt*. Jest zawsze widoczna
+(bez przełącznika funkcji zaawansowanych): tylko czyta i niczego nie zmienia.
+
+### Co pokazuje
+
+- **Właściciel i dziedziczenie:** właściciel po nazwie (SID w podpowiedzi), z uwagą, gdy jest nim grupa, do której
+  należy prawie każdy, oraz czy dziedziczenie z obiektu nadrzędnego jest wyłączone.
+- **Opcje uprawnień tego obiektu:** stan opcji z rozdziału 5, które go dotyczą, tak jak pokazują go ich pola wyboru
+  (włączona, wyłączona, częściowo – z powodem – albo nie do odczytania).
+- **Każdy wpis listy dostępu**, w jej kolejności: podmiot, *Zezwalaj* albo *Odmawiaj* (wpis z warunkiem jest oznaczony
+  jako warunkowy), oznaczenie ryzyka, uprawnienia słowami (typy obiektów po nazwie), czego dotyczy, czy jest
+  dziedziczony i z jakiego obiektu oraz opcja uprawnień, do której należy. *Nie ustalono źródła* znaczy, że obiektu,
+  z którego wpis pochodzi, nie da się wskazać dokładnie (np. gdy *CREATOR OWNER* zastąpiono twórcą).
+- **Oznaczenia ryzyka** (słowo i obrazek, nigdy sam kolor) są tylko na wpisach *zezwalających* podmiotom szerokim:
+  *Wszyscy*, *LOGOWANIE ANONIMOWE*, *SIEĆ*, *Użytkownicy uwierzytelnieni*, *Użytkownicy*, *Goście*, *Pre-Windows 2000
+  Compatible Access*, *Domain Users*, *Domain Computers* i *Domain Guests*. *Wysokie*: pełna kontrola, zmiana uprawnień
+  albo właściciela, usuwanie, tworzenie i usuwanie obiektów podrzędnych, zapis wszystkich właściwości, wszystkie prawa
+  rozszerzone, resetowanie haseł, replikacja katalogu oraz zapis wrażliwych atrybutów, takich jak `member`,
+  `userAccountControl` albo `servicePrincipalName`. *Ostrzeżenie*: zapis dowolnej innej właściwości i dowolny sprawdzony
+  zapis. Oznaczenie dotyczy **pojedynczego wpisu**: nie mówi, co dana osoba może ostatecznie zrobić (program nie liczy
+  dostępu skutecznego).
+
+### Filtrowanie i grupowanie
+
+- Pole filtra szuka w podmiocie (także w jego pełnej nazwie i SID) i w uprawnieniach; wielkość liter i polskie znaki nie
+  mają znaczenia. Enter przechodzi na listę.
+- Obok: *Zezwalaj i odmawiaj*, *Tylko zezwolenia* albo *Tylko odmowy*; jeden podmiot; *Pokaż wpisy dziedziczone*;
+  *Tylko ryzykowne wpisy*; *Grupuj według podmiotu* (każdy podmiot z liczbą wpisów zezwalających i odmawiających oraz z
+  najwyższym oznaczeniem).
+- Gdy filtry ukrywają wszystkie wpisy, lista to mówi i proponuje *Wyczyść filtry*.
+
+### Odczyt i eksport
+
+- Karta czyta dane przy pierwszym otwarciu. Najpierw przychodzą wpisy, potem nazwy (z kontrolera domeny okna; podmioty
+  z innych domen lasu z wykazu globalnego tego samego kontrolera), a na końcu obiekty, z których pochodzą wpisy
+  dziedziczone. Wiersz stanu mówi, który krok trwa, i ma *Zatrzymaj*; po zatrzymaniu lista zostaje, z uwagą, że może
+  brakować nazw i źródeł. *Odśwież* czyta od nowa.
+- Konto bez prawa odczytu uprawnień, obiekt, którego już nie ma, i obiekt bez listy dostępu dostają zdanie zamiast
+  pustej listy.
+- **Eksportuj uprawnienia do pliku CSV** zapisuje pokazane wiersze (z filtrami, a przy grupowaniu w kolejności grup) do
+  wskazanego pliku, z DN obiektu, właścicielem i jego SID, informacją o wyłączonym dziedziczeniu, podmiotem, SID,
+  zezwoleniem albo odmową, uprawnieniami, maską dostępu, GUID typu obiektu, zakresem, dziedziczeniem i źródłem,
+  ryzykiem i ustawieniem, z ochroną przed wstrzyknięciem formuł.
+
+Nie obejmuje: edycji uprawnień, dostępu skutecznego, wpisów inspekcji (SACL), nazw dla SID z zaufanych lasów ani dla
+wartości `sIDHistory`.
+
+## 7. Hasła i prywatność
 
 - Hasła LAPS i hasła odzyskiwania BitLocker są czytane tylko na Twoje żądanie, po jednym, i nie pojawiają się w
   dziennikach, wierszu stanu, powiadomieniach, dzienniku sesji, eksportach ani raportach o problemie.
@@ -133,8 +183,10 @@ dotyczyć któregoś z obiektów, jest zgłaszana w podglądzie.
 - Odczyt hasła nie zostawia wpisu w dzienniku sesji programu (to, czy domena rejestruje takie odczyty, zależy od jej
   inspekcji).
 - Obowiązują uprawnienia Twojego konta. Hasła LAPS i klucze BitLocker to atrybuty poufne: odczytasz to, co Ci delegowano.
+- To, co czyta karta *Zabezpieczenia* (nazwy, SID, listy dostępu), zostaje w pamięci, na karcie, która to pokazuje;
+  jedynym plikiem jest CSV, o który poprosisz.
 
-## 7. Ograniczenia i pilotaż
+## 8. Ograniczenia i pilotaż
 
 W laboratorium testowym nie ma metadanych replikacji w formacie Windows ani schematu LAPS, więc dopiero domena Windows
 potwierdzi:
@@ -149,3 +201,6 @@ potwierdzi:
 - opcje uprawnień: czy ADUC pokazuje te same pola dla tego, co zapisuje program, także dla wpisów scalonych przez
   Windows i opcji ustawionych częściowo, czy użytkownik, który nie może zmienić hasła, jest zatrzymany na ekranie
   logowania Windows, co może zmienić konto z delegowanymi uprawnieniami, oraz wyeksportowany skrypt `Set-Acl`.
+- karta *Zabezpieczenia*: czy wpisy, zakresy i źródła zgadzają się z *Zaawansowanymi ustawieniami zabezpieczeń* w ADUC
+  (ADUC łączy niektóre wiersze), wyszukiwanie w wykazie globalnym w lesie z dwiema domenami, co dostaje konto bez prawa
+  odczytu uprawnień, nazwy praw rozszerzonych i zestawów właściwości oraz wpisy z warunkami.

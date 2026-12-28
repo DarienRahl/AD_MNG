@@ -1,5 +1,6 @@
 using AdMng.Core.Security;
 using AdMng.Core.SecurityView;
+using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 
 namespace AdMng.Presentation.SecurityView;
@@ -20,6 +21,7 @@ public sealed class PrincipalGroupViewModel
         AllowCount = rows.Count(r => r.Qualifier == AceQualifier.Allow);
         DenyCount = rows.Count(r => r.Qualifier == AceQualifier.Deny);
         Summary = localizer.Format(L.SecurityView.GroupSummary, AllowCount, DenyCount);
+        AccessibleName = string.Join(", ", new[] { Name, Summary, RiskText }.Where(p => p.Length > 0));
     }
 
     public string Sid { get; }
@@ -40,6 +42,15 @@ public sealed class PrincipalGroupViewModel
 
     /// <summary>"Allow: 3, deny: 1".</summary>
     public string Summary { get; }
+
+    /// <summary>One of the entries is marked.</summary>
+    public bool IsRisky => RiskLevel != PermissionRiskLevel.None;
+
+    /// <summary>The kind of the pill of the highest mark.</summary>
+    public StatusPillKind RiskKind => PermissionEntryRowViewModel.KindOf(RiskLevel);
+
+    /// <summary>The name, the counts and the highest mark, for a screen reader (the name of the group's header).</summary>
+    public string AccessibleName { get; }
 
     /// <summary>One group per SID, ordered by name.</summary>
     internal static IReadOnlyList<PrincipalGroupViewModel> Build(IEnumerable<PermissionEntryRowViewModel> rows, ILocalizer localizer)

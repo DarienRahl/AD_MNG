@@ -27,6 +27,8 @@
         xmlns:pk="clr-namespace:AdMng.Presentation.Pki;assembly=AdMng.Presentation"
         xmlns:ps="clr-namespace:AdMng.Presentation.PropertySheets;assembly=AdMng.Presentation"
         xmlns:shell="clr-namespace:AdMng.Presentation.Shell;assembly=AdMng.Presentation"
+        xmlns:sv="clr-namespace:AdMng.Presentation.SecurityView;assembly=AdMng.Presentation"
+        xmlns:svw="clr-namespace:AdMng.App.SecurityView"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         Title="{Binding WindowTitle, Mode=OneWay}"
         Width="640"
@@ -2386,6 +2388,11 @@
           <h:PolicySettingsView x:Name="PolicySettings" DataContext="{Binding Settings, Mode=OneWay}" />
         </ScrollViewer>
       </DockPanel>
+    </DataTemplate>
+
+    <!-- Phase 5 (docs/dev/p5-security-view.md): the read-only Security tab; it has a view of its own. -->
+    <DataTemplate DataType="{x:Type sv:SecurityPageViewModel}">
+      <svw:SecurityPageView />
     </DataTemplate>
 
     <!-- Attribute Editor: its read and a read that failed are said in the status line of the sheet. -->

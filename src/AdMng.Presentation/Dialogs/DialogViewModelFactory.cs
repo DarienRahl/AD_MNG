@@ -228,6 +228,8 @@ public sealed class DialogViewModelFactory(
     public PropertySheetViewModel CreatePropertySheet(string distinguishedName) =>
         new(services, engines.Planner, distinguishedName)
         {
+            Csv = engines.Csv,
+            Connector = connector,
             HistoryLauncher = historyLauncher,
             DomainControllers = _domainControllers,
             MessageLauncher = messages,

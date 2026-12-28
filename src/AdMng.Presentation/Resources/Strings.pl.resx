@@ -33351,6 +33351,15 @@ Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
   <data name="SecurityView.Name.RemoteAccessInformation" xml:space="preserve">
     <value>Informacje o dostępie zdalnym</value>
   </data>
+  <data name="SecurityView.SettingsHeader" xml:space="preserve">
+    <value>Opcje uprawnień tego obiektu</value>
+  </data>
+  <data name="SecurityView.EmptyFiltered" xml:space="preserve">
+    <value>Żaden wpis nie pasuje do filtrów.</value>
+  </data>
+  <data name="SecurityView.ClearFilters" xml:space="preserve">
+    <value>Wyczyść filtry</value>
+  </data>
   <data name="SecurityView.Export" xml:space="preserve">
     <value>Eksportuj uprawnienia do pliku CSV</value>
   </data>

@@ -7,6 +7,7 @@ using AdMng.Core.Security;
 using AdMng.Core.SecurityView;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Helpdesk;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Permissions;
@@ -112,6 +113,7 @@ public sealed partial class SecurityPageViewModel : HelpdeskPageViewModel
 
     /// <summary>The SID of the only principal shown; null = all.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedPrincipal))]
     public partial string? PrincipalSid { get; set; }
 
     [ObservableProperty]
@@ -128,7 +130,28 @@ public sealed partial class SecurityPageViewModel : HelpdeskPageViewModel
 
     /// <summary>The choices of <see cref="PrincipalSid"/>: all, then every principal of the object by name.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedPrincipal))]
     public partial IReadOnlyList<SecurityPrincipalChoice> PrincipalChoices { get; private set; }
+
+    /// <summary>
+    /// <see cref="PrincipalSid"/> as the choice of a list control. A control that loses its selection while the choices
+    /// change writes null: that is ignored, so the filter stays as it was.
+    /// </summary>
+    public SecurityPrincipalChoice? SelectedPrincipal
+    {
+        get => PrincipalChoices.FirstOrDefault(c => string.Equals(c.Sid, PrincipalSid, StringComparison.OrdinalIgnoreCase));
+        set
+        {
+            if (value is not null)
+            {
+                PrincipalSid = value.Sid;
+            }
+        }
+    }
+
+    /// <summary>What the list says when the filters hide every entry; <see cref="EmptyListState.None"/> otherwise.</summary>
+    [ObservableProperty]
+    public partial EmptyListState EmptyState { get; private set; } = EmptyListState.None;
 
     internal override IEnumerable<string> ReadAttributes => [];
 
@@ -241,6 +264,7 @@ public sealed partial class SecurityPageViewModel : HelpdeskPageViewModel
                 _reading = null;
                 IsLoading = false;
                 ExportCommand.NotifyCanExecuteChanged();
+                ShowEmptyState();
             }
         }
     }
@@ -467,7 +491,27 @@ public sealed partial class SecurityPageViewModel : HelpdeskPageViewModel
 
         Groups = IsGroupedByPrincipal ? PrincipalGroupViewModel.Build(filtered, Context.Localizer) : [];
         ShowSummary();
+        ShowEmptyState();
         ExportCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>"No entry matches the filters" with "Clear filters", once the read ended and there are entries to hide.</summary>
+    private void ShowEmptyState() => EmptyState = !IsLoading && _all.Count > 0 && Rows.Count == 0
+        ? new EmptyListState(
+            Context.Localizer[L.SecurityView.EmptyFiltered],
+            ObjectIcon.Query,
+            new PageStatusAction(Context.Localizer[L.SecurityView.ClearFilters], ClearFiltersCommand))
+        : EmptyListState.None;
+
+    /// <summary>Shows every entry again: the filters as they are when the page is opened (the grouping stays).</summary>
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        FilterText = string.Empty;
+        AccessFilter = SecurityAccessFilter.All;
+        PrincipalSid = null;
+        ShowInherited = true;
+        RiskyOnly = false;
     }
 
     private bool Passes(PermissionEntryRowViewModel row, string search)

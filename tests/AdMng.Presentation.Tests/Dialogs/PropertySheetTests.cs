@@ -38,7 +38,7 @@ public class PropertySheetTests
         Assert.Equal(
             [L.Pages.General, L.Pages.Address, L.Pages.Account, L.Pages.Profile, L.Pages.Telephones, L.Pages.Organization,
              L.Certificates.PublishedCertificatesPage, L.Certificates.NameMappingsPage, L.Certificates.KeyCredentialsPage,
-             L.Pages.MemberOf, L.Pages.Object, L.Helpdesk.PasswordPolicyPage, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
+             L.Pages.MemberOf, L.Pages.Object, L.SecurityView.Page, L.Helpdesk.PasswordPolicyPage, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
             sheet.Pages.Select(p => p.Key));
         Assert.Equal("Łukasz Wiśniewski Properties", sheet.WindowTitle);
         Assert.Equal(ObjectKind.User, sheet.Kind);
@@ -315,7 +315,7 @@ public class PropertySheetTests
     {
         var (sheet, harness) = await OpenAsync(c => c.GroupAccounting);
         Assert.Equal(
-            [L.Pages.General, L.Pages.Members, L.Pages.MemberOf, L.Pages.ManagedBy, L.Pages.Object, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
+            [L.Pages.General, L.Pages.Members, L.Pages.MemberOf, L.Pages.ManagedBy, L.Pages.Object, L.SecurityView.Page, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
             sheet.Pages.Select(p => p.Key));
         var members = Assert.IsType<MembersPageViewModel>(sheet.Pages[1]);
         Assert.Equal(["Grażyna Dąbrowska", "Małgorzata Wójcik", "Zbigniew Kaźmierczak"], members.Items.Select(i => i.Name));
@@ -362,7 +362,7 @@ public class PropertySheetTests
         Assert.Equal(
             [L.Pages.General, L.Pages.OperatingSystem, L.Computers.StatusPage,
              L.Certificates.PublishedCertificatesPage, L.Certificates.NameMappingsPage, L.Certificates.KeyCredentialsPage,
-             L.Pages.MemberOf, L.Pages.Delegation, L.Pages.Location, L.Pages.ManagedBy, L.Pages.Object,
+             L.Pages.MemberOf, L.Pages.Delegation, L.Pages.Location, L.Pages.ManagedBy, L.Pages.Object, L.SecurityView.Page,
              L.Helpdesk.LapsPage, L.Helpdesk.BitLockerPage, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
             sheet.Pages.Select(p => p.Key));
         var general = Page(sheet, L.Pages.General);
@@ -387,7 +387,7 @@ public class PropertySheetTests
 
         Assert.Equal(
             [L.Pages.General, L.Pages.Address, L.Pages.Telephones, L.Pages.Organization, L.Certificates.PublishedCertificatesPage,
-             L.Pages.MemberOf, L.Pages.Object, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
+             L.Pages.MemberOf, L.Pages.Object, L.SecurityView.Page, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor],
             sheet.Pages.Select(p => p.Key));
         Assert.Equal(ObjectKind.Contact, sheet.Kind);
     }
@@ -397,7 +397,7 @@ public class PropertySheetTests
     {
         var (sheet, harness) = await OpenAsync(c => c.ItOu);
         Assert.Equal(
-            [L.Pages.General, L.Pages.ManagedBy, L.Pages.Object, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor], sheet.Pages.Select(p => p.Key));
+            [L.Pages.General, L.Pages.ManagedBy, L.Pages.Object, L.SecurityView.Page, L.Helpdesk.HistoryPage, L.Pages.AttributeEditor], sheet.Pages.Select(p => p.Key));
         var managedBy = Field<DnFieldViewModel>(sheet, L.Pages.ManagedBy, Attr.ManagedBy);
         Assert.False(managedBy.HasValue);
 

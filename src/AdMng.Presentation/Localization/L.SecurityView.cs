@@ -174,6 +174,14 @@ public static partial class L
         public const string SetEmailInformation = "SecurityView.Name.EmailInformation";
         public const string SetRemoteAccessInformation = "SecurityView.Name.RemoteAccessInformation";
 
+        /// <summary>The heading of the states of the managed settings.</summary>
+        public const string SettingsHeader = "SecurityView.SettingsHeader";
+
+        /// <summary>The filters hide every entry.</summary>
+        public const string EmptyFiltered = "SecurityView.EmptyFiltered";
+
+        public const string ClearFilters = "SecurityView.ClearFilters";
+
         public const string ExportCsv = "SecurityView.Export";
 
         /// <summary>{0} = the name of the object: the suggested file name starts with it.</summary>

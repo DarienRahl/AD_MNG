@@ -33351,6 +33351,15 @@ Type the group name ({0}) to confirm.</value>
   <data name="SecurityView.Name.RemoteAccessInformation" xml:space="preserve">
     <value>Remote access information</value>
   </data>
+  <data name="SecurityView.SettingsHeader" xml:space="preserve">
+    <value>Permission options of this object</value>
+  </data>
+  <data name="SecurityView.EmptyFiltered" xml:space="preserve">
+    <value>No entry matches the filters.</value>
+  </data>
+  <data name="SecurityView.ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
   <data name="SecurityView.Export" xml:space="preserve">
     <value>Export permissions to CSV</value>
   </data>

@@ -156,7 +156,8 @@ public sealed partial class XamlSourceTests
     /// preview, hosted by the preview window and by "Copy user": the line of the window says how the plan is executed. The card step and its settings
     /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
     /// summary and its reads in that window's one line; what stays in the step are notes. The body of the pasted list, hosted
-    /// by "Paste a list" and "Synchronise group members": the line of the window says what the list does.)
+    /// by "Paste a list" and "Synchronise group members": the line of the window says what the list does. The Security tab of
+    /// the property sheets: the sheet's line says its read, its count and Stop, as for the other tabs.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
     /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
@@ -180,6 +181,7 @@ public sealed partial class XamlSourceTests
         "GroupPolicy/NewGpoWindow.xaml",
         "GroupPolicy/WmiFilterEditorWindow.xaml",
         "PowerShell/PowerShellEditor.xaml",
+        "SecurityView/SecurityPageView.xaml",
         "Views/ChangePlanPreviewBody.xaml",
         "Views/LogonHoursWindow.xaml",
         "Views/PasteListBody.xaml",

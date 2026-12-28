@@ -121,9 +121,10 @@ flowchart LR
   e-mail…* zmienia adresy wielu użytkowników, grup i kontaktów naraz (dodanie aliasu, adres główny, usunięcie aliasów
   domeny, ukrycie), ze sprawdzeniem unikalności w lesie i przez plan zmian – zob. [docs/E-MAIL.md](docs/E-MAIL.md).
 - 🛠 **Widoki helpdesku** – *Historia* obiektu, karty *LAPS*, *BitLocker* i *Zasady haseł*, wyszukiwanie klucza
-  odzyskiwania BitLocker po identyfikatorze klucza oraz pola wyboru uprawnień z ADUC (ochrona przed przypadkowym
+  odzyskiwania BitLocker po identyfikatorze klucza, pola wyboru uprawnień z ADUC (ochrona przed przypadkowym
   usunięciem, użytkownik nie może zmienić hasła, menedżer może aktualizować listę członków), także dla wielu obiektów
-  naraz – zob. [docs/HELPDESK.md](docs/HELPDESK.md).
+  naraz, oraz karta *Zabezpieczenia* tylko do odczytu z właścicielem i każdym wpisem dostępu słowami, oznaczeniami ryzyka
+  i eksportem CSV – zob. [docs/HELPDESK.md](docs/HELPDESK.md).
 - 🌐 **Strefy DNS** – *Narzędzia → Strefy DNS…* czyta strefy zintegrowane z AD i ich rekordy (tylko do odczytu, z
   wyszukiwaniem we wszystkich strefach i eksportem CSV), a *Narzędzia → Przegląd bezpieczeństwa DNS…* mówi, kto może
   zmieniać rekordy i co jeszcze jest nie tak – zob. [docs/DNS.md](docs/DNS.md).
@@ -494,7 +495,7 @@ flowchart TB
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
 | 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md](docs/WIZARDS.md)); wklejona lista i koszyk obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [PASTE-LIST.md](docs/PASTE-LIST.md)); zmiana adresów wielu odbiorców (*Adresy e-mail…*): 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md](docs/E-MAIL.md)); synchronizacja członków grupy: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [GROUP-SYNC.md](docs/GROUP-SYNC.md)); karta Adresy e-mail: ✅) |
 | 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
-| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł oraz opcje uprawnień: 🟡) |
+| 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł, opcje uprawnień oraz karta Zabezpieczenia tylko do odczytu: 🟡) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
 | W | Sternik Watchdog – monitor zmian (ścieżka równoległa) | Usługa na Linuksie (Debian, systemd) wykrywająca zmiany w AD z ustaleniem wykonawcy i źródła (WEF), treść GPO, historia 3 lata, powiadomienia e-mail / raport dzienny / Teams / webhook, zakładka Watchdog w programie Sternik AD | 🟡 wersja zapoznawcza (pakiety Debian od 0.3.0), czeka na pilotaż na kontrolerach Windows Server |
@@ -957,8 +958,11 @@ DC, historia zmian, LAPS i BitLocker.
   WhoAmI), Kerberos-only z opcjonalnym NTLM, obsługa Protected Users, blokada sesji po bezczynności.
 - 🟡 Pola oparte o ACL: „Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
   może aktualizować listę członków” jako pola wyboru we właściwościach i *Opcje uprawnień…* dla wielu obiektów, przez
-  plan zmian ([HELPDESK.md, rozdział 5](docs/HELPDESK.md#5-opcje-uprawnień)); ⬜ karta Zabezpieczenia (podgląd),
-  znaczniki Tier 0.
+  plan zmian ([HELPDESK.md, rozdział 5](docs/HELPDESK.md#5-opcje-uprawnień)); ⬜ znaczniki Tier 0.
+- 🟡 Karta Zabezpieczenia (podgląd): właściciel, dziedziczenie i każdy wpis dostępu z nazwami, uprawnieniami słowami,
+  zakresem, źródłem i oznaczeniami ryzyka, filtry, grupowanie i eksport CSV
+  ([HELPDESK.md, rozdział 6](docs/HELPDESK.md#6-karta-zabezpieczenia)); ⬜ edycja uprawnień, dostęp skuteczny,
+  inspekcja.
 - 🟡 Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe): zbudowane jako przycisk
   *Sprawdź na wszystkich DC* na karcie *Konto* i *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
   ([U2](#u2--przegląd-stanu-kont-)), a z licznikiem błędnych haseł i czasem ostatniego błędnego hasła na każdym DC –
@@ -3502,8 +3506,11 @@ działa.
   po kolumnie sortowania (jak w książce telefonicznej).
 - **Pola oparte o ACL** („Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
   może aktualizować listę członków”) są zbudowane, ale nie sprawdzono ich jeszcze na Windows Server AD; ochrona nie
-  obejmuje usunięcia całego poddrzewa, nowa jednostka organizacyjna nie jest chroniona automatycznie i nie ma karty
-  Zabezpieczenia ([HELPDESK.md](docs/HELPDESK.md#5-opcje-uprawnień)).
+  obejmuje usunięcia całego poddrzewa, a nowa jednostka organizacyjna nie jest chroniona automatycznie
+  ([HELPDESK.md](docs/HELPDESK.md#5-opcje-uprawnień)).
+- **Karta Zabezpieczenia** – tylko do odczytu: bez edycji, dostępu skutecznego, wpisów inspekcji (SACL) i nazw dla SID z
+  zaufanych lasów. Zbudowana, jeszcze nie sprawdzona na Windows Server AD (zgodność wpisów z ADUC, lasy z dwiema
+  domenami) i nikt jej jeszcze nie widział na ekranie ([HELPDESK.md](docs/HELPDESK.md#6-karta-zabezpieczenia)).
 - **Godziny logowania** są pokazywane w czasie lokalnym komputera operatora z **bieżącym** przesunięciem względem UTC –
   tak jak w ADUC. Kontroler domeny stosuje je w UTC, więc godziny wpisane zimą (UTC+1) latem (UTC+2) wyświetlają się i
   obowiązują o godzinę później (okno podaje użyte przesunięcie). Strefy z niepełną godziną (np. UTC+5:30) są zaokrąglane
@@ -3922,7 +3929,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🔁 [Synchronizacja członków grupy](docs/GROUP-SYNC.md) | okno *Synchronizacja członków grupy*: grupa i źródło (lista, kontener albo zapisany widok), porównanie i powody pozostawiania członków, usuwanie i grupy uprzywilejowane, podgląd i cofnięcie, prywatność, ograniczenia i pilotaż |
 | 💳 [Przypisywanie kart RFID](docs/KARTY.md) | okno *Przypisywanie kart* (*Przypisz karty…*): ustawienia czytnika TWN4, sprawdzenie czytnika, skanowanie, poprawki, numer wydrukowany na karcie i *Porównaj z zapisaną kartą*, ustawienia, stos kart, klawiatura i ochrona przed odczytem w innym oknie, sprawdzanie duplikatów, bezpieczeństwo, ograniczenia i pilotaż; okno *Wyszukiwanie właściciela karty* (*Znajdź właściciela karty…*): co jest przeszukiwane, odpowiedź i jej akcje, historia, praca przy biurku; atrybuty kart i ich formaty |
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
-| 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny, opcje uprawnień (ochrona przed usunięciem, zmiana hasła, aktualizacja listy przez menedżera) |
+| 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny, opcje uprawnień (ochrona przed usunięciem, zmiana hasła, aktualizacja listy przez menedżera), karta *Zabezpieczenia* tylko do odczytu |
 | 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania; wymagania (zapora, grupa, inspekcja) |
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |

@@ -4,6 +4,7 @@ using AdMng.Core.PrivilegedAccess;
 using AdMng.Core.Schema;
 using AdMng.Core.Security;
 using AdMng.Core.SecurityView;
+using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -30,8 +31,12 @@ public sealed partial class PermissionEntryRowViewModel : ObservableObject
         InheritedText = localizer[entry.IsInherited ? L.Common.Yes : L.Common.No];
         RiskLevel = entry.Risk.Level;
         RiskText = SecurityViewText.Risk(localizer, entry.Risk, schema);
+        RiskLevelText = SecurityViewText.RiskLevel(localizer, entry.Risk.Level);
+        RiskReasonText = SecurityViewText.RiskReason(localizer, entry.Risk, schema);
         SettingText = string.Join(", ", entry.Settings.Select(s => SecurityViewText.Setting(localizer, s)));
         Principal = SecurityViewText.Principal(localizer, entry.Sid, names: null);
+        PrincipalDetails = entry.Sid;
+        Describe(localizer);
     }
 
     /// <summary>The position in the DACL, from 0.</summary>
@@ -60,6 +65,14 @@ public sealed partial class PermissionEntryRowViewModel : ObservableObject
     /// <summary>The DN of the trustee's object; null while unknown or without one.</summary>
     [ObservableProperty]
     public partial string? PrincipalDn { get; private set; }
+
+    /// <summary>The trustee's name of its object, SID and DN, one per line (the tool tip of the principal).</summary>
+    [ObservableProperty]
+    public partial string PrincipalDetails { get; private set; }
+
+    /// <summary>The whole entry in one sentence, for a screen reader (the name of its row).</summary>
+    [ObservableProperty]
+    public partial string AccessibleName { get; private set; } = string.Empty;
 
     /// <summary>The kind of the trustee's object (<see cref="ObjectKind.Unknown"/> without one).</summary>
     [ObservableProperty]
@@ -100,6 +113,15 @@ public sealed partial class PermissionEntryRowViewModel : ObservableObject
     /// <summary>"High: may change permissions", empty when not marked.</summary>
     public string RiskText { get; }
 
+    /// <summary>"High" or "Warning", empty when not marked (the word of the mark).</summary>
+    public string RiskLevelText { get; }
+
+    /// <summary>Why it is marked, empty when not marked.</summary>
+    public string RiskReasonText { get; }
+
+    /// <summary>The kind of the mark's pill: an error for high, attention for a warning.</summary>
+    public StatusPillKind RiskKind => KindOf(RiskLevel);
+
     /// <summary>The managed settings the entry belongs to, or empty.</summary>
     public string SettingText { get; }
 
@@ -110,6 +132,8 @@ public sealed partial class PermissionEntryRowViewModel : ObservableObject
         PrincipalName = found?.Name;
         PrincipalDn = found?.DistinguishedName;
         PrincipalKind = found?.Kind ?? ObjectKind.Unknown;
+        PrincipalDetails = string.Join(Environment.NewLine, new[] { found?.Name, Sid, found?.DistinguishedName }.OfType<string>());
+        Describe(localizer);
     }
 
     /// <summary>What the look for the source found (null: it cannot be told).</summary>
@@ -117,6 +141,23 @@ public sealed partial class PermissionEntryRowViewModel : ObservableObject
     {
         InheritedFrom = source?.Name ?? localizer[L.SecurityView.SourceUnknown];
         InheritedFromDn = source?.DistinguishedName;
+        Describe(localizer);
+    }
+
+    /// <summary>The kind of the pill of a level.</summary>
+    internal static StatusPillKind KindOf(PermissionRiskLevel level) => level switch
+    {
+        PermissionRiskLevel.High => StatusPillKind.Error,
+        PermissionRiskLevel.Warning => StatusPillKind.Attention,
+        _ => StatusPillKind.Unknown,
+    };
+
+    private void Describe(ILocalizer localizer)
+    {
+        var source = InheritedFrom.Length == 0 ? null : $"{localizer[L.SecurityView.ColumnInheritedFrom]}: {InheritedFrom}";
+        AccessibleName = string.Join(
+            ", ",
+            new[] { Principal, AccessText, Rights, AppliesTo, source, RiskText, SettingText }.Where(p => !string.IsNullOrEmpty(p)));
     }
 
     /// <summary>The position only.</summary>

@@ -29,12 +29,15 @@ internal sealed class SecurityViewHarness
 
     public string Admins => $"{B2.Builder.DomainSid}-{WellKnownRids.DomainAdmins}";
 
-    public static async Task<SecurityViewHarness> CreateAsync(string culture = "en-US", bool onDomainController = false)
+    // factoryWithConnector: the dialog factory gets the connector, as in the program (the mail schema is the harness's
+    // switch for that).
+    public static async Task<SecurityViewHarness> CreateAsync(
+        string culture = "en-US", bool onDomainController = false, bool factoryWithConnector = false)
     {
         var info = CultureInfo.GetCultureInfo(culture);
         var b2 = onDomainController
             ? await B2Harness.CreateOnDomainControllerAsync(culture: info)
-            : await B2Harness.CreateAsync(info);
+            : await B2Harness.CreateAsync(info, mailSchema: factoryWithConnector);
         b2.Builder.AddPermissionOptionSample(b2.Company);
         b2.Builder.AddAclDefinitions();
         return new SecurityViewHarness(b2);

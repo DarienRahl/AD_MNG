@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
+using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
@@ -110,6 +111,14 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
             }
         }
     }
+
+    /// <summary>Writes the CSV export of the Security tab (set by the factory to the application's codec).</summary>
+    public ICsvCodec Csv { get; init; } = new CsvCodec();
+
+    /// <summary>
+    /// Opens the global catalog of the sheet's DC, for the trustees of other domains on the Security tab (set by the factory).
+    /// </summary>
+    public IDirectoryConnector? Connector { get; init; }
 
     /// <summary>Reads of all domain controllers for the account state on the Account tab (set by the factory).</summary>
     public AccountReview.DomainControllerReader? DomainControllers { get; init; }
@@ -581,6 +590,8 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
                     Messages = MessageLauncher,
                     EventLogs = EventLogLauncher,
                     Reload = RefreshCommand,
+                    Csv = Csv,
+                    Connector = Connector,
                 };
                 ReplacePages([]);
             }

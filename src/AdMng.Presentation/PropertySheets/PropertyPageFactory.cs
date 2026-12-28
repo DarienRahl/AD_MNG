@@ -70,6 +70,7 @@ internal static class PropertyPageFactory
             ];
             AddEmailPage(pages, obj, mail);
             pages.Add(ObjectPage());
+            pages.Add(SecurityPage());
             pages.Add(new Helpdesk.PasswordPolicyPageViewModel(context));
             pages.Add(HistoryPage());
             pages.Add(new AttributeEditorPageViewModel(context));
@@ -93,6 +94,7 @@ internal static class PropertyPageFactory
             ];
             AddEmailPage(pages, obj, mail);
             pages.Add(ObjectPage());
+            pages.Add(SecurityPage());
             pages.Add(HistoryPage());
             pages.Add(new AttributeEditorPageViewModel(context));
             return pages;
@@ -122,6 +124,7 @@ internal static class PropertyPageFactory
             Page(L.Pages.Location, Section(null, Text(Attr.Location))),
             ManagedByPage(),
             ObjectPage(),
+            SecurityPage(),
             new Helpdesk.LapsPageViewModel(context),
             new Helpdesk.BitLockerPageViewModel(context),
             HistoryPage(),
@@ -141,6 +144,7 @@ internal static class PropertyPageFactory
             new MemberOfPageViewModel(context),
             ManagedByPage(managerCanUpdateMembership: true),
             ObjectPage(),
+            SecurityPage(),
             HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
@@ -152,6 +156,7 @@ internal static class PropertyPageFactory
                 Text(Attr.PostalCode), Country())),
             ManagedByPage(),
             ObjectPage(),
+            SecurityPage(),
             HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
@@ -160,6 +165,7 @@ internal static class PropertyPageFactory
         [
             Page(L.Pages.General, Section(null, Text(Attr.Description))),
             ObjectPage(),
+            SecurityPage(),
             HistoryPage(),
             new AttributeEditorPageViewModel(context),
         ];
@@ -169,6 +175,12 @@ internal static class PropertyPageFactory
         /// first shown, as the other helpdesk pages do (LAPS and BitLocker of a computer, the password policy of a user).
         /// </summary>
         private Helpdesk.ObjectHistoryPageViewModel HistoryPage() => new(context);
+
+        /// <summary>
+        /// The Security tab (docs/dev/p5-security-view.md): owner and access list, read only, for every object; ADUC has it
+        /// right after Object. It is shown always, since it changes nothing, and reads only when it is first shown.
+        /// </summary>
+        private SecurityView.SecurityPageViewModel SecurityPage() => new(context, context.Csv, context.Connector);
 
         private FieldsPageViewModel AddressPage() =>
             Page(L.Pages.Address, Section(null,

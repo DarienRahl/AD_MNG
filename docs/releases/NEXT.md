@@ -6,8 +6,8 @@
 Wersja {{VERSION}} programu **Sternik AD** dodaje: **strefy i rekordy DNS** z przeglądem bezpieczeństwa (tylko do
 odczytu), **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie wartości z wielu
 obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
-uprawnień**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu UPN**, **kopiowanie członkostw** oraz
-**synchronizację członków grupy** (rozdziały *Nowe: …*).
+uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
+UPN**, **kopiowanie członkostw** oraz **synchronizację członków grupy** (rozdziały *Nowe: …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -169,6 +169,23 @@ i w menu *Akcja* (paleta: `object.permissionOptions`), operacja *Opcja uprawnie�
 - Instrukcja: [HELPDESK.md, rozdział
   5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#5-opcje-uprawnień).
 
+## Nowe: karta *Zabezpieczenia* (tylko do odczytu)
+
+**Gdzie:** karta *Zabezpieczenia* we właściwościach dowolnego obiektu, zaraz po karcie *Obiekt* (zawsze widoczna).
+
+- **Właściciel i dziedziczenie** oraz stan opcji uprawnień ustawionych na obiekcie (ochrona przed usunięciem, zmiana
+  hasła, lista członków).
+- **Każdy wpis listy dostępu** po kolei: podmiot po nazwie, zezwolenie albo odmowa, uprawnienia słowami, czego dotyczy,
+  czy jest dziedziczony i z jakiego obiektu (gdy da się to wskazać dokładnie).
+- **Oznaczenia ryzyka** (*Wysokie*, *Ostrzeżenie*) na wpisach zezwalających szerokim grupom, takim jak *Wszyscy* czy
+  *Użytkownicy uwierzytelnieni*, na groźne prawa; filtry, grupowanie według podmiotu i eksport do CSV.
+- Program niczego w uprawnieniach nie zmienia i nie pokazuje dostępu skutecznego ani wpisów inspekcji (SACL); dane są
+  tylko w pamięci karty, poza plikiem CSV, o który poprosisz.
+- Instrukcja: [HELPDESK.md, rozdział
+  6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#6-karta-zabezpieczenia).
+- Sprawdzone testami na fałszywym katalogu i odczytem na laboratorium Samba, jeszcze nie na kontrolerze domeny Windows
+  Server. Karty nikt jeszcze nie oglądał na ekranie, a jej testów interfejsu na Windows jeszcze nie uruchomiono.
+
 ## Nowe: adresy e-mail wielu odbiorców (*Adresy e-mail…*)
 
 **Gdzie:** menu kontekstowe listy obiektów i kontenera w drzewie (*Adresy e-mail…*, a dla jednej grupy także *Adresy
@@ -245,12 +262,12 @@ Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i pa
   oglądał na ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
 - **Historia zmian, LAPS, BitLocker i zasady haseł** nie były jeszcze uruchamiane w domenie Windows: laboratorium Samba
   nie ma metadanych replikacji w formacie Windows ani schematu LAPS (lista w [HELPDESK.md, rozdział
-  7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#7-ograniczenia-i-pilotaż)).
+  8](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/HELPDESK.md#8-ograniczenia-i-pilotaż)).
 
 ## Co dalej
 
-Następne są widoki **podglądu uprawnień obiektu** (odpowiednik karty *Zabezpieczenia*) i **raportów** (duże grupy,
-liczby obiektów w jednostkach, członkostwo wielu osób), potem dalsze etapy z [ROADMAP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ROADMAP.md).
+Następne są widoki **raportów** (duże grupy, liczby obiektów w jednostkach, członkostwo wielu osób), potem dalsze etapy
+z [ROADMAP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ROADMAP.md).
 Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty* zacznie je tworzyć.
 
 ## English summary
@@ -296,7 +313,11 @@ not yet run against a Windows domain –
 protection from accidental deletion, *User cannot change password* and *Manager can update membership list* – are check
 boxes of the properties, with a *Permission options…* window for many objects and an operation of the bulk editor, all
 through the change plan (not yet run against a Windows domain; [HELPDESK.md, chapter
-5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#5-permission-options)).
+5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#5-permission-options)). A *Security*
+tab on the property sheet of every object shows, read only, the owner, whether inheritance is disabled and every access
+entry with names, rights in words, scope, source and risk marks, with filters, grouping by principal and a CSV export
+(not yet run against a Windows domain; [HELPDESK.md, chapter
+6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/HELPDESK.md#6-security-tab)).
 
 *E-mail addresses…* for the users, groups and contacts of a selection, an OU or a group (context menus, *Action*, command
 palette) shows the addresses and what is inconsistent in them, then runs one action for all of them – add an alias, set

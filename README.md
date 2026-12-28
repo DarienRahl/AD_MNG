@@ -121,8 +121,9 @@ flowchart LR
   address, remove a domain's aliases, hide), with a uniqueness check across the forest and a change plan – see
   [docs/en/E-MAIL.md](docs/en/E-MAIL.md).
 - 🛠 **Helpdesk views** – the *History* of an object, the *LAPS*, *BitLocker* and *Password policy* tabs, a BitLocker
-  recovery key search by key ID, and ADUC's permission check boxes (protect from accidental deletion, user cannot change
-  password, manager can update the membership list), also for many objects at once – see
+  recovery key search by key ID, ADUC's permission check boxes (protect from accidental deletion, user cannot change
+  password, manager can update the membership list), also for many objects at once, and a read-only *Security* tab with
+  the owner and every access entry in words, risk marks and CSV export – see
   [docs/en/HELPDESK.md](docs/en/HELPDESK.md).
 - 🌐 **DNS zones** – *Tools → DNS zones…* reads the AD-integrated zones and their records (read-only, with a search across
   all zones and CSV export), and *Tools → DNS security review…* reports who can change records and what else is wrong –
@@ -494,7 +495,7 @@ flowchart TB
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
 | 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
-| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views and the permission options: 🟡) |
+| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views, the permission options and the read-only Security tab: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
 | W | Sternik Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in Sternik AD | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
@@ -961,8 +962,10 @@ DCs, change history, LAPS and BitLocker.
   WhoAmI verification), Kerberos-only with optional NTLM, Protected Users support, session lock after inactivity.
 - 🟡 ACL-based fields: "Protect object from accidental deletion", "User cannot change password", "Manager can
   update membership list" as check boxes of the properties and *Permission options…* for many objects, through the
-  change plan ([HELPDESK.md, chapter 5](docs/en/HELPDESK.md#5-permission-options)); ⬜ Security tab (view only), Tier 0
-  badges.
+  change plan ([HELPDESK.md, chapter 5](docs/en/HELPDESK.md#5-permission-options)); ⬜ Tier 0 badges.
+- 🟡 Security tab (view only): the owner, inheritance and every access entry with names, rights in words, scope, source
+  and risk marks, filters, grouping and CSV export
+  ([HELPDESK.md, chapter 6](docs/en/HELPDESK.md#6-security-tab)); ⬜ editing permissions, effective access, auditing.
 - 🟡 Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement): built as the *Check on all DCs*
   button on the *Account* tab and *Exact last logon (all DCs)* in the account review
   ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
@@ -3584,8 +3587,11 @@ simplifications in what already works.
   in a phone book).
 - **ACL-based fields** ("Protect object from accidental deletion", "User cannot change password", "Manager can update
   membership list") are built but not yet verified on Windows Server AD; protection does not cover a delete of a whole
-  subtree, a new organizational unit is not protected automatically, and there is no Security tab
+  subtree and a new organizational unit is not protected automatically
   ([HELPDESK.md](docs/en/HELPDESK.md#5-permission-options)).
+- **Security tab** – read only: no editing, no effective access, no auditing entries (SACL), no names for SIDs of
+  trusted forests. Built, not yet verified on Windows Server AD (that the entries agree with ADUC, two-domain forests)
+  and not yet seen on a screen ([HELPDESK.md](docs/en/HELPDESK.md#6-security-tab)).
 - **Logon hours** are shown in the local time of the operator's computer with the **current** offset from UTC – just
   like in ADUC. The domain controller applies them in UTC, so hours entered in winter (UTC+1) are displayed and take
   effect an hour later in summer (UTC+2) (the window shows the offset used). Time zones with a partial-hour offset (e.g.
@@ -4011,7 +4017,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🔁 [Synchronising group members](docs/en/GROUP-SYNC.md) | the *Synchronise group members* window: the group and the source (a list, a container or a saved view), the comparison and why members are left alone, removing and privileged groups, preview and undo, privacy, limits and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
-| 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members) |
+| 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members), the read-only *Security* tab |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
