@@ -479,48 +479,7 @@ public sealed partial class PasteListViewModel : WindowViewModelBase, IHasPageSt
         _ => L.PasteList.ContentAutomatic,
     };
 
-    private void UpdateNotes()
-    {
-        var notes = new List<string>();
-        if (_entries is { } read)
-        {
-            Add(L.PasteList.NoteRepeats, read.Entries.Sum(e => e.Count - 1));
-            if (read.HeaderWordDropped)
-            {
-                notes.Add(Localizer[L.PasteList.NoteHeaderWord]);
-            }
-
-            if (read.DroppedEntries > 0)
-            {
-                notes.Add(Localizer.Format(L.PasteList.NoteDroppedEntries, ListInput.MaxEntries, read.DroppedEntries));
-            }
-
-            Add(L.PasteList.NoteDroppedRows, read.DroppedRows);
-            Add(L.PasteList.NoteDroppedColumns, read.DroppedColumns);
-            Add(L.PasteList.NoteCutCells, read.CutCells);
-            Add(L.PasteList.NotePasswordColumns, read.PasswordColumns);
-            Add(L.PasteList.NoteErrorCells, read.ErrorCells);
-            Add(L.PasteList.NoteHiddenRows, read.HiddenRows);
-            Add(L.PasteList.NoteOtherSheets, read.OtherSheets);
-        }
-
-        if (_confidential.Count > 0)
-        {
-            var schema = OpenedSessionSchema;
-            notes.Add(Localizer.Format(
-                L.PasteList.NoteConfidential, string.Join(", ", _confidential.Select(a => Localizer.AttributeName(a, schema)))));
-        }
-
-        Notes = notes;
-
-        void Add(string key, int count)
-        {
-            if (count > 0)
-            {
-                notes.Add(Localizer.Format(key, count));
-            }
-        }
-    }
+    private void UpdateNotes() => Notes = PasteListNotes.For(Localizer, _entries, _confidential, OpenedSessionSchema);
 
     // ---- Rows and results ----------------------------------------------------------------------------------------
 

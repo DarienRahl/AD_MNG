@@ -33358,4 +33358,321 @@ Type the group name ({0}) to confirm.</value>
     <value>Permissions of {0}</value>
   </data>
   <!-- Roadmap phase 5 – security view : end -->
+  <!-- Roadmap phase 4 – reports : begin -->
+  <data name="Reports.ExportTitle" xml:space="preserve">
+    <value>Export the report to CSV</value>
+  </data>
+  <data name="Reports.AddingToBasket" xml:space="preserve">
+    <value>Adding to the basket…</value>
+  </data>
+  <data name="Reports.AddStopped" xml:space="preserve">
+    <value>Stopped. Nothing was added.</value>
+  </data>
+  <data name="Reports.AddFailed" xml:space="preserve">
+    <value>Could not add the objects to the basket</value>
+  </data>
+  <data name="Reports.BaseOutsideDomain" xml:space="preserve">
+    <value>The chosen container is not in the domain of this connection.</value>
+  </data>
+  <data name="Reports.NoGroups" xml:space="preserve">
+    <value>No groups were found.</value>
+  </data>
+  <data name="Reports.LargeGroups.Title" xml:space="preserve">
+    <value>Large groups</value>
+  </data>
+  <data name="Reports.LargeGroups.WindowTitle" xml:space="preserve">
+    <value>Large groups – {0}</value>
+  </data>
+  <data name="Reports.LargeGroups.ReadingPrimary" xml:space="preserve">
+    <value>Reading the primary groups of accounts: {0}…</value>
+  </data>
+  <data name="Reports.LargeGroups.ReadingGroups" xml:space="preserve">
+    <value>Reading groups: {0}…</value>
+  </data>
+  <data name="Reports.LargeGroups.ReadDone" xml:space="preserve">
+    <value>Groups read: {0}.</value>
+  </data>
+  <data name="Reports.LargeGroups.Stopped" xml:space="preserve">
+    <value>Stopped. Groups read: {0}. The list is incomplete and cannot be exported.</value>
+  </data>
+  <data name="Reports.LargeGroups.StoppedEmpty" xml:space="preserve">
+    <value>Stopped. No group was read.</value>
+  </data>
+  <data name="Reports.LargeGroups.ReadFailed" xml:space="preserve">
+    <value>Could not read the groups</value>
+  </data>
+  <data name="Reports.LargeGroups.Counting" xml:space="preserve">
+    <value>Counting nested members: {0}…</value>
+  </data>
+  <data name="Reports.LargeGroups.CountDone" xml:space="preserve">
+    <value>Nested members counted for groups: {0}.</value>
+  </data>
+  <data name="Reports.LargeGroups.CountStopped" xml:space="preserve">
+    <value>Stopped. Nested members counted for groups: {0} of {1}. Their numbers stay.</value>
+  </data>
+  <data name="Reports.LargeGroups.CountFailed" xml:space="preserve">
+    <value>Could not count the nested members</value>
+  </data>
+  <data name="Reports.LargeGroups.CountAgain" xml:space="preserve">
+    <value>Count again</value>
+  </data>
+  <data name="Reports.LargeGroups.NestedNote" xml:space="preserve">
+    <value>Nested counts do not include objects of other domains of the forest, so a nested count can be lower than the number of direct members.</value>
+  </data>
+  <data name="Reports.LargeGroups.Summary" xml:space="preserve">
+    <value>Groups: {0}; shown: {1}. Read from: {2}.</value>
+  </data>
+  <data name="Reports.LargeGroups.SummaryIncomplete" xml:space="preserve">
+    <value>Groups: {0}; shown: {1} (incomplete). Read from: {2}.</value>
+  </data>
+  <data name="Reports.LargeGroups.NotRead" xml:space="preserve">
+    <value>The groups have not been read yet.</value>
+  </data>
+  <data name="Reports.LargeGroups.NoMatch" xml:space="preserve">
+    <value>No group matches the filters.</value>
+  </data>
+  <data name="Reports.LargeGroups.Kind.All" xml:space="preserve">
+    <value>All groups</value>
+  </data>
+  <data name="Reports.LargeGroups.Kind.Security" xml:space="preserve">
+    <value>Security groups</value>
+  </data>
+  <data name="Reports.LargeGroups.Kind.Distribution" xml:space="preserve">
+    <value>Distribution groups</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.LogonName" xml:space="preserve">
+    <value>Logon name</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.Direct" xml:space="preserve">
+    <value>Direct members</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.MemberValues" xml:space="preserve">
+    <value>Members (member attribute)</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.PrimaryMembers" xml:space="preserve">
+    <value>Primary group members</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.NestedUsers" xml:space="preserve">
+    <value>Nested: users</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.NestedComputers" xml:space="preserve">
+    <value>Nested: computers</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.NestedGroups" xml:space="preserve">
+    <value>Nested: groups</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.NestedContacts" xml:space="preserve">
+    <value>Nested: contacts</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.NestedOther" xml:space="preserve">
+    <value>Nested: other</value>
+  </data>
+  <data name="Reports.LargeGroups.Column.NestedTotal" xml:space="preserve">
+    <value>Nested: total</value>
+  </data>
+  <data name="Reports.Containers.Title" xml:space="preserve">
+    <value>Object counts per OU</value>
+  </data>
+  <data name="Reports.Containers.WindowTitle" xml:space="preserve">
+    <value>Object counts per OU – {0}</value>
+  </data>
+  <data name="Reports.Containers.Reading" xml:space="preserve">
+    <value>Counting objects: {0}…</value>
+  </data>
+  <data name="Reports.Containers.ReadDone" xml:space="preserve">
+    <value>Objects counted: {0}; containers: {1}.</value>
+  </data>
+  <data name="Reports.Containers.Stopped" xml:space="preserve">
+    <value>Stopped. No counts are shown: partial numbers would be wrong.</value>
+  </data>
+  <data name="Reports.Containers.ReadFailed" xml:space="preserve">
+    <value>Could not count the objects</value>
+  </data>
+  <data name="Reports.Containers.Summary" xml:space="preserve">
+    <value>Containers shown: {0}; objects: {1}. Read from: {2}.</value>
+  </data>
+  <data name="Reports.Containers.NotRead" xml:space="preserve">
+    <value>The objects have not been counted yet.</value>
+  </data>
+  <data name="Reports.Containers.AllHidden" xml:space="preserve">
+    <value>Every container is empty and hidden.</value>
+  </data>
+  <data name="Reports.Containers.Column.Path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="Reports.Containers.Column.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Reports.Containers.Column.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Reports.Containers.Column.Computers" xml:space="preserve">
+    <value>Computers</value>
+  </data>
+  <data name="Reports.Containers.Column.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Reports.Containers.Column.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Reports.Containers.Column.Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Reports.Containers.Column.AllUsers" xml:space="preserve">
+    <value>Users with sub-containers</value>
+  </data>
+  <data name="Reports.Containers.Column.AllComputers" xml:space="preserve">
+    <value>Computers with sub-containers</value>
+  </data>
+  <data name="Reports.Containers.Column.AllGroups" xml:space="preserve">
+    <value>Groups with sub-containers</value>
+  </data>
+  <data name="Reports.Containers.Column.AllContacts" xml:space="preserve">
+    <value>Contacts with sub-containers</value>
+  </data>
+  <data name="Reports.Containers.Column.AllTotal" xml:space="preserve">
+    <value>Total with sub-containers</value>
+  </data>
+  <data name="Reports.Membership.Title" xml:space="preserve">
+    <value>Membership of several users</value>
+  </data>
+  <data name="Reports.Membership.MatrixFileName" xml:space="preserve">
+    <value>Membership matrix</value>
+  </data>
+  <data name="Reports.Membership.ListFileName" xml:space="preserve">
+    <value>Membership list</value>
+  </data>
+  <data name="Reports.Membership.AccountsText" xml:space="preserve">
+    <value>Accounts listed: {0} (at most {1}).</value>
+  </data>
+  <data name="Reports.Membership.Added" xml:space="preserve">
+    <value>Added: {0}.</value>
+  </data>
+  <data name="Reports.Membership.AddedFromList" xml:space="preserve">
+    <value>Added from the list: {0}.</value>
+  </data>
+  <data name="Reports.Membership.AddedFromBasket" xml:space="preserve">
+    <value>Added from the basket: {0}.</value>
+  </data>
+  <data name="Reports.Membership.AlreadyListed" xml:space="preserve">
+    <value>Already listed: {0}.</value>
+  </data>
+  <data name="Reports.Membership.DidNotFit" xml:space="preserve">
+    <value>The report takes at most {0} accounts; not added: {1}.</value>
+  </data>
+  <data name="Reports.Membership.LeftOutNotUsers" xml:space="preserve">
+    <value>Left out, not users: {0}.</value>
+  </data>
+  <data name="Reports.Membership.Unresolved" xml:space="preserve">
+    <value>Not added from the list: {0}.</value>
+  </data>
+  <data name="Reports.Membership.EmptyList" xml:space="preserve">
+    <value>The list holds nothing to look up.</value>
+  </data>
+  <data name="Reports.Membership.LookupStopped" xml:space="preserve">
+    <value>Stopped. Nothing was added from the list.</value>
+  </data>
+  <data name="Reports.Membership.Entry.Ambiguous" xml:space="preserve">
+    <value>Users that match: {0}. Choose one in “Paste a list” and add it from the basket.</value>
+  </data>
+  <data name="Reports.Membership.Entry.NotFound" xml:space="preserve">
+    <value>No user found.</value>
+  </data>
+  <data name="Reports.Membership.Entry.NotValid" xml:space="preserve">
+    <value>Not a valid entry.</value>
+  </data>
+  <data name="Reports.Membership.Entry.OtherDomain" xml:space="preserve">
+    <value>Another domain.</value>
+  </data>
+  <data name="Reports.Membership.Entry.NotChecked" xml:space="preserve">
+    <value>Not checked: the attribute is confidential.</value>
+  </data>
+  <data name="Reports.Membership.State.Pending" xml:space="preserve">
+    <value>Not read yet</value>
+  </data>
+  <data name="Reports.Membership.State.LeftOut" xml:space="preserve">
+    <value>Left out: not a user of this domain</value>
+  </data>
+  <data name="Reports.Membership.State.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="Reports.Membership.State.Disabled" xml:space="preserve">
+    <value>Read, account disabled</value>
+  </data>
+  <data name="Reports.Membership.Reading" xml:space="preserve">
+    <value>Reading the membership: accounts and groups read: {0}…</value>
+  </data>
+  <data name="Reports.Membership.ReadDone" xml:space="preserve">
+    <value>Users: {0}; groups: {1}.</value>
+  </data>
+  <data name="Reports.Membership.LeftOut" xml:space="preserve">
+    <value>Left out, not users of this domain: {0}.</value>
+  </data>
+  <data name="Reports.Membership.NotRead" xml:space="preserve">
+    <value>Groups that could not be read (another domain or no right): {0}.</value>
+  </data>
+  <data name="Reports.Membership.Stopped" xml:space="preserve">
+    <value>Stopped. No report is shown: a partial one would be wrong.</value>
+  </data>
+  <data name="Reports.Membership.ReadFailed" xml:space="preserve">
+    <value>Could not read the membership</value>
+  </data>
+  <data name="Reports.Membership.Outdated" xml:space="preserve">
+    <value>The list of users changed. Read again; until then nothing can be exported or passed on.</value>
+  </data>
+  <data name="Reports.Membership.Summary" xml:space="preserve">
+    <value>Users: {0}; groups shown: {1} of {2}.</value>
+  </data>
+  <data name="Reports.Membership.NoAccounts" xml:space="preserve">
+    <value>Add users from a selection, the basket or a pasted list.</value>
+  </data>
+  <data name="Reports.Membership.NotReadYet" xml:space="preserve">
+    <value>The membership has not been read yet.</value>
+  </data>
+  <data name="Reports.Membership.NoMatch" xml:space="preserve">
+    <value>No group matches the filters.</value>
+  </data>
+  <data name="Reports.Membership.Filter.All" xml:space="preserve">
+    <value>All groups</value>
+  </data>
+  <data name="Reports.Membership.Filter.Common" xml:space="preserve">
+    <value>Common to all users</value>
+  </data>
+  <data name="Reports.Membership.Filter.Differences" xml:space="preserve">
+    <value>Differences</value>
+  </data>
+  <data name="Reports.Membership.How.Direct" xml:space="preserve">
+    <value>direct</value>
+  </data>
+  <data name="Reports.Membership.How.Primary" xml:space="preserve">
+    <value>primary group</value>
+  </data>
+  <data name="Reports.Membership.How.Nested" xml:space="preserve">
+    <value>nested</value>
+  </data>
+  <data name="Reports.Membership.Column.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Reports.Membership.Column.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Reports.Membership.Column.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Reports.Membership.Column.How" xml:space="preserve">
+    <value>How</value>
+  </data>
+  <data name="Reports.Membership.Column.Path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="Reports.Membership.Column.GroupDn" xml:space="preserve">
+    <value>Group DN</value>
+  </data>
+  <!-- Roadmap phase 4 – reports : end -->
 </root>

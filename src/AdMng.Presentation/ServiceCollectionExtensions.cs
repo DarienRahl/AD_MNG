@@ -26,6 +26,7 @@ using AdMng.Presentation.PasteList;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.PowerShell;
 using AdMng.Presentation.Readiness;
+using AdMng.Presentation.Reports;
 using AdMng.Presentation.Session;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Shell;
@@ -86,6 +87,9 @@ public static class ServiceCollectionExtensions
 
         // Group membership synchronisation (docs/dev/p3-group-sync.md 11): the window's view model.
         services.AddAdMngGroupSync();
+
+        // The read-only reports of phase 4 (docs/dev/p4-reports.md 5): large groups, object counts, membership of many users.
+        services.AddAdMngReports();
 
         // AD CS (P1, docs/dev/p-certificate-services.md 2.5): the window's PKI cache, services and documents.
         services.AddAdMngPki();
