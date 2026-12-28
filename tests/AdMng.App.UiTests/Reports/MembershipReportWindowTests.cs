@@ -108,7 +108,7 @@ public sealed class MembershipReportWindowTests
             Assert.Same(line, Assert.Single(UiWait.Descendants<StatusLine>(window)));
             Assert.Same(viewModel.Status.Current, line.Status);
             Assert.Same(viewModel.Status.CloseCommand, line.CloseCommand);
-            Assert.Equal("Membership of several users", window.Title);
+            Assert.Equal("Membership of several users – contoso.test", window.Title);
             Assert.True(window.CloseButton.IsCancel);
 
             // No user yet: the sentence of the empty list, and nothing to work on.
@@ -273,7 +273,7 @@ public sealed class MembershipReportWindowTests
             {
                 await appearance.SetLanguageCommand.ExecuteAsync("pl");
                 await UiTestSupport.WaitForIdleAsync(rounds: 4);
-                Assert.Equal("Członkostwo wielu użytkowników", window.Title);
+                Assert.Equal("Członkostwo wielu użytkowników – contoso.test", window.Title);
                 Assert.Equal("Grupa", window.GroupColumn.Header);
                 Assert.Equal(MembershipGroupFilter.CommonToAll, window.FilterBox.SelectedValue);
                 Assert.Equal(MembershipGroupFilter.CommonToAll, viewModel.GroupFilter);

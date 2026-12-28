@@ -150,7 +150,10 @@ public class SavedQueryCommandTests
         // Declined: nothing is deleted. Confirmed: the folder with everything in it, after the numbers were named.
         harness.Dialogs.ConfirmAnswers.Enqueue(false);
         await shell.DeleteQueryFolderCommand.ExecuteAsync(shell.Tree.FindQueryFolderNode(a.Id));
-        Assert.Contains("confirm:Delete the folder 'Alfa'?\nSaved queries inside: 1. Subfolders: 1.", harness.Dialogs.Shown);
+        // The resource's line break is CR LF in a Windows checkout.
+        Assert.Contains(
+            "confirm:Delete the folder 'Alfa'?\nSaved queries inside: 1. Subfolders: 1.",
+            harness.Dialogs.Shown.Select(s => s.ReplaceLineEndings("\n")));
         Assert.True(harness.Dialogs.ConfirmDestructive[^1]);
         Assert.Equal(2, harness.Views.QueryFolders.Count);
         shell.Tree.SelectSilently(shell.Tree.FindQueryFolderNode(a.Id)!);
