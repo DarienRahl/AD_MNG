@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Model;
+using AdMng.Core.RareTabs;
 using AdMng.Core.Security;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Permissions;
@@ -37,7 +38,7 @@ internal static class PropertyPageFactory
         return obj.Kind switch
         {
             ObjectKind.User or ObjectKind.InetOrgPerson => builder.User(obj),
-            ObjectKind.Computer => builder.Computer(),
+            ObjectKind.Computer => builder.Computer(obj),
             ObjectKind.Group => builder.Group(),
             ObjectKind.Contact => builder.Contact(obj),
             ObjectKind.OrganizationalUnit => builder.OrganizationalUnit(),
@@ -67,6 +68,7 @@ internal static class PropertyPageFactory
                 OrganizationPage(),
                 .. CertificatePages(mappings: true),
                 new MemberOfPageViewModel(context),
+                .. Present(DialInPage(), UnixUserPage()),
             ];
             AddEmailPage(pages, obj, mail);
             pages.Add(ObjectPage());
@@ -100,7 +102,7 @@ internal static class PropertyPageFactory
             return pages;
         }
 
-        public List<PropertyPageViewModel> Computer() =>
+        public List<PropertyPageViewModel> Computer(DirectoryObject obj) =>
         [
             Page(L.Pages.General, Section(null,
                 Info(Attr.Name, Localizer[L.Labels.ComputerName], o => o.Name),
@@ -121,8 +123,10 @@ internal static class PropertyPageFactory
             Page(L.Pages.Delegation, Section(null,
                 Info(Attr.UserAccountControl, Localizer[L.Labels.Delegation], DelegationText),
                 Info(Attr.AllowedToDelegateTo, context.Label(Attr.AllowedToDelegateTo), o => string.Join(Environment.NewLine, o.GetStrings(Attr.AllowedToDelegateTo)), multiline: true))),
+            .. Present(PasswordReplicationPage(obj)),
             Page(L.Pages.Location, Section(null, Text(Attr.Location))),
             ManagedByPage(),
+            .. Present(DialInPage()),
             ObjectPage(),
             SecurityPage(),
             new Helpdesk.LapsPageViewModel(context),
@@ -143,6 +147,7 @@ internal static class PropertyPageFactory
             new MembersPageViewModel(context),
             new MemberOfPageViewModel(context),
             ManagedByPage(managerCanUpdateMembership: true),
+            .. Present(UnixGroupPage()),
             ObjectPage(),
             SecurityPage(),
             HistoryPage(),
@@ -375,6 +380,51 @@ internal static class PropertyPageFactory
         private T? Known<T>(string attribute, Func<T> create)
             where T : PropertyFieldViewModel =>
             context.IsKnown(attribute) ? create() : null;
+
+        // Phase 6 (docs/dev/p6-aduc-tabs.md): the rarer ADUC tabs need a schema that was read and that defines the attribute.
+        private bool Defines(string attribute) => context.HasSchema && context.IsKnown(attribute);
+
+        private FieldsPageViewModel? DialInPage()
+        {
+            if (!Defines(Attr.AllowDialin))
+            {
+                return null;
+            }
+
+            var callback = context.IsKnown(Attr.RadiusServiceType) && context.IsKnown(Attr.RadiusCallbackNumber)
+                ? new CallbackFieldViewModel(context)
+                : null;
+            return Page(L.Pages.DialIn,
+                Section(Localizer[L.RareTabs.AccessTitle], new DialInAccessFieldViewModel(context)),
+                Section(Localizer[L.RareTabs.CallbackTitle], callback),
+                Section(Localizer[L.RareTabs.AddressTitle], Known(Attr.RadiusFramedIpAddress, () => new StaticAddressFieldViewModel(context))),
+                Section(Localizer[L.RareTabs.RoutesTitle], Known(Attr.RadiusFramedRoute, () => new StaticRoutesFieldViewModel(context))));
+        }
+
+        private bool DefinesUnix => Defines(Attr.UidNumber) && Defines(Attr.GidNumber);
+
+        private FieldsPageViewModel? UnixUserPage() => !DefinesUnix
+            ? null
+            : Page(L.Pages.UnixAttributes,
+                Section(Localizer[L.RareTabs.UnixTitle],
+                    new UnixIdFieldViewModel(context, Attr.UidNumber, Localizer[L.RareTabs.UidNumber]),
+                    new UnixGroupFieldViewModel(context),
+                    Text(Attr.UnixHomeDirectory, Localizer[L.RareTabs.HomeDirectory]),
+                    Text(Attr.LoginShell, Localizer[L.RareTabs.LoginShell])),
+                Section(Localizer[L.RareTabs.GroupsTitle], Known(Attr.MemberOf, () => new UnixGroupListFieldViewModel(context))));
+
+        private FieldsPageViewModel? UnixGroupPage() => !DefinesUnix
+            ? null
+            : Page(L.Pages.UnixAttributes,
+                Section(Localizer[L.RareTabs.UnixTitle], new UnixIdFieldViewModel(context, Attr.GidNumber, Localizer[L.RareTabs.GroupGid])));
+
+        private PasswordReplicationPageViewModel? PasswordReplicationPage(DirectoryObject computer) =>
+            Defines(Attr.RevealOnDemandGroup) && PasswordReplicationRules.IsReadOnlyDomainController(computer)
+                ? new PasswordReplicationPageViewModel(context)
+                : null;
+
+        private static IEnumerable<PropertyPageViewModel> Present(params PropertyPageViewModel?[] pages) =>
+            pages.OfType<PropertyPageViewModel>();
 
         /// <summary>
         /// P1 (docs/dev/p-certificate-services.md 2.6): the read-only tabs <i>Opublikowane certyfikaty</i> and – for users and

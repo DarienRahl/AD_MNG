@@ -35027,4 +35027,174 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Nowa nazwa będzie należeć do Twojego konta, więc komputer o tej nazwie nie będzie mógł jej aktualizować.</value>
   </data>
   <!-- Track N – DNS writes : end -->
+  <!-- Roadmap phase 6 – rare tabs : begin -->
+  <data name="Issue.RodcCachesPrivileged" xml:space="preserve">
+    <value>„{0}” to konto lub grupa uprzywilejowana albo bardzo szeroka – hasła mogłyby być przechowywane na kontrolerze domeny tylko do odczytu.</value>
+  </data>
+  <data name="Issue.RodcDenyRemoved" xml:space="preserve">
+    <value>„{0}” to domyślny wpis listy odmów – bez niego hasła mogą być przechowywane na kontrolerze domeny tylko do odczytu.</value>
+  </data>
+  <data name="Pages.DialIn" xml:space="preserve">
+    <value>Telefonowanie</value>
+  </data>
+  <data name="Pages.UnixAttributes" xml:space="preserve">
+    <value>Atrybuty systemu UNIX</value>
+  </data>
+  <data name="Pages.PasswordReplication" xml:space="preserve">
+    <value>Zasady replikacji haseł</value>
+  </data>
+  <data name="RareTabs.Access.Title" xml:space="preserve">
+    <value>Uprawnienie dostępu sieciowego</value>
+  </data>
+  <data name="RareTabs.Access.Allow" xml:space="preserve">
+    <value>Zezwalaj na dostęp</value>
+  </data>
+  <data name="RareTabs.Access.Deny" xml:space="preserve">
+    <value>Odmawiaj dostępu</value>
+  </data>
+  <data name="RareTabs.Access.Policy" xml:space="preserve">
+    <value>Kontroluj dostęp za pomocą zasad sieciowych serwera NPS</value>
+  </data>
+  <data name="RareTabs.Callback.Title" xml:space="preserve">
+    <value>Opcje wywołania zwrotnego</value>
+  </data>
+  <data name="RareTabs.Callback.None" xml:space="preserve">
+    <value>Bez wywołania zwrotnego</value>
+  </data>
+  <data name="RareTabs.Callback.ByCaller" xml:space="preserve">
+    <value>Ustawiane przez dzwoniącego (tylko usługa Routing i dostęp zdalny)</value>
+  </data>
+  <data name="RareTabs.Callback.Always" xml:space="preserve">
+    <value>Zawsze oddzwaniaj pod numer</value>
+  </data>
+  <data name="RareTabs.Callback.Number" xml:space="preserve">
+    <value>Numer wywołania zwrotnego</value>
+  </data>
+  <data name="RareTabs.Address.Title" xml:space="preserve">
+    <value>Statyczny adres IP</value>
+  </data>
+  <data name="RareTabs.Address.Assign" xml:space="preserve">
+    <value>Przypisz statyczny adres IP</value>
+  </data>
+  <data name="RareTabs.Address.Invalid" xml:space="preserve">
+    <value>Wpisz adres IPv4, np. 10.0.0.1.</value>
+  </data>
+  <data name="RareTabs.Routes.Title" xml:space="preserve">
+    <value>Trasy statyczne</value>
+  </data>
+  <data name="RareTabs.Routes.Destination" xml:space="preserve">
+    <value>Miejsce docelowe</value>
+  </data>
+  <data name="RareTabs.Routes.PrefixLength" xml:space="preserve">
+    <value>Długość prefiksu</value>
+  </data>
+  <data name="RareTabs.Routes.Gateway" xml:space="preserve">
+    <value>Brama</value>
+  </data>
+  <data name="RareTabs.Routes.Metric" xml:space="preserve">
+    <value>Metryka</value>
+  </data>
+  <data name="RareTabs.Routes.NotRead" xml:space="preserve">
+    <value>Nieznana postać: wpis można usunąć, ale nie edytować.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidDestination" xml:space="preserve">
+    <value>Miejsce docelowe musi być adresem IPv4, np. 10.20.0.0.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidPrefixLength" xml:space="preserve">
+    <value>Długość prefiksu musi być liczbą od 0 do 32.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidGateway" xml:space="preserve">
+    <value>Brama musi być adresem IPv4. Puste pole oznacza 0.0.0.0.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidMetric" xml:space="preserve">
+    <value>Metryka musi być liczbą 0 lub większą. Puste pole oznacza 1.</value>
+  </data>
+  <data name="RareTabs.Unix.Title" xml:space="preserve">
+    <value>Atrybuty systemu UNIX</value>
+  </data>
+  <data name="RareTabs.Unix.UidNumber" xml:space="preserve">
+    <value>Identyfikator użytkownika (UID)</value>
+  </data>
+  <data name="RareTabs.Unix.PrimaryGid" xml:space="preserve">
+    <value>Identyfikator grupy podstawowej (GID)</value>
+  </data>
+  <data name="RareTabs.Unix.GroupGid" xml:space="preserve">
+    <value>Identyfikator grupy (GID)</value>
+  </data>
+  <data name="RareTabs.Unix.HomeDirectory" xml:space="preserve">
+    <value>Katalog domowy systemu UNIX</value>
+  </data>
+  <data name="RareTabs.Unix.LoginShell" xml:space="preserve">
+    <value>Powłoka logowania</value>
+  </data>
+  <data name="RareTabs.Unix.NumberInvalid" xml:space="preserve">
+    <value>Wpisz liczbę całkowitą od 0 do 2147483647.</value>
+  </data>
+  <data name="RareTabs.Unix.ChooseGroup" xml:space="preserve">
+    <value>Wybierz grupę…</value>
+  </data>
+  <data name="RareTabs.Unix.NoGroupWithGid" xml:space="preserve">
+    <value>Żadna grupa nie ma tego identyfikatora GID.</value>
+  </data>
+  <data name="RareTabs.Unix.GroupWithoutGid" xml:space="preserve">
+    <value>Grupa „{0}” nie ma identyfikatora GID. Najpierw go jej nadaj.</value>
+  </data>
+  <data name="RareTabs.Unix.GroupReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać grupy: {0}</value>
+  </data>
+  <data name="RareTabs.Unix.Groups" xml:space="preserve">
+    <value>Grupy z identyfikatorem GID</value>
+  </data>
+  <data name="RareTabs.Unix.NoGroups" xml:space="preserve">
+    <value>Żadna grupa tego konta nie ma identyfikatora GID.</value>
+  </data>
+  <data name="RareTabs.Unix.PrimaryGroupMark" xml:space="preserve">
+    <value>Grupa podstawowa</value>
+  </data>
+  <data name="RareTabs.Replication.Policy" xml:space="preserve">
+    <value>Zasady</value>
+  </data>
+  <data name="RareTabs.Replication.Allowed" xml:space="preserve">
+    <value>Hasła mogą być przechowywane (dozwolone)</value>
+  </data>
+  <data name="RareTabs.Replication.Denied" xml:space="preserve">
+    <value>Hasła nigdy nie są przechowywane (odmowa)</value>
+  </data>
+  <data name="RareTabs.Replication.Explanation" xml:space="preserve">
+    <value>Lista odmów ma pierwszeństwo. Członkowie grup zagnieżdżonych nie są tu rozwijani.</value>
+  </data>
+  <data name="RareTabs.Replication.AlsoDenied" xml:space="preserve">
+    <value>Także na liście odmów – obowiązuje odmowa</value>
+  </data>
+  <data name="RareTabs.Replication.AlsoAllowed" xml:space="preserve">
+    <value>Także na liście dozwolonych – obowiązuje odmowa</value>
+  </data>
+  <data name="RareTabs.Replication.PendingAdd" xml:space="preserve">
+    <value>Do dodania</value>
+  </data>
+  <data name="RareTabs.Replication.PendingRemove" xml:space="preserve">
+    <value>Do usunięcia</value>
+  </data>
+  <data name="RareTabs.Replication.Summary" xml:space="preserve">
+    <value>Dozwolone: {0}, odmowy: {1}</value>
+  </data>
+  <data name="RareTabs.Replication.ConfirmCache" xml:space="preserve">
+    <value>Konta lub grupy uprzywilejowane albo bardzo szerokie: {0}. Ich hasła mogłyby być przechowywane na kontrolerze domeny tylko do odczytu i wyciec po przejęciu tego serwera. Dodać mimo to?</value>
+  </data>
+  <data name="RareTabs.Replication.ConfirmRemoveDeny" xml:space="preserve">
+    <value>Domyślne wpisy listy odmów: {0}. Bez nich te hasła mogą być przechowywane na kontrolerze domeny tylko do odczytu. Usunąć mimo to?</value>
+  </data>
+  <data name="RareTabs.Replication.Revealed" xml:space="preserve">
+    <value>Konta, których hasła są na tym kontrolerze</value>
+  </data>
+  <data name="RareTabs.Replication.RevealedCount" xml:space="preserve">
+    <value>Konta: {0}</value>
+  </data>
+  <data name="RareTabs.Replication.RevealedEmpty" xml:space="preserve">
+    <value>Na tym kontrolerze nie ma żadnego hasła.</value>
+  </data>
+  <data name="RareTabs.Replication.LogonName" xml:space="preserve">
+    <value>Nazwa logowania</value>
+  </data>
+  <!-- Roadmap phase 6 – rare tabs : end -->
 </root>

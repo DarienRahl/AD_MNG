@@ -140,7 +140,10 @@ public enum AttributeChangeKind
 /// <summary>A planned change of one attribute with its value before and after (for the diff preview and rollback).</summary>
 /// <param name="Attribute">LDAP display name.</param>
 /// <param name="Kind">Semantics of <paramref name="NewValues"/>.</param>
-/// <param name="OldValues">Values read from the directory while planning.</param>
+/// <param name="OldValues">
+/// Values read from the directory while planning. A linked DN list with removals and additions has two changes; the
+/// addition, which follows the removal, has here what the removal leaves.
+/// </param>
 /// <param name="NewValues">Values to write (see <paramref name="Kind"/>).</param>
 public sealed record AttributeChange(
     string Attribute,
@@ -427,6 +430,14 @@ public static class IssueCodes
     /// moves or renames.
     /// </summary>
     public const string PendingPlanConflict = "PendingPlanConflict";
+
+    // Password replication policy of a read-only domain controller (docs/dev/p6-aduc-tabs.md 3.3).
+
+    /// <summary>The allowed list gets a privileged or very broad principal ({0} its name): its passwords could be cached on the RODC.</summary>
+    public const string RodcCachesPrivileged = "RodcCachesPrivileged";
+
+    /// <summary>A default entry of the deny list ({0} its name) is removed.</summary>
+    public const string RodcDenyRemoved = "RodcDenyRemoved";
 
     // The permission-based options (docs/dev/p5-acl.md); arguments as documented.
 

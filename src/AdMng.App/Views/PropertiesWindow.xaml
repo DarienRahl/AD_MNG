@@ -2625,6 +2625,10 @@
                 ItemsSource="{Binding Pages, Mode=OneWay}"
                 SelectedItem="{Binding SelectedPage}"
                 SelectionChanged="OnPageChanged">
+      <!-- The templates of the rarer ADUC tabs (docs/dev/p6-aduc-tabs.md), found by the pages and fields of the sheet. -->
+      <TabControl.Resources>
+        <ResourceDictionary Source="/AdMng;component/RareTabs/RareTabTemplates.xaml" />
+      </TabControl.Resources>
       <TabControl.ItemContainerStyle>
         <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
           <Setter Property="AutomationProperties.Name" Value="{Binding Title, Mode=OneWay}" />

@@ -37,13 +37,16 @@ internal sealed class B2Harness
         CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false, bool cardAttributes = false,
         bool helpdeskSchema = false,
         bool copyUserSchema = false,
-        bool mailSchema = false)
+        bool mailSchema = false,
+        bool rareTabsSchema = false)
     {
         // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists;
         // so is serialNumber of the card walk (docs/dev/phase3-card-assignment.md 5).
         Builder = new FakeDirectoryBuilder(
             timeProvider: Time,
-            schema: copyUserSchema
+            schema: rareTabsSchema
+                ? FakeSchema.CreateWithRareTabs()
+                : copyUserSchema
                 ? FakeSchema.CreateForCopyUser()
                 : mailSchema
                 ? FakeSchema.CreateForMail()
@@ -165,6 +168,7 @@ internal sealed class B2Harness
     /// <param name="helpdeskSchema">The fake's schema has the LAPS, BitLocker and linked value metadata attributes (phase 5).</param>
     /// <param name="copyUserSchema">Copy user: the bulk-create schema with the attributes of <c>FakeSchema.CopyUser.cs</c>.</param>
     /// <param name="mailSchema">Mail addresses: the attributes of <c>FakeSchema.Mail.cs</c>, and the factory gets <see cref="Connector"/>.</param>
+    /// <param name="rareTabsSchema">Rarer ADUC tabs: the attributes of <c>FakeSchema.RareTabs.cs</c> (Dial-in, UNIX, RODC policy).</param>
     public static async Task<B2Harness> CreateAsync(
         CultureInfo? culture = null,
         CultureInfo? regional = null,
@@ -174,10 +178,13 @@ internal sealed class B2Harness
         bool cardAttributes = false,
         bool helpdeskSchema = false,
         bool copyUserSchema = false,
-        bool mailSchema = false)
+        bool mailSchema = false,
+        bool rareTabsSchema = false)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema, mailSchema);
+        var harness = new B2Harness(
+            culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema, mailSchema,
+            rareTabsSchema);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         return harness;
     }

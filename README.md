@@ -104,7 +104,9 @@ flowchart LR
   scroll, and memory does not grow with the number of objects.
 - 🪪 **Familiar property pages** – user, computer, group, contact, OU: General, Address, Account (with **logon
   hours** – a weekly grid as in ADUC), Profile, Telephones, Organization, Member Of (direct and full, with nesting),
-  Members, Managed By, Object, Attribute Editor; helpdesk actions (password reset, unlock, enable/disable, add to
+  Members, Managed By, Object, Attribute Editor; also, where the schema and the object support them, *Dial-in*, *UNIX
+  Attributes* and the *Password Replication Policy* of a read-only domain controller (guide:
+  [docs/en/ADUC-TABS.md](docs/en/ADUC-TABS.md)); helpdesk actions (password reset, unlock, enable/disable, add to
   group), creating, moving (also drag and drop), renaming (F2), deleting. Well-known containers (`Users`,
   `Computers` – also redirected ones) are recognized by their WKGUID: the tree marks them, and new accounts created
   without a specified container go where the domain points.
@@ -511,7 +513,7 @@ flowchart TB
 | 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); spreadsheet editor (*Edit in sheet…*): 🟡, not yet tried on a Windows Server domain controller (guide: [SHEET.md](docs/en/SHEET.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; saved queries in the tree with XML files: 🟡, not checked with `dsa.msc` yet (guide: [SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)); nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views, the permission options and the read-only Security tab: 🟡) |
-| 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
+| 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ (rare tabs Dial-in, UNIX Attributes and RODC password replication: 🟡) |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
 | W | Sternik Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in Sternik AD | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
 | U | Account review and messages to users (parallel track) | E-mail messages (SMTP) from templates with account data (e.g. "password expires on …") to a single user from the properties window or to many at once, a review of all accounts (locked out, expired and expiring passwords and accounts, inactive, password hygiene), account privileges (every account with rights beyond those of an ordinary domain user, with level and path), filter builder, automatic reminders in the Watchdog service, mail merge through classic Outlook (address files, recipients from AD, fields, preview, test, "already sent" journal) and queries to owners of shared mailboxes | 🟡 (U1a – messages from Sternik AD over direct SMTP, U1b – sending through the Watchdog service, U1c – formatted messages pasted from Outlook with embedded images, U1d – salutations with title and gender, U2 – account status review, U4 – account privileges: U4a from groups and account settings with the filter builder, U4b from delegations in ACLs and U4c from local rights granted by GPO: 🟡 implemented, awaiting a pilot on Windows Server AD; U5 – Correspondence (Outlook) and queries to mailbox owners: 🟡 implemented, awaiting a pilot with classic Outlook and Exchange; U3: ⬜) |
@@ -646,9 +648,9 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
 
 | Object type | Tabs |
 |---|---|
-| User | General, Address (c + co + countryCode), Account (flags, "end of day" expiration, UPN with suffixes, logon hours), Profile, Telephones, Organization, Member Of (with the primary group), E-mail Addresses, Object, Attribute Editor |
-| Computer | General (role), Operating System, Member Of, Delegation (view only), Location, Managed By, Object, Attribute Editor |
-| Group | General (scope/type with conversion rules), Members (> 1500 via ranged retrieval), Member Of, Managed By, Object, Attribute Editor |
+| User | General, Address (c + co + countryCode), Account (flags, "end of day" expiration, UPN with suffixes, logon hours), Profile, Telephones, Organization, Member Of (with the primary group), Dial-in and UNIX Attributes (phase 6, when the schema has them), E-mail Addresses, Object, Attribute Editor |
+| Computer | General (role), Operating System, Member Of, Delegation (view only), Password Replication Policy (read-only domain controllers, phase 6), Location, Managed By, Dial-in (phase 6), Object, Attribute Editor |
+| Group | General (scope/type with conversion rules), Members (> 1500 via ranged retrieval), Member Of, Managed By, UNIX Attributes (GID, phase 6), Object, Attribute Editor |
 | Contact | General, Address, Telephones, Organization, Member Of, E-mail Addresses, Object, Attribute Editor |
 | Organizational unit | General, Managed By, Object, Attribute Editor |
 
@@ -1017,7 +1019,9 @@ ADUC tabs.
 - Pre-check of extended rights (AuthZ) before an operation.
 - ADMX templates (confirmation thresholds, export limits, inactivity lock, PAW requirement), an operator Event Log
   channel (change metadata, no values), support for correlation with DC auditing (5136/5137/5141 – moves to Track E).
-- Rare ADUC tabs: Dial-in, Environment/Sessions/Remote control (RDS), RODC password replication policy (the *Name
+- Rare ADUC tabs: 🟡 *Dial-in*, *UNIX Attributes* and the RODC *Password Replication Policy* are built, nothing seen on a
+  screen yet (guide: [ADUC-TABS.md](docs/en/ADUC-TABS.md), design note: [p6-aduc-tabs.md](docs/dev/p6-aduc-tabs.md));
+  ⬜ Environment/Sessions/Remote control (RDS) and COM+ (the *Name
   Mappings* and *Published Certificates* tabs moved to
   [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-)); operations masters (FSMO), gMSA/dMSA
   accounts.
@@ -4058,6 +4062,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🔁 [Synchronising group members](docs/en/GROUP-SYNC.md) | the *Synchronise group members* window: the group and the source (a list, a container or a saved view), the comparison and why members are left alone, removing and privileged groups, preview and undo, privacy, limits and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
+| 🗃 [Rarer property tabs](docs/en/ADUC-TABS.md) | the *Dial-in* tab of users and computers, the *UNIX Attributes* tab of users and groups and the *Password Replication Policy* of a read-only domain controller: what is written, warnings, what the tabs do not do, limitations and pilot |
 | 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members), the read-only *Security* tab |
 | 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons, account and group history; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |

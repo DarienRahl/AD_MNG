@@ -152,6 +152,26 @@ public static class Attr
     public const string IsGlobalCatalogReady = "isGlobalCatalogReady";
     public const string CurrentTime = "currentTime";
 
+    // Rare ADUC tabs (docs/dev/p6-aduc-tabs.md 3): Dial-in, UNIX attributes, password replication policy of an RODC.
+    public const string AllowDialin = "msNPAllowDialin";
+    public const string RadiusServiceType = "msRADIUSServiceType";
+    public const string RadiusCallbackNumber = "msRADIUSCallbackNumber";
+    public const string RadiusFramedIpAddress = "msRADIUSFramedIPAddress";
+    public const string RadiusFramedRoute = "msRADIUSFramedRoute";
+    public const string UidNumber = "uidNumber";
+    public const string GidNumber = "gidNumber";
+    public const string UnixHomeDirectory = "unixHomeDirectory";
+    public const string LoginShell = "loginShell";
+
+    /// <summary>Principals whose passwords a read-only domain controller may cache (linked).</summary>
+    public const string RevealOnDemandGroup = "msDS-RevealOnDemandGroup";
+
+    /// <summary>Principals whose passwords it never caches; wins over <see cref="RevealOnDemandGroup"/> (linked).</summary>
+    public const string NeverRevealGroup = "msDS-NeverRevealGroup";
+
+    /// <summary>Constructed: the accounts whose secrets are on the read-only domain controller.</summary>
+    public const string RevealedList = "msDS-RevealedList";
+
     /// <summary>
     /// Attributes holding FILETIME (100ns since 1601) large integers - shown as dates in the UI.
     /// </summary>

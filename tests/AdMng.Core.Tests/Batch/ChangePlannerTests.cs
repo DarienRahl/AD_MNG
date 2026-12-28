@@ -329,6 +329,23 @@ public class ChangePlannerTests
     }
 
     [Fact]
+    public async Task AddingAndRemovingMembers_WritesThoseMembersOnly()
+    {
+        // The Members tab of a group: a linked list is never written as a whole, also when the read is ranged.
+        Session.MaxValueRange = 2;
+
+        var plan = await PlanOneAsync(_company.GroupAccounting,
+            new AddValuesOperation(Attr.Member, [_company.JanKowalski]),
+            new RemoveValuesOperation(Attr.Member, [_company.ZbigniewKazmierczak]));
+
+        var changes = Assert.Single(plan.Changes).Attributes;
+        Assert.Equal([AttributeChangeKind.RemoveValues, AttributeChangeKind.AddValues], changes.Select(c => c.Kind));
+        Assert.Equal([_company.ZbigniewKazmierczak], changes[0].NewValues);
+        Assert.Equal([_company.JanKowalski], changes[1].NewValues);
+        Assert.Equal([_company.MalgorzataWojcik, _company.GrazynaDabrowska, _company.JanKowalski], changes[1].ResultValues);
+    }
+
+    [Fact]
     public async Task RangedMemberOf_DoesNotHideExistingMemberships()
     {
         // Jan is in GG_IT plus four more groups; a read returns four memberOf values (and all four objectClass values).

@@ -35027,4 +35027,174 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>The new name will belong to your account, so a computer of that name cannot update it.</value>
   </data>
   <!-- Track N – DNS writes : end -->
+  <!-- Roadmap phase 6 – rare tabs : begin -->
+  <data name="Issue.RodcCachesPrivileged" xml:space="preserve">
+    <value>'{0}' is a privileged or very broad account or group: its passwords could be cached on the read-only domain controller.</value>
+  </data>
+  <data name="Issue.RodcDenyRemoved" xml:space="preserve">
+    <value>'{0}' is a default entry of the deny list: without it, its passwords may be cached on the read-only domain controller.</value>
+  </data>
+  <data name="Pages.DialIn" xml:space="preserve">
+    <value>Dial-in</value>
+  </data>
+  <data name="Pages.UnixAttributes" xml:space="preserve">
+    <value>UNIX Attributes</value>
+  </data>
+  <data name="Pages.PasswordReplication" xml:space="preserve">
+    <value>Password Replication Policy</value>
+  </data>
+  <data name="RareTabs.Access.Title" xml:space="preserve">
+    <value>Network access permission</value>
+  </data>
+  <data name="RareTabs.Access.Allow" xml:space="preserve">
+    <value>Allow access</value>
+  </data>
+  <data name="RareTabs.Access.Deny" xml:space="preserve">
+    <value>Deny access</value>
+  </data>
+  <data name="RareTabs.Access.Policy" xml:space="preserve">
+    <value>Control access through NPS network policy</value>
+  </data>
+  <data name="RareTabs.Callback.Title" xml:space="preserve">
+    <value>Callback options</value>
+  </data>
+  <data name="RareTabs.Callback.None" xml:space="preserve">
+    <value>No callback</value>
+  </data>
+  <data name="RareTabs.Callback.ByCaller" xml:space="preserve">
+    <value>Set by caller (Routing and Remote Access Service only)</value>
+  </data>
+  <data name="RareTabs.Callback.Always" xml:space="preserve">
+    <value>Always callback to</value>
+  </data>
+  <data name="RareTabs.Callback.Number" xml:space="preserve">
+    <value>Callback number</value>
+  </data>
+  <data name="RareTabs.Address.Title" xml:space="preserve">
+    <value>Static IP address</value>
+  </data>
+  <data name="RareTabs.Address.Assign" xml:space="preserve">
+    <value>Assign a static IP address</value>
+  </data>
+  <data name="RareTabs.Address.Invalid" xml:space="preserve">
+    <value>Enter an IPv4 address such as 10.0.0.1.</value>
+  </data>
+  <data name="RareTabs.Routes.Title" xml:space="preserve">
+    <value>Static routes</value>
+  </data>
+  <data name="RareTabs.Routes.Destination" xml:space="preserve">
+    <value>Destination</value>
+  </data>
+  <data name="RareTabs.Routes.PrefixLength" xml:space="preserve">
+    <value>Prefix length</value>
+  </data>
+  <data name="RareTabs.Routes.Gateway" xml:space="preserve">
+    <value>Gateway</value>
+  </data>
+  <data name="RareTabs.Routes.Metric" xml:space="preserve">
+    <value>Metric</value>
+  </data>
+  <data name="RareTabs.Routes.NotRead" xml:space="preserve">
+    <value>Unknown form: it can be removed, not edited.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidDestination" xml:space="preserve">
+    <value>The destination must be an IPv4 address such as 10.20.0.0.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidPrefixLength" xml:space="preserve">
+    <value>The prefix length must be a number from 0 to 32.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidGateway" xml:space="preserve">
+    <value>The gateway must be an IPv4 address. Leave it empty for 0.0.0.0.</value>
+  </data>
+  <data name="RareTabs.Routes.InvalidMetric" xml:space="preserve">
+    <value>The metric must be a number of 0 or more. Leave it empty for 1.</value>
+  </data>
+  <data name="RareTabs.Unix.Title" xml:space="preserve">
+    <value>UNIX attributes</value>
+  </data>
+  <data name="RareTabs.Unix.UidNumber" xml:space="preserve">
+    <value>User ID (UID)</value>
+  </data>
+  <data name="RareTabs.Unix.PrimaryGid" xml:space="preserve">
+    <value>Primary group ID (GID)</value>
+  </data>
+  <data name="RareTabs.Unix.GroupGid" xml:space="preserve">
+    <value>Group ID (GID)</value>
+  </data>
+  <data name="RareTabs.Unix.HomeDirectory" xml:space="preserve">
+    <value>UNIX home directory</value>
+  </data>
+  <data name="RareTabs.Unix.LoginShell" xml:space="preserve">
+    <value>Login shell</value>
+  </data>
+  <data name="RareTabs.Unix.NumberInvalid" xml:space="preserve">
+    <value>Enter a whole number from 0 to 2147483647.</value>
+  </data>
+  <data name="RareTabs.Unix.ChooseGroup" xml:space="preserve">
+    <value>Choose group…</value>
+  </data>
+  <data name="RareTabs.Unix.NoGroupWithGid" xml:space="preserve">
+    <value>No group has this GID.</value>
+  </data>
+  <data name="RareTabs.Unix.GroupWithoutGid" xml:space="preserve">
+    <value>The group '{0}' has no GID. Give the group one first.</value>
+  </data>
+  <data name="RareTabs.Unix.GroupReadFailed" xml:space="preserve">
+    <value>The group could not be read: {0}</value>
+  </data>
+  <data name="RareTabs.Unix.Groups" xml:space="preserve">
+    <value>Groups with a GID</value>
+  </data>
+  <data name="RareTabs.Unix.NoGroups" xml:space="preserve">
+    <value>No group of this account has a GID.</value>
+  </data>
+  <data name="RareTabs.Unix.PrimaryGroupMark" xml:space="preserve">
+    <value>Primary group</value>
+  </data>
+  <data name="RareTabs.Replication.Policy" xml:space="preserve">
+    <value>Policy</value>
+  </data>
+  <data name="RareTabs.Replication.Allowed" xml:space="preserve">
+    <value>Passwords may be cached (allowed)</value>
+  </data>
+  <data name="RareTabs.Replication.Denied" xml:space="preserve">
+    <value>Passwords are never cached (denied)</value>
+  </data>
+  <data name="RareTabs.Replication.Explanation" xml:space="preserve">
+    <value>The denied list wins. Members of nested groups are not expanded here.</value>
+  </data>
+  <data name="RareTabs.Replication.AlsoDenied" xml:space="preserve">
+    <value>Also in the denied list: denied</value>
+  </data>
+  <data name="RareTabs.Replication.AlsoAllowed" xml:space="preserve">
+    <value>Also in the allowed list: the denial wins</value>
+  </data>
+  <data name="RareTabs.Replication.PendingAdd" xml:space="preserve">
+    <value>To be added</value>
+  </data>
+  <data name="RareTabs.Replication.PendingRemove" xml:space="preserve">
+    <value>To be removed</value>
+  </data>
+  <data name="RareTabs.Replication.Summary" xml:space="preserve">
+    <value>Allowed: {0}, denied: {1}</value>
+  </data>
+  <data name="RareTabs.Replication.ConfirmCache" xml:space="preserve">
+    <value>Privileged or very broad: {0}. Their passwords could be cached on the read-only domain controller and taken from it if the server is compromised. Add anyway?</value>
+  </data>
+  <data name="RareTabs.Replication.ConfirmRemoveDeny" xml:space="preserve">
+    <value>Default entries of the denied list: {0}. Without them their passwords may be cached on the read-only domain controller. Remove anyway?</value>
+  </data>
+  <data name="RareTabs.Replication.Revealed" xml:space="preserve">
+    <value>Accounts with passwords on this controller</value>
+  </data>
+  <data name="RareTabs.Replication.RevealedCount" xml:space="preserve">
+    <value>Accounts: {0}</value>
+  </data>
+  <data name="RareTabs.Replication.RevealedEmpty" xml:space="preserve">
+    <value>No password is cached on this controller.</value>
+  </data>
+  <data name="RareTabs.Replication.LogonName" xml:space="preserve">
+    <value>Logon name</value>
+  </data>
+  <!-- Roadmap phase 6 – rare tabs : end -->
 </root>

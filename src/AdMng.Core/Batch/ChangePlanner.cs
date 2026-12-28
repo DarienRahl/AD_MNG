@@ -217,7 +217,7 @@ public sealed partial class ChangePlanner : IChangePlanner
         return drafts;
     }
 
-    /// <summary>The checks that need every object of the plan: uniqueness, and the address checks when they run.</summary>
+    /// <summary>The checks that need every object of the plan: uniqueness, the address checks when they run, the rare tabs.</summary>
     private static async Task ValidateAcrossObjectsAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts, bool checkMail)
     {
         if (context.Options.CheckUniqueness)
@@ -233,6 +233,8 @@ public sealed partial class ChangePlanner : IChangePlanner
         {
             await CheckMailAsync(context, drafts).ConfigureAwait(false);
         }
+
+        await RareTabValidation.ValidateAsync(context, drafts).ConfigureAwait(false);
     }
 
     /// <summary>The object at <paramref name="dn"/>, or null when there is none or it is another object.</summary>

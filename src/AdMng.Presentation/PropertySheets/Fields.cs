@@ -130,6 +130,17 @@ public abstract partial class PropertyFieldViewModel : ObservableObject
     /// <summary>Second, asynchronous part of loading (resolving referenced objects). Never throws for directory errors.</summary>
     internal virtual Task LoadDetailsAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
+    /// <summary>
+    /// The tab of the field's page was shown: a field with reads that only matter while it is looked at starts them here
+    /// (and reads again in <see cref="LoadDetailsAsync"/> afterwards). Never throws for directory errors.
+    /// </summary>
+    internal virtual Task ActivateAsync() => Task.CompletedTask;
+
+    /// <summary>The sheet was closed or the page replaced: a read of the field that still runs ends without a message.</summary>
+    internal virtual void EndOperations()
+    {
+    }
+
     /// <summary>Operations that apply the pending change (empty when unchanged or read-only).</summary>
     internal virtual IEnumerable<BatchOperation> GetOperations() => IsDirty && !IsReadOnly ? CreateOperations() : [];
 

@@ -212,6 +212,18 @@ public sealed class FieldsPageViewModel : PropertyPageViewModel
         }
     }
 
+    /// <summary>Starts the reads of the fields that only matter while the tab is looked at, all at once.</summary>
+    public override Task ActivateAsync() => Task.WhenAll(Fields.Select(f => f.ActivateAsync()));
+
+    internal override void EndOperations()
+    {
+        base.EndOperations();
+        foreach (var field in Fields)
+        {
+            field.EndOperations();
+        }
+    }
+
     internal override IEnumerable<BatchOperation> GetOperations() => Fields.SelectMany(f => f.GetOperations()).ToList();
 
     internal override bool ShowIssue(ValidationIssue issue, string text)

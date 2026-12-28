@@ -373,6 +373,9 @@ public static partial class L
         public const string Delegation = "Pages.Delegation";
         public const string Location = "Pages.Location";
         public const string ManagedBy = "Pages.ManagedBy";
+        public const string DialIn = "Pages.DialIn";
+        public const string UnixAttributes = "Pages.UnixAttributes";
+        public const string PasswordReplication = "Pages.PasswordReplication";
     }
 
     public static class Settings

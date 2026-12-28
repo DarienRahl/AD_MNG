@@ -181,10 +181,19 @@ internal static class PlanValidation
     /// <summary>Schema, syntax, reference and permission validation of the draft's attribute changes.</summary>
     public static async Task ValidateAttributeChangesAsync(PlanningContext context, ObjectPlanDraft draft, EffectivePermissions permissions)
     {
+        // One attribute can have two changes (a linked list with a removal and an addition): a finding is reported once.
+        void Report(ValidationIssue issue)
+        {
+            if (!draft.AttributeIssues.Contains(issue))
+            {
+                draft.AttributeIssues.Add(issue);
+            }
+        }
+
         foreach (var change in draft.AttributeChanges)
         {
             var issues = ValidateChange(context, draft, change).ToList();
-            draft.AttributeIssues.AddRange(issues);
+            issues.ForEach(Report);
             if (issues.Any(i => i.Severity == IssueSeverity.Error && i.Code is IssueCodes.UnknownAttribute or IssueCodes.ReadOnlyAttribute))
             {
                 continue;
@@ -192,7 +201,7 @@ internal static class PlanValidation
 
             if (!permissions.CanWrite(change.Attribute))
             {
-                draft.AttributeIssues.Add(Error(IssueCodes.NotWritable,
+                Report(Error(IssueCodes.NotWritable,
                     $"You do not have permission to write '{change.Attribute}' on this object.", change.Attribute));
             }
 

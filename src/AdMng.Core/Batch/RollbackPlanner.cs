@@ -103,7 +103,9 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
                     break;
                 case ChangeAction.Modify:
                     var attributes = new List<AttributeChange>();
-                    foreach (var attribute in change.Attributes)
+
+                    // The removal and addition of one linked list are undone in reverse, so that before and after still chain.
+                    foreach (var attribute in change.Attributes.GroupBy(a => a.Attribute, StringComparer.OrdinalIgnoreCase).SelectMany(g => g.Reverse()))
                     {
                         if (Invert(attribute, passwordWasReset, issues) is { } inverse)
                         {

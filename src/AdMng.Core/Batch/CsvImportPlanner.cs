@@ -102,6 +102,8 @@ public sealed class CsvImportPlanner : ICsvImportPlanner
             await PlanValidation.ValidateUniquenessAsync(context, drafts).ConfigureAwait(false);
         }
 
+        await RareTabValidation.ValidateAsync(context, drafts).ConfigureAwait(false);
+
         return new ChangePlan
         {
             Objects = drafts.Select(d => d.Build()).ToArray(),

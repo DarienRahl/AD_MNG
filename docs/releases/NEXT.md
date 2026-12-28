@@ -4,11 +4,12 @@
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
 Wersja {{VERSION}} programu **Sternik AD** dodaje: **strefy i rekordy DNS** z przeglądem bezpieczeństwa i **zmianami
-rekordów przez plan zmian**, **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie wartości z wielu
-obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
-uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
-UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w folderach
-w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC** oraz **naprawę szablonów certyfikatów z przeglądu AD CS** (rozdziały *Nowe: …*).
+rekordów przez plan zmian**, **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie
+wartości z wielu obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**,
+**opcje uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i
+sufiksu UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w
+folderach w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC**, **naprawę szablonów certyfikatów
+z przeglądu AD CS** oraz **rzadsze karty właściwości** (rozdziały *Nowe: …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -376,6 +377,29 @@ polecenie menu listy.
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server z AD CS. Testy interfejsu na Windows są
   napisane, ale jeszcze ich nie uruchomiono.
 
+## Nowe: rzadsze karty właściwości
+
+**Gdzie:** okno właściwości obiektu; karta pojawia się tylko tam, gdzie schemat i obiekt ją obsługują.
+
+- **Ostrzeżenia w planie zmian** (także w edytorze zbiorczym i imporcie CSV): zapis numeru `uidNumber` (lub numeru
+  `gidNumber` grupy), który ma już inny obiekt domeny albo który powtarza się w jednej operacji; dodanie konta lub grupy
+  uprzywilejowanej albo bardzo szerokiej (np. *Domain Users*) do listy dozwolonych haseł kontrolera domeny tylko do
+  odczytu oraz usunięcie domyślnego wpisu z listy odmów. Ostrzeżenia niczego nie blokują.
+- **Telefonowanie** (użytkownicy i komputery): uprawnienie dostępu sieciowego, opcje wywołania zwrotnego, statyczny
+  adres IP i trasy statyczne. Trasa o nieznanej postaci zostaje bez zmian, można ją tylko usunąć.
+- **Atrybuty systemu UNIX** (użytkownicy: UID, GID grupy podstawowej, katalog domowy i powłoka; grupy: GID): obok GID
+  widać nazwę grupy, *Wybierz grupę…* przepisuje GID ze wskazanej grupy, a lista pokazuje grupy konta, które mają GID.
+  Karta pojawia się tylko wtedy, gdy schemat ma te atrybuty.
+- **Zasady replikacji haseł** kontrolera domeny tylko do odczytu: listy dozwolonych i odmów (dodawanie i usuwanie,
+  z pytaniem przy wpisach ryzykownych) oraz lista kont, których hasła są na kontrolerze, czytana dopiero po otwarciu.
+- **Listy powiązane zapisywane częściami:** dodanie i usunięcie w jednym zapisie (np. na karcie *Członkowie* grupy albo
+  na listach replikacji haseł) zmienia tylko te wartości, a nie całą listę, więc zmiany zrobione w tym czasie przez inną
+  osobę zostają.
+- Zapis przechodzi przez plan zmian; kart usług pulpitu zdalnego i COM+ nie ma. Instrukcja:
+  [ADUC-TABS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ADUC-TABS.md).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server (ani z serwerem NPS
+  i kontrolerem RODC). Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -510,6 +534,14 @@ undo. Only template objects in Active Directory are changed, never the settings 
 ([CERTIFICATES.md, section
 5.6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#56-repairing-findings-about-certificate-templates);
 not yet run against a Windows domain).
+
+The property sheet gets the *Dial-in* tab of users and computers, *UNIX Attributes* of users and groups and *Password
+Replication Policy* of a read-only domain controller, each only when the schema has the attributes; all write through the
+change plan. The plan also warns when a `uidNumber` or a group's `gidNumber` is already in use, and about risky changes of
+a read-only domain controller's password replication lists; the warnings block nothing (not yet run against a Windows
+domain; [ADUC-TABS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/ADUC-TABS.md)). Adding and removing
+values of a linked list in one change (group members, the replication lists) now writes only those values instead of the
+whole list.
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

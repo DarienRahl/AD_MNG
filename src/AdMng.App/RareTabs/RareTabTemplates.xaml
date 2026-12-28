@@ -1,0 +1,648 @@
+<!--
+  The rarer ADUC property tabs (docs/dev/p6-aduc-tabs.md): Dial-in, UNIX Attributes and Password Replication Policy.
+  Merged into the resources of the tab control of PropertiesWindow.xaml, so the templates of the new field and page types
+  are found by the fields and pages of the sheet. A merged dictionary cannot see the window's resources with
+  StaticResource: FieldChrome, SmallButton, SmallActionButton and ErrorText of the window are read with DynamicResource.
+  What a window would wire in code-behind is in RareTabListBehaviors.cs. Nothing here writes to the directory: Apply/OK
+  go through the view models' change pipeline.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="clr-namespace:AdMng.App.Controls"
+                    xmlns:l="clr-namespace:AdMng.App.Localization"
+                    xmlns:ps="clr-namespace:AdMng.Presentation.PropertySheets;assembly=AdMng.Presentation"
+                    xmlns:rt="clr-namespace:AdMng.App.RareTabs">
+
+  <!-- The rows of the small lists of these tabs: as dense as the other lists of the sheet. -->
+  <Style x:Key="RareTabs.Row" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="2,0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style x:Key="RareTabs.NamedRow" TargetType="ListViewItem" BasedOn="{StaticResource RareTabs.Row}">
+    <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+  </Style>
+  <Style x:Key="RareTabs.RouteRow" TargetType="ListViewItem" BasedOn="{StaticResource RareTabs.Row}">
+    <Setter Property="AutomationProperties.Name" Value="{Binding Text, Mode=OneWay}" />
+  </Style>
+
+  <!-- ===== Dial-in ===== -->
+
+  <!-- "Network Access Permission": the section header is its title, so no label column. -->
+  <DataTemplate DataType="{x:Type ps:DialInAccessFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Check"
+                    Template="{DynamicResource FieldChrome}">
+      <StackPanel IsEnabled="{Binding IsEditable, Mode=OneWay}">
+        <RadioButton x:Name="DialInAllow"
+                     Content="{l:Tr RareTabs.Access.Allow}"
+                     IsChecked="{Binding IsAllow}" />
+        <RadioButton x:Name="DialInDeny"
+                     Margin="0,4,0,0"
+                     Content="{l:Tr RareTabs.Access.Deny}"
+                     IsChecked="{Binding IsDeny}" />
+        <RadioButton x:Name="DialInPolicy"
+                     Margin="0,4,0,0"
+                     Content="{l:Tr RareTabs.Access.Policy}"
+                     IsChecked="{Binding IsPolicy}" />
+      </StackPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- "Callback Options": the number is used by "Always callback to" only. -->
+  <DataTemplate DataType="{x:Type ps:CallbackFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Check"
+                    Template="{DynamicResource FieldChrome}">
+      <StackPanel IsEnabled="{Binding IsEditable, Mode=OneWay}">
+        <RadioButton x:Name="CallbackNone"
+                     Content="{l:Tr RareTabs.Callback.None}"
+                     IsChecked="{Binding IsNone}" />
+        <RadioButton x:Name="CallbackByCaller"
+                     Margin="0,4,0,0"
+                     AutomationProperties.Name="{l:Tr RareTabs.Callback.ByCaller}"
+                     IsChecked="{Binding IsSetByCaller}">
+          <TextBlock Text="{l:Tr RareTabs.Callback.ByCaller}" TextWrapping="Wrap" />
+        </RadioButton>
+        <RadioButton x:Name="CallbackAlways"
+                     Margin="0,4,0,0"
+                     Content="{l:Tr RareTabs.Callback.Always}"
+                     IsChecked="{Binding IsAlways}" />
+        <TextBox x:Name="CallbackNumberBox"
+                 Width="260"
+                 Margin="28,4,0,0"
+                 HorizontalAlignment="Left"
+                 AutomationProperties.Name="{l:Tr RareTabs.Callback.Number}"
+                 IsEnabled="{Binding IsNumberEnabled, Mode=OneWay}"
+                 MaxLength="{Binding MaxLength, Mode=OneWay}"
+                 Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- "Assign a static IP address". -->
+  <DataTemplate DataType="{x:Type ps:StaticAddressFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Check"
+                    Template="{DynamicResource FieldChrome}">
+      <StackPanel>
+        <CheckBox x:Name="AssignAddressBox"
+                  AutomationProperties.Name="{l:Tr RareTabs.Address.Assign}"
+                  IsChecked="{Binding IsAssigned}"
+                  IsEnabled="{Binding IsEditable, Mode=OneWay}">
+          <TextBlock Text="{l:Tr RareTabs.Address.Assign}" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBox x:Name="StaticAddressBox"
+                 Width="260"
+                 Margin="28,4,0,0"
+                 HorizontalAlignment="Left"
+                 AutomationProperties.Name="{l:Tr RareTabs.Address.Title}"
+                 IsEnabled="{Binding IsAddressEnabled, Mode=OneWay}"
+                 Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- "Static Routes": the list, the four parts of a new route and Remove (Delete on the list). -->
+  <DataTemplate DataType="{x:Type ps:StaticRoutesFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Check"
+                    Template="{DynamicResource FieldChrome}">
+      <StackPanel>
+        <ListView x:Name="RouteList"
+                  MinHeight="60"
+                  MaxHeight="140"
+                  AutomationProperties.Name="{Binding Label, Mode=OneWay}"
+                  ItemContainerStyle="{StaticResource RareTabs.RouteRow}"
+                  ItemsSource="{Binding Routes, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedRoute}"
+                  SelectionMode="Single">
+          <ListView.InputBindings>
+            <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
+          </ListView.InputBindings>
+          <ListView.View>
+            <GridView AllowsColumnReorder="False">
+              <GridViewColumn Width="160" Header="{l:Tr RareTabs.Routes.Destination}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:FramedRouteRowViewModel}">
+                    <TextBlock Text="{Binding Destination, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="120" Header="{l:Tr RareTabs.Routes.Gateway}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:FramedRouteRowViewModel}">
+                    <TextBlock Text="{Binding Gateway, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="60" Header="{l:Tr RareTabs.Routes.Metric}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:FramedRouteRowViewModel}">
+                    <TextBlock Text="{Binding Metric, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="200">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:FramedRouteRowViewModel}">
+                    <TextBlock Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                               Text="{Binding Note, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Note, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+            </GridView>
+          </ListView.View>
+        </ListView>
+        <Grid Margin="0,6,0,0" IsEnabled="{Binding IsEditable, Mode=OneWay}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*" />
+            <ColumnDefinition Width="2*" />
+            <ColumnDefinition Width="3*" />
+            <ColumnDefinition Width="2*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Style="{StaticResource Ad.SecondaryText}" Text="{l:Tr RareTabs.Routes.Destination}" />
+          <TextBlock Grid.Column="1"
+                     Margin="6,0,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{l:Tr RareTabs.Routes.PrefixLength}" />
+          <TextBlock Grid.Column="2"
+                     Margin="6,0,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{l:Tr RareTabs.Routes.Gateway}" />
+          <TextBlock Grid.Column="3"
+                     Margin="6,0,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{l:Tr RareTabs.Routes.Metric}" />
+          <TextBox x:Name="RouteDestinationBox"
+                   Grid.Row="1"
+                   AutomationProperties.Name="{l:Tr RareTabs.Routes.Destination}"
+                   Text="{Binding NewDestination, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBox x:Name="RoutePrefixBox"
+                   Grid.Row="1"
+                   Grid.Column="1"
+                   Margin="6,0,0,0"
+                   AutomationProperties.Name="{l:Tr RareTabs.Routes.PrefixLength}"
+                   Text="{Binding NewPrefixLength, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBox x:Name="RouteGatewayBox"
+                   Grid.Row="1"
+                   Grid.Column="2"
+                   Margin="6,0,0,0"
+                   AutomationProperties.Name="{l:Tr RareTabs.Routes.Gateway}"
+                   Text="{Binding NewGateway, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <TextBox x:Name="RouteMetricBox"
+                   Grid.Row="1"
+                   Grid.Column="3"
+                   Margin="6,0,0,0"
+                   AutomationProperties.Name="{l:Tr RareTabs.Routes.Metric}"
+                   Text="{Binding NewMetric, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.InputBindings>
+              <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+            </TextBox.InputBindings>
+          </TextBox>
+          <Button x:Name="RouteAddButton"
+                  Grid.Row="1"
+                  Grid.Column="4"
+                  Margin="6,0,0,0"
+                  Command="{Binding AddCommand}"
+                  Content="{l:Tr Common.Add}" />
+        </Grid>
+        <TextBlock x:Name="RouteErrorText"
+                   Style="{DynamicResource ErrorText}"
+                   Text="{Binding NewRouteError, Mode=OneWay}"
+                   Visibility="{Binding NewRouteError, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        <WrapPanel Margin="0,6,0,0">
+          <Button x:Name="RouteRemoveButton"
+                  Command="{Binding RemoveCommand}"
+                  Content="{l:Tr Common.Remove}"
+                  Style="{DynamicResource SmallButton}" />
+        </WrapPanel>
+      </StackPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- ===== UNIX Attributes ===== -->
+
+  <DataTemplate DataType="{x:Type ps:UnixIdFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Copy"
+                    Template="{DynamicResource FieldChrome}">
+      <TextBox x:Name="UnixNumberBox"
+               AutomationProperties.Name="{Binding Label, Mode=OneWay}"
+               IsReadOnly="{Binding IsReadOnly, Mode=OneWay}"
+               Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+    </ContentControl>
+  </DataTemplate>
+
+  <!--
+    The GID of a user's primary group with the name of the group that has it and "Choose group…". A template of its own:
+    WPF takes the template of the most derived type that has one.
+  -->
+  <DataTemplate DataType="{x:Type ps:UnixGroupFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Copy"
+                    Template="{DynamicResource FieldChrome}">
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="ChooseGroupButton"
+                  Margin="6,0,0,0"
+                  Command="{Binding ChooseGroupCommand}"
+                  Content="{l:Tr RareTabs.Unix.ChooseGroup}"
+                  DockPanel.Dock="Right" />
+          <TextBox x:Name="UnixGidBox"
+                   AutomationProperties.Name="{Binding Label, Mode=OneWay}"
+                   IsReadOnly="{Binding IsReadOnly, Mode=OneWay}"
+                   Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+        </DockPanel>
+        <TextBlock x:Name="GroupNameText"
+                   Margin="0,2,0,0"
+                   AutomationProperties.LiveSetting="Polite"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{Binding GroupText, Mode=OneWay}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding GroupText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        <TextBlock x:Name="ChooseErrorText"
+                   Style="{DynamicResource ErrorText}"
+                   Text="{Binding ChooseError, Mode=OneWay}"
+                   Visibility="{Binding ChooseError, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+      </StackPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- The account's direct groups that have a GID (read only): double click or Enter opens a group. -->
+  <DataTemplate DataType="{x:Type ps:UnixGroupListFieldViewModel}">
+    <ContentControl Focusable="False"
+                    IsTabStop="False"
+                    Tag="Check"
+                    Template="{DynamicResource FieldChrome}">
+      <StackPanel>
+        <ListView x:Name="UnixGroupList"
+                  MinHeight="56"
+                  MaxHeight="160"
+                  rt:RowDoubleClick.Command="{Binding OpenCommand}"
+                  AutomationProperties.Name="{Binding Label, Mode=OneWay}"
+                  ItemContainerStyle="{StaticResource RareTabs.NamedRow}"
+                  ItemsSource="{Binding Items, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedItem}"
+                  SelectionMode="Single">
+          <ListView.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+          </ListView.InputBindings>
+          <ListView.View>
+            <GridView AllowsColumnReorder="False">
+              <GridViewColumn Width="180" Header="{l:Tr Common.Name}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:UnixGroupRowViewModel}">
+                    <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="100" Header="{l:Tr RareTabs.Unix.GroupGid}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:UnixGroupRowViewModel}">
+                    <TextBlock Text="{Binding GidNumber, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="110">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:UnixGroupRowViewModel}">
+                    <TextBlock Style="{StaticResource Ad.SecondaryText}" Text="{Binding Note, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="200" Header="{l:Tr Labels.Folder}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type ps:UnixGroupRowViewModel}">
+                    <TextBlock Text="{Binding Path, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Path, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+            </GridView>
+          </ListView.View>
+        </ListView>
+        <TextBlock x:Name="UnixGroupStatus"
+                   Margin="0,4,0,0"
+                   AutomationProperties.LiveSetting="Polite"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{Binding StatusText, Mode=OneWay}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding StatusText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        <WrapPanel Margin="0,6,0,0">
+          <Button x:Name="UnixGroupPropertiesButton"
+                  Command="{Binding OpenCommand}"
+                  Content="{l:Tr Commands.Properties}"
+                  Style="{DynamicResource SmallButton}" />
+        </WrapPanel>
+      </StackPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- ===== Password Replication Policy (read-only domain controller) ===== -->
+
+  <!-- A principal of the allowed or denied list: a pending change shows in the name (as on the Member Of tab). -->
+  <DataTemplate x:Key="RareTabs.PrincipalName" DataType="{x:Type ps:PrincipalRowViewModel}">
+    <DockPanel>
+      <c:ObjectIconView Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        DockPanel.Dock="Left"
+                        Icon="{Binding Icon, Mode=OneWay}"
+                        Size="16" />
+      <TextBlock x:Name="NameText"
+                 VerticalAlignment="Center"
+                 Text="{Binding Name, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding IsPendingRemove, Mode=OneWay}" Value="True">
+        <Setter TargetName="NameText" Property="TextDecorations" Value="Strikethrough" />
+        <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding IsPendingAdd, Mode=OneWay}" Value="True">
+        <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+  <DataTemplate x:Key="RareTabs.PrincipalType" DataType="{x:Type ps:PrincipalRowViewModel}">
+    <TextBlock Text="{Binding TypeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+  </DataTemplate>
+  <DataTemplate x:Key="RareTabs.PrincipalPath" DataType="{x:Type ps:PrincipalRowViewModel}">
+    <TextBlock Text="{Binding Path, Mode=OneWay}"
+               TextTrimming="CharacterEllipsis"
+               ToolTip="{Binding Dn, Mode=OneWay}" />
+  </DataTemplate>
+  <!-- "To be added" / "To be removed" and that the principal is in the other list too. -->
+  <DataTemplate x:Key="RareTabs.PrincipalStatus" DataType="{x:Type ps:PrincipalRowViewModel}">
+    <DockPanel>
+      <TextBlock Margin="0,0,6,0"
+                 DockPanel.Dock="Left"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding StatusText, Mode=OneWay}"
+                 Visibility="{Binding StatusText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+      <TextBlock x:Name="BothText"
+                 Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                 Text="{Binding BothText, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding BothText, Mode=OneWay}" />
+    </DockPanel>
+  </DataTemplate>
+
+  <!--
+    The allowed and denied lists and the accounts whose passwords are on the controller (read when that part is shown).
+    Its read, a failed read and its count are said in the status line of the sheet (PageStatusHolder), with Retry there.
+  -->
+  <DataTemplate DataType="{x:Type ps:PasswordReplicationPageViewModel}">
+    <DockPanel Margin="12,10,12,12">
+      <TextBlock x:Name="ReplicationExplanation"
+                 Margin="0,0,0,8"
+                 DockPanel.Dock="Top"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding Explanation, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+      <TabControl x:Name="ReplicationTabs" SelectedIndex="{Binding SelectedListIndex}">
+        <TabItem Header="{l:Tr RareTabs.Replication.Policy}">
+          <Grid Margin="0,6,0,0">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" MinHeight="70" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" MinHeight="70" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr RareTabs.Replication.Allowed}" />
+            <ListView x:Name="AllowedList"
+                      Grid.Row="1"
+                      rt:RowDoubleClick.Command="{Binding OpenAllowedCommand}"
+                      AutomationProperties.Name="{l:Tr RareTabs.Replication.Allowed}"
+                      ItemContainerStyle="{StaticResource RareTabs.NamedRow}"
+                      ItemsSource="{Binding Allowed, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedAllowed}"
+                      SelectionMode="Single">
+              <ListView.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding OpenAllowedCommand}" />
+                <KeyBinding Key="Delete" Command="{Binding RemoveAllowedCommand}" />
+              </ListView.InputBindings>
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="220" CellTemplate="{StaticResource RareTabs.PrincipalName}" Header="{l:Tr Common.Name}" />
+                  <GridViewColumn Width="120" CellTemplate="{StaticResource RareTabs.PrincipalType}" Header="{l:Tr Columns.Type}" />
+                  <GridViewColumn Width="160" CellTemplate="{StaticResource RareTabs.PrincipalPath}" Header="{l:Tr Labels.Folder}" />
+                  <GridViewColumn Width="190" CellTemplate="{StaticResource RareTabs.PrincipalStatus}" Header="{l:Tr Batch.Status}" />
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <StackPanel Grid.Row="2" Margin="0,6,0,10">
+              <WrapPanel>
+                <Button x:Name="AllowedAddButton"
+                        Command="{Binding AddAllowedCommand}"
+                        Content="{l:Tr Common.Add}"
+                        Style="{DynamicResource SmallButton}" />
+                <Button x:Name="AllowedRemoveButton"
+                        Command="{Binding RemoveAllowedCommand}"
+                        Content="{l:Tr Common.Remove}"
+                        Style="{DynamicResource SmallButton}" />
+                <Button x:Name="AllowedPropertiesButton"
+                        Command="{Binding OpenAllowedCommand}"
+                        Content="{l:Tr Commands.Properties}"
+                        Style="{DynamicResource SmallButton}" />
+              </WrapPanel>
+              <DockPanel x:Name="AllowedReadOnly"
+                         Margin="0,4,0,0"
+                         Visibility="{Binding AllowedReadOnlyReason, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                <TextBlock Margin="0,1,6,0"
+                           VerticalAlignment="Top"
+                           DockPanel.Dock="Left"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Style="{StaticResource Ad.GlyphText}"
+                           Text="{x:Static c:Glyphs.Lock}" />
+                <TextBlock Style="{StaticResource Ad.SecondaryText}"
+                           Text="{Binding AllowedReadOnlyReason, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+              </DockPanel>
+            </StackPanel>
+
+            <TextBlock Grid.Row="3" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr RareTabs.Replication.Denied}" />
+            <ListView x:Name="DeniedList"
+                      Grid.Row="4"
+                      rt:RowDoubleClick.Command="{Binding OpenDeniedCommand}"
+                      AutomationProperties.Name="{l:Tr RareTabs.Replication.Denied}"
+                      ItemContainerStyle="{StaticResource RareTabs.NamedRow}"
+                      ItemsSource="{Binding Denied, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedDenied}"
+                      SelectionMode="Single">
+              <ListView.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding OpenDeniedCommand}" />
+                <KeyBinding Key="Delete" Command="{Binding RemoveDeniedCommand}" />
+              </ListView.InputBindings>
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="220" CellTemplate="{StaticResource RareTabs.PrincipalName}" Header="{l:Tr Common.Name}" />
+                  <GridViewColumn Width="120" CellTemplate="{StaticResource RareTabs.PrincipalType}" Header="{l:Tr Columns.Type}" />
+                  <GridViewColumn Width="160" CellTemplate="{StaticResource RareTabs.PrincipalPath}" Header="{l:Tr Labels.Folder}" />
+                  <GridViewColumn Width="190" CellTemplate="{StaticResource RareTabs.PrincipalStatus}" Header="{l:Tr Batch.Status}" />
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <StackPanel Grid.Row="5" Margin="0,6,0,0">
+              <WrapPanel>
+                <Button x:Name="DeniedAddButton"
+                        Command="{Binding AddDeniedCommand}"
+                        Content="{l:Tr Common.Add}"
+                        Style="{DynamicResource SmallButton}" />
+                <Button x:Name="DeniedRemoveButton"
+                        Command="{Binding RemoveDeniedCommand}"
+                        Content="{l:Tr Common.Remove}"
+                        Style="{DynamicResource SmallButton}" />
+                <Button x:Name="DeniedPropertiesButton"
+                        Command="{Binding OpenDeniedCommand}"
+                        Content="{l:Tr Commands.Properties}"
+                        Style="{DynamicResource SmallButton}" />
+              </WrapPanel>
+              <DockPanel x:Name="DeniedReadOnly"
+                         Margin="0,4,0,0"
+                         Visibility="{Binding DeniedReadOnlyReason, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+                <TextBlock Margin="0,1,6,0"
+                           VerticalAlignment="Top"
+                           DockPanel.Dock="Left"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Style="{StaticResource Ad.GlyphText}"
+                           Text="{x:Static c:Glyphs.Lock}" />
+                <TextBlock Style="{StaticResource Ad.SecondaryText}"
+                           Text="{Binding DeniedReadOnlyReason, Mode=OneWay}"
+                           TextWrapping="Wrap" />
+              </DockPanel>
+            </StackPanel>
+          </Grid>
+        </TabItem>
+        <TabItem Header="{l:Tr RareTabs.Replication.Revealed}">
+          <DockPanel Margin="0,6,0,0">
+            <!-- Refresh reads the list; while it is read the same button is the Cancel of that read. -->
+            <c:ActionButton x:Name="RevealedRefreshButton"
+                            Margin="0,0,0,6"
+                            HorizontalAlignment="Left"
+                            CancelCommand="{Binding RevealedStatus.CancelCommand, Mode=OneWay}"
+                            Command="{Binding RefreshRevealedCommand}"
+                            Content="{l:Tr Commands.Refresh}"
+                            DockPanel.Dock="Top"
+                            IsCancelling="{Binding RevealedStatus.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding RevealedStatus.IsWorking, Mode=OneWay}"
+                            Style="{DynamicResource SmallActionButton}" />
+            <WrapPanel Margin="0,8,0,0" DockPanel.Dock="Bottom">
+              <Button x:Name="RevealedCopyButton"
+                      Command="{Binding CopyRevealedCommand}"
+                      Content="{l:Tr Copy.CopyName}"
+                      Style="{DynamicResource SmallButton}" />
+              <Button x:Name="RevealedPropertiesButton"
+                      Command="{Binding OpenRevealedCommand}"
+                      Content="{l:Tr Commands.Properties}"
+                      Style="{DynamicResource SmallButton}" />
+            </WrapPanel>
+            <Grid>
+              <ListView x:Name="RevealedList"
+                        rt:RevealedListSelection.Page="{Binding Mode=OneWay}"
+                        rt:RowDoubleClick.Command="{Binding OpenRevealedCommand}"
+                        AutomationProperties.Name="{l:Tr RareTabs.Replication.Revealed}"
+                        ItemContainerStyle="{StaticResource RareTabs.NamedRow}"
+                        ItemsSource="{Binding Revealed, Mode=OneWay}"
+                        SelectedItem="{Binding SelectedRevealed}"
+                        SelectionMode="Extended"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListView.InputBindings>
+                  <KeyBinding Key="Enter" Command="{Binding OpenRevealedCommand}" />
+                  <KeyBinding Key="C" Command="{Binding CopyRevealedCommand}" Modifiers="Control" />
+                </ListView.InputBindings>
+                <ListView.View>
+                  <GridView AllowsColumnReorder="False">
+                    <GridViewColumn Width="220" Header="{l:Tr Common.Name}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type ps:RevealedAccountRowViewModel}">
+                          <DockPanel>
+                            <c:ObjectIconView Margin="0,0,6,0"
+                                              VerticalAlignment="Center"
+                                              DockPanel.Dock="Left"
+                                              Icon="{Binding Icon, Mode=OneWay}"
+                                              Size="16" />
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="{Binding Name, Mode=OneWay}"
+                                       TextTrimming="CharacterEllipsis" />
+                          </DockPanel>
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="150" Header="{l:Tr RareTabs.Replication.LogonName}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type ps:RevealedAccountRowViewModel}">
+                          <TextBlock Text="{Binding SamAccountName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="120" Header="{l:Tr Columns.Type}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type ps:RevealedAccountRowViewModel}">
+                          <TextBlock Text="{Binding TypeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="180" Header="{l:Tr Labels.Folder}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type ps:RevealedAccountRowViewModel}">
+                          <TextBlock Text="{Binding Path, Mode=OneWay}"
+                                     TextTrimming="CharacterEllipsis"
+                                     ToolTip="{Binding Dn, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  </GridView>
+                </ListView.View>
+              </ListView>
+              <TextBlock x:Name="RevealedEmptyText"
+                         Margin="8,32,8,0"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Top"
+                         IsHitTestVisible="False"
+                         Style="{StaticResource Ad.SecondaryText}"
+                         Text="{l:Tr RareTabs.Replication.RevealedEmpty}"
+                         Visibility="{Binding IsRevealedEmpty, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            </Grid>
+          </DockPanel>
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

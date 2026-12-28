@@ -155,7 +155,7 @@ internal sealed class ObjectPlanDraft
         FindEdit(attribute)?.Current ?? (Current is null ? [] : PipelineValues.Read(Current, attribute));
 
     public void FinalizeAttributes() =>
-        AttributeChanges = _editOrder.Select(e => e.ToChange()).OfType<AttributeChange>().ToArray();
+        AttributeChanges = _editOrder.SelectMany(e => e.ToChanges()).ToArray();
 
     public ObjectPlan Build()
     {
