@@ -219,7 +219,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>The cards already assigned are held in memory (tests: they are dropped when the session ends, D12).</summary>
     internal bool HasIndex => _index is not null;
 
-    /// <summary>The read of the photos that runs, or ran last.</summary>
+    /// <summary>The reads of the photos: completed when the last one and every read it superseded have ended.</summary>
     internal Task PhotoRead { get; private set; } = Task.CompletedTask;
 
     /// <summary>The tones of the walk: those of the window's <see cref="CardServices"/>, else <see cref="SilentScanFeedback"/> (tests).</summary>
@@ -1018,7 +1018,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
         _photoCancel?.Cancel();
         _photoCancel = new CancellationTokenSource();
-        PhotoRead = ReadPhotosAsync(session, missing, _photoCancel.Token);
+
+        // A superseded read still ends on its own: the awaitable covers it too, so that nothing of it runs after.
+        PhotoRead = Task.WhenAll(PhotoRead, ReadPhotosAsync(session, missing, _photoCancel.Token));
     }
 
     private async Task ReadPhotosAsync(IDirectorySession session, IReadOnlyList<CardPersonRowViewModel> rows, CancellationToken token)
