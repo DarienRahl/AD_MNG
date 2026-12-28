@@ -561,17 +561,26 @@ internal static class PlanValidation
             return;
         }
 
+        // Values the object already holds are kept, not newly referred to.
+        var kept = new HashSet<string>(change.OldValues, StringComparer.OrdinalIgnoreCase);
         foreach (var value in change.NewValues)
         {
-            if (!DistinguishedName.TryParse(value, out var dn) || dn.IsRoot)
+            if (kept.Contains(value) || !DistinguishedName.TryParse(value, out var dn) || dn.IsRoot)
             {
                 continue;
             }
 
-            if (await context.GetReferenceAsync(value).ConfigureAwait(false) is null)
+            try
             {
-                draft.AttributeIssues.Add(Error(IssueCodes.NotFound,
-                    $"'{change.Attribute}' refers to '{value}', which does not exist.", change.Attribute));
+                if (await context.GetReferenceAsync(value).ConfigureAwait(false) is null)
+                {
+                    draft.AttributeIssues.Add(Error(IssueCodes.NotFound,
+                        $"'{change.Attribute}' refers to '{value}', which does not exist.", change.Attribute));
+                }
+            }
+            catch (DirectoryException ex) when (ex.Kind == DirectoryErrorKind.Referral)
+            {
+                // An object of another domain of the forest: this DC cannot read it, and checks it itself on the write.
             }
         }
     }

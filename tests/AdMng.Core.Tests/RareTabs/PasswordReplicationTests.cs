@@ -248,6 +248,24 @@ public class PasswordReplicationTests : RareTabTestBase
         Assert.Equal([Sample.Administrators], Values(Sample.Rodc, Attr.NeverRevealGroup));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EntriesOfAnotherDomain_DoNotStopTheChange(bool asReplace)
+    {
+        const string first = "CN=GG_Obca,CN=Users,DC=child,DC=contoso,DC=test";
+        const string second = "CN=GG_Druga,CN=Users,DC=child,DC=contoso,DC=test";
+        Session.SetValues(Sample.Rodc, Attr.NeverRevealGroup, Sample.Administrators, first);
+        Session.FailNext(FakeOperationKind.Get, first, DirectoryErrorKind.Referral, times: 5);
+        Session.FailNext(FakeOperationKind.Get, second, DirectoryErrorKind.Referral, times: 5);
+
+        var plan = await PlanAsync(Sample.Rodc, asReplace
+            ? new SetValuesOperation(Attr.NeverRevealGroup, [first, second])
+            : new AddValuesOperation(Attr.NeverRevealGroup, [second]));
+
+        Assert.DoesNotContain(AllIssues(plan), i => i.Severity == IssueSeverity.Error);
+    }
+
     [Fact]
     public async Task CsvImport_WarnsAboutAnAllowedBroadGroup()
     {
