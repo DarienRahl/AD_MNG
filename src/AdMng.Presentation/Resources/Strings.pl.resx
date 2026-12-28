@@ -22481,9 +22481,6 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="PkiEsc.OpenObject" xml:space="preserve">
     <value>Otwórz obiekt</value>
   </data>
-  <data name="PkiEsc.NoFixNote" xml:space="preserve">
-    <value>Przegląd niczego nie zmienia: wprowadź zmianę w konsoli Szablony certyfikatów (certtmpl.msc) lub w uprawnieniach obiektu. Naprawy przez plan zmian pojawią się w etapie P3.</value>
-  </data>
   <data name="PkiEsc.Copied" xml:space="preserve">
     <value>Skopiowano uwagę do schowka.</value>
   </data>
@@ -22535,7 +22532,7 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
     <value>Eksportuj do CSV…</value>
   </data>
   <data name="PkiReady.ReadOnlyNote" xml:space="preserve">
-    <value>Raport tylko odczytuje – przez LDAP na kontrolerze domeny okna; sprawdzanie LDAPS łączy się z kontrolerami domeny tylko po naciśnięciu jego przycisku. Zmiany wprowadź w konsolach; naprawy przez plan zmian pojawią się w etapie P3.</value>
+    <value>Raport tylko odczytuje – przez LDAP na kontrolerze domeny okna; sprawdzanie LDAPS łączy się z kontrolerami domeny tylko po naciśnięciu jego przycisku. Zmiany wprowadź w konsolach; uwagi o szablonach certyfikatów można też naprawić poleceniem „Napraw…” w przeglądzie bezpieczeństwa AD CS.</value>
   </data>
   <data name="PkiReady.NeverRun" xml:space="preserve">
     <value>Jeszcze nie odczytano.</value>
@@ -34519,4 +34516,270 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Nieudane</value>
   </data>
   <!-- Track E – DC history : end -->
+  <!-- Track P – remediation : begin -->
+  <data name="PkiRepair.Command" xml:space="preserve">
+    <value>Napraw…</value>
+  </data>
+  <data name="PkiRepair.CommandHint" xml:space="preserve">
+    <value>Wybierz naprawy tej uwagi i przejrzyj plan zmian. Nic nie zostanie zapisane, dopóki nie wpiszesz nazwy szablonu.</value>
+  </data>
+  <data name="PkiRepair.NotRepairable.PkiObject" xml:space="preserve">
+    <value>Tej uwagi nie da się tu naprawić: dotyczy obiektu PKI (kontenera, NTAuth, obiektu OID, usługi rejestrowania lub komputera urzędu), a nie szablonu certyfikatu. Uprawnienia zmień ręcznie – błędny wpis może zatrzymać urząd certyfikacji.</value>
+  </data>
+  <data name="PkiRepair.NotRepairable.Account" xml:space="preserve">
+    <value>Tej uwagi nie da się tu naprawić: dotyczy kont, a nie szablonów certyfikatów. Zastąp mapowanie albo odbierz prawo zapisu w uprawnieniach konta.</value>
+  </data>
+  <data name="PkiRepair.NotRepairable.Other" xml:space="preserve">
+    <value>Tej uwagi nie da się tu naprawić: program zmienia tylko szablony certyfikatów.</value>
+  </data>
+  <data name="PkiRepair.WindowTitle" xml:space="preserve">
+    <value>Naprawa szablonu – {0}</value>
+  </data>
+  <data name="PkiRepair.Intro" xml:space="preserve">
+    <value>Wybierz, co zmienić w szablonie certyfikatu „{0}”. Nic nie zostanie zapisane, dopóki nie przejrzysz planu i nie wpiszesz nazwy szablonu.</value>
+  </data>
+  <data name="PkiRepair.FindingHeading" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <data name="PkiRepair.ChangesHeading" xml:space="preserve">
+    <value>Zmiany</value>
+  </data>
+  <data name="PkiRepair.TrusteesHeading" xml:space="preserve">
+    <value>Komu odebrać prawo:</value>
+  </data>
+  <data name="PkiRepair.ProblemsHeading" xml:space="preserve">
+    <value>Dlaczego nie ma czego zmienić</value>
+  </data>
+  <data name="PkiRepair.Prepare" xml:space="preserve">
+    <value>Przygotuj plan</value>
+  </data>
+  <data name="PkiRepair.LowersOnly" xml:space="preserve">
+    <value>Dla tej uwagi tylko obniża wagę: uwaga pozostanie.</value>
+  </data>
+  <data name="PkiRepair.NothingAvailable" xml:space="preserve">
+    <value>Żadnej z napraw nie można zastosować do tego szablonu – przy każdej podano powód.</value>
+  </data>
+  <data name="PkiRepair.ChooseChange" xml:space="preserve">
+    <value>Wybierz co najmniej jedną zmianę.</value>
+  </data>
+  <data name="PkiRepair.ChoosePrincipal" xml:space="preserve">
+    <value>Zaznacz co najmniej jedno konto lub grupę dla „{0}”.</value>
+  </data>
+  <data name="PkiRepair.Reading" xml:space="preserve">
+    <value>Odczyt uprawnień szablonu…</value>
+  </data>
+  <data name="PkiRepair.ReadStopped" xml:space="preserve">
+    <value>Odczyt zatrzymano. Spróbuj ponownie, aby wybrać naprawę.</value>
+  </data>
+  <data name="PkiRepair.ReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać uprawnień szablonu</value>
+  </data>
+  <data name="PkiRepair.Preparing" xml:space="preserve">
+    <value>Przygotowywanie planu…</value>
+  </data>
+  <data name="PkiRepair.PreparingAccounts" xml:space="preserve">
+    <value>Przygotowywanie planu – sprawdzone konta: {0}…</value>
+  </data>
+  <data name="PkiRepair.PrepareStopped" xml:space="preserve">
+    <value>Przygotowywanie planu zatrzymano. Nic nie zostało zmienione.</value>
+  </data>
+  <data name="PkiRepair.PrepareFailed" xml:space="preserve">
+    <value>Nie udało się przygotować planu</value>
+  </data>
+  <data name="PkiRepair.NothingPlanned" xml:space="preserve">
+    <value>Nie ma czego zmienić – powód poniżej.</value>
+  </data>
+  <data name="PkiRepair.PlanTitle" xml:space="preserve">
+    <value>Naprawa szablonu certyfikatu „{0}”</value>
+  </data>
+  <data name="PkiRepair.ConfirmMessage" xml:space="preserve">
+    <value>Szablon certyfikatu „{0}” w domenie {1} zostanie zmieniony. Aby potwierdzić, wpisz jego nazwę ({2}).</value>
+  </data>
+  <data name="PkiRepair.PrincipalWithAccounts" xml:space="preserve">
+    <value>{0} (kont: {1})</value>
+  </data>
+  <data name="PkiRepair.MorePrincipals" xml:space="preserve">
+    <value>i jeszcze {0}</value>
+  </data>
+  <data name="PkiRepair.Change.Group.Settings" xml:space="preserve">
+    <value>Ustawienia szablonu</value>
+  </data>
+  <data name="PkiRepair.Change.Group.Permissions" xml:space="preserve">
+    <value>Uprawnienia</value>
+  </data>
+  <data name="PkiRepair.Change.Approval" xml:space="preserve">
+    <value>Zatwierdzenie menedżera certyfikatów</value>
+  </data>
+  <data name="PkiRepair.Change.Subject" xml:space="preserve">
+    <value>Nazwa podmiotu</value>
+  </data>
+  <data name="PkiRepair.Change.SecurityExtension" xml:space="preserve">
+    <value>Rozszerzenie zabezpieczeń z SID</value>
+  </data>
+  <data name="PkiRepair.Change.Signatures" xml:space="preserve">
+    <value>Wymagane podpisy autoryzowane</value>
+  </data>
+  <data name="PkiRepair.Change.Version" xml:space="preserve">
+    <value>Wersja szablonu</value>
+  </data>
+  <data name="PkiRepair.Change.Accounts" xml:space="preserve">
+    <value>Włączone konta, które mogą się rejestrować</value>
+  </data>
+  <data name="PkiRepair.Change.Enroll" xml:space="preserve">
+    <value>Rejestrowanie – {0}</value>
+  </data>
+  <data name="PkiRepair.Change.Write" xml:space="preserve">
+    <value>Zmiana szablonu – {0}</value>
+  </data>
+  <data name="PkiRepair.Change.NotRequired" xml:space="preserve">
+    <value>niewymagane</value>
+  </data>
+  <data name="PkiRepair.Change.Required" xml:space="preserve">
+    <value>wymagane</value>
+  </data>
+  <data name="PkiRepair.Change.LeftOut" xml:space="preserve">
+    <value>pomijane</value>
+  </data>
+  <data name="PkiRepair.Change.Added" xml:space="preserve">
+    <value>dodawane</value>
+  </data>
+  <data name="PkiRepair.Change.SignedByAgent" xml:space="preserve">
+    <value>1, agenta rejestracji</value>
+  </data>
+  <data name="PkiRepair.Change.Allowed" xml:space="preserve">
+    <value>dozwolone</value>
+  </data>
+  <data name="PkiRepair.Change.Removed" xml:space="preserve">
+    <value>odebrane</value>
+  </data>
+  <data name="PkiRepair.Change.FromDirectory" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="PkiRepair.Kind.RequireManagerApproval" xml:space="preserve">
+    <value>Wymagaj zatwierdzenia menedżera certyfikatów</value>
+  </data>
+  <data name="PkiRepair.Description.RequireManagerApproval" xml:space="preserve">
+    <value>Każde żądanie czeka, aż zatwierdzi je menedżer certyfikatów urzędu.</value>
+  </data>
+  <data name="PkiRepair.Kind.ClearSubjectFromRequest" xml:space="preserve">
+    <value>Buduj podmiot na podstawie Active Directory</value>
+  </data>
+  <data name="PkiRepair.Description.ClearSubjectFromRequest" xml:space="preserve">
+    <value>Żądanie nie może już podać podmiotu ani alternatywnej nazwy podmiotu; urząd bierze je z konta wnioskującego.</value>
+  </data>
+  <data name="PkiRepair.Kind.ClearNoSecurityExtension" xml:space="preserve">
+    <value>Dodawaj ponownie rozszerzenie zabezpieczeń z SID</value>
+  </data>
+  <data name="PkiRepair.Description.ClearNoSecurityExtension" xml:space="preserve">
+    <value>Usuwa w szablonie flagę, przez którą w wystawianych certyfikatach brakuje SID konta.</value>
+  </data>
+  <data name="PkiRepair.Kind.RequireAuthorizedSignature" xml:space="preserve">
+    <value>Wymagaj podpisu agenta rejestracji</value>
+  </data>
+  <data name="PkiRepair.Description.RequireAuthorizedSignature" xml:space="preserve">
+    <value>Każde żądanie musi mieć jeden podpis autoryzowany agenta rejestracji (Agent żądania certyfikatu).</value>
+  </data>
+  <data name="PkiRepair.Kind.RemoveEnrollmentRights" xml:space="preserve">
+    <value>Odbierz prawo rejestrowania</value>
+  </data>
+  <data name="PkiRepair.Description.RemoveEnrollmentRights" xml:space="preserve">
+    <value>Odbiera zaznaczonym poniżej kontom i grupom prawa „Rejestruj” i „Autorejestracja”; ich pozostałe prawa i inne wpisy zostają.</value>
+  </data>
+  <data name="PkiRepair.Kind.RemoveWriteRights" xml:space="preserve">
+    <value>Odbierz prawo zmiany szablonu</value>
+  </data>
+  <data name="PkiRepair.Description.RemoveWriteRights" xml:space="preserve">
+    <value>Odbiera zaznaczonym poniżej kontom i grupom prawa pozwalające zmienić lub usunąć szablon; odczyt i rejestrowanie zostają.</value>
+  </data>
+  <data name="PkiRepair.Blocker.AlreadySet" xml:space="preserve">
+    <value>Tak już jest ustawione w tym szablonie.</value>
+  </data>
+  <data name="PkiRepair.Blocker.TemplateVersion" xml:space="preserve">
+    <value>Wersja schematu szablonu na to nie pozwala: ustawień szablonów w wersji 1 się nie edytuje, a wymaganie podpisu dodaje się tylko do szablonów w wersji 2.</value>
+  </data>
+  <data name="PkiRepair.Blocker.ExistingSignaturePolicy" xml:space="preserve">
+    <value>Szablon wymaga już w podpisie autoryzowanym określonych zasad; program ich nie nadpisuje.</value>
+  </data>
+  <data name="PkiRepair.Blocker.NothingToRemove" xml:space="preserve">
+    <value>Poza Tier 0 nikt nie ma takiego prawa do tego szablonu.</value>
+  </data>
+  <data name="PkiRepair.Blocker.InheritedOnly" xml:space="preserve">
+    <value>Prawo wynika z wpisów dziedziczonych lub dziedziczonych dalej – takich się nie edytuje.</value>
+  </data>
+  <data name="PkiRepair.Blocker.OwnerOnly" xml:space="preserve">
+    <value>Prawo wynika wyłącznie z bycia właścicielem szablonu. Program nie zmienia właściciela – zmień go ręcznie.</value>
+  </data>
+  <data name="PkiRepair.Blocker.PermissionsNotReadable" xml:space="preserve">
+    <value>Nie można odczytać uprawnień szablonu.</value>
+  </data>
+  <data name="PkiRepair.Warning.LosesEnrollment" xml:space="preserve">
+    <value>Prawo rejestrowania stracą: {0}. Włączone konta, które mogą się rejestrować: teraz {1}, po zmianie {2}.</value>
+  </data>
+  <data name="PkiRepair.Warning.LosesEnrollmentNobody" xml:space="preserve">
+    <value>Żadne konto ani grupa nie straci w całości prawa rejestrowania. Włączone konta, które mogą się rejestrować: teraz {0}, po zmianie {1}.</value>
+  </data>
+  <data name="PkiRepair.Warning.NobodyCanEnroll" xml:space="preserve">
+    <value>Żadne włączone konto nie będzie mogło się rejestrować z tego szablonu.</value>
+  </data>
+  <data name="PkiRepair.Warning.OnlyTier0CanEnroll" xml:space="preserve">
+    <value>Z tego szablonu będą mogły się rejestrować tylko konta Tier 0.</value>
+  </data>
+  <data name="PkiRepair.Warning.StillCanEnroll" xml:space="preserve">
+    <value>Nadal mogą się rejestrować (przez wpisy dziedziczone lub inne), więc uwaga pozostanie: {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.StillCanEnrollFindingRemoved" xml:space="preserve">
+    <value>Nadal mogą się rejestrować (przez wpisy dziedziczone lub inne): {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.KeepsEnrollment" xml:space="preserve">
+    <value>Odbierane jest tylko prawo do zmiany szablonu. Nadal mogą się z niego rejestrować: {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.StillCanWrite" xml:space="preserve">
+    <value>Nadal mogą zmieniać szablon, a więc i przywrócić prawa: {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.ManagerApproval" xml:space="preserve">
+    <value>Każde żądanie będzie czekać na zatwierdzenie menedżera certyfikatów urzędu – także żądania autorejestracji.</value>
+  </data>
+  <data name="PkiRepair.Warning.ApprovalLowersOnly" xml:space="preserve">
+    <value>Zatwierdzanie tylko obniża wagę tej uwagi: uwaga pozostanie przy szablonie.</value>
+  </data>
+  <data name="PkiRepair.Warning.AuthorizedSignature" xml:space="preserve">
+    <value>O certyfikat będzie mógł wystąpić tylko agent rejestracji, a autorejestracja przestanie działać. Szablon agenta rejestracji dostępny dla wielu kont (ESC3) niweczy to wymaganie.</value>
+  </data>
+  <data name="PkiRepair.Warning.SubjectFromDirectory" xml:space="preserve">
+    <value>Certyfikat będzie nazywał konto wnioskujące tak, jak jest zapisane w Active Directory. Żądania z własnym podmiotem lub alternatywną nazwą podmiotu (serwery WWW, urządzenia sieciowe, systemy inne niż Windows) dostaną nazwę konta.</value>
+  </data>
+  <data name="PkiRepair.Warning.NotPublished" xml:space="preserve">
+    <value>Żaden urząd certyfikacji nie publikuje tego szablonu.</value>
+  </data>
+  <data name="PkiRepair.Warning.CaReload" xml:space="preserve">
+    <value>Urząd certyfikacji zastosuje zmianę dopiero po ponownym wczytaniu szablonów z Active Directory.</value>
+  </data>
+  <data name="Issue.PkiRepairNotATemplate" xml:space="preserve">
+    <value>Naprawiać można tylko szablony certyfikatów z kontenera Szablony certyfikatów.</value>
+  </data>
+  <data name="Issue.PkiRepairTemplateVersion" xml:space="preserve">
+    <value>Wersja schematu szablonu nie pozwala na tę zmianę.</value>
+  </data>
+  <data name="Issue.PkiRepairExistingSignaturePolicy" xml:space="preserve">
+    <value>Szablon wymaga już w podpisie autoryzowanym określonych zasad; nie zostaną nadpisane.</value>
+  </data>
+  <data name="Issue.PkiRepairNothingToRemove" xml:space="preserve">
+    <value>W uprawnieniach szablonu nie ma już czego odebrać – sprawdź ponownie.</value>
+  </data>
+  <data name="Issue.PkiRepairInheritedOnly" xml:space="preserve">
+    <value>Prawa wynikają z wpisów dziedziczonych lub dziedziczonych dalej, których się nie edytuje.</value>
+  </data>
+  <data name="Issue.PkiRepairOwnerOnly" xml:space="preserve">
+    <value>Prawo zmiany szablonu wynika wyłącznie z bycia właścicielem, a właściciel nie jest zmieniany.</value>
+  </data>
+  <data name="Issue.PkiRepairAlreadySet" xml:space="preserve">
+    <value>Szablon jest już taki, jaki zostawiłaby ta naprawa.</value>
+  </data>
+  <data name="Issue.PkiRepairNoTrustee" xml:space="preserve">
+    <value>Nie zaznaczono, komu odebrać prawa.</value>
+  </data>
+  <data name="Issue.PkiRepairTier0Trustee" xml:space="preserve">
+    <value>Kontom i grupom Tier 0 program nigdy nie odbiera praw.</value>
+  </data>
+  <!-- Track P – remediation : end -->
 </root>

@@ -18,9 +18,10 @@ namespace AdMng.Presentation.Pki;
 /// <see cref="PkiEscAnalyzer.Analyze"/> off the UI thread with progress and <i>Anuluj</i>. The findings are shown with summary
 /// chips per severity, filters (severity, ESC, area, template, text – Ctrl+F), grouped by object, with the ESC number, the
 /// Certipy / Locksmith / MDI ids, the condition, the attack path, the principals with their account counts and the notes; the
-/// notes bar says what was assumed (decision 3), what could not be read and which rule groups were not evaluated. Read-only
-/// (rule 5): no <i>Napraw</i> in P1 – the actions are <i>Otwórz szablon / urząd / konto</i>, <i>Kopiuj</i> and the CSV / HTML
-/// exports to a file the operator picks (rule 1). Everything is read on the window's DC (rule 4) and kept in memory only.
+/// notes bar says what was assumed (decision 3), what could not be read and which rule groups were not evaluated. The check
+/// reads only; the actions are <i>Napraw…</i> of a certificate template through the change plan (P3, rule 5), <i>Otwórz
+/// szablon / urząd / konto</i>, <i>Kopiuj</i> and the CSV / HTML exports to a file the operator picks (rule 1). Everything is
+/// read on the window's DC (rule 4) and kept in memory only.
 /// </summary>
 /// <remarks>
 /// The check is the operation of the tab (<see cref="PkiDocumentBase.Status"/>; track V, stage V2b-4, unit 3): "Checking AD CS
@@ -156,7 +157,7 @@ public sealed partial class PkiSecurityReviewDocumentViewModel : PkiDocumentBase
                 return PkiEscAnalyzer.Analyze(read);
             }, cancellationToken).ConfigureAwait(true);
             cancellationToken.ThrowIfCancellationRequested();
-            Show(new ReviewResult(snapshot, result, Pki.Time.GetLocalNow(), session.Info.Server, Localizer));
+            Show(new ReviewResult(session, snapshot, expansion, result, Pki.Time.GetLocalNow(), Localizer));
         }
         catch (OperationCanceledException) when (LoadOperation is { IsCancelling: true })
         {
@@ -232,6 +233,7 @@ public sealed partial class PkiSecurityReviewDocumentViewModel : PkiDocumentBase
         CopyCommand.NotifyCanExecuteChanged();
         ExportCsvCommand.NotifyCanExecuteChanged();
         ExportHtmlCommand.NotifyCanExecuteChanged();
+        RepairCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>"Zatrzymaj": stops the running check (the shown results stay) - the same Stop as the one of the status line.</summary>
@@ -287,16 +289,24 @@ public sealed partial class PkiSecurityReviewDocumentViewModel : PkiDocumentBase
         _ => L.PkiSecurity.GroupMapping,
     }];
 
-    /// <summary>One check as shown: the snapshot and result (in memory only), when and on which DC it ran, and its rows.</summary>
-    private sealed class ReviewResult(PkiSnapshot snapshot, PkiEscResult result, DateTimeOffset at, string server, ILocalizer localizer)
+    /// <summary>
+    /// One check as shown: the snapshot, the expansion and the result (in memory only), when and on which DC it ran, and its
+    /// rows. <see cref="Session"/> is the one it ran in: a repair is offered in that session only.
+    /// </summary>
+    private sealed class ReviewResult(
+        IDirectorySession session, PkiSnapshot snapshot, PkiEnrollmentExpansion expansion, PkiEscResult result, DateTimeOffset at, ILocalizer localizer)
     {
+        public IDirectorySession Session { get; } = session;
+
         public PkiSnapshot Snapshot { get; } = snapshot;
+
+        public PkiEnrollmentExpansion Expansion { get; } = expansion;
 
         public PkiEscResult Result { get; } = result;
 
         public DateTimeOffset At { get; } = at;
 
-        public string Server { get; } = server;
+        public string Server { get; } = session.Info.Server;
 
         /// <summary>The texts the rows were built with (the exports and <i>Kopiuj</i> use its headings).</summary>
         public PkiFindingRows Texts { get; private set; } = new(localizer, snapshot);

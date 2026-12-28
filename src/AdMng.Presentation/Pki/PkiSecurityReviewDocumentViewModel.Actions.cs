@@ -9,7 +9,7 @@ namespace AdMng.Presentation.Pki;
 
 /// <summary>
 /// The actions of a finding (<i>Otwórz szablon</i>, <i>Otwórz urząd</i>, <i>Otwórz konto / komputer / obiekt</i>,
-/// <i>Kopiuj</i>) and the exports of the AD CS security review. No <i>Napraw</i> in P1 (rule 5; repairs are P3).
+/// <i>Kopiuj</i>) and the exports of the AD CS security review (<i>Napraw…</i> is in the <c>Repair</c> part).
 /// </summary>
 public sealed partial class PkiSecurityReviewDocumentViewModel
 {

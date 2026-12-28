@@ -139,7 +139,7 @@ internal sealed class RecordingBatchExecutor : IBatchExecutor
 }
 
 /// <summary>Dialog double with scripted answers; records what was shown.</summary>
-internal sealed class ScriptedDialogService : IDialogService
+internal sealed partial class ScriptedDialogService : IDialogService
 {
     public Queue<bool> ConfirmAnswers { get; } = new();
 

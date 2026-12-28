@@ -1,6 +1,12 @@
 using AdMng.App.Infrastructure;
+using AdMng.App.Services;
+using AdMng.App.Views.Pki;
+using AdMng.Core.Pki;
+using AdMng.Core.PrivilegedAccess;
+using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.Pki.Certificates;
+using AdMng.Presentation.Pki.Repair;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AdMng.App;
@@ -33,6 +39,45 @@ internal static partial class SmokeTest
             {
                 throw new InvalidOperationException($"The PKI document {kind} of a disconnected window should wait for a connection.");
             }
+        }
+
+        await RenderPkiRepairAsync(services, pki).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// P3 (docs/dev/p3-pki-remediation.md 5): the repair dialog of a hand-made finding about a template, in a disconnected
+    /// window – it says that there is no connection, offers nothing and plans nothing. The repairs, the plan preview and the
+    /// write over the fake directory are covered by the UI tests.
+    /// </summary>
+    private static async Task RenderPkiRepairAsync(IServiceProvider services, PkiServices pki)
+    {
+        const string Configuration = "CN=Configuration,DC=contoso,DC=test";
+        var template = new CertificateTemplate
+        {
+            Dn = "CN=Stacje VPN,CN=Certificate Templates,CN=Public Key Services,CN=Services," + Configuration,
+            ObjectGuid = Guid.NewGuid(),
+            Cn = "Stacje VPN",
+        };
+        var options = new PrivilegedAccessOptions();
+        var groups = new GroupGraph([]);
+        var expansion = new PkiEnrollmentExpansion(new Dictionary<string, TemplateRights>(StringComparer.OrdinalIgnoreCase), [], 0, groups, options, [])
+        {
+            Classifier = new PrincipalClassifier(null, null, options, groups, []),
+        };
+        var finding = new PkiFinding(
+            PkiFindingCodes.EnrolleeSuppliesSubjectClientAuth, PkiFindingSeverity.Critical, PkiFindingArea.Template, template.ObjectGuid,
+            [template.Cn]);
+        var snapshot = PkiSnapshot.Empty(Configuration, DateTimeOffset.UtcNow) with { Templates = [template] };
+
+        var window = (PkiRepairWindow)services.GetRequiredService<IWindowService>()
+            .CreateWindow(new PkiRepairViewModel(pki, snapshot, expansion, finding));
+        UiTestSupport.ShowOffScreen(window);
+        await window.Initialization.ConfigureAwait(true);
+        await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
+        if (window.ViewModel.Choices.Count > 0 || window.ViewModel.PrepareCommand.CanExecute(null)
+            || window.ViewModel.Status.Current.Kind != PageStatusKind.Error)
+        {
+            throw new InvalidOperationException("The repair dialog of a disconnected window should only say that there is no connection.");
         }
     }
 }

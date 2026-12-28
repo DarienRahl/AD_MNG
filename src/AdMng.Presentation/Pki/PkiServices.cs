@@ -1,9 +1,11 @@
 using AdMng.Core.Csv;
 using AdMng.Core.Pki.Tls;
+using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.Computers;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Errors;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Repair;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Session;
 using AdMng.Presentation.Settings;
@@ -13,15 +15,17 @@ namespace AdMng.Presentation.Pki;
 /// <summary>
 /// Services of the PKI documents, node and property tabs of one connection window (scoped, docs/dev/p-certificate-services.md
 /// 2.5): the window's UI services, the CSV codec of the exports, the window's snapshot service and the optional probes (null:
-/// the LDAPS tab and the HTTP button say <i>niedostępne</i>). <see cref="DocumentRequested"/> asks the window's shell to open
-/// a document; the CA-host navigation opens the CA's computer object by the DN the reader resolved (no lookup here).
+/// the LDAPS tab and the HTTP button say <i>niedostępne</i>) and the change engines of the repairs (null: no repair is
+/// offered). <see cref="DocumentRequested"/> asks the window's shell to open a document; the CA-host navigation opens the
+/// CA's computer object by the DN the reader resolved (no lookup here).
 /// </summary>
 public sealed class PkiServices(
     DialogServices ui,
     ICsvCodec csv,
     IPkiSnapshotService snapshot,
     IDomainControllerTlsProbe? tlsProbe = null,
-    IPkiHealthProbe? healthProbe = null)
+    IPkiHealthProbe? healthProbe = null,
+    BatchEngines? batchEngines = null)
 {
     /// <summary>Session, dialogs, files, clipboard, notifications and the change pipeline of the connection window.</summary>
     public DialogServices Ui { get; } = ui ?? throw new ArgumentNullException(nameof(ui));
@@ -37,6 +41,12 @@ public sealed class PkiServices(
 
     /// <summary>The HTTP check of AIA / CDP / OCSP URLs (null in hosts without one).</summary>
     public IPkiHealthProbe? HealthProbe { get; } = healthProbe;
+
+    /// <summary>The engines of the change plan preview a repair ends in (null in hosts without them).</summary>
+    public BatchEngines? BatchEngines { get; } = batchEngines;
+
+    /// <summary>The window has the repair dialogs (P3, <see cref="IPkiRepairDialogs"/>) and the change pipeline.</summary>
+    public bool CanRepairTemplates => Ui.Dialogs is IPkiRepairDialogs && BatchEngines is not null;
 
     public ILocalizer Localizer => Ui.Localizer;
 

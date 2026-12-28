@@ -2,7 +2,8 @@
 
 # Certificate Services (AD CS) and the Certificates window in Sternik AD
 
-This document describes two stages of Track P. Stage **P1** is a **read-only overview of the forest's public key
+This document describes stages P1 and P2a + P4a of Track P and the first part of stage P3 – repairs of the findings
+about certificate templates (section 5.6). Stage **P1** is a **read-only overview of the forest's public key
 infrastructure**, read live from the configuration partition over LDAP. Sternik AD shows the enterprise certification
 authorities, the trusted root and intermediate CAs, the NTAuth store, the CRLs, the key recovery agents, the OIDs and
 the certificate templates – with their flags decoded and with **who can really enroll in them**. It assesses the health
@@ -22,15 +23,17 @@ P](../../README.md#track-p--certification-authority-ad-cs-and-certificates--p1-)
 > **Status:** stage P1 is implemented and awaits a pilot on Windows Server AD with AD CS. Stage P2a + P4a is checked by
 > tests on a fake directory and a fake CA, by tests of the `.pfx` files against OpenSSL on Linux, by tests of
 > the CA client against a standalone CA installed in the Windows CI and by UI tests on Windows. It has not run in a
-> domain with an enterprise CA yet: what only the lab will confirm is in chapter 24.
+> domain with an enterprise CA yet: what only the lab will confirm is in chapter 24. The repairs of stage P3 are checked
+> by tests on a fake directory and by UI tests on Windows – they have not run in a real domain yet either.
 
 Rules that apply everywhere:
 
-- **Changes only through the change plan.** The P1 documents change nothing in AD. Issuing a certificate and every
-  action on the CA (approval, denial, revocation, taking a hold back, publishing a CRL) are change plan actions:
-  preview, validation before the first call to the CA, the session log and – where possible – a rollback plan. An
-  issuance cannot be undone: an issued certificate can only be revoked. Only a hold can be taken back. The security
-  review still has no *Fix…* button – repairs through the change plan come in stage P3.
+- **Changes only through the change plan.** The P1 documents change nothing in AD by themselves. Issuing a certificate
+  and every action on the CA (approval, denial, revocation, taking a hold back, publishing a CRL) are change plan
+  actions: preview, validation before the first call to the CA, the session log and – where possible – a rollback plan.
+  An issuance cannot be undone: an issued certificate can only be revoked. Only a hold can be taken back. *Repair…* in
+  the security review changes certificate templates only, also through the change plan, after the template name has been
+  typed (section 5.6).
 - **One domain controller and the CA you choose.** All LDAP reads go to the window's domain controller (people looked up
   by address across the forest – to the global catalog of the same controller). New is a DCOM/RPC connection to the
   server of the certification authority the operator chooses – with packet privacy (chapter 15). The program uses
@@ -60,6 +63,7 @@ Cruz (`jan.delacruz`) and Grzegorz Brzęczyszczykiewicz (a disabled account).
 | *Public Key Services* (overview, P1) | the enterprise CAs with their certificate, path and templates, the trusted CAs and NTAuth, the CRLs, the key recovery agents, the OIDs, the health, the LDAPS certificates of the domain controllers | `pkiview.msc`, *ADSI Edit*, `certutil` |
 | *Certificate Templates* (P1) | every template of the forest with decoded flags and periods, the CAs that issue it, who can enroll and who can change the template, a comparison of two templates | `certtmpl.msc` (including the *Security* tab) |
 | *AD CS security review* (P1) | the ESC1–5, 9, 13, 14, 15 and 17 findings with severity, condition, attack path, accounts and groups | `certipy find -vulnerable`, Locksmith |
+| *Repair…* in the security review (P3, first part) | repairs of a certificate template through the change plan, with rollback (section 5.6) | changes by hand in `certtmpl.msc` |
 | *Strong mapping and NTAuth readiness* (P1) | accounts with weak mappings, authentication templates without the SID extension, CAs outside NTAuth, LDAPS and KDC certificates of the domain controllers | manual checks following KB5014754 |
 | The *Published Certificates*, *Name Mappings* and *Key Credentials* tabs (P1) | the certificates, explicit certificate mappings and Windows Hello / FIDO keys stored on the account | the ADUC tabs, *Attribute Editor* |
 | *Start* (P2a + P4a) | the CAs with their health and your roles, pending requests, expiring certificates, the summary of the checks, the agent certificate | – |
@@ -76,12 +80,13 @@ Windows PKI permissions (the forest root domain's administrators, *Cert Publishe
 are not reported.
 
 **Not in these stages:** issuing for oneself and for the computer, from a PKCS#10 request of any system, renewal, code
-signing, web server and domain controller certificates, self-signed certificates and CEP/CES (P2b); repairs, editing
-templates, permissions, NTAuth, mappings and keys (P3); reading the configuration of the CA itself – and with it ESC6,
-ESC7, ESC8, ESC10, ESC11 and ESC16 – and the anomaly view (P4b); the analysis of the KDC events, Watchdog rules and the
-key history from the Watchdog (P5). ESC12 is outside the scope of the program. Sternik AD **neither signs documents nor
-verifies signatures** – people sign in the signing application the organization uses (*Sign file* and *Verify signature*
-are a possible later stage). Nor does the program print instructions for the person who gets a certificate.
+signing, web server and domain controller certificates, self-signed certificates and CEP/CES (P2b); repairs of PKI
+objects, NTAuth, mappings and accounts and editing templates, permissions, NTAuth, mappings and keys (further parts of
+P3); reading the configuration of the CA itself – and with it ESC6, ESC7, ESC8, ESC10, ESC11 and ESC16 – and the
+anomaly view (P4b); the analysis of the KDC events, Watchdog rules and the key history from the Watchdog (P5). ESC12 is
+outside the scope of the program. Sternik AD **neither signs documents nor verifies signatures** – people sign in the
+signing application the organization uses (*Sign file* and *Verify signature* are a possible later stage). Nor does the
+program print instructions for the person who gets a certificate.
 
 ## 2. The Certificates window
 
@@ -523,8 +528,67 @@ both tools find for the ESCs of the LDAP list; the differences are deliberate:
   recommendation, accounts and groups, notes, related objects, the Certipy, Locksmith and MDI identifiers and the
   finding code. The HTML report is a self-contained page with the filter line and the footer: *The report contains names
   of your directory objects. Store and share it like any other administrative document.*
-- **Nothing is repaired:** *The review changes nothing: make the change in the Certificate Templates console
-  (certtmpl.msc) or in the object's permissions. Repairs through the change plan come in stage P3.*
+- **The check itself changes nothing.** *Repair…* (5.6) repairs the findings about certificate templates; PKI objects,
+  accounts and the settings of the certification authorities are changed by hand, in the Certificate Templates console
+  (`certtmpl.msc`), in the object's permissions or on the CA.
+
+### 5.6 Repairing findings about certificate templates
+
+**Repair…** (the button in the details of the selected finding and the first command of the list's menu) repairs a
+finding about **one certificate template** through the change plan. For findings the program does not repair, the button
+is disabled and the reason stands under the buttons.
+
+1. The *Repair template* window shows the finding and the repairs that fit it. **None is selected beforehand.** A repair
+   that is not available is greyed out and says why (already set, the schema version of the template, the right comes
+   only from inheritance or from the ownership, the permissions cannot be read). For removing rights there is a list of
+   the accounts and groups outside Tier 0 with their numbers of enabled accounts: broad groups (*Domain Users*,
+   *Authenticated Users*) are checked, the others are not.
+2. **Prepare plan** reads the template and its permissions again from the domain controller and counts the enabled
+   accounts that can enroll before and after the change (progress and *Stop*; every account of the domain is counted, so
+   it takes a while in a large domain). Nothing is written. When there is nothing to change, the window says why.
+3. **The change plan preview** shows what will change – settings and rights in words and the PowerShell equivalent – and
+   the warnings: who loses the right to enroll and how many enabled accounts will be able to enroll, who can still enroll
+   (and that the finding stays then, unless another checked change removes it), who keeps the right to enroll when the
+   right to change is removed, who can still change the template, that approval holds autoenrollment requests too, and
+   that the CA applies the change only after it has reloaded its templates. Executing needs the template name (`cn`)
+   typed; Enter does not execute.
+4. After executing, the review checks again. *Undo* in the preview restores the previous values and permission entries
+   (the order of the explicit entries may differ, the access is the same). The undo can fail when the repair took away
+   rights that you rely on yourself.
+
+| Repair | What it writes on the template |
+|---|---|
+| *Require CA certificate manager approval* | the flag `CT_FLAG_PEND_ALL_REQUESTS` (`0x2`) in `msPKI-Enrollment-Flag` |
+| *Build the subject from Active Directory* | clears `0x1` and `0x10000` in `msPKI-Certificate-Name-Flag`; when the template has no subject source at all, adds the directory path and the UPN (users) or the DNS name (computers) |
+| *Add the SID security extension again* | clears `0x80000` in `msPKI-Enrollment-Flag` |
+| *Require a signature of an enrollment agent* | `msPKI-RA-Signature` = 1 and `msPKI-RA-Application-Policies` = Certificate Request Agent – only on a version 2 template without such a policy |
+| *Remove the right to enroll* | takes *Enroll* and *Autoenroll* from the checked accounts and groups in the access list (DACL) |
+| *Remove the right to change the template* | takes the rights to write, delete, change the permissions and the owner from the checked accounts and groups |
+
+Every change of a setting also raises the minor revision of the template by 1 (as `certtmpl.msc` does; the undo restores
+the number); the program does not raise the major revision, so nobody enrolls again.
+
+| Finding | Repairs |
+|---|---|
+| ESC1, ESC17 | approval, subject from AD, agent signature, removing enrollment |
+| ESC2 | approval, agent signature, removing enrollment |
+| ESC3 (both codes) | approval, removing enrollment |
+| ESC4 | removing the right to change |
+| ESC9 | SID extension, removing enrollment, approval (only lowers the severity) |
+| ESC13 | removing enrollment, approval (only lowers the severity) |
+| ESC15 | removing enrollment; approval and subject from AD are shown as not available – the finding concerns version 1 templates, whose settings are not edited |
+
+**What *Repair…* does not repair** (and why):
+
+- **ESC5** (PKI containers, NTAuth, OID objects, enrollment services, CA computers) and **ESC14** (mappings and accounts)
+  – these are objects other than templates; a wrong entry on a PKI object can stop the CA.
+- **ESC4 by ownership only** and **inherited rights** from a container: the program changes neither the owner nor the
+  container.
+- **ESC15 at its root** (the CA update of November 2024) and **the link of an issuance policy to a group (ESC13)** on the
+  OID object.
+- **ESC6, 7, 8, 10, 11, 12, 16** – settings of the CA, IIS, the domain controllers and the HSM (registry), which the
+  program does not change.
+- The program touches no deny entry, no owner, no inherited or further inherited entry and no right of a Tier 0 account.
 
 ## 6. Strong mapping and NTAuth readiness
 
@@ -553,7 +617,7 @@ status line has the status counters, followed by when and where the report was r
 
 ## 7. Property tabs on accounts
 
-Three read-only tabs – nothing can be changed on them (editing comes in P3). A tab is shown only when the schema knows
+Three read-only tabs – nothing can be changed on them (editing comes in a further part of P3). A tab is shown only when the schema knows
 its attribute.
 
 | Tab | User (and `inetOrgPerson`) | Computer | Contact |
@@ -665,7 +729,7 @@ certificate's thumbprint and the password length.
 
 | Connection | To | When | What is sent |
 |---|---|---|---|
-| LDAP (Kerberos, signing and encryption) | the window's domain controller | opening a PKI page, F5, opening a property tab, *In the directory*, the wizard's people, the check of the folder owners | queries for the PKI objects, templates, accounts, groups, domain controllers and `crossRef` objects |
+| LDAP (Kerberos, signing and encryption) | the window's domain controller | opening a PKI page, F5, opening a property tab, *In the directory*, the wizard's people, the check of the folder owners, *Repair…* | queries for the PKI objects, templates, accounts, groups, domain controllers and `crossRef` objects; after a repair plan is confirmed – the write of the flags, the minor revision and the permissions of one template |
 | LDAP to the global catalog (port 3268, or 3269 with LDAPS) | the same domain controller, when it is a global catalog | the wizard: people added by e-mail address | a query for the account by `mail`, `userPrincipalName` and `proxyAddresses` across the forest – read only |
 | TLS handshake, ports 636 and 3269 | every domain controller of the window's domain | the *LDAPS certificates* tab (3.7): first opening, the button, F5 (on any P1 page) and a change of the controller once the tab has been opened; the readiness report – only its button | only the TLS handshake records: no LDAP bind, no client certificate, no application data |
 | HTTP and HTTPS | the AIA, CDP and OCSP URLs of the certificates in AD | only after *Check HTTP URLs* (3.6) | a GET request without credentials and cookies (the proxy gets the Windows credentials) |
@@ -685,7 +749,8 @@ session) nor the `/certsrv` pages and reads neither the configuration nor the re
   a change of the domain controller, on disconnecting and on closing the window; F5 reads them again. The property tabs
   keep their values only while the property sheet is open.
 - Likewise **only in memory** are the rows of the CA database, the CRL index, the results of *In the directory* and *In
-  the folder*, the results of an issuance, the passwords, the keys of pending requests and the content of the QR code.
+  the folder*, the results of an issuance, the passwords, the keys of pending requests and the content of the QR code, and
+  the choices, account counts and plan of the *Repair template* window.
 - Only **the files the operator asks for** reach the disk:
   - key files: the people's `.pfx` files in the root folder the operator chose, with folder and file names
     from the account, and the earlier files renamed to `*.bak_<time>.*` (chapter 18);
@@ -721,8 +786,9 @@ Limitations of stage P1:
 - **A child domain's window:** the computers of CAs from the forest root domain are not recognized (*The CA server
   belongs to another domain…*), so their permissions on the CA objects count as a non-Tier 0 account; trustees from
   other domains of the forest have no account count; the TLS probe checks only the domain controllers of the window.
-- **Nothing is repaired** – P3 (*Fix…*, editing templates, permissions, NTAuth, mappings, keys). The key history from
-  the Watchdog on the *Key Credentials* tab – P5.
+- **Only certificate templates are repaired** (5.6): no editing of templates, permissions, NTAuth, mappings and keys
+  (further parts of P3). A repair plan does not warn when it takes away rights that the operator relies on. The key
+  history from the Watchdog on the *Key Credentials* tab – P5.
 - The `0x80` and `0x200` bits of the enrollment flags are shown as unknown (MS-CRTD does not list them), and the
   `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT_ALT_NAME` flag alone does not raise ESC1 – to be reassessed in P3/P4b.
 - *Open* on a group opens its property sheet, not its *Members* tab directly. The readiness report has no HTML export
@@ -1398,6 +1464,9 @@ templates); without them they are skipped.
    application;
 9. Office and Acrobat accept a *Document Signing* certificate;
 10. partitioned CRLs of a Windows Server 2025 CA in the revocation index; the time of the *In the directory* page on a
-    large domain.
+    large domain;
+11. the repairs of templates (5.6): the domain controller accepts the write with delegated rights, the CA loads the change
+    (a rolled-back minor revision too), `certtmpl.msc` opens the changed template, enrollment and autoenrollment behave as
+    the warnings say, and Certipy and Locksmith no longer report the finding.
 
 Pilot scenarios: [PILOT.md, chapter 3.5](PILOT.md#35-certificate-services-p1-p2a--p4a).

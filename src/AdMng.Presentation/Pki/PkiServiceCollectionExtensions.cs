@@ -45,7 +45,8 @@ public static class PkiServiceCollectionExtensions
             sp.GetRequiredService<ICsvCodec>(),
             sp.GetRequiredService<IPkiSnapshotService>(),
             sp.GetService<IDomainControllerTlsProbe>(),
-            sp.GetService<IPkiHealthProbe>()));
+            sp.GetService<IPkiHealthProbe>(),
+            sp.GetService<BatchEngines>()));
         services.TryAddScoped(sp => new PkiViewModelFactory(sp.GetRequiredService<PkiServices>()));
 
         services.TryAddScoped<IPkiNavigator, UnavailablePkiNavigator>();

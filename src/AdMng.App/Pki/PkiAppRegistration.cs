@@ -1,4 +1,5 @@
 using AdMng.App.Services;
+using AdMng.App.Views.Pki;
 using AdMng.CertificateAuthority;
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
@@ -7,6 +8,7 @@ using AdMng.Core.Pki.Tls;
 using AdMng.Directory.Pki;
 using AdMng.Pki;
 using AdMng.Presentation.Pki.Certificates;
+using AdMng.Presentation.Pki.Repair;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,8 +24,9 @@ public static class PkiAppRegistration
     /// enrollment-agent store and the issuer (<c>AdMng.Pki</c>) – stateless singletons; the executor of every connection window
     /// takes the client and the issuer through its optional constructor parameters, and the per-connection services of the
     /// <i>Certyfikaty</i> window (scoped, Presentation) consume them. The window's dialogs are the dialog service of the connection
-    /// window and its navigator is <see cref="PkiNavigator"/> (both scoped), which replace Presentation's fallbacks. Called from
-    /// <c>AppHost</c> after <c>AddAdMngPresentation()</c>.
+    /// window and its navigator is <see cref="PkiNavigator"/> (both scoped), which replace Presentation's fallbacks. P3
+    /// (docs/dev/p3-pki-remediation.md 5): the repair dialog's window; the dialog service implements its dialogs
+    /// (<see cref="IPkiRepairDialogs"/>, found by type). Called from <c>AppHost</c> after <c>AddAdMngPresentation()</c>.
     /// </summary>
     public static IServiceCollection AddAdMngPkiApp(this IServiceCollection services)
     {
@@ -39,6 +42,7 @@ public static class PkiAppRegistration
             sp.GetRequiredService<TimeProvider>()));
         services.Replace(ServiceDescriptor.Scoped<ICertificateDialogs>(sp => sp.GetRequiredService<DialogService>()));
         services.Replace(ServiceDescriptor.Scoped<IPkiNavigator, PkiNavigator>());
+        services.AddWindow<PkiRepairViewModel, PkiRepairWindow>();
         return services;
     }
 }

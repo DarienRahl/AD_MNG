@@ -68,8 +68,8 @@ public sealed partial class PkiSecurityReviewDocumentViewModel
 
     /// <summary>The finding whose details are shown.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectionText), nameof(HasSelection), nameof(OpenObjectText))]
-    [NotifyCanExecuteChangedFor(nameof(OpenTemplateCommand), nameof(OpenCaCommand), nameof(OpenObjectCommand), nameof(CopyCommand))]
+    [NotifyPropertyChangedFor(nameof(SelectionText), nameof(HasSelection), nameof(OpenObjectText), nameof(RepairHint), nameof(HasRepairHint))]
+    [NotifyCanExecuteChangedFor(nameof(OpenTemplateCommand), nameof(OpenCaCommand), nameof(OpenObjectCommand), nameof(CopyCommand), nameof(RepairCommand))]
     public partial PkiFindingRowViewModel? SelectedRow { get; set; }
 
     public bool HasSelection => SelectedRow is not null;

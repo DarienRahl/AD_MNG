@@ -46,8 +46,14 @@ public sealed class PkiFindingRowViewModel
     /// <summary>The attack path (why it matters).</summary>
     public required string Explanation { get; init; }
 
-    /// <summary>What to do (P1 repairs nothing: the operator does it in the console).</summary>
+    /// <summary>What to do (in the console, or with <i>Napraw…</i> where the program offers it).</summary>
     public required string Recommendation { get; init; }
+
+    /// <summary><i>Napraw…</i> is offered: a finding about a template the program can repair (docs/dev/p3-pki-remediation.md 1).</summary>
+    public bool CanRepair { get; init; }
+
+    /// <summary>Why the finding cannot be repaired here (section 2 of that note), null when it can.</summary>
+    public string? RepairHint { get; init; }
 
     /// <summary>"Certipy: ESC1 · Locksmith: ESC1 · MDI: –".</summary>
     public required string IdsText { get; init; }

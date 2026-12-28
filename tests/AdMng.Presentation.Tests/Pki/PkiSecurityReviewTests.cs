@@ -16,7 +16,7 @@ namespace AdMng.Presentation.Tests.Pki;
 /// <i>Przegląd bezpieczeństwa AD CS</i> (P1 W6, docs/dev/p-certificate-services.md 2.5, 2.10) on the Polish PKI sample through
 /// the real Core readers: every deliberately vulnerable template with its ESC number and severity and none of the look-alikes,
 /// the rows grouped by object with their details, the chips and filters, the notes of what was not evaluated, the navigation
-/// (no <i>Napraw</i> in P1), the copy and the CSV / HTML exports, cancel, and the language switch.
+/// (<i>Napraw…</i> is <c>PkiRepairViewModelTests</c>), the copy and the CSV / HTML exports, cancel, and the language switch.
 /// </summary>
 public sealed class PkiSecurityReviewTests
 {
@@ -232,14 +232,13 @@ public sealed class PkiSecurityReviewTests
     }
 
     [Fact]
-    public async Task TheActions_NavigateThroughTheShell_OpenTheObject_AndCopy_ButNeverRepair()
+    public async Task TheActions_NavigateThroughTheShell_OpenTheObject_AndCopy()
     {
         var h = await PkiHarness.CreateAsync();
         using var review = await OpenAsync(h);
         var requests = new List<PkiDocumentRequest>();
         h.Services.DocumentRequested += (_, r) => requests.Add(r);
 
-        Assert.Null(typeof(PkiSecurityReviewDocumentViewModel).GetProperty("FixCommand"));
         Assert.False(review.OpenTemplateCommand.CanExecute(null));
         Assert.False(review.CopyCommand.CanExecute(null));
 

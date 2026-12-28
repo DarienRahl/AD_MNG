@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AdMng.Core.Ldap;
 using AdMng.Core.Pki;
+using AdMng.Core.Pki.Repair;
 using AdMng.Core.PrivilegedAccess;
 using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.GroupPolicy.SecuritySettings;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Repair;
 
 namespace AdMng.Presentation.Pki;
 
@@ -86,8 +88,11 @@ internal sealed partial class PkiFindingRows(ILocalizer localizer, PkiSnapshot s
             definition.Mdi ?? _localizer[L.PkiSecurity.NoId]);
         var principalsText = PrincipalsText(finding);
         var (templateCn, caDn, openDn, openText) = Targets(finding);
+        var repairable = PkiRepairCatalog.IsRepairable(finding) && TemplateOf(finding.ObjectId) is not null;
         return new PkiFindingRowViewModel
         {
+            CanRepair = repairable,
+            RepairHint = repairable ? null : _localizer[PkiRepairText.NotRepairableKey(finding.Code)],
             Finding = finding,
             Definition = definition,
             SeverityText = severity,

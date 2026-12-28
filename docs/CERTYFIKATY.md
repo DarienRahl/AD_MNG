@@ -2,7 +2,8 @@
 
 # Usługi certyfikatów (AD CS) i okno Certyfikaty w programie Sternik AD
 
-Ten dokument opisuje dwa etapy ścieżki P. Etap **P1** to **przegląd infrastruktury kluczy publicznych lasu tylko do
+Ten dokument opisuje etapy P1 i P2a + P4a ścieżki P oraz pierwszą część etapu P3 – naprawy uwag o szablonach
+certyfikatów (rozdział 5.6). Etap **P1** to **przegląd infrastruktury kluczy publicznych lasu tylko do
 odczytu**, czytany na żywo z partycji konfiguracji przez LDAP. Sternik AD pokazuje urzędy certyfikacji przedsiębiorstwa,
 zaufane urzędy główne i pośrednie, magazyn NTAuth, listy CRL, agentów odzyskiwania kluczy, identyfikatory OID i szablony
 certyfikatów – z odczytanymi flagami i z tym, **kto naprawdę może się na nie zarejestrować**. Ocenia zdrowie w stylu
@@ -21,15 +22,18 @@ odwołuje certyfikaty, cofa wstrzymanie i publikuje listy CRL. Plan całej ście
 > **Stan:** etap P1 jest zaimplementowany i czeka na pilotaż na Windows Server AD z AD CS. Etap P2a + P4a sprawdzają
 > testy na fałszywym katalogu i fałszywym urzędzie, testy zgodności plików `.pfx` z OpenSSL na Linuksie, testy
 > klienta urzędu na samodzielnym urzędzie zainstalowanym w CI na Windows i testy interfejsu na Windows. W domenie z
-> urzędem przedsiębiorstwa nie był jeszcze uruchamiany: co potwierdzi dopiero laboratorium, mówi rozdział 24.
+> urzędem przedsiębiorstwa nie był jeszcze uruchamiany: co potwierdzi dopiero laboratorium, mówi rozdział 24. Naprawy
+> z etapu P3 sprawdzają testy na fałszywym katalogu i testy interfejsu na Windows – w prawdziwej domenie też jeszcze
+> nie.
 
 Zasady, które obowiązują wszędzie:
 
-- **Zmiany tylko przez plan zmian.** Dokumenty P1 niczego nie zmieniają w AD. Wystawienie certyfikatu i każda akcja na
-  urzędzie (zatwierdzenie, odrzucenie, odwołanie, cofnięcie wstrzymania, publikacja listy CRL) to akcje planu zmian:
-  podgląd, sprawdzenie przed pierwszym wywołaniem urzędu, dziennik sesji i – tam, gdzie się da – plan cofnięcia.
-  Wystawienia nie da się cofnąć: wystawiony certyfikat można tylko odwołać. Cofnąć da się tylko wstrzymanie. Przegląd
-  bezpieczeństwa nadal nie ma przycisku *Napraw…* – naprawy przez plan zmian przyjdą w etapie P3.
+- **Zmiany tylko przez plan zmian.** Dokumenty P1 same niczego nie zmieniają w AD. Wystawienie certyfikatu i każda
+  akcja na urzędzie (zatwierdzenie, odrzucenie, odwołanie, cofnięcie wstrzymania, publikacja listy CRL) to akcje planu
+  zmian: podgląd, sprawdzenie przed pierwszym wywołaniem urzędu, dziennik sesji i – tam, gdzie się da – plan cofnięcia.
+  Wystawienia nie da się cofnąć: wystawiony certyfikat można tylko odwołać. Cofnąć da się tylko wstrzymanie. *Napraw…*
+  w przeglądzie bezpieczeństwa zmienia tylko szablony certyfikatów, także przez plan zmian, po wpisaniu nazwy szablonu
+  (rozdział 5.6).
 - **Jeden kontroler domeny i urząd, który wybierzesz.** Wszystkie odczyty LDAP idą do kontrolera domeny okna (osoby
   szukane po adresie w całym lesie – do wykazu globalnego tego samego kontrolera). Nowe jest połączenie DCOM/RPC z
   serwerem urzędu certyfikacji, który wybierze operator – z szyfrowaniem pakietów (rozdział 15). Program nie korzysta z
@@ -58,6 +62,7 @@ Cruz (`jan.delacruz`) i Grzegorz Brzęczyszczykiewicz (konto wyłączone).
 | *Usługi kluczy publicznych* (przegląd, P1) | urzędy przedsiębiorstwa z certyfikatem, ścieżką i szablonami, zaufane urzędy i NTAuth, listy CRL, agenci odzyskiwania kluczy, identyfikatory OID, zdrowie, certyfikaty LDAPS kontrolerów domeny | `pkiview.msc`, *Edytor ADSI*, `certutil` |
 | *Szablony certyfikatów* (P1) | wszystkie szablony lasu z odczytanymi flagami i okresami, urzędy, które je wystawiają, kto może się zarejestrować i kto może zmienić szablon, porównanie dwóch szablonów | `certtmpl.msc` (także karta *Zabezpieczenia*) |
 | *Przegląd bezpieczeństwa AD CS* (P1) | ustalenia ESC1–5, 9, 13, 14, 15 i 17 z poziomem, warunkiem, ścieżką ataku, kontami i grupami | `certipy find -vulnerable`, Locksmith |
+| *Napraw…* w przeglądzie bezpieczeństwa (P3, pierwsza część) | naprawy szablonu certyfikatu przez plan zmian, z cofnięciem (rozdział 5.6) | ręczne zmiany w `certtmpl.msc` |
 | *Gotowość na silne mapowanie i NTAuth* (P1) | konta ze słabymi mapowaniami, szablony uwierzytelniania bez rozszerzenia SID, urzędy spoza NTAuth, certyfikaty LDAPS i KDC kontrolerów domeny | ręczne sprawdzenia według KB5014754 |
 | Karty *Opublikowane certyfikaty*, *Mapowania nazw*, *Poświadczenia kluczy* (P1) | certyfikaty, jawne mapowania certyfikatów i klucze Windows Hello / FIDO zapisane na koncie | karty ADUC, *Edytor atrybutów* |
 | *Start* (P2a + P4a) | urzędy z ich zdrowiem i Twoimi rolami, żądania oczekujące, wygasające certyfikaty, podsumowanie kontroli, certyfikat agenta | – |
@@ -75,9 +80,9 @@ obiektach) nie są zgłaszane.
 
 **Nie w tych etapach:** wystawianie dla siebie i dla komputera, z wniosku PKCS#10 z dowolnego systemu, odnowienie,
 certyfikaty podpisywania kodu, serwerów WWW i kontrolerów domeny, certyfikaty z podpisem własnym i CEP/CES (P2b);
-naprawy, edycja szablonów, uprawnień, NTAuth, mapowań i kluczy (P3); odczyt konfiguracji samego urzędu – a z nim ESC6,
-ESC7, ESC8, ESC10, ESC11 i ESC16 – i widok anomalii (P4b); analiza zdarzeń KDC, reguły Watchdoga i historia kluczy z
-Watchdoga (P5). ESC12 jest poza zakresem programu. Sternik AD **nie podpisuje dokumentów i nie sprawdza podpisów** –
+naprawy obiektów PKI, NTAuth, mapowań i kont oraz edycja szablonów, uprawnień, NTAuth, mapowań i kluczy (dalsze części
+P3); odczyt konfiguracji samego urzędu – a z nim ESC6, ESC7, ESC8, ESC10, ESC11 i ESC16 – i widok anomalii (P4b);
+analiza zdarzeń KDC, reguły Watchdoga i historia kluczy z Watchdoga (P5). ESC12 jest poza zakresem programu. Sternik AD **nie podpisuje dokumentów i nie sprawdza podpisów** –
 podpisuje się w programie do podpisu, którego używa organizacja (*Podpisz plik* i *Sprawdź podpis* to możliwy późniejszy
 etap). Program nie drukuje też instrukcji dla osoby, która dostaje certyfikat.
 
@@ -525,8 +530,64 @@ znajdują dla ESC z listy LDAP; różnice są celowe:
   grup, zastrzeżeń, powiązanych obiektów, identyfikatorów Certipy, Locksmith i MDI oraz kodu ustalenia. Raport HTML jest
   samodzielną stroną z linią filtrów i stopką: *Raport zawiera nazwy obiektów Twojego katalogu. Przechowuj i udostępniaj
   go jak każdy inny dokument administracyjny.*
-- **Nic nie jest naprawiane:** *Przegląd niczego nie zmienia: wprowadź zmianę w konsoli Szablony certyfikatów
-  (certtmpl.msc) lub w uprawnieniach obiektu. Naprawy przez plan zmian pojawią się w etapie P3.*
+- **Samo sprawdzenie niczego nie zmienia.** Uwagi o szablonach certyfikatów naprawia *Napraw…* (5.6); obiekty PKI, konta
+  i ustawienia urzędów certyfikacji zmienia się ręcznie, w konsoli Szablony certyfikatów (`certtmpl.msc`), w
+  uprawnieniach obiektu albo na urzędzie.
+
+### 5.6 Naprawianie uwag o szablonach certyfikatów
+
+**Napraw…** (przycisk w szczegółach zaznaczonej uwagi i pierwsze polecenie menu listy) naprawia uwagę o **jednym
+szablonie certyfikatu** przez plan zmian. Przy uwagach, których program nie naprawia, przycisk jest wyłączony, a pod
+przyciskami jest powód.
+
+1. Okno *Naprawa szablonu* pokazuje uwagę i pasujące do niej naprawy. **Żadna nie jest zaznaczona z góry.** Naprawa
+   niedostępna jest wyszarzona i mówi dlaczego (już ustawione, wersja schematu szablonu, prawo tylko z dziedziczenia albo
+   z bycia właścicielem, uprawnień nie da się odczytać). Przy odbieraniu praw jest lista kont i grup spoza Tier 0 z
+   liczbą włączonych kont: szerokie grupy (*Domain Users*, *Użytkownicy uwierzytelnieni*) są zaznaczone, pozostałe nie.
+2. **Przygotuj plan** czyta szablon i jego uprawnienia od nowa z kontrolera domeny i liczy włączone konta, które mogą się
+   rejestrować przed zmianą i po niej (postęp i *Zatrzymaj*; liczone są wszystkie konta domeny, więc w dużej domenie
+   chwilę to trwa). Nic nie zostaje zapisane. Gdy nie ma czego zmienić, okno mówi dlaczego.
+3. **Podgląd planu zmian** pokazuje, co się zmieni – ustawienia i prawa słowami oraz ekwiwalent PowerShell – i
+   ostrzeżenia: kto straci prawo rejestrowania i ile włączonych kont będzie mogło się rejestrować, kto nadal może się
+   rejestrować (i że wtedy uwaga zostanie, chyba że usuwa ją inna zaznaczona zmiana), kto po odebraniu prawa zmiany
+   zachowa prawo rejestrowania, kto nadal może zmieniać szablon, że zatwierdzanie zatrzyma też autorejestrację i że
+   urząd zastosuje zmianę dopiero po ponownym wczytaniu szablonów. Wykonanie wymaga wpisania nazwy szablonu (`cn`);
+   Enter nie wykonuje.
+4. Po wykonaniu przegląd sprawdza od nowa. *Cofnij* w podglądzie przywraca poprzednie wartości i wpisy uprawnień
+   (kolejność jawnych wpisów może być inna, dostęp jest ten sam). Cofnięcie może się nie udać, gdy naprawa odebrała
+   prawa, z których sam korzystasz.
+
+| Naprawa | Co zapisuje w szablonie |
+|---|---|
+| *Wymagaj zatwierdzenia menedżera certyfikatów* | flagę `CT_FLAG_PEND_ALL_REQUESTS` (`0x2`) w `msPKI-Enrollment-Flag` |
+| *Buduj podmiot na podstawie Active Directory* | czyści `0x1` i `0x10000` w `msPKI-Certificate-Name-Flag`; gdy szablon nie ma żadnego źródła podmiotu, dodaje ścieżkę katalogową i UPN (użytkownicy) albo nazwę DNS (komputery) |
+| *Dodawaj ponownie rozszerzenie zabezpieczeń z SID* | czyści `0x80000` w `msPKI-Enrollment-Flag` |
+| *Wymagaj podpisu agenta rejestracji* | `msPKI-RA-Signature` = 1 i `msPKI-RA-Application-Policies` = Agent żądania certyfikatu – tylko w szablonie w wersji 2 bez takich zasad |
+| *Odbierz prawo rejestrowania* | zaznaczonym kontom i grupom odbiera w liście uprawnień (DACL) *Rejestruj* i *Autorejestracja* |
+| *Odbierz prawo zmiany szablonu* | zaznaczonym kontom i grupom odbiera prawa zapisu, usuwania, zmiany uprawnień i właściciela |
+
+Każda zmiana ustawień podnosi też wersję pomocniczą szablonu o 1 (jak `certtmpl.msc`; cofnięcie przywraca numer);
+wersji głównej program nie podnosi, więc nikt nie rejestruje się ponownie.
+
+| Uwaga | Naprawy |
+|---|---|
+| ESC1, ESC17 | zatwierdzenie, podmiot z AD, podpis agenta, odebranie rejestrowania |
+| ESC2 | zatwierdzenie, podpis agenta, odebranie rejestrowania |
+| ESC3 (oba kody) | zatwierdzenie, odebranie rejestrowania |
+| ESC4 | odebranie prawa zmiany |
+| ESC9 | rozszerzenie z SID, odebranie rejestrowania, zatwierdzenie (tylko obniża wagę) |
+| ESC13 | odebranie rejestrowania, zatwierdzenie (tylko obniża wagę) |
+| ESC15 | odebranie rejestrowania; zatwierdzenie i podmiot z AD są pokazane jako niedostępne – uwaga dotyczy szablonów w wersji 1, których ustawień się nie edytuje |
+
+**Czego *Napraw…* nie naprawia** (i dlaczego):
+
+- **ESC5** (kontenery PKI, NTAuth, obiekty OID, usługi rejestrowania, komputery urzędów) i **ESC14** (mapowania i konta) –
+  to inne obiekty niż szablony; błędny wpis przy obiekcie PKI może zatrzymać urząd.
+- **ESC4 wyłącznie z bycia właścicielem** i **prawa dziedziczone** z kontenera: właściciela ani kontenera program nie
+  zmienia.
+- **ESC15 u źródła** (poprawka urzędu z listopada 2024) i **łącze zasady wystawiania z grupą (ESC13)** na obiekcie OID.
+- **ESC6, 7, 8, 10, 11, 12, 16** – ustawienia urzędu, IIS, kontrolerów domeny i HSM (rejestr), których program nie zmienia.
+- Wpisów odmowy, właściciela, wpisów dziedziczonych i dziedziczonych dalej ani praw kont Tier 0 program nie rusza.
 
 ## 6. Gotowość na silne mapowanie i NTAuth
 
@@ -554,7 +615,7 @@ nich kiedy i skąd odczytano raport.
 
 ## 7. Karty właściwości kont
 
-Trzy karty tylko do odczytu – nic na nich nie da się zmienić (edycja przyjdzie w P3). Karta jest widoczna tylko wtedy,
+Trzy karty tylko do odczytu – nic na nich nie da się zmienić (edycja przyjdzie w dalszej części P3). Karta jest widoczna tylko wtedy,
 gdy schemat zna jej atrybut.
 
 | Karta | Użytkownik (i `inetOrgPerson`) | Komputer | Kontakt |
@@ -668,7 +729,7 @@ certyfikatu agenta i długość hasła.
 
 | Połączenie | Dokąd | Kiedy | Co jest przesyłane |
 |---|---|---|---|
-| LDAP (Kerberos, podpisywanie i szyfrowanie) | kontroler domeny okna | otwarcie strony PKI, F5, otwarcie karty właściwości, *W katalogu*, osoby kreatora, sprawdzenie właścicieli folderów | zapytania o obiekty PKI, szablony, konta, grupy, kontrolery domeny i obiekty `crossRef` |
+| LDAP (Kerberos, podpisywanie i szyfrowanie) | kontroler domeny okna | otwarcie strony PKI, F5, otwarcie karty właściwości, *W katalogu*, osoby kreatora, sprawdzenie właścicieli folderów, *Napraw…* | zapytania o obiekty PKI, szablony, konta, grupy, kontrolery domeny i obiekty `crossRef`; po potwierdzeniu planu naprawy – zapis flag, wersji pomocniczej i uprawnień jednego szablonu |
 | LDAP do wykazu globalnego (port 3268, przy LDAPS 3269) | ten sam kontroler domeny, gdy jest wykazem globalnym | kreator: osoby dodane adresem e-mail | zapytanie o konto po `mail`, `userPrincipalName` i `proxyAddresses` w całym lesie – tylko odczyt |
 | Uzgadnianie TLS, port 636 i 3269 | każdy kontroler domeny domeny okna | karta *Certyfikaty LDAPS* (3.7): pierwsze otwarcie, przycisk, F5 (na dowolnej stronie P1) i zmiana kontrolera, gdy karta była otwarta; raport gotowości – tylko przycisk | tylko rekordy uzgadniania TLS: bez powiązania LDAP, bez certyfikatu klienta, bez danych aplikacji |
 | HTTP i HTTPS | adresy AIA, CDP i OCSP z certyfikatów w AD | tylko po *Sprawdź adresy HTTP* (3.6) | żądanie GET bez poświadczeń i ciasteczek (proxy dostaje poświadczenia Windows) |
@@ -688,7 +749,8 @@ ze strony `/certsrv` i nie czyta konfiguracji ani rejestru urzędu (P4b).
   rozłączeniu i zamknięciu okna; F5 czyta je od nowa. Karty właściwości trzymają swoje wartości tylko, dopóki okno
   właściwości jest otwarte.
 - Tak samo **tylko w pamięci** są wiersze bazy urzędu, indeks list CRL, wyniki *W katalogu* i *W folderze*, wyniki
-  wystawiania, hasła, klucze żądań oczekujących i treść kodu QR.
+  wystawiania, hasła, klucze żądań oczekujących i treść kodu QR oraz wybory, liczby kont i plan okna *Naprawa
+  szablonu*.
 - Na dysk trafiają wyłącznie **pliki, o które poprosi operator**:
   - pliki kluczy: `.pfx` osób w folderze głównym, który wybrał, z nazwami folderów i plików z konta, oraz
     starsze pliki przemianowane na `*.bak_<czas>.*` (rozdział 18);
@@ -721,7 +783,8 @@ Ograniczenia etapu P1:
 - **Okno domeny podrzędnej:** komputery urzędów z domeny głównej lasu nie są rozpoznawane (*Serwer urzędu certyfikacji
   należy do innej domeny…*), więc ich uprawnienia na obiektach urzędu liczą się jako konto spoza Tier 0; podmioty z
   innych domen lasu nie mają liczby kont; sonda TLS sprawdza tylko kontrolery domeny okna.
-- **Nic nie jest naprawiane** – P3 (*Napraw…*, edycja szablonów, uprawnień, NTAuth, mapowań, kluczy). Historia kluczy z
+- **Naprawiane są tylko szablony certyfikatów** (5.6): bez edycji szablonów, uprawnień, NTAuth, mapowań i kluczy
+  (dalsze części P3). Plan naprawy nie ostrzega, gdy odbiera prawa, z których korzysta sam operator. Historia kluczy z
   Watchdoga na karcie *Poświadczenia kluczy* – P5.
 - Bity `0x80` i `0x200` flag rejestracji są pokazywane jako nieznane (nie ma ich w MS-CRTD), a sama flaga
   `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT_ALT_NAME` nie daje ESC1 – do ponownej oceny w P3/P4b.
@@ -1392,6 +1455,9 @@ szablonów); bez nich są pomijane.
 8. plik `.sig` zbudowany dotychczasowym skryptem z pliku `.pfx` programu działa w programie do podpisu organizacji;
 9. Office i Acrobat przyjmują certyfikat *Podpisywanie dokumentów*;
 10. listy CRL podzielone na części na urzędzie Windows Server 2025 w indeksie odwołań; czas strony *W katalogu* w dużej
-    domenie.
+    domenie;
+11. naprawy szablonów (5.6): kontroler domeny przyjmuje zapis z delegowanymi uprawnieniami, urząd wczytuje zmianę (także
+    cofniętą wersję pomocniczą), `certtmpl.msc` otwiera zmieniony szablon, rejestrowanie i autorejestracja zachowują się
+    tak, jak mówią ostrzeżenia, a Certipy i Locksmith nie zgłaszają już uwagi.
 
 Scenariusze pilotażu: [PILOTAZ.md, rozdział 3.5](PILOTAZ.md#35-usługi-certyfikatów-p1-p2a--p4a).

@@ -8,7 +8,7 @@ odczytu), **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkowni
 obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
 uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
 UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w folderach
-w drzewie**, **edytor arkuszowy** oraz **historię konta i grup z dzienników DC** (rozdziały *Nowe: …*).
+w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC** oraz **naprawę szablonów certyfikatów z przeglądu AD CS** (rozdziały *Nowe: …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -337,6 +337,25 @@ poleceń; przy zaznaczonych użytkownikach, komputerach, grupach lub kontaktach.
   nie uruchomiono, a na domenie Windows Server nikt tej funkcji jeszcze nie uruchamiał (formaty pól 4769, 4768, 4776 i
   4625 potwierdzi pilotaż).
 
+## Nowe: naprawa szablonów certyfikatów (*Napraw…*)
+
+**Gdzie:** okno *Certyfikaty* → *Przegląd bezpieczeństwa AD CS*: przycisk **Napraw…** w szczegółach uwagi i pierwsze
+polecenie menu listy.
+
+- **Uwagi o szablonie certyfikatu naprawia się przez plan zmian:** wymaganie zatwierdzenia menedżera certyfikatów,
+  budowanie podmiotu z Active Directory, ponowne dodawanie rozszerzenia z SID, wymaganie podpisu agenta rejestracji,
+  odebranie prawa rejestrowania albo zmiany szablonu wybranym kontom i grupom (szerokie grupy są zaznaczone z góry, żadna
+  naprawa nie jest).
+- **Przed wykonaniem** plan liczy, ile włączonych kont może się rejestrować teraz i po zmianie, mówi, kto straci prawo i
+  kto nadal może się rejestrować albo zmieniać szablon, i prosi o nazwę szablonu; *Cofnij* przywraca poprzedni stan.
+- **Zmieniane są tylko obiekty szablonów w AD** – nigdy ustawienia urzędu certyfikacji (rejestr). Uwagi o obiektach PKI
+  i kontach (ESC5, ESC14) oraz o ustawieniach urzędów, IIS i kontrolerów domeny zmienia się ręcznie – przycisk mówi
+  dlaczego.
+- Instrukcja: [CERTYFIKATY.md, rozdział
+  5.6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/CERTYFIKATY.md#56-naprawianie-uwag-o-szablonach-certyfikatów).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server z AD CS. Testy interfejsu na Windows są
+  napisane, ale jeszcze ich nie uruchomiono.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -457,6 +476,15 @@ read only, kept in memory (the only file is a CSV you export), and says what was
 ([EVENT-LOGS.md, chapter
 6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EVENT-LOGS.md#6-account-and-group-history); verified on fake
 logs, its Windows UI tests have not run, not yet run against a Windows domain).
+
+In the AD CS security review of the Certificates window, *Repair…* repairs a finding about a certificate template through
+the change plan: require CA certificate manager approval, build the subject from Active Directory, add the SID extension
+again, require a signature of an enrollment agent, or remove the right to enroll or to change the template from the
+checked accounts and groups – with the number of accounts that can enroll before and after, the template name to type and
+undo. Only template objects in Active Directory are changed, never the settings of the CA
+([CERTIFICATES.md, section
+5.6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/CERTIFICATES.md#56-repairing-findings-about-certificate-templates);
+not yet run against a Windows domain).
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

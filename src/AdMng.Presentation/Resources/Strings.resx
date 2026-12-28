@@ -22481,9 +22481,6 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="PkiEsc.OpenObject" xml:space="preserve">
     <value>Open object</value>
   </data>
-  <data name="PkiEsc.NoFixNote" xml:space="preserve">
-    <value>The review changes nothing: make the change in the Certificate Templates console (certtmpl.msc) or in the object's permissions. Repairs through the change plan come in stage P3.</value>
-  </data>
   <data name="PkiEsc.Copied" xml:space="preserve">
     <value>Finding copied to the clipboard.</value>
   </data>
@@ -22535,7 +22532,7 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
     <value>Export to CSV…</value>
   </data>
   <data name="PkiReady.ReadOnlyNote" xml:space="preserve">
-    <value>The report only reads – over LDAP on the window's domain controller; the LDAPS check connects to the domain controllers only on its button. Make the changes in the consoles; repairs through the change plan come in stage P3.</value>
+    <value>The report only reads – over LDAP on the window's domain controller; the LDAPS check connects to the domain controllers only on its button. Make the changes in the consoles; findings about certificate templates can also be repaired with “Repair…” in the AD CS security review.</value>
   </data>
   <data name="PkiReady.NeverRun" xml:space="preserve">
     <value>Not read yet.</value>
@@ -34519,4 +34516,270 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Failed</value>
   </data>
   <!-- Track E – DC history : end -->
+  <!-- Track P – remediation : begin -->
+  <data name="PkiRepair.Command" xml:space="preserve">
+    <value>Repair…</value>
+  </data>
+  <data name="PkiRepair.CommandHint" xml:space="preserve">
+    <value>Choose repairs for this finding and review the change plan. Nothing is written before you type the template name.</value>
+  </data>
+  <data name="PkiRepair.NotRepairable.PkiObject" xml:space="preserve">
+    <value>No repair here: this finding is about a PKI object (a container, NTAuth, an OID object, an enrollment service or a CA computer), not a certificate template. Change its permissions by hand – a wrong entry there can stop the CA.</value>
+  </data>
+  <data name="PkiRepair.NotRepairable.Account" xml:space="preserve">
+    <value>No repair here: this finding is about accounts, not certificate templates. Replace the mapping or remove the write rights in the account's permissions.</value>
+  </data>
+  <data name="PkiRepair.NotRepairable.Other" xml:space="preserve">
+    <value>No repair here: the program changes certificate templates only.</value>
+  </data>
+  <data name="PkiRepair.WindowTitle" xml:space="preserve">
+    <value>Repair template – {0}</value>
+  </data>
+  <data name="PkiRepair.Intro" xml:space="preserve">
+    <value>Choose what to change on the certificate template “{0}”. Nothing is written until you have seen the plan and typed the template name.</value>
+  </data>
+  <data name="PkiRepair.FindingHeading" xml:space="preserve">
+    <value>Finding</value>
+  </data>
+  <data name="PkiRepair.ChangesHeading" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="PkiRepair.TrusteesHeading" xml:space="preserve">
+    <value>Take the right from:</value>
+  </data>
+  <data name="PkiRepair.ProblemsHeading" xml:space="preserve">
+    <value>Why there is nothing to do</value>
+  </data>
+  <data name="PkiRepair.Prepare" xml:space="preserve">
+    <value>Prepare plan</value>
+  </data>
+  <data name="PkiRepair.LowersOnly" xml:space="preserve">
+    <value>For this finding it only lowers the severity: the finding stays.</value>
+  </data>
+  <data name="PkiRepair.NothingAvailable" xml:space="preserve">
+    <value>None of the repairs can be applied to this template – each says why.</value>
+  </data>
+  <data name="PkiRepair.ChooseChange" xml:space="preserve">
+    <value>Choose at least one change.</value>
+  </data>
+  <data name="PkiRepair.ChoosePrincipal" xml:space="preserve">
+    <value>Choose at least one account or group for “{0}”.</value>
+  </data>
+  <data name="PkiRepair.Reading" xml:space="preserve">
+    <value>Reading the permissions of the template…</value>
+  </data>
+  <data name="PkiRepair.ReadStopped" xml:space="preserve">
+    <value>Reading was stopped. Retry to choose a repair.</value>
+  </data>
+  <data name="PkiRepair.ReadFailed" xml:space="preserve">
+    <value>Could not read the permissions of the template</value>
+  </data>
+  <data name="PkiRepair.Preparing" xml:space="preserve">
+    <value>Preparing the plan…</value>
+  </data>
+  <data name="PkiRepair.PreparingAccounts" xml:space="preserve">
+    <value>Preparing the plan – accounts checked: {0}…</value>
+  </data>
+  <data name="PkiRepair.PrepareStopped" xml:space="preserve">
+    <value>Preparing the plan was stopped. Nothing was changed.</value>
+  </data>
+  <data name="PkiRepair.PrepareFailed" xml:space="preserve">
+    <value>Could not prepare the plan</value>
+  </data>
+  <data name="PkiRepair.NothingPlanned" xml:space="preserve">
+    <value>There is nothing to change: see why below.</value>
+  </data>
+  <data name="PkiRepair.PlanTitle" xml:space="preserve">
+    <value>Repair of the certificate template “{0}”</value>
+  </data>
+  <data name="PkiRepair.ConfirmMessage" xml:space="preserve">
+    <value>The certificate template “{0}” in the domain {1} will be changed. Type its name ({2}) to confirm.</value>
+  </data>
+  <data name="PkiRepair.PrincipalWithAccounts" xml:space="preserve">
+    <value>{0} (accounts: {1})</value>
+  </data>
+  <data name="PkiRepair.MorePrincipals" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="PkiRepair.Change.Group.Settings" xml:space="preserve">
+    <value>Template settings</value>
+  </data>
+  <data name="PkiRepair.Change.Group.Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="PkiRepair.Change.Approval" xml:space="preserve">
+    <value>CA certificate manager approval</value>
+  </data>
+  <data name="PkiRepair.Change.Subject" xml:space="preserve">
+    <value>Subject name</value>
+  </data>
+  <data name="PkiRepair.Change.SecurityExtension" xml:space="preserve">
+    <value>SID security extension</value>
+  </data>
+  <data name="PkiRepair.Change.Signatures" xml:space="preserve">
+    <value>Authorized signatures required</value>
+  </data>
+  <data name="PkiRepair.Change.Version" xml:space="preserve">
+    <value>Template version</value>
+  </data>
+  <data name="PkiRepair.Change.Accounts" xml:space="preserve">
+    <value>Enabled accounts that can enroll</value>
+  </data>
+  <data name="PkiRepair.Change.Enroll" xml:space="preserve">
+    <value>Enroll – {0}</value>
+  </data>
+  <data name="PkiRepair.Change.Write" xml:space="preserve">
+    <value>Change the template – {0}</value>
+  </data>
+  <data name="PkiRepair.Change.NotRequired" xml:space="preserve">
+    <value>not required</value>
+  </data>
+  <data name="PkiRepair.Change.Required" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="PkiRepair.Change.LeftOut" xml:space="preserve">
+    <value>left out</value>
+  </data>
+  <data name="PkiRepair.Change.Added" xml:space="preserve">
+    <value>added</value>
+  </data>
+  <data name="PkiRepair.Change.SignedByAgent" xml:space="preserve">
+    <value>1, of an enrollment agent</value>
+  </data>
+  <data name="PkiRepair.Change.Allowed" xml:space="preserve">
+    <value>allowed</value>
+  </data>
+  <data name="PkiRepair.Change.Removed" xml:space="preserve">
+    <value>removed</value>
+  </data>
+  <data name="PkiRepair.Change.FromDirectory" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="PkiRepair.Kind.RequireManagerApproval" xml:space="preserve">
+    <value>Require CA certificate manager approval</value>
+  </data>
+  <data name="PkiRepair.Description.RequireManagerApproval" xml:space="preserve">
+    <value>Every request waits until a certificate manager of the CA approves it.</value>
+  </data>
+  <data name="PkiRepair.Kind.ClearSubjectFromRequest" xml:space="preserve">
+    <value>Build the subject from Active Directory</value>
+  </data>
+  <data name="PkiRepair.Description.ClearSubjectFromRequest" xml:space="preserve">
+    <value>Requests can no longer name the subject or the subject alternative name; the CA takes them from the requester's account.</value>
+  </data>
+  <data name="PkiRepair.Kind.ClearNoSecurityExtension" xml:space="preserve">
+    <value>Add the SID security extension again</value>
+  </data>
+  <data name="PkiRepair.Description.ClearNoSecurityExtension" xml:space="preserve">
+    <value>Clears the template flag that leaves the account's SID out of issued certificates.</value>
+  </data>
+  <data name="PkiRepair.Kind.RequireAuthorizedSignature" xml:space="preserve">
+    <value>Require a signature of an enrollment agent</value>
+  </data>
+  <data name="PkiRepair.Description.RequireAuthorizedSignature" xml:space="preserve">
+    <value>Each request must carry one authorized signature of an enrollment agent (Certificate Request Agent).</value>
+  </data>
+  <data name="PkiRepair.Kind.RemoveEnrollmentRights" xml:space="preserve">
+    <value>Remove the right to enroll</value>
+  </data>
+  <data name="PkiRepair.Description.RemoveEnrollmentRights" xml:space="preserve">
+    <value>Takes Enroll and Autoenroll from the accounts and groups checked below; their other rights and the other entries stay.</value>
+  </data>
+  <data name="PkiRepair.Kind.RemoveWriteRights" xml:space="preserve">
+    <value>Remove the right to change the template</value>
+  </data>
+  <data name="PkiRepair.Description.RemoveWriteRights" xml:space="preserve">
+    <value>Takes the rights that change or delete the template from the accounts and groups checked below; reading and enrolling stay.</value>
+  </data>
+  <data name="PkiRepair.Blocker.AlreadySet" xml:space="preserve">
+    <value>Already set on this template.</value>
+  </data>
+  <data name="PkiRepair.Blocker.TemplateVersion" xml:space="preserve">
+    <value>The schema version of the template does not allow this: settings of version 1 templates are not edited, and a required signature is added to version 2 templates only.</value>
+  </data>
+  <data name="PkiRepair.Blocker.ExistingSignaturePolicy" xml:space="preserve">
+    <value>The template already names a policy that an authorized signature must carry; the program does not rewrite it.</value>
+  </data>
+  <data name="PkiRepair.Blocker.NothingToRemove" xml:space="preserve">
+    <value>Nobody outside Tier 0 holds such a right on this template.</value>
+  </data>
+  <data name="PkiRepair.Blocker.InheritedOnly" xml:space="preserve">
+    <value>The right comes from inherited entries, or from entries that are inherited further; these are not edited.</value>
+  </data>
+  <data name="PkiRepair.Blocker.OwnerOnly" xml:space="preserve">
+    <value>The right comes from the ownership of the template only. The program does not change the owner – change it by hand.</value>
+  </data>
+  <data name="PkiRepair.Blocker.PermissionsNotReadable" xml:space="preserve">
+    <value>The permissions of the template cannot be read.</value>
+  </data>
+  <data name="PkiRepair.Warning.LosesEnrollment" xml:space="preserve">
+    <value>These lose the right to enroll: {0}. Enabled accounts that can enroll: {1} now, {2} after the change.</value>
+  </data>
+  <data name="PkiRepair.Warning.LosesEnrollmentNobody" xml:space="preserve">
+    <value>No account or group loses the right to enroll completely. Enabled accounts that can enroll: {0} now, {1} after the change.</value>
+  </data>
+  <data name="PkiRepair.Warning.NobodyCanEnroll" xml:space="preserve">
+    <value>No enabled account will be able to enroll from this template.</value>
+  </data>
+  <data name="PkiRepair.Warning.OnlyTier0CanEnroll" xml:space="preserve">
+    <value>Only Tier 0 accounts will be able to enroll from this template.</value>
+  </data>
+  <data name="PkiRepair.Warning.StillCanEnroll" xml:space="preserve">
+    <value>These can still enroll (through inherited or other entries), so the finding stays: {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.StillCanEnrollFindingRemoved" xml:space="preserve">
+    <value>These can still enroll (through inherited or other entries): {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.KeepsEnrollment" xml:space="preserve">
+    <value>Only the right to change the template is taken away. These can still enroll from it: {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.StillCanWrite" xml:space="preserve">
+    <value>These can still change the template, and so give the rights back: {0}.</value>
+  </data>
+  <data name="PkiRepair.Warning.ManagerApproval" xml:space="preserve">
+    <value>Every request will wait until a CA certificate manager approves it – autoenrollment requests too.</value>
+  </data>
+  <data name="PkiRepair.Warning.ApprovalLowersOnly" xml:space="preserve">
+    <value>Approval only lowers this finding: it stays on the template.</value>
+  </data>
+  <data name="PkiRepair.Warning.AuthorizedSignature" xml:space="preserve">
+    <value>Only an enrollment agent will be able to request the certificate, and autoenrollment stops. An enrollment agent template that many accounts can use (ESC3) defeats this requirement.</value>
+  </data>
+  <data name="PkiRepair.Warning.SubjectFromDirectory" xml:space="preserve">
+    <value>The certificate will name the requesting account as Active Directory has it. Requests that name their own subject or subject alternative name (web servers, network devices, systems other than Windows) get the account's name instead.</value>
+  </data>
+  <data name="PkiRepair.Warning.NotPublished" xml:space="preserve">
+    <value>No certification authority publishes this template.</value>
+  </data>
+  <data name="PkiRepair.Warning.CaReload" xml:space="preserve">
+    <value>A certification authority applies the change only after it has reloaded its templates from Active Directory.</value>
+  </data>
+  <data name="Issue.PkiRepairNotATemplate" xml:space="preserve">
+    <value>Only a certificate template of the Certificate Templates container can be repaired.</value>
+  </data>
+  <data name="Issue.PkiRepairTemplateVersion" xml:space="preserve">
+    <value>The schema version of the template does not allow this change.</value>
+  </data>
+  <data name="Issue.PkiRepairExistingSignaturePolicy" xml:space="preserve">
+    <value>The template already names a policy for authorized signatures; it is not rewritten.</value>
+  </data>
+  <data name="Issue.PkiRepairNothingToRemove" xml:space="preserve">
+    <value>There is nothing left to remove from the permissions of the template – check again.</value>
+  </data>
+  <data name="Issue.PkiRepairInheritedOnly" xml:space="preserve">
+    <value>The rights come from inherited or inheriting entries, which are not edited.</value>
+  </data>
+  <data name="Issue.PkiRepairOwnerOnly" xml:space="preserve">
+    <value>The right to change the template comes from its ownership only; the owner is not changed.</value>
+  </data>
+  <data name="Issue.PkiRepairAlreadySet" xml:space="preserve">
+    <value>The template is already as the repair would leave it.</value>
+  </data>
+  <data name="Issue.PkiRepairNoTrustee" xml:space="preserve">
+    <value>No account or group is chosen for the permission repair.</value>
+  </data>
+  <data name="Issue.PkiRepairTier0Trustee" xml:space="preserve">
+    <value>Rights are never taken from a Tier 0 account or group.</value>
+  </data>
+  <!-- Track P – remediation : end -->
 </root>

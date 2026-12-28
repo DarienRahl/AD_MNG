@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using AdMng.Core.Batch;
 using AdMng.Core.Pki;
 using AdMng.Core.Pki.KeyFiles;
 using AdMng.Core.PrivilegedAccess;
@@ -188,6 +189,17 @@ public static class PkiRecordSamples
         if (type == typeof(AclObjectTypes))
         {
             return new AclObjectTypes(null, null);
+        }
+
+        // P3 (docs/dev/p3-pki-remediation.md): a change plan nests deeper than this builder goes (plan, object, step, attribute).
+        if (type == typeof(ChangePlan))
+        {
+            return new ChangePlan
+            {
+                Title = NextText(),
+                Server = NextText(),
+                Objects = [new ObjectPlan { DistinguishedName = NextText(), DisplayName = NextText() }],
+            };
         }
 
         // P2a (3.12): the secret holders are classes without a public constructor or with one that takes ownership.

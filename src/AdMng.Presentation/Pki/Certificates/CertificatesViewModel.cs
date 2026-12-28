@@ -62,7 +62,7 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
         Certificates = certificates;
         Status = new PageStatusHolder(Localizer, Services.Dispatcher, Services.Lists.StatusLog);
         var pki = certificates.Pki;
-        _documentServices = new PkiServices(Services, pki.Csv, pki.Snapshot, pki.TlsProbe, pki.HealthProbe);
+        _documentServices = new PkiServices(Services, pki.Csv, pki.Snapshot, pki.TlsProbe, pki.HealthProbe, certificates.Engines);
         _documentServices.DocumentRequested += OnDocumentRequested;
         _documents = new PkiViewModelFactory(_documentServices);
         Pages = [.. Enum.GetValues<PkiPageKind>().Where(certificates.Features.Offers).Select(kind => new CertificatesPageItem(kind, Localizer))];

@@ -133,6 +133,7 @@ public sealed partial class XamlSourceTests
         "Views/Pki/CertificatesFolderView.xaml",
         "Views/Pki/CertificatesIssueView.xaml",
         "Views/Pki/CertificatesStartView.xaml",
+        "Views/Pki/PkiRepairWindow.xaml",
         "Views/PropertiesWindow.xaml",
         "Views/RecycleBinWindow.xaml",
         "Views/ResetPasswordWindow.xaml",
