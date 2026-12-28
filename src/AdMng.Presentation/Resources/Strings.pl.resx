@@ -34202,4 +34202,321 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Zamknąć arkusz? Niezapisane zmiany zostaną utracone: {0}.</value>
   </data>
   <!-- Roadmap phase 3 – sheet editor : end -->
+  <!-- Track E – DC history : begin -->
+  <data name="EvtHist.Title" xml:space="preserve">
+    <value>Historia z dzienników DC – {0}</value>
+  </data>
+  <data name="EvtHist.Command" xml:space="preserve">
+    <value>Historia z dzienników DC…</value>
+  </data>
+  <data name="EvtHist.NeverRun" xml:space="preserve">
+    <value>Wybierz Sprawdź, aby odczytać dzienniki Zabezpieczenia wszystkich kontrolerów domeny.</value>
+  </data>
+  <data name="EvtHist.Run" xml:space="preserve">
+    <value>Sprawdź</value>
+  </data>
+  <data name="EvtHist.RangeLabel" xml:space="preserve">
+    <value>Przedział</value>
+  </data>
+  <data name="EvtHist.IncludeServiceTickets" xml:space="preserve">
+    <value>Uwzględnij bilety usług (4769)</value>
+  </data>
+  <data name="EvtHist.ResultLabel" xml:space="preserve">
+    <value>Wynik</value>
+  </data>
+  <data name="EvtHist.SearchPlaceholder" xml:space="preserve">
+    <value>Szukaj w historii…</value>
+  </data>
+  <data name="EvtHist.ChangesHeading" xml:space="preserve">
+    <value>Zmiany</value>
+  </data>
+  <data name="EvtHist.LogonsHeading" xml:space="preserve">
+    <value>Logowania</value>
+  </data>
+  <data name="EvtHist.SourcesHeading" xml:space="preserve">
+    <value>Źródła</value>
+  </data>
+  <data name="EvtHist.DomainControllersHeading" xml:space="preserve">
+    <value>Kontrolery domeny</value>
+  </data>
+  <data name="EvtHist.ChangeAuditHeading" xml:space="preserve">
+    <value>Inspekcja zmian</value>
+  </data>
+  <data name="EvtHist.LogonAuditHeading" xml:space="preserve">
+    <value>Inspekcja logowań</value>
+  </data>
+  <data name="EvtHist.NotesHeading" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="EvtHist.ColumnChange" xml:space="preserve">
+    <value>Zmiana</value>
+  </data>
+  <data name="EvtHist.ColumnActor" xml:space="preserve">
+    <value>Kto</value>
+  </data>
+  <data name="EvtHist.ColumnTarget" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="EvtHist.ColumnMember" xml:space="preserve">
+    <value>Członek</value>
+  </data>
+  <data name="EvtHist.ColumnDetails" xml:space="preserve">
+    <value>Szczegóły</value>
+  </data>
+  <data name="EvtHist.ColumnResult" xml:space="preserve">
+    <value>Wynik</value>
+  </data>
+  <data name="EvtHist.ColumnMethod" xml:space="preserve">
+    <value>Rodzaj</value>
+  </data>
+  <data name="EvtHist.ColumnCode" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="EvtHist.ColumnLogonType" xml:space="preserve">
+    <value>Typ logowania</value>
+  </data>
+  <data name="EvtHist.ColumnSource" xml:space="preserve">
+    <value>Źródło</value>
+  </data>
+  <data name="EvtHist.ColumnWorkstation" xml:space="preserve">
+    <value>Stacja</value>
+  </data>
+  <data name="EvtHist.ColumnAddress" xml:space="preserve">
+    <value>Adres</value>
+  </data>
+  <data name="EvtHist.ColumnHostName" xml:space="preserve">
+    <value>Nazwa DNS (obecna)</value>
+  </data>
+  <data name="EvtHist.ColumnService" xml:space="preserve">
+    <value>Usługa</value>
+  </data>
+  <data name="EvtHist.ColumnSuccesses" xml:space="preserve">
+    <value>Udane</value>
+  </data>
+  <data name="EvtHist.ColumnFailures" xml:space="preserve">
+    <value>Nieudane</value>
+  </data>
+  <data name="EvtHist.ColumnFirst" xml:space="preserve">
+    <value>Pierwsze</value>
+  </data>
+  <data name="EvtHist.ColumnLast" xml:space="preserve">
+    <value>Ostatnie</value>
+  </data>
+  <data name="EvtHist.ColumnEvents" xml:space="preserve">
+    <value>Zdarzenia</value>
+  </data>
+  <data name="EvtHist.ColumnActorSid" xml:space="preserve">
+    <value>Kto (SID)</value>
+  </data>
+  <data name="EvtHist.ColumnMemberDn" xml:space="preserve">
+    <value>Członek (DN)</value>
+  </data>
+  <data name="EvtHist.ColumnMemberSid" xml:space="preserve">
+    <value>Członek (SID)</value>
+  </data>
+  <data name="EvtHist.ColumnOldName" xml:space="preserve">
+    <value>Poprzednia nazwa logowania</value>
+  </data>
+  <data name="EvtHist.ColumnNewName" xml:space="preserve">
+    <value>Nowa nazwa logowania</value>
+  </data>
+  <data name="EvtHist.ColumnCallerComputer" xml:space="preserve">
+    <value>Komputer wywołujący</value>
+  </data>
+  <data name="EvtHist.OpenMember" xml:space="preserve">
+    <value>Właściwości członka…</value>
+  </data>
+  <data name="EvtHist.OpenGroup" xml:space="preserve">
+    <value>Właściwości grupy…</value>
+  </data>
+  <data name="EvtHist.ExportChanges" xml:space="preserve">
+    <value>Eksportuj zmiany do CSV…</value>
+  </data>
+  <data name="EvtHist.ExportLogons" xml:space="preserve">
+    <value>Eksportuj logowania do CSV…</value>
+  </data>
+  <data name="EvtHist.ObjectNotFound" xml:space="preserve">
+    <value>Obiekt już nie istnieje.</value>
+  </data>
+  <data name="EvtHist.NotUserOrGroup" xml:space="preserve">
+    <value>Historię można odczytać tylko dla użytkowników i grup.</value>
+  </data>
+  <data name="EvtHist.MemberNotFound" xml:space="preserve">
+    <value>Nie znaleziono obiektu w domenie (usunięty albo z innej domeny).</value>
+  </data>
+  <data name="EvtHist.OpenFailed" xml:space="preserve">
+    <value>Nie udało się otworzyć obiektu</value>
+  </data>
+  <data name="EvtHist.Running" xml:space="preserve">
+    <value>Odczytywanie historii „{0}” z dzienników DC</value>
+  </data>
+  <data name="EvtHist.Failed" xml:space="preserve">
+    <value>Nie udało się odczytać historii „{0}” z dzienników DC</value>
+  </data>
+  <data name="EvtHist.StageObject" xml:space="preserve">
+    <value>odczyt obiektu</value>
+  </data>
+  <data name="EvtHist.StageChanges" xml:space="preserve">
+    <value>odczyt zmian, źródła: {0}, zdarzenia: {1}</value>
+  </data>
+  <data name="EvtHist.StageLogons" xml:space="preserve">
+    <value>odczyt logowań, źródła: {0}, zdarzenia: {1}</value>
+  </data>
+  <data name="EvtHist.StageEvidence" xml:space="preserve">
+    <value>sprawdzanie, które zdarzenia są rejestrowane</value>
+  </data>
+  <data name="EvtHist.Summary" xml:space="preserve">
+    <value>Zmiany: {0}, logowania: {1} (nieudane: {2}), odczytane kontrolery domeny: {3} z {4}</value>
+  </data>
+  <data name="EvtHist.SummaryGroup" xml:space="preserve">
+    <value>Zmiany członków: {0}, odczytane kontrolery domeny: {1} z {2}</value>
+  </data>
+  <data name="EvtHist.SummaryLogonsNotRead" xml:space="preserve">
+    <value>Zmiany: {0}, logowań nie odczytano, odczytane kontrolery domeny: {1} z {2}</value>
+  </data>
+  <data name="EvtHist.NoChanges" xml:space="preserve">
+    <value>Na odczytanych kontrolerach domeny ({0} z {1}) nie znaleziono zdarzeń zmian. Zmiana bez inspekcji albo już nadpisana w dzienniku nie zostawia zdarzenia.</value>
+  </data>
+  <data name="EvtHist.NoChangesIncomplete" xml:space="preserve">
+    <value>W tym, co udało się odczytać (kontrolery domeny: {0} z {1}), nie znaleziono zdarzeń zmian. Odczyt jest niepełny, więc nie wynika z tego, że nic się nie zmieniło.</value>
+  </data>
+  <data name="EvtHist.NoLogons" xml:space="preserve">
+    <value>Na odczytanych kontrolerach domeny ({0} z {1}) nie znaleziono zdarzeń logowania. Logowanie bez inspekcji albo już nadpisane w dzienniku nie zostawia zdarzenia.</value>
+  </data>
+  <data name="EvtHist.NoLogonsIncomplete" xml:space="preserve">
+    <value>W tym, co udało się odczytać (kontrolery domeny: {0} z {1}), nie znaleziono zdarzeń logowania. Odczyt jest niepełny, więc nie wynika z tego, że logowań nie było.</value>
+  </data>
+  <data name="EvtHist.ReadingLogons" xml:space="preserve">
+    <value>Odczytywanie logowań…</value>
+  </data>
+  <data name="EvtHist.LogonsNotRead" xml:space="preserve">
+    <value>Logowań nie odczytano.</value>
+  </data>
+  <data name="EvtHist.NoMatches" xml:space="preserve">
+    <value>Żaden wiersz nie pasuje do filtrów.</value>
+  </data>
+  <data name="EvtHist.ResolvingNames" xml:space="preserve">
+    <value>Wyszukiwanie nazw DNS…</value>
+  </data>
+  <data name="EvtHist.Note.NotRead" xml:space="preserve">
+    <value>Kontrolery domeny, których nie odczytano w całości: {0} z {1}. Może tu brakować tego, co się na nich działo (zobacz Kontrolery domeny).</value>
+  </data>
+  <data name="EvtHist.Note.Stopped" xml:space="preserve">
+    <value>Odczyt zatrzymano: pokazano tylko to, co zdążono odczytać.</value>
+  </data>
+  <data name="EvtHist.Note.Coverage" xml:space="preserve">
+    <value>Kontrolery domeny, których dziennik Zabezpieczenia nie daje pewności, że obejmuje cały przedział: {0}. Taki dziennik zaczyna się później, jest wyłączony, przestał zapisywać albo ma nieznany zasięg; zdarzeń, których nie przechowuje, tu nie ma.</value>
+  </data>
+  <data name="EvtHist.Note.ChangesDropped" xml:space="preserve">
+    <value>Zachowano tylko najnowsze zdarzenia zmian: {0} z {1}. Skróć przedział.</value>
+  </data>
+  <data name="EvtHist.Note.LogonsDropped" xml:space="preserve">
+    <value>Zachowano tylko najnowsze zdarzenia logowania: {0} z {1}. Skróć przedział.</value>
+  </data>
+  <data name="EvtHist.Note.AuditUser" xml:space="preserve">
+    <value>Kontroler domeny zapisuje te zdarzenia tylko przy włączonej zaawansowanej inspekcji: logowania, usługi uwierzytelniania Kerberos, weryfikacji poświadczeń, zarządzania kontami użytkowników oraz zarządzania grupami zabezpieczeń i dystrybucyjnymi.</value>
+  </data>
+  <data name="EvtHist.Note.AuditServiceTickets" xml:space="preserve">
+    <value>Bilety usług (4769) wymagają też inspekcji operacji biletów usług Kerberos.</value>
+  </data>
+  <data name="EvtHist.Note.AuditGroup" xml:space="preserve">
+    <value>Kontroler domeny zapisuje zmiany członkostwa tylko przy włączonej zaawansowanej inspekcji zarządzania grupami zabezpieczeń i dystrybucyjnymi.</value>
+  </data>
+  <data name="EvtHist.Note.Retention" xml:space="preserve">
+    <value>To, jak daleko wstecz sięga kontroler domeny, zależy od rozmiaru jego dziennika Zabezpieczenia – na obciążonym to nawet kilka godzin. Najstarsze zdarzenie każdego widać w sekcji Kontrolery domeny.</value>
+  </data>
+  <data name="EvtHist.Note.WhereLogged" xml:space="preserve">
+    <value>Zmiana jest zapisywana tylko na kontrolerze domeny, na którym ją wykonano (blokada także na emulatorze PDC, więc może wystąpić dwa razy).</value>
+  </data>
+  <data name="EvtHist.Note.LogonScope" xml:space="preserve">
+    <value>Zdarzenia 4624 i 4625 dotyczą tylko logowań na samym kontrolerze; logowanie na stacji lub serwerze widać jako bilet Kerberos albo sprawdzenie NTLM. Przeszukiwana jest tylko obecna nazwa logowania, więc zdarzeń NTLM pod wcześniejszą nazwą nie ma. Zdarzenia dopasowywane po nazwie (np. sprawdzenia NTLM) są znajdowane tylko z nazwą zapisaną jak w katalogu, samymi małymi lub wielkimi literami albo z wielką pierwszą literą każdej części (Jan.Kowalski), a nie z inną wielkością liter. Logowanie z użyciem poświadczeń z pamięci podręcznej nie odpytuje kontrolera.</value>
+  </data>
+  <data name="EvtHist.Note.MembershipScope" xml:space="preserve">
+    <value>Zapisywane są tylko zmiany bezpośrednich członków. Zmiana grupy podstawowej i usunięcie z grup wraz z usunięciem konta nie zostawiają zdarzeń.</value>
+  </data>
+  <data name="EvtHist.Note.Watchdog" xml:space="preserve">
+    <value>Dłuższą historię zmian tego obiektu ma usługa Sternik Watchdog (Historia w Watchdogu).</value>
+  </data>
+  <data name="EvtHist.DetailRenamed" xml:space="preserve">
+    <value>{0} → {1}</value>
+  </data>
+  <data name="EvtHist.DetailCaller" xml:space="preserve">
+    <value>z komputera {0}</value>
+  </data>
+  <data name="EvtHist.AuditSeen" xml:space="preserve">
+    <value>odczytano zdarzenie z tej podkategorii</value>
+  </data>
+  <data name="EvtHist.AuditCannotTell" xml:space="preserve">
+    <value>brak zdarzeń w przedziale – nie da się stwierdzić, czy jest inspekcjonowana</value>
+  </data>
+  <data name="EvtHist.Change.Created" xml:space="preserve">
+    <value>Utworzono konto</value>
+  </data>
+  <data name="EvtHist.Change.Enabled" xml:space="preserve">
+    <value>Włączono konto</value>
+  </data>
+  <data name="EvtHist.Change.Disabled" xml:space="preserve">
+    <value>Wyłączono konto</value>
+  </data>
+  <data name="EvtHist.Change.PasswordChanged" xml:space="preserve">
+    <value>Zmieniono hasło</value>
+  </data>
+  <data name="EvtHist.Change.PasswordChanged.Failed" xml:space="preserve">
+    <value>Nieudana zmiana hasła</value>
+  </data>
+  <data name="EvtHist.Change.PasswordReset" xml:space="preserve">
+    <value>Zresetowano hasło</value>
+  </data>
+  <data name="EvtHist.Change.PasswordReset.Failed" xml:space="preserve">
+    <value>Nieudane resetowanie hasła</value>
+  </data>
+  <data name="EvtHist.Change.LockedOut" xml:space="preserve">
+    <value>Zablokowano konto</value>
+  </data>
+  <data name="EvtHist.Change.Unlocked" xml:space="preserve">
+    <value>Odblokowano konto</value>
+  </data>
+  <data name="EvtHist.Change.Renamed" xml:space="preserve">
+    <value>Zmieniono nazwę logowania</value>
+  </data>
+  <data name="EvtHist.Change.Deleted" xml:space="preserve">
+    <value>Usunięto konto</value>
+  </data>
+  <data name="EvtHist.Change.MemberAdded" xml:space="preserve">
+    <value>Dodano do grupy</value>
+  </data>
+  <data name="EvtHist.Change.MemberRemoved" xml:space="preserve">
+    <value>Usunięto z grupy</value>
+  </data>
+  <data name="EvtHist.Change.MemberAdded.OfGroup" xml:space="preserve">
+    <value>Dodano członka</value>
+  </data>
+  <data name="EvtHist.Change.MemberRemoved.OfGroup" xml:space="preserve">
+    <value>Usunięto członka</value>
+  </data>
+  <data name="EvtHist.Method.KerberosTicket" xml:space="preserve">
+    <value>Bilet Kerberos</value>
+  </data>
+  <data name="EvtHist.Method.ServiceTicket" xml:space="preserve">
+    <value>Bilet usługi</value>
+  </data>
+  <data name="EvtHist.Method.PreAuthentication" xml:space="preserve">
+    <value>Wstępne uwierzytelnianie Kerberos</value>
+  </data>
+  <data name="EvtHist.Method.Ntlm" xml:space="preserve">
+    <value>Sprawdzenie NTLM</value>
+  </data>
+  <data name="EvtHist.Method.Logon" xml:space="preserve">
+    <value>Logowanie na kontrolerze</value>
+  </data>
+  <data name="EvtHist.Filter.All" xml:space="preserve">
+    <value>Wszystkie</value>
+  </data>
+  <data name="EvtHist.Filter.Success" xml:space="preserve">
+    <value>Udane</value>
+  </data>
+  <data name="EvtHist.Filter.Failure" xml:space="preserve">
+    <value>Nieudane</value>
+  </data>
+  <!-- Track E – DC history : end -->
 </root>

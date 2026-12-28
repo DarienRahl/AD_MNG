@@ -11,10 +11,11 @@ namespace AdMng.Presentation.Shell;
 /// <summary>
 /// Dzienniki zdarzeń (track E, design note docs/dev/e-event-logs.md 5): "Narzędzia → Dzienniki zdarzeń…" (palette
 /// <c>events.open</c>), "Nieudane logowania…" (<c>events.failedLogons</c>), "Skąd blokada konta…" for the selected user or one
-/// picked from AD (<c>events.lockout</c>) and "Dziennik zdarzeń tego komputera" for the selected computer or one picked from AD
+/// picked from AD (<c>events.lockout</c>), "Historia z dzienników DC…" for the selected user or group or one picked from AD
+/// (<c>events.history</c>) and "Dziennik zdarzeń tego komputera" for the selected computer or one picked from AD
 /// (<c>events.computer</c>). The documents open as tabs of this window: the reader and the failed logons once, the lockout
-/// source once per account; the entry points of property sheets and the account review reach them through
-/// <see cref="EventLogLauncher"/>.
+/// source and the history once per account or group; the entry points of property sheets and the account review reach them
+/// through <see cref="EventLogLauncher"/>.
 /// </summary>
 public sealed partial class ShellViewModel
 {
@@ -28,7 +29,7 @@ public sealed partial class ShellViewModel
 
     private IRelayCommand[] EventLogStateCommands => _eventLogStateCommands ??=
     [
-        OpenEventLogsCommand, OpenFailedLogonsCommand, OpenLockoutSourceCommand, OpenComputerEventLogCommand,
+        OpenEventLogsCommand, OpenFailedLogonsCommand, OpenLockoutSourceCommand, OpenHistoryCommand, OpenComputerEventLogCommand,
     ];
 
     private IEnumerable<CommandDescriptor> EventLogCommandDescriptors()
@@ -40,6 +41,7 @@ public sealed partial class ShellViewModel
             new("events.open", L.EventLogs.Command, tools, string.Empty, OpenEventLogsCommand),
             new("events.failedLogons", L.EventLogs.FailedLogonsCommand, tools, string.Empty, OpenFailedLogonsCommand),
             new("events.lockout", L.EventLogs.LockoutCommand, obj, string.Empty, OpenLockoutSourceCommand),
+            new("events.history", L.EventLogsHistory.Command, obj, string.Empty, OpenHistoryCommand),
             new("events.computer", L.EventLogs.ComputerCommand, obj, string.Empty, OpenComputerEventLogCommand),
         ];
     }
@@ -62,6 +64,8 @@ public sealed partial class ShellViewModel
             EventLogDocumentKind.FailedLogons => EventLogDocuments.OfType<FailedLogonsDocumentViewModel>().FirstOrDefault(),
             EventLogDocumentKind.Lockout => EventLogDocuments.OfType<LockoutDocumentViewModel>()
                 .FirstOrDefault(d => Core.Ldap.DistinguishedName.AreEqual(d.UserDn, request.UserDn ?? string.Empty)),
+            EventLogDocumentKind.History => EventLogDocuments.OfType<DcHistoryDocumentViewModel>()
+                .FirstOrDefault(d => Core.Ldap.DistinguishedName.AreEqual(d.ObjectDn, request.ObjectDn ?? string.Empty)),
             _ => null,
         };
         var isNew = document is null;
@@ -94,6 +98,19 @@ public sealed partial class ShellViewModel
                     if (lockout.IsSupported)
                     {
                         lockout.RunAsync().Forget();
+                    }
+                }
+
+                break;
+            case EventLogDocumentKind.History when !string.IsNullOrWhiteSpace(request.ObjectDn):
+                if (isNew)
+                {
+                    var history = services.CreateHistory(request.ObjectDn, request.Name);
+                    document = history;
+                    Documents.Add(history);
+                    if (history.IsSupported)
+                    {
+                        history.RunAsync().Forget();
                     }
                 }
 
@@ -155,6 +172,31 @@ public sealed partial class ShellViewModel
         if (target.Item1 is { } userDn)
         {
             OpenEventLogDocument(new EventLogDocumentRequest(EventLogDocumentKind.Lockout) { UserDn = userDn, Name = target.Item2 });
+        }
+    }
+
+    /// <summary>"Historia z dzienników DC…": the one selected user or group, else one picked from AD.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseEventLogs))]
+    private async Task OpenHistoryAsync(object? parameter)
+    {
+        static bool IsUserOrGroup(ObjectKind kind) => IsKind(kind, ObjectKind.User) || kind == ObjectKind.Group;
+
+        var target = parameter switch
+        {
+            string dn when !string.IsNullOrWhiteSpace(dn) => (dn, (string?)null),
+            ObjectRowViewModel row when IsUserOrGroup(row.Kind) => (row.Dn, row.Name),
+            _ when CurrentSelection is [var selected] && IsUserOrGroup(selected.Kind) => (selected.Dn, selected.Name),
+            _ => ((string?)null, (string?)null),
+        };
+        if (target.Item1 is null && Sessions.Current is { } session)
+        {
+            var picked = await _dialogs.PickObjectsAsync(session, [ObjectKind.User, ObjectKind.Group], multiSelect: false).ConfigureAwait(true);
+            target = picked.Count > 0 ? (picked[0], null) : (null, null);
+        }
+
+        if (target.Item1 is { } objectDn)
+        {
+            OpenEventLogDocument(new EventLogDocumentRequest(EventLogDocumentKind.History) { ObjectDn = objectDn, Name = target.Item2 });
         }
     }
 

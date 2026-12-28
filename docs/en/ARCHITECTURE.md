@@ -365,18 +365,19 @@ with the pre-edit content as a precondition (conflict) and `SetGpoVersion` of th
   hardened XML), `EventQueryXml` (a structured query with a safe `XPathLiteral`, the operator's XPath control –
   rule 3), `EventCodes` (NTSTATUS codes, Kerberos, encryption and logon types – keys, texts in resources),
   `EventLogMatcher`; `InsertionStringDecoder`, `XPathLiteral` and `EventHostNames` moved from the Watchdog and now shared.
-  `Analysis`: `LockoutInvestigation`, `FailedLogonAnalysis` and `AuditEvidence` – query plans and pure
-  analysis functions.
+  `Analysis`: `LockoutInvestigation`, `FailedLogonAnalysis`, `DirectoryChangeHistory`, `LogonHistory` and `AuditEvidence` –
+  query plans and pure analysis functions.
 - `AdMng.EventLogs` (application only, Windows at run time – like `AdMng.Remote`): `WindowsEventLogConnector` –
   `EventLogSession` (MS-EVEN6/RPC) with Kerberos and the window's credential (`SessionLogons`, password only in memory),
   a separate session per operation, reading in batches on a separate thread, cancellation through `CancelCurrentOperations`, coverage from
   `GetLogInformation`/`EventLogConfiguration`, `.evtx` files, error classification.
 - `AdMng.Presentation/EventLogs`: `EventLogHostRunner` (at most 4 computers at a time, a limit of 50,000 events in memory),
   the tabs *Event logs*, *Find the lockout source* (account state on each DC through `DomainControllerReader` – rule 4,
-  `lockoutTime` replication metadata, PSOs, the source computer through the K1 remote actions) and *Failed logons*; saved
-  queries in settings (without values from the logs). Events and results exist only in memory; CSV/HTML export goes to an
-  operator's file with a note about personal data (rule 1). Description: [EVENT-LOGS.md](EVENT-LOGS.md),
-  design: [dev/e-event-logs.md](../dev/e-event-logs.md).
+  `lockoutTime` replication metadata, PSOs, the source computer through the K1 remote actions), *Failed logons* and *DC log
+  history* (the changes of a user or group, then the logons, read in two passes); saved queries in settings (without values
+  from the logs). Events and results exist only in memory; CSV/HTML export goes to an operator's file with a note about
+  personal data (rule 1). Description: [EVENT-LOGS.md](EVENT-LOGS.md),
+  design: [dev/e-event-logs.md](../dev/e-event-logs.md), [dev/e2-dc-history.md](../dev/e2-dc-history.md).
 
 ## User interface
 

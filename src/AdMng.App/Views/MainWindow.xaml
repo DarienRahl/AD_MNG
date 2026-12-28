@@ -434,6 +434,7 @@
         <MenuItem b:CommandMenu.Id="object.enable" />
         <MenuItem b:CommandMenu.Id="object.unlock" />
         <MenuItem b:CommandMenu.Id="events.lockout" />
+        <MenuItem b:CommandMenu.Id="events.history" />
         <MenuItem b:CommandMenu.Id="object.resetPassword" />
         <!-- Computers (K1): remote actions and tools for the selected computer, Reset Account. -->
         <MenuItem x:Name="ComputerMenuItem" Header="{l:Tr Computers.ComputerMenu}">
@@ -1145,7 +1146,7 @@
             <DataTemplate DataType="{x:Type gpclean:GpoCleanupDocumentViewModel}">
               <gpv:GpoCleanupView />
             </DataTemplate>
-            <!-- Event logs (track E): the reader, the lockout source, the failed logons. -->
+            <!-- Event logs (track E): the reader, the lockout source, the failed logons, the account history. -->
             <DataTemplate DataType="{x:Type evt:EventLogReaderDocumentViewModel}">
               <evtv:EventLogReaderView />
             </DataTemplate>
@@ -1154,6 +1155,9 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type evt:FailedLogonsDocumentViewModel}">
               <evtv:FailedLogonsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type evt:DcHistoryDocumentViewModel}">
+              <evtv:DcHistoryView />
             </DataTemplate>
             <!-- Gotowość środowiska (stage S). -->
             <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">

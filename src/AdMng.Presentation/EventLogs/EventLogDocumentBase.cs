@@ -17,7 +17,7 @@ namespace AdMng.Presentation.EventLogs;
 /// and the status texts. Everything read lives only in memory while the tab is open (rule 1); closing the tab cancels the run.
 /// </summary>
 /// <remarks>
-/// <para>The three documents say the same things in the same words, through one status line over <see cref="Status"/>
+/// <para>The documents say the same things in the same words, through one status line over <see cref="Status"/>
 /// (track V, stage V2b-4; design note docs/dev/v-interface-renewal.md "V2b-4 as built"):</para>
 /// <list type="bullet">
 /// <item>the summary of the last run (<see cref="LoadedText"/>, with the selection joined by " · ");</item>

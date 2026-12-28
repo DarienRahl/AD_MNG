@@ -246,6 +246,7 @@
             <MenuItem b:CommandMenu.Id="object.enable" />
             <MenuItem b:CommandMenu.Id="object.unlock" />
             <MenuItem b:CommandMenu.Id="events.lockout" />
+            <MenuItem b:CommandMenu.Id="events.history" />
             <MenuItem b:CommandMenu.Id="object.resetPassword" />
             <!-- Computers (K1). -->
             <MenuItem x:Name="ComputerContextMenuItem" Header="{l:Tr Computers.ComputerMenu}">

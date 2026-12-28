@@ -4,8 +4,9 @@
 
 Od ścieżki **E** Sternik AD czyta dzienniki zdarzeń kontrolerów domeny, serwerów i stacji oraz pliki `.evtx` – bez
 Podglądu zdarzeń i bez instalowania czegokolwiek – i od razu je **analizuje**: **skąd blokada konta** (z przejściem
-do komputera źródłowego) i **nieudane logowania** (zgadywanie haseł, rozpylanie haseł, sprawdzanie istnienia kont,
-sukces po serii niepowodzeń). To **osobna funkcja, niezależna od usługi Sternik Watchdog**: Watchdog stale zbiera
+do komputera źródłowego), **nieudane logowania** (zgadywanie haseł, rozpylanie haseł, sprawdzanie istnienia kont,
+sukces po serii niepowodzeń) oraz **historia konta i grup** (zmiany i logowania użytkownika, zmiany członków grupy).
+To **osobna funkcja, niezależna od usługi Sternik Watchdog**: Watchdog stale zbiera
 wybrane zdarzenia DC i przechowuje ich historię, a dzienniki zdarzeń w programie Sternik AD służą do doraźnego
 dochodzenia – dowolny kanał, dowolny komputer, historia sięgająca tak daleko, jak sam dziennik.
 
@@ -20,6 +21,7 @@ Specyfikacja dla programistów (po angielsku): [dev/e-event-logs.md](dev/e-event
 | *Narzędzia → Dzienniki zdarzeń…*, paleta `events.open` | karta **Dzienniki zdarzeń** (czytnik, rozdział 3) |
 | *Narzędzia → Nieudane logowania…*, paleta `events.failedLogons` | karta **Nieudane logowania** (rozdział 5) |
 | Menu kontekstowe użytkownika, zakładka *Konto* we właściwościach, *Przegląd kont* (konta zablokowane), paleta `events.lockout` | **Skąd blokada konta…** – karta **Skąd blokada konta – <konto>** (rozdział 4) |
+| *Akcja*, menu kontekstowe użytkownika lub grupy, paleta `events.history` | **Historia z dzienników DC…** – karta **Historia z dzienników DC – <nazwa>** (rozdział 6) |
 | Menu kontekstowe komputera, strona *Stan* we właściwościach, paleta `events.computer` | **Dziennik zdarzeń tego komputera** – czytnik ustawiony na ten komputer (uruchamianie Podglądu zdarzeń zostaje) |
 
 Każda karta należy do swojego okna połączenia i korzysta z jego poświadczeń.
@@ -44,6 +46,7 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
   (niepowodzenie); 4624 – *Logowanie* (sukces). Karty pokazują, czy te zdarzenia w ogóle są rejestrowane (rozdział 4).
   Ustawienia inspekcji zmienia się w edytorze ustawień zabezpieczeń GPO
   ([ZASADY-GRUPY.md, rozdział 10](ZASADY-GRUPY.md#10-ustawienia-zabezpieczeń-grupy-lokalne-prawa-zasady-kont-inspekcja-usługi)).
+  Historia konta i grup potrzebuje więcej podkategorii (rozdział 6).
 
 ## 3. Czytnik – karta „Dzienniki zdarzeń”
 
@@ -126,18 +129,106 @@ zablokowanego (4768 `0x12`) jest liczona, ale nie jest próbą hasła. Inspekcj�
 filtra konta (jedno zdarzenie na DC). Zastrzeżenia:
 NAT, VPN i serwery pośredniczące łączą wielu użytkowników pod jednym adresem, a nazwę stacji w 4776 podaje klient.
 
-## 6. Co Sternik AD zapisuje na dysku
+## 6. Historia konta i grup
 
-Nic z dzienników zdarzeń (zasada 1): zdarzenia, zasięgi, wyniki analiz i komunikaty są tylko w pamięci karty, dopóki
-jest otwarta; dziennik diagnostyczny programu nie zawiera treści zdarzeń. Zapisywane są tylko zapisane zapytania
+**Historia z dzienników DC…** odpowiada, co działo się z kontem i skąd się ono logowało oraz kto zmieniał członków
+grupy – z dzienników *Zabezpieczenia* wszystkich kontrolerów domeny okna. Tylko czyta.
+
+**Gdzie:** *Akcja → Historia z dzienników DC…*, menu kontekstowe użytkownika lub grupy na liście i paleta poleceń
+(`events.history`). Bierze jednego zaznaczonego użytkownika albo grupę, a gdy ich brak, pozwala wybrać z AD. Jedna karta
+na obiekt; czyta po otwarciu, a *Sprawdź* (albo F5) czyta od nowa.
+
+**Przedział:** *Ostatnia godzina*, *Ostatnie 24 godziny* (domyślnie), *Ostatnie 7 dni* albo *Własny* (dzień *Do* czytany w
+całości). *Uwzględnij bilety usług (4769)* jest domyślnie wyłączone: jest ich bardzo dużo i pokazują, z jakich serwerów
+ktoś korzystał.
+
+### Co jest na listach
+
+| Obiekt | Listy |
+|---|---|
+| Użytkownik | **Zmiany**: utworzenie konta (4720), włączenie (4722), wyłączenie (4725), zmiana (4723) lub reset (4724) hasła – także nieudane próby –, blokada (4740), odblokowanie (4767), zmiana nazwy logowania (4781), usunięcie (4726, widoczne tylko dla przywróconego konta), dodanie do grupy i usunięcie z grupy. **Logowania**: na kontrolerze (4624, nieudane 4625), bilet Kerberos (4768), nieudane wstępne uwierzytelnianie Kerberos (4771), sprawdzenie NTLM (4776) i na życzenie bilet usługi (4769), ze zestawieniem **źródeł** |
+| Grupa | Tylko **Zmiany**: dodanie i usunięcie członka, dla globalnych, lokalnych domeny i uniwersalnych grup zabezpieczeń i dystrybucyjnych (4728, 4729, 4732, 4733, 4746, 4747, 4751, 4752, 4756, 4757, 4761, 4762) |
+
+- Zmiana pokazuje czas, DC, kto ją wykonał, członka, obiekt, szczegóły (stara i nowa nazwa logowania, komputer, z
+  którego przyszła blokada), sukces lub niepowodzenie i identyfikator zdarzenia. *Właściwości grupy…* (w historii grupy
+  *Właściwości członka…*) albo Enter otwiera drugi obiekt wiersza członkostwa.
+- Logowanie pokazuje czas, DC, rodzaj, wynik i objaśniony kod, źródło, adres klienta z nazwą DNS (sprawdzaną teraz, dla
+  najwyżej 64 adresów), stację, typ logowania i usługę. **Źródła** liczą udane i nieudane próby z każdego źródła, z
+  pierwszą i ostatnią.
+- Lista **Wynik** (*Wszystkie*, *Udane*, *Nieudane*) zawęża logowania i źródła; **Ctrl+F** zawęża wszystkie trzy listy.
+- *Eksportuj zmiany do CSV…* i *Eksportuj logowania do CSV…* zapisują pokazane wiersze do wskazanego pliku; pierwszy wiersz
+  mówi, że zawiera dane osobowe.
+
+### Jak czyta
+
+Najpierw czytane są zmiany ze wszystkich DC (pokazywane od razu), potem logowania na DC, które odpowiedziały, a na końcu
+krótkie sprawdzenia tego, co DC rejestrują. *Zatrzymaj* zostawia to, co odczytano, i mówi, że to część. Karta
+**Kontrolery domeny** pokazuje stan, zdarzenia, zasięg i błąd każdego DC. Każdy z dwóch odczytów trzyma najwyżej 50 000
+zdarzeń; gdy było ich więcej, mówi o tym uwaga. Pusta lista nigdy nie znaczy, że nic się nie działo: mówi, ile DC
+odczytano i czy odczyt jest pełny.
+
+### Co musi być inspekcjonowane
+
+Zaawansowane zasady inspekcji na DC (edytor ustawień zabezpieczeń GPO,
+[ZASADY-GRUPY.md, rozdział 10](ZASADY-GRUPY.md#10-ustawienia-zabezpieczeń-grupy-lokalne-prawa-zasady-kont-inspekcja-usługi)):
+
+| Zdarzenia | Podkategoria inspekcji |
+|---|---|
+| 4624, 4625 | Logowanie (sukces, niepowodzenie) |
+| 4768, 4771 | Usługa uwierzytelniania Kerberos (sukces, niepowodzenie) |
+| 4769 (na życzenie) | Operacje biletów usługi Kerberos (sukces) |
+| 4776 | Weryfikacja poświadczeń (sukces, niepowodzenie) |
+| 4720, 4722–4726, 4740, 4767, 4781 | Zarządzanie kontami użytkowników (sukces; niepowodzenie dla nieudanych zmian i resetów hasła) |
+| 4728, 4729, 4732, 4733, 4756, 4757 | Zarządzanie grupami zabezpieczeń (sukces) |
+| 4746, 4747, 4751, 4752, 4761, 4762 | Zarządzanie grupami dystrybucyjnymi (sukces) |
+
+Karta mówi, co widziała. Dla zdarzeń logowania: *zarejestrowane*, *prawdopodobnie nie jest inspekcjonowane* (tylko po
+sprawdzeniu bez filtra konta, gdy dziennik obejmuje przedział) albo *nie wiadomo*. Dla zmian: *odczytano zdarzenie z tej
+podkategorii* albo *nie da się stwierdzić, czy jest inspekcjonowana* – zmiany są rzadkie, więc cichy DC niczego nie dowodzi.
+*Pokaż w modelu* otwiera model zasad grupy tego DC.
+
+### Jak daleko wstecz sięga DC
+
+DC trzyma dziennik *Zabezpieczenia* tylko tak długo, jak pozwalają rozmiar i tryb dziennika; na zapracowanym DC może to być
+kilka godzin. Najstarsze zdarzenie każdego DC jest w sekcji *Zasięg i dostęp*, a ostrzeżenie pojawia się, gdy przedział
+zaczyna się wcześniej. Dłuższa historia wymaga większego dziennika (zasady grupy) albo kolektora: gdy okno jest połączone z
+usługą Sternik Watchdog, *Historia w Watchdogu* pokazuje zmiany obiektu, które usługa zachowała.
+
+### Co nie zostawia zdarzenia i czego nie ma
+
+- Zmiana grupy podstawowej i członkostwa usunięte razem z kontem nie zostawiają zdarzeń; dla zmiany członkostwa
+  rejestrowana jest tylko grupa bezpośrednia, bez tego, co wynika z zagnieżdżenia.
+- Logowanie z danymi z pamięci podręcznej nie pyta żadnego DC. Logowanie na stacji albo serwerze widać na DC jako bilet
+  Kerberos lub sprawdzenie NTLM; jego 4624 jest w dzienniku tamtego komputera (można go przeczytać czytnikiem, rozdział 3).
+- Zmiana jest rejestrowana tylko na DC, na którym ją wykonano (blokada także na emulatorze PDC, więc może być dwa razy),
+  dlatego DC, którego nie udało się odczytać, może ją ukrywać.
+- Zdarzenia dopasowywane po nazwie logowania (sprawdzenia NTLM, 4625, nieudane żądania biletu i bilety usług) są szukane po
+  obecnej nazwie: po zmianie nazwy logowania te pod starą nie są czytane. 4776 nie podaje domeny, więc może się pojawić
+  konto z innej domeny o tej samej nazwie.
+- Dziennik porównuje te nazwy z uwzględnieniem wielkości liter, dlatego szukane są tylko niektóre zapisy: nazwa logowania
+  tak jak w katalogu, samymi małymi literami, samymi wielkimi i z wielką pierwszą literą każdej części (`Jan.Kowalski`),
+  a nazwa UPN tak jak w katalogu, małymi literami i z wielką pierwszą literą części przed `@`. Zdarzenie z nazwą wpisaną
+  inaczej, np. `Jan.kowalski`, nie zostanie odczytane, więc pusta lista nie znaczy, że nikt nie próbował się logować pod
+  tą nazwą.
+- Nie w tym etapie: konta komputerów i usług, kontakty, zmiany nazw i przeniesienia obiektów oraz zmiany innych atrybutów,
+  konta usunięte i DC innych domen lasu.
+
+## 7. Co Sternik AD zapisuje na dysku
+
+Nic z dzienników zdarzeń (zasada 1): zdarzenia, zasięgi, wyniki analiz, nazwy DNS i komunikaty są tylko w pamięci karty,
+dopóki jest otwarta; dziennik diagnostyczny programu nie zawiera treści zdarzeń. Zapisywane są tylko zapisane zapytania
 (rozdział 3). Pliki powstają wyłącznie tam, gdzie wskaże je operator (eksport CSV i HTML). Hasło okna jest tylko w
 pamięci (zasada 2).
 
-## 7. Ograniczenia i pilotaż
+## 8. Ograniczenia i pilotaż
 
 - Sprawdzone testami na fałszywych dziennikach (polskie konta i komputery, scenariusze blokad, rozpylania i
   zgadywania haseł) i testach interfejsu na Windows; odczyt z prawdziwych komputerów przez RPC i z plików `.evtx` –
   pilotaż na Windows Server AD (porównanie z LockoutStatus, EventCombMT i Podglądem zdarzeń).
 - Odczyt tylko przez RPC; WinRM (zestawienia liczone na komputerze docelowym) – później.
-- Kolejne analizy ścieżki E (Kerberos i RC4, NTLM i NTLMv1, podpisywanie LDAP, historia logowań, zmiany kont i grup,
-  zasady grupy na komputerze, zdrowie DC, integralność inspekcji) – w następnych etapach (README, *Ścieżka E*).
+- Historia konta i grup (rozdział 6) jest sprawdzona testami na fałszywych dziennikach, jeszcze nie w domenie: pilotaż
+  na Windows Server AD musi potwierdzić rejestrowane formaty (konto i obszar w 4769, SID w nieudanym 4768, wielkość liter
+  w nazwach w 4776 i 4625), które podkategorie są włączone domyślnie, czas i rozmiar odczytu na zapracowanym DC oraz to,
+  że wystarcza grupa *Czytelnicy dziennika zdarzeń*.
+- Kolejne analizy ścieżki E (Kerberos i RC4, NTLM i NTLMv1, podpisywanie LDAP, zasady grupy na komputerze, zdrowie DC,
+  integralność inspekcji) – w następnych etapach (README, *Ścieżka E*).

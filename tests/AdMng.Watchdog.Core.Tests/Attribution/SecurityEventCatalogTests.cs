@@ -1,3 +1,4 @@
+using AdMng.Core.EventLogs.Analysis;
 using AdMng.Watchdog.Contracts.Events;
 using AdMng.Watchdog.Core.Attribution;
 
@@ -77,6 +78,21 @@ public class SecurityEventCatalogTests
         Assert.True(SecurityEventCatalog.InheritsAttribution(WatchEventKind.PrivilegeGranted));
         Assert.True(SecurityEventCatalog.IsAttributable(WatchEventKind.PrivilegeRevoked));
         Assert.Empty(SecurityEventCatalog.CandidateCodes(WatchEventKind.PrivilegeGranted, WatchObjectKind.User));
+    }
+
+    /// <summary>The account history of Sternik AD (design note e2-dc-history.md) reads the same events as the service.</summary>
+    [Fact]
+    public void AccountHistoryEventIds_AreThoseOfTheCatalog()
+    {
+        Assert.Equal(SecurityEventCatalog.MemberAddedCodes.Order(), DirectoryChangeHistory.MemberAddedEventIds.Order());
+        Assert.Equal(SecurityEventCatalog.MemberRemovedCodes.Order(), DirectoryChangeHistory.MemberRemovedEventIds.Order());
+        Assert.Equal(
+            [
+                SecurityEventCatalog.UserCreated, SecurityEventCatalog.UserEnabled, SecurityEventCatalog.PasswordChangeAttempt,
+                SecurityEventCatalog.PasswordReset, SecurityEventCatalog.UserDisabled, SecurityEventCatalog.UserDeleted,
+                SecurityEventCatalog.AccountLockedOut, SecurityEventCatalog.AccountUnlocked, SecurityEventCatalog.AccountNameChanged,
+            ],
+            DirectoryChangeHistory.AccountEventIds);
     }
 
     [Fact]

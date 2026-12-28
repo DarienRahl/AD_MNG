@@ -52,7 +52,7 @@ and messages to users. A separate service, **Sternik Watchdog**, records every c
   <tr>
     <td width="33%" valign="top"><b>🔐 Account and privilege review</b><br>Locked-out, expiring and inactive accounts in one pass; every account with more rights than an ordinary user, and where those rights come from.</td>
     <td width="33%" valign="top"><b>🖥 Computers and Group Policy</b><br>Computer inventory and remote actions; create and link GPOs, edit settings from the latest ADMX templates, find any setting across all GPOs, see what a computer will get.</td>
-    <td width="33%" valign="top"><b>📋 Event logs</b><br>Find who locks out an account and from where, failed logons and password spraying – across all domain controllers at once.</td>
+    <td width="33%" valign="top"><b>📋 Event logs</b><br>Find who locks out an account and from where, failed logons and password spraying, and what happened to an account or group – across all domain controllers at once.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><b>✉ Messages to users</b><br>E-mails from templates with account data ("your password expires on …") via SMTP, the Watchdog service or classic Outlook.</td>
@@ -277,8 +277,11 @@ Details: [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-
   once, where the bad passwords came from (with the codes explained) and checks the source computer (sessions,
   services, scheduled tasks); another analysis finds failed logons and password spraying. Planned: readiness for
   disabling RC4, NTLMv1 and unsigned LDAP ("who will stop working"), DC health.
+- 🕓 **Account and group history** – *History in DC logs…* for a user or group: the account's logons (with the source
+  computer and IP address) and the changes of the account and of group memberships – who did it, when and on which DC –
+  from the *Security* logs of every DC; nothing is written to disk except the CSV you export.
 
-Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-),
+Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-and-e2-),
 [docs/en/EVENT-LOGS.md](docs/en/EVENT-LOGS.md).
 
 ### ⌨ PowerShell window
@@ -479,7 +482,7 @@ flowchart TB
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -509,7 +512,7 @@ flowchart TB
 | C | Microsoft 365: Entra ID, Exchange Online, Teams and SharePoint (parallel track) | Sign-in with an administrator or Global Reader account with automatic role detection (including roles eligible in PIM) and matching of the available features; users, groups, licenses, MFA and sign-ins in Entra ID, mailboxes and permissions in Exchange Online, Teams, SharePoint and OneDrive, linking an AD account to its Entra ID account; Microsoft Graph and PowerShell modules | ⬜ planned |
 | T | Team collaboration (parallel track) | Several administrators on different computers work together through the Sternik Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
 | K | Computers and Group Policy (GPO) (parallel track) | Computer inventory and reports, computer account lifecycle, remote actions over WinRM; GPOs in the tree (creating, linking to OUs, order, filtering), Administrative Templates editor based on the latest ADMX files (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox and others) with central store updates, security settings, "What will the computer get" report, readable settings and Group Policy diagnostics, searching for settings across all GPOs, copying settings and cleaning up GPOs | 🟡 (K1 – computers, K2 – GPOs in the tree, K3 – ADMX editor with central store updates, K4 – security settings, K5 – "What will the computer get" report, K6 – readability, editing convenience and diagnostics and K7 – searching, copying settings and cleaning up GPOs: implemented, awaiting a pilot on Windows Server AD) |
-| E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – reader and, from E2, the account lockout source and failed logons: implemented, awaiting a pilot on Windows Server AD) |
+| E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – the reader – and E2 – the account lockout source, failed logons and the account and group history: implemented, awaiting a pilot on Windows Server AD) |
 | P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` files and a password for each person – instead of scripts (`.sig` files follow later); issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA: ⬜ the next bigger release, before V3 (the owner's decision of 15 December 2026); P2b, P3, P4b, P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | 🟡 (the first part of N1 – DNS zones and records from AD, read-only, with search and CSV export, and the DNS security review (*Tools → DNS security review…*): built, nothing seen on a screen yet; guide: [DNS.md](docs/en/DNS.md); rest of N1, N2–N5: ⬜) |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands, and the first part of R2 – changes of existing objects through a pending plan: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); rest of R2, R3: ⬜) |
@@ -986,7 +989,7 @@ DCs, change history, LAPS and BitLocker.
 - 🟡 Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement): built as the *Check on all DCs*
   button on the *Account* tab and *Exact last logon (all DCs)* in the account review
   ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
-  *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-), E2); ⬜ the bad
+  *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-and-e2-), E2); ⬜ the bad
   password count on the account review lists.
 - 🟡 History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
 - ✅ Live list refresh through LDAP change notifications (a separate connection to the same DC, only the changed objects
@@ -2001,7 +2004,7 @@ Proposals for the next stages – order and scope to be agreed with the team.
 
 </details>
 
-### Track E – Event logs: reader and analysis 🟡 (E1 and part of E2: 🟡)
+### Track E – Event logs: reader and analysis 🟡 (E1 and E2: 🟡)
 
 **Goal:** read the event logs of domain controllers, servers and workstations as well as `.evtx` files **directly from
 Sternik AD** and get ready answers instead of thousands of rows: *who is locking out this account and from where*,
@@ -2119,10 +2122,12 @@ application has a fix.
 - 🟡 **E1** – reader: sources (DCs, computers, `.evtx` files), channels, query builder and XPath, shared timeline,
   details with explained fields and AD objects, coverage and access diagnosis, saved queries, export; moving the
   parsers to `AdMng.Core`. First version ready (reading over RPC; WinRM – later).
-- 🟡 **E2** – accounts: lockout source with a jump to the computer (K1), failed logons and password spraying – first
-  version ready; ⬜ logon history, account and group changes in DC logs. Description:
-  [EVENT-LOGS.md](docs/en/EVENT-LOGS.md). Verified on fake logs and in UI tests on Windows; reading from
-  real DCs and a comparison with LockoutStatus and EventCombMT – pilot.
+- 🟡 **E2** – accounts: lockout source with a jump to the computer (K1), failed logons and password spraying, and the
+  logon history and account and group changes from the DC logs – first versions ready. Description:
+  [EVENT-LOGS.md](docs/en/EVENT-LOGS.md) (the history: [chapter 6](docs/en/EVENT-LOGS.md#6-account-and-group-history),
+  design: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Verified on fake logs; the lockout source and failed logons also
+  in UI tests on Windows (those of the history have not run yet). Reading from real DCs and a comparison with
+  LockoutStatus and EventCombMT – pilot.
 - **E3** – hardening readiness: Kerberos and RC4, NTLM and NTLMv1, LDAP signing and channel binding – *who will stop
   working* – with a check of the audit requirements and fixes through K4 and K3.
 - **E4** – DC health, Group Policy *model vs. reality*, audit integrity and persistence traces.
@@ -3762,11 +3767,12 @@ simplifications in what already works.
   unknown). Samba has no AD CS, so everything but the LDAPS probe was verified on a fake directory; the windows and the
   screenshots 36–39 – only Windows CI; consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith will be
   confirmed by the pilot ([list](docs/en/CERTIFICATES.md#11-limitations-and-pilot)).
-- **Event logs (E1 and part of E2) – not verified on Windows Server AD.** Verified with tests on fake logs and with UI
-  tests on Windows. The pilot will confirm reading real computers over RPC and `.evtx` files, and a comparison with
-  LockoutStatus, EventCombMT and Event Viewer. Reading works only over RPC (WinRM later). The other Track E analyses
-  (Kerberos and RC4, NTLM, LDAP signing, logon history, account and group changes, DC health) come in later stages
-  ([EVENT-LOGS.md, chapter 7](docs/en/EVENT-LOGS.md#7-limitations-and-pilot)).
+- **Event logs (E1 and E2) – not verified on Windows Server AD.** Verified with tests on fake logs and, apart from
+  the account and group history, with UI tests on Windows (those of the history are written but have not run). The pilot
+  will confirm reading real computers over RPC and `.evtx` files, the logged formats the history depends on, and a
+  comparison with LockoutStatus, EventCombMT and Event Viewer. Reading works only over RPC (WinRM later). The other Track E
+  analyses (Kerberos and RC4, NTLM, LDAP signing, DC health) come in later stages
+  ([EVENT-LOGS.md, chapter 8](docs/en/EVENT-LOGS.md#8-limitations-and-pilot)).
 - **PowerShell window (R1 and the first part of R2) – nobody has seen it on a screen yet.** Automated tests on Linux and
   Windows cover the engine, the commands and the window. The pilot will check the coloured text, the completion list, the
   panel of the pending plan, screen readers, real Group Policy logging, WDAC/AppLocker and a real Windows Server AD. Only
@@ -4037,7 +4043,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
 | 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members), the read-only *Security* tab |
-| 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
+| 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons, account and group history; requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |

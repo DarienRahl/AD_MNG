@@ -8,7 +8,7 @@ odczytu), **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkowni
 obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
 uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
 UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w folderach
-w drzewie** oraz **edytor arkuszowy** (rozdziały *Nowe: …*).
+w drzewie**, **edytor arkuszowy** oraz **historię konta i grup z dzienników DC** (rozdziały *Nowe: …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -315,6 +315,28 @@ poleceń; przy zaznaczonych użytkownikach, komputerach, grupach lub kontaktach.
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
   Windows są napisane, ale jeszcze ich nie uruchomiono.
 
+## Nowe: historia konta i grup z dzienników DC (*Historia z dzienników DC…*)
+
+**Gdzie:** menu kontekstowe użytkownika lub grupy na liście, *Akcja → Historia z dzienników DC…* i paleta poleceń
+(`events.history`); bez zaznaczenia program pozwala wybrać obiekt z AD.
+
+- **Dla użytkownika:** zmiany konta (utworzenie, włączenie, wyłączenie, zmiana i reset hasła – także nieudane, blokada,
+  odblokowanie, zmiana nazwy logowania, usunięcie, dodanie do grup i usunięcie z nich) z tym, kto je wykonał, kiedy i na
+  którym kontrolerze domeny, oraz **historia logowań** (logowanie na kontrolerze, bilety Kerberos, wstępne
+  uwierzytelnianie, NTLM, na życzenie bilety usług 4769) z komputerem źródłowym, adresem IP i jego nazwą DNS oraz
+  zestawieniem źródeł. **Dla grupy:** dodawanie i usuwanie członków.
+- **Skąd:** dzienniki *Zabezpieczenia* wszystkich kontrolerów domeny, tym samym czytnikiem i poświadczeniami okna co
+  *Skąd blokada konta*, ze stanem i zasięgiem każdego DC, *Zatrzymaj* i częściowym wynikiem. Pusta lista nie jest
+  przedstawiana jako „nic się nie działo”: mówi, ile DC odczytano i czy odczyt jest pełny.
+- **Tylko odczyt i tylko w pamięci:** na dysk trafia wyłącznie CSV, który sam zapiszesz (z uwagą o danych osobowych).
+- **Co musi być inspekcjonowane i jak daleko wstecz:** potrzebne podkategorie zaawansowanej inspekcji na DC i to, co nie
+  zostawia zdarzenia, opisuje [DZIENNIKI-ZDARZEN.md, rozdział
+  6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DZIENNIKI-ZDARZEN.md#6-historia-konta-i-grup). Kontroler
+  domeny sięga tylko tak daleko, jak jego dziennik *Zabezpieczenia*.
+- **Ograniczenia:** sprawdzone testami na fałszywych dziennikach; testy interfejsu na Windows są napisane, ale jeszcze ich
+  nie uruchomiono, a na domenie Windows Server nikt tej funkcji jeszcze nie uruchamiał (formaty pól 4769, 4768, 4776 i
+  4625 potwierdzi pilotaż).
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -427,6 +449,14 @@ grid; only the changed cells go into the change plan with preview and *Undo*, an
 was read is never overwritten without a decision
 ([SHEET.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SHEET.md); not yet run against a Windows
 domain).
+
+*History in DC logs…* (context menu of a user or group, *Action*, command palette) reads the *Security* logs of every
+domain controller: for a user the changes of the account and of its group memberships – who did each, when and on which DC –
+and the logon history with the source computer, IP address and DNS name; for a group the members added and removed. It is
+read only, kept in memory (the only file is a CSV you export), and says what was read and what needs auditing
+([EVENT-LOGS.md, chapter
+6](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EVENT-LOGS.md#6-account-and-group-history); verified on fake
+logs, its Windows UI tests have not run, not yet run against a Windows domain).
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

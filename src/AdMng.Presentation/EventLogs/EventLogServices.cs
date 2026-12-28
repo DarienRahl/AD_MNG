@@ -126,6 +126,8 @@ public sealed class EventLogServices(
 
     public FailedLogonsDocumentViewModel CreateFailedLogons() => new(this);
 
+    public DcHistoryDocumentViewModel CreateHistory(string objectDn, string? name) => new(this, objectDn, name);
+
     /// <summary>
     /// The DCs of the session's domain (configuration partition; the PDC emulator marked), the session's DC when the list
     /// cannot be read. Ordered: PDC emulator first, then by name.

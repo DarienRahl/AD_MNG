@@ -137,8 +137,10 @@ Ograniczenia i szczegóły: [ZASADY-GRUPY.md, rozdział 15](ZASADY-GRUPY.md#15-o
 | E4 | Usługa albo zadanie zaplanowane ze starym hasłem konta testowego | *Sprawdź komputer źródłowy* wskazuje usługę lub zadanie | – |
 | E5 | Nieudane logowania: kilka kont ze złym hasłem z jednego komputera | ustalenie *Rozpylanie haseł* albo *Zgadywanie hasła* | Podgląd zdarzeń |
 | E6 | Plik `.evtx` zapisany na DC („Zapisz wszystkie zdarzenia jako…”) | zdarzenia i opisy jak w Podglądzie zdarzeń | Podgląd zdarzeń |
+| E7 | Konto testowe: utworzone, zresetowane hasło, dodane do grupy, zablokowane i odblokowane, potem *Historia z dzienników DC…* z *Uwzględnij bilety usług* | zmiany z czasem, wykonawcą i kontrolerem domeny jak w Podglądzie zdarzeń; logowania z komputerem i adresem, z których logowano; formaty pól 4768, 4769, 4776 i 4625 rozpoznane | Podgląd zdarzeń |
+| E8 | Grupa testowa: dodanie i usunięcie członka na dwóch różnych DC, potem *Historia z dzienników DC…* | oba wpisy, każdy z DC, na którym wykonano zmianę, i z wykonawcą | Podgląd zdarzeń |
 
-Ograniczenia: [DZIENNIKI-ZDARZEN.md, rozdział 7](DZIENNIKI-ZDARZEN.md#7-ograniczenia-i-pilotaż).
+Ograniczenia: [DZIENNIKI-ZDARZEN.md, rozdział 8](DZIENNIKI-ZDARZEN.md#8-ograniczenia-i-pilotaż).
 
 ### 3.5 Usługi certyfikatów (P1, P2a + P4a)
 

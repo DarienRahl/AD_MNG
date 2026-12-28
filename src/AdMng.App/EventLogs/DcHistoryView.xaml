@@ -1,0 +1,595 @@
+<!--
+  "Historia z dzienników DC – <nazwa>" (DcHistoryDocumentViewModel, track E2, docs/dev/e2-dc-history.md 7) in the layout of
+  the lockout investigation: the tab's actions and the range at the top, the notes, then the changes, the logons with their
+  sources (not for a group) and the domain controllers (coverage and audit evidence) in tabs. The same status line under the
+  header as the other event log documents says the summary, the stage of the read with Stop, the DCs that were not read and
+  what lasts. A list that is empty says why - never that nothing happened.
+-->
+<UserControl x:Class="AdMng.App.EventLogs.DcHistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:conv="clr-namespace:AdMng.App.Converters"
+             xmlns:gp="clr-namespace:AdMng.App.GroupPolicy"
+             xmlns:evt="clr-namespace:AdMng.Presentation.EventLogs;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/EventLogs/EventLogResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- A combo box whose items are replaced (another language) reports no selection for a moment. -->
+      <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+      <Style x:Key="History.Row" TargetType="ListViewItem" BasedOn="{StaticResource EventLog.Row}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName, Mode=OneWay}" />
+      </Style>
+
+      <!-- The text of an empty list, over it. -->
+      <Style x:Key="History.EmptyNote" TargetType="TextBlock" BasedOn="{StaticResource Ad.SecondaryText}">
+        <Setter Property="Margin" Value="16,48,16,0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel Margin="8,6,8,8">
+    <!-- Header: the title trimmed in its column, the actions in their own -->
+    <Grid Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <c:ObjectIconView Margin="0,0,8,0" VerticalAlignment="Center" Icon="{Binding Icon, Mode=OneWay}" Size="18" />
+      <TextBlock x:Name="TitleText"
+                 Grid.Column="1"
+                 Margin="0,0,12,0"
+                 VerticalAlignment="Center"
+                 FontWeight="SemiBold"
+                 Text="{Binding Title, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding Title, Mode=OneWay}" />
+      <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+        <c:ActionButton x:Name="RunButton"
+                        Margin="0,0,12,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RunCommand}"
+                        Content="{l:Tr EvtHist.Run}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentActionButton}" />
+        <Button x:Name="ObjectButton" Margin="0,0,6,0" Command="{Binding OpenObjectCommand}" Content="{l:Tr Commands.Properties}" />
+        <Button x:Name="WatchdogHistoryButton"
+                Margin="0,0,12,0"
+                Command="{Binding WatchdogHistoryCommand}"
+                Content="{l:Tr EvtLock.WatchdogHistory}"
+                Visibility="{Binding IsWatchdogHistoryAvailable, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <Button x:Name="ExportChangesButton" Margin="0,0,6,0" Command="{Binding ExportChangesCsvCommand}" Content="{l:Tr EvtHist.ExportChanges}" />
+        <Button x:Name="ExportLogonsButton"
+                Command="{Binding ExportLogonsCsvCommand}"
+                Content="{l:Tr EvtHist.ExportLogons}"
+                Visibility="{Binding IsGroup, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+      </WrapPanel>
+    </Grid>
+
+    <!-- Status line: what the last run read, the run with its stage and Stop, the DCs that were not read, what lasts. -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- The range, what is read and what is shown -->
+    <WrapPanel Margin="0,0,0,2" DockPanel.Dock="Top">
+      <TextBlock Margin="0,0,6,4" VerticalAlignment="Center" Text="{l:Tr EvtHist.RangeLabel}" />
+      <ComboBox x:Name="RangeBox"
+                MinWidth="200"
+                Margin="0,0,8,4"
+                AutomationProperties.Name="{l:Tr EvtHist.RangeLabel}"
+                DisplayMemberPath="Text"
+                ItemsSource="{Binding TimePresetOptions, Mode=OneWay}"
+                SelectedItem="{Binding SelectedTimePreset, Converter={StaticResource KeepOnNull}}" />
+      <StackPanel x:Name="CustomRange"
+                  Margin="0,0,0,4"
+                  Orientation="Horizontal"
+                  Visibility="{Binding IsCustomTime, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="{l:Tr EvtLog.FromLabel}" />
+        <DatePicker Margin="0,0,8,0" AutomationProperties.Name="{l:Tr EvtLog.FromLabel}" SelectedDate="{Binding CustomFrom}" />
+        <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="{l:Tr EvtLog.ToLabel}" />
+        <DatePicker Margin="0,0,8,0" AutomationProperties.Name="{l:Tr EvtLog.ToLabel}" SelectedDate="{Binding CustomTo}" />
+      </StackPanel>
+      <CheckBox x:Name="ServiceTicketsBox"
+                Margin="0,0,12,4"
+                VerticalAlignment="Center"
+                Content="{l:Tr EvtHist.IncludeServiceTickets}"
+                IsChecked="{Binding IncludeServiceTickets}"
+                Visibility="{Binding IsGroup, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+      <StackPanel x:Name="ResultFilter"
+                  Margin="0,0,12,4"
+                  Orientation="Horizontal"
+                  Visibility="{Binding IsGroup, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}">
+        <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="{l:Tr EvtHist.ResultLabel}" />
+        <ComboBox x:Name="ResultBox"
+                  MinWidth="160"
+                  AutomationProperties.Name="{l:Tr EvtHist.ResultLabel}"
+                  DisplayMemberPath="Text"
+                  ItemsSource="{Binding ResultOptions, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedResult, Converter={StaticResource KeepOnNull}}" />
+      </StackPanel>
+      <Grid Width="300" Margin="0,0,0,4">
+        <TextBox x:Name="SearchBox"
+                 gp:GroupPolicyUi.IsDocumentSearch="True"
+                 AutomationProperties.Name="{l:Tr EvtHist.SearchPlaceholder}"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr EvtHist.SearchPlaceholder}"
+                   Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+    </WrapPanel>
+
+    <TextBlock x:Name="WindowText"
+               Margin="0,0,0,6"
+               DockPanel.Dock="Top"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{Binding WindowText, Mode=OneWay}"
+               TextWrapping="Wrap"
+               Visibility="{Binding WindowText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+
+    <!-- What the read cannot show and what has to be audited (warnings first) -->
+    <Expander x:Name="NotesExpander"
+              Margin="0,0,0,6"
+              DockPanel.Dock="Top"
+              Header="{l:Tr EvtHist.NotesHeading}"
+              IsExpanded="True"
+              Visibility="{Binding HasNotes, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <ScrollViewer MaxHeight="120" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="NotesList"
+                      Focusable="False"
+                      ItemTemplate="{StaticResource EventLog.NoteTemplate}"
+                      ItemsSource="{Binding Notes, Mode=OneWay}" />
+      </ScrollViewer>
+    </Expander>
+
+    <TabControl x:Name="HistoryTabs">
+      <TabItem x:Name="ChangesTab" Header="{l:Tr EvtHist.ChangesHeading}">
+        <DockPanel>
+          <WrapPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+            <Button x:Name="OpenMemberButton" Command="{Binding OpenMemberCommand}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                  <Setter Property="Content" Value="{l:Tr EvtHist.OpenGroup}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsGroup, Mode=OneWay}" Value="True">
+                      <Setter Property="Content" Value="{l:Tr EvtHist.OpenMember}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+          </WrapPanel>
+          <Grid>
+            <ListView x:Name="ChangesList"
+                      AutomationProperties.Name="{l:Tr EvtHist.ChangesHeading}"
+                      ItemContainerStyle="{StaticResource History.Row}"
+                      ItemsSource="{Binding Changes, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedChange}"
+                      SelectionMode="Single"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling">
+              <ListView.InputBindings>
+                <KeyBinding Key="Return" Command="{Binding OpenMemberCommand}" />
+              </ListView.InputBindings>
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="150" Header="{l:Tr EvtLog.ColumnTime}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding TimeText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="80" Header="{l:Tr EvtLock.ColumnDc}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding DcText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="200" Header="{l:Tr EvtHist.ColumnChange}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding KindText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding KindText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="180" Header="{l:Tr EvtHist.ColumnActor}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding ActorText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ActorText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="180" Header="{l:Tr EvtHist.ColumnMember}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding MemberText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding MemberDn, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="180" Header="{l:Tr EvtHist.ColumnTarget}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding TargetText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TargetText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="220" Header="{l:Tr EvtHist.ColumnDetails}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding DetailsText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailsText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtHist.ColumnResult}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock x:Name="ResultText" Text="{Binding ResultText, Mode=OneWay}" />
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding IsFailure, Mode=OneWay}" Value="True">
+                            <Setter TargetName="ResultText" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                          </DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtLog.ColumnId}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:DirectoryChangeRow}">
+                        <TextBlock Text="{Binding EventIdText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <TextBlock x:Name="ChangesNoteText"
+                       Style="{StaticResource History.EmptyNote}"
+                       Text="{Binding ChangesNote, Mode=OneWay}"
+                       Visibility="{Binding ChangesNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          </Grid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem x:Name="LogonsTab"
+               Header="{l:Tr EvtHist.LogonsHeading}"
+               Visibility="{Binding IsGroup, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="90" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="200" MinHeight="70" />
+          </Grid.RowDefinitions>
+          <Grid>
+            <ListView x:Name="LogonsList"
+                      AutomationProperties.Name="{l:Tr EvtHist.LogonsHeading}"
+                      ItemContainerStyle="{StaticResource History.Row}"
+                      ItemsSource="{Binding Logons, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedLogon}"
+                      SelectionMode="Single"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="150" Header="{l:Tr EvtLog.ColumnTime}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding TimeText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="80" Header="{l:Tr EvtLock.ColumnDc}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding DcText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="190" Header="{l:Tr EvtHist.ColumnMethod}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding MethodText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtHist.ColumnResult}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock x:Name="ResultText" Text="{Binding ResultText, Mode=OneWay}" />
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding IsFailure, Mode=OneWay}" Value="True">
+                            <Setter TargetName="ResultText" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                          </DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="200" Header="{l:Tr EvtHist.ColumnCode}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding CodeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding CodeText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="190" Header="{l:Tr EvtHist.ColumnSource}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding SourceText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="110" Header="{l:Tr EvtHist.ColumnAddress}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding AddressText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="180" Header="{l:Tr EvtHist.ColumnHostName}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding HostName, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HostName, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="110" Header="{l:Tr EvtHist.ColumnWorkstation}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding WorkstationText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="180" Header="{l:Tr EvtHist.ColumnLogonType}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding LogonTypeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LogonTypeText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="160" Header="{l:Tr EvtHist.ColumnService}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding ServiceText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ServiceText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtLog.ColumnId}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonHistoryRow}">
+                        <TextBlock Text="{Binding EventIdText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <TextBlock x:Name="LogonsNoteText"
+                       Style="{StaticResource History.EmptyNote}"
+                       Text="{Binding LogonsNote, Mode=OneWay}"
+                       Visibility="{Binding LogonsNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          </Grid>
+
+          <gp:PaneSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+          <DockPanel Grid.Row="2">
+            <WrapPanel DockPanel.Dock="Top">
+              <TextBlock Margin="0,0,12,4" FontWeight="SemiBold" Text="{l:Tr EvtHist.SourcesHeading}" />
+              <TextBlock x:Name="ResolvingText"
+                         Margin="0,0,0,4"
+                         Style="{StaticResource Ad.SecondaryText}"
+                         Text="{l:Tr EvtHist.ResolvingNames}"
+                         Visibility="{Binding IsResolvingNames, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            </WrapPanel>
+            <ListView x:Name="SourcesList"
+                      AutomationProperties.Name="{l:Tr EvtHist.SourcesHeading}"
+                      ItemContainerStyle="{StaticResource History.Row}"
+                      ItemsSource="{Binding Sources, Mode=OneWay}"
+                      SelectionMode="Single"
+                      VirtualizingPanel.IsVirtualizing="True">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="150" Header="{l:Tr EvtLock.ColumnKind}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock Text="{Binding KindText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="190" Header="{l:Tr EvtHist.ColumnSource}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Value, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="190" Header="{l:Tr EvtHist.ColumnHostName}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock Text="{Binding HostName, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HostName, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtHist.ColumnSuccesses}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock Text="{Binding SuccessesText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtHist.ColumnFailures}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock Text="{Binding FailuresText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="150" Header="{l:Tr EvtHist.ColumnFirst}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock Text="{Binding FirstText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="150" Header="{l:Tr EvtHist.ColumnLast}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:LogonSourceRow}">
+                        <TextBlock Text="{Binding LastText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </Grid>
+      </TabItem>
+
+      <TabItem x:Name="DomainControllersTab" Header="{l:Tr EvtHist.DomainControllersHeading}">
+        <DockPanel>
+          <Expander x:Name="CoverageExpander"
+                    Margin="0,6,0,0"
+                    DockPanel.Dock="Bottom"
+                    Header="{l:Tr EvtLog.HostsHeading}"
+                    IsExpanded="{Binding HasHostProblems, Mode=OneWay}">
+            <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsControl x:Name="HostsList" Focusable="False" ItemTemplate="{StaticResource EventLog.HostTemplate}" ItemsSource="{Binding Hosts, Mode=OneWay}" />
+            </ScrollViewer>
+          </Expander>
+
+          <!-- Logon events: seen, probably not audited (only after an unfiltered probe on a covered log) or unknown. -->
+          <DockPanel x:Name="LogonAudit"
+                     Margin="0,8,0,0"
+                     DockPanel.Dock="Bottom"
+                     Visibility="{Binding IsGroup, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}">
+            <TextBlock Margin="0,0,0,4" DockPanel.Dock="Top" FontWeight="SemiBold" Text="{l:Tr EvtHist.LogonAuditHeading}" />
+            <ListView x:Name="LogonAuditList"
+                      MaxHeight="180"
+                      AutomationProperties.Name="{l:Tr EvtHist.LogonAuditHeading}"
+                      ItemContainerStyle="{StaticResource History.Row}"
+                      ItemsSource="{Binding LogonAuditRows, Mode=OneWay}">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="110" Header="{l:Tr EvtLock.ColumnDc}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock Text="{Binding HostText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="140" Header="{l:Tr EvtLog.ColumnId}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock Text="{Binding EventText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="240" Header="{l:Tr EvtLock.ColumnSubcategory}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock Text="{Binding SubcategoryText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SubcategoryText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="300" Header="{l:Tr EvtLog.ColumnState}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock x:Name="StateText" Text="{Binding StateText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText, Mode=OneWay}" />
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding IsProbablyNotAudited, Mode=OneWay}" Value="True">
+                            <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                          </DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="170">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <StackPanel Visibility="{Binding DataContext.CanUseGroupPolicy, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Ad.BoolToVisibility}}">
+                          <Button HorizontalAlignment="Left"
+                                  Command="{Binding DataContext.ShowInModelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  CommandParameter="{Binding Mode=OneWay}"
+                                  Content="{l:Tr EvtLock.ShowInModel}"
+                                  Visibility="{Binding IsProbablyNotAudited, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+
+          <!-- Change events are rare: a subcategory is seen or cannot be told, never "not audited". -->
+          <DockPanel x:Name="ChangeAudit">
+            <TextBlock Margin="0,0,0,4" DockPanel.Dock="Top" FontWeight="SemiBold" Text="{l:Tr EvtHist.ChangeAuditHeading}" />
+            <ListView x:Name="ChangeAuditList"
+                      AutomationProperties.Name="{l:Tr EvtHist.ChangeAuditHeading}"
+                      ItemContainerStyle="{StaticResource History.Row}"
+                      ItemsSource="{Binding ChangeAuditRows, Mode=OneWay}">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="110" Header="{l:Tr EvtLock.ColumnDc}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:SubcategoryEvidenceRow}">
+                        <TextBlock Text="{Binding HostText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="240" Header="{l:Tr EvtLock.ColumnSubcategory}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:SubcategoryEvidenceRow}">
+                        <TextBlock Text="{Binding SubcategoryText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SubcategoryText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="220" Header="{l:Tr EvtHist.ColumnEvents}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:SubcategoryEvidenceRow}">
+                        <TextBlock Text="{Binding EventsText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EventsText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="360" Header="{l:Tr EvtLog.ColumnState}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:SubcategoryEvidenceRow}">
+                        <TextBlock Text="{Binding StateText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="170">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:SubcategoryEvidenceRow}">
+                        <StackPanel Visibility="{Binding DataContext.CanUseGroupPolicy, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Ad.BoolToVisibility}}">
+                          <Button HorizontalAlignment="Left"
+                                  Command="{Binding DataContext.ShowInModelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  CommandParameter="{Binding Mode=OneWay}"
+                                  Content="{l:Tr EvtLock.ShowInModel}"
+                                  Visibility="{Binding IsSeen, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

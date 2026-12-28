@@ -139,8 +139,10 @@ Limitations and details: [GROUP-POLICY.md, chapter 15](GROUP-POLICY.md#15-limita
 | E4 | A service or scheduled task with an old password of the test account | *Check the source computer* points to the service or task | – |
 | E5 | Failed logons: several accounts with a wrong password from one computer | a *Password spraying* or *Password guessing* finding | Event Viewer |
 | E6 | An `.evtx` file saved on a DC ("Save All Events As…") | events and descriptions as in Event Viewer | Event Viewer |
+| E7 | A test account: created, password reset, added to a group, locked out and unlocked, then *History in DC logs…* with *Include service tickets* | the changes with time, actor and domain controller as in Event Viewer; the logons with the computer and address they came from; the fields of 4768, 4769, 4776 and 4625 understood | Event Viewer |
+| E8 | A test group: a member added and removed on two different DCs, then *History in DC logs…* | both entries, each with the DC where the change was made and who did it | Event Viewer |
 
-Limitations: [EVENT-LOGS.md, chapter 7](EVENT-LOGS.md#7-limitations-and-pilot).
+Limitations: [EVENT-LOGS.md, chapter 8](EVENT-LOGS.md#8-limitations-and-pilot).
 
 ### 3.5 Certificate Services (P1, P2a + P4a)
 

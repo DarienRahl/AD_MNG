@@ -81,6 +81,21 @@ public static class EventLogText
 
     public static string OutcomeKey(EventAuditOutcome? outcome) => outcome is { } o ? $"EvtLog.Outcome.{o}" : "EvtLog.Outcome.Any";
 
+    /// <summary>
+    /// A change of the account history: a membership change reads differently in a group's history (the member is named,
+    /// not the group), a password change or reset that did not work has its own text.
+    /// </summary>
+    public static string ChangeKindKey(DirectoryChangeKind kind, bool ofGroup, bool succeeded) => kind switch
+    {
+        DirectoryChangeKind.MemberAdded or DirectoryChangeKind.MemberRemoved when ofGroup => $"EvtHist.Change.{kind}.OfGroup",
+        DirectoryChangeKind.PasswordChanged or DirectoryChangeKind.PasswordReset when !succeeded => $"EvtHist.Change.{kind}.Failed",
+        _ => $"EvtHist.Change.{kind}",
+    };
+
+    public static string LogonMethodKey(LogonMethod method) => $"EvtHist.Method.{method}";
+
+    public static string HistoryFilterKey(HistoryResultFilter filter) => $"EvtHist.Filter.{filter}";
+
     private static string ChannelKey(string suffix) => $"EvtLog.Channel.{suffix}";
 
     /// <summary>The note keys of the lockout analysis (every constant of <see cref="LockoutNoteKeys"/>).</summary>
@@ -142,6 +157,11 @@ public static class EventLogText
             .Concat(Enum.GetValues<FailedLogonSeverity>().Select(SeverityKey))
             .Concat(Enum.GetValues<LockoutTimelineKind>().Select(TimelineKindKey))
             .Concat(Enum.GetValues<EventLogTimePreset>().Select(TimePresetKey))
+            .Concat(Enum.GetValues<DirectoryChangeKind>()
+                .SelectMany(k => new[] { ChangeKindKey(k, false, true), ChangeKindKey(k, true, true), ChangeKindKey(k, false, false) })
+                .Distinct(StringComparer.Ordinal))
+            .Concat(Enum.GetValues<LogonMethod>().Select(LogonMethodKey))
+            .Concat(Enum.GetValues<HistoryResultFilter>().Select(HistoryFilterKey))
             .Concat([OutcomeKey(null), OutcomeKey(EventAuditOutcome.Success), OutcomeKey(EventAuditOutcome.Failure)]))
         {
             yield return key;

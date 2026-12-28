@@ -4,8 +4,9 @@
 
 Starting with track **E**, Sternik AD reads the event logs of domain controllers, servers and workstations, as well as
 `.evtx` files – without Event Viewer and without installing anything – and **analyzes** them right away: **the lockout
-source** (with a jump to the source computer) and **failed logons** (password guessing, password spraying, account
-enumeration, success after a series of failures). This is a **separate feature, independent of Sternik Watchdog**: the
+source** (with a jump to the source computer), **failed logons** (password guessing, password spraying, account
+enumeration, success after a series of failures) and the **account and group history** (changes and logons of a user,
+membership changes of a group). This is a **separate feature, independent of Sternik Watchdog**: the
 Watchdog continuously collects selected DC events and keeps their history, whereas the event logs in Sternik AD are for
 ad hoc investigation – any channel, any computer, history reaching as far back as the log itself.
 
@@ -20,6 +21,7 @@ Developer specification (in English): [dev/e-event-logs.md](../dev/e-event-logs.
 | *Tools → Event logs…*, palette `events.open` | the **Event logs** tab (the reader, chapter 3) |
 | *Tools → Failed logons…*, palette `events.failedLogons` | the **Failed logons** tab (chapter 5) |
 | The user's context menu, the *Account* tab in properties, *Account review* (locked accounts), palette `events.lockout` | **Find the lockout source…** – the **Lockout source – <account>** tab (chapter 4) |
+| *Action*, the context menu of a user or group, palette `events.history` | **History in DC logs…** – the **DC log history – <name>** tab (chapter 6) |
 | The computer's context menu, the *Status* page in properties, palette `events.computer` | **Event log of this computer** – the reader set to this computer (launching Event Viewer remains) |
 
 Each tab belongs to its connection window and uses its credentials.
@@ -43,6 +45,7 @@ Each tab belongs to its connection window and uses its credentials.
   (success). The tabs show whether these events are recorded at all (chapter 4). Auditing settings are changed in the GPO
   security settings editor
   ([GROUP-POLICY.md, chapter 10](GROUP-POLICY.md#10-security-settings-local-groups-rights-account-policies-auditing-services)).
+  The account and group history needs more subcategories (chapter 6).
 
 ## 3. The reader – the "Event logs" tab
 
@@ -125,17 +128,104 @@ disabled, expired or locked-out account (4768 `0x12`) is counted but is not a pa
 logons is checked separately, without the account filter (one event per DC). Caveats: NAT, VPNs and proxy servers combine
 many users under one address, and the workstation name in 4776 is supplied by the client.
 
-## 6. What Sternik AD writes to disk
+## 6. Account and group history
 
-Nothing from the event logs (rule 1): events, coverage, analysis results and messages are only in the memory of the tab
-while it is open; the program's diagnostic log does not contain event content. Only saved queries are stored (chapter 3).
-Files are created only where the operator points (CSV and HTML export). The window's password is only in memory (rule 2).
+**History in DC logs…** answers what happened to an account and from where it logged on, and who changed the members of a
+group, from the *Security* logs of every domain controller of the window's domain. It is read only.
 
-## 7. Limitations and pilot
+**Where:** *Action → History in DC logs…*, the context menu of a user or group on a list and the command palette
+(`events.history`). It takes the one selected user or group, else asks you to pick one from AD. There is one tab per
+object; it reads when it opens, and *Check* (or F5) reads again.
+
+**Range:** *Last hour*, *Last 24 hours* (the default), *Last 7 days* or *Custom* dates (the *To* day is read whole). *Include
+service tickets (4769)* is off by default: there are very many of them, and they show which servers a person used.
+
+### What is listed
+
+| Object | Lists |
+|---|---|
+| User | **Changes**: account created (4720), enabled (4722), disabled (4725), password changed (4723) or reset (4724) – also the failed attempts –, locked out (4740), unlocked (4767), logon name changed (4781), deleted (4726, seen only for a restored account), added to or removed from a group. **Logons**: to a DC (4624, failed 4625), Kerberos ticket (4768), failed Kerberos pre-authentication (4771), NTLM check (4776) and, when asked, service ticket (4769), with a summary of the **sources** |
+| Group | **Changes** only: member added or removed, for global, domain local and universal security and distribution groups (4728, 4729, 4732, 4733, 4746, 4747, 4751, 4752, 4756, 4757, 4761, 4762) |
+
+- A change shows the time, the DC, who did it, the member, the object, the details (old and new logon name, the computer a
+  lockout came from), success or failure and the event ID. *Properties of the group…* (in a group's history *Properties of
+  the member…*), or Enter, opens the other object of a membership row.
+- A logon shows the time, the DC, the kind, the result and the explained code, the source, the client address with its DNS
+  name (looked up now, at most 64 addresses), the workstation, the logon type and the service. **Sources** counts successful
+  and failed attempts from each source, with the first and the last.
+- The **Result** list (*All*, *Successful*, *Failed*) narrows the logons and the sources; **Ctrl+F** narrows all three lists.
+- *Export changes to CSV…* and *Export logons to CSV…* write the rows shown to a file you choose; the first line says that it
+  holds personal data.
+
+### How it reads
+
+The changes of all DCs are read first and shown as soon as they are there, then the logons on the DCs that answered, then
+short checks of what the DCs record. *Stop* keeps what was read and says that it is partial. The tab **Domain controllers**
+shows each DC's state, events, coverage and error. Each of the two reads keeps at most 50,000 events; when more were found,
+a note says so. An empty list never means that nothing happened: it says how many DCs were read and whether the read is
+complete.
+
+### What must be audited
+
+The advanced audit policy of the DCs (GPO security settings editor,
+[GROUP-POLICY.md, chapter 10](GROUP-POLICY.md#10-security-settings-local-groups-rights-account-policies-auditing-services)):
+
+| Events | Audit subcategory |
+|---|---|
+| 4624, 4625 | Logon (success, failure) |
+| 4768, 4771 | Kerberos Authentication Service (success, failure) |
+| 4769 (when asked) | Kerberos Service Ticket Operations (success) |
+| 4776 | Credential Validation (success, failure) |
+| 4720, 4722–4726, 4740, 4767, 4781 | User Account Management (success; failure for failed password changes and resets) |
+| 4728, 4729, 4732, 4733, 4756, 4757 | Security Group Management (success) |
+| 4746, 4747, 4751, 4752, 4761, 4762 | Distribution Group Management (success) |
+
+The tab says what it saw. For logon events: *seen*, *probably not audited* (only after a check without the account filter,
+on a log that covers the range) or *unknown*. For changes: *an event of this subcategory was read* or *it cannot be told
+whether it is audited* – changes are rare, so a quiet DC proves nothing. *Show in model* opens the Group Policy model of
+that DC.
+
+### How far back a DC goes
+
+A DC keeps its *Security* log only as far as the maximum size and the retention mode of the log allow; on a busy DC that can
+be a few hours. The oldest event of each DC is shown in *Coverage and access*, and a warning appears when the range starts
+earlier. A longer history needs a larger log (Group Policy) or a collector: when the window is connected to Sternik
+Watchdog, *History in Watchdog* shows the changes of the object that the service has kept.
+
+### What leaves no event, and what is not read
+
+- A change of the primary group, and memberships removed because an account was deleted, leave no event; only the direct
+  group of a membership change is logged, not what it means for nested groups.
+- A logon with cached credentials asks no DC. A logon to a workstation or a server shows on a DC as a Kerberos ticket or an
+  NTLM check; its 4624 is in that computer's log (read it with the reader, chapter 3).
+- A change is logged only on the DC where it was made (a lockout also on the PDC emulator, so it can be listed twice), so a
+  DC that could not be read can hide it.
+- Events matched by the logon name (NTLM checks, 4625, failed ticket requests and service tickets) are searched by the
+  current name: after a change of the logon name, those under the old name are not read. A 4776 names no domain, so an
+  account of another domain with the same name can appear.
+- The log compares these names letter case included, so only some forms are searched: the logon name as stored, all in
+  lower case, all in upper case and with each part capitalised (`Jan.Kowalski`), and the UPN as stored, all in lower case
+  and with the part before `@` capitalised. An event with the name typed any other way, such as `Jan.kowalski`, is not
+  read, so an empty list does not mean that nobody tried to sign in under that name.
+- Not in this stage: computer and service accounts, contacts, renames and moves of objects and changes of other attributes,
+  deleted accounts, and DCs of other domains of the forest.
+
+## 7. What Sternik AD writes to disk
+
+Nothing from the event logs (rule 1): events, coverage, analysis results, DNS names and messages are only in the memory of
+the tab while it is open; the program's diagnostic log does not contain event content. Only saved queries are stored
+(chapter 3). Files are created only where the operator points (CSV and HTML export). The window's password is only in
+memory (rule 2).
+
+## 8. Limitations and pilot
 
 - Verified with tests on fake logs (Polish accounts and computers, lockout, spraying and password guessing scenarios) and
   with UI tests on Windows; reading from real computers over RPC and from `.evtx` files – a pilot on Windows Server AD
   (comparison with LockoutStatus, EventCombMT and Event Viewer).
 - Reading only over RPC; WinRM (summaries computed on the target computer) – later.
-- Further track E analyses (Kerberos and RC4, NTLM and NTLMv1, LDAP signing, logon history, account and group changes,
-  Group Policy on the computer, DC health, auditing integrity) – in the following stages (README, *Track E*).
+- The account and group history (chapter 6) is verified with tests on fake logs, not yet on a domain: a pilot on Windows
+  Server AD must confirm the logged formats (the account and realm in 4769, the SID in a failed 4768, the case of names in
+  4776 and 4625), which subcategories are on by default, the time and volume of a read on a busy DC, and that *Event Log
+  Readers* is enough.
+- Further track E analyses (Kerberos and RC4, NTLM and NTLMv1, LDAP signing, Group Policy on the computer, DC health,
+  auditing integrity) – in the following stages (README, *Track E*).

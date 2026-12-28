@@ -34202,4 +34202,321 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Close the sheet? Changes not written are lost: {0}.</value>
   </data>
   <!-- Roadmap phase 3 – sheet editor : end -->
+  <!-- Track E – DC history : begin -->
+  <data name="EvtHist.Title" xml:space="preserve">
+    <value>DC log history – {0}</value>
+  </data>
+  <data name="EvtHist.Command" xml:space="preserve">
+    <value>History in DC logs…</value>
+  </data>
+  <data name="EvtHist.NeverRun" xml:space="preserve">
+    <value>Press Check to read the Security logs of every domain controller.</value>
+  </data>
+  <data name="EvtHist.Run" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="EvtHist.RangeLabel" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="EvtHist.IncludeServiceTickets" xml:space="preserve">
+    <value>Include service tickets (4769)</value>
+  </data>
+  <data name="EvtHist.ResultLabel" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="EvtHist.SearchPlaceholder" xml:space="preserve">
+    <value>Search the history…</value>
+  </data>
+  <data name="EvtHist.ChangesHeading" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="EvtHist.LogonsHeading" xml:space="preserve">
+    <value>Logons</value>
+  </data>
+  <data name="EvtHist.SourcesHeading" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="EvtHist.DomainControllersHeading" xml:space="preserve">
+    <value>Domain controllers</value>
+  </data>
+  <data name="EvtHist.ChangeAuditHeading" xml:space="preserve">
+    <value>Auditing of changes</value>
+  </data>
+  <data name="EvtHist.LogonAuditHeading" xml:space="preserve">
+    <value>Auditing of logons</value>
+  </data>
+  <data name="EvtHist.NotesHeading" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="EvtHist.ColumnChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="EvtHist.ColumnActor" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="EvtHist.ColumnTarget" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="EvtHist.ColumnMember" xml:space="preserve">
+    <value>Member</value>
+  </data>
+  <data name="EvtHist.ColumnDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="EvtHist.ColumnResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="EvtHist.ColumnMethod" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="EvtHist.ColumnCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="EvtHist.ColumnLogonType" xml:space="preserve">
+    <value>Logon type</value>
+  </data>
+  <data name="EvtHist.ColumnSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="EvtHist.ColumnWorkstation" xml:space="preserve">
+    <value>Workstation</value>
+  </data>
+  <data name="EvtHist.ColumnAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="EvtHist.ColumnHostName" xml:space="preserve">
+    <value>DNS name (now)</value>
+  </data>
+  <data name="EvtHist.ColumnService" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="EvtHist.ColumnSuccesses" xml:space="preserve">
+    <value>Successful</value>
+  </data>
+  <data name="EvtHist.ColumnFailures" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="EvtHist.ColumnFirst" xml:space="preserve">
+    <value>First</value>
+  </data>
+  <data name="EvtHist.ColumnLast" xml:space="preserve">
+    <value>Last</value>
+  </data>
+  <data name="EvtHist.ColumnEvents" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="EvtHist.ColumnActorSid" xml:space="preserve">
+    <value>By (SID)</value>
+  </data>
+  <data name="EvtHist.ColumnMemberDn" xml:space="preserve">
+    <value>Member (DN)</value>
+  </data>
+  <data name="EvtHist.ColumnMemberSid" xml:space="preserve">
+    <value>Member (SID)</value>
+  </data>
+  <data name="EvtHist.ColumnOldName" xml:space="preserve">
+    <value>Old logon name</value>
+  </data>
+  <data name="EvtHist.ColumnNewName" xml:space="preserve">
+    <value>New logon name</value>
+  </data>
+  <data name="EvtHist.ColumnCallerComputer" xml:space="preserve">
+    <value>Caller computer</value>
+  </data>
+  <data name="EvtHist.OpenMember" xml:space="preserve">
+    <value>Properties of the member…</value>
+  </data>
+  <data name="EvtHist.OpenGroup" xml:space="preserve">
+    <value>Properties of the group…</value>
+  </data>
+  <data name="EvtHist.ExportChanges" xml:space="preserve">
+    <value>Export changes to CSV…</value>
+  </data>
+  <data name="EvtHist.ExportLogons" xml:space="preserve">
+    <value>Export logons to CSV…</value>
+  </data>
+  <data name="EvtHist.ObjectNotFound" xml:space="preserve">
+    <value>The object no longer exists.</value>
+  </data>
+  <data name="EvtHist.NotUserOrGroup" xml:space="preserve">
+    <value>The history is read for users and groups only.</value>
+  </data>
+  <data name="EvtHist.MemberNotFound" xml:space="preserve">
+    <value>The object was not found in the domain (deleted, or from another domain).</value>
+  </data>
+  <data name="EvtHist.OpenFailed" xml:space="preserve">
+    <value>Could not open the object</value>
+  </data>
+  <data name="EvtHist.Running" xml:space="preserve">
+    <value>Reading the DC log history of “{0}”</value>
+  </data>
+  <data name="EvtHist.Failed" xml:space="preserve">
+    <value>Could not read the DC log history of “{0}”</value>
+  </data>
+  <data name="EvtHist.StageObject" xml:space="preserve">
+    <value>reading the object</value>
+  </data>
+  <data name="EvtHist.StageChanges" xml:space="preserve">
+    <value>reading changes, sources: {0}, events: {1}</value>
+  </data>
+  <data name="EvtHist.StageLogons" xml:space="preserve">
+    <value>reading logons, sources: {0}, events: {1}</value>
+  </data>
+  <data name="EvtHist.StageEvidence" xml:space="preserve">
+    <value>checking which events are logged</value>
+  </data>
+  <data name="EvtHist.Summary" xml:space="preserve">
+    <value>Changes: {0}, logons: {1} (failed: {2}), domain controllers read: {3} of {4}</value>
+  </data>
+  <data name="EvtHist.SummaryGroup" xml:space="preserve">
+    <value>Member changes: {0}, domain controllers read: {1} of {2}</value>
+  </data>
+  <data name="EvtHist.SummaryLogonsNotRead" xml:space="preserve">
+    <value>Changes: {0}, logons not read, domain controllers read: {1} of {2}</value>
+  </data>
+  <data name="EvtHist.NoChanges" xml:space="preserve">
+    <value>No change events were found on the domain controllers read ({0} of {1}). A change that is not audited, or that was already overwritten, leaves no event.</value>
+  </data>
+  <data name="EvtHist.NoChangesIncomplete" xml:space="preserve">
+    <value>No change events were found in what could be read ({0} of {1} domain controllers). The reading is incomplete, so this does not show that nothing changed.</value>
+  </data>
+  <data name="EvtHist.NoLogons" xml:space="preserve">
+    <value>No logon events were found on the domain controllers read ({0} of {1}). A logon that is not audited, or that was already overwritten, leaves no event.</value>
+  </data>
+  <data name="EvtHist.NoLogonsIncomplete" xml:space="preserve">
+    <value>No logon events were found in what could be read ({0} of {1} domain controllers). The reading is incomplete, so this does not show that there were no logons.</value>
+  </data>
+  <data name="EvtHist.ReadingLogons" xml:space="preserve">
+    <value>Reading the logons…</value>
+  </data>
+  <data name="EvtHist.LogonsNotRead" xml:space="preserve">
+    <value>The logons were not read.</value>
+  </data>
+  <data name="EvtHist.NoMatches" xml:space="preserve">
+    <value>No row matches the filters.</value>
+  </data>
+  <data name="EvtHist.ResolvingNames" xml:space="preserve">
+    <value>Looking up DNS names…</value>
+  </data>
+  <data name="EvtHist.Note.NotRead" xml:space="preserve">
+    <value>Domain controllers not read completely: {0} of {1}. What happened on them may be missing here (see Domain controllers).</value>
+  </data>
+  <data name="EvtHist.Note.Stopped" xml:space="preserve">
+    <value>The reading was stopped: only what was read until then is shown.</value>
+  </data>
+  <data name="EvtHist.Note.Coverage" xml:space="preserve">
+    <value>Domain controllers whose Security log does not show that it covers the whole range: {0}. It starts later, is switched off, stopped recording, or its extent is unknown; events outside what it holds are missing.</value>
+  </data>
+  <data name="EvtHist.Note.ChangesDropped" xml:space="preserve">
+    <value>Only the newest {0} of {1} change events are kept. Shorten the range.</value>
+  </data>
+  <data name="EvtHist.Note.LogonsDropped" xml:space="preserve">
+    <value>Only the newest {0} of {1} logon events are kept. Shorten the range.</value>
+  </data>
+  <data name="EvtHist.Note.AuditUser" xml:space="preserve">
+    <value>A domain controller logs these events only when advanced auditing is on for it: Logon, Kerberos Authentication Service, Credential Validation, User Account Management, Security Group Management and Distribution Group Management.</value>
+  </data>
+  <data name="EvtHist.Note.AuditServiceTickets" xml:space="preserve">
+    <value>Service tickets (4769) also need the audit subcategory Kerberos Service Ticket Operations.</value>
+  </data>
+  <data name="EvtHist.Note.AuditGroup" xml:space="preserve">
+    <value>A domain controller logs membership changes only when advanced auditing is on for it: Security Group Management and Distribution Group Management.</value>
+  </data>
+  <data name="EvtHist.Note.Retention" xml:space="preserve">
+    <value>How far back a domain controller goes depends on the size of its Security log – on a busy one, a few hours. The oldest event of each is shown with the domain controllers.</value>
+  </data>
+  <data name="EvtHist.Note.WhereLogged" xml:space="preserve">
+    <value>A change is logged only on the domain controller where it was made (a lockout also on the PDC emulator, so it can be listed twice).</value>
+  </data>
+  <data name="EvtHist.Note.LogonScope" xml:space="preserve">
+    <value>A domain controller logs 4624 and 4625 only for logons to itself; a logon on a workstation or server shows as a Kerberos ticket or an NTLM check. Only the current logon name is searched, so NTLM events under an earlier name are not read. Events matched by name (NTLM checks, for example) are found only with the name as stored, all in lower case, all in upper case or capitalised (Jan.Kowalski), not in another letter case. A logon with cached credentials asks no domain controller.</value>
+  </data>
+  <data name="EvtHist.Note.MembershipScope" xml:space="preserve">
+    <value>Only changes of direct members are logged. A change of the primary group, and memberships removed because an account was deleted, leave no event.</value>
+  </data>
+  <data name="EvtHist.Note.Watchdog" xml:space="preserve">
+    <value>A longer history of changes of this object is in Sternik Watchdog (History in Watchdog).</value>
+  </data>
+  <data name="EvtHist.DetailRenamed" xml:space="preserve">
+    <value>{0} → {1}</value>
+  </data>
+  <data name="EvtHist.DetailCaller" xml:space="preserve">
+    <value>from the computer {0}</value>
+  </data>
+  <data name="EvtHist.AuditSeen" xml:space="preserve">
+    <value>an event of this subcategory was read</value>
+  </data>
+  <data name="EvtHist.AuditCannotTell" xml:space="preserve">
+    <value>no event in the range – it cannot be told whether it is audited</value>
+  </data>
+  <data name="EvtHist.Change.Created" xml:space="preserve">
+    <value>Account created</value>
+  </data>
+  <data name="EvtHist.Change.Enabled" xml:space="preserve">
+    <value>Account enabled</value>
+  </data>
+  <data name="EvtHist.Change.Disabled" xml:space="preserve">
+    <value>Account disabled</value>
+  </data>
+  <data name="EvtHist.Change.PasswordChanged" xml:space="preserve">
+    <value>Password changed</value>
+  </data>
+  <data name="EvtHist.Change.PasswordChanged.Failed" xml:space="preserve">
+    <value>Password change failed</value>
+  </data>
+  <data name="EvtHist.Change.PasswordReset" xml:space="preserve">
+    <value>Password reset</value>
+  </data>
+  <data name="EvtHist.Change.PasswordReset.Failed" xml:space="preserve">
+    <value>Password reset failed</value>
+  </data>
+  <data name="EvtHist.Change.LockedOut" xml:space="preserve">
+    <value>Account locked out</value>
+  </data>
+  <data name="EvtHist.Change.Unlocked" xml:space="preserve">
+    <value>Account unlocked</value>
+  </data>
+  <data name="EvtHist.Change.Renamed" xml:space="preserve">
+    <value>Logon name changed</value>
+  </data>
+  <data name="EvtHist.Change.Deleted" xml:space="preserve">
+    <value>Account deleted</value>
+  </data>
+  <data name="EvtHist.Change.MemberAdded" xml:space="preserve">
+    <value>Added to a group</value>
+  </data>
+  <data name="EvtHist.Change.MemberRemoved" xml:space="preserve">
+    <value>Removed from a group</value>
+  </data>
+  <data name="EvtHist.Change.MemberAdded.OfGroup" xml:space="preserve">
+    <value>Member added</value>
+  </data>
+  <data name="EvtHist.Change.MemberRemoved.OfGroup" xml:space="preserve">
+    <value>Member removed</value>
+  </data>
+  <data name="EvtHist.Method.KerberosTicket" xml:space="preserve">
+    <value>Kerberos ticket</value>
+  </data>
+  <data name="EvtHist.Method.ServiceTicket" xml:space="preserve">
+    <value>Service ticket</value>
+  </data>
+  <data name="EvtHist.Method.PreAuthentication" xml:space="preserve">
+    <value>Kerberos pre-authentication</value>
+  </data>
+  <data name="EvtHist.Method.Ntlm" xml:space="preserve">
+    <value>NTLM check</value>
+  </data>
+  <data name="EvtHist.Method.Logon" xml:space="preserve">
+    <value>Logon to the DC</value>
+  </data>
+  <data name="EvtHist.Filter.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="EvtHist.Filter.Success" xml:space="preserve">
+    <value>Successful</value>
+  </data>
+  <data name="EvtHist.Filter.Failure" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <!-- Track E – DC history : end -->
 </root>

@@ -429,8 +429,8 @@ internal static partial class SmokeTest
     /// preview with SYSVOL rows (a sample plan; nothing is executed). No DC and no SYSVOL share is contacted.
     /// </summary>
     /// <summary>
-    /// Track E: the reader, the lockout source of an account and the failed logons as tabs of the (disconnected) main window –
-    /// every view with its "not connected" or "not supported" state.
+    /// Track E: the reader, the lockout source of an account, the failed logons and the account history as tabs of the
+    /// (disconnected) main window – every view with its "not connected" or "not supported" state.
     /// </summary>
     private static async Task RenderEventLogsAsync(MainWindow main)
     {
@@ -445,6 +445,7 @@ internal static partial class SmokeTest
             new(Presentation.EventLogs.EventLogDocumentKind.Reader),
             new(Presentation.EventLogs.EventLogDocumentKind.Lockout) { UserDn = "CN=Jan Kowalski,OU=IT,OU=Pracownicy,OU=Firma," + GroupPolicySamples.DomainDn, Name = "Jan Kowalski" },
             new(Presentation.EventLogs.EventLogDocumentKind.FailedLogons),
+            new(Presentation.EventLogs.EventLogDocumentKind.History) { ObjectDn = "CN=Jan Kowalski,OU=IT,OU=Pracownicy,OU=Firma," + GroupPolicySamples.DomainDn, Name = "Jan Kowalski" },
         })
         {
             _ = shell.OpenEventLogDocument(request) ?? throw new InvalidOperationException("An event log document did not open.");
