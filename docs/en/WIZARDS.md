@@ -2,9 +2,11 @@
 
 # Guided operations in Sternik AD (phase 3)
 
-Three guided operations: the **surname change** of one user, the **UPN suffix change** of many accounts and **copying
-memberships** from one account to others. Each works in two steps – the data and the choices, then the change plan with a
-preview – and writes nothing before *Execute*. Technical design: [docs/dev/p3-wizards.md](../dev/p3-wizards.md).
+The guided operations: the **surname change** of one user, the **UPN suffix change** of many accounts, **copying
+memberships** from one account to others, and **inactive accounts and computers** (disable, note, move). Each works in two
+steps – the data and the choices, then the change plan with a preview – and writes nothing before *Execute*. Technical
+design: [docs/dev/p3-wizards.md](../dev/p3-wizards.md) (chapters 1–3) and
+[docs/dev/p3-inactive-wizard.md](../dev/p3-inactive-wizard.md) (chapter 5).
 
 ## 1. Surname change
 
@@ -161,3 +163,95 @@ work as in every plan; undo removes only what was added.
   rename together with the attribute changes on a delegated helpdesk account, the domain controller refusing a duplicate
   UPN or SPN, the global catalog search in a forest with several domains, the suffix change of a large OU, and what
   Exchange, Microsoft Entra Connect and smart card logon do with the new values.
+
+## 5. Inactive accounts and computers
+
+The window finds inactive user and computer accounts, and for the ones you check it **disables** them, **adds a dated
+note** to the description and **moves** them to a quarantine OU that you choose. Nothing is deleted – deleting after a
+while is a separate stage that is not built yet.
+
+### 5.1 How to open the window
+
+- *Tools → Inactive accounts…* or the command palette (Ctrl+K): **Inactive accounts…** (command `tools.inactiveAccounts`)
+  – the whole domain is searched;
+- the context menu of a domain, organizational unit or container in the tree, **Inactive accounts…** – that container is
+  searched.
+
+### 5.2 The search
+
+On the left: **Search in** (*Choose container…* or *Whole domain*; for a container the box *Including the containers
+below*), **Users** (`inetOrgPerson` included) and **Computers**, **Also already disabled accounts** and **Inactive for
+(days)** – by default the number of the program's settings, from 30 to 3650. Nothing is read until you press **Find**
+(F5). The accounts appear while they are read; *Stop* leaves no list.
+
+Inactive means a `lastLogonTimestamp` older than the number of days, or no logon at all for an account created at least
+that long ago. The attribute is replicated only when it is 9–14 days old (hence at least 30), and sign-ins to Microsoft 365
+do not update it. **Check all domain controllers** reads the exact `lastLogon` from every controller: an account that did
+sign in recently is unchecked. A controller that cannot be read is named, and the values are then only a lower bound; so
+they are when the list of domain controllers itself cannot be read (only the window's controller is then asked). A logon
+seen by an earlier check stays when you check again.
+
+A change of what is searched (container, types, disabled ones, number of days) drops the list; search again.
+
+### 5.3 Which accounts are checked
+
+**Never listed:** the account the window is connected with, critical system objects, the built-in Administrator and Guest,
+`krbtgt` and `krbtgt_*`, domain controllers, trust accounts and managed service accounts, the computer account of
+Microsoft Entra Seamless single sign-on (`AZUREADSSOACC` – it looks inactive, but disabling it breaks single sign-on), and
+objects already in the quarantine OU.
+
+**Listed but unchecked,** with the reason in the column *Why not checked*:
+
+| Reason | How it can be checked |
+|---|---|
+| Privileged account (`adminCount = 1` or a member of a protected group) | only by hand |
+| Protected from accidental deletion (would not be moved), or the protection cannot be read | only by hand |
+| Logged on recently (a domain controller saw it, or *Next* found a newer logon) | only by hand |
+| Already has a quarantine note | only by hand |
+| Service account: a user with a service principal name (SPN) or a password that never expires; a failover cluster object | by hand, or switch off *Leave unchecked → Service accounts* |
+| Created recently (by default within 180 days) | by hand, or switch off |
+| Password changed within the inactivity period (the account is probably used) | by hand, or switch off |
+
+The switches of *Leave unchecked* change only the boxes, not the list, and are not remembered. **Select suggested** checks
+the rows without a reason that counts (never a privileged or protected one), **Clear** unchecks all of them. The status
+line gives the totals: listed, checked, privileged, protected and disabled already. A click on a column header sorts the
+rows; a double-click on a row (or Enter) opens its properties.
+
+### 5.4 Quarantine and the note
+
+- **Quarantine OU** (*Choose OU…*) – an OU or container of this domain, other than the domain itself and not inside *Domain
+  Controllers* (`Builtin` and `LostAndFound` are refused too). *Next* checks it again. The program's settings remember it.
+  Create a new OU first (*New*).
+- **Note added to the description** – one line of at most 200 characters (by default "Disabled: inactive account"). The
+  description is never overwritten or shortened; it gets an addition:
+  `old description | note [Sternik AD quarantine 2026-12-28; from OU=Biuro,OU=Firma]`. The marker
+  `[Sternik AD quarantine …]` is always the same, in any interface language, and must not be typed into the note.
+- **Note where the object was** (on by default) – adds `from …`, the container the object was moved from.
+
+### 5.5 Preview, execution, undo
+
+*Next* reads the checked accounts again. If one is gone, was moved, signed in later or has a new reason, the row shows the
+new state, its box is cleared and nothing is planned – check the list and press *Next* again.
+
+For every account the plan has the disable and the note (one operation), then the move; if the first fails, the object stays
+where it is. An object **protected from accidental deletion** that you checked by hand is disabled and noted but not moved
+(the program never removes the protection). A checked privileged account gets a warning too. If the quarantine OU already
+holds an object of the same name, or two objects to be moved have the same name, those objects get an error and are not
+changed at all. So is a description that would not fit in the attribute or has several values.
+
+*Execute* (Enter does not press it) asks you to type the number of objects, because objects are moved. Then there are the
+results and *Undo*, which moves the objects back, restores the descriptions and enables the accounts – while the window is
+open. Later the note in the description is what you have: the date and the container the object came from.
+
+### 5.6 Data and limitations
+
+- The search results live only in the window's memory; only the chosen quarantine OU (stored relative to the domain), the
+  note text and the numbers of days go to disk.
+- You need the permissions to disable accounts, write the description and move objects; without them the object gets an
+  error in the results.
+- Not there yet: deleting after time in quarantine, removing group memberships, contacts and groups, handing accounts over
+  from the *Account review*, exporting the list.
+- In a child domain the window does not see membership of groups of the forest root domain (`adminCount` still counts).
+- Not confirmed on a Windows Server domain: how `lastLogonTimestamp` behaves, the nested membership queries and the reading
+  of permissions with many objects, delegated permissions, the domain controller refusing to move protected objects and
+  the effect of the move on group policies. The Windows interface tests are written but have not run yet.

@@ -176,6 +176,21 @@ public sealed record RemoveMailDomainOperation(string Domain) : BatchOperation
 public sealed record AlignMailOperation : BatchOperation;
 
 /// <summary>
+/// The quarantine note of the inactive accounts wizard (docs/dev/p3-inactive-wizard.md 5): appends the operator's text and a
+/// dated marker to <c>description</c>, never removing what is there. The planner composes the value from the description it
+/// reads itself. Users, inetOrgPerson and computers.
+/// </summary>
+/// <param name="Text">The operator's text (one line, <see cref="Quarantine.QuarantineNote.MaxTextLength"/> characters at most).</param>
+/// <param name="Date">The date of the marker (the operator's local date).</param>
+/// <param name="RecordOrigin">Note the object's container (without the domain part) in the marker.</param>
+public sealed record MarkQuarantineOperation(string Text, DateOnly Date, bool RecordOrigin = true) : BatchOperation
+{
+    /// <summary>The text is not printed.</summary>
+    public override string ToString() =>
+        $"{nameof(MarkQuarantineOperation)} {{ Text = {Text?.Length ?? 0} characters, Date = {Date:yyyy-MM-dd}, RecordOrigin = {RecordOrigin} }}";
+}
+
+/// <summary>
 /// "Resetuj konto" of a computer (K1 design note 4.6): a password reset of the machine account with a random password of
 /// <see cref="GeneratedLength"/> characters generated at plan time that nobody sees - it is never shown, copied, exported or
 /// written to a report. The computer loses its trust relationship until it is joined again or its secure channel is

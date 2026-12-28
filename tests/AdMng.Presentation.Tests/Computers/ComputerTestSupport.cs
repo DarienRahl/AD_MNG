@@ -165,6 +165,8 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
 
+    public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start) => Inner.ShowInactiveAccountsAsync(start);
+
     public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
 
     public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);

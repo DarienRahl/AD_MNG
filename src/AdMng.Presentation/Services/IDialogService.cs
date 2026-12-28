@@ -89,6 +89,13 @@ public interface IDialogService
     Task ShowUpnSuffixChangeAsync(Wizards.UpnSuffixStart start);
 
     /// <summary>
+    /// "Inactive accounts" (modal; docs/dev/p3-inactive-wizard.md 9): find the inactive users and computers of the domain or
+    /// of the container of <paramref name="start"/>, then disable, note and move them through a change plan in the window.
+    /// Completes when the window closed; the lists follow the change notification of what was written.
+    /// </summary>
+    Task ShowInactiveAccountsAsync(Wizards.InactiveAccountsStart start);
+
+    /// <summary>
     /// "Extract values" (modeless, one window per call; docs/dev/p4-extract-values.md): values from many objects, with the
     /// source of <paramref name="start"/> preset.
     /// </summary>

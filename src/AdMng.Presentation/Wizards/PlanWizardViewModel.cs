@@ -24,6 +24,12 @@ public enum PlanWizardStep
 /// <summary>What <em>Next</em> planned: the plan, its title and the notes of the preview.</summary>
 internal sealed record WizardPlan(ChangePlan Plan, string Title, IReadOnlyList<string> Notes)
 {
+    /// <summary>When set, <em>Execute</em> asks the operator to type this text first (a large or risky plan).</summary>
+    public string? ConfirmationText { get; init; }
+
+    /// <summary>The message of the typed confirmation (names the domain).</summary>
+    public string? ConfirmationMessage { get; init; }
+
     public override string ToString() => $"Wizard plan ({Plan.Objects.Count} objects, {Notes.Count} notes)";
 }
 
@@ -94,7 +100,7 @@ public abstract partial class PlanWizardViewModel : WindowViewModelBase, IHasPag
     public abstract bool IsReady { get; }
 
     /// <summary>The fields of the Details step can be changed.</summary>
-    public bool CanEdit => IsReady && !IsBusy && !IsSessionEnded && Session is not null && Step == PlanWizardStep.Details;
+    public bool CanEdit => IsReady && !IsBusy && !IsOccupied && !IsSessionEnded && Session is not null && Step == PlanWizardStep.Details;
 
     /// <summary>What is missing or wrong in the fields; cleared when they change.</summary>
     [ObservableProperty]
@@ -128,9 +134,25 @@ public abstract partial class PlanWizardViewModel : WindowViewModelBase, IHasPag
 
     /// <summary><em>Read again</em>: the data from scratch.</summary>
     [RelayCommand(CanExecute = nameof(CanRead))]
-    private Task ReadAgainAsync() => ReadAsync();
+    private async Task ReadAgainAsync()
+    {
+        if (await PrepareReadAsync().ConfigureAwait(true))
+        {
+            await ReadAsync().ConfigureAwait(true);
+        }
+    }
 
-    private bool CanRead() => !IsLoading && !IsBusy && !IsSessionEnded && Session is not null && Step == PlanWizardStep.Details;
+    /// <summary>Before <em>Read again</em>: false = nothing is read (the derived window said why in <see cref="Error"/>).</summary>
+    private protected virtual Task<bool> PrepareReadAsync() => Task.FromResult(true);
+
+    private bool CanRead() =>
+        !IsLoading && !IsBusy && !IsOccupied && !IsSessionEnded && Session is not null && Step == PlanWizardStep.Details;
+
+    /// <summary>
+    /// The derived window runs an operation of its own that nothing may start beside; it calls <see cref="NotifyCommands"/>
+    /// when that changes.
+    /// </summary>
+    private protected virtual bool IsOccupied => false;
 
     /// <summary>Checks the changes and shows the plan. What is missing or wrong is said in <see cref="Error"/> or the status line.</summary>
     [RelayCommand(CanExecute = nameof(CanNext))]
@@ -424,6 +446,8 @@ public abstract partial class PlanWizardViewModel : WindowViewModelBase, IHasPag
         {
             Notes = notes,
             ExecuteByEnter = false,
+            ConfirmationText = built.ConfirmationText,
+            ConfirmationMessage = built.ConfirmationMessage,
         });
         preview.PropertyChanged += OnPreviewPropertyChanged;
         preview.CloseRequested += OnPreviewCloseRequested;

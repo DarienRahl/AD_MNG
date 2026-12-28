@@ -65,6 +65,10 @@ public partial class LocalizationTests
         keys.AddRange(Core.MailAddresses.MailIssueCodes.All.Select(DisplayNames.IssueKey));
         keys.AddRange(Core.Batch.WizardIssueCodes.All.Select(DisplayNames.IssueKey));
         keys.AddRange(Core.DnsZones.Changes.DnsIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.Batch.Quarantine.QuarantineIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.Quarantine.QuarantineReasons>()
+            .Where(r => r != Core.Batch.Quarantine.QuarantineReasons.None)
+            .Select(L.Quarantine.ReasonKey));
         keys.AddRange(Enum.GetValues<Core.Batch.UpnSuffixes.UpnAccountState>().Select(L.Wizards.UpnStateKey));
         keys.AddRange(Enum.GetValues<Core.Batch.Renaming.NameChangeMode>().Select(L.Wizards.ModeKey));
         keys.AddRange(Enum.GetValues<IssueSeverity>().Select(DisplayNames.IssueSeverityKey));

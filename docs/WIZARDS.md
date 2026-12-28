@@ -2,9 +2,11 @@
 
 # Operacje z przewodnikiem w programie Sternik AD (faza 3)
 
-Trzy operacje z przewodnikiem: **zmiana nazwiska** jednego użytkownika, **zmiana sufiksu UPN** wielu kont i
-**kopiowanie członkostw** z jednego konta na inne. Każda działa w dwóch krokach – dane i wybór, potem plan zmian z
-podglądem – i przed *Wykonaj* niczego nie zapisuje. Projekt techniczny: [docs/dev/p3-wizards.md](dev/p3-wizards.md).
+Operacje z przewodnikiem: **zmiana nazwiska** jednego użytkownika, **zmiana sufiksu UPN** wielu kont, **kopiowanie
+członkostw** z jednego konta na inne oraz **nieaktywne konta i komputery** (wyłącz, opisz, przenieś). Każda działa w
+dwóch krokach – dane i wybór, potem plan zmian z podglądem – i przed *Wykonaj* niczego nie zapisuje. Projekt techniczny:
+[docs/dev/p3-wizards.md](dev/p3-wizards.md) (rozdziały 1–3) i
+[docs/dev/p3-inactive-wizard.md](dev/p3-inactive-wizard.md) (rozdział 5).
 
 ## 1. Zmiana nazwiska
 
@@ -162,3 +164,96 @@ Entera), wyniki i *Cofnij* działają jak w każdym planie; cofnięcie usuwa tyl
   przemianowanie ze zmianą atrybutów na koncie delegowanego helpdesku, odmowa kontrolera domeny przy powtórzonym UPN lub
   SPN, wyszukiwanie w wykazie globalnym w lesie z kilkoma domenami, zmiana sufiksu w dużej jednostce organizacyjnej
   oraz to, co z nowymi wartościami robią Exchange, Microsoft Entra Connect i logowanie kartą inteligentną.
+
+## 5. Nieaktywne konta i komputery
+
+Okno wyszukuje nieaktywne konta użytkowników i komputerów, a zaznaczone **wyłącza**, **dopisuje im datowaną notatkę** w
+opisie i **przenosi** je do wybranej jednostki organizacyjnej kwarantanny. Niczego nie usuwa – usuwanie po czasie to
+osobny, jeszcze niezbudowany etap.
+
+### 5.1 Jak otworzyć okno
+
+- *Narzędzia → Nieaktywne konta…* albo paleta poleceń (Ctrl+K): **Nieaktywne konta…** (polecenie
+  `tools.inactiveAccounts`) – przeszukiwana jest cała domena;
+- menu kontekstowe domeny, jednostki organizacyjnej lub kontenera w drzewie, **Nieaktywne konta…** – przeszukiwany jest
+  ten kontener.
+
+### 5.2 Wyszukiwanie
+
+Po lewej: **Przeszukaj** (*Wybierz kontener…* albo *Cała domena*; przy kontenerze pole *Wraz z kontenerami podrzędnymi*),
+**Użytkownicy** (także `inetOrgPerson`) i **Komputery**, **Również konta już wyłączone** oraz **Nieaktywne od (dni)** –
+domyślnie liczba z ustawień programu, od 30 do 3650. Okno niczego nie czyta, dopóki nie naciśniecie **Znajdź** (F5).
+Znalezione konta pojawiają się w miarę odczytu; *Stop* nie zostawia listy.
+
+Nieaktywność to `lastLogonTimestamp` starszy niż podana liczba dni albo brak logowania przy koncie utworzonym co najmniej
+tyle dni temu. Ten atrybut jest replikowany dopiero, gdy ma 9–14 dni (stąd najmniej 30), a logowanie do Microsoft 365
+go nie aktualizuje. **Sprawdź wszystkie kontrolery domeny** odczytuje dokładne `lastLogon` z każdego kontrolera: konto,
+które jednak logowało się niedawno, zostaje odznaczone. Kontroler, z którego nie da się czytać, jest wymieniony, a wartości
+są wtedy tylko dolnym oszacowaniem; tak samo, gdy nie da się odczytać samej listy kontrolerów (zapytany zostaje wtedy tylko
+kontroler okna). Logowanie zobaczone przy wcześniejszym sprawdzeniu zostaje także po ponownym.
+
+Zmiana tego, co jest przeszukiwane (kontener, rodzaje, wyłączone, liczba dni), usuwa listę – trzeba ją wyszukać od nowa.
+
+### 5.3 Które konta są zaznaczane
+
+**Nigdy nie są na liście:** konto, którym okno jest połączone, krytyczne obiekty systemowe, wbudowane konta Administrator
+i Gość, `krbtgt` i `krbtgt_*`, kontrolery domeny, konta zaufania i zarządzane konta usług, konto komputera logowania
+jednokrotnego Microsoft Entra (`AZUREADSSOACC` – wygląda na nieaktywne, ale jego wyłączenie psuje logowanie jednokrotne)
+oraz obiekty, które są już w jednostce kwarantanny.
+
+**Są na liście, ale niezaznaczone,** z powodem w kolumnie *Dlaczego niezaznaczone*:
+
+| Powód | Kiedy można zaznaczyć |
+|---|---|
+| Konto uprzywilejowane (`adminCount = 1` lub członek grupy chronionej) | tylko ręcznie |
+| Chronione przed przypadkowym usunięciem (nie zostałoby przeniesione) albo ochrony nie da się odczytać | tylko ręcznie |
+| Niedawne logowanie (widział je kontroler domeny albo *Dalej* znalazło nowsze) | tylko ręcznie |
+| Ma już notatkę kwarantanny | tylko ręcznie |
+| Konto usługi: użytkownik z nazwą główną usługi (SPN) albo z hasłem, które nigdy nie wygasa; obiekt klastra pracy awaryjnej | ręcznie albo po wyłączeniu *Nie zaznaczaj → Kont usług* |
+| Utworzone niedawno (domyślnie w ciągu 180 dni) | ręcznie albo po wyłączeniu przełącznika |
+| Hasło zmienione w okresie nieaktywności (konto jest pewnie używane) | ręcznie albo po wyłączeniu przełącznika |
+
+Przełączniki w części *Nie zaznaczaj* zmieniają tylko pola wyboru, nie listę, i nie są zapamiętywane. **Zaznacz
+sugerowane** zaznacza wiersze bez powodu, który się liczy (nigdy uprzywilejowanych ani chronionych), **Wyczyść** odznacza
+wszystkie. Wiersz stanu podaje liczby: na liście, zaznaczone, uprzywilejowane, chronione i już wyłączone. Kliknięcie
+nagłówka kolumny sortuje wiersze, a dwukrotne kliknięcie wiersza (albo Enter) otwiera właściwości.
+
+### 5.4 Kwarantanna i notatka
+
+- **Jednostka organizacyjna kwarantanny** (*Wybierz jednostkę…*) – jednostka lub kontener tej domeny, inny niż sama domena
+  i spoza *Domain Controllers* (`Builtin` i `LostAndFound` też są odrzucane). *Dalej* sprawdza ją jeszcze raz. Wybraną
+  pamiętają ustawienia programu. Nową jednostkę utwórzcie wcześniej (*Nowy*).
+- **Notatka dopisywana do opisu** – jeden wiersz do 200 znaków (domyślnie „Wyłączone: konto nieaktywne”). Opis nigdy nie
+  jest nadpisywany ani skracany; dostaje dopisek:
+  `dotychczasowy opis | notatka [Sternik AD quarantine 2026-12-28; from OU=Biuro,OU=Firma]`. Znacznik
+  `[Sternik AD quarantine …]` jest zawsze taki sam, także przy polskim interfejsie, i nie wolno go wpisywać w notatce.
+- **Zapisz, gdzie był obiekt** (domyślnie) – dopisuje `from …`, czyli kontener, z którego obiekt przeniesiono.
+
+### 5.5 Podgląd, wykonanie, cofnięcie
+
+*Dalej* czyta zaznaczone konta jeszcze raz. Jeśli któreś zniknęło, zostało przeniesione, logowało się później albo ma nowy
+powód, wiersz pokazuje nowy stan, pole zostaje odznaczone i nic nie jest planowane – sprawdźcie listę i naciśnijcie
+*Dalej* ponownie.
+
+Plan ma dla każdego konta wyłączenie i notatkę (jedna operacja), a potem przeniesienie; gdy pierwsza się nie uda, obiekt
+zostaje na miejscu. Obiekt **chroniony przed usunięciem**, który zaznaczono ręcznie, jest wyłączany i opisywany, ale nie
+przenoszony (program nie zdejmuje ochrony). Ostrzeżenie dostaje też zaznaczone konto uprzywilejowane. Jeśli w jednostce
+kwarantanny jest już obiekt o tej samej nazwie albo dwa przenoszone obiekty mają tę samą nazwę, te obiekty dostają błąd
+i nie są zmieniane wcale. Nie zmienia się też opis, który nie zmieściłby się w atrybucie albo ma kilka wartości.
+
+*Wykonaj* (Enter go nie naciska) prosi o wpisanie liczby obiektów, bo obiekty są przenoszone. Po wykonaniu są wyniki i
+*Cofnij*, który przenosi obiekty z powrotem, przywraca opisy i włącza konta – dopóki okno jest otwarte. Później wystarcza
+notatka w opisie: data i kontener, z którego obiekt przyszedł.
+
+### 5.6 Dane i ograniczenia
+
+- Wyniki wyszukiwania istnieją tylko w pamięci okna; na dysk trafiają wyłącznie wybrana jednostka kwarantanny (zapisana
+  względem domeny), treść notatki i liczby dni.
+- Potrzebne są uprawnienia do wyłączania kont, zapisu opisu i przenoszenia obiektów; bez nich obiekt dostaje błąd w
+  wynikach.
+- Nie ma jeszcze usuwania po czasie spędzonym w kwarantannie, usuwania członkostw w grupach, kontaktów i grup, przekazania
+  z *Przeglądu kont* ani eksportu listy.
+- W domenie podrzędnej okno nie widzi członkostwa w grupach domeny głównej lasu (`adminCount` nadal się liczy).
+- Nie sprawdzono w domenie Windows Server: zachowania `lastLogonTimestamp`, zapytań o członkostwo zagnieżdżone i odczytu
+  uprawnień przy dużej liczbie obiektów, uprawnień delegowanych, odmowy kontrolera domeny dla obiektów chronionych ani
+  skutków przeniesienia dla zasad grupy. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono.

@@ -122,6 +122,7 @@ public sealed partial class XamlSourceTests
         "Views/FilterEditorWindow.xaml",
         "Views/FindWindow.xaml",
         "Views/GroupSyncWindow.xaml",
+        "Views/InactiveAccountsWindow.xaml",
         "Views/MailAddressesWindow.xaml",
         "Views/NewObjectWindow.xaml",
         "Views/ObjectListView.xaml",

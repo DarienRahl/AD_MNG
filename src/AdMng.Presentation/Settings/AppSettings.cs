@@ -303,6 +303,9 @@ public sealed class AppSettings
     /// <summary>Computers (K1): review parameters, placement rules, catalogue overrides, remote options (never computer names or results).</summary>
     public ComputerSettings Computers { get; set; } = new();
 
+    /// <summary>The inactive accounts wizard: the quarantine OU (portable DN), the note and the days (never accounts).</summary>
+    public InactiveAccountsSettings InactiveAccounts { get; set; } = new();
+
     /// <summary>Messages to users (U1): sender, limits, SMTP connection without a password, operator templates (never messages).</summary>
     public UserMessageSettings UserMessages { get; set; } = new();
 
@@ -366,6 +369,8 @@ public sealed class AppSettings
         AccountReview.Normalize();
         Computers ??= new();
         Computers.Normalize();
+        InactiveAccounts ??= new();
+        InactiveAccounts.Normalize();
         UserMessages ??= new();
         UserMessages.Normalize();
         SavedFilters = [.. (SavedFilters ?? []).Select(Filters.FilterLibrary.Normalize).OfType<Filters.SavedFilter>()

@@ -608,6 +608,9 @@ public sealed partial class ChangePlanner : IChangePlanner
                 case AlignMailOperation:
                     HasMailOperations = true;
                     break;
+                case MarkQuarantineOperation quarantine:
+                    PrepareQuarantineMark(index, quarantine);
+                    break;
             }
         }
 
@@ -854,6 +857,9 @@ public sealed partial class ChangePlanner : IChangePlanner
                     break;
                 case AlignMailOperation:
                     ApplyAlignMail();
+                    break;
+                case MarkQuarantineOperation quarantine:
+                    ApplyMarkQuarantine(quarantine);
                     break;
                 default:
                     throw new NotSupportedException($"Unsupported batch operation {operation.GetType().Name}.");

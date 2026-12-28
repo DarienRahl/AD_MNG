@@ -35197,4 +35197,270 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Nazwa logowania</value>
   </data>
   <!-- Roadmap phase 6 – rare tabs : end -->
+  <!-- Roadmap phase 3 – inactive wizard : begin -->
+  <data name="Quarantine.Command" xml:space="preserve">
+    <value>Nieaktywne konta…</value>
+  </data>
+  <data name="Quarantine.Title" xml:space="preserve">
+    <value>Nieaktywne konta</value>
+  </data>
+  <data name="Quarantine.DefaultNote" xml:space="preserve">
+    <value>Wyłączone: konto nieaktywne</value>
+  </data>
+  <data name="Quarantine.LogonHint" xml:space="preserve">
+    <value>Replikowane ostatnie logowanie (lastLogonTimestamp) jest aktualizowane dopiero, gdy ma 9–14 dni, dlatego nie można wyszukać mniej niż 30 dni. Logowanie do Microsoft 365 go nie aktualizuje.</value>
+  </data>
+  <data name="Quarantine.NotChosen" xml:space="preserve">
+    <value>(nie wybrano)</value>
+  </data>
+  <data name="Quarantine.Idle" xml:space="preserve">
+    <value>Wybierz, co przeszukać, i naciśnij Znajdź.</value>
+  </data>
+  <data name="Quarantine.Reading" xml:space="preserve">
+    <value>Wyszukiwanie nieaktywnych kont…</value>
+  </data>
+  <data name="Quarantine.ReadingCount" xml:space="preserve">
+    <value>Znalezione nieaktywne konta: {0}…</value>
+  </data>
+  <data name="Quarantine.NoAccounts" xml:space="preserve">
+    <value>Nie ma nieaktywnych kont spełniających kryteria.</value>
+  </data>
+  <data name="Quarantine.Listed" xml:space="preserve">
+    <value>Na liście: {0}.</value>
+  </data>
+  <data name="Quarantine.CheckedCount" xml:space="preserve">
+    <value>Zaznaczone: {0}.</value>
+  </data>
+  <data name="Quarantine.PrivilegedCount" xml:space="preserve">
+    <value>Uprzywilejowane: {0}.</value>
+  </data>
+  <data name="Quarantine.ProtectedCount" xml:space="preserve">
+    <value>Chronione przed usunięciem: {0}.</value>
+  </data>
+  <data name="Quarantine.DisabledCount" xml:space="preserve">
+    <value>Już wyłączone: {0}.</value>
+  </data>
+  <data name="Quarantine.GoneCount" xml:space="preserve">
+    <value>Usunięte lub przeniesione w międzyczasie: {0}.</value>
+  </data>
+  <data name="Quarantine.ChooseType" xml:space="preserve">
+    <value>Wybierz użytkowników, komputery lub jedno i drugie.</value>
+  </data>
+  <data name="Quarantine.DaysInvalid" xml:space="preserve">
+    <value>„Nieaktywne od (dni)” musi być liczbą od {0} do {1}.</value>
+  </data>
+  <data name="Quarantine.ContainerOutside" xml:space="preserve">
+    <value>Wybierz kontener domeny tego połączenia.</value>
+  </data>
+  <data name="Quarantine.ChooseQuarantine" xml:space="preserve">
+    <value>Wybierz jednostkę organizacyjną kwarantanny.</value>
+  </data>
+  <data name="Quarantine.TargetInvalid" xml:space="preserve">
+    <value>Nie można użyć tej jednostki kwarantanny. Musi to być istniejąca jednostka organizacyjna lub kontener tej domeny (nie sama domena, Builtin ani LostAndFound) spoza Domain Controllers.</value>
+  </data>
+  <data name="Quarantine.TargetNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać wybranej jednostki kwarantanny: {0}</value>
+  </data>
+  <data name="Quarantine.NoteInvalid" xml:space="preserve">
+    <value>Notatka to jeden wiersz, najwyżej {0} znaków, bez tekstu „[Sternik AD quarantine”.</value>
+  </data>
+  <data name="Quarantine.LogonNever" xml:space="preserve">
+    <value>nigdy</value>
+  </data>
+  <data name="Quarantine.Disabled" xml:space="preserve">
+    <value>Wyłączone</value>
+  </data>
+  <data name="Quarantine.Gone" xml:space="preserve">
+    <value>Usunięte lub przeniesione od czasu wyszukania</value>
+  </data>
+  <data name="Quarantine.Reason.Privileged" xml:space="preserve">
+    <value>Konto uprzywilejowane</value>
+  </data>
+  <data name="Quarantine.Reason.Protected" xml:space="preserve">
+    <value>Chronione przed przypadkowym usunięciem (nie zostałoby przeniesione)</value>
+  </data>
+  <data name="Quarantine.Reason.ProtectionUnreadable" xml:space="preserve">
+    <value>Nie można odczytać ochrony przed usunięciem</value>
+  </data>
+  <data name="Quarantine.Reason.RecentLogon" xml:space="preserve">
+    <value>Niedawne logowanie</value>
+  </data>
+  <data name="Quarantine.Reason.AlreadyNoted" xml:space="preserve">
+    <value>Ma już notatkę kwarantanny</value>
+  </data>
+  <data name="Quarantine.Reason.ServiceAccount" xml:space="preserve">
+    <value>Konto usługi</value>
+  </data>
+  <data name="Quarantine.Reason.RecentlyCreated" xml:space="preserve">
+    <value>Niedawno utworzone</value>
+  </data>
+  <data name="Quarantine.Reason.RecentPasswordChange" xml:space="preserve">
+    <value>Hasło niedawno zmienione</value>
+  </data>
+  <data name="Quarantine.ReadingDomainControllers" xml:space="preserve">
+    <value>Odczytywanie ostatniego logowania kont ({0}) na wszystkich kontrolerach domeny…</value>
+  </data>
+  <data name="Quarantine.DomainControllersDone" xml:space="preserve">
+    <value>Ostatnie logowanie odczytano na kontrolerach domeny: {0}. Konta, które jednak logowały się niedawno: {1}.</value>
+  </data>
+  <data name="Quarantine.DomainControllersNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać z: {0}.</value>
+  </data>
+  <data name="Quarantine.DomainControllersNotListed" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc zapytano tylko kontroler, z którym połączone jest okno. Konta, które jednak logowały się niedawno: {0}.</value>
+  </data>
+  <data name="Quarantine.DomainControllersFailed" xml:space="preserve">
+    <value>Nie udało się odczytać ostatniego logowania z żadnego kontrolera domeny</value>
+  </data>
+  <data name="Quarantine.DomainControllersStopped" xml:space="preserve">
+    <value>Zatrzymano odczyt ostatniego logowania: lista pozostała bez zmian.</value>
+  </data>
+  <data name="Quarantine.ChangedSinceListed" xml:space="preserve">
+    <value>Zmienione od czasu wyszukania: {0}. Nie są już zaznaczone. Sprawdź listę i ponownie wybierz Dalej.</value>
+  </data>
+  <data name="Quarantine.ChangeTitle" xml:space="preserve">
+    <value>Wyłączenie i przeniesienie nieaktywnych kont ({0})</value>
+  </data>
+  <data name="Quarantine.Note.GroupPolicy" xml:space="preserve">
+    <value>Do przeniesionych obiektów będą stosowane zasady grupy jednostki organizacyjnej kwarantanny.</value>
+  </data>
+  <data name="Quarantine.Note.LogonNotChecked" xml:space="preserve">
+    <value>Ostatniego logowania nie sprawdzono na wszystkich kontrolerach domeny. Lista opiera się na lastLogonTimestamp, który może być opóźniony nawet o 14 dni.</value>
+  </data>
+  <data name="Quarantine.Note.Privileged" xml:space="preserve">
+    <value>Konta uprzywilejowane w tym planie: {0}.</value>
+  </data>
+  <data name="Quarantine.Note.Protected" xml:space="preserve">
+    <value>Chronione przed usunięciem (zostaną wyłączone i opisane, ale nie przeniesione): {0}.</value>
+  </data>
+  <data name="Quarantine.View.SectionSearch" xml:space="preserve">
+    <value>Wyszukiwanie</value>
+  </data>
+  <data name="Quarantine.View.Scope" xml:space="preserve">
+    <value>Przeszukaj</value>
+  </data>
+  <data name="Quarantine.View.ChooseContainer" xml:space="preserve">
+    <value>Wybierz kontener…</value>
+  </data>
+  <data name="Quarantine.View.WholeDomain" xml:space="preserve">
+    <value>Cała domena</value>
+  </data>
+  <data name="Quarantine.View.Subcontainers" xml:space="preserve">
+    <value>Wraz z kontenerami podrzędnymi</value>
+  </data>
+  <data name="Quarantine.View.Users" xml:space="preserve">
+    <value>Użytkownicy</value>
+  </data>
+  <data name="Quarantine.View.Computers" xml:space="preserve">
+    <value>Komputery</value>
+  </data>
+  <data name="Quarantine.View.IncludeDisabled" xml:space="preserve">
+    <value>Również konta już wyłączone</value>
+  </data>
+  <data name="Quarantine.View.InactiveDays" xml:space="preserve">
+    <value>Nieaktywne od (dni)</value>
+  </data>
+  <data name="Quarantine.View.Find" xml:space="preserve">
+    <value>Znajdź</value>
+  </data>
+  <data name="Quarantine.View.SectionExclusions" xml:space="preserve">
+    <value>Nie zaznaczaj</value>
+  </data>
+  <data name="Quarantine.View.ExcludeServiceAccounts" xml:space="preserve">
+    <value>Kont usług</value>
+  </data>
+  <data name="Quarantine.View.ExcludeRecentlyCreated" xml:space="preserve">
+    <value>Niedawno utworzonych kont</value>
+  </data>
+  <data name="Quarantine.View.RecentlyCreatedDays" xml:space="preserve">
+    <value>Utworzone w ciągu ostatnich (dni)</value>
+  </data>
+  <data name="Quarantine.View.ExcludePasswordChange" xml:space="preserve">
+    <value>Kont z niedawno zmienionym hasłem</value>
+  </data>
+  <data name="Quarantine.View.SectionQuarantine" xml:space="preserve">
+    <value>Kwarantanna</value>
+  </data>
+  <data name="Quarantine.View.Quarantine" xml:space="preserve">
+    <value>Jednostka organizacyjna kwarantanny</value>
+  </data>
+  <data name="Quarantine.View.ChooseQuarantine" xml:space="preserve">
+    <value>Wybierz jednostkę…</value>
+  </data>
+  <data name="Quarantine.View.Note" xml:space="preserve">
+    <value>Notatka dopisywana do opisu</value>
+  </data>
+  <data name="Quarantine.View.RecordOrigin" xml:space="preserve">
+    <value>Zapisz, gdzie był obiekt</value>
+  </data>
+  <data name="Quarantine.View.SectionAccounts" xml:space="preserve">
+    <value>Nieaktywne konta</value>
+  </data>
+  <data name="Quarantine.View.SelectSuggested" xml:space="preserve">
+    <value>Zaznacz sugerowane</value>
+  </data>
+  <data name="Quarantine.View.Clear" xml:space="preserve">
+    <value>Wyczyść</value>
+  </data>
+  <data name="Quarantine.View.CheckDomainControllers" xml:space="preserve">
+    <value>Sprawdź wszystkie kontrolery domeny</value>
+  </data>
+  <data name="Quarantine.View.ColumnInclude" xml:space="preserve">
+    <value>Wyłącz</value>
+  </data>
+  <data name="Quarantine.View.ColumnName" xml:space="preserve">
+    <value>Nazwa</value>
+  </data>
+  <data name="Quarantine.View.ColumnType" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="Quarantine.View.ColumnLogonName" xml:space="preserve">
+    <value>Nazwa logowania</value>
+  </data>
+  <data name="Quarantine.View.ColumnLastLogon" xml:space="preserve">
+    <value>Ostatnie logowanie</value>
+  </data>
+  <data name="Quarantine.View.ColumnExactLastLogon" xml:space="preserve">
+    <value>Dokładne ostatnie logowanie</value>
+  </data>
+  <data name="Quarantine.View.ColumnCreated" xml:space="preserve">
+    <value>Utworzone</value>
+  </data>
+  <data name="Quarantine.View.ColumnState" xml:space="preserve">
+    <value>Stan</value>
+  </data>
+  <data name="Quarantine.View.ColumnReasons" xml:space="preserve">
+    <value>Dlaczego niezaznaczone</value>
+  </data>
+  <data name="Quarantine.View.ColumnLocation" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="Quarantine.View.IncludeName" xml:space="preserve">
+    <value>Wyłącz: {0}</value>
+  </data>
+  <data name="Issue.QuarantineStaysInPlace" xml:space="preserve">
+    <value>Chronione przed przypadkowym usunięciem: zostanie wyłączone i opisane, ale nie przeniesione.</value>
+  </data>
+  <data name="Issue.QuarantinePrivileged" xml:space="preserve">
+    <value>Konto uprzywilejowane (adminCount = 1 lub członek grupy chronionej).</value>
+  </data>
+  <data name="Issue.QuarantineNoteTooLong" xml:space="preserve">
+    <value>Opis z notatką miałby {0} znaków, a maksimum to {1}. Obiekt pozostanie bez zmian.</value>
+  </data>
+  <data name="Issue.QuarantineDescriptionMultiValued" xml:space="preserve">
+    <value>Atrybut description ma więcej niż jedną wartość. Obiekt pozostanie bez zmian.</value>
+  </data>
+  <data name="Issue.QuarantineNoteTextInvalid" xml:space="preserve">
+    <value>Notatka musi być jednym wierszem, najwyżej 200 znaków, bez znacznika kwarantanny.</value>
+  </data>
+  <data name="Issue.QuarantineAlreadyNoted" xml:space="preserve">
+    <value>Opis ma już notatkę kwarantanny z tą datą; nie zostanie dopisana ponownie.</value>
+  </data>
+  <data name="Issue.QuarantineTargetInvalid" xml:space="preserve">
+    <value>Celem kwarantanny musi być jednostka organizacyjna lub kontener tej domeny, inny niż sama domena i spoza Domain Controllers.</value>
+  </data>
+  <data name="Issue.QuarantineNeverOffered" xml:space="preserve">
+    <value>Ten kreator nigdy nie zmienia tego konta (własne konto, krytyczny obiekt systemowy, kontroler domeny…).</value>
+  </data>
+  <!-- Roadmap phase 3 – inactive wizard : end -->
 </root>

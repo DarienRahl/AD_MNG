@@ -35197,4 +35197,270 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Logon name</value>
   </data>
   <!-- Roadmap phase 6 – rare tabs : end -->
+  <!-- Roadmap phase 3 – inactive wizard : begin -->
+  <data name="Quarantine.Command" xml:space="preserve">
+    <value>Inactive accounts…</value>
+  </data>
+  <data name="Quarantine.Title" xml:space="preserve">
+    <value>Inactive accounts</value>
+  </data>
+  <data name="Quarantine.DefaultNote" xml:space="preserve">
+    <value>Disabled: inactive account</value>
+  </data>
+  <data name="Quarantine.LogonHint" xml:space="preserve">
+    <value>The replicated last logon (lastLogonTimestamp) is updated only when it is 9–14 days old, so fewer than 30 days cannot be searched. Sign-ins to Microsoft 365 do not update it.</value>
+  </data>
+  <data name="Quarantine.NotChosen" xml:space="preserve">
+    <value>(not chosen)</value>
+  </data>
+  <data name="Quarantine.Idle" xml:space="preserve">
+    <value>Choose what to search and press Find.</value>
+  </data>
+  <data name="Quarantine.Reading" xml:space="preserve">
+    <value>Searching for inactive accounts…</value>
+  </data>
+  <data name="Quarantine.ReadingCount" xml:space="preserve">
+    <value>Inactive accounts found: {0}…</value>
+  </data>
+  <data name="Quarantine.NoAccounts" xml:space="preserve">
+    <value>No inactive account matches.</value>
+  </data>
+  <data name="Quarantine.Listed" xml:space="preserve">
+    <value>Listed: {0}.</value>
+  </data>
+  <data name="Quarantine.CheckedCount" xml:space="preserve">
+    <value>Checked: {0}.</value>
+  </data>
+  <data name="Quarantine.PrivilegedCount" xml:space="preserve">
+    <value>Privileged: {0}.</value>
+  </data>
+  <data name="Quarantine.ProtectedCount" xml:space="preserve">
+    <value>Protected from deletion: {0}.</value>
+  </data>
+  <data name="Quarantine.DisabledCount" xml:space="preserve">
+    <value>Disabled already: {0}.</value>
+  </data>
+  <data name="Quarantine.GoneCount" xml:space="preserve">
+    <value>Deleted or moved meanwhile: {0}.</value>
+  </data>
+  <data name="Quarantine.ChooseType" xml:space="preserve">
+    <value>Choose users, computers or both.</value>
+  </data>
+  <data name="Quarantine.DaysInvalid" xml:space="preserve">
+    <value>“Inactive for (days)” must be from {0} to {1}.</value>
+  </data>
+  <data name="Quarantine.ContainerOutside" xml:space="preserve">
+    <value>Choose a container of the domain of this connection.</value>
+  </data>
+  <data name="Quarantine.ChooseQuarantine" xml:space="preserve">
+    <value>Choose the quarantine OU.</value>
+  </data>
+  <data name="Quarantine.TargetInvalid" xml:space="preserve">
+    <value>The quarantine OU cannot be used. It must be an existing organizational unit or container of this domain (not the domain itself, Builtin or LostAndFound) outside Domain Controllers.</value>
+  </data>
+  <data name="Quarantine.TargetNotRead" xml:space="preserve">
+    <value>The chosen quarantine OU could not be read: {0}</value>
+  </data>
+  <data name="Quarantine.NoteInvalid" xml:space="preserve">
+    <value>The note is one line of at most {0} characters without “[Sternik AD quarantine”.</value>
+  </data>
+  <data name="Quarantine.LogonNever" xml:space="preserve">
+    <value>never</value>
+  </data>
+  <data name="Quarantine.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Quarantine.Gone" xml:space="preserve">
+    <value>Deleted or moved since it was listed</value>
+  </data>
+  <data name="Quarantine.Reason.Privileged" xml:space="preserve">
+    <value>Privileged account</value>
+  </data>
+  <data name="Quarantine.Reason.Protected" xml:space="preserve">
+    <value>Protected from accidental deletion (would not be moved)</value>
+  </data>
+  <data name="Quarantine.Reason.ProtectionUnreadable" xml:space="preserve">
+    <value>Protection from deletion cannot be read</value>
+  </data>
+  <data name="Quarantine.Reason.RecentLogon" xml:space="preserve">
+    <value>Logged on recently</value>
+  </data>
+  <data name="Quarantine.Reason.AlreadyNoted" xml:space="preserve">
+    <value>Already has a quarantine note</value>
+  </data>
+  <data name="Quarantine.Reason.ServiceAccount" xml:space="preserve">
+    <value>Service account</value>
+  </data>
+  <data name="Quarantine.Reason.RecentlyCreated" xml:space="preserve">
+    <value>Created recently</value>
+  </data>
+  <data name="Quarantine.Reason.RecentPasswordChange" xml:space="preserve">
+    <value>Password changed recently</value>
+  </data>
+  <data name="Quarantine.ReadingDomainControllers" xml:space="preserve">
+    <value>Reading the last logon of the accounts ({0}) on all domain controllers…</value>
+  </data>
+  <data name="Quarantine.DomainControllersDone" xml:space="preserve">
+    <value>Last logon read on {0} domain controllers. Logged on recently after all: {1}.</value>
+  </data>
+  <data name="Quarantine.DomainControllersNotRead" xml:space="preserve">
+    <value>Could not read from: {0}.</value>
+  </data>
+  <data name="Quarantine.DomainControllersNotListed" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only the domain controller of this window was asked. Logged on recently after all: {0}.</value>
+  </data>
+  <data name="Quarantine.DomainControllersFailed" xml:space="preserve">
+    <value>Could not read the last logon from any domain controller</value>
+  </data>
+  <data name="Quarantine.DomainControllersStopped" xml:space="preserve">
+    <value>Reading the last logon was stopped: the list was not changed.</value>
+  </data>
+  <data name="Quarantine.ChangedSinceListed" xml:space="preserve">
+    <value>Changed since they were listed: {0}. They are no longer checked. Check the list and choose Next again.</value>
+  </data>
+  <data name="Quarantine.ChangeTitle" xml:space="preserve">
+    <value>Disable and move inactive accounts ({0})</value>
+  </data>
+  <data name="Quarantine.Note.GroupPolicy" xml:space="preserve">
+    <value>The group policies of the quarantine OU apply to the moved objects.</value>
+  </data>
+  <data name="Quarantine.Note.LogonNotChecked" xml:space="preserve">
+    <value>The last logon was not checked on all domain controllers. The list is based on lastLogonTimestamp, which can be up to 14 days old.</value>
+  </data>
+  <data name="Quarantine.Note.Privileged" xml:space="preserve">
+    <value>Privileged accounts in this plan: {0}.</value>
+  </data>
+  <data name="Quarantine.Note.Protected" xml:space="preserve">
+    <value>Protected from deletion (disabled and noted, but not moved): {0}.</value>
+  </data>
+  <data name="Quarantine.View.SectionSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Quarantine.View.Scope" xml:space="preserve">
+    <value>Search in</value>
+  </data>
+  <data name="Quarantine.View.ChooseContainer" xml:space="preserve">
+    <value>Choose container…</value>
+  </data>
+  <data name="Quarantine.View.WholeDomain" xml:space="preserve">
+    <value>Whole domain</value>
+  </data>
+  <data name="Quarantine.View.Subcontainers" xml:space="preserve">
+    <value>Including the containers below</value>
+  </data>
+  <data name="Quarantine.View.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Quarantine.View.Computers" xml:space="preserve">
+    <value>Computers</value>
+  </data>
+  <data name="Quarantine.View.IncludeDisabled" xml:space="preserve">
+    <value>Also already disabled accounts</value>
+  </data>
+  <data name="Quarantine.View.InactiveDays" xml:space="preserve">
+    <value>Inactive for (days)</value>
+  </data>
+  <data name="Quarantine.View.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Quarantine.View.SectionExclusions" xml:space="preserve">
+    <value>Leave unchecked</value>
+  </data>
+  <data name="Quarantine.View.ExcludeServiceAccounts" xml:space="preserve">
+    <value>Service accounts</value>
+  </data>
+  <data name="Quarantine.View.ExcludeRecentlyCreated" xml:space="preserve">
+    <value>Accounts created recently</value>
+  </data>
+  <data name="Quarantine.View.RecentlyCreatedDays" xml:space="preserve">
+    <value>Created in the last (days)</value>
+  </data>
+  <data name="Quarantine.View.ExcludePasswordChange" xml:space="preserve">
+    <value>Accounts whose password changed recently</value>
+  </data>
+  <data name="Quarantine.View.SectionQuarantine" xml:space="preserve">
+    <value>Quarantine</value>
+  </data>
+  <data name="Quarantine.View.Quarantine" xml:space="preserve">
+    <value>Quarantine OU</value>
+  </data>
+  <data name="Quarantine.View.ChooseQuarantine" xml:space="preserve">
+    <value>Choose OU…</value>
+  </data>
+  <data name="Quarantine.View.Note" xml:space="preserve">
+    <value>Note added to the description</value>
+  </data>
+  <data name="Quarantine.View.RecordOrigin" xml:space="preserve">
+    <value>Note where the object was</value>
+  </data>
+  <data name="Quarantine.View.SectionAccounts" xml:space="preserve">
+    <value>Inactive accounts</value>
+  </data>
+  <data name="Quarantine.View.SelectSuggested" xml:space="preserve">
+    <value>Select suggested</value>
+  </data>
+  <data name="Quarantine.View.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Quarantine.View.CheckDomainControllers" xml:space="preserve">
+    <value>Check all domain controllers</value>
+  </data>
+  <data name="Quarantine.View.ColumnInclude" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="Quarantine.View.ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Quarantine.View.ColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Quarantine.View.ColumnLogonName" xml:space="preserve">
+    <value>Logon name</value>
+  </data>
+  <data name="Quarantine.View.ColumnLastLogon" xml:space="preserve">
+    <value>Last logon</value>
+  </data>
+  <data name="Quarantine.View.ColumnExactLastLogon" xml:space="preserve">
+    <value>Exact last logon</value>
+  </data>
+  <data name="Quarantine.View.ColumnCreated" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Quarantine.View.ColumnState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Quarantine.View.ColumnReasons" xml:space="preserve">
+    <value>Why not checked</value>
+  </data>
+  <data name="Quarantine.View.ColumnLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Quarantine.View.IncludeName" xml:space="preserve">
+    <value>Disable {0}</value>
+  </data>
+  <data name="Issue.QuarantineStaysInPlace" xml:space="preserve">
+    <value>Protected from accidental deletion: it is disabled and noted, but not moved.</value>
+  </data>
+  <data name="Issue.QuarantinePrivileged" xml:space="preserve">
+    <value>Privileged account (adminCount = 1 or a member of a protected group).</value>
+  </data>
+  <data name="Issue.QuarantineNoteTooLong" xml:space="preserve">
+    <value>The description with the note would be {0} characters long; the maximum is {1}. Nothing of the object is changed.</value>
+  </data>
+  <data name="Issue.QuarantineDescriptionMultiValued" xml:space="preserve">
+    <value>The description has more than one value. Nothing of the object is changed.</value>
+  </data>
+  <data name="Issue.QuarantineNoteTextInvalid" xml:space="preserve">
+    <value>The note must be one line of at most 200 characters without the quarantine marker.</value>
+  </data>
+  <data name="Issue.QuarantineAlreadyNoted" xml:space="preserve">
+    <value>The description already has the quarantine note of this date; it is not written again.</value>
+  </data>
+  <data name="Issue.QuarantineTargetInvalid" xml:space="preserve">
+    <value>The quarantine target must be an organizational unit or container of the domain, not the domain itself and not in Domain Controllers.</value>
+  </data>
+  <data name="Issue.QuarantineNeverOffered" xml:space="preserve">
+    <value>This account is never changed by this wizard (own account, critical system object, domain controller…).</value>
+  </data>
+  <!-- Roadmap phase 3 – inactive wizard : end -->
 </root>

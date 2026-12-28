@@ -30,6 +30,9 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
     /// <summary>Answers of <see cref="PickObjectsAsync"/> (nothing is picked when empty).</summary>
     public Queue<IReadOnlyList<string>> PickedObjects { get; } = new();
 
+    /// <summary>Answers of <see cref="PickContainerAsync"/> (nothing is picked when empty).</summary>
+    public Queue<string> PickedContainers { get; } = new();
+
     /// <summary>Record <see cref="ShowPropertiesAsync"/> instead of opening the property sheet.</summary>
     public bool RecordPropertiesOnly { get; set; }
 
@@ -71,7 +74,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
         return Task.FromResult(CloseAnswers.Count > 0 ? CloseAnswers.Dequeue() : CloseAnswer.KeepOpen);
     }
 
-    public Task<string?> PickContainerAsync(IDirectorySession session, string? startDn) => Task.FromResult<string?>(null);
+    public Task<string?> PickContainerAsync(IDirectorySession session, string? startDn) =>
+        Task.FromResult<string?>(PickedContainers.Count > 0 ? PickedContainers.Dequeue() : null);
 
     public Task<IReadOnlyList<string>> PickObjectsAsync(IDirectorySession session, IReadOnlyList<ObjectKind> kinds, bool multiSelect) =>
         Task.FromResult(PickedObjects.Count > 0 ? PickedObjects.Dequeue() : (IReadOnlyList<string>)[]);
@@ -95,6 +99,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
     public Task ShowCopyMembershipsAsync(string sourceDn) => Inner.ShowCopyMembershipsAsync(sourceDn);
 
     public Task ShowUpnSuffixChangeAsync(AdMng.Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
+
+    public Task ShowInactiveAccountsAsync(AdMng.Presentation.Wizards.InactiveAccountsStart start) => Inner.ShowInactiveAccountsAsync(start);
 
     public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
 

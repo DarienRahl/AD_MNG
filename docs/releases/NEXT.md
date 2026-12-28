@@ -9,7 +9,8 @@ wartości z wielu obiektów**, **wklejoną listę i koszyk obiektów**, **histor
 **opcje uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i
 sufiksu UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w
 folderach w drzewie**, **edytor arkuszowy**, **historię konta i grup z dzienników DC**, **naprawę szablonów certyfikatów
-z przeglądu AD CS** oraz **rzadsze karty właściwości** (rozdziały *Nowe: …*).
+z przeglądu AD CS**, **rzadsze karty właściwości** oraz **kwarantannę nieaktywnych kont i komputerów** (rozdziały *Nowe:
+…*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -400,6 +401,26 @@ polecenie menu listy.
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server (ani z serwerem NPS
   i kontrolerem RODC). Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono.
 
+## Nowe: nieaktywne konta i komputery (*Nieaktywne konta…*)
+
+**Gdzie:** *Narzędzia → Nieaktywne konta…*, menu kontekstowe domeny, jednostki organizacyjnej lub kontenera w drzewie i
+paleta poleceń (`tools.inactiveAccounts`).
+
+- **Wyszukiwanie** nieaktywnych użytkowników i komputerów (`lastLogonTimestamp` starszy niż wybrana liczba dni, co
+  najmniej 30, albo brak logowania przy starym koncie) w domenie lub kontenerze, na żądanie także z dokładnym
+  `lastLogon` ze wszystkich kontrolerów domeny. Konta uprzywilejowane, chronione przed usunięciem, usług, niedawno
+  utworzone, z niedawno zmienionym hasłem i już opisane są odznaczone, z powodem przy wierszu; własnego konta, obiektów
+  systemowych, kontrolerów domeny i konta `AZUREADSSOACC` (logowanie jednokrotne Microsoft Entra) okno nie pokazuje.
+- **Wyłączenie, notatka i przeniesienie:** zaznaczone konta są wyłączane, dostają datowaną notatkę dopisaną do opisu
+  (dotychczasowy tekst zostaje) i trafiają do wybranej jednostki kwarantanny. Obiekt chroniony przed usunięciem, gdy go
+  zaznaczysz, jest wyłączany i opisywany, ale nie przenoszony.
+- **Przez plan zmian** z podglądem, odpowiednikiem PowerShell, wpisaniem liczby obiektów przed wykonaniem i *Cofnij* w
+  tym samym oknie. Niczego nie usuwa – usuwanie po czasie w kwarantannie będzie osobnym etapem.
+- Instrukcja: [WIZARDS.md, rozdział
+  5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md#5-nieaktywne-konta-i-komputery).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
+  jeszcze ich nie uruchomiono.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -542,6 +563,14 @@ a read-only domain controller's password replication lists; the warnings block n
 domain; [ADUC-TABS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/ADUC-TABS.md)). Adding and removing
 values of a linked list in one change (group members, the replication lists) now writes only those values instead of the
 whole list.
+
+*Inactive accounts…* (*Tools*, command palette, context menu of a domain, OU or container) finds inactive users and
+computers – privileged, protected, service, recently created, recently changed and already noted accounts unchecked – and
+disables the checked ones, adds a dated note to the description without overwriting it and moves them to a chosen
+quarantine OU, previewed, executed and undone as a change plan; nothing is deleted
+([WIZARDS.md, chapter
+5](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md#5-inactive-accounts-and-computers); not yet
+run against a Windows domain).
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

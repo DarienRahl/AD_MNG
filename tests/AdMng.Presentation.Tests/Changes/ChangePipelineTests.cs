@@ -682,6 +682,8 @@ public class ChangePipelineTests
 
         public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => inner.ShowUpnSuffixChangeAsync(start);
 
+        public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start) => inner.ShowInactiveAccountsAsync(start);
+
         public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => inner.ShowExtractValuesAsync(start);
 
         public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => inner.ShowMailAddressesAsync(start);

@@ -186,16 +186,11 @@ public sealed record AccountReviewFacts
 /// </summary>
 public static class AccountReviewQuery
 {
-    /// <summary>
-    /// Well-known SIDs of the protected built-in groups (AdminSDHolder): Administrators and the operators - from the
-    /// catalogue shared with the "Uprawnienia" tab (U4) and Sternik Watchdog.
-    /// </summary>
-    public static IReadOnlyList<string> BuiltinProtectedGroupSids { get; } =
-        [.. PrivilegedGroupCatalog.ProtectedOrHigh.Where(g => g.BuiltinSid is not null).Select(g => g.BuiltinSid!)];
+    /// <summary>The protected built-in groups by well-known SID (<see cref="PrivilegedMemberFilters"/>).</summary>
+    public static IReadOnlyList<string> BuiltinProtectedGroupSids => PrivilegedMemberFilters.BuiltinProtectedGroupSids;
 
-    /// <summary>RIDs of the protected and Tier 0 / high groups of the domain (Domain Admins … Enterprise Key Admins).</summary>
-    public static IReadOnlyList<uint> ProtectedGroupRids { get; } =
-        [.. PrivilegedGroupCatalog.ProtectedOrHigh.Where(g => g.Rid is not null).Select(g => g.Rid!.Value)];
+    /// <summary>RIDs of the protected and Tier 0 / high groups of the domain (<see cref="PrivilegedMemberFilters"/>).</summary>
+    public static IReadOnlyList<uint> ProtectedGroupRids => PrivilegedMemberFilters.ProtectedGroupRids;
 
     /// <summary>The checks a privileged account is reported for ("Konta uprzywilejowane z problemem").</summary>
     public static IReadOnlyList<AccountCheck> PrivilegedProblems { get; } =
@@ -318,23 +313,10 @@ public static class AccountReviewQuery
     }
 
     /// <summary>The protected groups by objectSid (needs the domain SID for the domain groups).</summary>
-    public static string ProtectedGroupsFilter(string? domainSid)
-    {
-        var sids = BuiltinProtectedGroupSids.ToList();
-        if (!string.IsNullOrWhiteSpace(domainSid) && domainSid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase))
-        {
-            sids.AddRange(ProtectedGroupRids.Select(rid => $"{domainSid}-{rid}"));
-        }
-
-        return LdapFilter.And(QuickFilters.Groups, LdapFilter.Or(sids.Select(s => LdapFilter.Equal(Attr.ObjectSid, s))));
-    }
+    public static string ProtectedGroupsFilter(string? domainSid) => PrivilegedMemberFilters.ProtectedGroupsFilter(domainSid);
 
     /// <summary>adminCount = 1 or a nested member (LDAP_MATCHING_RULE_IN_CHAIN on memberOf) of one of the groups.</summary>
-    public static string PrivilegedFilter(IEnumerable<string> protectedGroupDns)
-    {
-        ArgumentNullException.ThrowIfNull(protectedGroupDns);
-        return LdapFilter.Or([LdapFilter.Equal(Attr.AdminCount, 1), .. protectedGroupDns.Select(dn => LdapFilter.InChain(Attr.MemberOf, dn))]);
-    }
+    public static string PrivilegedFilter(IEnumerable<string> protectedGroupDns) => PrivilegedMemberFilters.PrivilegedFilter(protectedGroupDns);
 
     /// <summary>Members of a group, nested, and the accounts whose primary group it is.</summary>
     /// <param name="groupDn">The group.</param>

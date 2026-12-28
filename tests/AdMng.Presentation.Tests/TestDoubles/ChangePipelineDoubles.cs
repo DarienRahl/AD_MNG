@@ -326,6 +326,16 @@ internal sealed partial class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    /// <summary>Where the inactive accounts wizard was opened from, in the order of the calls.</summary>
+    public List<Presentation.Wizards.InactiveAccountsStart> InactiveStarts { get; } = [];
+
+    public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start)
+    {
+        InactiveStarts.Add(start);
+        Shown.Add("inactiveAccounts");
+        return Task.CompletedTask;
+    }
+
     /// <summary>What the mail addresses window was opened with, in the order of the calls.</summary>
     public List<Presentation.MailAddresses.MailAddressesStart> MailStarts { get; } = [];
 

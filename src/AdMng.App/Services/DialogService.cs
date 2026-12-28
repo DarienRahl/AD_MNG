@@ -328,6 +328,17 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
+    /// <summary>"Inactive accounts" (modal; docs/dev/p3-inactive-wizard.md 9): the window plans and executes its own change.</summary>
+    public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateInactiveAccounts(start));
+            return true;
+        });
+    }
+
     /// <summary>"Mail addresses" (modal; docs/dev/p3-mail-addresses.md 9): the window plans and executes its own change.</summary>
     public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
     {

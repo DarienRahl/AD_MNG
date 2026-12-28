@@ -545,7 +545,8 @@ internal static partial class SmokeTest
     /// <summary>
     /// C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Copy user, Extract values (of a
     /// container and of a selection), Mail addresses (of an OU and of the members of a group), the sheet editor, Surname change,
-    /// Copy memberships, UPN suffix change (of an OU and of the members of a group), Find and Change Domain Controller.
+    /// Copy memberships, UPN suffix change (of an OU and of the members of a group), Inactive accounts (of the domain and of
+    /// an OU), Find and Change Domain Controller.
     /// </summary>
     private static void RenderObjectDialogs(IWindowService windows, IDialogViewModelFactory factory)
     {
@@ -571,6 +572,8 @@ internal static partial class SmokeTest
             factory.CreateCopyMemberships(User, ["CN=Łukasz Wiśniewski," + Parent]),
             factory.CreateUpnSuffixChange(Presentation.Wizards.UpnSuffixStart.ForContainer(Parent)),
             factory.CreateUpnSuffixChange(Presentation.Wizards.UpnSuffixStart.ForGroup("CN=GG_IT," + Parent)),
+            factory.CreateInactiveAccounts(new Presentation.Wizards.InactiveAccountsStart()),
+            factory.CreateInactiveAccounts(new Presentation.Wizards.InactiveAccountsStart(Parent)),
             factory.CreateFind(null),
             factory.CreateChangeDomainController(),
         ];

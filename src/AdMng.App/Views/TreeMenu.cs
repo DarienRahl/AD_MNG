@@ -41,6 +41,7 @@ internal static class TreeMenu
                 items.Add(Item(L.Reports.Containers.Command, shell.ShowContainerCountsCommand, container.Dn));
                 items.Add(Item(L.MailAddresses.Command, shell.ShowMailAddressesCommand, container.Dn));
                 items.Add(Item(L.Wizards.UpnCommand, shell.ChangeUpnSuffixCommand, container.Dn));
+                items.Add(Item(L.Quarantine.Command, shell.ShowInactiveAccountsCommand, container.Dn));
                 AddGroupPolicyItems(items, shell, container);
                 AddCertificateItems(items, shell, container);
                 AddHelpdeskItems(items, shell, container);

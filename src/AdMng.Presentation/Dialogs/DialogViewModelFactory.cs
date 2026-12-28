@@ -192,6 +192,9 @@ public interface IDialogViewModelFactory
     /// docs/dev/p3-wizards.md 9).
     /// </summary>
     Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null);
+
+    /// <summary>"Inactive accounts…" (docs/dev/p3-inactive-wizard.md): find, disable, note and move to quarantine.</summary>
+    Wizards.InactiveAccountsViewModel CreateInactiveAccounts(Wizards.InactiveAccountsStart start);
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -349,6 +352,9 @@ public sealed class DialogViewModelFactory(
         new(services, engines, nameChange ?? new NameChangePlanner(engines.Planner), connector, distinguishedName);
 
     public Wizards.UpnSuffixViewModel CreateUpnSuffixChange(Wizards.UpnSuffixStart start) => new(services, engines, connector, start);
+
+    public Wizards.InactiveAccountsViewModel CreateInactiveAccounts(Wizards.InactiveAccountsStart start) =>
+        new(services, engines, _domainControllers, start);
 
     public Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
         new(services, engines, membershipReader ?? new MembershipCopyReader(),

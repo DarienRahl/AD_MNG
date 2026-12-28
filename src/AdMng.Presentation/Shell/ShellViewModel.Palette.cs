@@ -74,6 +74,7 @@ public sealed partial class ShellViewModel
                 DisabledReason = _ => CompareBlockedReason(),
             },
             .. ComputerCommandDescriptors(),
+            .. InactiveAccountsCommandDescriptors(),
             .. CorrespondenceCommandDescriptors(),
             .. BulkCreateCommandDescriptors(),
             new("new.user", L.Commands.NewUser, create, "Ctrl+Shift+U", NewUserCommand)
