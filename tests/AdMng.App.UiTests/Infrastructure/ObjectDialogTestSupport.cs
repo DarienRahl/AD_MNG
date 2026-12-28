@@ -142,6 +142,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) => Task.FromResult(false);
 
+    public Task<string?> AskNameAsync(NamePrompt prompt) => Task.FromResult<string?>(null);
+
     public Task<bool> ShowFilterEditorAsync(Presentation.Filters.FilterEditorViewModel editor) => Task.FromResult(false);
 
     public Task ShowSavedFiltersAsync() => Inner.ShowSavedFiltersAsync();

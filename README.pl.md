@@ -116,6 +116,9 @@ flowchart LR
 - 🗂 **Widoki dopasowane do Waszego AD** – przypinanie OU (np. *Pracownicy*, *Komputery*), zapisane zapytania LDAP z
   kolumnami, gotowe szybkie filtry (zablokowane, wyłączone, nieaktywne > N dni, hasło nigdy nie wygasa…), eksport/import
   widoków dla zespołu.
+- 🗃 **Zapisane zapytania** – węzeł drzewa *Zapisane zapytania* trzyma zapytania LDAP w folderach, otwiera je jako listy
+  oraz importuje i eksportuje pliki XML zapisanych zapytań (tego formatu nie sprawdzono jeszcze z `dsa.msc`) – zob.
+  [docs/SAVED-QUERIES.md](docs/SAVED-QUERIES.md).
 - 📧 **Poczta (Exchange)** – karta *Adresy e-mail*: `proxyAddresses` z dokładnie jednym głównym adresem SMTP, `mail`,
   `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo, a *Adresy
   e-mail…* zmienia adresy wielu użytkowników, grup i kontaktów naraz (dodanie aliasu, adres główny, usunięcie aliasów
@@ -494,7 +497,7 @@ flowchart TB
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
 | 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md](docs/WIZARDS.md)); wklejona lista i koszyk obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [PASTE-LIST.md](docs/PASTE-LIST.md)); zmiana adresów wielu odbiorców (*Adresy e-mail…*): 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md](docs/E-MAIL.md)); synchronizacja członków grupy: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [GROUP-SYNC.md](docs/GROUP-SYNC.md)); karta Adresy e-mail: ✅) |
-| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
+| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; zapisane zapytania w drzewie z plikami XML: 🟡, jeszcze nie sprawdzone z `dsa.msc` (instrukcja: [SAVED-QUERIES.md](docs/SAVED-QUERIES.md)); członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł, opcje uprawnień oraz karta Zabezpieczenia tylko do odczytu: 🟡) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
@@ -899,8 +902,9 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
   wbudowane i eksport/import widoków dla zespołu; ⬜ przestrzenie robocze (np. *Pracownicy*, *Komputery*,
   *Kontrahenci*) łączące widoki z szablonami, osobne dla helpdesku i administratorów.
 - 🟡 Kreator zapytań: ✅ kreator filtrów (warunki ↔ LDAP, grupy I/LUB) z zapisanymi filtrami, chipami na listach
-  obiektów i eksportem/importem JSON ([ścieżka U4a](#u4--uprawnienia-kont--u4a-u4b-i-u4c-)); ⬜ zapisane zapytania jako
-  foldery w drzewie, import zapytań zapisanych w ADUC (XML).
+  obiektów i eksportem/importem JSON ([ścieżka U4a](#u4--uprawnienia-kont--u4a-u4b-i-u4c-)); 🟡 zapisane zapytania jako
+  foldery w drzewie z importem i eksportem plików XML zapisanych zapytań (format XML jest założony, jeszcze nie
+  sprawdzony z `dsa.msc`; [docs/SAVED-QUERIES.md](docs/SAVED-QUERIES.md)).
 - 🟡 Raporty na żywo: 🟡 bezpieczeństwo – uprawnienia kont ([U4a](#u4--uprawnienia-kont--u4a-u4b-i-u4c-): brak
   preautentykacji Kerberos, delegowanie nieograniczone, adminCount, konta z SPN) i przegląd kont
   ([U2](#u2--przegląd-stanu-kont-): PASSWD_NOTREQD, zablokowane, terminy haseł i kont, nieaktywne); 🟡 systemy operacyjne

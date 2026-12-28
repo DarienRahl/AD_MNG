@@ -1,4 +1,5 @@
 using AdMng.Core.Cards;
+using AdMng.Core.SavedQueries;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Views;
@@ -72,10 +73,14 @@ public sealed record SalutationRulesValue(
 /// <param name="Titles">The title table, or null for the built-in one.</param>
 public sealed record SalutationListsValue(List<Core.Messaging.Salutations.GivenNameGender> GivenNames, List<Core.Messaging.Salutations.TitleRule>? Titles);
 
-/// <summary>The saved views and the pinned containers: one library of the View menu (its own import and export).</summary>
+/// <summary>
+/// The saved views with the folders of <em>Saved queries</em> and the pinned containers: one library of the View menu (its own
+/// import and export).
+/// </summary>
 /// <param name="Views">The saved views.</param>
 /// <param name="Pinned">The pinned containers.</param>
-public sealed record ViewLibraryValue(List<SavedView> Views, List<PinnedContainer> Pinned);
+/// <param name="Folders">The folders of <em>Saved queries</em>.</param>
+public sealed record ViewLibraryValue(List<SavedView> Views, List<PinnedContainer> Pinned, List<SavedQueryFolder> Folders);
 
 /// <summary>
 /// The catalog of every setting the program remembers (design note docs/dev/v5-settings.md D3, D7): the eleven categories in
@@ -457,11 +462,17 @@ public static class SettingsCatalog
     private static void AddData(List<SettingCard> cards)
     {
         const string c = DataCategory;
-        cards.Add(Library(c, "data.views", ["savedViews", "pinnedContainers"], s => new ViewLibraryValue(s.SavedViews, s.PinnedContainers), (s, v) =>
-        {
-            s.SavedViews = v.Views ?? [];
-            s.PinnedContainers = v.Pinned ?? [];
-        }));
+        cards.Add(Library(
+            c,
+            "data.views",
+            ["savedViews", "pinnedContainers", "queryFolders"],
+            s => new ViewLibraryValue(s.SavedViews, s.PinnedContainers, s.QueryFolders),
+            (s, v) =>
+            {
+                s.SavedViews = v.Views ?? [];
+                s.PinnedContainers = v.Pinned ?? [];
+                s.QueryFolders = v.Folders ?? [];
+            }));
         cards.Add(Library(c, "data.filters", ["savedFilters"], s => s.SavedFilters, (s, v) => s.SavedFilters = v ?? []));
         cards.Add(Library(c, "data.checkSets", ["accountReview.checkSets"], s => s.AccountReview.CheckSets, (s, v) => s.AccountReview.CheckSets = v ?? []));
         cards.Add(Library(c, "data.privileges", ["accountReview.privileges"], s => s.AccountReview.Privileges, (s, v) => s.AccountReview.Privileges = v ?? new()));

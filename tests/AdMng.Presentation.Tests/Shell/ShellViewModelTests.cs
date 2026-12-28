@@ -1071,7 +1071,7 @@ public class ShellViewModelTests
         Assert.Contains("connect", harness.Dialogs.Shown);
         Assert.False(shell.IsConnected);
         Assert.Null(shell.Tree.DomainNode);
-        Assert.Equal([shell.Tree.ViewsNode], shell.Tree.Roots);
+        Assert.Equal<object>([shell.Tree.ViewsNode, shell.Tree.SavedQueriesNode], shell.Tree.Roots);
 
         // The connect window reconnects: the shell rebuilds itself for the new session.
         await harness.Sessions.ConnectAsync(new ConnectionOptions(), null, TestContext.Current.CancellationToken);
@@ -1087,7 +1087,7 @@ public class ShellViewModelTests
         await shell.InitializeAsync();
 
         Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Sternik AD", shell.WindowTitle);
-        Assert.Equal(["Widoki", "contoso.test"], shell.Tree.Roots.Select(r => r.Name));
+        Assert.Equal(["Widoki", "Zapisane zapytania", "contoso.test"], shell.Tree.Roots.Select(r => r.Name));
         Assert.StartsWith("Obiektów: 5", shell.StatusText, StringComparison.Ordinal);
     }
 

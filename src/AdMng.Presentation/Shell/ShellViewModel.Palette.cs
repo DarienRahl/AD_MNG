@@ -110,6 +110,7 @@ public sealed partial class ShellViewModel
             new("view.saveAsView", L.Commands.SaveAsView, view, "Ctrl+Shift+S", SaveAsViewCommand),
             new("view.importViews", L.Commands.ImportViews, view, string.Empty, ImportViewsCommand),
             new("view.exportViews", L.Commands.ExportViews, view, string.Empty, ExportViewsCommand),
+            .. SavedQueryCommandDescriptors(),
             new("view.advanced", L.Commands.ToggleAdvancedFeatures, view, string.Empty, ToggleAdvancedFeaturesCommand),
             new("view.details", L.Commands.ToggleDetailsPane, view, "Ctrl+D", ToggleDetailsPaneCommand),
             new("tools.palette", L.Commands.CommandPalette, tools, "Ctrl+K", CommandPalette.OpenCommand),

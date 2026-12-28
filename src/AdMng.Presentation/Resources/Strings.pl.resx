@@ -33798,4 +33798,184 @@ Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
     <value>Ukryj puste kontenery</value>
   </data>
   <!-- Roadmap phase 4 – reports : end -->
+  <!-- Roadmap phase 4 – saved queries : begin -->
+  <data name="SavedQueries.RootTitle" xml:space="preserve">
+    <value>Zapisane zapytania</value>
+  </data>
+  <data name="SavedQueries.NewQueryTitle" xml:space="preserve">
+    <value>Nowe zapytanie</value>
+  </data>
+  <data name="SavedQueries.EditQueryTitle" xml:space="preserve">
+    <value>Edycja zapytania</value>
+  </data>
+  <data name="SavedQueries.NewQueryCommand" xml:space="preserve">
+    <value>Nowe zapytanie…</value>
+  </data>
+  <data name="SavedQueries.NewFolderCommand" xml:space="preserve">
+    <value>Nowy folder…</value>
+  </data>
+  <data name="SavedQueries.RenameCommand" xml:space="preserve">
+    <value>Zmień nazwę…</value>
+  </data>
+  <data name="SavedQueries.EditCommand" xml:space="preserve">
+    <value>Edytuj zapytanie…</value>
+  </data>
+  <data name="SavedQueries.DeleteCommand" xml:space="preserve">
+    <value>Usuń zapytanie</value>
+  </data>
+  <data name="SavedQueries.DeleteFolderCommand" xml:space="preserve">
+    <value>Usuń folder…</value>
+  </data>
+  <data name="SavedQueries.MoveToMenu" xml:space="preserve">
+    <value>Przenieś do</value>
+  </data>
+  <data name="SavedQueries.ImportCommand" xml:space="preserve">
+    <value>Importuj zapytania (XML)…</value>
+  </data>
+  <data name="SavedQueries.ExportCommand" xml:space="preserve">
+    <value>Eksportuj zapytania (XML)…</value>
+  </data>
+  <data name="SavedQueries.ImportMenu" xml:space="preserve">
+    <value>Importuj z XML…</value>
+  </data>
+  <data name="SavedQueries.ExportMenu" xml:space="preserve">
+    <value>Eksportuj do XML…</value>
+  </data>
+  <data name="SavedQueries.NewFolderTitle" xml:space="preserve">
+    <value>Nowy folder</value>
+  </data>
+  <data name="SavedQueries.RenameFolderTitle" xml:space="preserve">
+    <value>Zmiana nazwy folderu</value>
+  </data>
+  <data name="SavedQueries.RenameQueryTitle" xml:space="preserve">
+    <value>Zmiana nazwy zapytania</value>
+  </data>
+  <data name="SavedQueries.RenameViewTitle" xml:space="preserve">
+    <value>Zmiana nazwy widoku</value>
+  </data>
+  <data name="SavedQueries.NameEmpty" xml:space="preserve">
+    <value>Podaj nazwę.</value>
+  </data>
+  <data name="SavedQueries.NameTooLong" xml:space="preserve">
+    <value>Nazwa może mieć najwyżej {0} znaków.</value>
+  </data>
+  <data name="SavedQueries.NameTaken" xml:space="preserve">
+    <value>Folder o tej nazwie już tu istnieje.</value>
+  </data>
+  <data name="SavedQueries.TooDeep" xml:space="preserve">
+    <value>Najgłębszy dozwolony poziom folderów to {0}.</value>
+  </data>
+  <data name="SavedQueries.TooManyFolders" xml:space="preserve">
+    <value>Folderów może być najwyżej {0}.</value>
+  </data>
+  <data name="SavedQueries.IntoItself" xml:space="preserve">
+    <value>Folderu nie można przenieść do niego samego ani do jego podfolderu.</value>
+  </data>
+  <data name="SavedQueries.FolderGone" xml:space="preserve">
+    <value>Ten folder już nie istnieje.</value>
+  </data>
+  <data name="SavedQueries.FolderChanged" xml:space="preserve">
+    <value>Zawartość folderu zmieniła się w międzyczasie. Spróbuj ponownie.</value>
+  </data>
+  <data name="SavedQueries.DeleteFolderTitle" xml:space="preserve">
+    <value>Usuń folder</value>
+  </data>
+  <data name="SavedQueries.DeleteFolderConfirm" xml:space="preserve">
+    <value>Czy usunąć folder „{0}”?
+Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
+  </data>
+  <data name="SavedQueries.DeleteQueryTitle" xml:space="preserve">
+    <value>Usuń zapytanie</value>
+  </data>
+  <data name="SavedQueries.DeleteQueryConfirm" xml:space="preserve">
+    <value>Czy usunąć zapytanie „{0}”?</value>
+  </data>
+  <data name="SavedQueries.Saved" xml:space="preserve">
+    <value>Zapisano zapytanie „{0}”.</value>
+  </data>
+  <data name="SavedQueries.XmlFilter" xml:space="preserve">
+    <value>Pliki XML (*.xml)</value>
+  </data>
+  <data name="SavedQueries.ImportTitle" xml:space="preserve">
+    <value>Import zapisanych zapytań</value>
+  </data>
+  <data name="SavedQueries.ExportTitle" xml:space="preserve">
+    <value>Eksport zapisanych zapytań</value>
+  </data>
+  <data name="SavedQueries.DefaultQueryName" xml:space="preserve">
+    <value>Zapytanie {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewTarget" xml:space="preserve">
+    <value>Folder docelowy: {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewQueries" xml:space="preserve">
+    <value>Zapytania do dodania: {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewFolders" xml:space="preserve">
+    <value>Nowe foldery: {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewSkipped" xml:space="preserve">
+    <value>Już istnieją, pominięte: {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewRejected" xml:space="preserve">
+    <value>Nie do użycia: {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewOtherDomain" xml:space="preserve">
+    <value>Z podstawą wyszukiwania spoza tej domeny (bez zmian): {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewFlattened" xml:space="preserve">
+    <value>Foldery poniżej poziomu {0} są łączone z ostatnim dozwolonym poziomem.</value>
+  </data>
+  <data name="SavedQueries.PreviewListHeader" xml:space="preserve">
+    <value>Zapytania:</value>
+  </data>
+  <data name="SavedQueries.PreviewRejectedHeader" xml:space="preserve">
+    <value>Nie do użycia:</value>
+  </data>
+  <data name="SavedQueries.PreviewMore" xml:space="preserve">
+    <value>… i jeszcze {0}</value>
+  </data>
+  <data name="SavedQueries.PreviewQuestion" xml:space="preserve">
+    <value>Czy dodać te zapytania? Samo dodanie niczego nie uruchamia.</value>
+  </data>
+  <data name="SavedQueries.NothingToImport" xml:space="preserve">
+    <value>Nie ma czego dodać.</value>
+  </data>
+  <data name="SavedQueries.ReasonNoFilter" xml:space="preserve">
+    <value>brak filtra LDAP</value>
+  </data>
+  <data name="SavedQueries.ReasonBadFilter" xml:space="preserve">
+    <value>nieprawidłowy filtr LDAP</value>
+  </data>
+  <data name="SavedQueries.ReasonFilterTooLong" xml:space="preserve">
+    <value>filtr jest zbyt długi</value>
+  </data>
+  <data name="SavedQueries.ReasonBadBaseDn" xml:space="preserve">
+    <value>nieprawidłowa podstawa wyszukiwania</value>
+  </data>
+  <data name="SavedQueries.Imported" xml:space="preserve">
+    <value>Zaimportowane zapytania: {0}, nowe foldery: {1}, pominięte: {2}.</value>
+  </data>
+  <data name="SavedQueries.Exported" xml:space="preserve">
+    <value>Wyeksportowane zapytania: {0}, plik {1}.</value>
+  </data>
+  <data name="SavedQueries.ExportedWithoutFilters" xml:space="preserve">
+    <value>W {0} z nich filtry szybkie lub zapisane nie trafiły do pliku: format XML mieści jeden filtr LDAP.</value>
+  </data>
+  <data name="SavedQueries.NothingToExport" xml:space="preserve">
+    <value>Nie ma zapytań do wyeksportowania.</value>
+  </data>
+  <data name="SavedQueries.FileTooLarge" xml:space="preserve">
+    <value>Plik jest zbyt duży (limit {0} MB).</value>
+  </data>
+  <data name="SavedQueries.FileNotXml" xml:space="preserve">
+    <value>Plik nie jest czytelnym plikiem XML (DTD nie jest przyjmowane).</value>
+  </data>
+  <data name="SavedQueries.FileTooMany" xml:space="preserve">
+    <value>Plik zawiera zbyt wiele zapytań lub folderów (limit: {0} zapytań, {1} folderów).</value>
+  </data>
+  <data name="SavedQueries.FileNoQuery" xml:space="preserve">
+    <value>W pliku nie znaleziono żadnego zapisanego zapytania.</value>
+  </data>
+  <!-- Roadmap phase 4 – saved queries : end -->
 </root>

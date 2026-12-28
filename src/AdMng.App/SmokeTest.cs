@@ -232,6 +232,7 @@ internal static partial class SmokeTest
 
         var editor = windows.CreateWindow(services.GetRequiredService<SavedViewEditorViewModel>());
         UiTestSupport.ShowOffScreen(editor);
+        await RenderNamePromptAsync(windows, localizer).ConfigureAwait(true);
 
         var chooser = windows.CreateWindow(new ColumnChooserViewModel(localizer, null, ColumnSets.Search, ColumnSets.Container));
         UiTestSupport.ShowOffScreen(chooser);
@@ -289,6 +290,25 @@ internal static partial class SmokeTest
             {
                 throw new InvalidOperationException($"The close question with {(canContinue ? 3 : 2)} answers has the wrong buttons.");
             }
+        }
+    }
+
+    /// <summary>
+    /// The name prompt of the folders of saved queries (docs/dev/p4-saved-queries.md) with a name it refuses: the reason shows
+    /// and OK is not offered.
+    /// </summary>
+    private static async Task RenderNamePromptAsync(IWindowService windows, ILocalizer localizer)
+    {
+        var prompt = (MessageDialogWindow)windows.CreateWindow(MessageDialogViewModel.TextPrompt(
+            new NamePrompt(localizer[L.SavedQueries.NewFolderTitle], localizer[L.Views.Name], "Konta", _ => localizer[L.SavedQueries.NameTaken]),
+            localizer));
+        UiTestSupport.ShowOffScreen(prompt);
+        await UiTestSupport.WaitForIdleAsync(rounds: 1).ConfigureAwait(true);
+        if (prompt.ViewModel.ConfirmCommand.CanExecute(null)
+            || prompt.InputErrorNote.Visibility != System.Windows.Visibility.Visible
+            || prompt.InputErrorText.Text != localizer[L.SavedQueries.NameTaken])
+        {
+            throw new InvalidOperationException("The name prompt accepts a refused name or does not say why it is refused.");
         }
     }
 

@@ -115,6 +115,9 @@ flowchart LR
 - 🗂 **Views tailored to your AD** – pinning OUs (e.g. *Pracownicy*, *Komputery*), saved LDAP queries with columns,
   ready-made quick filters (locked out, disabled, inactive > N days, password never expires…), export/import of views
   for the team.
+- 🗃 **Saved queries** – the *Saved queries* node of the tree keeps LDAP queries in folders, opens them as lists and
+  imports and exports XML files of saved queries (this format has not been checked with `dsa.msc` yet) – see
+  [docs/en/SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md).
 - 📧 **Mail (Exchange)** – the *E-mail Addresses* page: `proxyAddresses` with exactly one primary SMTP address, `mail`,
   `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk, and
   *E-mail addresses…* changes the addresses of many users, groups and contacts at once (add an alias, set the primary
@@ -494,7 +497,7 @@ flowchart TB
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
 | 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); E-mail Addresses tab: ✅) |
-| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
+| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; saved queries in the tree with XML files: 🟡, not checked with `dsa.msc` yet (guide: [SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)); nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views, the permission options and the read-only Security tab: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
@@ -902,8 +905,9 @@ values from entire OUs and multiple domains.
   and view export/import for the team; ⬜ workspaces (e.g. *Pracownicy*, *Komputery*, *Kontrahenci*) combining views
   with templates, separate for helpdesk and administrators.
 - 🟡 Query builder: ✅ filter builder (conditions ↔ LDAP, AND/OR groups) with saved filters, chips on object lists and
-  JSON export/import ([Track U4a](#u4--account-privileges--u4a-u4b-and-u4c-)); ⬜ saved queries as folders in the tree,
-  import of queries saved in ADUC (XML).
+  JSON export/import ([Track U4a](#u4--account-privileges--u4a-u4b-and-u4c-)); 🟡 saved queries as folders in the tree
+  with import and export of saved query XML files (the XML format is an assumption, not checked with `dsa.msc` yet;
+  [docs/en/SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)).
 - 🟡 Live reports: 🟡 security – the account privileges ([U4a](#u4--account-privileges--u4a-u4b-and-u4c-): no Kerberos
   preauthentication, unconstrained delegation, adminCount, accounts with SPNs) and the account review
   ([U2](#u2--account-status-review-): PASSWD_NOTREQD, locked out, password and account deadlines, inactive); 🟡 operating

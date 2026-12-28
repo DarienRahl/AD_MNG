@@ -221,6 +221,12 @@ public interface IDialogService
     /// </summary>
     Task<bool> ShowChangeDomainControllerAsync();
 
+    /// <summary>
+    /// Asks for one line of text, e.g. the name of a folder of saved queries (modal). Returns the text, trimmed, or null when
+    /// cancelled. OK is offered only for a text that is not empty and that <see cref="NamePrompt.Validate"/> accepts.
+    /// </summary>
+    Task<string?> AskNameAsync(NamePrompt prompt);
+
     /// <summary>Shows the saved view editor. Returns true when the operator saved.</summary>
     Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor);
 
@@ -268,6 +274,13 @@ public enum ConfirmAnswer
     /// <summary>The third, labelled answer.</summary>
     Alternative,
 }
+
+/// <summary>A question for one line of text (<see cref="IDialogService.AskNameAsync"/>).</summary>
+/// <param name="Title">The dialog's title (localized).</param>
+/// <param name="Label">The label of the text box (localized).</param>
+/// <param name="Text">The text the box starts with.</param>
+/// <param name="Validate">The localized reason why a (trimmed) text cannot be used, or null; null = any text that is not empty.</param>
+public sealed record NamePrompt(string Title, string Label, string Text = "", Func<string, string?>? Validate = null);
 
 /// <summary>What the batch editor should open with.</summary>
 /// <param name="TargetDns">Objects the operations apply to.</param>

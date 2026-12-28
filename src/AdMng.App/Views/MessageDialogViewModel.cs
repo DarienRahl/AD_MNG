@@ -20,7 +20,8 @@ public enum MessageKind
 /// buttons, copyable text). A typed confirmation enables the confirm button only after the operator typed
 /// <see cref="ExpectedText"/> exactly. The close question of a window that works (<see cref="CloseQuestion"/>; the owner's
 /// decision D-A) has labelled buttons - "Stop and close", optionally "Close and continue in the background", and
-/// "Don't close" - and says which one was pressed in <see cref="Answer"/>.
+/// "Don't close" - and says which one was pressed in <see cref="Answer"/>. A text prompt (<see cref="TextPrompt"/>) asks for
+/// one line of text: the text box, the reason a text cannot be used under it, OK and Cancel.
 /// </summary>
 public sealed partial class MessageDialogViewModel : ObservableObject
 {
@@ -83,9 +84,21 @@ public sealed partial class MessageDialogViewModel : ObservableObject
 
     public bool RequiresTypedConfirmation => ExpectedText is not null;
 
+    /// <summary>The question of a text prompt, null for the other dialogs.</summary>
+    public NamePrompt? Prompt { get; private init; }
+
+    public bool IsTextPrompt => Prompt is not null;
+
+    /// <summary>The dialog has a text box (a typed confirmation or a text prompt).</summary>
+    public bool HasTextBox => RequiresTypedConfirmation || IsTextPrompt;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     public partial string TypedText { get; set; } = string.Empty;
+
+    /// <summary>Why the typed text of a prompt cannot be used; null while it can or while nothing is typed.</summary>
+    [ObservableProperty]
+    public partial string? InputError { get; private set; }
 
     /// <summary>
     /// "Domena: contoso.test (CONTOSO\jan.kowalski)" above the message: the connection the dialog is about (set by the
@@ -141,6 +154,17 @@ public sealed partial class MessageDialogViewModel : ObservableObject
             ContinueText = canContinue ? Text(localizer, L.CloseWork.CloseAndContinue) : null,
         };
 
+    /// <summary>One line of text with a label: OK is offered for a text that is not empty and that the prompt accepts.</summary>
+    public static MessageDialogViewModel TextPrompt(NamePrompt prompt, ILocalizer localizer)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        return new(prompt.Title, prompt.Label, MessageKind.Question, Text(localizer, L.Common.Ok), Text(localizer, L.Common.Cancel))
+        {
+            Prompt = prompt,
+            TypedText = prompt.Text,
+        };
+    }
+
     public static MessageDialogViewModel TypedConfirmation(string title, string message, string expectedText, ILocalizer localizer)
     {
         ArgumentNullException.ThrowIfNull(expectedText);
@@ -166,7 +190,22 @@ public sealed partial class MessageDialogViewModel : ObservableObject
         CloseRequested?.Invoke(this, true);
     }
 
-    private bool CanConfirm() => ExpectedText is null || string.Equals(TypedText.Trim(), ExpectedText, StringComparison.Ordinal);
+    private bool CanConfirm()
+    {
+        if (Prompt is not null)
+        {
+            var text = TypedText.Trim();
+            return text.Length > 0 && Prompt.Validate?.Invoke(text) is null;
+        }
+
+        return ExpectedText is null || string.Equals(TypedText.Trim(), ExpectedText, StringComparison.Ordinal);
+    }
+
+    partial void OnTypedTextChanged(string value)
+    {
+        var text = value.Trim();
+        InputError = text.Length == 0 ? null : Prompt?.Validate?.Invoke(text);
+    }
 
     [RelayCommand]
     private void Cancel()

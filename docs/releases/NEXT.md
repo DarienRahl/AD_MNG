@@ -7,7 +7,8 @@ Wersja {{VERSION}} programu **Sternik AD** dodaje: **strefy i rekordy DNS** z pr
 odczytu), **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie wartości z wielu
 obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
 uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
-UPN**, **kopiowanie członkostw** oraz **synchronizację członków grupy** (rozdziały *Nowe: …*).
+UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty** oraz **zapisane zapytania w folderach
+w drzewie** (rozdziały *Nowe: …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -277,6 +278,25 @@ dla zaznaczonych użytkowników menu kontekstowe listy obiektów i menu *Akcja* 
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okna nikt jeszcze nie oglądał na
   ekranie, a jego testów interfejsu na Windows jeszcze nie uruchomiono.
 
+## Nowe: zapisane zapytania w folderach w drzewie
+
+**Gdzie:** węzeł *Zapisane zapytania* w drzewie (między *Widokami* a domeną), *Plik → Importuj zapytania (XML)…*
+i *Eksportuj zapytania (XML)…* oraz paleta poleceń (`queries.new`, `queries.newFolder`, `queries.importXml`,
+`queries.exportXml`).
+
+- **Foldery jak w ADUC:** zapytanie to zapisany widok w folderze. Menu węzła *Zapisane zapytania* i folderu: *Nowe
+  zapytanie…* i *Nowy folder…*, a folderu także *Zmień nazwę…*, *Przenieś do* i *Usuń folder…* (po potwierdzeniu
+  z liczbą zapytań i podfolderów). Menu zapytania: *Edytuj zapytanie…*, *Usuń zapytanie*, *Zmień nazwę…* i *Przenieś do*.
+  Otwarcie zapytania pokazuje zwykłą listę; widoki z *Widoków* można przenieść do folderów i z powrotem.
+- **Import i eksport XML** zapisanych zapytań: przed dodaniem program pokazuje, co doda; niczego nie nadpisuje ani nie
+  uruchamia. **Formatu XML nie sprawdzono z `dsa.msc`** – opiera się na założonym układzie pliku, więc przed użyciem warto
+  sprawdzić go w domenie testowej.
+- Eksport widoków (JSON) przenosi teraz także foldery. Starsza wersja programu nie zna folderów: gdy zapisze swoje
+  ustawienia, foldery przepadają, a zapytania zostają jako zwykłe widoki.
+- Instrukcja: [SAVED-QUERIES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/SAVED-QUERIES.md).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
+  jeszcze ich nie uruchomiono.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -366,8 +386,7 @@ domain). *Synchronise group members* (context menu of a group, *Action*, *Tools*
 pasted list, a file or a query; members are added and – only if chosen – removed as single steps of a change plan with
 preview and undo, with a warning and a typed group name for privileged groups
 ([GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-SYNC.md); not yet run against a
-Windows domain).
-*Large groups…* and *Object counts…* (*Tools* and command palette; object counts also from the context menu of an OU,
+Windows domain). *Large groups…* and *Object counts…* (*Tools* and command palette; object counts also from the context menu of an OU,
 container or domain) are read-only reports: the groups by their number of direct members, with nested counts on request,
 and the users, computers, groups and contacts per OU and container, each with a CSV export
 ([REPORTS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/REPORTS.md); not yet run against a Windows
@@ -377,6 +396,12 @@ group, as a matrix (group by user) and a list with the path, with filters, CSV e
 the basket ([REPORTS.md, chapter
 4](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/REPORTS.md#4-membership-of-several-users); read-only, not
 yet run against a Windows domain).
+
+The tree has a new node *Saved queries*: saved views in folders, as ADUC keeps its saved queries, with new, rename, move
+and delete, and import and export of saved query XML files with a preview that overwrites and runs nothing. **The XML
+format has not been checked with `dsa.msc`.** The JSON export of views now carries the folders
+([SAVED-QUERIES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SAVED-QUERIES.md); not yet run against a
+Windows domain).
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

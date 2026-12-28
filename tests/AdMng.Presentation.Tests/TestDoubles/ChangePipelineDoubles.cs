@@ -503,6 +503,33 @@ internal sealed class ScriptedDialogService : IDialogService
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) =>
         Task.FromResult(ViewEditorHandler?.Invoke(editor) ?? false);
 
+    /// <summary>Answers of <see cref="AskNameAsync"/>, in order; null (or none left) is Cancel.</summary>
+    public Queue<string?> Names { get; } = new();
+
+    public List<NamePrompt> NamePrompts { get; } = [];
+
+    /// <summary>Why the real dialog would have kept OK disabled for a scripted name.</summary>
+    public List<string> RefusedNames { get; } = [];
+
+    public Task<string?> AskNameAsync(NamePrompt prompt)
+    {
+        NamePrompts.Add(prompt);
+        var name = Names.Count > 0 ? Names.Dequeue()?.Trim() : null;
+        if (name is null)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        var error = name.Length == 0 ? "empty" : prompt.Validate?.Invoke(name);
+        if (error is null)
+        {
+            return Task.FromResult<string?>(name);
+        }
+
+        RefusedNames.Add(error);
+        return Task.FromResult<string?>(null);
+    }
+
     /// <summary>Plays the filter builder (null: Cancel); every editor shown is recorded.</summary>
     public Func<Presentation.Filters.FilterEditorViewModel, bool>? FilterEditorHandler { get; set; }
 

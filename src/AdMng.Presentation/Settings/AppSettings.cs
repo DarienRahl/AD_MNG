@@ -1,5 +1,6 @@
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
+using AdMng.Core.SavedQueries;
 using AdMng.Presentation.Views;
 
 namespace AdMng.Presentation.Settings;
@@ -242,6 +243,12 @@ public sealed class AppSettings
     /// <summary>Operator defined views, in the order shown in the navigation tree.</summary>
     public List<SavedView> SavedViews { get; set; } = [];
 
+    /// <summary>
+    /// The folders of the tree node <em>Saved queries</em> (names and ids only; the queries in them are saved views, see
+    /// <see cref="SavedView.QueryFolderId"/>).
+    /// </summary>
+    public List<SavedQueryFolder> QueryFolders { get; set; } = [];
+
     public List<PinnedContainer> PinnedContainers { get; set; } = [];
 
     /// <summary>Column layout key (see <see cref="Lists.ListLocation.ColumnLayoutKey"/>) -> visible columns in order.</summary>
@@ -391,6 +398,7 @@ public sealed class AppSettings
         ConnectionProfiles.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.Name));
         SavedViews.RemoveAll(v => v is null || string.IsNullOrWhiteSpace(v.Id));
         PinnedContainers.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.DistinguishedName));
+        NormalizeQueryFolders();
         RecentContainers.RemoveAll(string.IsNullOrWhiteSpace);
         if (RecentContainers.Count > MaxRecentContainers)
         {
@@ -417,6 +425,33 @@ public sealed class AppSettings
         if (StartLocation == StartLocationChoice.Pinned && StartPinnedDn is null)
         {
             StartLocation = StartLocationChoice.Domain;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the folder tree of saved queries usable (<see cref="SavedQueryFolders.Repair"/>: nothing is deleted) and points
+    /// every view at a folder that exists: an empty folder id means <em>Views</em>, an unknown one the root of <em>Saved queries</em>.
+    /// </summary>
+    private void NormalizeQueryFolders()
+    {
+        QueryFolders = [.. SavedQueryFolders.Repair(QueryFolders)];
+        var known = QueryFolders.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
+        for (var i = 0; i < SavedViews.Count; i++)
+        {
+            var folder = SavedViews[i].QueryFolderId;
+            if (folder is null)
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                SavedViews[i] = SavedViews[i] with { QueryFolderId = null };
+            }
+            else if (folder != SavedQueryFolders.RootId && !known.Contains(folder))
+            {
+                SavedViews[i] = SavedViews[i] with { QueryFolderId = SavedQueryFolders.RootId };
+            }
         }
     }
 }

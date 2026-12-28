@@ -20,7 +20,7 @@ public class NavigationTreeTests
 
         await tree.InitializeAsync();
 
-        Assert.Equal(["Views", "contoso.test"], tree.Roots.Select(r => r.Name));
+        Assert.Equal(["Views", "Saved queries", "contoso.test"], tree.Roots.Select(r => r.Name));
         var domain = tree.DomainNode!;
         Assert.True(domain.IsExpanded);
         Assert.Equal(ObjectIcon.Domain, domain.Icon);

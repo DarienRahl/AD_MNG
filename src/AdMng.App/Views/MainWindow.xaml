@@ -91,8 +91,25 @@
       </StackPanel>
     </HierarchicalDataTemplate>
 
-    <HierarchicalDataTemplate DataType="{x:Type nav:ViewNodeViewModel}" ItemsSource="{Binding Children}">
+    <!-- Saved queries (docs/dev/p4-saved-queries.md): the root is a section header like Views, a folder is a plain node. -->
+    <HierarchicalDataTemplate DataType="{x:Type nav:QueryFolderNodeViewModel}" ItemsSource="{Binding Children}">
       <StackPanel Orientation="Horizontal">
+        <c:ObjectIconView Margin="0,0,6,0"
+                          VerticalAlignment="Center"
+                          Icon="{Binding Icon, Mode=OneWay}"
+                          Size="16" />
+        <TextBlock x:Name="QueryFolderName" VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}" />
+      </StackPanel>
+      <HierarchicalDataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsRoot, Mode=OneWay}" Value="True">
+          <Setter TargetName="QueryFolderName" Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </HierarchicalDataTemplate.Triggers>
+    </HierarchicalDataTemplate>
+
+    <HierarchicalDataTemplate DataType="{x:Type nav:ViewNodeViewModel}" ItemsSource="{Binding Children}">
+      <!-- The description of a saved view or query (an imported query keeps the one of its file). -->
+      <StackPanel Orientation="Horizontal" ToolTip="{Binding HelpText, Mode=OneWay}">
         <c:ObjectIconView Margin="0,0,6,0"
                           VerticalAlignment="Center"
                           Icon="{Binding Icon, Mode=OneWay}"
@@ -383,6 +400,8 @@
         <MenuItem b:CommandMenu.Id="view.export" />
         <MenuItem b:CommandMenu.Id="view.importViews" />
         <MenuItem b:CommandMenu.Id="view.exportViews" />
+        <MenuItem b:CommandMenu.Id="queries.importXml" />
+        <MenuItem b:CommandMenu.Id="queries.exportXml" />
         <Separator />
         <MenuItem x:Name="CloseWindowMenuItem"
                   Click="OnExitClick"

@@ -211,6 +211,8 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) => Inner.ShowSavedViewEditorAsync(editor);
 
+    public Task<string?> AskNameAsync(NamePrompt prompt) => Inner.AskNameAsync(prompt);
+
     public Task<bool> ShowFilterEditorAsync(AdMng.Presentation.Filters.FilterEditorViewModel editor) => Inner.ShowFilterEditorAsync(editor);
 
     public Task ShowSavedFiltersAsync() => Inner.ShowSavedFiltersAsync();

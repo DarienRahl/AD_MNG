@@ -68,6 +68,7 @@ public sealed partial class ShellViewModel
         .. BasketStateCommands,
         .. ReportStateCommands,
         .. GroupSyncStateCommands,
+        .. SavedQueryStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>
@@ -607,8 +608,10 @@ public sealed partial class ShellViewModel
             }
         }
 
+        // "Save as view" from the list of a saved query keeps the query's folder.
         var view = new SavedView
         {
+            QueryFolderId = location.ViewId is { } viewId ? _views.FindView(viewId)?.QueryFolderId : null,
             Name = location.Title,
             BaseDn = SavedView.ToPortableDn(document.LastSearch?.BaseDn ?? location.BaseDn, session.Info.DefaultNamingContext),
             Scope = location.Scope,
@@ -636,7 +639,10 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        if (await _dialogs.ConfirmAsync(Localizer[L.Views.DeleteTitle], Localizer.Format(L.Views.DeleteConfirm, view.Name), destructive: true).ConfigureAwait(true))
+        var (title, question) = view.QueryFolderId is null
+            ? (L.Views.DeleteTitle, L.Views.DeleteConfirm)
+            : (L.SavedQueries.DeleteQueryTitle, L.SavedQueries.DeleteQueryConfirm);
+        if (await _dialogs.ConfirmAsync(Localizer[title], Localizer.Format(question, view.Name), destructive: true).ConfigureAwait(true))
         {
             await _views.DeleteViewAsync(view.Id).ConfigureAwait(true);
         }
@@ -690,8 +696,16 @@ public sealed partial class ShellViewModel
 
         try
         {
-            var parsed = ViewLibrary.ParseImport(await File.ReadAllTextAsync(path).ConfigureAwait(true));
-            var added = await _views.ImportAsync(parsed.Views).ConfigureAwait(true);
+            var content = await LimitedFile.ReadAsync(path, ViewLibrary.MaxFileBytes, CancellationToken.None).ConfigureAwait(true);
+            if (content is null)
+            {
+                await _dialogs.ShowErrorAsync(title, Localizer.Format(L.SavedQueries.FileTooLarge, ViewLibrary.MaxFileBytes / (1024 * 1024))).ConfigureAwait(true);
+                return;
+            }
+
+            using var reader = new StreamReader(new MemoryStream(content), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var parsed = ViewLibrary.ParseImport(await reader.ReadToEndAsync().ConfigureAwait(true));
+            var added = await _views.ImportAsync(parsed.Views, parsed.Folders).ConfigureAwait(true);
             _notifications.Show(
                 parsed.Rejected > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success,
                 Localizer.Format(L.Views.Imported, added, parsed.Rejected));
@@ -866,18 +880,33 @@ public sealed partial class ShellViewModel
         if (await _dialogs.ShowSavedViewEditorAsync(editor).ConfigureAwait(true) && editor.Result is { } saved)
         {
             await _views.SaveViewAsync(saved).ConfigureAwait(true);
-            _notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Views.Saved, saved.Name));
-
-            // Tabs showing the edited view run its new definition right away (F5 would repeat the old query, and a click
-            // on its tree node - re-selected silently - would change nothing).
-            if (Sessions.Current is { } session)
+            _notifications.Show(
+                NotificationSeverity.Success,
+                Localizer.Format(saved.QueryFolderId is null ? L.Views.Saved : L.SavedQueries.Saved, saved.Name));
+            if (saved.QueryFolderId is { } folder)
             {
-                var location = saved.ToLocation(session.Info.DefaultNamingContext);
-                foreach (var document in ListDocuments.Where(d => string.Equals(d.Location?.ViewId, saved.Id, StringComparison.Ordinal)).ToList())
-                {
-                    document.ReplaceLocationAsync(location).Forget();
-                }
+                Tree.ExpandQueryFolder(folder);
             }
+
+            ReloadViewTabs(saved);
+        }
+    }
+
+    /// <summary>
+    /// Tabs showing the changed view run its new definition right away (F5 would repeat the old query, and a click on its
+    /// tree node - re-selected silently - would change nothing).
+    /// </summary>
+    private void ReloadViewTabs(SavedView view)
+    {
+        if (Sessions.Current is not { } session)
+        {
+            return;
+        }
+
+        var location = view.ToLocation(session.Info.DefaultNamingContext);
+        foreach (var document in ListDocuments.Where(d => string.Equals(d.Location?.ViewId, view.Id, StringComparison.Ordinal)).ToList())
+        {
+            document.ReplaceLocationAsync(location).Forget();
         }
     }
 

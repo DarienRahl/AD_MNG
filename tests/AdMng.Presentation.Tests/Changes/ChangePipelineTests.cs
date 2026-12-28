@@ -728,6 +728,8 @@ public class ChangePipelineTests
 
         public Task<bool> ShowSavedViewEditorAsync(Presentation.Views.SavedViewEditorViewModel editor) => inner.ShowSavedViewEditorAsync(editor);
 
+        public Task<string?> AskNameAsync(NamePrompt prompt) => inner.AskNameAsync(prompt);
+
         public Task<bool> ShowFilterEditorAsync(Presentation.Filters.FilterEditorViewModel editor) => inner.ShowFilterEditorAsync(editor);
 
         public Task ShowSavedFiltersAsync() => inner.ShowSavedFiltersAsync();

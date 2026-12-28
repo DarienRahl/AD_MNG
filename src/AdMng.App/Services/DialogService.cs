@@ -129,6 +129,13 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return await ShowMessageAsync(dialog).ConfigureAwait(true) ? dialog.Answer : CloseAnswer.KeepOpen;
     }
 
+    /// <remarks>After <see cref="MarkClosed"/> nothing is shown and the answer is null.</remarks>
+    public async Task<string?> AskNameAsync(NamePrompt prompt)
+    {
+        var dialog = MessageDialogViewModel.TextPrompt(prompt, _localizer);
+        return await ShowMessageAsync(dialog).ConfigureAwait(true) ? dialog.TypedText.Trim() : null;
+    }
+
     // ---- Dialogs of this wave ---------------------------------------------------------------------------------
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor)

@@ -938,11 +938,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
             }
             else if (location.ViewId is { } id)
             {
-                var node = Tree.ViewsNode.Children
-                    .SelectMany(n => n is FolderNodeViewModel f ? f.Children : [n])
-                    .OfType<ViewNodeViewModel>()
-                    .FirstOrDefault(v => string.Equals(v.ViewId, id, StringComparison.Ordinal));
-                if (node is not null)
+                if (Tree.FindViewNode(id) is { } node)
                 {
                     Tree.SelectSilently(node);
                 }

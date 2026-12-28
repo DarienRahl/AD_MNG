@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
+using AdMng.Core.SavedQueries;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Icons;
 using AdMng.Presentation.Infrastructure;
@@ -79,7 +80,25 @@ public sealed class PlaceholderNodeViewModel(TreeNodeViewModel parent, string te
 public sealed class FolderNodeViewModel(NavigationTreeViewModel? owner, TreeNodeViewModel? parent, string name, ObjectIcon icon = ObjectIcon.Folder)
     : TreeNodeViewModel(owner, parent, name, icon);
 
-/// <summary>A built-in or saved view; selecting it opens the view in the current tab.</summary>
+/// <summary>
+/// <em>Saved queries</em> (the root) or one of its folders (docs/dev/p4-saved-queries.md). Its children are the folders, sorted by
+/// name, and then the queries (<see cref="ViewNodeViewModel"/>) in their stored order. Selecting it shows nothing.
+/// </summary>
+public sealed class QueryFolderNodeViewModel : TreeNodeViewModel
+{
+    internal QueryFolderNodeViewModel(NavigationTreeViewModel owner, TreeNodeViewModel? parent, string folderId, string name)
+        : base(owner, parent, name, ObjectIcon.Folder)
+    {
+        FolderId = folderId;
+    }
+
+    /// <summary>The folder's id; <see cref="SavedQueryFolders.RootId"/> for the root.</summary>
+    public string FolderId { get; }
+
+    public bool IsRoot => FolderId == SavedQueryFolders.RootId;
+}
+
+/// <summary>A built-in or saved view (a saved query is a saved view); selecting it opens the view in the current tab.</summary>
 public sealed class ViewNodeViewModel : TreeNodeViewModel
 {
     internal ViewNodeViewModel(NavigationTreeViewModel owner, TreeNodeViewModel parent, BuiltInViewDefinition builtIn, string title)
@@ -103,6 +122,9 @@ public sealed class ViewNodeViewModel : TreeNodeViewModel
     public SavedView? SavedView { get; }
 
     public bool IsBuiltIn => BuiltIn is not null;
+
+    /// <summary>The description of a saved view (an imported query keeps the one of its file).</summary>
+    public override string? HelpText => string.IsNullOrWhiteSpace(SavedView?.Description) ? null : SavedView.Description;
 }
 
 /// <summary>

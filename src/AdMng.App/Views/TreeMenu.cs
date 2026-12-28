@@ -62,14 +62,20 @@ internal static class TreeMenu
                 items.Add(Item(L.Commands.Properties, new AsyncRelayCommand(() => dialogs.ShowPropertiesAsync(container.Dn))));
                 break;
 
-            case ViewNodeViewModel { SavedView: not null } view:
+            case ViewNodeViewModel { SavedView: { } saved } view:
+                var isQuery = saved.QueryFolderId is not null;
                 items.Add(Item(L.Extraction.Command, shell.ExtractValuesCommand, view));
                 items.Add(new Separator());
-                items.Add(Item(L.Commands.EditView, shell.EditViewCommand, view));
-                items.Add(Item(L.Commands.DeleteView, shell.DeleteViewCommand, view));
+                items.Add(Item(isQuery ? L.SavedQueries.EditCommand : L.Commands.EditView, shell.EditViewCommand, view));
+                items.Add(Item(isQuery ? L.SavedQueries.DeleteCommand : L.Commands.DeleteView, shell.DeleteViewCommand, view));
                 items.Add(new Separator());
                 items.Add(Item(L.Common.MoveUp, shell.MoveViewUpCommand, view));
                 items.Add(Item(L.Common.MoveDown, shell.MoveViewDownCommand, view));
+                AddQueryViewItems(items, shell, view);
+                break;
+
+            case QueryFolderNodeViewModel queryFolder:
+                AddQueryFolderItems(items, shell, queryFolder);
                 break;
 
             case GpoNodeViewModel gpo:
@@ -128,6 +134,62 @@ internal static class TreeMenu
 
         return items;
     }
+
+    /// <summary>
+    /// What a saved view or query offers beyond the view actions (docs/dev/p4-saved-queries.md): rename, move to another
+    /// folder of Saved queries or back to Views, and export of this one query. New items stay at the end of the menu.
+    /// </summary>
+    private static void AddQueryViewItems(List<Control> items, ShellViewModel shell, ViewNodeViewModel view)
+    {
+        items.Add(new Separator());
+        items.Add(Item(L.SavedQueries.RenameCommand, shell.RenameViewCommand, view));
+        items.Add(MoveToMenu(shell, view, shell.MoveQueryCommand));
+        items.Add(Item(L.SavedQueries.ExportMenu, shell.ExportSavedQueriesCommand, view));
+    }
+
+    /// <summary>
+    /// The root of Saved queries or a folder: new query and folder, for a folder also rename, move and delete, the XML files
+    /// of saved queries, and on the root also the export and import of all views (JSON).
+    /// </summary>
+    private static void AddQueryFolderItems(List<Control> items, ShellViewModel shell, QueryFolderNodeViewModel folder)
+    {
+        items.Add(Item(L.SavedQueries.NewQueryCommand, shell.NewQueryCommand, folder));
+        items.Add(Item(L.SavedQueries.NewFolderCommand, shell.NewQueryFolderCommand, folder));
+        if (!folder.IsRoot)
+        {
+            items.Add(new Separator());
+            items.Add(Item(L.SavedQueries.RenameCommand, shell.RenameQueryFolderCommand, folder));
+            items.Add(MoveToMenu(shell, folder, shell.MoveQueryFolderCommand));
+            items.Add(Item(L.SavedQueries.DeleteFolderCommand, shell.DeleteQueryFolderCommand, folder));
+        }
+
+        items.Add(new Separator());
+        items.Add(Item(L.SavedQueries.ImportMenu, shell.ImportSavedQueriesCommand, folder));
+        items.Add(Item(L.SavedQueries.ExportMenu, shell.ExportSavedQueriesCommand, folder));
+        if (folder.IsRoot)
+        {
+            items.Add(new Separator());
+            items.Add(CommandItem("view.importViews", shell));
+            items.Add(CommandItem("view.exportViews", shell));
+        }
+    }
+
+    /// <summary>"Move to": the places <see cref="ShellViewModel.QueryMoveTargets"/> offers; disabled when there is none.</summary>
+    private static MenuItem MoveToMenu(ShellViewModel shell, TreeNodeViewModel node, ICommand command)
+    {
+        var menu = new MenuItem();
+        menu.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(L.SavedQueries.MoveToMenu));
+        foreach (var target in shell.QueryMoveTargets(node))
+        {
+            menu.Items.Add(new MenuItem { Header = HeaderText(target.Label), Command = command, CommandParameter = target.Request });
+        }
+
+        menu.IsEnabled = menu.Items.Count > 0;
+        return menu;
+    }
+
+    /// <summary>A name as a menu header: WPF reads a single <c>_</c> as the mark of an access key.</summary>
+    private static string HeaderText(string name) => name.Replace("_", "__", StringComparison.Ordinal);
 
     /// <summary>
     /// Group Policy of a domain or OU (K2): "Zasady grupy", "Utwórz GPO w tej domenie i połącz je tutaj…", "Połącz istniejący

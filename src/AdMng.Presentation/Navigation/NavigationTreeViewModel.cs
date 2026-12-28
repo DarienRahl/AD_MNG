@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
+using AdMng.Core.SavedQueries;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Errors;
 using AdMng.Presentation.GroupPolicy;
@@ -19,8 +20,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace AdMng.Presentation.Navigation;
 
 /// <summary>
-/// Left pane of the main window: a "Views" section (built-in quick filters, saved views, pinned containers) and the
-/// domain tree with lazily loaded containers (ADUC console tree).
+/// Left pane of the main window: a "Views" section (built-in quick filters, saved views, pinned containers), "Saved queries"
+/// (folders of saved views, as in ADUC) and the domain tree with lazily loaded containers (ADUC console tree).
 /// </summary>
 public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposable
 {
@@ -53,6 +54,7 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         GroupPolicy = groupPolicy;
         Pki = pki;
         ViewsNode = new FolderNodeViewModel(this, null, localizer[L.Tree.Views], ObjectIcon.Query) { IsExpanded = true };
+        SavedQueriesNode = new QueryFolderNodeViewModel(this, null, SavedQueryFolders.RootId, localizer[L.SavedQueries.RootTitle]);
         _views.Changed += OnViewsChanged;
         _changes.Changed += OnDirectoryChanged;
         Localizer.CultureChanged += OnCultureChanged;
@@ -77,6 +79,9 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
 
     /// <summary>"Views" root node.</summary>
     public FolderNodeViewModel ViewsNode { get; }
+
+    /// <summary>"Saved queries" root node, shown with and without a connection.</summary>
+    public QueryFolderNodeViewModel SavedQueriesNode { get; }
 
     /// <summary>
     /// The Group Policy documents and operations of the connection window (K2), null in hosts without them: the domain
@@ -130,6 +135,7 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         WellKnown = WellKnownObjectMap.Empty;
         RebuildViews();
         Roots.Add(ViewsNode);
+        Roots.Add(SavedQueriesNode);
         var session = Sessions.Current;
         if (session is null)
         {
@@ -186,7 +192,10 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         }
     }
 
-    /// <summary>Rebuilds the Views section (after views, pins, language or the inactive or expiring days changed).</summary>
+    /// <summary>
+    /// Rebuilds the Views section and Saved queries (after views, folders, pins, language or the inactive or expiring days
+    /// changed). Expanded folders stay expanded and the selection stays on the rebuilt counterpart of the selected node.
+    /// </summary>
     public void RebuildViews()
     {
         var days = QuickFilterDays.From(Settings.Current);
@@ -195,7 +204,7 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         var quick = new FolderNodeViewModel(this, ViewsNode, Localizer[L.Tree.QuickFilters], ObjectIcon.QuickFilter);
         quick.Children.ReplaceAll(BuiltInViews.All.Select(v => new ViewNodeViewModel(this, quick, v, v.Title(Localizer, days))));
         var nodes = new List<TreeNodeViewModel> { quick };
-        nodes.AddRange(_views.SavedViews.Select(v => new ViewNodeViewModel(this, ViewsNode, v)));
+        nodes.AddRange(_views.SavedViews.Where(v => v.QueryFolderId is null).Select(v => new ViewNodeViewModel(this, ViewsNode, v)));
         // Pins are shared by all connection windows: this window shows those of its own domain only.
         var namingContext = Sessions.Current?.Info.DefaultNamingContext;
         nodes.AddRange(_views.PinnedContainers.Where(p => Connections.NamingContextFilter.Contains(namingContext, p.DistinguishedName)).Select(p =>
@@ -206,12 +215,16 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         var wasExpanded = ViewsNode.Children.OfType<FolderNodeViewModel>().FirstOrDefault()?.IsExpanded ?? false;
         quick.IsExpanded = wasExpanded;
         ViewsNode.Children.ReplaceAll(nodes);
+        RebuildSavedQueries();
 
-        // Keep the selection on the rebuilt counterpart of a selected view / pinned container (no re-navigation).
+        // Keep the selection on the rebuilt counterpart of a selected view / folder / pinned container (no re-navigation).
+        // A deleted folder or query of Saved queries leaves it on the nearest folder above that is still there, so that no
+        // command targets a folder that is gone.
         TreeNodeViewModel? replacement = selected switch
         {
-            ViewNodeViewModel view => nodes.SelectMany(n => n is FolderNodeViewModel f ? f.Children : [n])
-                .OfType<ViewNodeViewModel>().FirstOrDefault(n => string.Equals(n.ViewId, view.ViewId, StringComparison.Ordinal)),
+            ViewNodeViewModel view => (TreeNodeViewModel?)FindViewNode(view.ViewId)
+                ?? (view.Parent is QueryFolderNodeViewModel parent ? NearestQueryFolder(parent) : null),
+            QueryFolderNodeViewModel folder => NearestQueryFolder(folder),
             ContainerNodeViewModel { IsPinnedEntry: true } pin => nodes.OfType<ContainerNodeViewModel>()
                 .FirstOrDefault(n => DistinguishedName.AreEqual(n.Dn, pin.Dn)),
             _ => null,
@@ -219,6 +232,68 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
         if (replacement is not null)
         {
             SelectSilently(replacement);
+        }
+    }
+
+    private void RebuildSavedQueries()
+    {
+        var expanded = QueryFolderNodes(SavedQueriesNode).Where(n => n.IsExpanded).Select(n => n.FolderId).ToHashSet(StringComparer.Ordinal);
+        var folders = _views.QueryFolders;
+        var queries = _views.SavedViews.Where(v => v.QueryFolderId is not null).ToLookup(v => v.QueryFolderId!, StringComparer.Ordinal);
+        var comparer = StringComparer.Create(Localizer.Culture, ignoreCase: true);
+        SavedQueriesNode.Children.ReplaceAll(Build(SavedQueriesNode));
+
+        // Folders first, sorted by name; then the queries of the folder in their stored order (the repaired tree has no cycle).
+        List<TreeNodeViewModel> Build(QueryFolderNodeViewModel parent)
+        {
+            var children = new List<TreeNodeViewModel>();
+            foreach (var folder in SavedQueryFolders.Children(folders, parent.FolderId).OrderBy(f => f.Name, comparer))
+            {
+                var node = new QueryFolderNodeViewModel(this, parent, folder.Id, folder.Name);
+                node.Children.ReplaceAll(Build(node));
+                node.IsExpanded = expanded.Contains(folder.Id);
+                children.Add(node);
+            }
+
+            children.AddRange(queries[parent.FolderId].Select(v => new ViewNodeViewModel(this, parent, v)));
+            return children;
+        }
+    }
+
+    /// <summary>The rebuilt node of a folder node, or of the nearest folder above it that still exists (at least the root).</summary>
+    private QueryFolderNodeViewModel NearestQueryFolder(QueryFolderNodeViewModel folder)
+    {
+        for (var node = folder; node is not null; node = node.Parent as QueryFolderNodeViewModel)
+        {
+            if (FindQueryFolderNode(node.FolderId) is { } rebuilt)
+            {
+                return rebuilt;
+            }
+        }
+
+        return SavedQueriesNode;
+    }
+
+    private static IEnumerable<QueryFolderNodeViewModel> QueryFolderNodes(QueryFolderNodeViewModel root) =>
+        root.Children.OfType<QueryFolderNodeViewModel>().SelectMany(QueryFolderNodes).Prepend(root);
+
+    /// <summary>The node of a view or query by id: in Views (also a quick filter) or in Saved queries; null when there is none.</summary>
+    public ViewNodeViewModel? FindViewNode(string viewId) =>
+        ViewsNode.Children.SelectMany(n => n is FolderNodeViewModel f ? f.Children : [n])
+            .Concat(QueryFolderNodes(SavedQueriesNode).SelectMany(f => f.Children))
+            .OfType<ViewNodeViewModel>()
+            .FirstOrDefault(n => string.Equals(n.ViewId, viewId, StringComparison.Ordinal));
+
+    /// <summary>The node of a folder of Saved queries (the root for <see cref="SavedQueryFolders.RootId"/>).</summary>
+    public QueryFolderNodeViewModel? FindQueryFolderNode(string folderId) =>
+        QueryFolderNodes(SavedQueriesNode).FirstOrDefault(n => n.FolderId == folderId);
+
+    /// <summary>Opens a folder of Saved queries and the folders above it (e.g. to show what was added there).</summary>
+    public void ExpandQueryFolder(string folderId)
+    {
+        for (TreeNodeViewModel? node = FindQueryFolderNode(folderId); node is not null; node = node.Parent)
+        {
+            node.IsExpanded = true;
         }
     }
 
@@ -501,6 +576,7 @@ public sealed partial class NavigationTreeViewModel : ObservableObject, IDisposa
     private void OnCultureChanged(object? sender, EventArgs e)
     {
         ViewsNode.Name = Localizer[L.Tree.Views];
+        SavedQueriesNode.Name = Localizer[L.SavedQueries.RootTitle];
         RebuildViews();
         ApplyWellKnown();
         foreach (var node in DomainNode?.Children.OfType<GroupPolicyNodeViewModel>().ToList() ?? [])
