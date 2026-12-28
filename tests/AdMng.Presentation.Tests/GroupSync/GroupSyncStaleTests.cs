@@ -1,3 +1,4 @@
+using AdMng.Presentation.Tests.TestDoubles;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Filters;
 using AdMng.Core.PasteList;
@@ -342,7 +343,7 @@ public sealed class GroupSyncStaleTests
         public void Dispose()
         {
             Release();
-            File.Delete(_path);
+            TempFile.Delete(_path);
         }
     }
 }

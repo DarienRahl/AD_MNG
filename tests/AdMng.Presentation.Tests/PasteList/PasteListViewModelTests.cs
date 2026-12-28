@@ -1,3 +1,4 @@
+using AdMng.Presentation.Tests.TestDoubles;
 using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Extraction;
@@ -157,7 +158,7 @@ public sealed class PasteListViewModelTests
         }
         finally
         {
-            File.Delete(path);
+            await TempFile.DeleteAsync(path);
         }
     }
 
@@ -193,7 +194,7 @@ public sealed class PasteListViewModelTests
         }
         finally
         {
-            File.Delete(path);
+            await TempFile.DeleteAsync(path);
         }
     }
 
@@ -230,7 +231,7 @@ public sealed class PasteListViewModelTests
         finally
         {
             release.TrySetResult();
-            File.Delete(path);
+            await TempFile.DeleteAsync(path);
         }
     }
 
@@ -273,7 +274,7 @@ public sealed class PasteListViewModelTests
         }
         finally
         {
-            File.Delete(path);
+            await TempFile.DeleteAsync(path);
         }
     }
 
@@ -302,7 +303,7 @@ public sealed class PasteListViewModelTests
         }
         finally
         {
-            File.Delete(path);
+            await TempFile.DeleteAsync(path);
         }
     }
 

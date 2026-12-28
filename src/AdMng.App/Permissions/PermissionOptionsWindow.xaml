@@ -10,6 +10,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
         xmlns:l="clr-namespace:AdMng.App.Localization"
         xmlns:perm="clr-namespace:AdMng.Presentation.Permissions;assembly=AdMng.Presentation"
         Title="{Binding WindowTitle, Mode=OneWay}"
@@ -20,6 +21,11 @@
         ShowInTaskbar="False"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- A language change replaces the choices: the empty selection in between is not written back, so that the value
+         raised afterwards is applied. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+  </Window.Resources>
   <Window.InputBindings>
     <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
   </Window.InputBindings>
@@ -81,7 +87,7 @@
                               DockPanel.Dock="Right"
                               IsEnabled="{Binding CanChoose, Mode=OneWay}"
                               ItemsSource="{Binding Choices, Mode=OneWay}"
-                              SelectedItem="{Binding SelectedChoice}" />
+                              SelectedItem="{Binding SelectedChoice, Converter={StaticResource KeepOnNull}}" />
                     <TextBlock x:Name="OptionName"
                                VerticalAlignment="Center"
                                FontWeight="SemiBold"

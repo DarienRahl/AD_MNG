@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using AdMng.App.Behaviors;
@@ -15,6 +16,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Filters;
 using AdMng.Presentation.GroupSync;
 using AdMng.Presentation.Lists;
+using AdMng.Presentation.Localization;
 using AdMng.Presentation.Session;
 using AdMng.Presentation.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -116,6 +118,15 @@ public sealed class GroupSyncWindowTests
         window.ResultFilterBox.SelectedItem = viewModel.ResultFilters[0];
         await UiTestSupport.WaitForIdleAsync();
         Assert.Equal(4, window.ComparisonList.Items.Count);
+
+        // A language change rebuilds the filter's items: the chosen one stays chosen.
+        var localizer = context.Services.GetRequiredService<ILocalizer>();
+        localizer.SetCulture(CultureInfo.GetCultureInfo("pl-PL"));
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Same(viewModel.ResultFilters[0], window.ResultFilterBox.SelectedItem);
+        localizer.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Same(viewModel.ResultFilters[0], window.ResultFilterBox.SelectedItem);
 
         // Removing is off; with an unresolved entry it also takes the acknowledgement.
         Assert.False(window.RemoveMissingBox.IsChecked);

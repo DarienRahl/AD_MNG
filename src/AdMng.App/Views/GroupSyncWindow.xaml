@@ -314,7 +314,7 @@
                       AutomationProperties.Name="{l:Tr GroupSync.View.Show}"
                       DisplayMemberPath="Text"
                       ItemsSource="{Binding ResultFilters, Mode=OneWay}"
-                      SelectedItem="{Binding SelectedResultFilter}" />
+                      SelectedItem="{Binding SelectedResultFilter, Converter={StaticResource KeepOnNull}}" />
           </StackPanel>
         </StackPanel>
 

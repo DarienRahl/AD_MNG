@@ -499,7 +499,7 @@ public sealed partial class GroupSyncViewModel
         ResultFilter = chosen;
 
         // A combo box loses its selection when its items are replaced: it reads the value again.
-        OnPropertyChanged(nameof(ResultFilter));
+        OnPropertyChanged(nameof(SelectedResultFilter));
     }
 
     partial void OnResultFilterChanged(GroupSyncRowResult? value)

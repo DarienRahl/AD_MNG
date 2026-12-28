@@ -207,6 +207,9 @@ public sealed class BulkCreateWindowTests
         await editor.ExecuteCommand.ExecuteAsync(null);
         await UiWait.UntilAsync(() => editor.IsResultsStep, "the results");
 
+        // The step is the view model's; the view of the results is built by the layout pass that follows.
+        await UiWait.UntilAsync(() => BatchEditorWindowTests.Descendants<BulkResultsView>(window).Any(), "the results view");
+
         Assert.Equal(BulkCreateSamples.Rows.Length, Assert.Single(BatchEditorWindowTests.Descendants<BulkResultsView>(window)).CreatedAccountsList.Items.Count);
         context.AssertHealthy();
     });
