@@ -253,6 +253,52 @@ public sealed class SecurityPageUiTests
     });
 
     [Fact]
+    public Task APrincipalChosenBySid_StaysSelected_WhenItsNameArrivesAndAfterARefresh() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await CreateContextAsync();
+        var sid = context.Directory.Session.GetValues(context.Company.GroupIt, Attr.ObjectSid).Single();
+        var window = await OpenSheetAsync(context, context.Company.JanKowalski);
+        var page = window.ViewModel.Pages.OfType<SecurityPageViewModel>().Single();
+        var session = context.Directory.Session;
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.BeforeOperationAsync = op =>
+            op.Search?.Filter.Contains("objectSid", StringComparison.Ordinal) == true ? gate.Task : Task.CompletedTask;
+        ComboBox principal;
+        try
+        {
+            window.ViewModel.SelectedPage = page;
+            await UiWait.UntilAsync(() => page.Status.Current.Message.StartsWith("Reading the names", StringComparison.Ordinal), "the names being read");
+            await UiTestSupport.WaitForIdleAsync();
+            principal = Named<ComboBox>(window, "PrincipalBox");
+            principal.SelectedItem = page.PrincipalChoices.Single(c => c.Sid == sid);
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+            gate.SetResult();
+            await UiWait.UntilAsync(() => !page.IsLoading, "the names");
+            await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        }
+        finally
+        {
+            gate.TrySetResult();
+        }
+
+        AssertSelected("CONTOSO\\GG_IT");
+
+        // A re-read shows the SIDs first and the names again afterwards.
+        page.RefreshCommand.Execute(null);
+        await UiWait.UntilAsync(() => !page.IsLoading, "read again");
+        await UiTestSupport.WaitForIdleAsync(rounds: 2);
+        AssertSelected("CONTOSO\\GG_IT");
+        context.AssertHealthy();
+
+        void AssertSelected(string name)
+        {
+            var chosen = Assert.IsType<SecurityPrincipalChoice>(principal.SelectedItem);
+            Assert.Equal((sid, name), (chosen.Sid, chosen.Name));
+            Assert.Equal(sid, page.PrincipalSid);
+        }
+    });
+
+    [Fact]
     public Task AtTheMinimumHeightOfTheSheet_ThePageScrolls_AndKeepsTheListAndTheExportButton() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await CreateContextAsync();

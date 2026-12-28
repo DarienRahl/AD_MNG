@@ -18,6 +18,9 @@ internal sealed class DnsPreviewSeen
     /// <summary>Execute was available.</summary>
     public required bool CouldExecute { get; init; }
 
+    /// <summary>Execute is the default button (Enter presses it).</summary>
+    public required bool ExecutesByEnter { get; init; }
+
     public IReadOnlyList<PreviewRowViewModel> UndoRows { get; set; } = [];
 
     public IReadOnlyList<ResultRowViewModel> Results { get; set; } = [];
@@ -81,6 +84,7 @@ internal sealed class ScriptedDnsDialogs : IDnsDialogs
             Rows = preview.Rows,
             PowerShell = preview.PowerShellScript,
             CouldExecute = preview.ExecuteCommand.CanExecute(null),
+            ExecutesByEnter = preview.IsExecuteDefault,
         };
         Previews.Add(seen);
         if (BeforeExecute is { } before)

@@ -430,8 +430,9 @@ paleta poleceń (`tools.inactiveAccounts`).
 - **Sternik AD:** rozpakuj archiwum w miejsce poprzedniego; ustawienia w `%APPDATA%\AdMng` zostają bez zmian.
 - **Sternik Watchdog:** aktualizacja nie jest potrzebna (bez zmian w działaniu); pakiet {{VERSION}} można zainstalować
   `apt install ./admng-watchdog_{{VERSION}}-1_amd64.deb`.
-- **Powrót do {{PREVIOUS}}:** bez ograniczeń, ale starsza wersja nie zna przepisów wyciągania wartości – gdy zapisze
-  swoje ustawienia, zapisane przepisy przepadają.
+- **Powrót do {{PREVIOUS}}:** starsza wersja nie zna folderów zapisanych zapytań (gdy zapisze swoje ustawienia, foldery
+  przepadają, a zapytania zostają jako zwykłe widoki) ani ustawień okna *Nieaktywne konta* (jednostka kwarantanny,
+  notatka, liczby dni).
 
 ## Znane ograniczenia
 

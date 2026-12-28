@@ -192,7 +192,8 @@ Preview notes: the DC written to; DNS servers see the change after replication a
 - Records tab header: *Add record…*, *Change…*, *Delete…*. The list gets a context menu with the same three, Enter and
   double click for *Change*, the Delete key for *Delete*.
 - New window `DnsRecordEditorWindow`, registered with `AddWindow`; `DialogService.DnsZones.cs` implements `IDnsDialogs`
-  (the preview window is the existing one).
+  (the preview window is the existing one, with `ExecuteByEnter = false`: it opens right after the editor, whose OK is
+  the default button, and a second Enter must not write).
 - No new menu, palette, tree or tab entry. Tools menu counts stay as they are.
 
 ## 8. Privacy and safety – what must never happen

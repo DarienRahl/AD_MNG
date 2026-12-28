@@ -12,10 +12,15 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:conv="clr-namespace:AdMng.App.Converters"
              xmlns:l="clr-namespace:AdMng.App.Localization"
              xmlns:local="clr-namespace:AdMng.App.SecurityView"
              xmlns:sv="clr-namespace:AdMng.Presentation.SecurityView;assembly=AdMng.Presentation">
   <UserControl.Resources>
+    <!-- The principal choices are replaced when the page reads or resolves names again: the empty selection in between is
+         not written back, so that the value raised afterwards is applied. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
     <Style x:Key="EntryRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
       <Setter Property="Height" Value="28" />
       <Setter Property="MinHeight" Value="0" />
@@ -181,7 +186,7 @@
                       DisplayMemberPath="Name"
                       ItemContainerStyle="{StaticResource PrincipalItem}"
                       ItemsSource="{Binding PrincipalChoices, Mode=OneWay}"
-                      SelectedItem="{Binding SelectedPrincipal}" />
+                      SelectedItem="{Binding SelectedPrincipal, Converter={StaticResource KeepOnNull}}" />
             <CheckBox x:Name="ShowInheritedBox"
                       Margin="0,0,12,4"
                       Content="{l:Tr SecurityView.Filter.ShowInherited}"

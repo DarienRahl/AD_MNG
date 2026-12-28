@@ -64,8 +64,8 @@ tak zdecydował właściciel 8 grudnia 2026; jedno i drugie to cele po wersji 1.
 pojawi się po wersji 1.0.0, w osobnym wydaniu.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
-Windows Server AD – są fazy 1 i 2, zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty
-z fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1 i R1, etapy V1, V2 i V5a odnowy interfejsu oraz etap
+Windows Server AD – są fazy 1 i 2, zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty z
+fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1, P2a + P4a i R1, etapy V1, V2 i V5a odnowy interfejsu oraz etap
 S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
 
 ## Cele najbliższych wydań (propozycja)
@@ -80,7 +80,7 @@ powstaje przed V3 (niżej):
 |---|---|---|
 | 1 (wydane w 0.16.0) | – | V1 – wygląd: tokeny, nowe ikony, pierwsze animacje |
 | 2 (wydane w 0.16.0) | R1 – okno PowerShell | V2 – wiersz stanu, przycisk akcji z anulowaniem |
-| 3 | P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem | – |
+| 3 (wydane w 1.1.0) | P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem | – |
 | 4 | – | V3 – szkielet strony: nagłówek, karta paska narzędzi, pasek listy |
 | 5 | – | V4 – powłoka: pasek tytułu z wyszukiwaniem, obszary, strona startowa |
 | 6 | N – DNS i DHCP, pierwszy etap | V5 – ustawienia jako karty, jeden styl okien dialogowych |
@@ -95,9 +95,9 @@ zdecydował 15 grudnia 2026, że najpierw powstanie osobne okno *Certyfikaty* z 
 grudnia 2026 zdecydował, że pierwsze wydanie tego okna wystawia tylko pliki `.pfx`, a pliki `.sig` przyjdą później, gdy
 przekaże program, który je czyta, i opisze, jak działa
 ([projekt](dev/p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design));
-okno powstanie w dzisiejszym stylu, a nowy wygląd dostanie w etapie V6 razem z innymi dużymi oknami. Następny jest więc
-etap P2a + P4a, potem V3, V4 i N; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie kart
-RFID użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a wyszukiwanie właściciela zeskanowanej karty
+okno powstanie w dzisiejszym stylu, a nowy wygląd dostanie w etapie V6 razem z innymi dużymi oknami. Etap P2a + P4a
+wszedł do wersji 1.1.0; dalsza kolejność w tabeli pozostaje propozycją. Poza tą kolejnością przypisywanie kart RFID
+użytkownikom (faza 3, [KARTY.md](KARTY.md)) weszło do wersji 0.17.0, a wyszukiwanie właściciela zeskanowanej karty
 ([KARTY.md, rozdział 11](KARTY.md#11-wyszukiwanie-właściciela-karty)) – do wersji 1.0.0. Z etapu V5 wysunięto przed V3 i
 V4 część ustawień – V5a, okno ustawień jako karty z nowymi ustawieniami ([dev/v5-settings.md](dev/v5-settings.md));
 weszła do wersji 1.0.0, a scenariusz I9 pilotażu sprawdzi ją na ekranie. Również poza tą kolejnością wersja ze sklepu

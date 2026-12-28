@@ -66,8 +66,8 @@ a release of its own.
 
 On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
 Server AD – are phases 1 and 2, creating multiple accounts, assigning RFID cards and finding the owner of a card from
-phase 3, the AD Recycle Bin from phase 4, the tracks W, U, K and E, the stages P1 and R1, stages V1, V2 and V5a of the
-interface renewal and stage S (stabilization and pilot readiness). The releases are not signed yet.
+phase 3, the AD Recycle Bin from phase 4, the tracks W, U, K and E, the stages P1, P2a + P4a and R1, stages V1, V2 and
+V5a of the interface renewal and stage S (stabilization and pilot readiness). The releases are not signed yet.
 
 ## Goals of the next releases (proposal)
 
@@ -81,7 +81,7 @@ Certificates window, which the owner decided to build before V3 (below):
 |---|---|---|
 | 1 (released in 0.16.0) | – | V1 – look: tokens, new icons, first motion |
 | 2 (released in 0.16.0) | R1 – PowerShell window | V2 – status line, cancellable action button |
-| 3 | P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA | – |
+| 3 (released in 1.1.0) | P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA | – |
 | 4 | – | V3 – page skeleton: header, toolbar card, list toolbar |
 | 5 | – | V4 – shell: title bar with search, areas, home page |
 | 6 | N – DNS and DHCP, first stage | V5 – settings as cards, one dialog style |
@@ -96,14 +96,14 @@ On 15 December 2026 the owner decided that a separate *Certificates* window with
 release, before V3. On 25 December 2026 the owner decided that the first release of this window issues `.pfx` files only
 and that `.sig` files follow later, when the owner provides the application that reads them and describes how it works
 ([design](../dev/p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design));
-the window is built in today's style and gets the new look in stage V6 with the other large windows. So stage P2a + P4a
-is next, then V3, V4 and N; the rest of the order in the table stays a proposal. Outside this order, assigning
-RFID cards to users (phase 3, [CARDS.md](CARDS.md)) came in 0.17.0, and finding the owner of a scanned card ([CARDS.md,
-chapter 11](CARDS.md#11-finding-the-owner-of-a-card)) came in 1.0.0. The settings part of V5 was pulled ahead of V3 and
-V4 – V5a, the settings window as cards with new settings ([dev/v5-settings.md](../dev/v5-settings.md)); it came in
-1.0.0, and pilot scenario I9 will look at it on a screen. Also outside this order, the Microsoft Store edition – the
-same program as an MSIX package, next to the zip archive ([dev/microsoft-store.md](../dev/microsoft-store.md)) – comes
-after 1.0.0, in a release of its own.
+the window is built in today's style and gets the new look in stage V6 with the other large windows. Stage P2a + P4a was
+released in 1.1.0; the rest of the order in the table stays a proposal. Outside this order, assigning RFID cards to
+users (phase 3, [CARDS.md](CARDS.md)) came in 0.17.0, and finding the owner of a scanned card ([CARDS.md, chapter
+11](CARDS.md#11-finding-the-owner-of-a-card)) came in 1.0.0. The settings part of V5 was pulled ahead of V3 and V4 –
+V5a, the settings window as cards with new settings ([dev/v5-settings.md](../dev/v5-settings.md)); it came in 1.0.0, and
+pilot scenario I9 will look at it on a screen. Also outside this order, the Microsoft Store edition – the same program
+as an MSIX package, next to the zip archive ([dev/microsoft-store.md](../dev/microsoft-store.md)) – comes after 1.0.0,
+in a release of its own.
 
 ## Goals after 1.0 (proposal)
 

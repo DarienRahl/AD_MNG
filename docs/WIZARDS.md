@@ -183,7 +183,7 @@ osobny, jeszcze niezbudowany etap.
 Po lewej: **Przeszukaj** (*Wybierz kontener…* albo *Cała domena*; przy kontenerze pole *Wraz z kontenerami podrzędnymi*),
 **Użytkownicy** (także `inetOrgPerson`) i **Komputery**, **Również konta już wyłączone** oraz **Nieaktywne od (dni)** –
 domyślnie liczba z ustawień programu, od 30 do 3650. Okno niczego nie czyta, dopóki nie naciśniecie **Znajdź** (F5).
-Znalezione konta pojawiają się w miarę odczytu; *Stop* nie zostawia listy.
+Znalezione konta pojawiają się w miarę odczytu; *Zatrzymaj* nie zostawia listy.
 
 Nieaktywność to `lastLogonTimestamp` starszy niż podana liczba dni albo brak logowania przy koncie utworzonym co najmniej
 tyle dni temu. Ten atrybut jest replikowany dopiero, gdy ma 9–14 dni (stąd najmniej 30), a logowanie do Microsoft 365

@@ -200,6 +200,9 @@ public sealed partial class DnsRecordsDocumentViewModel
             ConfirmationText = confirmation,
             ConfirmationMessage = confirmation is null ? null : ConfirmationMessage(session, confirmation),
 
+            // The preview opens right after the editor, whose OK Enter presses: a second Enter must not write the record.
+            ExecuteByEnter = false,
+
             // Undoing an added record deletes it: that asks for the name too.
             UndoConfirmation = undo => undo.Objects.SelectMany(o => o.Changes).Select(c => c.Dns?.ConfirmationText)
                 .FirstOrDefault(text => text is not null) is { } text

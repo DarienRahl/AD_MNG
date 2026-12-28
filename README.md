@@ -491,7 +491,7 @@ flowchart TB
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1 and N2: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1, P2a, P4a: 🟡,<br/>part of P3: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1 and N2: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -522,7 +522,7 @@ flowchart TB
 | T | Team collaboration (parallel track) | Several administrators on different computers work together through the Sternik Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
 | K | Computers and Group Policy (GPO) (parallel track) | Computer inventory and reports, computer account lifecycle, remote actions over WinRM; GPOs in the tree (creating, linking to OUs, order, filtering), Administrative Templates editor based on the latest ADMX files (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox and others) with central store updates, security settings, "What will the computer get" report, readable settings and Group Policy diagnostics, searching for settings across all GPOs, copying settings and cleaning up GPOs | 🟡 (K1 – computers, K2 – GPOs in the tree, K3 – ADMX editor with central store updates, K4 – security settings, K5 – "What will the computer get" report, K6 – readability, editing convenience and diagnostics and K7 – searching, copying settings and cleaning up GPOs: implemented, awaiting a pilot on Windows Server AD) |
 | E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – the reader – and E2 – the account lockout source, failed logons and the account and group history: implemented, awaiting a pilot on Windows Server AD) |
-| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` files and a password for each person – instead of scripts (`.sig` files follow later); issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA: ⬜ the next bigger release, before V3 (the owner's decision of 15 December 2026); P3 – the first part (repairing certificate template findings through the change plan): implemented, awaiting a pilot; P2b, the rest of P3, P4b, P5: ⬜) |
+| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` files and a password for each person – instead of scripts (`.sig` files follow later); issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA: 🟡 released in 1.1.0, not yet run against an enterprise CA; P3 – the first part (repairing certificate template findings through the change plan): implemented, awaiting a pilot; P2b, the rest of P3, P4b, P5: ⬜) |
 | N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | 🟡 (the first part of N1 – DNS zones and records from AD, with search and CSV export, and the DNS security review (*Tools → DNS security review…*) – and the first part of N2 – record changes in AD zones through the change plan: built, nothing seen on a screen yet, no Windows DNS server tried; guide: [DNS.md](docs/en/DNS.md); rest of N1 and N2, N3–N5: ⬜) |
 | R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands, and the first part of R2 – changes of existing objects through a pending plan: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); rest of R2, R3: ⬜) |
 | V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – in 1.0.0, not seen on a screen yet (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
@@ -868,6 +868,14 @@ addresses and group membership synchronization have first versions too.
   down, undo in the grid, marked changes and conflicts, and writing only through the change plan with preview and *Undo*.
   Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
   [docs/en/SHEET.md](docs/en/SHEET.md), design: [docs/dev/p3-sheet-editor.md](docs/dev/p3-sheet-editor.md).
+- 🟡 **Inactive accounts and computers** (*Tools → Inactive accounts…*, the command palette, or the context menu of a
+  domain, organizational unit or container in the tree): finds inactive user and computer accounts (on request checked
+  on all domain controllers), disables the checked ones, adds a dated note to the description and moves them to a
+  quarantine OU, through a change plan with preview, a typed object count and *Undo*; built-in accounts, domain
+  controllers and managed service accounts are never listed. Deleting after the quarantine is not built. Verified with
+  tests on a fake directory; not yet on a Windows Server domain controller. Guide: [docs/en/WIZARDS.md, chapter
+  5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers), design:
+  [docs/dev/p3-inactive-wizard.md](docs/dev/p3-inactive-wizard.md).
 - ⬜ The rest of the phase (scope below): the other wizards, full mail support.
 
 #### Phase scope
@@ -2190,8 +2198,8 @@ team uses for this today (`.sig` files follow in a later release). A parallel tr
 and *Published Certificates* tabs from phase 6 and lifts the part of the U4b limitation about the PKI containers in the
 configuration partition (sites are still skipped). It uses the U4 permission engine, permission writes through the
 `ModifySecurity` action (K1/K2), remote actions (K1) and the log reader (E). Stage P1 – the read-only overview from LDAP
-– has its first version; the next one is stage P2a + P4a (the Certificates window, signing certificates and working with
-the CA, before V3), the others are planned.
+– has its first version; so has stage P2a + P4a (the Certificates window, signing certificates and working with the CA;
+released in 1.1.0, not yet run against an enterprise CA), and P3 has its first part. The others are planned.
 
 <details>
 <summary><b>Track P details</b> – implementation status, PKI overview, templates, ESC, account and DC certificates, the
@@ -2227,12 +2235,14 @@ Certificates window and signing certificates, issuance, CA, stages</summary>
     consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith – the pilot. User guide:
     [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md), design:
     [docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md).
-- ⬜ **P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working
-  with the CA**: a separate *Certificates* window with the P1 documents and the certificates in the directory, in the
-  folder and in the CA database, issuing signing certificates on behalf of many people at once with `.pfx` files instead
-  of scripts, and the CA database with its actions (scope:
-  [the Certificates window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a)). The next
-  bigger release, before V3 – the owner's decision of 15 December 2026.
+- 🟡 **P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working
+  with the CA**: released in 1.1.0, not yet run against an enterprise CA. A separate *Certificates* window with the P1
+  documents and the certificates in the directory, in the folder and in the CA database, issuing signing certificates on
+  behalf of many people at once with `.pfx` files instead of scripts, and the CA database with its actions (scope:
+  [the Certificates window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a)). Checked by
+  tests on a fake directory and a fake CA, `.pfx` files against OpenSSL, the CA client against a standalone CA in the
+  Windows CI and UI tests on Windows. User guide: [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md), design:
+  [docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md).
 - 🟡 **P3, first part – repairing certificate template findings**: *Repair…* in the security review writes the flags
   or the permissions of one template through the change plan (accounts that can enroll before and after, the template
   name typed, undo); implemented, tested on a fake directory, awaiting a pilot on Windows Server AD with AD CS. User
@@ -2337,7 +2347,7 @@ Certificates window and signing certificates, issuance, CA, stages</summary>
 
 #### The Certificates window and signing certificates for many people (P2a + P4a)
 
-The first stage after P1 and the next bigger release – before V3 (the owner's decisions of 14 and 15 December 2026).
+The first stage after P1, released in 1.1.0 – before V3 (the owner's decisions of 14 and 15 December 2026).
 Today the IT team issues the certificates for signing internal documents with PowerShell scripts: a request on behalf
 of the person through an enrollment agent, a `.pfx` file and a `.sig` file built through Cygwin and OpenSSL. Sternik AD
 takes over the issuance and the `.pfx` files for many people at once, without Cygwin and OpenSSL, leaves no keys on the
@@ -2584,8 +2594,8 @@ the *Certificates* window); the anomaly view and reading the CA configuration re
 - **Stage S – readiness check:** a warning about an expiring CA certificate, CRL or DC LDAPS certificate.
 - **Phase 7 – deployment:** the code signing certificate from P2b for `AdMng.exe` and the MSI installer.
 - **R – PowerShell window:** PKI objects, templates with decoded flags and ESC findings available also through the read
-  commands of the PowerShell window (R1 is built; stage P2a + P4a comes before the page skeleton V3; R1 has no
-  PKI-specific commands, `Get-AdmObject` reads PKI objects as plain objects).
+  commands of the PowerShell window (R1 is built; stage P2a + P4a, released in 1.1.0, came before the page skeleton V3;
+  R1 has no PKI-specific commands, `Get-AdmObject` reads PKI objects as plain objects).
 
 #### How it works technically
 
@@ -2701,18 +2711,17 @@ the *Certificates* window); the anomaly view and reading the CA configuration re
   and *Key Credentials* tabs; the readiness report for strong mapping and NTAuth. The U4b ACL engine reads the PKI
   containers in the configuration partition (sites are still skipped). First version done (see *Implementation
   status*), awaiting a pilot on Windows Server AD with AD CS; user guide: [CERTIFICATES.md](docs/en/CERTIFICATES.md).
-- ⬜ **P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working
-  with the CA** – the next bigger release, before the page skeleton V3 of
-  [Track V](#track-v--interface-renewal-look-motion-icons--v1-v2-) (the owner's decision of 15 December 2026; order:
-  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)): a separate *Certificates* window with the P1
-  documents and the *Start*, *In the directory*, *In the folder*, *In the CA database* and *Checks* pages; the *Issue
-  for many people…* wizard (requests on behalf of the people through an enrollment agent, the key in memory only,
-  `.pfx` files with a password for each person, the folder owner check, `.bak` copies, a QR code with an SMS); the CA
-  database with filters and
-  actions (approval, denial, revocation, releasing a hold, CRL publication) according to the operator's roles; the
-  person's history from the CA database. Every issuance and every CA action is a change plan action with preview and
-  audit. Details:
-  [the Certificates window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a).
+- 🟡 **P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working
+  with the CA** – released in 1.1.0, before the page skeleton V3 of [Track
+  V](#track-v--interface-renewal-look-motion-icons--v1-v2-) (the owner's decision of 15 December 2026; order:
+  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)), not yet run against an enterprise CA: a separate
+  *Certificates* window with the P1 documents and the *Start*, *In the directory*, *In the folder*, *In the CA database*
+  and *Checks* pages; the *Issue for many people…* wizard (requests on behalf of the people through an enrollment agent,
+  the key in memory only, `.pfx` files with a password for each person, the folder owner check, `.bak` copies, a QR code
+  with an SMS); the CA database with filters and actions (approval, denial, revocation, releasing a hold, CRL
+  publication) according to the operator's roles; the person's history from the CA database. Every issuance and every CA
+  action is a change plan action with preview and audit. Details: [the Certificates
+  window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a).
 - **P2b** – the rest of certificate issuance (after P2a + P4a): the *Issue certificate…* wizard with the choice of the
   CA and the template and an explanation of the template's requirements; certificates for yourself and for the
   computer with the key in the Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the
@@ -4058,6 +4067,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
 | 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
 | 📊 [Reports](docs/en/REPORTS.md) | the *Large groups*, *Object counts per OU* and *Membership of several users* windows: how to open them, scope, users from a selection, the basket or a pasted list, filters, counting nested members, matrix and paths, hand-off to the batch editor and the basket, CSV export, privacy, limitations and pilot |
+| 🗂 [Saved queries](docs/en/SAVED-QUERIES.md) | the *Saved queries* node of the tree: folders and queries, JSON files (views), XML import and export (the XML format is not checked with `dsa.msc` yet), privacy, limits and pilot |
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
 | 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, *Copy memberships…* from one account to others and *Inactive accounts…* (disable, note, move to quarantine): what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
 | 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |

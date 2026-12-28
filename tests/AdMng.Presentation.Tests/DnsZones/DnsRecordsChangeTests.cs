@@ -146,6 +146,7 @@ public sealed class DnsRecordsChangeTests
         Assert.Contains("your account", preview.Rows[0].IssueText, StringComparison.Ordinal);
         Assert.Contains("Add-DnsServerResourceRecordA", preview.PowerShell, StringComparison.Ordinal);
         Assert.True(preview.CouldExecute);
+        Assert.False(preview.ExecutesByEnter);
         Assert.Empty(harness.B2.Dialogs.TypedConfirmations);
 
         var node = NodeDn(harness.Sample.ForwardZone, "sklep");
@@ -169,6 +170,7 @@ public sealed class DnsRecordsChangeTests
 
         var preview = Assert.Single(harness.Dialogs.Previews);
         Assert.Equal("Change DNS record waw-pc001.contoso.test (A)", preview.Title);
+        Assert.False(preview.ExecutesByEnter);
         var row = Assert.Single(preview.Rows);
         Assert.Equal("A record", row.Attribute);
         Assert.StartsWith("192.0.2.21 · TTL 1200 s · dynamic, ", row.Before, StringComparison.Ordinal);
@@ -242,6 +244,7 @@ public sealed class DnsRecordsChangeTests
 
         var preview = harness.Dialogs.Previews[1];
         Assert.Equal("Delete DNS record waw-pc002.contoso.test (A)", preview.Title);
+        Assert.False(preview.ExecutesByEnter);
         Assert.Equal(["A record", "Name"], preview.Rows.Select(row => row.Attribute));
         Assert.Equal("in use", preview.Rows[1].Before);
         Assert.Equal((string.Empty, "deleted"), (preview.Rows[0].After, preview.Rows[1].After));
