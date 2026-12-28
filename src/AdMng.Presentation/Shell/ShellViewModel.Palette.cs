@@ -47,6 +47,7 @@ public sealed partial class ShellViewModel
             new("object.addToGroup", L.Commands.AddToGroup, obj, string.Empty, AddToGroupCommand),
             .. CopyMembershipsCommandDescriptors(),
             .. GroupSyncObjectCommandDescriptors(),
+            .. SheetCommandDescriptors(),
             new("object.batchEdit", L.Commands.BatchEdit, obj, "Ctrl+Shift+B", BatchEditCommand),
             .. CardsCommandDescriptors(),
             .. PermissionCommandDescriptors(),

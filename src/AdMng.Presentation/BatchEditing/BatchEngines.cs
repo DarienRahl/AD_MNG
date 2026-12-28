@@ -11,7 +11,8 @@ namespace AdMng.Presentation.BatchEditing;
 /// The default AdMng.Core implementations are registered by <see cref="ServiceCollectionExtensions.AddAdMngPresentation"/>
 /// unless the host registered its own. Without <paramref name="bulkCreate"/> (hosts and tests from before the bulk creation
 /// wizard) the default <see cref="BulkCreatePlanner"/> with a new generator and the system clock is used; without
-/// <paramref name="valueAssignment"/> the default <see cref="ValueAssignmentPlanner"/> on the system clock.
+/// <paramref name="valueAssignment"/> the default <see cref="ValueAssignmentPlanner"/> on the system clock and without
+/// <paramref name="sheet"/> the default <see cref="SheetPlanner"/> on it.
 /// </summary>
 public sealed class BatchEngines(
     IChangePlanner planner,
@@ -22,7 +23,8 @@ public sealed class BatchEngines(
     ITemplateEngine templates,
     BatchReportExporter reports,
     IBulkCreatePlanner? bulkCreate = null,
-    IValueAssignmentPlanner? valueAssignment = null)
+    IValueAssignmentPlanner? valueAssignment = null,
+    ISheetPlanner? sheet = null)
 {
     public IChangePlanner Planner { get; } = planner ?? throw new ArgumentNullException(nameof(planner));
 
@@ -43,4 +45,7 @@ public sealed class BatchEngines(
 
     /// <summary>The "one value per object" planner of the card walk (docs/dev/phase3-card-assignment.md D13).</summary>
     public IValueAssignmentPlanner ValueAssignment { get; } = valueAssignment ?? new ValueAssignmentPlanner(TimeProvider.System);
+
+    /// <summary>The changed cells of the spreadsheet editor (docs/dev/p3-sheet-editor.md 7).</summary>
+    public ISheetPlanner Sheet { get; } = sheet ?? new SheetPlanner(TimeProvider.System);
 }

@@ -119,6 +119,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IPowerShellExporter, PowerShellExporter>();
         services.TryAddSingleton<ICsvImportPlanner, CsvImportPlanner>();
         services.TryAddSingleton<IValueAssignmentPlanner, ValueAssignmentPlanner>();
+        services.TryAddSingleton<ISheetPlanner, SheetPlanner>();
         services.TryAddSingleton<Core.Batch.Creation.IBulkCreatePlanner, Core.Batch.Creation.BulkCreatePlanner>();
 
         // Copy user (docs/dev/p3-copy-user.md): both are stateless, the template and the plan belong to the window.

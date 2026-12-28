@@ -33978,4 +33978,228 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>No saved query was found in the file.</value>
   </data>
   <!-- Roadmap phase 4 – saved queries : end -->
+  <!-- Roadmap phase 3 – sheet editor : begin -->
+  <data name="Sheet.Command" xml:space="preserve">
+    <value>Edit in sheet…</value>
+  </data>
+  <data name="Sheet.CommandDisabled" xml:space="preserve">
+    <value>Select users, computers, groups or contacts</value>
+  </data>
+  <data name="Sheet.SkippedLoading" xml:space="preserve">
+    <value>Rows still loading were not included: {0}.</value>
+  </data>
+  <data name="Sheet.Title" xml:space="preserve">
+    <value>Edit in a sheet</value>
+  </data>
+  <data name="Sheet.NameColumn" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Sheet.AttributeLabel" xml:space="preserve">
+    <value>Attribute:</value>
+  </data>
+  <data name="Sheet.AddColumn" xml:space="preserve">
+    <value>Add column</value>
+  </data>
+  <data name="Sheet.RemoveColumn" xml:space="preserve">
+    <value>Remove column</value>
+  </data>
+  <data name="Sheet.Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="Sheet.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Sheet.FillDown" xml:space="preserve">
+    <value>Fill down</value>
+  </data>
+  <data name="Sheet.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Sheet.Revert" xml:space="preserve">
+    <value>Revert</value>
+  </data>
+  <data name="Sheet.KeepMine" xml:space="preserve">
+    <value>Keep my value</value>
+  </data>
+  <data name="Sheet.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Sheet.Redo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="Sheet.Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Sheet.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Sheet.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Sheet.Reading" xml:space="preserve">
+    <value>Reading the objects…</value>
+  </data>
+  <data name="Sheet.ReadingProgress" xml:space="preserve">
+    <value>Reading the objects: {0}…</value>
+  </data>
+  <data name="Sheet.ReadingAgain" xml:space="preserve">
+    <value>Reading the sheet again…</value>
+  </data>
+  <data name="Sheet.ReadingAgainProgress" xml:space="preserve">
+    <value>Reading the sheet again: {0}…</value>
+  </data>
+  <data name="Sheet.ReadingColumn" xml:space="preserve">
+    <value>Reading the column “{0}”…</value>
+  </data>
+  <data name="Sheet.ReadStopped" xml:space="preserve">
+    <value>Reading was stopped. Read the objects again to edit them.</value>
+  </data>
+  <data name="Sheet.ReadFailed" xml:space="preserve">
+    <value>Could not read the objects</value>
+  </data>
+  <data name="Sheet.ReadAgain" xml:space="preserve">
+    <value>Read again</value>
+  </data>
+  <data name="Sheet.ReloadStopped" xml:space="preserve">
+    <value>Reading was stopped. The sheet is as it was.</value>
+  </data>
+  <data name="Sheet.ReloadFailed" xml:space="preserve">
+    <value>Could not read the sheet again</value>
+  </data>
+  <data name="Sheet.Reloaded" xml:space="preserve">
+    <value>Read again from the directory.</value>
+  </data>
+  <data name="Sheet.RowsGone" xml:space="preserve">
+    <value>Removed from the sheet because they are gone: {0}.</value>
+  </data>
+  <data name="Sheet.ConflictsFound" xml:space="preserve">
+    <value>Values changed in the directory: {0}. Choose Keep my value or Revert.</value>
+  </data>
+  <data name="Sheet.ColumnAdded" xml:space="preserve">
+    <value>Column added: {0}.</value>
+  </data>
+  <data name="Sheet.ColumnNotRead" xml:space="preserve">
+    <value>Objects not found: {0}. Reload the sheet (F5).</value>
+  </data>
+  <data name="Sheet.ColumnStopped" xml:space="preserve">
+    <value>Reading was stopped. The column was not added.</value>
+  </data>
+  <data name="Sheet.ColumnFailed" xml:space="preserve">
+    <value>Could not read the column “{0}”</value>
+  </data>
+  <data name="Sheet.RemoveColumnQuestion" xml:space="preserve">
+    <value>Remove the column “{0}”? Changed cells in it that are lost: {1}.</value>
+  </data>
+  <data name="Sheet.Status.Rows" xml:space="preserve">
+    <value>Rows: {0}.</value>
+  </data>
+  <data name="Sheet.Status.Changed" xml:space="preserve">
+    <value>Changed cells: {0}, objects: {1}.</value>
+  </data>
+  <data name="Sheet.Status.Invalid" xml:space="preserve">
+    <value>Invalid values: {0}.</value>
+  </data>
+  <data name="Sheet.Status.Conflicts" xml:space="preserve">
+    <value>Conflicts to decide: {0}.</value>
+  </data>
+  <data name="Sheet.Status.ToCheck" xml:space="preserve">
+    <value>To check: {0}.</value>
+  </data>
+  <data name="Sheet.Status.LeftOut" xml:space="preserve">
+    <value>Left out (another type, or gone): {0}.</value>
+  </data>
+  <data name="Sheet.Status.OverLimit" xml:space="preserve">
+    <value>Not read, as a sheet holds at most {0} rows: {1}.</value>
+  </data>
+  <data name="Sheet.NoRows" xml:space="preserve">
+    <value>None of the selected objects can be edited in a sheet. It takes users, computers, groups and contacts.</value>
+  </data>
+  <data name="Sheet.Tip.NoValue" xml:space="preserve">
+    <value>(no value)</value>
+  </data>
+  <data name="Sheet.Tip.Changed" xml:space="preserve">
+    <value>Value as read: {0}</value>
+  </data>
+  <data name="Sheet.Tip.Conflict" xml:space="preserve">
+    <value>Changed in the directory since it was read. Value in the directory: {0}. Choose Keep my value or Revert.</value>
+  </data>
+  <data name="Sheet.Tip.Check" xml:space="preserve">
+    <value>Looks like scientific notation (Excel shortens long numbers). Check the value.</value>
+  </data>
+  <data name="Sheet.ReadOnly.NotAllowed" xml:space="preserve">
+    <value>This kind of object has no such attribute.</value>
+  </data>
+  <data name="Sheet.ReadOnly.MultipleValues" xml:space="preserve">
+    <value>The object holds several values. Edit them in its properties.</value>
+  </data>
+  <data name="Sheet.ReadOnly.ComputerLogon" xml:space="preserve">
+    <value>The logon name of a computer is not changed in a sheet.</value>
+  </data>
+  <data name="Sheet.ReadOnly.NotRead" xml:space="preserve">
+    <value>The value was not read, as the object was not found. Reload the sheet (F5).</value>
+  </data>
+  <data name="Sheet.SelectCells" xml:space="preserve">
+    <value>Select the cells first.</value>
+  </data>
+  <data name="Sheet.ClipboardEmpty" xml:space="preserve">
+    <value>The clipboard holds no text.</value>
+  </data>
+  <data name="Sheet.Paste.Written" xml:space="preserve">
+    <value>Pasted cells: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.Nothing" xml:space="preserve">
+    <value>Nothing to paste: the pasted cells are blank or hold the values the sheet already has.</value>
+  </data>
+  <data name="Sheet.Paste.ReadOnly" xml:space="preserve">
+    <value>Read-only cells skipped: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.ExcelErrors" xml:space="preserve">
+    <value>Excel error values skipped: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.TooLong" xml:space="preserve">
+    <value>Values over the length limit skipped: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.Outside" xml:space="preserve">
+    <value>Values outside the sheet: {0}. Pasting adds no rows or columns.</value>
+  </data>
+  <data name="Sheet.Paste.Scientific" xml:space="preserve">
+    <value>Pasted in scientific notation, check them: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.Mismatch" xml:space="preserve">
+    <value>Nothing was pasted: the name in row {0} does not match. Put the copied rows in the order of the sheet, or copy them without the names.</value>
+  </data>
+  <data name="Sheet.Copied" xml:space="preserve">
+    <value>Cells copied: {0}.</value>
+  </data>
+  <data name="Sheet.Checking" xml:space="preserve">
+    <value>Checking the changes…</value>
+  </data>
+  <data name="Sheet.CheckingProgress" xml:space="preserve">
+    <value>Checking the changes: {0}…</value>
+  </data>
+  <data name="Sheet.CheckStopped" xml:space="preserve">
+    <value>The check was stopped.</value>
+  </data>
+  <data name="Sheet.CheckFailed" xml:space="preserve">
+    <value>Could not check the changes</value>
+  </data>
+  <data name="Sheet.NothingToChange" xml:space="preserve">
+    <value>Nothing to change: the directory already holds these values. Reload the sheet (F5).</value>
+  </data>
+  <data name="Sheet.PlanTitle" xml:space="preserve">
+    <value>Sheet: changes to objects: {0}</value>
+  </data>
+  <data name="Sheet.ErrorsNote" xml:space="preserve">
+    <value>Objects with errors are skipped: {0}.</value>
+  </data>
+  <data name="Sheet.ChangedNote" xml:space="preserve">
+    <value>Some values were changed in the directory. Go back and reload the sheet (F5) to decide about them.</value>
+  </data>
+  <data name="Sheet.MailNote" xml:space="preserve">
+    <value>proxyAddresses are not changed. For addresses use “E-mail addresses...”.</value>
+  </data>
+  <data name="Sheet.CloseQuestion" xml:space="preserve">
+    <value>Close the sheet? Changes not written are lost: {0}.</value>
+  </data>
+  <!-- Roadmap phase 3 – sheet editor : end -->
 </root>

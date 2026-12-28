@@ -102,6 +102,12 @@ public interface IDialogService
     Task ShowMailAddressesAsync(MailAddresses.MailAddressesStart start);
 
     /// <summary>
+    /// The spreadsheet editor over the selected objects (modal): their attributes edited like a sheet, written through the
+    /// change plan of the window (docs/dev/p3-sheet-editor.md 10).
+    /// </summary>
+    Task ShowSheetEditorAsync(Sheets.SheetStart start);
+
+    /// <summary>
     /// "Synchronise group members" (modal; docs/dev/p3-group-sync.md): the difference between the members of a group and a
     /// list or a query, executed as a change plan in the window. <paramref name="groupDn"/>: the group to start with, null
     /// when the operator chooses it in the window. Completes when the window closed; the lists follow the change notification

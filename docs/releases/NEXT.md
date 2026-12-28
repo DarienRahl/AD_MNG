@@ -7,8 +7,8 @@ Wersja {{VERSION}} programu **Sternik AD** dodaje: **strefy i rekordy DNS** z pr
 odczytu), **zmiany z okna PowerShell przez plan zmian**, **kopiowanie użytkownika**, **wyciąganie wartości z wielu
 obiektów**, **wklejoną listę i koszyk obiektów**, **historię zmian, LAPS, BitLocker i zasady haseł**, **opcje
 uprawnień**, **kartę Zabezpieczenia (tylko do odczytu)**, **adresy e-mail wielu odbiorców**, **zmianę nazwiska i sufiksu
-UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty** oraz **zapisane zapytania w folderach
-w drzewie** (rozdziały *Nowe: …*).
+UPN**, **kopiowanie członkostw**, **synchronizację członków grupy**, **raporty**, **zapisane zapytania w folderach
+w drzewie** oraz **edytor arkuszowy** (rozdziały *Nowe: …*).
 
 > **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym
 > katalogu. Testy interfejsu na Windows są napisane, ale jeszcze ich nie uruchomiono. **Na domenie Windows Server żadnej
@@ -297,6 +297,24 @@ i *Eksportuj zapytania (XML)…* oraz paleta poleceń (`queries.new`, `queries.n
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows. Testy interfejsu na Windows są napisane, ale
   jeszcze ich nie uruchomiono.
 
+## Nowe: edytor arkuszowy (*Edytuj w arkuszu…*)
+
+**Gdzie:** menu kontekstowe listy i menu *Akcja* (*Edytuj w arkuszu…*, `object.sheetEditor`, bez skrótu) oraz paleta
+poleceń; przy zaznaczonych użytkownikach, komputerach, grupach lub kontaktach.
+
+- **Arkusz:** zaznaczone obiekty jako wiersze (najwyżej 5000), wybrane atrybuty jako kolumny (najwyżej 20; domyślnie m.in.
+  nazwa wyświetlana, stanowisko, dział, firma, telefon, biuro, opis). Tylko atrybuty tekstowe i logiczne o jednej
+  wartości; haseł i atrybutów tajnych w arkuszu nie ma.
+- **Edycja jak w Excelu:** wpisywanie, wklejanie bloku z Excela (puste komórki niczego nie zmieniają, posortowana lista nie
+  trafi na niewłaściwe wiersze), wypełnianie w dół, czyszczenie, przywracanie, cofanie i ponawianie w siatce, kopiowanie do
+  Excela z ochroną przed formułami. Zmienione, błędne i sporne komórki mają własne znaki.
+- **Przez plan zmian** z podglądem i *Cofnij*; zapisywane są tylko zmienione komórki. Wartość zmieniona w katalogu po
+  odczycie nie jest nadpisywana: po ponownym odczycie trzeba wybrać *Zachowaj moją wartość* albo *Przywróć*.
+- Dane tylko w pamięci: nic nie trafia na dysk, do ustawień ani do dzienników.
+- Instrukcja: [SHEET.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/SHEET.md).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
+  Windows są napisane, ale jeszcze ich nie uruchomiono.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -402,6 +420,13 @@ and delete, and import and export of saved query XML files with a preview that o
 format has not been checked with `dsa.msc`.** The JSON export of views now carries the folders
 ([SAVED-QUERIES.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SAVED-QUERIES.md); not yet run against a
 Windows domain).
+
+*Edit in sheet…* (context menu of a list, *Action*, command palette) shows the selected users, computers, groups and
+contacts as rows and chosen text and Boolean attributes as columns: type, paste a block from Excel, fill down, undo in the
+grid; only the changed cells go into the change plan with preview and *Undo*, and a value changed in the directory since it
+was read is never overwritten without a decision
+([SHEET.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/SHEET.md); not yet run against a Windows
+domain).
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

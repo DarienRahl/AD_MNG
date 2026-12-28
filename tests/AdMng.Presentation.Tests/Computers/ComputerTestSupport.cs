@@ -169,6 +169,8 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);
 
+    public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start) => Inner.ShowSheetEditorAsync(start);
+
     public Task ShowFindAsync(string? startDn) => Inner.ShowFindAsync(startDn);
 
     public Task ShowSessionLogAsync() => Inner.ShowSessionLogAsync();

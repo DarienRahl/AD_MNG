@@ -451,6 +451,7 @@
         <MenuItem b:CommandMenu.Id="object.correspondence" />
         <MenuItem b:CommandMenu.Id="object.mailboxOwners" />
         <MenuItem b:CommandMenu.Id="object.move" />
+        <MenuItem b:CommandMenu.Id="object.sheetEditor" />
         <MenuItem b:CommandMenu.Id="object.batchEdit" />
         <MenuItem b:CommandMenu.Id="object.assignCards" />
         <MenuItem b:CommandMenu.Id="object.issueCertificates" />

@@ -215,6 +215,9 @@ flowchart LR
 - 🔁 **Group membership synchronization** – *Synchronise members…* compares a group with a pasted list, a file or a query
   and adds (and, only if chosen, removes) the difference through a change plan – see
   [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md).
+- 📋 **Spreadsheet editor** – *Edit in sheet…* shows the selected objects as rows and chosen attributes as columns: type,
+  paste from Excel, fill down and undo, with writing only through a change plan with preview – see
+  [docs/en/SHEET.md](docs/en/SHEET.md).
 - ♻ **AD Recycle Bin** – the *AD Recycle Bin* window (Ctrl+Shift+R): deleted objects read live, filters, restoring to
   the original or a chosen location, a whole OU subtree in one plan in parent → children order.
 
@@ -496,7 +499,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); E-mail Addresses tab: ✅) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); spreadsheet editor (*Edit in sheet…*): 🟡, not yet tried on a Windows Server domain controller (guide: [SHEET.md](docs/en/SHEET.md)); E-mail Addresses tab: ✅) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; saved queries in the tree with XML files: 🟡, not checked with `dsa.msc` yet (guide: [SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)); nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views, the permission options and the read-only Security tab: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
@@ -848,7 +851,12 @@ addresses and group membership synchronization have first versions too.
   only, no Exchange server. Verified with tests on a fake directory; not yet on a Windows Server domain with Exchange.
   Guide: [docs/en/E-MAIL.md](docs/en/E-MAIL.md), design:
   [docs/dev/p3-mail-addresses.md](docs/dev/p3-mail-addresses.md).
-- ⬜ The rest of the phase (scope below): spreadsheet editor, the other wizards, full mail support.
+- 🟡 **Spreadsheet editor** (*Edit in sheet…* on selected users, computers, groups and contacts; context menu, *Action*
+  menu and command palette): objects as rows, text and Boolean attributes as columns, a block pasted from Excel, fill
+  down, undo in the grid, marked changes and conflicts, and writing only through the change plan with preview and *Undo*.
+  Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
+  [docs/en/SHEET.md](docs/en/SHEET.md), design: [docs/dev/p3-sheet-editor.md](docs/dev/p3-sheet-editor.md).
+- ⬜ The rest of the phase (scope below): the other wizards, full mail support.
 
 #### Phase scope
 
@@ -862,7 +870,8 @@ addresses and group membership synchronization have first versions too.
   *Implementation status*).
 - 🟡 "Copy user" (attributes copyable according to the schema + memberships) – one account at a time (*Copy…*, see
   *Implementation status*).
-- Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
+- 🟡 Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview – over the
+  selected objects (see *Implementation status*).
 - 🟡 Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID) – see
   *Implementation status*.
 - 🟡 Surname change (sn, displayName, cn, UPN, mail, primary SMTP address), UPN suffix change of many accounts and
@@ -4023,6 +4032,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
 | 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, and *Copy memberships…* from one account to others: what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
 | 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |
+| 📋 [Spreadsheet editor](docs/en/SHEET.md) | the *Edit in a sheet* window: rows and columns, editing in the grid, pasting from Excel, marks and conflicts, preview and undo, privacy, limits and pilot |
 | 🔁 [Synchronising group members](docs/en/GROUP-SYNC.md) | the *Synchronise group members* window: the group and the source (a list, a container or a saved view), the comparison and why members are left alone, removing and privileged groups, preview and undo, privacy, limits and pilot |
 | 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |

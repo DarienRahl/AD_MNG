@@ -686,6 +686,8 @@ public class ChangePipelineTests
 
         public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => inner.ShowMailAddressesAsync(start);
 
+        public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start) => inner.ShowSheetEditorAsync(start);
+
         public Task ShowFindAsync(string? startDn) => inner.ShowFindAsync(startDn);
 
         public Task ShowSessionLogAsync() => inner.ShowSessionLogAsync();

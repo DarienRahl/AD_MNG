@@ -57,6 +57,8 @@ public sealed class ServiceRegistrationTests
         Assert.Same(services.GetRequiredService<Core.Batch.Creation.IBulkCreatePlanner>(), services.GetRequiredService<BatchEngines>().BulkCreate);
         Assert.IsType<ValueAssignmentPlanner>(services.GetRequiredService<IValueAssignmentPlanner>());
         Assert.Same(services.GetRequiredService<IValueAssignmentPlanner>(), services.GetRequiredService<BatchEngines>().ValueAssignment);
+        Assert.IsType<SheetPlanner>(services.GetRequiredService<ISheetPlanner>());
+        Assert.Same(services.GetRequiredService<ISheetPlanner>(), services.GetRequiredService<BatchEngines>().Sheet);
         Assert.NotNull(services.GetRequiredService<PowerShellHistory>());
         Assert.IsType<RecordingChangePlanner>(services.GetRequiredService<IChangePlanner>());
         Assert.IsType<BatchExecutor>(services.GetRequiredService<IBatchExecutor>());

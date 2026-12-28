@@ -69,6 +69,7 @@ public sealed partial class ShellViewModel
         .. ReportStateCommands,
         .. GroupSyncStateCommands,
         .. SavedQueryStateCommands,
+        .. SheetStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>

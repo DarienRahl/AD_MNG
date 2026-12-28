@@ -138,6 +138,7 @@ public sealed partial class XamlSourceTests
         "Views/SavedViewEditorWindow.xaml",
         "Views/SessionLogWindow.xaml",
         "Views/SettingsWindow.xaml",
+        "Views/SheetEditorWindow.xaml",
         "Views/SurnameChangeWindow.xaml",
         "Views/UpnSuffixWindow.xaml",
         "Views/UserMessagesWindow.xaml",

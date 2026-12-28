@@ -33978,4 +33978,228 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>W pliku nie znaleziono żadnego zapisanego zapytania.</value>
   </data>
   <!-- Roadmap phase 4 – saved queries : end -->
+  <!-- Roadmap phase 3 – sheet editor : begin -->
+  <data name="Sheet.Command" xml:space="preserve">
+    <value>Edytuj w arkuszu…</value>
+  </data>
+  <data name="Sheet.CommandDisabled" xml:space="preserve">
+    <value>Zaznacz użytkowników, komputery, grupy lub kontakty</value>
+  </data>
+  <data name="Sheet.SkippedLoading" xml:space="preserve">
+    <value>Pominięto wiersze, które jeszcze się wczytują: {0}.</value>
+  </data>
+  <data name="Sheet.Title" xml:space="preserve">
+    <value>Edycja w arkuszu</value>
+  </data>
+  <data name="Sheet.NameColumn" xml:space="preserve">
+    <value>Nazwa</value>
+  </data>
+  <data name="Sheet.AttributeLabel" xml:space="preserve">
+    <value>Atrybut:</value>
+  </data>
+  <data name="Sheet.AddColumn" xml:space="preserve">
+    <value>Dodaj kolumnę</value>
+  </data>
+  <data name="Sheet.RemoveColumn" xml:space="preserve">
+    <value>Usuń kolumnę</value>
+  </data>
+  <data name="Sheet.Paste" xml:space="preserve">
+    <value>Wklej</value>
+  </data>
+  <data name="Sheet.Copy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="Sheet.FillDown" xml:space="preserve">
+    <value>Wypełnij w dół</value>
+  </data>
+  <data name="Sheet.Clear" xml:space="preserve">
+    <value>Wyczyść</value>
+  </data>
+  <data name="Sheet.Revert" xml:space="preserve">
+    <value>Przywróć</value>
+  </data>
+  <data name="Sheet.KeepMine" xml:space="preserve">
+    <value>Zachowaj moją wartość</value>
+  </data>
+  <data name="Sheet.Undo" xml:space="preserve">
+    <value>Cofnij</value>
+  </data>
+  <data name="Sheet.Redo" xml:space="preserve">
+    <value>Ponów</value>
+  </data>
+  <data name="Sheet.Reload" xml:space="preserve">
+    <value>Odczytaj ponownie</value>
+  </data>
+  <data name="Sheet.Next" xml:space="preserve">
+    <value>Dalej</value>
+  </data>
+  <data name="Sheet.Back" xml:space="preserve">
+    <value>Wstecz</value>
+  </data>
+  <data name="Sheet.Reading" xml:space="preserve">
+    <value>Odczytywanie obiektów…</value>
+  </data>
+  <data name="Sheet.ReadingProgress" xml:space="preserve">
+    <value>Odczytywanie obiektów: {0}…</value>
+  </data>
+  <data name="Sheet.ReadingAgain" xml:space="preserve">
+    <value>Ponowne odczytywanie arkusza…</value>
+  </data>
+  <data name="Sheet.ReadingAgainProgress" xml:space="preserve">
+    <value>Ponowne odczytywanie arkusza: {0}…</value>
+  </data>
+  <data name="Sheet.ReadingColumn" xml:space="preserve">
+    <value>Odczytywanie kolumny „{0}”…</value>
+  </data>
+  <data name="Sheet.ReadStopped" xml:space="preserve">
+    <value>Odczyt zatrzymano. Aby edytować obiekty, odczytaj je ponownie.</value>
+  </data>
+  <data name="Sheet.ReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać obiektów</value>
+  </data>
+  <data name="Sheet.ReadAgain" xml:space="preserve">
+    <value>Odczytaj ponownie</value>
+  </data>
+  <data name="Sheet.ReloadStopped" xml:space="preserve">
+    <value>Odczyt zatrzymano. Arkusz pozostaje bez zmian.</value>
+  </data>
+  <data name="Sheet.ReloadFailed" xml:space="preserve">
+    <value>Nie udało się ponownie odczytać arkusza</value>
+  </data>
+  <data name="Sheet.Reloaded" xml:space="preserve">
+    <value>Odczytano ponownie z katalogu.</value>
+  </data>
+  <data name="Sheet.RowsGone" xml:space="preserve">
+    <value>Usunięte z arkusza, bo już ich nie ma: {0}.</value>
+  </data>
+  <data name="Sheet.ConflictsFound" xml:space="preserve">
+    <value>Wartości zmienione w katalogu: {0}. Wybierz „Zachowaj moją wartość” lub „Przywróć”.</value>
+  </data>
+  <data name="Sheet.ColumnAdded" xml:space="preserve">
+    <value>Dodana kolumna: {0}.</value>
+  </data>
+  <data name="Sheet.ColumnNotRead" xml:space="preserve">
+    <value>Nieznalezione obiekty: {0}. Odczytaj arkusz ponownie (F5).</value>
+  </data>
+  <data name="Sheet.ColumnStopped" xml:space="preserve">
+    <value>Odczyt zatrzymano. Kolumny nie dodano.</value>
+  </data>
+  <data name="Sheet.ColumnFailed" xml:space="preserve">
+    <value>Nie udało się odczytać kolumny „{0}”</value>
+  </data>
+  <data name="Sheet.RemoveColumnQuestion" xml:space="preserve">
+    <value>Usunąć kolumnę „{0}”? Zmienione komórki, które zostaną utracone: {1}.</value>
+  </data>
+  <data name="Sheet.Status.Rows" xml:space="preserve">
+    <value>Wiersze: {0}.</value>
+  </data>
+  <data name="Sheet.Status.Changed" xml:space="preserve">
+    <value>Zmienione komórki: {0}, obiekty: {1}.</value>
+  </data>
+  <data name="Sheet.Status.Invalid" xml:space="preserve">
+    <value>Błędne wartości: {0}.</value>
+  </data>
+  <data name="Sheet.Status.Conflicts" xml:space="preserve">
+    <value>Konflikty do rozstrzygnięcia: {0}.</value>
+  </data>
+  <data name="Sheet.Status.ToCheck" xml:space="preserve">
+    <value>Do sprawdzenia: {0}.</value>
+  </data>
+  <data name="Sheet.Status.LeftOut" xml:space="preserve">
+    <value>Pominięte (inny typ lub brak obiektu): {0}.</value>
+  </data>
+  <data name="Sheet.Status.OverLimit" xml:space="preserve">
+    <value>Nieodczytane, bo arkusz mieści najwyżej {0} wierszy: {1}.</value>
+  </data>
+  <data name="Sheet.NoRows" xml:space="preserve">
+    <value>Żadnego z zaznaczonych obiektów nie można edytować w arkuszu. Arkusz obejmuje użytkowników, komputery, grupy i kontakty.</value>
+  </data>
+  <data name="Sheet.Tip.NoValue" xml:space="preserve">
+    <value>(brak wartości)</value>
+  </data>
+  <data name="Sheet.Tip.Changed" xml:space="preserve">
+    <value>Wartość odczytana: {0}</value>
+  </data>
+  <data name="Sheet.Tip.Conflict" xml:space="preserve">
+    <value>Zmieniona w katalogu po odczycie. Wartość w katalogu: {0}. Wybierz „Zachowaj moją wartość” lub „Przywróć”.</value>
+  </data>
+  <data name="Sheet.Tip.Check" xml:space="preserve">
+    <value>Wygląda na zapis wykładniczy (Excel skraca długie liczby). Sprawdź wartość.</value>
+  </data>
+  <data name="Sheet.ReadOnly.NotAllowed" xml:space="preserve">
+    <value>Obiekty tego typu nie mają tego atrybutu.</value>
+  </data>
+  <data name="Sheet.ReadOnly.MultipleValues" xml:space="preserve">
+    <value>Obiekt ma kilka wartości. Można je edytować we właściwościach obiektu.</value>
+  </data>
+  <data name="Sheet.ReadOnly.ComputerLogon" xml:space="preserve">
+    <value>Nazwy logowania komputera nie zmienia się w arkuszu.</value>
+  </data>
+  <data name="Sheet.ReadOnly.NotRead" xml:space="preserve">
+    <value>Nieodczytana wartość, bo nie znaleziono obiektu. Odczytaj arkusz ponownie (F5).</value>
+  </data>
+  <data name="Sheet.SelectCells" xml:space="preserve">
+    <value>Najpierw zaznacz komórki.</value>
+  </data>
+  <data name="Sheet.ClipboardEmpty" xml:space="preserve">
+    <value>Schowek nie zawiera tekstu.</value>
+  </data>
+  <data name="Sheet.Paste.Written" xml:space="preserve">
+    <value>Wklejone komórki: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.Nothing" xml:space="preserve">
+    <value>Nie ma czego wklejać: wklejane komórki są puste lub zawierają wartości, które są już w arkuszu.</value>
+  </data>
+  <data name="Sheet.Paste.ReadOnly" xml:space="preserve">
+    <value>Pominięte komórki tylko do odczytu: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.ExcelErrors" xml:space="preserve">
+    <value>Pominięte błędy Excela: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.TooLong" xml:space="preserve">
+    <value>Pominięte wartości przekraczające limit długości: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.Outside" xml:space="preserve">
+    <value>Wartości poza arkuszem: {0}. Wklejanie nie dodaje wierszy ani kolumn.</value>
+  </data>
+  <data name="Sheet.Paste.Scientific" xml:space="preserve">
+    <value>Wklejone w zapisie wykładniczym, do sprawdzenia: {0}.</value>
+  </data>
+  <data name="Sheet.Paste.Mismatch" xml:space="preserve">
+    <value>Nic nie wklejono: nazwa w wierszu {0} się nie zgadza. Ułóż kopiowane wiersze w kolejności arkusza albo kopiuj je bez nazw.</value>
+  </data>
+  <data name="Sheet.Copied" xml:space="preserve">
+    <value>Skopiowane komórki: {0}.</value>
+  </data>
+  <data name="Sheet.Checking" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="Sheet.CheckingProgress" xml:space="preserve">
+    <value>Sprawdzanie zmian: {0}…</value>
+  </data>
+  <data name="Sheet.CheckStopped" xml:space="preserve">
+    <value>Sprawdzanie zatrzymano.</value>
+  </data>
+  <data name="Sheet.CheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić zmian</value>
+  </data>
+  <data name="Sheet.NothingToChange" xml:space="preserve">
+    <value>Nie ma czego zmieniać: w katalogu są już te wartości. Odczytaj arkusz ponownie (F5).</value>
+  </data>
+  <data name="Sheet.PlanTitle" xml:space="preserve">
+    <value>Arkusz: zmiany w obiektach: {0}</value>
+  </data>
+  <data name="Sheet.ErrorsNote" xml:space="preserve">
+    <value>Obiekty z błędami zostaną pominięte: {0}.</value>
+  </data>
+  <data name="Sheet.ChangedNote" xml:space="preserve">
+    <value>Część wartości zmieniono w katalogu. Aby o nich zdecydować, wróć i odczytaj arkusz ponownie (F5).</value>
+  </data>
+  <data name="Sheet.MailNote" xml:space="preserve">
+    <value>Atrybut proxyAddresses pozostaje bez zmian. Do adresów służy polecenie „Adresy e-mail...”.</value>
+  </data>
+  <data name="Sheet.CloseQuestion" xml:space="preserve">
+    <value>Zamknąć arkusz? Niezapisane zmiany zostaną utracone: {0}.</value>
+  </data>
+  <!-- Roadmap phase 3 – sheet editor : end -->
 </root>

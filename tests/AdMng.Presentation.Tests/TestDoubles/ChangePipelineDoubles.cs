@@ -336,6 +336,16 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    /// <summary>What the sheet editor was opened with, in the order of the calls.</summary>
+    public List<Presentation.Sheets.SheetStart> SheetStarts { get; } = [];
+
+    public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start)
+    {
+        SheetStarts.Add(start);
+        Shown.Add("sheetEditor");
+        return Task.CompletedTask;
+    }
+
     /// <summary>Where "Extract values" was opened from, in the order of the calls.</summary>
     public List<Presentation.Extraction.ExtractValuesStart> ExtractionStarts { get; } = [];
 

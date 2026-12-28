@@ -94,6 +94,8 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Task.CompletedTask;
 
+    public Task ShowSheetEditorAsync(AdMng.Presentation.Sheets.SheetStart start) => Task.CompletedTask;
+
     public Task ShowFindAsync(string? startDn) => Task.CompletedTask;
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;

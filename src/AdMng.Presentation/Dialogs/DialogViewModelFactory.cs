@@ -163,6 +163,12 @@ public interface IDialogViewModelFactory
     MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start);
 
     /// <summary>
+    /// For <see cref="IDialogService.ShowSheetEditorAsync"/> (modal): the spreadsheet editor over the selected objects
+    /// (docs/dev/p3-sheet-editor.md 9).
+    /// </summary>
+    Sheets.SheetEditorViewModel CreateSheetEditor(Sheets.SheetStart start);
+
+    /// <summary>
     /// For <see cref="IDialogService.ShowGroupSyncAsync"/> (modal): make the members of a group match a list or a query
     /// (docs/dev/p3-group-sync.md). <paramref name="groupDn"/>: the group to start with, null when the operator chooses it.
     /// </summary>
@@ -333,6 +339,8 @@ public sealed class DialogViewModelFactory(
 
     public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
         new(services, engines, connector, start);
+
+    public Sheets.SheetEditorViewModel CreateSheetEditor(Sheets.SheetStart start) => new(services, engines, start);
 
     public GroupSync.GroupSyncViewModel CreateGroupSync(string? groupDn = null) =>
         new(services, engines, views, _filters, Basket) { StartGroupDn = groupDn };

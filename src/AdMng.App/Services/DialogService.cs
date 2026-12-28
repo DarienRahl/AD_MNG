@@ -339,6 +339,17 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
+    // ---- Edit in a sheet (docs/dev/p3-sheet-editor.md; modal) ----
+    public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateSheetEditor(start));
+            return true;
+        });
+    }
+
     // ---- Extract values (docs/dev/p4-extract-values.md; modeless, one per call) ----
     public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
     {
