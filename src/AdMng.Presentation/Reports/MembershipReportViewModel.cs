@@ -144,6 +144,19 @@ public sealed partial class MembershipReportViewModel : WindowViewModelBase, IHa
         AddSelection(MembershipReportStart.ForSelection(selectedInListOrder), sayAlways: true);
     }
 
+    /// <summary>
+    /// As <see cref="AddAccounts(IEnumerable{ValueTuple{string, ObjectKind}})"/>, for the users of a selection that opened the
+    /// window while it was open already (the shell hands them over as a <see cref="MembershipReportStart"/>).
+    /// </summary>
+    public void AddAccounts(MembershipReportStart selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        if (!IsDisposed && !IsSessionEnded)
+        {
+            AddSelection(selection, sayAlways: true);
+        }
+    }
+
     private bool CanAddFromList() => CanEdit && Session is not null && !string.IsNullOrWhiteSpace(PastedText);
 
     /// <summary>
@@ -494,7 +507,7 @@ public sealed partial class MembershipReportViewModel : WindowViewModelBase, IHa
     private void AccountsChanged()
     {
         OnPropertyChanged(nameof(AccountsText));
-        OnPropertyChanged(nameof(EmptyMessage));
+        RaiseEmptyStateChanged();
         UpdateOutdated();
         NotifyCommands();
     }
@@ -519,8 +532,14 @@ public sealed partial class MembershipReportViewModel : WindowViewModelBase, IHa
 
     partial void OnIsBusyChanged(bool value)
     {
-        OnPropertyChanged(nameof(EmptyMessage));
+        RaiseEmptyStateChanged();
         NotifyCommands();
+    }
+
+    private void RaiseEmptyStateChanged()
+    {
+        OnPropertyChanged(nameof(EmptyMessage));
+        OnPropertyChanged(nameof(EmptyActionText));
     }
 
     private void OnBasketChanged(object? sender, EventArgs e) => AddFromBasketCommand.NotifyCanExecuteChanged();

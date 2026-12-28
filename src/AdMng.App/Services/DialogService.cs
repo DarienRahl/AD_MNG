@@ -458,6 +458,25 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return true;
     });
 
+    // ---- Read-only reports, phase 4 (docs/dev/p4-reports.md; modeless, one of each per connection window) ----
+    public Task ShowLargeGroupsAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowLargeGroups();
+        return true;
+    });
+
+    public Task ShowContainerCountsAsync(string? containerDn) => OnUiThreadAsync(() =>
+    {
+        _tools.ShowContainerCounts(containerDn);
+        return true;
+    });
+
+    public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start) => OnUiThreadAsync(() =>
+    {
+        _tools.ShowMembershipReport(start);
+        return true;
+    });
+
     // ---- Messages to users, README U1 (modeless, one window per launch) ----
 
     /// <summary>

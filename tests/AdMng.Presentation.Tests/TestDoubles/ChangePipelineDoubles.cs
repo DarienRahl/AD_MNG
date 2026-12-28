@@ -392,6 +392,31 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    public Task ShowLargeGroupsAsync()
+    {
+        Shown.Add("largeGroups");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The container each "Object counts…" window was asked for (null: the window's own choice).</summary>
+    public List<string?> ContainerCountRequests { get; } = [];
+
+    public Task ShowContainerCountsAsync(string? containerDn)
+    {
+        ContainerCountRequests.Add(containerDn);
+        Shown.Add("containerCounts");
+        return Task.CompletedTask;
+    }
+
+    public List<Presentation.Reports.MembershipReportStart> MembershipStarts { get; } = [];
+
+    public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start)
+    {
+        MembershipStarts.Add(start);
+        Shown.Add("membershipReport");
+        return Task.CompletedTask;
+    }
+
     public Task ShowPasteListAsync()
     {
         Shown.Add("pasteList");

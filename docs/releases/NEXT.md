@@ -243,6 +243,40 @@ Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i pa
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie na kontrolerze domeny Windows Server. Testy interfejsu na
   Windows są napisane, ale jeszcze ich nie uruchomiono.
 
+## Nowe: raporty – duże grupy i liczba obiektów w OU (*Duże grupy…*, *Liczba obiektów…*)
+
+**Gdzie:** *Narzędzia → Duże grupy…* i *Narzędzia → Liczba obiektów…* oraz paleta poleceń (`tools.largeGroups`,
+`tools.containerCounts`); liczba obiektów także z menu kontekstowego OU, kontenera i domeny w drzewie, z menu
+kontekstowego jednego zaznaczonego kontenera na liście i z menu *Akcja* (`object.containerCounts`).
+
+- **Duże grupy:** grupy domeny lub wybranego kontenera według liczby członków bezpośrednich (atrybut `member` i konta z
+  tą grupą jako podstawową), czytane na żywo i pokazywane w trakcie odczytu; filtry po liczbie, rodzaju i nazwie bez
+  nowego odczytu; członków przez zagnieżdżenie program liczy na żądanie, dla zaznaczonych grup.
+- **Liczba obiektów w OU:** użytkownicy, komputery, grupy i kontakty w każdej jednostce i kontenerze – bezpośrednio i z
+  podkontenerami, w układzie drzewa, z ukrywaniem pustych.
+- Z obu: eksport CSV, a dla grup także *Właściwości*, *Edycja zbiorcza* i *Dodaj do koszyka*. Raporty tylko czytają.
+  Instrukcja: [REPORTS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/REPORTS.md).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okien nikt jeszcze nie oglądał na
+  ekranie, a ich testów interfejsu na Windows jeszcze nie uruchomiono.
+
+## Nowe: raport członkostwa wielu użytkowników (*Członkostwo wielu użytkowników…*, *Raport członkostwa…*)
+
+**Gdzie:** *Narzędzia → Członkostwo wielu użytkowników…* (bez użytkowników) i paleta poleceń (`tools.membershipReport`);
+dla zaznaczonych użytkowników menu kontekstowe listy obiektów i menu *Akcja* (*Raport członkostwa…*,
+`object.membershipReport`).
+
+- **Użytkownicy raportu** (najwyżej 200): z zaznaczenia, z koszyka i z wklejonej listy (nazwy logowania, UPN, adresy
+  e-mail, identyfikatory pracowników, nazwy, DN; wpisy niejednoznaczne i nieznalezione są wymienione).
+- **Wszystkie grupy każdego konta** – bezpośrednie, przez zagnieżdżenie i podstawowa – jako **macierz** (grupa w wierszu,
+  użytkownik w kolumnie) i **lista ze ścieżkami**; filtry *wspólne dla wszystkich* i *różnice* oraz tylko grupy
+  zabezpieczeń działają bez nowego odczytu.
+- **Dalej:** eksport CSV macierzy i listy, *Edycja zbiorcza* użytkowników lub grup, *Dodaj do koszyka* i *Właściwości*.
+  Raport tylko czyta, a to, co czyta, trzyma w pamięci okna.
+  Instrukcja: [REPORTS.md, rozdział
+  4](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/REPORTS.md#4-członkostwo-wielu-użytkowników).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows Server. Okna nikt jeszcze nie oglądał na
+  ekranie, a jego testów interfejsu na Windows jeszcze nie uruchomiono.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -266,8 +300,7 @@ Synchronizacja członków grupy…* (bez wybranej grupy, `tools.groupSync`) i pa
 
 ## Co dalej
 
-Następne są widoki **raportów** (duże grupy, liczby obiektów w jednostkach, członkostwo wielu osób), potem dalsze etapy
-z [ROADMAP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ROADMAP.md).
+Następne są dalsze etapy z [ROADMAP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/ROADMAP.md).
 Gdy właściciel przekaże program, który czyta pliki `.sig`, okno *Certyfikaty* zacznie je tworzyć.
 
 ## English summary
@@ -334,9 +367,16 @@ pasted list, a file or a query; members are added and – only if chosen – rem
 preview and undo, with a warning and a typed group name for privileged groups
 ([GROUP-SYNC.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/GROUP-SYNC.md); not yet run against a
 Windows domain).
-
-Nobody has seen the new tabs, windows and panels on a screen yet, and, apart from those of the Certificates window, their
-Windows interface tests are written but have not run.
+*Large groups…* and *Object counts…* (*Tools* and command palette; object counts also from the context menu of an OU,
+container or domain) are read-only reports: the groups by their number of direct members, with nested counts on request,
+and the users, computers, groups and contacts per OU and container, each with a CSV export
+([REPORTS.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/REPORTS.md); not yet run against a Windows
+domain). *Membership of several users…* (*Tools* and command palette; *Membership report…* on a selection) shows every
+group of up to 200 users – from a selection, the basket or a pasted list – direct, through nesting or through the primary
+group, as a matrix (group by user) and a list with the path, with filters, CSV export and hand-off to the batch editor and
+the basket ([REPORTS.md, chapter
+4](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/REPORTS.md#4-membership-of-several-users); read-only, not
+yet run against a Windows domain).
 
 Nobody has seen the new tabs, windows and panels on a screen yet, and their Windows interface tests are written but have
 not run.

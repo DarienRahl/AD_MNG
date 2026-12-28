@@ -19,10 +19,36 @@ public static partial class L
         /// <summary>A read found no group at all (large groups, membership): there is nothing a filter could hide.</summary>
         public const string NoGroups = "Reports.NoGroups";
 
+        /// <summary>Texts of the report windows that several of them show.</summary>
+        public static class View
+        {
+            public const string Scope = "Reports.View.Scope";
+            public const string PickContainer = "Reports.View.PickContainer";
+            public const string WholeDomain = "Reports.View.WholeDomain";
+            public const string Read = "Reports.View.Read";
+            public const string ExportCsv = "Reports.View.ExportCsv";
+            public const string ShowInTree = "Reports.View.ShowInTree";
+            public const string Path = "Reports.View.Path";
+        }
+
         /// <summary>The <em>large groups</em> report.</summary>
         public static class LargeGroups
         {
             public const string Title = "Reports.LargeGroups.Title";
+
+            /// <summary>The menu item and palette entry that open the window.</summary>
+            public const string Command = "Reports.LargeGroups.Command";
+
+            public const string CountNested = "Reports.LargeGroups.CountNested";
+
+            /// <summary>Label of the minimum number of direct members.</summary>
+            public const string MinimumMembers = "Reports.LargeGroups.MinimumMembers";
+
+            /// <summary>Hint of an empty minimum: no minimum.</summary>
+            public const string NoMinimum = "Reports.LargeGroups.NoMinimum";
+
+            public const string Show = "Reports.LargeGroups.Show";
+            public const string Filter = "Reports.LargeGroups.Filter";
 
             /// <summary>– {0} the domain.</summary>
             public const string WindowTitle = "Reports.LargeGroups.WindowTitle";
@@ -91,6 +117,17 @@ public static partial class L
         {
             public const string Title = "Reports.Containers.Title";
 
+            /// <summary>The menu item, the context menu of a tree node and the menu title of <see cref="SelectedCommand"/>.</summary>
+            public const string Command = "Reports.Containers.Command";
+
+            /// <summary>The palette entry of the selected container of a list.</summary>
+            public const string SelectedCommand = "Reports.Containers.SelectedCommand";
+
+            /// <summary>Why the command of the selected container is off.</summary>
+            public const string SelectOneContainer = "Reports.Containers.SelectOneContainer";
+
+            public const string HideEmpty = "Reports.Containers.HideEmpty";
+
             /// <summary>– {0} the domain.</summary>
             public const string WindowTitle = "Reports.Containers.WindowTitle";
 
@@ -128,6 +165,53 @@ public static partial class L
         public static class Membership
         {
             public const string Title = "Reports.Membership.Title";
+
+            /// <summary>The menu item of the <em>Tools</em> menu and the palette entry that open the window with no account.</summary>
+            public const string Command = "Reports.Membership.Command";
+
+            /// <summary>The palette entry of the selected users of a list.</summary>
+            public const string SelectedCommand = "Reports.Membership.SelectedCommand";
+
+            /// <summary>The menu title of <see cref="SelectedCommand"/>.</summary>
+            public const string SelectedMenuCommand = "Reports.Membership.SelectedMenuCommand";
+
+            /// <summary>Why the command of the selection is off.</summary>
+            public const string SelectUsers = "Reports.Membership.SelectUsers";
+
+            /// <summary>– {0} the rows of the selection that are still loading.</summary>
+            public const string SkippedLoading = "Reports.Membership.SkippedLoading";
+
+            /// <summary>Texts only the window shows.</summary>
+            public static class View
+            {
+                /// <summary>The heading of the list of accounts.</summary>
+                public const string Accounts = "Reports.Membership.View.Accounts";
+
+                public const string FromBasket = "Reports.Membership.View.FromBasket";
+
+                /// <summary>Label of the box of pasted entries.</summary>
+                public const string PasteLabel = "Reports.Membership.View.PasteLabel";
+
+                public const string PasteHint = "Reports.Membership.View.PasteHint";
+                public const string FromList = "Reports.Membership.View.FromList";
+
+                /// <summary>Heading of the entries of a pasted list that were not added.</summary>
+                public const string NotAdded = "Reports.Membership.View.NotAdded";
+
+                /// <summary>Label of the choice of the groups shown.</summary>
+                public const string Groups = "Reports.Membership.View.Groups";
+
+                public const string SecurityOnly = "Reports.Membership.View.SecurityOnly";
+                public const string Matrix = "Reports.Membership.View.Matrix";
+                public const string List = "Reports.Membership.View.List";
+                public const string ExportMatrix = "Reports.Membership.View.ExportMatrix";
+                public const string ExportList = "Reports.Membership.View.ExportList";
+                public const string EditUsers = "Reports.Membership.View.EditUsers";
+                public const string EditGroups = "Reports.Membership.View.EditGroups";
+                public const string UsersToBasket = "Reports.Membership.View.UsersToBasket";
+                public const string GroupsToBasket = "Reports.Membership.View.GroupsToBasket";
+            }
+
             public const string MatrixFileName = "Reports.Membership.MatrixFileName";
             public const string ListFileName = "Reports.Membership.ListFileName";
 

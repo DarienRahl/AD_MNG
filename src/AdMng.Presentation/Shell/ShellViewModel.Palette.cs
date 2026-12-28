@@ -66,6 +66,7 @@ public sealed partial class ShellViewModel
             .. MailAddressesCommandDescriptors(),
             .. UpnSuffixCommandDescriptors(),
             .. ExtractionCommandDescriptors(),
+            .. ReportObjectCommandDescriptors(),
             new("object.watchdogHistory", L.Commands.WatchdogHistory, obj, string.Empty, ShowWatchdogHistoryCommand),
             new("object.compareWithConnection", L.Commands.CompareWithConnection, obj, string.Empty, CompareWithConnectionCommand)
             {
@@ -122,6 +123,7 @@ public sealed partial class ShellViewModel
             .. CardOwnerCommandDescriptors(),
             .. HelpdeskCommandDescriptors(),
             new("tools.accountReview", L.Commands.AccountReview, tools, string.Empty, ShowAccountReviewCommand),
+            .. ReportToolCommandDescriptors(),
             new("tools.savedFilters", L.Commands.SavedFilters, tools, string.Empty, ShowSavedFiltersCommand),
             new("tools.watchdog", L.Commands.Watchdog, tools, "Ctrl+Shift+A", ShowWatchdogCommand),
             .. GroupPolicyCommandDescriptors(),

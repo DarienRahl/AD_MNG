@@ -102,6 +102,21 @@ public interface IDialogViewModelFactory
     /// <summary>For <see cref="IDialogService.ShowAccountReviewAsync"/> (modeless, one window): the account review (U2, U4).</summary>
     AccountReview.AccountReviewViewModel CreateAccountReview();
 
+    /// <summary>For <see cref="IDialogService.ShowLargeGroupsAsync"/> (modeless, one window): the large groups report.</summary>
+    Reports.LargeGroupsViewModel CreateLargeGroups();
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowContainerCountsAsync"/> (modeless, one window): the object counts per OU, with
+    /// <paramref name="containerDn"/> preset as the container to count (null: the whole domain).
+    /// </summary>
+    Reports.ContainerCountsViewModel CreateContainerCounts(string? containerDn = null);
+
+    /// <summary>
+    /// For <see cref="IDialogService.ShowMembershipReportAsync"/> (modeless, one window): the membership of several users, with
+    /// the users of <paramref name="start"/> listed.
+    /// </summary>
+    Reports.MembershipReportViewModel CreateMembershipReport(Reports.MembershipReportStart start);
+
     /// <summary>For <see cref="IDialogService.ShowSavedFiltersAsync"/> (modeless, one window): the saved filters (U4).</summary>
     Filters.SavedFiltersViewModel CreateSavedFilters();
 
@@ -279,6 +294,18 @@ public sealed class DialogViewModelFactory(
 
     public AccountReview.AccountReviewViewModel CreateAccountReview() =>
         new(services, views, engines.Csv, _domainControllers, messages, _filters, _grantSources) { EventLogs = eventLogs };
+
+    public Reports.LargeGroupsViewModel CreateLargeGroups() => new(services, engines.Csv, Basket, locator);
+
+    public Reports.ContainerCountsViewModel CreateContainerCounts(string? containerDn = null)
+    {
+        var report = new Reports.ContainerCountsViewModel(services, engines.Csv, locator);
+        report.StartAt(containerDn);
+        return report;
+    }
+
+    public Reports.MembershipReportViewModel CreateMembershipReport(Reports.MembershipReportStart start) =>
+        new(services, engines.Csv, Basket, start);
 
     public Filters.SavedFiltersViewModel CreateSavedFilters() => new(services, _filters);
 

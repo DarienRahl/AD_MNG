@@ -185,6 +185,27 @@ public interface IDialogService
     Task ShowAccountReviewAsync();
 
     /// <summary>
+    /// "Tools → Large groups…" (docs/dev/p4-reports.md): the groups of the domain or of a container by their number of
+    /// direct members (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowLargeGroupsAsync();
+
+    /// <summary>
+    /// "Object counts…" (docs/dev/p4-reports.md): users, computers, groups and contacts per OU and container (modeless,
+    /// one per connection window; an open one is activated). <paramref name="containerDn"/>: the container to count (its
+    /// context menu), preset in the window; null keeps the window's choice (the whole domain for a new one). Nothing is
+    /// read until the operator asks for it.
+    /// </summary>
+    Task ShowContainerCountsAsync(string? containerDn);
+
+    /// <summary>
+    /// "Membership of several users…" (docs/dev/p4-reports.md): every group of up to 200 users, as a matrix and a list with
+    /// the path (modeless, one per connection window; an open one is activated). The users of <paramref name="start"/> are
+    /// listed in the window, also in an open one. Nothing is read until the operator asks for it.
+    /// </summary>
+    Task ShowMembershipReportAsync(Reports.MembershipReportStart start);
+
+    /// <summary>
     /// The settings (modal), open on <paramref name="categoryId"/> (null: <em>General</em>; docs/dev/v5-settings.md D8). Returns the
     /// palette command a link card of the window asked for (<c>tools.savedFilters</c>, D12) - the connection window runs it when
     /// it can - or null.

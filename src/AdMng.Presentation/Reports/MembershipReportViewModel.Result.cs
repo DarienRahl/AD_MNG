@@ -97,6 +97,15 @@ public sealed partial class MembershipReportViewModel
         : Accounts.Count == 0 ? Localizer[L.Reports.Membership.NoAccounts]
         : Localizer[L.Reports.Membership.NotReadYet];
 
+    /// <summary>
+    /// The label of the empty list's button <em>Read</em>: offered while users are listed and nothing was read (empty
+    /// otherwise).
+    /// </summary>
+    public string EmptyActionText =>
+        _report is null && Accounts.Count > 0 && !IsSessionEnded && Session is not null && !IsDisposed
+            ? Localizer[L.Reports.View.Read]
+            : string.Empty;
+
     // ---- Read -----------------------------------------------------------------------------------------------------
 
     private bool CanRead() => CanEdit && Session is not null && Accounts.Count > 0;
@@ -223,7 +232,7 @@ public sealed partial class MembershipReportViewModel
     [RelayCommand(CanExecute = nameof(CanHandOffGroups))]
     private Task AddGroupsToBasketAsync() => CanHandOffGroups() ? AddToBasketAsync(GroupTargets()) : Task.CompletedTask;
 
-    private bool CanOpen(object? row) => !IsSessionEnded;
+    private bool CanOpen(object? row) => !IsSessionEnded && row is not null;
 
     /// <summary>The properties of an account, or of the group of a matrix or list row (double click, Enter).</summary>
     [RelayCommand(CanExecute = nameof(CanOpen))]
@@ -396,7 +405,7 @@ public sealed partial class MembershipReportViewModel
                 .ToList());
         }
 
-        OnPropertyChanged(nameof(EmptyMessage));
+        RaiseEmptyStateChanged();
         UpdateSummary();
         NotifyCommands();
     }

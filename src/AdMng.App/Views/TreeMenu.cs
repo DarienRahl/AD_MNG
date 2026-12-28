@@ -38,6 +38,7 @@ internal static class TreeMenu
                 items.Add(new Separator());
                 items.Add(NewMenu(shell, container));
                 items.Add(Item(L.Extraction.Command, shell.ExtractValuesCommand, container.Dn));
+                items.Add(Item(L.Reports.Containers.Command, shell.ShowContainerCountsCommand, container.Dn));
                 items.Add(Item(L.MailAddresses.Command, shell.ShowMailAddressesCommand, container.Dn));
                 items.Add(Item(L.Wizards.UpnCommand, shell.ChangeUpnSuffixCommand, container.Dn));
                 AddGroupPolicyItems(items, shell, container);

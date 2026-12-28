@@ -33551,6 +33551,69 @@ Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
   <data name="Reports.Membership.Title" xml:space="preserve">
     <value>Członkostwo wielu użytkowników</value>
   </data>
+  <data name="Reports.Membership.Command" xml:space="preserve">
+    <value>Członkostwo wielu użytkowników…</value>
+  </data>
+  <data name="Reports.Membership.SelectedCommand" xml:space="preserve">
+    <value>Raport członkostwa zaznaczonych użytkowników…</value>
+  </data>
+  <data name="Reports.Membership.SelectedMenuCommand" xml:space="preserve">
+    <value>Raport członkostwa…</value>
+  </data>
+  <data name="Reports.Membership.SelectUsers" xml:space="preserve">
+    <value>Zaznacz co najmniej jednego użytkownika.</value>
+  </data>
+  <data name="Reports.Membership.SkippedLoading" xml:space="preserve">
+    <value>Nie dołączono wierszy, które jeszcze się wczytują: {0}.</value>
+  </data>
+  <data name="Reports.Membership.View.Accounts" xml:space="preserve">
+    <value>Użytkownicy raportu</value>
+  </data>
+  <data name="Reports.Membership.View.FromBasket" xml:space="preserve">
+    <value>Dodaj z koszyka</value>
+  </data>
+  <data name="Reports.Membership.View.PasteLabel" xml:space="preserve">
+    <value>Wklej listę użytkowników</value>
+  </data>
+  <data name="Reports.Membership.View.PasteHint" xml:space="preserve">
+    <value>Nazwy logowania, UPN, adresy e-mail, identyfikatory pracowników, nazwy lub DN: po jednym w wierszu albo tabela skopiowana z arkusza. Dodawani są tylko użytkownicy.</value>
+  </data>
+  <data name="Reports.Membership.View.FromList" xml:space="preserve">
+    <value>Dodaj z listy</value>
+  </data>
+  <data name="Reports.Membership.View.NotAdded" xml:space="preserve">
+    <value>Nie dodano</value>
+  </data>
+  <data name="Reports.Membership.View.Groups" xml:space="preserve">
+    <value>Grupy:</value>
+  </data>
+  <data name="Reports.Membership.View.SecurityOnly" xml:space="preserve">
+    <value>Tylko grupy zabezpieczeń</value>
+  </data>
+  <data name="Reports.Membership.View.Matrix" xml:space="preserve">
+    <value>Macierz</value>
+  </data>
+  <data name="Reports.Membership.View.List" xml:space="preserve">
+    <value>Lista ze ścieżkami</value>
+  </data>
+  <data name="Reports.Membership.View.ExportMatrix" xml:space="preserve">
+    <value>Eksportuj macierz (CSV)…</value>
+  </data>
+  <data name="Reports.Membership.View.ExportList" xml:space="preserve">
+    <value>Eksportuj listę (CSV)…</value>
+  </data>
+  <data name="Reports.Membership.View.EditUsers" xml:space="preserve">
+    <value>Edycja zbiorcza użytkowników…</value>
+  </data>
+  <data name="Reports.Membership.View.EditGroups" xml:space="preserve">
+    <value>Edycja zbiorcza grup…</value>
+  </data>
+  <data name="Reports.Membership.View.UsersToBasket" xml:space="preserve">
+    <value>Dodaj użytkowników do koszyka</value>
+  </data>
+  <data name="Reports.Membership.View.GroupsToBasket" xml:space="preserve">
+    <value>Dodaj grupy do koszyka</value>
+  </data>
   <data name="Reports.Membership.MatrixFileName" xml:space="preserve">
     <value>Macierz członkostwa</value>
   </data>
@@ -33682,6 +33745,57 @@ Wpisz nazwę grupy ({0}), aby potwierdzić.</value>
   </data>
   <data name="Reports.Membership.Column.GroupDn" xml:space="preserve">
     <value>DN grupy</value>
+  </data>
+  <data name="Reports.View.Scope" xml:space="preserve">
+    <value>Zakres:</value>
+  </data>
+  <data name="Reports.View.PickContainer" xml:space="preserve">
+    <value>Wybierz kontener…</value>
+  </data>
+  <data name="Reports.View.WholeDomain" xml:space="preserve">
+    <value>Cała domena</value>
+  </data>
+  <data name="Reports.View.Read" xml:space="preserve">
+    <value>Odczytaj</value>
+  </data>
+  <data name="Reports.View.ExportCsv" xml:space="preserve">
+    <value>Eksportuj CSV…</value>
+  </data>
+  <data name="Reports.View.ShowInTree" xml:space="preserve">
+    <value>Pokaż w drzewie</value>
+  </data>
+  <data name="Reports.View.Path" xml:space="preserve">
+    <value>Ścieżka</value>
+  </data>
+  <data name="Reports.LargeGroups.Command" xml:space="preserve">
+    <value>Duże grupy…</value>
+  </data>
+  <data name="Reports.LargeGroups.CountNested" xml:space="preserve">
+    <value>Policz członków zagnieżdżonych</value>
+  </data>
+  <data name="Reports.LargeGroups.MinimumMembers" xml:space="preserve">
+    <value>Członkowie bezpośredni, co najmniej:</value>
+  </data>
+  <data name="Reports.LargeGroups.NoMinimum" xml:space="preserve">
+    <value>dowolnie wielu</value>
+  </data>
+  <data name="Reports.LargeGroups.Show" xml:space="preserve">
+    <value>Pokaż:</value>
+  </data>
+  <data name="Reports.LargeGroups.Filter" xml:space="preserve">
+    <value>Nazwa lub nazwa logowania</value>
+  </data>
+  <data name="Reports.Containers.Command" xml:space="preserve">
+    <value>Liczba obiektów…</value>
+  </data>
+  <data name="Reports.Containers.SelectedCommand" xml:space="preserve">
+    <value>Liczba obiektów w zaznaczonym kontenerze…</value>
+  </data>
+  <data name="Reports.Containers.SelectOneContainer" xml:space="preserve">
+    <value>Zaznacz jedną jednostkę organizacyjną lub jeden kontener.</value>
+  </data>
+  <data name="Reports.Containers.HideEmpty" xml:space="preserve">
+    <value>Ukryj puste kontenery</value>
   </data>
   <!-- Roadmap phase 4 – reports : end -->
 </root>

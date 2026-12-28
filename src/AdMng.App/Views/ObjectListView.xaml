@@ -294,6 +294,8 @@
             <!-- Values from many objects (the selection, or the members of a group), ready to paste or save. -->
             <MenuItem b:CommandMenu.Id="object.extractValues" />
             <MenuItem b:CommandMenu.Id="object.extractMemberValues" />
+            <MenuItem b:CommandMenu.Id="object.containerCounts" />
+            <MenuItem b:CommandMenu.Id="object.membershipReport" />
             <MenuItem b:CommandMenu.Id="object.watchdogHistory" />
             <MenuItem b:CommandMenu.Id="object.compareWithConnection" />
             <MenuItem b:CommandMenu.Id="view.pin" />

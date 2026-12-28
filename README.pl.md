@@ -905,7 +905,9 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
   preautentykacji Kerberos, delegowanie nieograniczone, adminCount, konta z SPN) i przegląd kont
   ([U2](#u2--przegląd-stanu-kont-): PASSWD_NOTREQD, zablokowane, terminy haseł i kont, nieaktywne); 🟡 systemy operacyjne
   – *Przegląd komputerów* ([ścieżka K](#ścieżka-k--komputery-i-zasady-grupy-gpo--k1k7-), K1); ✅ puste grupy – szybki
-  filtr; ⬜ duże grupy i liczności OU. Każdy wynik można przekazać do edycji zbiorczej.
+  filtr; 🟡 duże grupy i liczności OU (raporty *Duże grupy* i *Liczba obiektów w OU*, [docs/REPORTS.md](docs/REPORTS.md);
+  jeszcze nie na kontrolerze domeny Windows Server). Wyniki będące listami obiektów można przekazać do edycji zbiorczej;
+  liczności OU trafiają do pliku CSV albo do okna *Wyciągnij wartości*.
 - 🟡 **Wyciąganie wartości z całego OU (z podfolderami) – pierwsza wersja gotowa.** Okno *Wyciągnij wartości…* (menu kontekstowe OU, kontenera i
   domeny w drzewie, zapisanego widoku i listy, menu *Akcja*, paleta poleceń) zbiera jedną lub kilka
   wartości z wielu obiektów naraz i podaje je w formacie gotowym do wklejenia albo do pliku – bez pisania poleceń w oknie
@@ -938,7 +940,9 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
     „później” powyżej i weryfikacja na kontrolerze domeny Windows Server. Instrukcja:
     [docs/EXTRACT-VALUES.md](docs/EXTRACT-VALUES.md), projekt: [docs/dev/p4-extract-values.md](docs/dev/p4-extract-values.md).
 - ✅ Członkostwo bezpośrednie vs pełne (zagnieżdżone) na kartach *Członek grup* i *Członkowie*
-  (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ raport efektywnego członkostwa wielu użytkowników.
+  (`LDAP_MATCHING_RULE_IN_CHAIN`); 🟡 raport efektywnego członkostwa wielu użytkowników (okno *Członkostwo wielu
+  użytkowników*: macierz i lista ze ścieżkami dla najwyżej 200 użytkowników, [docs/REPORTS.md](docs/REPORTS.md); jeszcze
+  nie na kontrolerze domeny Windows Server).
 - 🟡 Wiele domen i lasów (✅ wiele domen w osobnych oknach i ✅ porównanie obiektu z obiektem w innym połączeniu –
   atrybuty, członkostwo i członkowie grup – [Wiele połączeń jednocześnie](#połączenie-i-sesja); ⬜ jedno drzewo z
   kilkoma domenami, wyszukiwanie w katalogu globalnym, porównanie dwóch obiektów tego samego połączenia lub całych OU),
@@ -3923,6 +3927,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🐧 [Sternik Watchdog na Linuksie](docs/WATCHDOG-LINUX.md) | wdrożenie krok po kroku: AD, kontrolery, serwer Debian, pakiety, pilotaż, wycofanie |
 | 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż; *Kopiuj…* dla jednego istniejącego konta |
 | 📤 [Wyciąganie wartości](docs/EXTRACT-VALUES.md) | okno *Wyciągnij wartości*: źródła, typy obiektów i warunki, kolumny, formaty z podglądem na żywo, kopiowanie i zapis do pliku, przepisy, prywatność, ograniczenia i pilotaż |
+| 📊 [Raporty](docs/REPORTS.md) | okna *Duże grupy*, *Liczba obiektów w OU* i *Członkostwo wielu użytkowników*: otwieranie, zakres, użytkownicy z zaznaczenia, koszyka lub wklejonej listy, filtry, liczenie członków zagnieżdżonych, macierz i ścieżki, przejście do edycji zbiorczej i koszyka, eksport CSV, prywatność, ograniczenia i pilotaż |
 | 📧 [Adresy e-mail](docs/E-MAIL.md) | okno *Adresy e-mail*: odbiorcy z zaznaczenia, jednostki organizacyjnej albo grupy z uwagami, działania dla wielu naraz, sprawdzenie w całym lesie, plan zmian i cofnięcie, Exchange i Microsoft 365, ograniczenia i pilotaż |
 | 🪄 [Operacje z przewodnikiem](docs/WIZARDS.md) | *Zmień nazwisko…* dla jednego użytkownika, *Zmień sufiks UPN…* dla kont z zaznaczenia, jednostki organizacyjnej lub grupy i *Kopiuj członkostwa…* z jednego konta na inne: co jest proponowane i pomijane, pola, konta i grupy, podgląd i cofnięcie, uprawnienia, ograniczenia i pilotaż |
 | 🧺 [Wklejona lista i koszyk](docs/PASTE-LIST.md) | okno *Wklej listę* i koszyk obiektów: co może zawierać lista, wyszukiwanie, wybór spośród kilku pasujących, koszyk i jego czynności, *Dodaj do koszyka* na listach i w wynikach wyszukiwania, prywatność, ograniczenia i pilotaż |

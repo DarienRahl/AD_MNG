@@ -116,6 +116,12 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowPasteListAsync() => Inner.ShowPasteListAsync();
 
+    public Task ShowLargeGroupsAsync() => Inner.ShowLargeGroupsAsync();
+
+    public Task ShowContainerCountsAsync(string? containerDn) => Inner.ShowContainerCountsAsync(containerDn);
+
+    public Task ShowMembershipReportAsync(AdMng.Presentation.Reports.MembershipReportStart start) => Inner.ShowMembershipReportAsync(start);
+
     public Task ShowBasketAsync() => Inner.ShowBasketAsync();
 
     public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Inner.ShowPermissionOptionsAsync(distinguishedNames);

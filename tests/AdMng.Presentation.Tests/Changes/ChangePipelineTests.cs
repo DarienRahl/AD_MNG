@@ -702,6 +702,12 @@ public class ChangePipelineTests
 
         public Task ShowPasteListAsync() => inner.ShowPasteListAsync();
 
+        public Task ShowLargeGroupsAsync() => inner.ShowLargeGroupsAsync();
+
+        public Task ShowContainerCountsAsync(string? containerDn) => inner.ShowContainerCountsAsync(containerDn);
+
+        public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start) => inner.ShowMembershipReportAsync(start);
+
         public Task ShowBasketAsync() => inner.ShowBasketAsync();
 
         public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => inner.ShowPermissionOptionsAsync(distinguishedNames);

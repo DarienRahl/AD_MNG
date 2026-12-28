@@ -110,6 +110,12 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowPasteListAsync() => Task.CompletedTask;
 
+    public Task ShowLargeGroupsAsync() => Task.CompletedTask;
+
+    public Task ShowContainerCountsAsync(string? containerDn) => Task.CompletedTask;
+
+    public Task ShowMembershipReportAsync(AdMng.Presentation.Reports.MembershipReportStart start) => Task.CompletedTask;
+
     public Task ShowBasketAsync() => Task.CompletedTask;
 
     public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Task.CompletedTask;

@@ -252,6 +252,41 @@ public sealed class LargeGroupsViewModelTests
     }
 
     [Fact]
+    public async Task PlaceholderRows_AreShown_OnlyWhileNoGroupHasArrived()
+    {
+        using var bed = await ReportsTestBed.CreateAsync();
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bed.Hold(FakeOperationKind.Search, 1, reached, release);
+        var window = bed.CreateLargeGroups();
+        var states = new List<bool>();
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(window.ShowsSkeleton))
+            {
+                states.Add(window.ShowsSkeleton);
+            }
+        };
+        Assert.False(window.ShowsSkeleton);
+
+        var reading = window.ReadCommand.ExecuteAsync(null);
+        await reached.Task.WaitAsync(ReportsTestBed.Token);
+        Assert.True(window.ShowsSkeleton);
+        Assert.True(states[^1]);
+        release.SetResult();
+        await reading;
+
+        Assert.False(window.ShowsSkeleton);
+        Assert.False(states[^1]);
+
+        // Rows are shown: the count of nested members brings no placeholder rows.
+        states.Clear();
+        window.SelectedItems = new[] { Row(window, "DL_Wszyscy") };
+        await window.CountNestedCommand.ExecuteAsync(null);
+        Assert.DoesNotContain(true, states);
+    }
+
+    [Fact]
     public async Task ReadFailure_SaysWhy_WithRetry()
     {
         using var bed = await ReportsTestBed.CreateAsync();

@@ -70,6 +70,7 @@ public sealed partial class ContainerCountsViewModel : WindowViewModelBase, IHas
 
     /// <summary>A read ran to the end.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyActionText))]
     public partial bool HasResult { get; private set; }
 
     /// <summary>"Rows: 25; objects: 1 234. Read from: contoso.test." (also the status line at rest).</summary>
@@ -81,11 +82,30 @@ public sealed partial class ContainerCountsViewModel : WindowViewModelBase, IHas
         : HasResult ? Localizer[L.Reports.Containers.AllHidden]
         : Localizer[L.Reports.Containers.NotRead];
 
+    /// <summary>The label of the empty list's button <em>Read</em>: offered until a read ran (empty otherwise).</summary>
+    public string EmptyActionText => HasResult ? string.Empty : Localizer[L.Reports.View.Read];
+
     /// <summary>"Show in the tree" is offered only when the host answers it.</summary>
     public bool CanLocate => _locator is not null;
 
     /// <summary>Counts only: no name or DN.</summary>
     public override string ToString() => $"ContainerCounts ({Rows.Count} of {_all.Count} containers)";
+
+    /// <summary>
+    /// Presets the container to count - the window is opened from a container's menu; the domain itself is the whole
+    /// domain. Nothing is read, and a result that is shown stays (its summary names the base that was read).
+    /// </summary>
+    public void StartAt(string? containerDn)
+    {
+        if (containerDn is null || IsSessionEnded || IsDisposed)
+        {
+            return;
+        }
+
+        BaseDn = Session is { } session && Core.Ldap.DistinguishedName.AreEqual(containerDn, session.Info.DefaultNamingContext)
+            ? null
+            : containerDn;
+    }
 
     // ---- Commands -----------------------------------------------------------------------------------------------
 
@@ -189,7 +209,8 @@ public sealed partial class ContainerCountsViewModel : WindowViewModelBase, IHas
     [RelayCommand(CanExecute = nameof(CanExport))]
     private Task ExportCsvAsync() => ReportActions.ExportCsvAsync(Services, _csv, Localizer[L.Reports.Containers.Title], Table);
 
-    private bool CanShowInTree(ContainerCountRowViewModel? row) => _locator is not null && !IsSessionEnded;
+    private bool CanShowInTree(ContainerCountRowViewModel? row) =>
+        _locator is not null && !IsSessionEnded && (row ?? SelectedItem) is { IsDomain: false };
 
     /// <summary>The container of a row (or of the selected one) in the tree of the main window.</summary>
     [RelayCommand(CanExecute = nameof(CanShowInTree))]
@@ -202,7 +223,8 @@ public sealed partial class ContainerCountsViewModel : WindowViewModelBase, IHas
         }
     }
 
-    private bool CanExtract(ContainerCountRowViewModel? row) => !IsSessionEnded && Session is not null;
+    private bool CanExtract(ContainerCountRowViewModel? row) =>
+        !IsSessionEnded && Session is not null && (row ?? SelectedItem) is not null;
 
     /// <summary><em>Extract values…</em> with the container of the row (or of the selected one) as the source.</summary>
     [RelayCommand(CanExecute = nameof(CanExtract))]
@@ -226,6 +248,7 @@ public sealed partial class ContainerCountsViewModel : WindowViewModelBase, IHas
         // A hidden row has no objects anywhere below it, so the rows that stay still form a tree.
         Rows.ReplaceAll(_all.Where(r => !HideEmpty || !r.IsEmpty).ToList());
         OnPropertyChanged(nameof(EmptyMessage));
+        OnPropertyChanged(nameof(EmptyActionText));
         UpdateSummary();
         NotifyCommands();
     }
@@ -320,6 +343,12 @@ public sealed partial class ContainerCountsViewModel : WindowViewModelBase, IHas
     }
 
     partial void OnHideEmptyChanged(bool value) => Refresh();
+
+    partial void OnSelectedItemChanged(ContainerCountRowViewModel? value)
+    {
+        ShowInTreeCommand.NotifyCanExecuteChanged();
+        ExtractValuesCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnIsBusyChanged(bool value)
     {

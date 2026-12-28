@@ -128,6 +128,7 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>There are rows to show, or a read ran to the end.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyActionText))]
     public partial bool HasResult { get; private set; }
 
     /// <summary>The read was stopped or failed: the rows are correct but there may be more groups.</summary>
@@ -147,6 +148,12 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
         : !HasResult ? Localizer[L.Reports.LargeGroups.NotRead]
         : _all.Count == 0 ? Localizer[L.Reports.NoGroups]
         : Localizer[L.Reports.LargeGroups.NoMatch];
+
+    /// <summary>The label of the empty list's button <em>Read</em>: offered until a read ran (empty otherwise).</summary>
+    public string EmptyActionText => HasResult ? string.Empty : Localizer[L.Reports.View.Read];
+
+    /// <summary>A read runs and no group has arrived yet: the list shows placeholder rows.</summary>
+    public bool ShowsSkeleton => IsBusy && _all.Count == 0 && !IsSessionEnded && !IsDisposed;
 
     /// <summary>"Show in the tree" is offered only when the host answers it.</summary>
     public bool CanLocate => _locator is not null;
@@ -379,7 +386,7 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
         }
     }
 
-    private bool CanOpen(LargeGroupRowViewModel? row) => !IsSessionEnded;
+    private bool CanOpen(LargeGroupRowViewModel? row) => !IsSessionEnded && (row ?? SelectedItem) is not null;
 
     /// <summary>The properties of a row (double click, Enter); without a row the selected one.</summary>
     [RelayCommand(CanExecute = nameof(CanOpen))]
@@ -389,7 +396,7 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
         return row is null || IsSessionEnded ? Task.CompletedTask : Services.Dialogs.ShowPropertiesAsync(row.DistinguishedName);
     }
 
-    private bool CanShowInTree(LargeGroupRowViewModel? row) => _locator is not null && !IsSessionEnded;
+    private bool CanShowInTree(LargeGroupRowViewModel? row) => _locator is not null && CanOpen(row);
 
     [RelayCommand(CanExecute = nameof(CanShowInTree))]
     private void ShowInTree(LargeGroupRowViewModel? row)
@@ -511,6 +518,7 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
     private void OnRowsChanged()
     {
         OnPropertyChanged(nameof(EmptyMessage));
+        OnPropertyChanged(nameof(ShowsSkeleton));
         UpdateSummary();
         NotifyCommands();
     }
@@ -615,6 +623,7 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
         }
 
         OnPropertyChanged(nameof(NestedNote));
+        OnPropertyChanged(nameof(EmptyActionText));
         Refresh();
         UpdateLasting();
     }
@@ -665,6 +674,7 @@ public sealed partial class LargeGroupsViewModel : WindowViewModelBase, IHasPage
     partial void OnIsBusyChanged(bool value)
     {
         OnPropertyChanged(nameof(EmptyMessage));
+        OnPropertyChanged(nameof(ShowsSkeleton));
         NotifyCommands();
     }
 }

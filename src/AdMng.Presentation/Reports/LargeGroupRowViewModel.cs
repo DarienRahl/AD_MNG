@@ -1,4 +1,5 @@
 using AdMng.Core.Reports;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,6 +36,8 @@ public sealed class LargeGroupRowViewModel : ObservableObject
 
     public bool IsSecurity => Size.IsSecurity;
 
+    public ObjectIcon Icon => IsSecurity ? ObjectIcon.Group : ObjectIcon.GroupDistribution;
+
     /// <summary>Direct members: <see cref="MemberValues"/> and <see cref="PrimaryMembers"/>.</summary>
     public int Total => Size.Total;
 
@@ -47,13 +50,27 @@ public sealed class LargeGroupRowViewModel : ObservableObject
 
     public bool HasNested => Nested is not null;
 
+    // The cells of the list: empty until the group was counted.
+    public int? NestedTotal => Nested?.Total;
+
+    public int? NestedUsers => Nested?.Users;
+
+    public int? NestedComputers => Nested?.Computers;
+
+    public int? NestedGroups => Nested?.Groups;
+
+    public int? NestedContacts => Nested?.Contacts;
+
+    public int? NestedOther => Nested?.Other;
+
     public override string ToString() => $"LargeGroupRow({Total} members)";
 
     internal void SetNested(NestedMemberCounts counts)
     {
         Nested = counts;
-        OnPropertyChanged(nameof(Nested));
-        OnPropertyChanged(nameof(HasNested));
+
+        // Every property at once: they all come from the count.
+        OnPropertyChanged(string.Empty);
     }
 
     /// <summary>The language changed.</summary>

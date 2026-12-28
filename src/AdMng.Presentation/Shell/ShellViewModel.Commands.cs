@@ -66,6 +66,7 @@ public sealed partial class ShellViewModel
         .. HelpdeskStateCommands,
         .. PermissionStateCommands,
         .. BasketStateCommands,
+        .. ReportStateCommands,
         .. GroupSyncStateCommands,
     ];
 

@@ -187,3 +187,25 @@ public sealed class AreaGlyphConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => DependencyProperty.UnsetValue;
 }
+
+/// <summary>
+/// A count typed into a text box whose empty box means "any": 0 is shown empty and an empty box is 0; what is no count is not
+/// passed on, so the last count stays.
+/// </summary>
+[ValueConversion(typeof(int), typeof(string))]
+public sealed class CountTextConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int count && count != 0 ? count.ToString(culture) : string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var text = (value as string)?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0;
+        }
+
+        return int.TryParse(text, NumberStyles.None, culture, out var count) ? count : Binding.DoNothing;
+    }
+}

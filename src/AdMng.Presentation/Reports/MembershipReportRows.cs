@@ -1,6 +1,8 @@
+using AdMng.Core.Model;
 using AdMng.Core.PasteList;
 using AdMng.Core.PrivilegedAccess;
 using AdMng.Core.Reports;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -58,6 +60,7 @@ public sealed partial class MembershipAccountViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
+    [NotifyPropertyChangedFor(nameof(Icon))]
     public partial bool IsDisabled { get; private set; }
 
     [ObservableProperty]
@@ -66,6 +69,9 @@ public sealed partial class MembershipAccountViewModel : ObservableObject
 
     /// <summary>The logon name, else the name: the header of the account's column.</summary>
     public string DisplayName => string.IsNullOrEmpty(LogonName) ? Name : LogonName;
+
+    /// <summary>The picture of a user, of a disabled one once the read said so.</summary>
+    public ObjectIcon Icon => ObjectIcons.For(ObjectKind.User, IsDisabled, locked: false);
 
     /// <summary>"Read", "Left out: not a user of this domain" or "Not read yet" (and "Disabled" for a disabled user).</summary>
     public string StateText => State switch
@@ -153,6 +159,8 @@ public sealed class MembershipMatrixRowViewModel
 
     public string Name => Group.Name;
 
+    public ObjectIcon Icon => MembershipText.Icon(Group);
+
     public string TypeText { get; }
 
     public string DistinguishedName => Group.DistinguishedName;
@@ -192,6 +200,8 @@ public sealed class MembershipListRowViewModel
 
     public string GroupName => Group.Name;
 
+    public ObjectIcon Icon => MembershipText.Icon(Group);
+
     public string GroupDn => Group.DistinguishedName;
 
     public string TypeText { get; }
@@ -203,12 +213,18 @@ public sealed class MembershipListRowViewModel
     /// <summary>"Jan Kowalski → GG_IT → DL_Wszyscy" (the primary group is named as such).</summary>
     public string PathText { get; }
 
+    /// <summary>What a screen reader says for the row: the account and the group (one group has a row per account).</summary>
+    public string AccessibleName => $"{Account}, {GroupName}";
+
     public override string ToString() => $"MembershipListRow({How})";
 }
 
 /// <summary>The words of the membership report.</summary>
 internal static class MembershipText
 {
+    public static ObjectIcon Icon(ReportGroup group) =>
+        ObjectIcons.For(ObjectKind.Group, disabled: false, locked: false, securityGroup: group.IsSecurity);
+
     public static string How(ILocalizer localizer, MembershipHow how) => how switch
     {
         MembershipHow.Direct => localizer[L.Reports.Membership.Direct],

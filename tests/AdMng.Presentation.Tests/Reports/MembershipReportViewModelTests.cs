@@ -6,6 +6,7 @@ using AdMng.Core.Model;
 using AdMng.Core.PasteList;
 using AdMng.Core.Reports;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Reports;
 using AdMng.Testing;
 
@@ -59,6 +60,7 @@ public sealed class MembershipReportViewModelTests
         Assert.Equal([MembershipHow.Direct, null], Group(window, "GG_IT").Values);
 
         var nested = window.ListRows.Single(r => r.Account == "jan.kowalski" && r.GroupName == "DL_Wszyscy");
+        Assert.Equal("jan.kowalski, DL_Wszyscy", nested.AccessibleName);
         Assert.Equal((MembershipHow.Nested, "nested", "Jan Kowalski → GG_IT → DL_Wszyscy"), (nested.How, nested.HowText, nested.PathText));
         var primary = window.ListRows.Single(r => r.Account == "jan.kowalski" && r.GroupName == "Domain Users");
         Assert.Equal("Jan Kowalski → Domain Users (primary group)", primary.PathText);
@@ -392,10 +394,66 @@ public sealed class MembershipReportViewModelTests
         await window.AddAccountsToBasketCommand.ExecuteAsync(null);
         Assert.Equal(4, bed.Basket.Count);
 
+        // The context menus pass the chosen row: without one there is nothing to open.
+        Assert.False(window.PropertiesCommand.CanExecute(null));
+        Assert.True(window.PropertiesCommand.CanExecute(window.Accounts[0]));
         await window.PropertiesCommand.ExecuteAsync(window.Accounts[0]);
         await window.PropertiesCommand.ExecuteAsync(Group(window, "GG_IT"));
         await window.PropertiesCommand.ExecuteAsync(window.ListRows.First(r => r.GroupName == "DL_Wszyscy"));
         Assert.Equal([bed.Company.JanKowalski, bed.Company.GroupIt, bed.Company.GroupAll], bed.Harness.Dialogs.PropertiesShown);
+    }
+
+    [Fact]
+    public async Task TheEmptyList_OffersRead_WhileUsersAreListedAndNothingWasRead()
+    {
+        using var bed = await ReportsTestBed.CreateAsync();
+        var window = bed.CreateMembership();
+        var changes = new List<string?>();
+        window.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        Assert.Empty(window.EmptyActionText);
+
+        window.AddAccounts(bed.Selected(bed.Company.JanKowalski));
+
+        Assert.Equal("Read", window.EmptyActionText);
+        Assert.Contains(nameof(window.EmptyActionText), changes);
+        await window.ReadCommand.ExecuteAsync(null);
+        Assert.Empty(window.EmptyActionText);
+        Assert.Empty(window.EmptyMessage);
+
+        // Another list of users: what was read stays, so there is nothing to offer in the list.
+        window.AddAccounts(bed.Selected(bed.Company.PawelLewandowski));
+        Assert.Empty(window.EmptyActionText);
+        window.ClearCommand.Execute(null);
+        Assert.Empty(window.EmptyActionText);
+    }
+
+    [Fact]
+    public async Task TheRows_HavePictures()
+    {
+        using var bed = await ReportsTestBed.CreateAsync();
+        var window = bed.CreateMembership(bed.Company.JanKowalski, bed.Company.ZbigniewKazmierczak);
+        // Whether an account is disabled is known once it was read.
+        Assert.All(window.Accounts, a => Assert.Equal(ObjectIcon.User, a.Icon));
+
+        await window.ReadCommand.ExecuteAsync(null);
+
+        Assert.Equal([ObjectIcon.User, ObjectIcon.UserDisabled], window.Accounts.Select(a => a.Icon));
+        Assert.Equal(ObjectIcon.GroupDistribution, Group(window, "DL_Wszyscy").Icon);
+        Assert.Equal(ObjectIcon.Group, Group(window, "GG_IT").Icon);
+        Assert.Equal(ObjectIcon.GroupDistribution, window.ListRows.First(r => r.GroupName == "DL_Wszyscy").Icon);
+    }
+
+    [Fact]
+    public async Task ASelectionForAnOpenWindow_IsAddedToIt()
+    {
+        using var bed = await ReportsTestBed.CreateAsync();
+        var window = await ReadAsync(bed, bed.Company.JanKowalski);
+
+        window.AddAccounts(MembershipReportStart.ForSelection(bed.Selected(bed.Company.PawelLewandowski, bed.Company.Computer1)));
+
+        Assert.Equal(["jan.kowalski", "Paweł Lewandowski"], window.Accounts.Select(a => a.State == MembershipAccountState.Read ? a.DisplayName : a.Name));
+        Assert.True(window.IsOutdated);
+        Assert.Contains("Added: 1. Left out, not users: 1.", window.Status.Current.Message, StringComparison.Ordinal);
     }
 
     [Fact]

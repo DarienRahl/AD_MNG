@@ -1,5 +1,6 @@
 using AdMng.Core.Model;
 using AdMng.Core.Reports;
+using AdMng.Presentation.Icons;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,8 +14,9 @@ namespace AdMng.Presentation.Reports;
 /// </summary>
 public sealed class ContainerCountRowViewModel : ObservableObject
 {
+    private const double IndentPerLevel = 16;
+
     private readonly ILocalizer _localizer;
-    private readonly bool _isDomain;
 
     public ContainerCountRowViewModel(ContainerCount count, string domainDn, ILocalizer localizer)
     {
@@ -23,9 +25,9 @@ public sealed class ContainerCountRowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(localizer);
         Count = count;
         _localizer = localizer;
-        _isDomain = Dn.AreEqual(count.DistinguishedName, domainDn);
+        IsDomain = Dn.AreEqual(count.DistinguishedName, domainDn);
         Path = AddressResolver.ToDisplayPath(count.DistinguishedName);
-        Name = _isDomain || !Dn.TryParse(count.DistinguishedName, out var name) || name.IsRoot ? Path : name.Name;
+        Name = IsDomain || !Dn.TryParse(count.DistinguishedName, out var name) || name.IsRoot ? Path : name.Name;
     }
 
     /// <summary>The counts as read.</summary>
@@ -42,11 +44,20 @@ public sealed class ContainerCountRowViewModel : ObservableObject
     /// <summary>Levels below the base of the report, for the indentation of a tree list.</summary>
     public int Depth => Count.Depth;
 
+    /// <summary>The indentation of the name in a list (device independent pixels).</summary>
+    public double Indent => Depth * IndentPerLevel;
+
     public bool IsOrganizationalUnit => Count.IsOrganizationalUnit;
+
+    /// <summary>The row of the domain itself: it has no parent to show it in.</summary>
+    public bool IsDomain { get; }
+
+    public ObjectIcon Icon =>
+        IsDomain ? ObjectIcon.Domain : IsOrganizationalUnit ? ObjectIcon.OrganizationalUnit : ObjectIcon.Container;
 
     /// <summary>"Organizational Unit", "Container" or "Domain".</summary>
     public string TypeText => _localizer.ObjectKindName(
-        _isDomain ? ObjectKind.Domain : IsOrganizationalUnit ? ObjectKind.OrganizationalUnit : ObjectKind.Container);
+        IsDomain ? ObjectKind.Domain : IsOrganizationalUnit ? ObjectKind.OrganizationalUnit : ObjectKind.Container);
 
     /// <summary>The objects directly in the container.</summary>
     public int Users => Count.Direct.Users;

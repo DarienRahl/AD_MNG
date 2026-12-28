@@ -185,6 +185,12 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task ShowPasteListAsync() => Inner.ShowPasteListAsync();
 
+    public Task ShowLargeGroupsAsync() => Inner.ShowLargeGroupsAsync();
+
+    public Task ShowContainerCountsAsync(string? containerDn) => Inner.ShowContainerCountsAsync(containerDn);
+
+    public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start) => Inner.ShowMembershipReportAsync(start);
+
     public Task ShowBasketAsync() => Inner.ShowBasketAsync();
 
     public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Inner.ShowPermissionOptionsAsync(distinguishedNames);

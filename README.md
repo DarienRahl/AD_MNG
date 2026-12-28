@@ -908,7 +908,9 @@ values from entire OUs and multiple domains.
   preauthentication, unconstrained delegation, adminCount, accounts with SPNs) and the account review
   ([U2](#u2--account-status-review-): PASSWD_NOTREQD, locked out, password and account deadlines, inactive); 🟡 operating
   systems – the *Computer review* ([Track K](#track-k--computers-and-group-policy-gpo--k1k7-), K1); ✅ empty groups – a
-  quick filter; ⬜ large groups and OU object counts. Every result can be passed to bulk editing.
+  quick filter; 🟡 large groups and OU object counts (the *Large groups* and *Object counts per OU* reports,
+  [docs/en/REPORTS.md](docs/en/REPORTS.md); not yet tried on a Windows Server domain controller). Results that are lists of
+  objects can be passed to bulk editing; the OU object counts go to a CSV file or to *Extract values*.
 - 🟡 **Extracting values from an entire OU (with its subfolders) – first version ready.** The *Extract values…* window (context menu of an OU,
   a container and the domain in the tree, of a saved view and of a list, the *Action* menu, the command palette)
   collects one or more values from many objects at once and gives them in a format ready to paste or as a file –
@@ -942,7 +944,9 @@ values from entire OUs and multiple domains.
     [docs/en/EXTRACT-VALUES.md](docs/en/EXTRACT-VALUES.md), design:
     [docs/dev/p4-extract-values.md](docs/dev/p4-extract-values.md).
 - ✅ Direct vs full (nested) membership on the *Member Of* and *Members* tabs
-  (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ effective membership report for multiple users.
+  (`LDAP_MATCHING_RULE_IN_CHAIN`); 🟡 effective membership report for multiple users (the *Membership of several users*
+  window: a matrix and a list with the path for up to 200 users, [docs/en/REPORTS.md](docs/en/REPORTS.md); not yet tried on
+  a Windows Server domain controller).
 - 🟡 Multiple domains and forests (✅ multiple domains in separate windows and ✅ comparing an object with an object in
   another connection – attributes, membership and group members – [Multiple connections at once](#connection-and-session);
   ⬜ one tree with several domains, global catalog search, comparing two objects of the same connection or entire OUs),
@@ -4011,6 +4015,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 🐧 [Sternik Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
 | 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
 | 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
+| 📊 [Reports](docs/en/REPORTS.md) | the *Large groups*, *Object counts per OU* and *Membership of several users* windows: how to open them, scope, users from a selection, the basket or a pasted list, filters, counting nested members, matrix and paths, hand-off to the batch editor and the basket, CSV export, privacy, limitations and pilot |
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot |
 | 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, and *Copy memberships…* from one account to others: what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
 | 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |

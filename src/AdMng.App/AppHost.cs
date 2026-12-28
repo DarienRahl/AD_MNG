@@ -234,6 +234,11 @@ public static class AppHost
         services.AddWindow<Presentation.Helpdesk.BitLockerSearchViewModel, Helpdesk.BitLockerSearchWindow>();
         services.AddWindow<Presentation.Helpdesk.PasswordPoliciesViewModel, Helpdesk.PasswordPoliciesWindow>();
 
+        // ---- Read-only reports, phase 4 (docs/dev/p4-reports.md; opened through ToolWindows, one of each per connection window) ----
+        services.AddWindow<Presentation.Reports.LargeGroupsViewModel, Reports.LargeGroupsWindow>();
+        services.AddWindow<Presentation.Reports.ContainerCountsViewModel, Reports.ContainerCountsWindow>();
+        services.AddWindow<Presentation.Reports.MembershipReportViewModel, Reports.MembershipReportWindow>();
+
         // ---- Permission options of the selected objects, phase 5 (docs/dev/p5-acl.md; modeless, a window per call) ----
         services.AddWindow<Presentation.Permissions.PermissionOptionsViewModel, Permissions.PermissionOptionsWindow>();
 

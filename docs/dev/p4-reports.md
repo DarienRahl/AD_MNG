@@ -193,3 +193,48 @@ no values in the status log; registration and localization tests stay green.
 1. Is the window's domain enough? Groups and members of other domains of the forest are not listed. Now: yes.
 2. Should a CSV export of these reports leave a session log entry (without values), as *Extract values* does? Now: no,
    as the account review.
+
+## 11. Views of stage 1 (as built)
+
+The three windows are in `src/AdMng.App/Reports`: large groups, object counts and the membership report (11.1).
+
+- **Windows:** one of each per connection window (`ToolWindows`, keys `tools:large-groups`, `tools:container-counts`,
+  `tools:membership-report`); an open one is activated. All have *Read* (an action button, its own command's Cancel while
+  it runs; F5 reads again) and the status line; large groups and object counts show the scope with *Choose container…*
+  and *Whole domain*, a `ListView` with a `GridView` and the toolbar. The user guide is [REPORTS.md](../en/REPORTS.md).
+- **Entry points:** `tools.largeGroups` and `tools.containerCounts` (*Tools* menu after *Correspondence*; palette after
+  the account review; no shortcut, enabled while connected); `object.containerCounts` (the list's context menu and the
+  *Action* menu, one selected container); the tree's context menu of a container passes its DN to
+  `ShowContainerCountsCommand`.
+- **Start container:** `IDialogService.ShowContainerCountsAsync(containerDn)` presets the base (`StartAt`), also in an
+  open window; the domain's DN means the whole domain. Nothing is read until *Read*.
+- **View model additions** for the views: row icons and indentation, the nested numbers as cells of their own,
+  `EmptyActionText` (the empty list offers *Read* until a read ran), row commands enabled only with a row, no *Show in
+  the tree* for the domain row (it has no parent to show it in), and `ShowsSkeleton` of the large groups (placeholder rows
+  until the first group arrives; the object counts and the membership report show them while they read).
+- **Large groups:** no sorting by column (the report is ordered by size); the minimum number of members is a text box
+  whose empty box means any number.
+
+### 11.1 Membership report
+
+- **Entry points:** `tools.membershipReport` (Tools menu and palette, after object counts, no shortcut, enabled while
+  connected) opens the window with no user; `object.membershipReport` (the list's context menu and the *Action* menu;
+  enabled with at least one user in the selection) passes DN and kind of the selection as a `MembershipReportStart`
+  (`IDialogService.ShowMembershipReportAsync`). An open window gets the users added (`AddAccounts`), which makes its
+  result outdated; the Tools command adds nothing. Selected rows that are still loading are left out, with a warning.
+  The report has no entry in the tree menu and no basket button of its own: the basket is read by *Add from basket*.
+  In the *Tools* menu the three reports follow *Correspondence*, which keeps its place after the account review.
+- **Layout:** left, the users (a `ListBox` with picture, logon name and state; *Add from basket*, *Remove*, *Clear*; the
+  box of pasted entries with *Add from list*, the notes and the entries not added). Right, the group filter, *Security
+  groups only*, *Read*, the toolbar (two exports, batch edit and basket for users and for groups) and two tabs; the list
+  tab's `IsSelected` is bound to `IsListShown`.
+- **Matrix:** a `DataGrid` with row and column virtualization; the group column is frozen, the type column follows and
+  the code-behind adds one column per user from `MatrixColumns` (a `HeaderTemplate` shows the logon name as text, so an
+  underscore is no access key; the columns are kept when the headers do not change). Sorting and the grid's own copy are
+  off: the order is the view model's and the CSV export, which neutralizes formulas, is the way out. Enter is handled
+  before the grid (which would move down).
+- **Keyboard:** Enter or double-click opens the properties of a user or of the group of a row, Delete removes the chosen
+  users, F5 reads again.
+- **View model additions:** `EmptyActionText` (the empty result offers *Read* while users are listed and nothing was
+  read), `AddAccounts(MembershipReportStart)` and the pictures of users and groups.
+- **Not yet seen on screen**; the UI tests (`MembershipReportWindowTests`) run on Windows CI only.
