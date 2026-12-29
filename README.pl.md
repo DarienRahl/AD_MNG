@@ -1067,7 +1067,7 @@ karty ADUC.
 
 - 🟡 Kreator „Deleguj kontrolę” (typowe zadania z ADUC na jednostce organizacyjnej lub domenie) i **przegląd delegacji**
   (niestandardowe ACE per OU, z usuwaniem) z cofaniem: zbudowane, sprawdzone tylko na katalogu testowym i w laboratorium
-  Samba, testy interfejsu Windows jeszcze nieuruchomione (instrukcja: [DELEGATION.md](docs/DELEGATION.md), projekt:
+  Samba oraz testami interfejsu na Windows, jeszcze nie w domenie Windows (instrukcja: [DELEGATION.md](docs/DELEGATION.md), projekt:
   [p6-delegation.md](docs/dev/p6-delegation.md)); ⬜ edytor ACL (dowolne wpisy, dostęp skuteczny, inspekcja).
 - Wstępna kontrola uprawnień rozszerzonych (AuthZ) przed operacją.
 - Szablony ADMX (progi potwierdzeń, limity eksportu, blokada bezczynności, wymaganie PAW), kanał Dziennika zdarzeń
@@ -3690,7 +3690,7 @@ działa.
   [DNS](docs/DNS.md#9-czego-ten-etap-nie-obejmuje) (zmiany rekordów: [rozdział 8](docs/DNS.md#8-zmiany-rekordów)).
 - **Serwery DHCP (tylko odczyt) – nigdy nie próbowano ich na serwerze DHCP Windows i nikt ich jeszcze nie widział na
   ekranie.** Sprawdzone testami na fałszywym katalogu i udawanym serwerze DHCP (odczyt serwerów z autoryzacją przez LDAP
-  także na laboratorium Samba); testy UI widoków są napisane, ale jeszcze nie były uruchamiane. Co potwierdzi dopiero
+  także na laboratorium Samba) i testami interfejsu na Windows. Co potwierdzi dopiero
   prawdziwa domena:
   [DHCP](docs/DHCP.md#8-czego-ten-etap-nie-obejmuje).
 - **Przypisywanie kart RFID (w 0.17.0) i wyszukiwanie właściciela karty (w 1.0.0) – nie wypróbowane z
@@ -3809,8 +3809,7 @@ działa.
   powiązanie kanału LDAP, NTLM/Operational, zdarzenia KDC, dzienniki serwerów członkowskich i zdrowie DC – w kolejnych
   etapach ([DZIENNIKI-ZDARZEN.md, rozdział 9](docs/DZIENNIKI-ZDARZEN.md#9-ograniczenia-i-pilotaż)).
 - **Okno PowerShell (R1 i części R2) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno
-  sprawdzają testy automatyczne na Linuksie i Windows; testy interfejsu nowych obiektów i wygenerowanych haseł nie były jeszcze
-  uruchomione na Windows. Kolorowany tekst, listę uzupełnień, panel oczekującego planu i hasła w podglądzie, czytnik ekranu,
+  sprawdzają testy automatyczne na Linuksie i Windows, także nowych obiektów i wygenerowanych haseł. Kolorowany tekst, listę uzupełnień, panel oczekującego planu i hasła w podglądzie, czytnik ekranu,
   prawdziwe rejestrowanie z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD (ustawianie haseł przez LDAPS i
   podpisywane LDAP, zasady haseł i prawa do tworzenia na DC) sprawdzi pilotaż. Nadal brakuje części R2 oraz modułów RSAT (R3). PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB
   ([POWERSHELL.md, rozdział 13](docs/POWERSHELL.md#13-ograniczenia-i-pilotaż)).

@@ -102,7 +102,6 @@ logs; the pasted text is not saved either. F5 reads again.
   controller reports no error.
 - Not yet checked on a Windows Server domain: how long reading groups with many thousand members and the scan of primary
   groups take in a large domain, how long a nested count of groups the size of *Domain Users* takes, and whether the
-  numbers agree with ADUC and PowerShell. Nobody has looked at the windows on screen yet, and their Windows UI tests have
-  not been run.
+  numbers agree with ADUC and PowerShell. Nobody has looked at the windows on screen yet; their UI tests pass on Windows in CI.
 - For the membership report it is also still to be confirmed how the domain controller returns `memberOf` of universal and
   domain local groups in a forest with several domains.

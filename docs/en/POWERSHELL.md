@@ -686,8 +686,7 @@ The editor colours the command as you type it: commands, parameters, variables, 
 
 **Nobody has seen the window on a screen yet**, the panel of the plan included. The engine, the commands and the window's model are covered by automated tests
 on Linux and Windows, and the real window runs over the real engine and a fake directory in the Windows tests. The tests of what stage R2a added (the write commands, the panel of the plan, the ADSI and WMI block) pass on
-Windows; the tests of what stage R2b added (new objects in the panel, the *Passwords* tab) are written but have not run on Windows
-yet. Nobody has checked on a real Windows Server domain the setting of passwords over signed and encrypted LDAP and over LDAPS,
+Windows, and so do the tests of what stage R2b added (new objects in the panel, the *Passwords* tab). Nobody has checked on a real Windows Server domain the setting of passwords over signed and encrypted LDAP and over LDAPS,
 the DC's refusal of a weak password, the creation rights or duplicate UPNs across a forest.
 The pilot on Windows has to confirm:
 

@@ -320,4 +320,4 @@ programie.
 - Nie sprawdzono w domenie Windows Server: jak wygląda ostatnie logowanie po miesiącach w kwarantannie, czy delegowani
   operatorzy mogą odczytać ochronę obiektów odzyskiwania BitLocker (jeśli nie, komputer nie ma pola), uprawnień do
   usuwania obiektu z obiektami podrzędnymi, odczytu czasu przechowywania w Koszu ani przywrócenia usuniętego komputera z
-  obiektami podrzędnymi. Testy interfejsu tego okna są napisane, ale nie zostały jeszcze uruchomione na Windows.
+  obiektami podrzędnymi. Testy interfejsu tego okna przechodzą na Windows w CI.

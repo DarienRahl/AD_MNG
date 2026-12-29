@@ -126,4 +126,4 @@ kontroler domeny okna i jego port katalogu globalnego dla nazw z innych domen la
   wykonać, ile wpisów świeżej domeny lub Exchange pokaże się jako delegacje, czy AdminSDHolder zachowuje się jak w
   ostrzeżeniu, `tokenGroups` i prawo zapisu konta z delegacją oraz czas i pamięć w dużej domenie. Sprawdzone tylko w
   laboratorium testowym Samba i na wbudowanym katalogu testowym.
-- Okien nie widział jeszcze nikt na ekranie, a ich testy interfejsu Windows nie zostały uruchomione.
+- Okien nie widział jeszcze nikt na ekranie; ich testy interfejsu przechodzą na Windows w CI.

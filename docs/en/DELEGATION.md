@@ -126,4 +126,4 @@ of other domains of the forest.
   entries of a fresh domain or of Exchange show as delegations, that AdminSDHolder behaves as the warning says, the
   `tokenGroups` and write permission of a delegated account, and time and memory on a large domain. Checked against the
   Samba test lab and the built-in fake directory only.
-- Nobody has looked at the windows on screen yet, and their Windows UI tests have not been run.
+- Nobody has looked at the windows on screen yet; their UI tests pass on Windows in CI.

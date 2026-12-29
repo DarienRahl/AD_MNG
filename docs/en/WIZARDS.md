@@ -316,4 +316,4 @@ password are lost. Every other delete confirmation of the program warns the same
 - Not confirmed on a Windows Server domain: how the last logon looks after months in quarantine, whether delegated operators
   can read the protection of BitLocker recovery objects (if not, the computer has no box), the rights for deleting an object
   with its child objects, reading how long the Recycle Bin keeps objects, and restoring a deleted computer with its child
-  objects. The interface tests of this window are written but have not run on Windows yet.
+  objects. The interface tests of this window pass on Windows in CI.

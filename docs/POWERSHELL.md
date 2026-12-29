@@ -680,7 +680,7 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 
 **Nikt jeszcze nie widział okna na ekranie**, także panelu planu. Silnik, polecenia i model okna są objęte testami automatycznymi na Linuksie i
 Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows. Testy tego, co dodał etap R2a (polecenia zmieniające, panel planu, blokada ADSI i WMI), przechodzą na Windows; testy tego, co dodał
-etap R2b (nowe obiekty w panelu, karta *Hasła*), są napisane, ale jeszcze nie były uruchomione na Windows. Ustawiania haseł
+etap R2b (nowe obiekty w panelu, karta *Hasła*), też przechodzą na Windows. Ustawiania haseł
 przez szyfrowane i podpisywane LDAP oraz LDAPS, odmowy słabego hasła przez DC, praw do tworzenia i duplikatów UPN w lesie
 nikt nie sprawdził na prawdziwej domenie Windows Server. Pilotaż na Windows
 musi potwierdzić:

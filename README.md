@@ -1064,8 +1064,8 @@ ADUC tabs.
 <summary><b>Phase 6 details</b> – ACL editor, delegation, ADMX templates, rare ADUC tabs</summary>
 
 - 🟡 "Delegate Control" wizard (ADUC's common tasks on an OU or the domain) and **delegation review** (non-default ACEs
-  per OU, with removal) with rollback: built, tested against the fake directory and the Samba lab only, the Windows UI
-  tests not run yet (guide: [DELEGATION.md](docs/en/DELEGATION.md), design note:
+  per OU, with removal) with rollback: built, tested against the fake directory, the Samba lab and with UI tests on Windows,
+  not yet on a Windows domain (guide: [DELEGATION.md](docs/en/DELEGATION.md), design note:
   [p6-delegation.md](docs/dev/p6-delegation.md)); ⬜ ACL editor (arbitrary entries, effective access, auditing).
 - Pre-check of extended rights (AuthZ) before an operation.
 - ADMX templates (confirmation thresholds, export limits, inactivity lock, PAW requirement), an operator Event Log
@@ -3763,7 +3763,7 @@ simplifications in what already works.
   [DNS](docs/en/DNS.md#9-what-this-stage-does-not-cover) (record changes: [chapter 8](docs/en/DNS.md#8-changing-records)).
 - **DHCP servers (read only) – never tried against a Windows DHCP server and not yet seen on a screen.** They are verified
   with tests on a fake directory and a pretend DHCP server (the LDAP read of the authorised servers also on the Samba
-  lab); UI tests of the views are written but have not run yet. What only a real domain can confirm:
+  lab) and UI tests on Windows. What only a real domain can confirm:
   [DHCP](docs/en/DHCP.md#8-what-this-stage-does-not-cover).
 - **Assigning RFID cards (in 0.17.0) and finding the owner of a card (in 1.0.0) – not tried with a real reader.**
   Built and verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
@@ -3875,15 +3875,14 @@ simplifications in what already works.
   screenshots 36–39 – only Windows CI; consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith will be
   confirmed by the pilot ([list](docs/en/CERTIFICATES.md#11-limitations-and-pilot)).
 - **Event logs (E1, E2 and part of E3) – not verified on Windows Server AD.** Verified with tests on fake logs and with
-  UI tests on Windows; the tests of the hardening readiness tab were written but not run yet. The pilot will confirm
+  UI tests on Windows. The pilot will confirm
   reading real computers over RPC and `.evtx` files, the logged formats the history and the hardening readiness depend on
   (the newer 4768 and 4769 fields, the order of the values in 2886–2889), and a comparison with LockoutStatus, EventCombMT
   and Event Viewer. Reading works only over RPC (WinRM later). LDAP channel binding, NTLM/Operational, the KDC events,
   member server logs and DC health come in later stages
   ([EVENT-LOGS.md, chapter 9](docs/en/EVENT-LOGS.md#9-limitations-and-pilot)).
 - **PowerShell window (R1 and parts of R2) – nobody has seen it on a screen yet.** Automated tests on Linux and
-  Windows cover the engine, the commands and the window; the interface tests of new objects and generated passwords have not run
-  on Windows yet. The pilot will check the coloured text, the completion list, the panel of the pending plan and the passwords of
+  Windows cover the engine, the commands and the window, new objects and generated passwords included. The pilot will check the coloured text, the completion list, the panel of the pending plan and the passwords of
   the preview, screen readers, real Group Policy logging, WDAC/AppLocker and a real Windows Server AD (password setting over
   LDAPS and signed LDAP, the DC's password policy and creation rights). A part of R2 and the RSAT modules (R3) are still
   missing. PowerShell 7.6 makes `AdMng.exe` about 38 MB larger
