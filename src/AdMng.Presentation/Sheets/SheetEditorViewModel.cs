@@ -5,6 +5,7 @@ using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -43,6 +44,7 @@ public sealed partial class SheetEditorViewModel : WindowViewModelBase, IHasPage
 
     private readonly BatchEngines _engines;
     private readonly SheetStart _start;
+    private readonly AddressChecks _addressChecks;
 
     private bool _initialized;
 
@@ -54,11 +56,19 @@ public sealed partial class SheetEditorViewModel : WindowViewModelBase, IHasPage
     private ReadProblem _readProblem;
     private Exception? _readError;
 
-    public SheetEditorViewModel(DialogServices services, BatchEngines engines, SheetStart start)
+    /// <param name="services">The dialog services of the connection window.</param>
+    /// <param name="engines">The Core engines.</param>
+    /// <param name="start">The objects of the sheet.</param>
+    /// <param name="connector">
+    /// The connector of the read-only global-catalog session in a multi-domain forest, for the address checks of the plan
+    /// (docs/dev/p3-exchange-attributes.md 4); null = checked in this domain only there.
+    /// </param>
+    public SheetEditorViewModel(DialogServices services, BatchEngines engines, SheetStart start, IDirectoryConnector? connector = null)
         : base(services)
     {
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
         _start = start ?? throw new ArgumentNullException(nameof(start));
+        _addressChecks = new AddressChecks(connector, services.Time);
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         UpdateLasting();
     }
@@ -273,6 +283,7 @@ public sealed partial class SheetEditorViewModel : WindowViewModelBase, IHasPage
     {
         // A read or a check that still runs says nothing any more; the line says for good that the session ended.
         Status.Operation?.Dispose();
+        _addressChecks.Dispose();
         UpdateLasting();
         OnPropertyChanged(nameof(CanEdit));
         NotifyCommands();
@@ -304,6 +315,7 @@ public sealed partial class SheetEditorViewModel : WindowViewModelBase, IHasPage
         if (disposing)
         {
             Status.Operation?.Dispose();
+            _addressChecks.Dispose();
             Status.Front = null;
             ClosePreview();
 

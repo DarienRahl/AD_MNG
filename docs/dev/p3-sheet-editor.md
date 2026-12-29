@@ -129,7 +129,8 @@ conflict that only *Revert* resolves.
 - Each object: one `Modify` step with `Replace` or `Clear` changes, old values as read by the planner. No other action.
 - Checks of the planner: the column rules again (an attribute that may not be a column throws), `sAMAccountName` of a
   computer (`ReadOnlyAttribute`), schema, permissions, mandatory attributes, uniqueness of `sAMAccountName`,
-  `userPrincipalName` and `mail` in the domain.
+  `userPrincipalName` and `mail` in the domain. With a changed `mailNickname` or `targetAddress` column the address checks
+  of [p3-exchange-attributes.md](p3-exchange-attributes.md) 4 run too and cover `mail`.
 - The preview runs with `ExecuteByEnter = false`. A typed confirmation (the number of objects) is asked when
   `ChangePlanRisk.NeedsTypedConfirmation` says so.
 - Preview note when `mail` changes: `proxyAddresses` are not changed (use *E-mail addresses…*).

@@ -86,6 +86,9 @@ komórkami (ustawienie albo wyczyszczenie atrybutu). To jedyna droga zapisu.
 - Obiekt, którego wartość w katalogu zmieniła się od odczytu, ma błąd i jest pomijany; wróć i użyj *Odczytaj ponownie*.
 - Sprawdzane są: schemat, uprawnienia, atrybuty obowiązkowe oraz unikalność `sAMAccountName`, `userPrincipalName` i
   `mail` w domenie.
+- Zmiana w kolumnie `mailNickname` (alias) albo `targetAddress` (adres docelowy) uruchamia też
+  [sprawdzenia adresów](E-MAIL.md#71-zajęty-alias-i-adres): zajęty alias albo adres to błąd, a alias, którego Exchange
+  nie przyjmie – ostrzeżenie; `mail` jest wtedy sprawdzany jak adres, także względem `proxyAddresses` i w całym lesie.
 - Zmiana `mail` nie zmienia `proxyAddresses` – do adresów służy [okno *Adresy e-mail…*](E-MAIL.md).
 - Przy wielu obiektach (próg w *Ustawieniach*) trzeba wpisać ich liczbę. Enter nie uruchamia zapisu.
 

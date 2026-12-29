@@ -121,9 +121,10 @@ flowchart LR
 - 🗃 **Zapisane zapytania** – węzeł drzewa *Zapisane zapytania* trzyma zapytania LDAP w folderach, otwiera je jako listy
   oraz importuje i eksportuje pliki XML zapisanych zapytań (tego formatu nie sprawdzono jeszcze z `dsa.msc`) – zob.
   [docs/SAVED-QUERIES.md](docs/SAVED-QUERIES.md).
-- 📧 **Poczta (Exchange)** – karta *Adresy e-mail*: `proxyAddresses` z dokładnie jednym głównym adresem SMTP, `mail`,
-  `mailNickname`, `targetAddress`, ukrycie w książce adresowej; atrybuty poczty edytowalne też zbiorczo, a *Adresy
-  e-mail…* zmienia adresy wielu użytkowników, grup i kontaktów naraz (dodanie aliasu, adres główny, usunięcie aliasów
+- 📧 **Poczta (Exchange)** – karta *Adresy e-mail* użytkowników, kontaktów i grup: `proxyAddresses` z dokładnie jednym
+  głównym adresem SMTP, `mail`, alias (`mailNickname`), adres docelowy, ukrycie w książce adresowej i
+  `extensionAttribute1–15`, z odmową dla aliasu lub adresu, który ma już inny obiekt; atrybuty poczty edytowalne też
+  zbiorczo, a *Adresy e-mail…* zmienia adresy wielu użytkowników, grup i kontaktów naraz (dodanie aliasu, adres główny, usunięcie aliasów
   domeny, ukrycie), ze sprawdzeniem unikalności w lesie i przez plan zmian – zob. [docs/E-MAIL.md](docs/E-MAIL.md).
 - 🛠 **Widoki helpdesku** – *Historia* obiektu, karty *LAPS*, *BitLocker* i *Zasady haseł*, wyszukiwanie klucza
   odzyskiwania BitLocker po identyfikatorze klucza, pola wyboru uprawnień z ADUC (ochrona przed przypadkowym
@@ -511,7 +512,7 @@ flowchart TB
 | 0 | Fundamenty | Rozwiązanie, CI, laboratorium Samba AD, rdzeń LDAP, kontrakty, prototyp wydajności | ✅ |
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
-| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md](docs/WIZARDS.md)); nieaktywne konta i komputery – wyłączenie, notatka, przeniesienie do kwarantanny (*Nieaktywne konta…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server, usuwanie po kwarantannie: ⬜ (instrukcja: [WIZARDS.md, rozdział 5](docs/WIZARDS.md#5-nieaktywne-konta-i-komputery)); wklejona lista i koszyk obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [PASTE-LIST.md](docs/PASTE-LIST.md)); zmiana adresów wielu odbiorców (*Adresy e-mail…*): 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md](docs/E-MAIL.md)); synchronizacja członków grupy: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [GROUP-SYNC.md](docs/GROUP-SYNC.md)); edytor arkuszowy (*Edytuj w arkuszu…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [SHEET.md](docs/SHEET.md)); karta Adresy e-mail: ✅) |
+| 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md](docs/WIZARDS.md)); nieaktywne konta i komputery – wyłączenie, notatka, przeniesienie do kwarantanny (*Nieaktywne konta…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server, usuwanie po kwarantannie: ⬜ (instrukcja: [WIZARDS.md, rozdział 5](docs/WIZARDS.md#5-nieaktywne-konta-i-komputery)); wklejona lista i koszyk obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [PASTE-LIST.md](docs/PASTE-LIST.md)); zmiana adresów wielu odbiorców (*Adresy e-mail…*): 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md](docs/E-MAIL.md)); synchronizacja członków grupy: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [GROUP-SYNC.md](docs/GROUP-SYNC.md)); edytor arkuszowy (*Edytuj w arkuszu…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [SHEET.md](docs/SHEET.md)); karta Adresy e-mail: ✅; jej alias, adres docelowy i atrybuty niestandardowe wraz ze sprawdzaniem unikalności: 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md, rozdział 7](docs/E-MAIL.md#7-karta-adresy-e-mail-alias-adres-docelowy-i-atrybuty-niestandardowe))) |
 | 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; zapisane zapytania w drzewie z plikami XML: 🟡, jeszcze nie sprawdzone z `dsa.msc` (instrukcja: [SAVED-QUERIES.md](docs/SAVED-QUERIES.md)); członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł, opcje uprawnień oraz karta Zabezpieczenia tylko do odczytu: 🟡) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ (rzadkie karty Telefonowanie, Atrybuty systemu UNIX i replikacja haseł RODC: 🟡) |
@@ -648,7 +649,7 @@ logowanie Kerberos z wymuszonym podpisywaniem i channel binding, test „żadnyc
 |---|---|
 | Użytkownik | Ogólne, Adres (c + co + countryCode), Konto (flagi, wygasanie „koniec dnia”, UPN z sufiksami, godziny logowania), Profil, Telefony, Organizacja, Członek grup (z grupą podstawową), Telefonowanie i Atrybuty systemu UNIX (faza 6, gdy ma je schemat), Adresy e-mail, Obiekt, Edytor atrybutów |
 | Komputer | Ogólne (rola), System operacyjny, Członek grup, Delegowanie (podgląd), Zasady replikacji haseł (kontrolery domeny tylko do odczytu, faza 6), Lokalizacja, Zarządzany przez, Telefonowanie (faza 6), Obiekt, Edytor atrybutów |
-| Grupa | Ogólne (zakres/typ z regułami konwersji), Członkowie (> 1500 przez ranged retrieval), Członek grup, Zarządzany przez, Atrybuty systemu UNIX (GID, faza 6), Obiekt, Edytor atrybutów |
+| Grupa | Ogólne (zakres/typ z regułami konwersji), Członkowie (> 1500 przez ranged retrieval), Członek grup, Zarządzany przez, Atrybuty systemu UNIX (GID, faza 6), Adresy e-mail, Obiekt, Edytor atrybutów |
 | Kontakt | Ogólne, Adres, Telefony, Organizacja, Członek grup, Adresy e-mail, Obiekt, Edytor atrybutów |
 | Jednostka organizacyjna | Ogólne, Zarządzany przez, Obiekt, Edytor atrybutów |
 
@@ -861,6 +862,14 @@ i koszyk, adresy e-mail wielu odbiorców oraz synchronizacja członków grupy.
   tylko atrybuty AD, bez serwera Exchange. Sprawdzone testami na fałszywym katalogu; jeszcze nie w domenie Windows Server
   z Exchange. Instrukcja: [docs/E-MAIL.md](docs/E-MAIL.md), projekt:
   [docs/dev/p3-mail-addresses.md](docs/dev/p3-mail-addresses.md).
+- 🟡 **Atrybuty Exchange jednego odbiorcy** (karta *Adresy e-mail* użytkowników, kontaktów i grup, gdy ma je schemat):
+  alias, adres docelowy (kontakty i użytkownicy; tylko do odczytu dla konta ze skrzynką pocztową), ukrycie na listach
+  adresów i `extensionAttribute1–15`, z ostrzeżeniem, gdy odbiorcę obejmuje zasada adresów e-mail. Nowy alias lub adres
+  docelowy, który ma już inny obiekt, jest odrzucany na karcie, w edytorze zbiorczym, imporcie CSV i edytorze arkuszowym,
+  szukany przez wykaz globalny w lesie z kilkoma domenami. Tylko atrybuty AD. Sprawdzone testami na fałszywym katalogu;
+  jeszcze nie w domenie Windows Server z Exchange. Instrukcja:
+  [docs/E-MAIL.md, rozdział 7](docs/E-MAIL.md#7-karta-adresy-e-mail-alias-adres-docelowy-i-atrybuty-niestandardowe), projekt:
+  [docs/dev/p3-exchange-attributes.md](docs/dev/p3-exchange-attributes.md).
 - 🟡 **Edytor arkuszowy** (*Edytuj w arkuszu…* na zaznaczonych użytkownikach, komputerach, grupach i kontaktach; menu
   kontekstowe, menu *Akcja* i paleta poleceń): obiekty jako wiersze, atrybuty tekstowe i logiczne jako kolumny, wklejanie
   bloku z Excela, wypełnianie w dół, cofanie w siatce, oznaczone zmiany i konflikty, a zapis tylko przez plan zmian z
@@ -897,7 +906,8 @@ i koszyk, adresy e-mail wielu odbiorców oraz synchronizacja członków grupy.
 - 🟡 Kreatory: nieaktywne konta i komputery (wyłącz → opisz → przenieś → usuń później) – pierwsze trzy kroki
   (*Nieaktywne konta…*, zob. *Stan realizacji*); usuwania później jeszcze nie ma.
 - **Poczta / Exchange (priorytet):** pełna obsługa `proxyAddresses` (dokładnie jeden główny `SMTP:`, unikalność w całym lesie
-  przez GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, ukrycie w GAL; 🟡 operacje zbiorcze na adresach
+  przez GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, ukrycie w GAL – 🟡 na karcie *Adresy e-mail*,
+  ze sprawdzaniem unikalności nowych wartości; 🟡 operacje zbiorcze na adresach
   (np. dodanie aliasu w nowej domenie dla całego działu) – *Adresy e-mail…*, zob. *Stan realizacji*.
 - 🟡 Synchronizacja członkostwa grupy z zapytania lub CSV (różnicowo, nigdy przez nadpisanie `member`) – zob.
   *Stan realizacji*.
@@ -3598,12 +3608,14 @@ działa.
   tworzeniu, bez konta wzorcowego dla wielu wierszy arkusza (jedno konto kopiuje *Kopiuj…*). Excel kopiuje ukryte kolumny, ale nie wiersze ukryte filtrem, a zer wiodących
   usuniętych przez Excela nie da się wykryć. Cofnięcie obejmuje wszystko, co utworzyło okno, ale działa tylko do jego
   zamknięcia; numer licznika i unikalność nazw są tak aktualne, jak kontroler okna (replikacja).
-- **Kopiowanie użytkownika, wyciąganie wartości, *Adresy e-mail…*, wklejona lista i koszyk, operacje z przewodnikiem,
-  synchronizacja członków grupy i DNS – nie sprawdzone na Windows Server AD i nikt ich jeszcze nie widział na ekranie.**
+- **Kopiowanie użytkownika, wyciąganie wartości, *Adresy e-mail…*, atrybuty Exchange karty *Adresy e-mail*, wklejona
+  lista i koszyk, operacje z przewodnikiem, synchronizacja członków grupy i DNS – nie sprawdzone na Windows Server AD i
+  nikt ich jeszcze nie widział na ekranie.**
   Sprawdzone testami na fałszywym katalogu (odczyt i zmiany rekordów DNS także na laboratorium Samba) i testami UI na Windows. Co potwierdzi dopiero prawdziwa domena:
   [kopiowanie użytkownika](docs/ZAKLADANIE-KONT.md#134-dane-i-ograniczenia),
   [wyciąganie wartości](docs/EXTRACT-VALUES.md#8-ograniczenia-i-pilotaż),
   [adresy e-mail](docs/E-MAIL.md#6-dane-i-ograniczenia),
+  [atrybuty Exchange](docs/E-MAIL.md#7-karta-adresy-e-mail-alias-adres-docelowy-i-atrybuty-niestandardowe),
   [wklejona lista i koszyk](docs/PASTE-LIST.md#7-ograniczenia-i-pilotaż),
   [operacje z przewodnikiem](docs/WIZARDS.md#4-dane-uprawnienia-i-ograniczenia),
   [synchronizacja członków grupy](docs/GROUP-SYNC.md#7-ograniczenia-i-pilotaż),
@@ -3976,7 +3988,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 📤 [Wyciąganie wartości](docs/EXTRACT-VALUES.md) | okno *Wyciągnij wartości*: źródła, typy obiektów i warunki, kolumny, formaty z podglądem na żywo, kopiowanie i zapis do pliku, przepisy, prywatność, ograniczenia i pilotaż |
 | 📊 [Raporty](docs/REPORTS.md) | okna *Duże grupy*, *Liczba obiektów w OU* i *Członkostwo wielu użytkowników*: otwieranie, zakres, użytkownicy z zaznaczenia, koszyka lub wklejonej listy, filtry, liczenie członków zagnieżdżonych, macierz i ścieżki, przejście do edycji zbiorczej i koszyka, eksport CSV, prywatność, ograniczenia i pilotaż |
 | 🗂 [Zapisane zapytania](docs/SAVED-QUERIES.md) | węzeł *Zapisane zapytania* w drzewie: foldery i zapytania, pliki JSON (widoki), import i eksport XML (formatu XML jeszcze nie sprawdzono z `dsa.msc`), prywatność, ograniczenia i pilotaż |
-| 📧 [Adresy e-mail](docs/E-MAIL.md) | okno *Adresy e-mail*: odbiorcy z zaznaczenia, jednostki organizacyjnej albo grupy z uwagami, działania dla wielu naraz, sprawdzenie w całym lesie, plan zmian i cofnięcie, Exchange i Microsoft 365, ograniczenia i pilotaż |
+| 📧 [Adresy e-mail](docs/E-MAIL.md) | okno *Adresy e-mail*: odbiorcy z zaznaczenia, jednostki organizacyjnej albo grupy z uwagami, działania dla wielu naraz, sprawdzenie w całym lesie, plan zmian i cofnięcie, Exchange i Microsoft 365, ograniczenia i pilotaż; atrybuty Exchange na karcie *Adresy e-mail* |
 | 🪄 [Operacje z przewodnikiem](docs/WIZARDS.md) | *Zmień nazwisko…* dla jednego użytkownika, *Zmień sufiks UPN…* dla kont z zaznaczenia, jednostki organizacyjnej lub grupy, *Kopiuj członkostwa…* z jednego konta na inne i *Nieaktywne konta…* (wyłączenie, notatka, przeniesienie do kwarantanny): co jest proponowane i pomijane, pola, konta i grupy, podgląd i cofnięcie, uprawnienia, ograniczenia i pilotaż |
 | 🧺 [Wklejona lista i koszyk](docs/PASTE-LIST.md) | okno *Wklej listę* i koszyk obiektów: co może zawierać lista, wyszukiwanie, wybór spośród kilku pasujących, koszyk i jego czynności, *Dodaj do koszyka* na listach i w wynikach wyszukiwania, prywatność, ograniczenia i pilotaż |
 | 📋 [Edytor arkuszowy](docs/SHEET.md) | okno *Edycja w arkuszu*: wiersze i kolumny, edycja w siatce, wklejanie z Excela, oznaczenia i konflikty, podgląd i cofnięcie, prywatność, ograniczenia i pilotaż |

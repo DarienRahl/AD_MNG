@@ -4,6 +4,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
@@ -11,8 +12,10 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Icons;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Services;
+using AdMng.Presentation.Session;
 using AdMng.Presentation.Watchdog;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -56,6 +59,9 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
     private readonly IChangePlanner _planner;
     private readonly SerialCancellation _loads = new();
+
+    // The address checks of Apply, made at the first one (the connector is set after the constructor).
+    private AddressChecks? _addressChecks;
     private FieldContext? _context;
     private bool _applying;
 
@@ -116,9 +122,13 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
     public ICsvCodec Csv { get; init; } = new CsvCodec();
 
     /// <summary>
-    /// Opens the global catalog of the sheet's DC, for the trustees of other domains on the Security tab (set by the factory).
+    /// Opens the global catalog of the sheet's DC, for the trustees of other domains on the Security tab and for the
+    /// forest-wide check of mail addresses, aliases and target addresses (set by the factory).
     /// </summary>
     public IDirectoryConnector? Connector { get; init; }
+
+    /// <summary>The address checks of the sheet's Apply.</summary>
+    internal AddressChecks AddressChecks => _addressChecks ??= new AddressChecks(Connector, Services.Time);
 
     /// <summary>Reads of all domain controllers for the account state on the Account tab (set by the factory).</summary>
     public AccountReview.DomainControllerReader? DomainControllers { get; init; }
@@ -332,7 +342,17 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         {
             var title = Localizer.Format(L.PropertySheet.ApplyTitle, Name);
             var request = new BatchRequest([DistinguishedName], operations) { Title = title };
-            var plan = await Task.Run(() => _planner.PlanAsync(session, request, new PlanningOptions { MaxDegreeOfParallelism = 1 }, null, CancellationToken.None))
+            var options = await AddressChecks.ApplyAsync(
+                new PlanningOptions { MaxDegreeOfParallelism = 1 }, session, MailAddressRules.NeedsChecks(operations), CancellationToken.None)
+                .ConfigureAwait(true);
+
+            // The wait for the global catalog is long enough for the session to end: never plan in another one (rule 4).
+            if (!ReferenceEquals(Session, session))
+            {
+                throw new SessionEndedException();
+            }
+
+            var plan = await Task.Run(() => _planner.PlanAsync(session, request, options, null, CancellationToken.None))
                 .ConfigureAwait(true);
             // The object of the sheet is one object of the plan; protecting it adds one for its parent container.
             var objectPlan = plan.Objects.FirstOrDefault(o => Core.Ldap.DistinguishedName.AreEqual(o.DistinguishedName, DistinguishedName))
@@ -502,6 +522,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
     {
         // A running read ends without a message; the line says for good that the session of this window ended.
         _loads.Cancel();
+        AddressChecks.Dispose();
         if (_saving is null)
         {
             Status.Operation?.Dispose();
@@ -533,6 +554,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         if (disposing)
         {
             _loads.Cancel();
+            _addressChecks?.Dispose();
             Status.Operation?.Dispose();
             Status.Front = null;
             Services.Changes.Changed -= OnDirectoryChanged;
@@ -826,9 +848,10 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
     private void ShowIssues(ChangePlan plan, ObjectPlan objectPlan, IDirectorySession session)
     {
+        // Information is left out, except that a check of addresses or aliases reached this domain only.
         var issues = plan.Objects
             .SelectMany(o => o.Issues.Concat(o.Changes.SelectMany(c => c.Issues)).Select(i => (Plan: o, Issue: i)))
-            .Where(i => i.Issue.Severity != IssueSeverity.Info)
+            .Where(i => i.Issue.Severity != IssueSeverity.Info || i.Issue.Code == MailIssueCodes.CheckedInDomainOnly)
             .Distinct();
         foreach (var (of, issue) in issues)
         {

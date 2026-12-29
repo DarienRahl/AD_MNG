@@ -3,6 +3,7 @@ using AdMng.Core.Batch;
 using AdMng.Core.Batch.Pending;
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.PowerShell;
 using AdMng.Core.Templates;
 using AdMng.Presentation.Connections;
@@ -11,6 +12,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Icons;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -32,12 +34,16 @@ namespace AdMng.Presentation.Changes;
 /// <para>Threads: <see cref="Changes"/>, <see cref="PlanAsync"/>, <see cref="Describe"/> and <see cref="RequestPreview"/> are
 /// called on the pipeline thread of the window's PowerShell and never wait for the UI thread; everything else is UI-thread. A
 /// change of the set reaches the properties through <see cref="IUiDispatcher"/>.</para>
+/// <para>A plan that writes an alias, a target address or a mail address has the address checks of the other editors
+/// (docs/dev/p3-exchange-attributes.md 4). The preview searches the forest through the global catalog of the window's DC; the
+/// planning of a command, which must not wait for the UI thread that opens the catalog, searches this domain only.</para>
 /// </remarks>
 public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShellPlanHost, IDisposable
 {
     private readonly DialogServices _services;
     private readonly PendingPlanServices? _plan;
     private readonly Func<IDirectorySession?> _session;
+    private readonly AddressChecks _addressChecks;
     private readonly CancellationTokenSource _lifetime = new();
     private volatile bool _disposed;
 
@@ -63,6 +69,7 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _plan = plan;
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _addressChecks = new AddressChecks(plan?.Connector, services.Time);
         Changes.Changed += OnSetChanged;
     }
 
@@ -179,6 +186,17 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
     }
 
     /// <summary>
+    /// The session of the window ended: the plan of a preview that is being made stops (also while it waits for the global
+    /// catalog), the catalog is closed and nothing more is planned.
+    /// </summary>
+    internal void OnSessionEnded()
+    {
+        _planning?.Cancel();
+        _addressChecks.Dispose();
+        Refresh();
+    }
+
+    /// <summary>
     /// The close question of the window: with something in the plan it asks before it is thrown away, else it is true at once.
     /// </summary>
     internal Task<bool> ConfirmDiscardAsync()
@@ -204,6 +222,7 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         _disposed = true;
         Changes.Changed -= OnSetChanged;
         _lifetime.Cancel();
+        _addressChecks.Dispose();
         lock (_issuesGate)
         {
             _issues.Clear();
@@ -291,7 +310,16 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         try
         {
             var token = planning.Token;
-            var composed = await Task.Run(() => ComposeAsync(plan, session, changes, progress, token), token).ConfigureAwait(true);
+
+            // The forest is read and its global catalog opened from this thread; the plan is made off it.
+            var options = await _addressChecks.ApplyAsync(Options(), session, NeedsAddressChecks(changes), token).ConfigureAwait(true);
+            if (_disposed || !ReferenceEquals(_session(), session))
+            {
+                return null;
+            }
+
+            var composed = await Task.Run(() => plan.Composer.ComposeAsync(session, changes, options, progress, token), token)
+                .ConfigureAwait(true);
             return token.IsCancellationRequested ? null : composed;
         }
         catch (OperationCanceledException) when (planning.IsCancellationRequested)
@@ -458,7 +486,9 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         var session = _session() ?? throw SessionEnded();
         try
         {
-            var composed = await ComposeAsync(plan, session, changes, progress: null, cancellationToken).ConfigureAwait(false);
+            // The catalog belongs to the UI thread (see the remarks): an alias or address is searched in this domain only.
+            var options = Options() with { CheckMailAddresses = NeedsAddressChecks(changes) };
+            var composed = await plan.Composer.ComposeAsync(session, changes, options, null, cancellationToken).ConfigureAwait(false);
             Remember(changes, composed);
             return composed;
         }
@@ -468,16 +498,10 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         }
     }
 
-    private Task<ChangePlan> ComposeAsync(
-        PendingPlanServices plan,
-        IDirectorySession session,
-        IReadOnlyList<PendingChange> changes,
-        IProgress<int>? progress,
-        CancellationToken token)
-    {
-        var options = new PlanningOptions { MaxDegreeOfParallelism = _services.Settings.Current.BatchMaxParallelism };
-        return plan.Composer.ComposeAsync(session, changes, options, progress, token);
-    }
+    private PlanningOptions Options() => new() { MaxDegreeOfParallelism = _services.Settings.Current.BatchMaxParallelism };
+
+    private static bool NeedsAddressChecks(IReadOnlyList<PendingChange> changes) =>
+        MailAddressRules.NeedsChecks(changes.SelectMany(c => c.Operations));
 
     /// <summary>The engine says a directory error to the operator: the text is in the window's language.</summary>
     private DirectoryException SessionEnded() => new(DirectoryErrorKind.Unknown, _services.Localizer[L.WindowSession.Ended]);

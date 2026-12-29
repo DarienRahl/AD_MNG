@@ -538,7 +538,7 @@ public sealed class MailAddressesViewModelTests
 
         var preview = await MailAddressesTestBed.NextAsync(window);
 
-        Assert.Contains("The addresses were checked in this domain only", PreviewText(preview), StringComparison.Ordinal);
+        Assert.Contains(bed.Harness.Localizer["Issue." + MailIssueCodes.CheckedInDomainOnly], PreviewText(preview), StringComparison.Ordinal);
         Assert.Contains("New addresses are checked in this domain only.", preview.Notes);
     }
 
@@ -555,7 +555,7 @@ public sealed class MailAddressesViewModelTests
         bed.Session.FailNext(FakeOperationKind.Search, $"CN=Partitions,{bed.ConfigurationDn}", DirectoryErrorKind.AccessDenied);
         var preview = await MailAddressesTestBed.NextAsync(window);
 
-        Assert.Contains("The addresses were checked in this domain only", PreviewText(preview), StringComparison.Ordinal);
+        Assert.Contains(bed.Harness.Localizer["Issue." + MailIssueCodes.CheckedInDomainOnly], PreviewText(preview), StringComparison.Ordinal);
         Assert.Contains("New addresses are checked in this domain only.", preview.Notes);
         Assert.DoesNotContain(window.ScopeNote!, preview.Notes);
     }

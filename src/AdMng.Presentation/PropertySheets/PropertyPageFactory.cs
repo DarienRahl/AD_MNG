@@ -1,5 +1,6 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Core.RareTabs;
 using AdMng.Core.Security;
@@ -39,7 +40,7 @@ internal static class PropertyPageFactory
         {
             ObjectKind.User or ObjectKind.InetOrgPerson => builder.User(obj),
             ObjectKind.Computer => builder.Computer(obj),
-            ObjectKind.Group => builder.Group(),
+            ObjectKind.Group => builder.Group(obj),
             ObjectKind.Contact => builder.Contact(obj),
             ObjectKind.OrganizationalUnit => builder.OrganizationalUnit(),
             _ => builder.Other(),
@@ -135,24 +136,30 @@ internal static class PropertyPageFactory
             new AttributeEditorPageViewModel(context),
         ];
 
-        public List<PropertyPageViewModel> Group() =>
-        [
-            Page(L.Pages.General, Section(null,
-                Info(Attr.Name, Localizer[L.Labels.GroupName], o => o.Name),
-                Text(Attr.SamAccountName, Localizer[L.Labels.GroupNamePre2000]),
-                Text(Attr.Description),
-                Text(Attr.Mail),
-                context.IsKnown(Attr.GroupType) ? new GroupTypeFieldViewModel(context) : null,
-                Text(Attr.Info, multiline: true))),
-            new MembersPageViewModel(context),
-            new MemberOfPageViewModel(context),
-            ManagedByPage(managerCanUpdateMembership: true),
-            .. Present(UnixGroupPage()),
-            ObjectPage(),
-            SecurityPage(),
-            HistoryPage(),
-            new AttributeEditorPageViewModel(context),
-        ];
+        public List<PropertyPageViewModel> Group(DirectoryObject obj)
+        {
+            var mail = Text(Attr.Mail);
+            List<PropertyPageViewModel> pages =
+            [
+                Page(L.Pages.General, Section(null,
+                    Info(Attr.Name, Localizer[L.Labels.GroupName], o => o.Name),
+                    Text(Attr.SamAccountName, Localizer[L.Labels.GroupNamePre2000]),
+                    Text(Attr.Description),
+                    mail,
+                    context.IsKnown(Attr.GroupType) ? new GroupTypeFieldViewModel(context) : null,
+                    Text(Attr.Info, multiline: true))),
+                new MembersPageViewModel(context),
+                new MemberOfPageViewModel(context),
+                ManagedByPage(managerCanUpdateMembership: true),
+                .. Present(UnixGroupPage()),
+            ];
+            AddEmailPage(pages, obj, mail);
+            pages.Add(ObjectPage());
+            pages.Add(SecurityPage());
+            pages.Add(HistoryPage());
+            pages.Add(new AttributeEditorPageViewModel(context));
+            return pages;
+        }
 
         public List<PropertyPageViewModel> OrganizationalUnit() =>
         [
@@ -264,8 +271,11 @@ internal static class PropertyPageFactory
             new(context, option, manager);
 
         /// <remarks>
-        /// <paramref name="mail"/> is the General page's E-mail field: both tabs show the same field, so a primary
-        /// SMTP change made here is visible there and the two tabs can never write different values.
+        /// <para><paramref name="mail"/> is the General page's E-mail field: both tabs show the same field, so a primary
+        /// SMTP change made here is visible there and the two tabs can never write different values.</para>
+        /// <para>Sections (docs/dev/p3-exchange-attributes.md 3): the addresses, then <em>Exchange</em> (alias, target
+        /// address - contacts and users only -, hiding) and <em>Custom attributes</em>. A field, and so a section, is shown
+        /// only when the schema has its attribute: without Exchange the tab holds the addresses alone.</para>
         /// </remarks>
         private void AddEmailPage(List<PropertyPageViewModel> pages, DirectoryObject obj, FieldViewModel? mail)
         {
@@ -287,17 +297,79 @@ internal static class PropertyPageFactory
                 };
             }
 
-            pages.Add(Page(L.Pages.EmailAddresses, Section(null,
-                mail,
-                Text(Attr.MailNickname),
-                proxies,
-                Text(Attr.TargetAddress),
-                Known(Attr.HideFromAddressLists, () => new CheckFieldViewModel(
+            var alias = Alias();
+            var target = obj.Kind == ObjectKind.Group ? null : TargetAddress();
+            var hide = Known(Attr.HideFromAddressLists, () => new CheckFieldViewModel(
+                context,
+                Attr.HideFromAddressLists,
+                context.Label(Attr.HideFromAddressLists),
+                o => o.GetBoolean(Attr.HideFromAddressLists) == true,
+                value => [new SetValuesOperation(Attr.HideFromAddressLists, value ? ["TRUE"] : [])]));
+            // The note stands with the Exchange fields, never as a section of its own.
+            var note = alias is null && target is null && hide is null ? null : PolicyNote();
+
+            pages.Add(Page(L.Pages.EmailAddresses,
+                Section(null, mail, proxies),
+                Section(Localizer[L.ExchangeAttributes.SectionExchange], note, alias, target, hide),
+                Section(Localizer[L.ExchangeAttributes.SectionCustom], CustomAttributeFields(obj))));
+        }
+
+        /// <summary><c>mailNickname</c>: a changed value must be an alias Exchange accepts.</summary>
+        private FieldViewModel? Alias() => Known(Attr.MailNickname, () => new FieldViewModel(context, Attr.MailNickname)
+        {
+            Check = value => MailAddressRules.IsAcceptedNickname(value) ? null : Localizer[L.ExchangeAttributes.NicknameRefused],
+        });
+
+        /// <summary>
+        /// <c>targetAddress</c>: stored as <c>SMTP:address</c>, and read-only for an account with a mailbox (a target
+        /// address would redirect its mail).
+        /// </summary>
+        private FieldViewModel? TargetAddress()
+        {
+            string[] mailbox = [MailAddressRules.HomeMailboxDatabaseAttribute, MailAddressRules.RemoteRecipientTypeAttribute];
+            return Known(Attr.TargetAddress, () => new FieldViewModel(context, Attr.TargetAddress)
+            {
+                ExtraReadAttributes = [.. mailbox.Where(context.IsKnown)],
+                LockReason = o => MailAddressRules.HasMailbox(o) ? Localizer[L.ExchangeAttributes.TargetAddressLocked] : null,
+                Normalize = MailAddressRules.NormalizeTargetAddress,
+                Check = value => MailAddressRules.IsTargetAddress(value) ? null : Localizer[L.ExchangeAttributes.TargetAddressRefused],
+            });
+        }
+
+        /// <summary>
+        /// The warning that an email address policy covers the recipient and may overwrite the addresses; none when the
+        /// schema has no mark of a policy.
+        /// </summary>
+        private NoteFieldViewModel? PolicyNote()
+        {
+            string[] marks =
+            [
+                MailAddressRules.PoliciesIncludedAttribute, MailAddressRules.PoliciesExcludedAttribute,
+                MailAddressRules.RecipientDisplayTypeAttribute, MailAddressRules.RecipientTypeDetailsAttribute,
+            ];
+            string[] known = [.. marks.Where(context.IsKnown)];
+            return known.Length == 0
+                ? null
+                : new NoteFieldViewModel(
                     context,
-                    Attr.HideFromAddressLists,
-                    context.Label(Attr.HideFromAddressLists),
-                    o => o.GetBoolean(Attr.HideFromAddressLists) == true,
-                    value => [new SetValuesOperation(Attr.HideFromAddressLists, value ? ["TRUE"] : [])])))));
+                    MailAddressRules.PoliciesIncludedAttribute,
+                    Localizer[L.MailAddresses.MarkPolicy],
+                    Localizer[L.ExchangeAttributes.PolicyNote],
+                    known,
+                    MailAddressRules.PolicyApplies);
+        }
+
+        /// <summary><c>extensionAttribute1–15</c> that the object's classes allow; only with a schema that was read.</summary>
+        private PropertyFieldViewModel?[] CustomAttributeFields(DirectoryObject obj)
+        {
+            if (!context.HasSchema)
+            {
+                return [];
+            }
+
+            var allowed = new HashSet<string>(
+                context.Schema.GetAllowedAttributes(obj.GetStrings(Attr.ObjectClass)), StringComparer.OrdinalIgnoreCase);
+            return [.. MailAddressRules.CustomAttributes.Where(allowed.Contains).Select(a => Text(a))];
         }
 
         private FieldsPageViewModel ObjectPage() =>

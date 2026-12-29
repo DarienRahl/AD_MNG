@@ -6,6 +6,7 @@ using AdMng.Core.Batch.Creation;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Formatting;
+using AdMng.Core.Schema;
 using AdMng.Core.Security;
 using AdMng.Core.Templates;
 using AdMng.Presentation.BatchEditing;
@@ -38,13 +39,19 @@ internal sealed class B2Harness
         bool helpdeskSchema = false,
         bool copyUserSchema = false,
         bool mailSchema = false,
-        bool rareTabsSchema = false)
+        bool rareTabsSchema = false,
+        bool exchangeSchema = false,
+        ISchemaCatalog? schema = null)
     {
         // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists;
         // so is serialNumber of the card walk (docs/dev/phase3-card-assignment.md 5).
         Builder = new FakeDirectoryBuilder(
             timeProvider: Time,
-            schema: rareTabsSchema
+            schema: schema is not null
+                ? schema
+                : exchangeSchema
+                ? FakeSchema.CreateForExchangeRecipients()
+                : rareTabsSchema
                 ? FakeSchema.CreateWithRareTabs()
                 : copyUserSchema
                 ? FakeSchema.CreateForCopyUser()
@@ -53,6 +60,11 @@ internal sealed class B2Harness
                 : bulkCreateSchema || cardsSchema || helpdeskSchema
                     ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes, helpdesk: helpdeskSchema)
                     : null);
+        if (exchangeSchema)
+        {
+            Builder.Session.Info = Builder.Session.Info with { HasExchangeSchema = true };
+        }
+
         Company = Builder.AddSampleCompany();
         Localizer = new ResxLocalizer(culture);
         Regional = new SystemRegionalSettings(regional, regional.TextInfo.ANSICodePage);
@@ -80,7 +92,7 @@ internal sealed class B2Harness
         // F3: a bulk-create harness hands its connector (the GC session of 2.2) to the factory, as a mail one does; the others
         // keep the factory without one, so the account review and "Change domain controller" behave as their tests expect.
         Factory = new DialogViewModelFactory(Services, Engines, Views, AuditLog, new AuditLogExporter(csv), PowerShell, Theme,
-            connector: bulkCreateSchema || mailSchema ? Connector : null);
+            connector: bulkCreateSchema || mailSchema || exchangeSchema ? Connector : null);
     }
 
     public ManualTimeProvider Time { get; } = new();
@@ -169,6 +181,11 @@ internal sealed class B2Harness
     /// <param name="copyUserSchema">Copy user: the bulk-create schema with the attributes of <c>FakeSchema.CopyUser.cs</c>.</param>
     /// <param name="mailSchema">Mail addresses: the attributes of <c>FakeSchema.Mail.cs</c>, and the factory gets <see cref="Connector"/>.</param>
     /// <param name="rareTabsSchema">Rarer ADUC tabs: the attributes of <c>FakeSchema.RareTabs.cs</c> (Dial-in, UNIX, RODC policy).</param>
+    /// <param name="exchangeSchema">
+    /// Exchange attributes of recipients: <see cref="FakeSchema.CreateForExchangeRecipients"/>, a session with the Exchange
+    /// schema, and the factory gets <see cref="Connector"/>.
+    /// </param>
+    /// <param name="schema">A schema of the test's own (instead of the flags above).</param>
     public static async Task<B2Harness> CreateAsync(
         CultureInfo? culture = null,
         CultureInfo? regional = null,
@@ -179,12 +196,14 @@ internal sealed class B2Harness
         bool helpdeskSchema = false,
         bool copyUserSchema = false,
         bool mailSchema = false,
-        bool rareTabsSchema = false)
+        bool rareTabsSchema = false,
+        bool exchangeSchema = false,
+        ISchemaCatalog? schema = null)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
         var harness = new B2Harness(
             culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema, mailSchema,
-            rareTabsSchema);
+            rareTabsSchema, exchangeSchema, schema);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         return harness;
     }

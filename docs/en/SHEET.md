@@ -86,6 +86,9 @@ cells (the attribute is set or cleared). This is the only way to write.
 - An object whose value changed in the directory since it was read has an error and is skipped; go back and use *Reload*.
 - Checked: the schema, permissions, mandatory attributes, and the uniqueness of `sAMAccountName`, `userPrincipalName`
   and `mail` in the domain.
+- A change in the `mailNickname` (alias) or `targetAddress` column also runs the
+  [address checks](E-MAIL.md#71-a-taken-alias-or-address): a taken alias or address is an error, an alias Exchange would
+  not take a warning; `mail` is then checked like an address, against `proxyAddresses` too and across the forest.
 - A change of `mail` does not change `proxyAddresses` – for addresses use the [*E-mail addresses…* window](E-MAIL.md).
 - With many objects (the threshold is in *Settings*) you type their number. Enter does not start the write.
 

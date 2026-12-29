@@ -2,6 +2,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch.Planning;
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Sheets;
 
 namespace AdMng.Core.Batch;
@@ -64,7 +65,8 @@ public interface ISheetPlanner
 /// <see cref="IssueCodes.DuplicateInBatch"/>. A cell already holding the new value writes nothing. <c>sAMAccountName</c> of a
 /// computer is <see cref="IssueCodes.ReadOnlyAttribute"/>. Then the shared checks run (schema, permissions, mandatory
 /// attributes) and, with <see cref="PlanningOptions.CheckUniqueness"/>, the uniqueness of <c>sAMAccountName</c>,
-/// <c>userPrincipalName</c> and <c>mail</c> in the domain.
+/// <c>userPrincipalName</c> and <c>mail</c> in the domain. With <see cref="PlanningOptions.CheckMailAddresses"/> the address
+/// checks of the change planner run too (docs/dev/p3-exchange-attributes.md 4); they cover <c>mail</c> then.
 /// </remarks>
 public sealed class SheetPlanner : ISheetPlanner
 {
@@ -93,12 +95,19 @@ public sealed class SheetPlanner : ISheetPlanner
         var context = new PlanningContext(session, options ?? new PlanningOptions(), cancellationToken);
         var createdAt = _timeProvider.GetUtcNow();
         var edits = request.Objects;
+        var checkMail = context.Options.CheckMailAddresses;
+        var read = ChangePlanner.BaseAttributes.Concat(attributes).Append(Attr.ObjectGuid);
+        if (checkMail)
+        {
+            read = read.Concat(MailAddressRules.RecipientAttributes);
+        }
+
         var resolver = new ObjectKeyResolver(
             context,
             Attr.ObjectGuid,
             kind: null,
             searchBaseDn: null,
-            [.. ChangePlanner.BaseAttributes.Concat(attributes).Append(Attr.ObjectGuid).Distinct(StringComparer.OrdinalIgnoreCase)]);
+            [.. read.Distinct(StringComparer.OrdinalIgnoreCase)]);
         await resolver.ResolveAsync(edits.Select(e => e.ObjectGuid.ToString("D"))).ConfigureAwait(false);
 
         var drafts = new ObjectPlanDraft[edits.Count];
@@ -136,7 +145,12 @@ public sealed class SheetPlanner : ISheetPlanner
 
         if (context.Options.CheckUniqueness)
         {
-            await PlanValidation.ValidateUniquenessAsync(context, drafts).ConfigureAwait(false);
+            await PlanValidation.ValidateUniquenessAsync(context, drafts, includeMail: !checkMail).ConfigureAwait(false);
+        }
+
+        if (checkMail)
+        {
+            await ChangePlanner.CheckMailAsync(context, drafts).ConfigureAwait(false);
         }
 
         return new ChangePlan

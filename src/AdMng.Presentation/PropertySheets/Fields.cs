@@ -235,6 +235,9 @@ public sealed partial class FieldViewModel : PropertyFieldViewModel
 {
     private readonly Func<DirectoryObject, string>? _reader;
 
+    // Why the value read from the object may not be changed (LockReason), or null.
+    private string? _lockReason;
+
     internal FieldViewModel(FieldContext context, string attribute, string? label = null, Func<DirectoryObject, string>? reader = null)
         : base(context, attribute, label ?? context.Label(attribute))
     {
@@ -273,7 +276,25 @@ public sealed partial class FieldViewModel : PropertyFieldViewModel
     /// <summary>"Other..." values (otherTelephone, url...) edited in a list; null when the field has none.</summary>
     public MultiValueFieldViewModel? Others { get; init; }
 
-    internal override IReadOnlyList<string> ReadAttributes => [Attribute];
+    /// <summary>Attributes read beside the field's own, for <see cref="LockReason"/>.</summary>
+    internal IReadOnlyList<string> ExtraReadAttributes { get; init; } = [];
+
+    /// <summary>
+    /// Why the value of the object read must not be changed here (localized), or null. Asked on every load; the reason
+    /// takes the place of the permission one.
+    /// </summary>
+    internal Func<DirectoryObject, string?>? LockReason { get; init; }
+
+    /// <summary>
+    /// A rule for a changed value beyond the syntax and range of the schema: the localized error, or null. It gets the
+    /// value as it is written (<see cref="Normalize"/>), never an empty one.
+    /// </summary>
+    internal Func<string, string?>? Check { get; init; }
+
+    /// <summary>The value as it is written for a typed one (without it, the trimmed text).</summary>
+    internal Func<string, string>? Normalize { get; init; }
+
+    internal override IReadOnlyList<string> ReadAttributes => [Attribute, .. ExtraReadAttributes];
 
     /// <summary>Copies the value shown (also a pending, not yet applied one), confirmed with the field's label.</summary>
     [RelayCommand(CanExecute = nameof(HasValue))]
@@ -307,9 +328,13 @@ public sealed partial class FieldViewModel : PropertyFieldViewModel
 
     protected override void LoadCore(DirectoryObject obj)
     {
+        _lockReason = LockReason?.Invoke(obj);
         OriginalValue = _reader?.Invoke(obj) ?? Read(obj);
         Value = OriginalValue;
     }
+
+    private protected override (bool IsReadOnly, string? Reason) ComputeAccess() =>
+        _lockReason is { } reason ? (true, reason) : base.ComputeAccess();
 
     protected override void RevertCore() => Value = OriginalValue;
 
@@ -317,24 +342,31 @@ public sealed partial class FieldViewModel : PropertyFieldViewModel
 
     protected override string? Validate()
     {
-        var text = (Value ?? string.Empty).Trim();
+        var text = Written();
         if (text.Length == 0)
         {
             return Context.Mandatory.Contains(Attribute) ? Localizer[L.Fields.Required] : null;
         }
 
-        return Context.TryParse(Attribute, text, out _, out var error) ? null : error;
+        return Context.TryParse(Attribute, text, out _, out var error) ? Check?.Invoke(text) : error;
     }
 
     protected override IEnumerable<BatchOperation> CreateOperations()
     {
-        var text = (Value ?? string.Empty).Trim();
+        var text = Written();
         if (text.Length == 0)
         {
             return [new SetValuesOperation(Attribute, [])];
         }
 
         return Context.TryParse(Attribute, text, out var wire, out _) ? [new SetValuesOperation(Attribute, [wire])] : [];
+    }
+
+    // The typed value, trimmed and in the stored form; empty stays empty (it clears the attribute).
+    private string Written()
+    {
+        var text = (Value ?? string.Empty).Trim();
+        return text.Length == 0 || Normalize is null ? text : Normalize(text);
     }
 
     private string Read(DirectoryObject obj)

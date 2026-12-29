@@ -31637,7 +31637,7 @@ Type {2} to confirm.</value>
     <value>“{0}” would be given to more than one object of this plan.</value>
   </data>
   <data name="Issue.MailCheckedInDomainOnly" xml:space="preserve">
-    <value>The addresses were checked in this domain only: the forest has several domains and no global catalog is used.</value>
+    <value>Checked in this domain only, not in the whole forest.</value>
   </data>
   <data name="Issue.MailPrimaryFromMail" xml:space="preserve">
     <value>There was no primary SMTP address: SMTP:{0} (the mail value) is added.</value>
@@ -35463,4 +35463,33 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>This account is never changed by this wizard (own account, critical system object, domain controller…).</value>
   </data>
   <!-- Roadmap phase 3 – inactive wizard : end -->
+  <!-- Roadmap phase 3 – Exchange attributes : begin -->
+  <data name="Issue.MailNicknameInUse" xml:space="preserve">
+    <value>The alias “{0}” is already used by {1}.</value>
+  </data>
+  <data name="Issue.MailNicknameInBatch" xml:space="preserve">
+    <value>The alias “{0}” would be given to more than one object of this plan.</value>
+  </data>
+  <data name="Issue.MailTargetAddressOnMailbox" xml:space="preserve">
+    <value>The account has a mailbox: a target address would redirect its mail.</value>
+  </data>
+  <data name="ExchangeAttributes.Section.Exchange" xml:space="preserve">
+    <value>Exchange</value>
+  </data>
+  <data name="ExchangeAttributes.Section.Custom" xml:space="preserve">
+    <value>Custom attributes</value>
+  </data>
+  <data name="ExchangeAttributes.PolicyNote" xml:space="preserve">
+    <value>An email address policy covers this recipient: Exchange may overwrite the e-mail addresses and the mail value.</value>
+  </data>
+  <data name="ExchangeAttributes.NicknameRefused" xml:space="preserve">
+    <value>Exchange does not accept this alias: no spaces or @, no period at the start, at the end or twice in a row, no letters such as ą or ł, and at most 64 characters.</value>
+  </data>
+  <data name="ExchangeAttributes.TargetAddressRefused" xml:space="preserve">
+    <value>Enter one e-mail address, for example SMTP:jan@example.com. SMTP: is added to an address without a prefix.</value>
+  </data>
+  <data name="ExchangeAttributes.TargetAddressLocked" xml:space="preserve">
+    <value>Read-only: the account has a mailbox, and a target address would redirect its mail.</value>
+  </data>
+  <!-- Roadmap phase 3 – Exchange attributes : end -->
 </root>

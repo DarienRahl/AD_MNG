@@ -6,7 +6,7 @@ The **E-mail addresses** window changes the addresses of many users, groups and 
 the primary address, removes a domain's aliases, aligns the `mail` attribute and hides recipients from the address
 lists. It writes AD attributes only (`proxyAddresses`, `mail`, `msExchHideFromAddressLists`), with no connection to an
 Exchange server and no remote PowerShell. Technical design: [p3-mail-addresses.md](../dev/p3-mail-addresses.md). To
-correct one person, the *E-mail Addresses* page of the properties is handier.
+correct one person, the *E-mail Addresses* page of the properties is handier (chapter 7).
 
 ## 1. How to open the window
 
@@ -79,7 +79,54 @@ Names and addresses of the recipients exist only in the memory of the window and
 domain or pattern is written to disk; the diagnostic log gets messages and counts only. The only file is an export you ask
 for in the preview.
 
-The window does not change the UPN, `targetAddress` or `mailNickname` (the bulk editor does), does not check the accepted
+The window does not change the UPN, `targetAddress` or `mailNickname` (the *E-mail Addresses* page of chapter 7 and the
+bulk editor do), does not check the accepted
 domains of the Exchange organisation or deleted objects, and creates no mailboxes. To be confirmed in a pilot on Windows
 Server AD with Exchange: the forest-wide search through the global catalog, the mark of the address policy, hiding in a
 hybrid (Entra Connect may need `mailNickname`) and delegated rights to these attributes.
+
+## 7. The *E-mail Addresses* page: alias, target address and custom attributes
+
+The properties of a user, a contact and a group have an *E-mail Addresses* page when the directory has the Exchange
+schema or the object already has `proxyAddresses`. Besides `mail` and the list of `proxyAddresses` it shows – where the
+schema has the attribute:
+
+- the **Exchange** section: the alias (`mailNickname`), the target address (`targetAddress`; a group has none) and hiding
+  from the address lists (`msExchHideFromAddressLists`);
+- the **Custom attributes** section: `extensionAttribute1–15` (an empty field clears the value).
+
+The page has these rules:
+
+- **Alias.** A changed value must be one Exchange accepts: no space and no `@`, no period at the start or end and not
+  two in a row, no letters such as ą and ł, at most 64 characters. An old value nobody touched blocks nothing.
+- **Target address** concerns contacts and mail users. An address without a prefix gets `SMTP:`, and `smtp:` becomes
+  `SMTP:`; a changed value must have the form `SMTP:address`. For an account with a mailbox (the attribute `homeMDB` or
+  `msExchRemoteRecipientType`) the field is read-only, because a target address would redirect the account's mail.
+- **Email address policy.** For a recipient that one covers, the page warns that Exchange may overwrite the addresses and
+  `mail`.
+
+Saving goes through the change plan, as on the other pages: validation, findings on the fields, the session log and undo.
+
+### 7.1 A taken alias or address
+
+When a plan writes `proxyAddresses`, `mailNickname` or `targetAddress`, the program checks the new values – on the page,
+in the bulk editor, the CSV import, the spreadsheet editor and the change plan of the PowerShell window (a change of `mail`
+alone works as before):
+
+- an alias another object already has, and a target address another object has in `targetAddress`, `proxyAddresses` or
+  `mail`, stop the change of the object; so does a value two objects of one plan would get;
+- the addresses of `proxyAddresses` are checked as in chapter 4;
+- in a forest of several domains the program asks the global catalog of the window's domain controller, and without one
+  searches this domain only and says so. An alias or target address that the schema does not keep in the global catalog is
+  searched in this domain only. The commands of the PowerShell window search this domain only; *Preview* searches as
+  described here;
+- a value nobody changed (a change of letter case alone included) blocks nothing;
+- outside the page, an alias Exchange would not take and a target address in another form than `SMTP:address` give a
+  warning, not an error; a target address written to an account with a mailbox gets a warning too.
+
+The check holds at the time of planning, and *Undo* writes the old values back without it.
+
+The program does not connect to an Exchange server and creates no mailboxes, and of the `msExch*` attributes the page
+writes `msExchHideFromAddressLists` only (the general editors write what the operator picks). None of this was tried in a
+domain with Exchange: still to be confirmed are `mailNickname` and `targetAddress` in the global catalog, the search in
+other domains of the forest, the marks of a mailbox and of an address policy, and delegated rights to these attributes.

@@ -343,7 +343,7 @@ public sealed class DialogViewModelFactory(
     public MailAddresses.MailAddressesViewModel CreateMailAddresses(MailAddresses.MailAddressesStart start) =>
         new(services, engines, connector, start);
 
-    public Sheets.SheetEditorViewModel CreateSheetEditor(Sheets.SheetStart start) => new(services, engines, start);
+    public Sheets.SheetEditorViewModel CreateSheetEditor(Sheets.SheetStart start) => new(services, engines, start, connector);
 
     public GroupSync.GroupSyncViewModel CreateGroupSync(string? groupDn = null) =>
         new(services, engines, views, _filters, Basket) { StartGroupDn = groupDn };

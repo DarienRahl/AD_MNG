@@ -3,6 +3,7 @@ using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Sheets;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Feedback;
@@ -74,7 +75,12 @@ public sealed partial class SheetEditorViewModel
         ChangePlan plan;
         try
         {
-            plan = await Task.Run(() => _engines.Sheet.PlanAsync(session, request, options, progress, token), token).ConfigureAwait(true);
+            var checkedOptions = await _addressChecks.ApplyAsync(
+                options,
+                session,
+                MailAddressRules.NeedsChecks(request.Objects.SelectMany(o => o.Cells).Select(c => c.Attribute)),
+                token).ConfigureAwait(true);
+            plan = await Task.Run(() => _engines.Sheet.PlanAsync(session, request, checkedOptions, progress, token), token).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

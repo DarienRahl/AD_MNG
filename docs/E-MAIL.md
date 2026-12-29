@@ -6,7 +6,7 @@ Okno **Adresy e-mail** zmienia adresy wielu użytkowników, grup i kontaktów na
 usuwa aliasy domeny, wyrównuje atrybut `mail` i ukrywa odbiorców na listach adresów. Zapisuje tylko atrybuty AD
 (`proxyAddresses`, `mail`, `msExchHideFromAddressLists`), bez połączeń z serwerem Exchange i bez zdalnego PowerShella.
 Projekt techniczny: [p3-mail-addresses.md](dev/p3-mail-addresses.md). Jedną osobę wygodniej poprawić na karcie *Adresy
-e-mail* we właściwościach.
+e-mail* we właściwościach (rozdział 7).
 
 ## 1. Jak otworzyć okno
 
@@ -79,7 +79,53 @@ Nazwy i adresy odbiorców istnieją tylko w pamięci okna i znikają z jego zamk
 wzorzec; dziennik diagnostyczny dostaje tylko komunikaty i liczby. Jedyny plik to eksport, o który sam poprosisz w
 podglądzie.
 
-Okno nie zmienia UPN, `targetAddress` ani `mailNickname` (dla nich jest edytor zbiorczy), nie sprawdza domen
+Okno nie zmienia UPN, `targetAddress` ani `mailNickname` (te dwa atrybuty zmienia karta *Adresy e-mail* z rozdziału 7
+i edytor zbiorczy), nie sprawdza domen
 zaakceptowanych w organizacji Exchange ani obiektów usuniętych i nie zakłada skrzynek. Do potwierdzenia w pilotażu na
 Windows Server AD z Exchange: wyszukiwanie w całym lesie przez wykaz globalny, znacznik zasady adresów, ukrywanie w
 środowisku hybrydowym (Entra Connect może wymagać `mailNickname`) i prawa delegowane do tych atrybutów.
+
+## 7. Karta *Adresy e-mail*: alias, adres docelowy i atrybuty niestandardowe
+
+We właściwościach użytkownika, kontaktu i grupy jest karta *Adresy e-mail*, gdy katalog ma schemat Exchange albo obiekt
+ma już `proxyAddresses`. Oprócz atrybutu `mail` i listy `proxyAddresses` pokazuje – o ile schemat ma dany atrybut:
+
+- sekcję **Exchange**: alias (`mailNickname`), adres docelowy (`targetAddress`; grupa go nie ma) i ukrycie na listach
+  adresów (`msExchHideFromAddressLists`);
+- sekcję **Atrybuty niestandardowe**: `extensionAttribute1–15` (puste pole czyści wartość).
+
+Karta ma takie reguły:
+
+- **Alias.** Zmieniona wartość musi być taka, jaką przyjmuje Exchange: bez spacji i znaku `@`, bez kropki na początku i
+  na końcu i bez dwóch kropek obok siebie, bez liter takich jak ą i ł, najwyżej 64 znaki. Dawna wartość, której nikt nie
+  ruszał, niczego nie blokuje.
+- **Adres docelowy** dotyczy kontaktów i użytkowników poczty. Do adresu bez przedrostka program dopisuje `SMTP:`, a
+  `smtp:` zamienia na `SMTP:`; zmieniona wartość musi mieć postać `SMTP:adres`. Dla konta ze skrzynką pocztową
+  (atrybut `homeMDB` albo `msExchRemoteRecipientType`) pole jest tylko do odczytu, bo adres docelowy przekierowałby
+  pocztę konta.
+- **Zasada adresów e-mail.** Przy odbiorcy, którego obejmuje, karta ostrzega, że Exchange może nadpisać adresy i `mail`.
+
+Zapis, jak na innych kartach, idzie przez plan zmian: walidacja, uwagi przy polach, dziennik sesji i cofanie.
+
+### 7.1 Zajęty alias i adres
+
+Gdy plan zapisuje `proxyAddresses`, `mailNickname` albo `targetAddress`, program sprawdza nowe wartości – na karcie, w
+edytorze zbiorczym, imporcie CSV, edytorze arkuszowym i w planie zmian okna PowerShell (sama zmiana `mail` działa jak
+dotąd):
+
+- alias, który ma już inny obiekt, oraz adres docelowy, który inny obiekt ma w `targetAddress`, `proxyAddresses` albo
+  `mail`, blokują zmianę obiektu; tak samo, gdy dostałyby go dwa obiekty jednego planu;
+- adresy w `proxyAddresses` są sprawdzane jak w rozdziale 4;
+- w lesie z kilkoma domenami program pyta wykaz globalny kontrolera domeny okna, a bez niego szuka tylko w tej domenie
+  i to mówi. Alias albo adres docelowy, których schemat nie trzyma w wykazie globalnym, są szukane tylko w tej domenie.
+  Polecenia okna PowerShell szukają tylko w tej domenie; *Podgląd* szuka tak, jak opisano tutaj;
+- wartość, której nikt nie zmienił (także zmiana samej wielkości liter), niczego nie blokuje;
+- poza kartą niepoprawny alias albo adres docelowy w innej postaci niż `SMTP:adres` dają ostrzeżenie, a nie błąd;
+  ostrzeżenie dostaje też adres docelowy zapisywany kontu ze skrzynką pocztową.
+
+Sprawdzenie dotyczy chwili planowania, a *Cofnij* przywraca dawne wartości bez niego.
+
+Program nie łączy się z serwerem Exchange i nie tworzy skrzynek, a z atrybutów `msExch*` karta zapisuje tylko
+`msExchHideFromAddressLists` (edytory ogólne zapisują to, co wybierze operator). Nie sprawdzono tego w domenie z
+Exchange: do potwierdzenia są obecność `mailNickname` i `targetAddress` w wykazie globalnym, wyszukiwanie w innych
+domenach lasu, znaczniki skrzynki i zasady adresów oraz prawa delegowane do tych atrybutów.

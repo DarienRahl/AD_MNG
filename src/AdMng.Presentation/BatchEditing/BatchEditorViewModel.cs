@@ -5,6 +5,7 @@ using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Core.Templates;
 using AdMng.Presentation.BatchEditing.Cards;
@@ -15,6 +16,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -87,6 +89,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private readonly BatchEditorRequest _request;
     private readonly OperationEditorContext _editorContext;
     private readonly SerialCancellation _planning = new();
+
+    // The address checks of the window's plans, operations and CSV alike (docs/dev/p3-exchange-attributes.md 4).
+    private readonly AddressChecks _addressChecks;
     private readonly List<PreviewObjectViewModel> _previewObjects = [];
     private readonly List<PreviewRowViewModel> _previewRows = [];
     private readonly List<ResultRowViewModel> _resultRows = [];
@@ -133,8 +138,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     /// <param name="engines">The Core engines.</param>
     /// <param name="request">Targets and operations, a CSV import (no targets) or the bulk creation wizard (<see cref="BatchEditorRequest.Create"/>).</param>
     /// <param name="connector">
-    /// The connector of the wizard's read-only global-catalog session in a multi-domain forest (docs/dev/phase3-bulk-create.md
-    /// 2.2); null = uniqueness checked in the domain only there.
+    /// The connector of the read-only global-catalog session in a multi-domain forest, for the wizard
+    /// (docs/dev/phase3-bulk-create.md 2.2) and the address checks (docs/dev/p3-exchange-attributes.md 4); null = uniqueness
+    /// checked in the domain only there.
     /// </param>
     /// <param name="cards">The tones of the card walk (Cards mode, D2); null = none.</param>
     public BatchEditorViewModel(
@@ -143,6 +149,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     {
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
         _request = request ?? throw new ArgumentNullException(nameof(request));
+        _addressChecks = new AddressChecks(connector, services.Time);
         _editorContext = new OperationEditorContext(services, engines.Templates, RenderSampleAsync, () => Session);
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         Mode = request.Create is not null ? BatchSourceMode.Create
@@ -166,7 +173,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         }
         else if (Mode == BatchSourceMode.Csv)
         {
-            CsvImport = new CsvImportViewModel(services, engines, () => Session);
+            CsvImport = new CsvImportViewModel(services, engines, () => Session, _addressChecks);
             CsvImport.Changed += OnCsvImportChanged;
         }
         else
@@ -1063,6 +1070,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         // A running check or read ends without a message; the line says for good that the session of this window
         // ended (an execution still says how it ended - the state is back when that result is closed).
         _planning.Cancel();
+        _addressChecks.Dispose();
         if (!_executing)
         {
             Status.Operation?.Dispose();
@@ -1099,6 +1107,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             // What still runs here ends without a message. An execution is not cancelled by that: the base class let it leave
             // the window, and the connection says how it ended.
             _planning.Cancel();
+            _addressChecks.Dispose();
             Status.Operation?.Dispose();
             Status.Front = null;
             _targetsStatus?.Operation?.Dispose();
@@ -1173,7 +1182,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     {
         var session = RequireSession();
         var request = new BatchRequest(targets, operations) { Title = ChangeTitle, ParentEntryDns = entryDns ?? [] };
-        var options = new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism };
+        var options = await _addressChecks.ApplyAsync(
+            new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism },
+            session,
+            MailAddressRules.NeedsChecks(operations),
+            cancellationToken).ConfigureAwait(true);
         var planner = _engines.Planner;
         var plan = await Task.Run(() => planner.PlanAsync(session, request, options, progress, cancellationToken), cancellationToken)
             .ConfigureAwait(true);

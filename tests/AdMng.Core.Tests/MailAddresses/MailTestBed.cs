@@ -2,6 +2,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Audit;
 using AdMng.Core.Batch;
 using AdMng.Core.MailAddresses;
+using AdMng.Core.Schema;
 using AdMng.Core.Security;
 using AdMng.Core.Templates;
 using AdMng.Testing;
@@ -18,9 +19,18 @@ internal sealed class MailTestBed
 
     private readonly ManualTimeProvider _time = new();
 
+    private readonly Func<SchemaCatalog> _schema;
+
     public MailTestBed()
+        : this(() => FakeSchema.CreateForMail())
     {
-        Builder = new FakeDirectoryBuilder(schema: FakeSchema.CreateForMail(), timeProvider: _time);
+    }
+
+    /// <param name="schema">The schema of every domain of the forest.</param>
+    public MailTestBed(Func<SchemaCatalog> schema)
+    {
+        _schema = schema;
+        Builder = new FakeDirectoryBuilder(schema: schema(), timeProvider: _time);
         Company = Builder.AddSampleCompany();
         Builder.AddContainer("Configuration", Builder.DomainDn);
         Builder.AddContainer("Partitions", ConfigurationDn);
@@ -52,7 +62,7 @@ internal sealed class MailTestBed
     /// <summary>A child domain of the forest, registered in the partitions of the root domain.</summary>
     public FakeDirectoryBuilder AddChildDomain()
     {
-        var child = new FakeDirectoryBuilder("child.contoso.test", schema: FakeSchema.CreateForMail(), timeProvider: _time,
+        var child = new FakeDirectoryBuilder("child.contoso.test", schema: _schema(), timeProvider: _time,
             guidNamespace: 7, domainSid: "S-1-5-21-1-2-3");
         AddDomain("CHILD", "child.contoso.test", child.DomainDn);
         return child;

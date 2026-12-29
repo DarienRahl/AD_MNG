@@ -3,11 +3,13 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Session;
@@ -84,6 +86,8 @@ public sealed partial class CsvImportViewModel : ObservableObject
     private readonly BatchEngines _engines;
     private readonly Func<IDirectorySession?> _session;
 
+    private readonly AddressChecks _addressChecks;
+
     // The read of a file that owns the status line (a newer read replaces a running one).
     private OperationScope? _reading;
 
@@ -93,11 +97,17 @@ public sealed partial class CsvImportViewModel : ObservableObject
     /// The session to plan in: the batch editor passes the session its window was opened in (null once it ended).
     /// Default: the current session.
     /// </param>
-    public CsvImportViewModel(DialogServices services, BatchEngines engines, Func<IDirectorySession?>? session = null)
+    /// <param name="addressChecks">
+    /// The address checks of the window (the batch editor passes its own and closes them); default: checks of this
+    /// domain only.
+    /// </param>
+    public CsvImportViewModel(
+        DialogServices services, BatchEngines engines, Func<IDirectorySession?>? session = null, AddressChecks? addressChecks = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
         _session = session ?? (() => services.Sessions.Current);
+        _addressChecks = addressChecks ?? new AddressChecks(null, services.Time);
         var localizer = services.Localizer;
         Status = new PageStatusHolder(localizer, services.Dispatcher, services.Lists.StatusLog);
         KeyAttributes = [.. KeyAttributeNames.Select(a => new Option<string>(a, AttributeText(a)))];
@@ -436,7 +446,11 @@ public sealed partial class CsvImportViewModel : ObservableObject
             table = table with { Rows = [.. rowNumbers.Select(r => table.Rows[r - 1])] };
         }
 
-        var options = new PlanningOptions { MaxDegreeOfParallelism = _services.Settings.Current.BatchMaxParallelism };
+        var options = await _addressChecks.ApplyAsync(
+            new PlanningOptions { MaxDegreeOfParallelism = _services.Settings.Current.BatchMaxParallelism },
+            session,
+            MailAddressRules.NeedsChecks(mapping.Columns.Values),
+            cancellationToken).ConfigureAwait(true);
         var planner = _engines.CsvPlanner;
         var plan = await Task.Run(() => planner.PlanAsync(session, table, mapping, options, progress, cancellationToken), cancellationToken)
             .ConfigureAwait(true);

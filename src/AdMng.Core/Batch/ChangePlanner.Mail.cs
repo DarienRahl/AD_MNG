@@ -9,36 +9,141 @@ using AdMng.Core.Templates;
 
 namespace AdMng.Core.Batch;
 
-// Mail addresses (docs/dev/p3-mail-addresses.md 3, 6, 7): the four operations (applied per object) and the address checks
-// (per object, then uniqueness across the plan and the directory).
+// Mail addresses (docs/dev/p3-mail-addresses.md 3, 6, 7) and the other attributes of a recipient
+// (docs/dev/p3-exchange-attributes.md 4): the four operations (applied per object) and the address checks (per object,
+// then uniqueness across the plan and the directory).
 public sealed partial class ChangePlanner
 {
-    /// <summary>The claims of one address, or of one non-SMTP value, by the objects of the plan that would get it.</summary>
-    private sealed class MailClaim(bool isSmtp, string text)
+    /// <summary>One object that would get a claimed value.</summary>
+    private sealed class MailClaimant(ObjectPlanDraft draft, string attribute)
     {
-        /// <summary>The claim is an SMTP address (searched in <c>proxyAddresses</c> and <c>mail</c>).</summary>
-        public bool IsSmtp { get; } = isSmtp;
+        public ObjectPlanDraft Draft { get; } = draft;
 
-        /// <summary>The address of an SMTP claim, else the whole value.</summary>
+        /// <summary>The attribute that writes the value (the first one of an object that writes it in two).</summary>
+        public string Attribute { get; } = attribute;
+
+        /// <summary>The object writes the address into <c>targetAddress</c>: an owner of it in that attribute counts.</summary>
+        public bool AsTargetAddress { get; set; }
+    }
+
+    /// <summary>The claims of one address, non-SMTP value or alias by the objects of the plan that would get it.</summary>
+    private sealed class MailClaim(MailClaimKind kind, string text)
+    {
+        public MailClaimKind Kind { get; } = kind;
+
+        /// <summary>The address of an SMTP claim, else the whole value (the alias of an alias claim).</summary>
         public string Text { get; } = text;
 
-        /// <summary>The objects that would get it, each once, with the attribute that writes it.</summary>
-        public List<(ObjectPlanDraft Draft, string Attribute)> Claimants { get; } = [];
+        /// <summary>The objects that would get it, each once.</summary>
+        public List<MailClaimant> Claimants { get; } = [];
+
+        /// <summary>The values whose owners are searched: the attribute and the value as it is stored.</summary>
+        public IEnumerable<(string Attribute, string Value)> Conditions()
+        {
+            switch (Kind)
+            {
+                case MailClaimKind.Smtp:
+                    yield return (Attr.ProxyAddresses, ProxyAddress.SecondarySmtpPrefix + ":" + Text);
+                    yield return (Attr.Mail, Text);
+                    if (Claimants.Any(c => c.AsTargetAddress))
+                    {
+                        // As SMTP:address, and bare as a generic editor writes what was typed without a type.
+                        yield return (Attr.TargetAddress, ProxyAddress.PrimarySmtpPrefix + ":" + Text);
+                        yield return (Attr.TargetAddress, Text);
+                    }
+
+                    break;
+                case MailClaimKind.Value:
+                    yield return (Attr.ProxyAddresses, Text);
+                    break;
+                case MailClaimKind.Nickname:
+                    yield return (Attr.MailNickname, Text);
+                    break;
+            }
+        }
 
         /// <summary>Counts only.</summary>
-        public override string ToString() => $"MailClaim({(IsSmtp ? "SMTP" : "other")}, {Claimants.Count} objects)";
+        public override string ToString() => $"MailClaim({Kind}, {Claimants.Count} objects)";
+    }
+
+    private enum MailClaimKind
+    {
+        /// <summary>An SMTP address: <c>proxyAddresses</c>, <c>mail</c> and - for its claimants of it - <c>targetAddress</c>.</summary>
+        Smtp,
+
+        /// <summary>A value of <c>proxyAddresses</c> of another type.</summary>
+        Value,
+
+        /// <summary>A <c>mailNickname</c>.</summary>
+        Nickname,
+    }
+
+    /// <summary>The claims of a plan. Addresses and aliases are two namespaces; both are compared without case.</summary>
+    private sealed class MailClaims
+    {
+        private readonly Dictionary<string, MailClaim> _addresses = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, MailClaim> _nicknames = new(StringComparer.OrdinalIgnoreCase);
+
+        public IEnumerable<MailClaim> All => _addresses.Values.Concat(_nicknames.Values);
+
+        public int Count => _addresses.Count + _nicknames.Count;
+
+        public void AddSmtp(ObjectPlanDraft draft, string address, string attribute) =>
+            Add(_addresses, SmtpKey(address), MailClaimKind.Smtp, address, draft, attribute);
+
+        /// <summary>The address as a <c>targetAddress</c>: the same claim, searched in that attribute too.</summary>
+        public void AddTargetAddress(ObjectPlanDraft draft, string address) =>
+            Add(_addresses, SmtpKey(address), MailClaimKind.Smtp, address, draft, Attr.TargetAddress).AsTargetAddress = true;
+
+        public void AddValue(ObjectPlanDraft draft, string value, string attribute) =>
+            Add(_addresses, value, MailClaimKind.Value, value, draft, attribute);
+
+        public void AddNickname(ObjectPlanDraft draft, string nickname) =>
+            Add(_nicknames, nickname, MailClaimKind.Nickname, nickname, draft, Attr.MailNickname);
+
+        public MailClaim? FindSmtp(string address) => _addresses.GetValueOrDefault(SmtpKey(address));
+
+        public MailClaim? FindValue(string value) => _addresses.GetValueOrDefault(value);
+
+        public MailClaim? FindNickname(string nickname) => _nicknames.GetValueOrDefault(nickname);
+
+        /// <summary>SMTP addresses share one namespace (<c>smtp:</c>); another type keeps its value, which never starts so.</summary>
+        private static string SmtpKey(string address) => ProxyAddress.SecondarySmtpPrefix + ":" + address;
+
+        private static MailClaimant Add(
+            Dictionary<string, MailClaim> claims,
+            string key,
+            MailClaimKind kind,
+            string text,
+            ObjectPlanDraft draft,
+            string attribute)
+        {
+            if (!claims.TryGetValue(key, out var claim))
+            {
+                claims[key] = claim = new MailClaim(kind, text);
+            }
+
+            var claimant = claim.Claimants.FirstOrDefault(c => ReferenceEquals(c.Draft, draft));
+            if (claimant is null)
+            {
+                claim.Claimants.Add(claimant = new MailClaimant(draft, attribute));
+            }
+
+            return claimant;
+        }
     }
 
     // ------------------------------------------------------------------ checks
 
     /// <summary>
-    /// The address checks of the plan (docs/dev/p3-mail-addresses.md 7): every object's written values, then - with
-    /// <see cref="PlanningOptions.CheckUniqueness"/> - the addresses new to their object against each other and against the
-    /// directory.
+    /// The address checks of the plan (docs/dev/p3-mail-addresses.md 7, p3-exchange-attributes.md 4): every object's written
+    /// values, then - with <see cref="PlanningOptions.CheckUniqueness"/> - the addresses and aliases new to their object
+    /// against each other and against the directory. The objects must have been read with
+    /// <see cref="MailAddressRules.RecipientAttributes"/> and objectGUID.
     /// </summary>
-    private static async Task CheckMailAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts)
+    internal static async Task CheckMailAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts)
     {
-        var claims = new Dictionary<string, MailClaim>(StringComparer.OrdinalIgnoreCase);
+        var claims = new MailClaims();
         foreach (var draft in drafts.Where(d => d.Current is not null))
         {
             CheckMailValues(draft, claims);
@@ -49,20 +154,25 @@ public sealed partial class ChangePlanner
             return;
         }
 
-        foreach (var claim in claims.Values.Where(c => c.Claimants.Count > 1))
+        foreach (var claim in claims.All.Where(c => c.Claimants.Count > 1))
         {
-            foreach (var (draft, attribute) in claim.Claimants)
+            foreach (var claimant in claim.Claimants)
             {
-                draft.AttributeIssues.Add(MailError(MailIssueCodes.AddressInBatch,
-                    $"The address '{claim.Text}' would be given to {claim.Claimants.Count} objects of this plan.", attribute, claim.Text));
+                claimant.Draft.AttributeIssues.Add(claim.Kind == MailClaimKind.Nickname
+                    ? MailError(MailIssueCodes.NicknameInBatch,
+                        $"The alias '{claim.Text}' would be given to {claim.Claimants.Count} objects of this plan.",
+                        claimant.Attribute, claim.Text)
+                    : MailError(MailIssueCodes.AddressInBatch,
+                        $"The address '{claim.Text}' would be given to {claim.Claimants.Count} objects of this plan.",
+                        claimant.Attribute, claim.Text));
             }
         }
 
         await CheckMailOwnersAsync(context, claims).ConfigureAwait(false);
     }
 
-    /// <summary>The findings of one object and the claims of the addresses that are new to it.</summary>
-    private static void CheckMailValues(ObjectPlanDraft draft, Dictionary<string, MailClaim> claims)
+    /// <summary>The findings of one object and the claims of the addresses and the alias that are new to it.</summary>
+    private static void CheckMailValues(ObjectPlanDraft draft, MailClaims claims)
     {
         var proxyChange = FindChange(draft, Attr.ProxyAddresses);
         var mailChange = FindChange(draft, Attr.Mail);
@@ -104,7 +214,7 @@ public sealed partial class ChangePlanner
                 }
                 else if (!originalValues.Contains(address.Value))
                 {
-                    Claim(claims, draft, isSmtp: false, address.Value, Attr.ProxyAddresses);
+                    claims.AddValue(draft, address.Value, Attr.ProxyAddresses);
                 }
             }
         }
@@ -132,18 +242,58 @@ public sealed partial class ChangePlanner
             }
         }
 
-        if (targetChange is not null && NewValues(targetChange).Any(v => !MailAddressRules.IsTargetAddress(v)))
+        if (targetChange is not null)
+        {
+            CheckTargetAddress(draft, claims, targetChange);
+        }
+
+        if (nicknameChange is not null)
+        {
+            if (NewValues(nicknameChange).Any(v => !MailAddressRules.IsAcceptedNickname(v)))
+            {
+                draft.AttributeIssues.Add(PlanValidation.Warning(MailIssueCodes.NicknameCharacters,
+                    "mailNickname has a character that Exchange does not accept (a space, '@' ...).", Attr.MailNickname));
+            }
+
+            if (NewToObject(nicknameChange, current.GetString(Attr.MailNickname)) is { } nickname)
+            {
+                claims.AddNickname(draft, nickname);
+            }
+        }
+    }
+
+    private static void CheckTargetAddress(ObjectPlanDraft draft, MailClaims claims, AttributeChange change)
+    {
+        if (NewValues(change).Any(v => !MailAddressRules.IsTargetAddress(v)))
         {
             draft.AttributeIssues.Add(PlanValidation.Warning(MailIssueCodes.TargetAddressFormat,
                 "targetAddress is not in the form SMTP:address.", Attr.TargetAddress));
         }
 
-        if (nicknameChange is not null && NewValues(nicknameChange).Any(v => !MailAddressRules.IsAcceptedNickname(v)))
+        var current = draft.Current!;
+        if (NewToObject(change, current.GetString(Attr.TargetAddress)) is not { } target)
         {
-            draft.AttributeIssues.Add(PlanValidation.Warning(MailIssueCodes.NicknameCharacters,
-                "mailNickname has a character that Exchange does not accept (a space, '@' ...).", Attr.MailNickname));
+            return;
+        }
+
+        var parsed = ProxyAddress.Parse(target);
+        if (IsSmtpTarget(parsed) && MailAddressRules.IsValidAddress(parsed.Address))
+        {
+            claims.AddTargetAddress(draft, parsed.Address);
+        }
+
+        if (MailAddressRules.HasMailbox(current))
+        {
+            draft.AttributeIssues.Add(PlanValidation.Warning(MailIssueCodes.TargetAddressOnMailbox,
+                "The account has a mailbox: a target address would redirect its mail.", Attr.TargetAddress));
         }
     }
+
+    /// <summary>
+    /// A <c>targetAddress</c> that names an SMTP address: <c>SMTP:address</c> or an address without a type. The tab adds the
+    /// type itself; the batch editor, CSV import and the sheet write the value as it was typed.
+    /// </summary>
+    private static bool IsSmtpTarget(ProxyAddress target) => target.IsSmtp || target.Prefix.Length == 0;
 
     private static AttributeChange? FindChange(ObjectPlanDraft draft, string attribute) =>
         draft.AttributeChanges.FirstOrDefault(c => string.Equals(c.Attribute, attribute, StringComparison.OrdinalIgnoreCase));
@@ -152,16 +302,23 @@ public sealed partial class ChangePlanner
     private static IEnumerable<string> NewValues(AttributeChange change) =>
         change.ResultValues.Except(change.OldValues, StringComparer.Ordinal);
 
+    /// <summary>
+    /// The value a single-valued attribute gets when it differs from <paramref name="stored"/> without case (null: nothing
+    /// new - a case change alone or a cleared attribute).
+    /// </summary>
+    private static string? NewToObject(AttributeChange change, string? stored) =>
+        change.ResultValues is [{ Length: > 0 } value, ..] && !MailAddressRules.SameAddress(value, stored) ? value : null;
+
     private static void CheckNewAddress(
         ObjectPlanDraft draft,
-        Dictionary<string, MailClaim> claims,
+        MailClaims claims,
         HashSet<string> invalid,
         string address,
         string attribute)
     {
         if (MailAddressRules.IsValidAddress(address))
         {
-            Claim(claims, draft, isSmtp: true, address, attribute);
+            claims.AddSmtp(draft, address, attribute);
         }
         else
         {
@@ -177,66 +334,92 @@ public sealed partial class ChangePlanner
         }
     }
 
-    private static void Claim(Dictionary<string, MailClaim> claims, ObjectPlanDraft draft, bool isSmtp, string text, string attribute)
-    {
-        var key = ClaimKey(isSmtp, text);
-        if (!claims.TryGetValue(key, out var claim))
-        {
-            claims[key] = claim = new MailClaim(isSmtp, text);
-        }
-
-        if (claim.Claimants.All(c => !ReferenceEquals(c.Draft, draft)))
-        {
-            claim.Claimants.Add((draft, attribute));
-        }
-    }
-
-    /// <summary>SMTP addresses share one namespace (<c>smtp:</c>); another type keeps its value, which never starts so.</summary>
-    private static string ClaimKey(bool isSmtp, string text) => isSmtp ? ProxyAddress.SecondarySmtpPrefix + ":" + text : text;
-
     /// <summary>
     /// The claims held by another object: the domain of the window, or the whole forest through the global catalog of the
-    /// window's DC (<see cref="PlanningOptions.ForestReader"/>) when the forest has several domains. The object itself is told
-    /// apart by its objectGUID.
+    /// window's DC (<see cref="PlanningOptions.ForestReader"/>) when the forest has several domains. An attribute that the
+    /// schema does not put in the global catalog is searched in this domain only, and the finding says so. The object itself
+    /// is told apart by its objectGUID.
     /// </summary>
-    private static async Task CheckMailOwnersAsync(PlanningContext context, Dictionary<string, MailClaim> claims)
+    private static async Task CheckMailOwnersAsync(PlanningContext context, MailClaims claims)
     {
         var scope = MailAddressScope.For(await context.GetForestAsync().ConfigureAwait(false), context.Options.ForestReader is not null);
-        IDirectoryReader reader = context.Session;
-        var baseDn = context.Session.Info.DefaultNamingContext;
-        if (scope == UniquenessScope.Forest)
+        var domain = context.Session.Info.DefaultNamingContext;
+        var wholeForest = scope == UniquenessScope.Forest;
+        var reader = wholeForest ? context.Options.ForestReader! : context.Session;
+        var baseDn = wholeForest ? string.Empty : domain;
+        string[] attributes =
+            [Attr.ObjectGuid, Attr.Name, Attr.DisplayName, Attr.Mail, Attr.ProxyAddresses, Attr.TargetAddress, Attr.MailNickname];
+
+        // The objects of which something was searched in this domain only, with the attribute that the finding names.
+        var domainOnly = new Dictionary<ObjectPlanDraft, string>();
+        if (scope == UniquenessScope.Domain)
         {
-            reader = context.Options.ForestReader!;
-            baseDn = string.Empty;
-        }
-        else if (scope == UniquenessScope.Domain)
-        {
-            foreach (var draft in claims.Values.SelectMany(c => c.Claimants).Select(c => c.Draft).Distinct())
+            foreach (var claimant in claims.All.SelectMany(c => c.Claimants))
             {
-                draft.AttributeIssues.Add(PlanValidation.Info(MailIssueCodes.CheckedInDomainOnly,
-                    "The forest has several domains and no global catalog is used: the addresses were checked in this domain only.",
-                    Attr.ProxyAddresses));
+                domainOnly.TryAdd(claimant.Draft, claimant.Attribute);
             }
         }
 
-        var reported = new HashSet<(ObjectPlanDraft, string)>();
-        foreach (var chunk in claims.Values.Chunk(PlanValidation.LookupBatchSize))
+        var reported = new HashSet<(ObjectPlanDraft, MailClaim)>();
+        foreach (var chunk in claims.All.Chunk(PlanValidation.LookupBatchSize))
         {
-            var filter = LdapFilter.Or(chunk.Select(c => c.IsSmtp
-                ? LdapFilter.Or(
-                    LdapFilter.Equal(Attr.ProxyAddresses, ProxyAddress.SecondarySmtpPrefix + ":" + c.Text),
-                    LdapFilter.Equal(Attr.Mail, c.Text))
-                : LdapFilter.Equal(Attr.ProxyAddresses, c.Text)));
-            var (found, used) = await SearchForestAsync(
-                context, reader, baseDn, filter, [Attr.ObjectGuid, Attr.Name, Attr.DisplayName, Attr.Mail, Attr.ProxyAddresses])
-                .ConfigureAwait(false);
-            baseDn = used;
-            foreach (var owner in found)
+            var conditions = new List<string>();
+            var inDomain = new List<string>();
+            foreach (var claim in chunk)
             {
-                ReportOwner(claims, owner, reported);
+                foreach (var (attribute, value) in claim.Conditions())
+                {
+                    var condition = LdapFilter.Equal(attribute, value);
+                    if (!wholeForest || !IsOutsideGlobalCatalog(context, attribute))
+                    {
+                        conditions.Add(condition);
+                        continue;
+                    }
+
+                    inDomain.Add(condition);
+                    foreach (var claimant in claim.Claimants.Where(c => attribute != Attr.TargetAddress || c.AsTargetAddress))
+                    {
+                        domainOnly.TryAdd(claimant.Draft, attribute);
+                    }
+                }
+            }
+
+            if (conditions.Count > 0)
+            {
+                var (found, used) = await SearchForestAsync(context, reader, baseDn, LdapFilter.Or(conditions), attributes)
+                    .ConfigureAwait(false);
+                baseDn = used;
+                foreach (var owner in found)
+                {
+                    ReportOwner(claims, owner, reported);
+                }
+            }
+
+            if (inDomain.Count > 0)
+            {
+                var (found, _) = await SearchForestAsync(context, context.Session, domain, LdapFilter.Or(inDomain), attributes)
+                    .ConfigureAwait(false);
+                foreach (var owner in found)
+                {
+                    ReportOwner(claims, owner, reported);
+                }
             }
         }
+
+        foreach (var (draft, attribute) in domainOnly)
+        {
+            draft.AttributeIssues.Add(PlanValidation.Info(MailIssueCodes.CheckedInDomainOnly,
+                "Checked in this domain only, not in the whole forest.", attribute));
+        }
     }
+
+    /// <summary>
+    /// The schema knows the attribute and does not replicate it to the global catalog. Asked of <c>mailNickname</c> and
+    /// <c>targetAddress</c> only: <c>proxyAddresses</c> and <c>mail</c> are in the catalog of every AD schema.
+    /// </summary>
+    private static bool IsOutsideGlobalCatalog(PlanningContext context, string attribute) =>
+        (attribute == Attr.MailNickname || attribute == Attr.TargetAddress)
+        && context.Schema.FindAttribute(attribute) is { IsInGlobalCatalog: false };
 
     /// <summary>
     /// One search for owners of unique values: of the domain (<paramref name="baseDn"/> its naming context) or of the whole
@@ -268,29 +451,53 @@ public sealed partial class ChangePlanner
         }
     }
 
-    private static void ReportOwner(Dictionary<string, MailClaim> claims, DirectoryObject owner, HashSet<(ObjectPlanDraft, string)> reported)
+    /// <summary>
+    /// The findings of one found object: its addresses in <c>proxyAddresses</c> and <c>mail</c> count for every claim of them,
+    /// its <c>targetAddress</c> for the objects that write it there, its alias for the alias claims.
+    /// </summary>
+    private static void ReportOwner(MailClaims claims, DirectoryObject owner, HashSet<(ObjectPlanDraft, MailClaim)> reported)
     {
         var name = owner.GetString(Attr.DisplayName) is { Length: > 0 } displayName ? displayName : owner.Name;
-        var keys = owner.GetStrings(Attr.ProxyAddresses)
-            .Select(ProxyAddress.Parse)
-            .Select(a => ClaimKey(a.IsSmtp, a.IsSmtp ? a.Address : a.Value))
-            .Concat(owner.GetStrings(Attr.Mail).Select(m => ClaimKey(isSmtp: true, m)));
-        foreach (var key in keys)
+        foreach (var address in owner.GetStrings(Attr.ProxyAddresses).Select(ProxyAddress.Parse))
         {
-            if (!claims.TryGetValue(key, out var claim))
+            Report(address.IsSmtp ? claims.FindSmtp(address.Address) : claims.FindValue(address.Value), targetOnly: false);
+        }
+
+        foreach (var mail in owner.GetStrings(Attr.Mail))
+        {
+            Report(claims.FindSmtp(mail), targetOnly: false);
+        }
+
+        foreach (var target in owner.GetStrings(Attr.TargetAddress).Select(ProxyAddress.Parse).Where(IsSmtpTarget))
+        {
+            Report(claims.FindSmtp(target.Address), targetOnly: true);
+        }
+
+        foreach (var nickname in owner.GetStrings(Attr.MailNickname))
+        {
+            Report(claims.FindNickname(nickname), targetOnly: false);
+        }
+
+        void Report(MailClaim? claim, bool targetOnly)
+        {
+            if (claim is null)
             {
-                continue;
+                return;
             }
 
-            foreach (var (draft, attribute) in claim.Claimants)
+            foreach (var claimant in claim.Claimants)
             {
-                if (IsSameObject(draft, owner) || !reported.Add((draft, key)))
+                if ((targetOnly && !claimant.AsTargetAddress) || IsSameObject(claimant.Draft, owner)
+                    || !reported.Add((claimant.Draft, claim)))
                 {
                     continue;
                 }
 
-                draft.AttributeIssues.Add(MailError(MailIssueCodes.AddressInUse,
-                    $"The address '{claim.Text}' is already used by '{name}'.", attribute, claim.Text, name));
+                claimant.Draft.AttributeIssues.Add(claim.Kind == MailClaimKind.Nickname
+                    ? MailError(MailIssueCodes.NicknameInUse, $"The alias '{claim.Text}' is already used by '{name}'.",
+                        claimant.Attribute, claim.Text, name)
+                    : MailError(MailIssueCodes.AddressInUse, $"The address '{claim.Text}' is already used by '{name}'.",
+                        claimant.Attribute, claim.Text, name));
             }
         }
     }

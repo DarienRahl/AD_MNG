@@ -1,4 +1,5 @@
 using AdMng.Core.Batch.Pending;
+using AdMng.Core.Directory;
 using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.Changes;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +29,11 @@ public static class PowerShellServiceCollectionExtensions
                 ?? (provider.GetService<IPowerShellPolicySource>() is { } source ? new PowerShellPolicyReader(source) : null),
             provider.GetService<IPowerShellWindowActions>(),
             provider.GetService<IPendingPlanDialogs>() is { } dialogs
-                ? new PendingPlanServices(provider.GetRequiredService<BatchEngines>(), provider.GetRequiredService<IPendingPlanComposer>(), dialogs)
+                ? new PendingPlanServices(
+                    provider.GetRequiredService<BatchEngines>(),
+                    provider.GetRequiredService<IPendingPlanComposer>(),
+                    dialogs,
+                    provider.GetService<IDirectoryConnector>())
                 : null));
         return services;
     }

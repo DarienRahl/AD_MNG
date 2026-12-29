@@ -1004,6 +1004,32 @@
       </ContentControl>
     </DataTemplate>
 
+    <!--
+      A warning line beside the fields it concerns (the email address policy note of the E-mail Addresses tab): it writes
+      nothing and shows only when the object read calls for it. The glyph carries the line's name for screen readers.
+    -->
+    <DataTemplate DataType="{x:Type ps:NoteFieldViewModel}">
+      <ContentControl Focusable="False"
+                      IsTabStop="False"
+                      Tag="Check"
+                      Template="{StaticResource FieldChrome}"
+                      Visibility="{Binding IsVisible, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <DockPanel x:Name="NoteLine">
+          <TextBlock Margin="0,1,6,0"
+                     VerticalAlignment="Top"
+                     AutomationProperties.Name="{Binding Label, Mode=OneWay, TargetNullValue=''}"
+                     DockPanel.Dock="Left"
+                     FontSize="12"
+                     Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                     Style="{StaticResource Ad.GlyphText}"
+                     Text="{x:Static c:Glyphs.Warning}" />
+          <TextBlock x:Name="NoteText"
+                     Text="{Binding Text, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </DockPanel>
+      </ContentControl>
+    </DataTemplate>
+
     <!-- ===== Pages ===== -->
 
     <DataTemplate x:Key="PageHeaderTemplate" DataType="{x:Type ps:PropertyPageViewModel}">

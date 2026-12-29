@@ -408,7 +408,7 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
     {
         _scope?.Cancel();
         PendingPrompt?.Item.Cancel();
-        PendingPlan.Refresh();
+        PendingPlan.OnSessionEnded();
         UpdateLasting();
         NotifyAvailability();
         OnPropertyChanged(nameof(WindowTitle));
